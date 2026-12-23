@@ -1,5 +1,6 @@
 {
     "automations_updated_message": "Değişiklikler kaydedildi.",
+    "calendar_select": "Seç",
     "channel_reset_to_post_text": "Gönderi metnine dön",
     "common_apply": "Uygula",
     "common_cancel": "İptal",
@@ -160,8 +161,59 @@
     "publication_state_failed": "Başarısız",
     "publication_state_needs_review": "İlgi gerekiyor",
     "publication_state_publishing": "Yayınlanıyor",
+    "queue_bulk_actions": "Yayın eylemleri",
+    "queue_bulk_edit_applied_message": {
+        "by": "count",
+        "forms": {
+            "one": "{count} gönderi güncellendi.",
+            "other": "{count} gönderi güncellendi."
+        }
+    },
+    "queue_bulk_edit_cannot_title": "Bu değişikliği alamaz",
+    "queue_bulk_edit_reason_approval_message": "önce onay gerekli",
+    "queue_bulk_edit_reason_cadence_message": "kanal sınırını aşar",
+    "queue_bulk_edit_reason_invalid_message": "düzenlenebilir durumda değil",
+    "queue_bulk_edit_reason_not_found_message": "bulunamadı",
+    "queue_bulk_edit_reason_published_message": "zaten yayınlandı",
+    "queue_bulk_edit_tags_label": "Etiketler",
+    "queue_cancel": "Yayınları iptal et",
+    "queue_cancel_description": "Bu yayınlar teslim edilmez.",
+    "queue_cancel_submit": "Yayınları iptal et",
+    "queue_cancel_title": {
+        "by": "count",
+        "forms": {
+            "one": "{count} yayını iptal et",
+            "other": "{count} yayını iptal et"
+        }
+    },
+    "queue_cancelled": "İptal edildi",
+    "queue_clear_selection": "Seçimi kaldır",
     "queue_drafts": "Taslaklar",
     "queue_duplicate_draft": "Çoğalt",
+    "queue_reschedule": "Yeniden zamanla",
+    "queue_reschedule_submit": "Zamanlamayı uygula",
+    "queue_reschedule_title": {
+        "by": "count",
+        "forms": {
+            "one": "{count} gönderiyi yeniden zamanla",
+            "other": "{count} gönderiyi yeniden zamanla"
+        }
+    },
+    "queue_reschedule_together_message": {
+        "by": "count",
+        "forms": {
+            "one": "{count} kanal yayını birlikte taşınır",
+            "other": "{count} kanal yayını birlikte taşınır"
+        }
+    },
+    "queue_select_all_visible": "Görünenlerin tümünü seç",
+    "queue_selected_items": {
+        "by": "count",
+        "forms": {
+            "one": "{count} seçili",
+            "other": "{count} seçili"
+        }
+    },
     "thread_add": "Konuya ekle",
     "thread_message": "Mesaj {number}",
     "thread_overflow_action": "Bir threade böl",

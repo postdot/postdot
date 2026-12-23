@@ -1882,13 +1882,65 @@ export async function reschedulePublication(
     scheduledAt: number,
     cadenceConfirmation?: string
 ): Promise<unknown> {
+    return reschedulePublications(client, projectId, [publicationId], scheduledAt, {
+        cadenceConfirmation,
+    })
+}
+
+/** Moves publications together, or each to a time of its own. */
+export async function reschedulePublications(
+    client: PostdotClient,
+    projectId: string,
+    publicationIds: readonly string[],
+    scheduledAt: number,
+    options: {
+        readonly scheduledTimes?: Readonly<Record<string, number>>
+        readonly cadenceConfirmation?: string | undefined
+    } = {}
+): Promise<unknown> {
     return unwrap(
         await client.api.projects({ projectId }).publications.schedule.patch({
-            publicationIds: [publicationId],
+            publicationIds: [...publicationIds],
             scheduledAt,
-            ...(cadenceConfirmation !== undefined ? { cadenceConfirmation } : {}),
+            ...(options.scheduledTimes === undefined
+                ? {}
+                : { scheduledTimes: options.scheduledTimes }),
+            ...(options.cadenceConfirmation === undefined
+                ? {}
+                : { cadenceConfirmation: options.cadenceConfirmation }),
         })
     )
+}
+
+/** Changes the tags or the time of several posts; each takes it whole or says why not. */
+export async function bulkEditPublications(
+    client: PostdotClient,
+    projectId: string,
+    input: {
+        readonly postIds: readonly string[]
+        readonly addTagIds?: readonly string[]
+        readonly removeTagIds?: readonly string[]
+        readonly shift?: { readonly amount: number; readonly unit: 'hours' | 'days' }
+    }
+): Promise<{
+    readonly appliedPostIds: readonly string[]
+    readonly refused: readonly { readonly postId: string; readonly code: string }[]
+}> {
+    // Typed here for the same reason as the promotion of a draft.
+    const publications = client.api.projects({ projectId }).publications as unknown as {
+        readonly 'bulk-edit': {
+            patch(body: typeof input): Promise<
+                TreatyLikeResult<{
+                    readonly appliedPostIds: readonly string[]
+                    readonly refused: readonly {
+                        readonly postId: string
+                        readonly code: string
+                    }[]
+                }>
+            >
+        }
+    }
+    return unwrap(await publications['bulk-edit'].patch(input))
 }
 
 /**
@@ -1947,9 +1999,17 @@ export async function cancelPublication(
     projectId: string,
     publicationId: string
 ): Promise<unknown> {
+    return cancelPublications(client, projectId, [publicationId])
+}
+
+export async function cancelPublications(
+    client: PostdotClient,
+    projectId: string,
+    publicationIds: readonly string[]
+): Promise<unknown> {
     return unwrap(
         await client.api.projects({ projectId }).publications.cancel.patch({
-            publicationIds: [publicationId],
+            publicationIds: [...publicationIds],
         })
     )
 }

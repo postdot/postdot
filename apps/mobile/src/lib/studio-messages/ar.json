@@ -1,5 +1,6 @@
 {
     "automations_updated_message": "حُفظت التغييرات.",
+    "calendar_select": "تحديد",
     "channel_reset_to_post_text": "إعادة التعيين إلى نص المنشور",
     "common_apply": "تطبيق",
     "common_cancel": "إلغاء",
@@ -160,8 +161,79 @@
     "publication_state_failed": "فشلت",
     "publication_state_needs_review": "تحتاج إلى انتباه",
     "publication_state_publishing": "جارٍ النشر",
+    "queue_bulk_actions": "إجراءات المنشور",
+    "queue_bulk_edit_applied_message": {
+        "by": "count",
+        "forms": {
+            "zero": "المنشورات المحدَّثة: {count}.",
+            "one": "المنشورات المحدَّثة: {count}.",
+            "two": "المنشورات المحدَّثة: {count}.",
+            "few": "المنشورات المحدَّثة: {count}.",
+            "many": "المنشورات المحدَّثة: {count}.",
+            "other": "المنشورات المحدَّثة: {count}."
+        }
+    },
+    "queue_bulk_edit_cannot_title": "لا يمكنه قبول هذا التغيير",
+    "queue_bulk_edit_reason_approval_message": "يحتاج إلى موافقة أولاً",
+    "queue_bulk_edit_reason_cadence_message": "سيتجاوز حد القناة",
+    "queue_bulk_edit_reason_invalid_message": "ليس في حالة قابلة للتعديل",
+    "queue_bulk_edit_reason_not_found_message": "غير موجود",
+    "queue_bulk_edit_reason_published_message": "منشور بالفعل",
+    "queue_bulk_edit_tags_label": "وسوم",
+    "queue_cancel": "إلغاء المنشورات",
+    "queue_cancel_description": "لن تُسلّم هذه المنشورات.",
+    "queue_cancel_submit": "إلغاء المنشورات",
+    "queue_cancel_title": {
+        "by": "count",
+        "forms": {
+            "zero": "إلغاء {count} إصدارات",
+            "one": "إلغاء {count} إصدار",
+            "two": "إلغاء إصدارين",
+            "few": "إلغاء {count} إصدارات",
+            "many": "إلغاء {count} إصدار",
+            "other": "إلغاء {count} إصدارات"
+        }
+    },
+    "queue_cancelled": "الملغاة",
+    "queue_clear_selection": "إلغاء التحديد",
     "queue_drafts": "المسودات",
     "queue_duplicate_draft": "تكرار",
+    "queue_reschedule": "إعادة الجدولة",
+    "queue_reschedule_submit": "تطبيق الجدولة",
+    "queue_reschedule_title": {
+        "by": "count",
+        "forms": {
+            "zero": "إعادة جدولة {count} منشورات",
+            "one": "إعادة جدولة {count} منشور",
+            "two": "إعادة جدولة منشورين",
+            "few": "إعادة جدولة {count} منشورات",
+            "many": "إعادة جدولة {count} منشور",
+            "other": "إعادة جدولة {count} منشورات"
+        }
+    },
+    "queue_reschedule_together_message": {
+        "by": "count",
+        "forms": {
+            "zero": "{count} إصدارات قناة تتحرك معًا",
+            "one": "{count} إصدار قناة يتحرك مع الباقي",
+            "two": "إصدارا قناتين يتحركان معًا",
+            "few": "{count} إصدارات قناة تتحرك معًا",
+            "many": "{count} إصدار قناة يتحرك مع الباقي",
+            "other": "{count} إصدارات قناة تتحرك معًا"
+        }
+    },
+    "queue_select_all_visible": "تحديد كل الظاهر",
+    "queue_selected_items": {
+        "by": "count",
+        "forms": {
+            "zero": "{count} محددة",
+            "one": "{count} محددة",
+            "two": "{count} محددتان",
+            "few": "{count} محددة",
+            "many": "{count} محددة",
+            "other": "{count} محددة"
+        }
+    },
     "thread_add": "إضافة إلى السلسلة",
     "thread_message": "الرسالة {number}",
     "thread_overflow_action": "قسّم إلى سلسلة",

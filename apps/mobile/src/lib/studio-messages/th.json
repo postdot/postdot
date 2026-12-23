@@ -1,5 +1,6 @@
 {
     "automations_updated_message": "บันทึกการเปลี่ยนแปลงแล้ว",
+    "calendar_select": "เลือก",
     "channel_reset_to_post_text": "กลับไปที่ข้อความของโพสต์",
     "common_apply": "ใช้",
     "common_cancel": "ยกเลิก",
@@ -160,8 +161,59 @@
     "publication_state_failed": "ล้มเหลว",
     "publication_state_needs_review": "ต้องตรวจสอบ",
     "publication_state_publishing": "กำลังเผยแพร่",
+    "queue_bulk_actions": "การกระทำกับการเผยแพร่",
+    "queue_bulk_edit_applied_message": {
+        "by": "count",
+        "forms": {
+            "one": "อัปเดต {count} โพสต์แล้ว",
+            "other": "อัปเดต {count} โพสต์แล้ว"
+        }
+    },
+    "queue_bulk_edit_cannot_title": "ไม่สามารถรับการเปลี่ยนแปลงนี้ได้",
+    "queue_bulk_edit_reason_approval_message": "ต้องได้รับการอนุมัติก่อน",
+    "queue_bulk_edit_reason_cadence_message": "จะเกินขีดจำกัดของช่องทาง",
+    "queue_bulk_edit_reason_invalid_message": "ไม่อยู่ในสถานะที่แก้ไขได้",
+    "queue_bulk_edit_reason_not_found_message": "ไม่พบ",
+    "queue_bulk_edit_reason_published_message": "เผยแพร่แล้ว",
+    "queue_bulk_edit_tags_label": "แท็ก",
+    "queue_cancel": "ยกเลิกการเผยแพร่",
+    "queue_cancel_description": "การเผยแพร่เหล่านี้จะไม่ถูกนำส่ง",
+    "queue_cancel_submit": "ยกเลิกการเผยแพร่",
+    "queue_cancel_title": {
+        "by": "count",
+        "forms": {
+            "one": "ยกเลิก {count} การเผยแพร่",
+            "other": "ยกเลิก {count} การเผยแพร่"
+        }
+    },
+    "queue_cancelled": "ยกเลิกแล้ว",
+    "queue_clear_selection": "ยกเลิกการเลือก",
     "queue_drafts": "ฉบับร่าง",
     "queue_duplicate_draft": "ทำสำเนา",
+    "queue_reschedule": "เปลี่ยนเวลา",
+    "queue_reschedule_submit": "ใช้กำหนดการ",
+    "queue_reschedule_title": {
+        "by": "count",
+        "forms": {
+            "one": "เปลี่ยนเวลา {count} โพสต์",
+            "other": "เปลี่ยนเวลา {count} โพสต์"
+        }
+    },
+    "queue_reschedule_together_message": {
+        "by": "count",
+        "forms": {
+            "one": "{count} การเผยแพร่บนช่องทางจะย้ายไปด้วยกัน",
+            "other": "{count} การเผยแพร่บนช่องทางจะย้ายไปด้วยกัน"
+        }
+    },
+    "queue_select_all_visible": "เลือกทั้งหมดที่มองเห็น",
+    "queue_selected_items": {
+        "by": "count",
+        "forms": {
+            "one": "เลือก {count}",
+            "other": "เลือก {count}"
+        }
+    },
     "thread_add": "เพิ่มในเธรด",
     "thread_message": "ข้อความ {number}",
     "thread_overflow_action": "แยกเป็นเธรด",

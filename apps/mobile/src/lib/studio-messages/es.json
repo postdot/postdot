@@ -1,5 +1,6 @@
 {
     "automations_updated_message": "Cambios guardados.",
+    "calendar_select": "Seleccionar",
     "channel_reset_to_post_text": "Volver al texto del post",
     "common_apply": "Aplicar",
     "common_cancel": "Cancelar",
@@ -160,8 +161,64 @@
     "publication_state_failed": "Fallido",
     "publication_state_needs_review": "Requiere atención",
     "publication_state_publishing": "Publicando",
+    "queue_bulk_actions": "Acciones de publicaciones",
+    "queue_bulk_edit_applied_message": {
+        "by": "count",
+        "forms": {
+            "one": "{count} publicación actualizada.",
+            "many": "{count} publicaciones actualizadas.",
+            "other": "{count} publicaciones actualizadas."
+        }
+    },
+    "queue_bulk_edit_cannot_title": "No puede recibir este cambio",
+    "queue_bulk_edit_reason_approval_message": "necesita aprobación previa",
+    "queue_bulk_edit_reason_cadence_message": "superaría el límite del canal",
+    "queue_bulk_edit_reason_invalid_message": "no está en un estado editable",
+    "queue_bulk_edit_reason_not_found_message": "no encontrada",
+    "queue_bulk_edit_reason_published_message": "ya publicada",
+    "queue_bulk_edit_tags_label": "Etiquetas",
+    "queue_cancel": "Cancelar publicaciones",
+    "queue_cancel_description": "Estas publicaciones no se entregarán.",
+    "queue_cancel_submit": "Cancelar publicaciones",
+    "queue_cancel_title": {
+        "by": "count",
+        "forms": {
+            "one": "Cancelar {count} publicación",
+            "many": "Cancelar {count} publicaciones",
+            "other": "Cancelar {count} publicaciones"
+        }
+    },
+    "queue_cancelled": "Canceladas",
+    "queue_clear_selection": "Deseleccionar",
     "queue_drafts": "Borradores",
     "queue_duplicate_draft": "Duplicar",
+    "queue_reschedule": "Reprogramar",
+    "queue_reschedule_submit": "Aplicar programación",
+    "queue_reschedule_title": {
+        "by": "count",
+        "forms": {
+            "one": "Reprogramar {count} publicación",
+            "many": "Reprogramar {count} publicaciones",
+            "other": "Reprogramar {count} publicaciones"
+        }
+    },
+    "queue_reschedule_together_message": {
+        "by": "count",
+        "forms": {
+            "one": "{count} publicación de canal se mueve con las demás",
+            "many": "{count} publicaciones de canal se mueven juntas",
+            "other": "{count} publicaciones de canal se mueven juntas"
+        }
+    },
+    "queue_select_all_visible": "Seleccionar todo lo visible",
+    "queue_selected_items": {
+        "by": "count",
+        "forms": {
+            "one": "{count} seleccionado",
+            "many": "{count} seleccionados",
+            "other": "{count} seleccionados"
+        }
+    },
     "thread_add": "Añadir al hilo",
     "thread_message": "Mensaje {number}",
     "thread_overflow_action": "Dividir en un hilo",

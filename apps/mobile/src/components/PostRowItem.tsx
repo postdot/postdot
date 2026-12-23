@@ -4,6 +4,7 @@ import { memo } from 'react'
 import { Pressable, Text, View } from 'react-native'
 
 import { formatDay, formatTimeOnly } from '../lib/dates'
+import { formatList } from '../lib/list-format'
 import type { PostRow } from '../lib/post-rows'
 import { dayKey, tomorrowDayKey } from '../lib/queue'
 import { useApp } from '../lib/state'
@@ -12,6 +13,7 @@ import { contentTextStyle } from '../lib/text-direction'
 import { fontFor, RADIUS_SM } from '../lib/theme'
 import { ProviderLogo } from './brand/ProviderLogo'
 import { SolarIcon } from './Icon'
+import { CheckMark } from './queue/CheckMark'
 import { cardThumbnailSource } from './queue/publication-card'
 
 const stateWords: Partial<Record<string, StudioMessageKey>> = {
@@ -34,12 +36,17 @@ function waitingWord(row: PostRow): StudioMessageKey {
 export const PostRowItem = memo(function PostRowItem({
     row,
     onPress,
+    onLongPress,
+    chosen,
     waiting = false,
     clockOnly = false,
     last = false,
 }: {
     readonly row: PostRow
     readonly onPress: (row: PostRow, originY: number) => void
+    readonly onLongPress?: (row: PostRow) => void
+    /** Whether it is among the chosen ones; absent when nothing is being chosen. */
+    readonly chosen?: boolean | undefined
     /** Says what the post waits for instead of when it goes out. */
     readonly waiting?: boolean
     /** Under a day's heading the day is already said. */
@@ -65,15 +72,29 @@ export const PostRowItem = memo(function PostRowItem({
             clockOnly || key === dayKey(now, projectTimeZone)
                 ? clock
                 : key === tomorrowDayKey(now, projectTimeZone)
-                  ? `${t('queue_tomorrow')}, ${clock}`
-                  : `${formatDay(locale, time, projectTimeZone)}, ${clock}`
+                  ? formatList(locale, [t('queue_tomorrow'), clock])
+                  : formatList(locale, [formatDay(locale, time, projectTimeZone), clock])
     }
 
-    const line = word !== null && clockOnly && when !== null ? `${word}, ${when}` : (word ?? when)
+    const line =
+        word !== null && clockOnly && when !== null
+            ? formatList(locale, [word, when])
+            : (word ?? when)
 
     return (
         <Pressable
-            accessibilityRole="button"
+            accessibilityRole={chosen === undefined ? 'button' : 'checkbox'}
+            {...(chosen === undefined ? {} : { accessibilityState: { checked: chosen } })}
+            {...(onLongPress === undefined
+                ? {}
+                : {
+                      onLongPress: () => {
+                          void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(
+                              () => undefined
+                          )
+                          onLongPress(row)
+                      },
+                  })}
             accessibilityLabel={[title, line, publications.map(p => p.channelName).join(', ')]
                 .filter(Boolean)
                 .join(', ')}
@@ -93,6 +114,7 @@ export const PostRowItem = memo(function PostRowItem({
                 borderBottomWidth: last ? 0 : 1,
                 borderBottomColor: theme.recessed,
             })}>
+            {chosen === undefined ? null : <CheckMark state={chosen ? 'all' : 'none'} />}
             <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
                 <Text
                     numberOfLines={1}

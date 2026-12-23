@@ -1,7 +1,8 @@
 // cspell:ignore أيام آخر ديسمبر فاشل فاشلان فاشلات فاشلة فاشلتان مؤكد مؤكدان مؤكدات مجدولة مجدولتان مجدولات منشور منشورات منشوران يوم يومان يومًا
 import { describe, expect, it } from 'bun:test'
 
-import { agreedArabicLabel, arabicPluralCategory } from './plural'
+import { catalogs, type MobileLocale } from './i18n'
+import { agreedArabicLabel, arabicPluralCategory, pluralCategory } from './plural'
 
 describe('arabicPluralCategory', () => {
     it('classifies the CLDR categories at their boundaries', () => {
@@ -32,5 +33,18 @@ describe('arabicPluralCategory', () => {
         expect(agreedArabicLabel(2, forms)).toBe('مجدولتان')
         expect(agreedArabicLabel(5, forms)).toBe('مجدولات')
         expect(agreedArabicLabel(100, forms)).toBe('مجدولة')
+    })
+})
+
+describe('pluralCategory', () => {
+    it('agrees with the language data in every language', () => {
+        const counts = [...Array.from({ length: 230 }, (_, count) => count), 1_000, 1_000_000]
+        for (const locale of Object.keys(catalogs) as MobileLocale[]) {
+            const rules = new Intl.PluralRules(locale)
+            expect(
+                counts.filter(count => pluralCategory(locale, count) !== rules.select(count)),
+                locale
+            ).toEqual([])
+        }
     })
 })

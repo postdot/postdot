@@ -1,5 +1,6 @@
 {
     "automations_updated_message": "更改已保存。",
+    "calendar_select": "选择",
     "channel_reset_to_post_text": "重置为帖子正文",
     "common_apply": "应用",
     "common_cancel": "取消",
@@ -160,8 +161,59 @@
     "publication_state_failed": "失败",
     "publication_state_needs_review": "需要处理",
     "publication_state_publishing": "发布中",
+    "queue_bulk_actions": "发布内容操作",
+    "queue_bulk_edit_applied_message": {
+        "by": "count",
+        "forms": {
+            "one": "已更新 {count} 篇帖子。",
+            "other": "已更新 {count} 篇帖子。"
+        }
+    },
+    "queue_bulk_edit_cannot_title": "无法接受此更改",
+    "queue_bulk_edit_reason_approval_message": "需要先获批准",
+    "queue_bulk_edit_reason_cadence_message": "将超出渠道限额",
+    "queue_bulk_edit_reason_invalid_message": "状态不可编辑",
+    "queue_bulk_edit_reason_not_found_message": "未找到",
+    "queue_bulk_edit_reason_published_message": "已发布",
+    "queue_bulk_edit_tags_label": "标签",
+    "queue_cancel": "取消发布内容",
+    "queue_cancel_description": "这些发布内容将不会被投递。",
+    "queue_cancel_submit": "取消发布内容",
+    "queue_cancel_title": {
+        "by": "count",
+        "forms": {
+            "one": "取消 {count} 篇发布内容",
+            "other": "取消 {count} 篇发布内容"
+        }
+    },
+    "queue_cancelled": "已取消",
+    "queue_clear_selection": "取消选择",
     "queue_drafts": "草稿",
     "queue_duplicate_draft": "创建副本",
+    "queue_reschedule": "重新排期",
+    "queue_reschedule_submit": "应用排期",
+    "queue_reschedule_title": {
+        "by": "count",
+        "forms": {
+            "one": "重新排期 {count} 个帖子",
+            "other": "重新排期 {count} 个帖子"
+        }
+    },
+    "queue_reschedule_together_message": {
+        "by": "count",
+        "forms": {
+            "one": "{count} 篇渠道发布内容会一起移动",
+            "other": "{count} 篇渠道发布内容会一起移动"
+        }
+    },
+    "queue_select_all_visible": "全选当前可见",
+    "queue_selected_items": {
+        "by": "count",
+        "forms": {
+            "one": "已选择 {count} 项",
+            "other": "已选择 {count} 项"
+        }
+    },
     "thread_add": "添加到串",
     "thread_message": "消息 {number}",
     "thread_overflow_action": "拆分为话题串",

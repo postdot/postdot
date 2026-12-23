@@ -1,5 +1,6 @@
 {
     "automations_updated_message": "Wijzigingen opgeslagen.",
+    "calendar_select": "Selecteren",
     "channel_reset_to_post_text": "Terugzetten naar de berichttekst",
     "common_apply": "Toepassen",
     "common_cancel": "Annuleren",
@@ -160,8 +161,59 @@
     "publication_state_failed": "Mislukt",
     "publication_state_needs_review": "Aandacht nodig",
     "publication_state_publishing": "Bezig met publiceren",
+    "queue_bulk_actions": "Publicatieacties",
+    "queue_bulk_edit_applied_message": {
+        "by": "count",
+        "forms": {
+            "one": "{count} bericht bijgewerkt.",
+            "other": "{count} berichten bijgewerkt."
+        }
+    },
+    "queue_bulk_edit_cannot_title": "Kan deze wijziging niet overnemen",
+    "queue_bulk_edit_reason_approval_message": "eerst goedkeuring nodig",
+    "queue_bulk_edit_reason_cadence_message": "zou de kanaallimiet overschrijden",
+    "queue_bulk_edit_reason_invalid_message": "niet in een bewerkbare staat",
+    "queue_bulk_edit_reason_not_found_message": "niet gevonden",
+    "queue_bulk_edit_reason_published_message": "al gepubliceerd",
+    "queue_bulk_edit_tags_label": "Tags",
+    "queue_cancel": "Publicaties annuleren",
+    "queue_cancel_description": "Deze publicaties worden niet geleverd.",
+    "queue_cancel_submit": "Publicaties annuleren",
+    "queue_cancel_title": {
+        "by": "count",
+        "forms": {
+            "one": "{count} publicatie annuleren",
+            "other": "{count} publicaties annuleren"
+        }
+    },
+    "queue_cancelled": "Geannuleerd",
+    "queue_clear_selection": "Deselecteren",
     "queue_drafts": "Concepten",
     "queue_duplicate_draft": "Dupliceren",
+    "queue_reschedule": "Opnieuw plannen",
+    "queue_reschedule_submit": "Planning toepassen",
+    "queue_reschedule_title": {
+        "by": "count",
+        "forms": {
+            "one": "{count} bericht opnieuw plannen",
+            "other": "{count} berichten opnieuw plannen"
+        }
+    },
+    "queue_reschedule_together_message": {
+        "by": "count",
+        "forms": {
+            "one": "{count} kanaalpublicatie wordt mee verplaatst",
+            "other": "{count} kanaalpublicaties worden samen verplaatst"
+        }
+    },
+    "queue_select_all_visible": "Alles zichtbaar selecteren",
+    "queue_selected_items": {
+        "by": "count",
+        "forms": {
+            "one": "{count} geselecteerd",
+            "other": "{count} geselecteerd"
+        }
+    },
     "thread_add": "Toevoegen aan draad",
     "thread_message": "Bericht {number}",
     "thread_overflow_action": "Opsplitsen in een thread",

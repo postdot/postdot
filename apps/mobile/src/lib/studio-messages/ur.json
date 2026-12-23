@@ -1,5 +1,6 @@
 {
     "automations_updated_message": "تبدیلیاں محفوظ کی گئیں۔",
+    "calendar_select": "منتخب کریں",
     "channel_reset_to_post_text": "پوسٹ کے متن پر واپس لائیں",
     "common_apply": "لاگو کریں",
     "common_cancel": "منسوخ کریں",
@@ -160,8 +161,59 @@
     "publication_state_failed": "ناکام",
     "publication_state_needs_review": "توجہ درکار",
     "publication_state_publishing": "شائع ہو رہی ہے",
+    "queue_bulk_actions": "اشاعتی اعمال",
+    "queue_bulk_edit_applied_message": {
+        "by": "count",
+        "forms": {
+            "one": "اپ ڈیٹ کی گئی پوسٹیں: {count}۔",
+            "other": "اپ ڈیٹ کی گئی پوسٹیں: {count}۔"
+        }
+    },
+    "queue_bulk_edit_cannot_title": "یہ تبدیلی نہیں لے سکتا",
+    "queue_bulk_edit_reason_approval_message": "پہلے منظوری درکار ہے",
+    "queue_bulk_edit_reason_cadence_message": "چینل کی حد سے تجاوز کرے گا",
+    "queue_bulk_edit_reason_invalid_message": "قابل ترمیم حالت میں نہیں",
+    "queue_bulk_edit_reason_not_found_message": "نہیں ملا",
+    "queue_bulk_edit_reason_published_message": "پہلے ہی شائع شدہ",
+    "queue_bulk_edit_tags_label": "ٹیگز",
+    "queue_cancel": "اشاعتیں منسوخ کریں",
+    "queue_cancel_description": "یہ اشاعتیں ترسیل نہیں ہوں گی۔",
+    "queue_cancel_submit": "اشاعتیں منسوخ کریں",
+    "queue_cancel_title": {
+        "by": "count",
+        "forms": {
+            "one": "{count} اشاعت منسوخ کریں",
+            "other": "{count} اشاعتیں منسوخ کریں"
+        }
+    },
+    "queue_cancelled": "منسوخ",
+    "queue_clear_selection": "انتخاب ہٹائیں",
     "queue_drafts": "مسودے",
     "queue_duplicate_draft": "نقل بنائیں",
+    "queue_reschedule": "دوبارہ شیڈول کریں",
+    "queue_reschedule_submit": "شیڈول لاگو کریں",
+    "queue_reschedule_title": {
+        "by": "count",
+        "forms": {
+            "one": "{count} پوسٹ دوبارہ شیڈول کریں",
+            "other": "{count} پوسٹ دوبارہ شیڈول کریں"
+        }
+    },
+    "queue_reschedule_together_message": {
+        "by": "count",
+        "forms": {
+            "one": "{count} چینل اشاعت باقی کے ساتھ منتقل ہوگی",
+            "other": "{count} چینل اشاعتیں باقی کے ساتھ منتقل ہوں گی"
+        }
+    },
+    "queue_select_all_visible": "تمام نظر آنے والے منتخب کریں",
+    "queue_selected_items": {
+        "by": "count",
+        "forms": {
+            "one": "{count} منتخب",
+            "other": "{count} منتخب"
+        }
+    },
     "thread_add": "تھریڈ میں شامل کریں",
     "thread_message": "پیغام {number}",
     "thread_overflow_action": "تھریڈ میں تقسیم کریں",

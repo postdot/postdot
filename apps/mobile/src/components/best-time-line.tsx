@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useState } from 'react'
+import { Fragment, useCallback, useEffect, useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 
 import { getChannelBestTime } from '../lib/api'
 import type { BestTimeResponse } from '../lib/api'
 import { bestTimeSlotInstants, fillBestTimeNote } from '../lib/best-time'
-import { formatTimeOnly, localeTag, weekdayLabels } from '../lib/dates'
+import { formatTimeOnly, weekdayLabels } from '../lib/dates'
+import { listSeparator } from '../lib/list-format'
 import { queryKeys } from '../lib/query-cache'
 import { useApp } from '../lib/state'
 import { fontFor } from '../lib/theme'
@@ -79,10 +80,6 @@ function SingleBestTime({
         const weekday = weekdayLabels(locale, data.timeZone)[(slot.weekday + 6) % 7] ?? ''
         return `${weekday} ${formatTimeOnly(locale, slot.instant, data.timeZone)}`
     })
-    const parts = new Intl.ListFormat(localeTag(locale), { type: 'conjunction' }).formatToParts(
-        labels
-    )
-    let slotIndex = 0
     return (
         <Text
             style={{
@@ -92,33 +89,31 @@ function SingleBestTime({
                 lineHeight: 19,
             }}>
             {`${t('composer_best_time_label')} `}
-            {parts.map((part, index) => {
-                if (part.type === 'literal') return <Text key={index}>{part.value}</Text>
-                const slot = slots[slotIndex]
-                const label = labels[slotIndex]
-                slotIndex += 1
-                if (slot === undefined || label === undefined) return null
+            {slots.map((slot, index) => {
+                const label = labels[index] ?? ''
                 return (
-                    <Pressable
-                        key={index}
-                        accessibilityRole="button"
-                        accessibilityLabel={t('composer_best_time_set_label').replace(
-                            '{time}',
-                            label
-                        )}
-                        disabled={disabled}
-                        onPress={() => onPick(slot.instant)}
-                        hitSlop={4}>
-                        <Text
-                            style={{
-                                color: theme.ink,
-                                fontFamily: fontFor(400, locale),
-                                fontSize: 13,
-                                textDecorationLine: 'underline',
-                            }}>
-                            {label}
-                        </Text>
-                    </Pressable>
+                    <Fragment key={index}>
+                        {index === 0 ? null : listSeparator(locale)}
+                        <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel={t('composer_best_time_set_label').replace(
+                                '{time}',
+                                label
+                            )}
+                            disabled={disabled}
+                            onPress={() => onPick(slot.instant)}
+                            hitSlop={4}>
+                            <Text
+                                style={{
+                                    color: theme.ink,
+                                    fontFamily: fontFor(400, locale),
+                                    fontSize: 13,
+                                    textDecorationLine: 'underline',
+                                }}>
+                                {label}
+                            </Text>
+                        </Pressable>
+                    </Fragment>
                 )
             })}
             {` (${fillBestTimeNote(t('composer_best_time_note'), data.sampleSize)})`}

@@ -1,5 +1,6 @@
 {
     "automations_updated_message": "変更を保存しました。",
+    "calendar_select": "選択",
     "channel_reset_to_post_text": "投稿のテキストに戻す",
     "common_apply": "適用",
     "common_cancel": "キャンセル",
@@ -160,8 +161,59 @@
     "publication_state_failed": "失敗",
     "publication_state_needs_review": "要確認",
     "publication_state_publishing": "公開中",
+    "queue_bulk_actions": "投稿の操作",
+    "queue_bulk_edit_applied_message": {
+        "by": "count",
+        "forms": {
+            "one": "{count} 件の投稿を更新しました。",
+            "other": "{count} 件の投稿を更新しました。"
+        }
+    },
+    "queue_bulk_edit_cannot_title": "この変更を受けられません",
+    "queue_bulk_edit_reason_approval_message": "先に承認が必要です",
+    "queue_bulk_edit_reason_cadence_message": "チャネルの上限を超えます",
+    "queue_bulk_edit_reason_invalid_message": "編集できない状態です",
+    "queue_bulk_edit_reason_not_found_message": "見つかりません",
+    "queue_bulk_edit_reason_published_message": "公開済みです",
+    "queue_bulk_edit_tags_label": "タグ",
+    "queue_cancel": "投稿をキャンセル",
+    "queue_cancel_description": "これらの投稿は公開されません。",
+    "queue_cancel_submit": "投稿をキャンセル",
+    "queue_cancel_title": {
+        "by": "count",
+        "forms": {
+            "one": "{count}件の投稿をキャンセル",
+            "other": "{count}件の投稿をキャンセル"
+        }
+    },
+    "queue_cancelled": "キャンセル済み",
+    "queue_clear_selection": "選択を解除",
     "queue_drafts": "下書き",
     "queue_duplicate_draft": "複製",
+    "queue_reschedule": "予約を変更",
+    "queue_reschedule_submit": "予約を適用",
+    "queue_reschedule_title": {
+        "by": "count",
+        "forms": {
+            "one": "{count}件の投稿の予約を変更",
+            "other": "{count}件の投稿の予約を変更"
+        }
+    },
+    "queue_reschedule_together_message": {
+        "by": "count",
+        "forms": {
+            "one": "{count}件のチャンネル投稿が一緒に移動します",
+            "other": "{count}件のチャンネル投稿が一緒に移動します"
+        }
+    },
+    "queue_select_all_visible": "表示中をすべて選択",
+    "queue_selected_items": {
+        "by": "count",
+        "forms": {
+            "one": "{count}件を選択中",
+            "other": "{count}件を選択中"
+        }
+    },
     "thread_add": "スレッドに追加",
     "thread_message": "メッセージ{number}",
     "thread_overflow_action": "スレッドに分割",

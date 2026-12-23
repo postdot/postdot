@@ -1,5 +1,6 @@
 {
     "automations_updated_message": "Changes saved.",
+    "calendar_select": "Select",
     "channel_reset_to_post_text": "Reset to the post text",
     "common_apply": "Apply",
     "common_cancel": "Cancel",
@@ -160,8 +161,59 @@
     "publication_state_failed": "Failed",
     "publication_state_needs_review": "Needs attention",
     "publication_state_publishing": "Publishing",
+    "queue_bulk_actions": "Publication actions",
+    "queue_bulk_edit_applied_message": {
+        "by": "count",
+        "forms": {
+            "one": "{count} post updated.",
+            "other": "{count} posts updated."
+        }
+    },
+    "queue_bulk_edit_cannot_title": "Can’t take this change",
+    "queue_bulk_edit_reason_approval_message": "needs approval first",
+    "queue_bulk_edit_reason_cadence_message": "would go over the channel limit",
+    "queue_bulk_edit_reason_invalid_message": "not in a state that can be edited",
+    "queue_bulk_edit_reason_not_found_message": "not found",
+    "queue_bulk_edit_reason_published_message": "already published",
+    "queue_bulk_edit_tags_label": "Tags",
+    "queue_cancel": "Cancel publications",
+    "queue_cancel_description": "These publications will not be delivered.",
+    "queue_cancel_submit": "Cancel publications",
+    "queue_cancel_title": {
+        "by": "count",
+        "forms": {
+            "one": "Cancel {count} publication",
+            "other": "Cancel {count} publications"
+        }
+    },
+    "queue_cancelled": "Cancelled",
+    "queue_clear_selection": "Deselect",
     "queue_drafts": "Drafts",
     "queue_duplicate_draft": "Duplicate",
+    "queue_reschedule": "Reschedule",
+    "queue_reschedule_submit": "Apply schedule",
+    "queue_reschedule_title": {
+        "by": "count",
+        "forms": {
+            "one": "Reschedule {count} post",
+            "other": "Reschedule {count} posts"
+        }
+    },
+    "queue_reschedule_together_message": {
+        "by": "count",
+        "forms": {
+            "one": "{count} channel publication moves together",
+            "other": "{count} channel publications move together"
+        }
+    },
+    "queue_select_all_visible": "Select all visible",
+    "queue_selected_items": {
+        "by": "count",
+        "forms": {
+            "one": "{count} selected",
+            "other": "{count} selected"
+        }
+    },
     "thread_add": "Add to thread",
     "thread_message": "Message {number}",
     "thread_overflow_action": "Split into a thread",

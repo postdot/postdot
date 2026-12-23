@@ -8,13 +8,15 @@
 export function formatList(locale: string, parts: readonly string[]): string {
     const present = parts.filter(part => part.length > 0)
     if (present.length === 0) return ''
-    if (present.length === 1) return present[0]!
+    return present.join(listSeparator(locale))
+}
+
+/** What stands between two parts of a list. */
+export function listSeparator(locale: string): string {
     const language = locale.split('-')[0] ?? ''
-    const separator =
-        language === 'ar' || language === 'fa' || language === 'ur'
-            ? '، '
-            : language === 'ja' || language === 'zh' || language === 'ko'
-              ? '、'
-              : ', '
-    return present.join(separator)
+    return language === 'ar' || language === 'fa' || language === 'ur'
+        ? '، '
+        : language === 'ja' || language === 'zh' || language === 'ko'
+          ? '、'
+          : ', '
 }

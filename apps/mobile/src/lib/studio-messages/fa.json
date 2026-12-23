@@ -1,5 +1,6 @@
 {
     "automations_updated_message": "تغییرها ذخیره شدند.",
+    "calendar_select": "انتخاب",
     "channel_reset_to_post_text": "بازنشانی به متن پست",
     "common_apply": "اعمال",
     "common_cancel": "انصراف",
@@ -160,8 +161,59 @@
     "publication_state_failed": "ناموفق",
     "publication_state_needs_review": "نیازمند توجه",
     "publication_state_publishing": "در حال انتشار",
+    "queue_bulk_actions": "کنش‌های انتشار",
+    "queue_bulk_edit_applied_message": {
+        "by": "count",
+        "forms": {
+            "one": "{count} پست به‌روزرسانی شد.",
+            "other": "{count} پست به‌روزرسانی شد."
+        }
+    },
+    "queue_bulk_edit_cannot_title": "این تغییر را نمی‌تواند بپذیرد",
+    "queue_bulk_edit_reason_approval_message": "ابتدا به تأیید نیاز دارد",
+    "queue_bulk_edit_reason_cadence_message": "از حد کانال می‌گذرد",
+    "queue_bulk_edit_reason_invalid_message": "در وضعیتی قابل ویرایش نیست",
+    "queue_bulk_edit_reason_not_found_message": "یافت نشد",
+    "queue_bulk_edit_reason_published_message": "قبلاً منتشر شده",
+    "queue_bulk_edit_tags_label": "برچسب‌ها",
+    "queue_cancel": "لغو انتشارها",
+    "queue_cancel_description": "این انتشارها تحویل داده نمی‌شوند.",
+    "queue_cancel_submit": "لغو انتشارها",
+    "queue_cancel_title": {
+        "by": "count",
+        "forms": {
+            "one": "لغو {count} انتشار",
+            "other": "لغو {count} انتشار"
+        }
+    },
+    "queue_cancelled": "لغوشده",
+    "queue_clear_selection": "لغو انتخاب",
     "queue_drafts": "پیش‌نویس‌ها",
     "queue_duplicate_draft": "تکثیر",
+    "queue_reschedule": "زمان‌بندی دوباره",
+    "queue_reschedule_submit": "اعمال زمان‌بندی",
+    "queue_reschedule_title": {
+        "by": "count",
+        "forms": {
+            "one": "زمان‌بندی دوباره {count} پست",
+            "other": "زمان‌بندی دوباره {count} پست"
+        }
+    },
+    "queue_reschedule_together_message": {
+        "by": "count",
+        "forms": {
+            "one": "{count} انتشار کانال با هم جابه‌جا می‌شود",
+            "other": "{count} انتشار کانال با هم جابه‌جا می‌شود"
+        }
+    },
+    "queue_select_all_visible": "انتخاب همه موارد پیدا",
+    "queue_selected_items": {
+        "by": "count",
+        "forms": {
+            "one": "{count} انتخاب‌شده",
+            "other": "{count} انتخاب‌شده"
+        }
+    },
     "thread_add": "افزودن به رشته",
     "thread_message": "پیام {number}",
     "thread_overflow_action": "تقسیم به رشته",

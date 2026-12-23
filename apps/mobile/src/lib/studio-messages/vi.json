@@ -1,5 +1,6 @@
 {
     "automations_updated_message": "Đã lưu thay đổi.",
+    "calendar_select": "Chọn",
     "channel_reset_to_post_text": "Về văn bản của bài đăng",
     "common_apply": "Áp dụng",
     "common_cancel": "Hủy",
@@ -160,8 +161,59 @@
     "publication_state_failed": "Thất bại",
     "publication_state_needs_review": "Cần chú ý",
     "publication_state_publishing": "Đang đăng",
+    "queue_bulk_actions": "Thao tác với bản đăng",
+    "queue_bulk_edit_applied_message": {
+        "by": "count",
+        "forms": {
+            "one": "Đã cập nhật {count} bài viết.",
+            "other": "Đã cập nhật {count} bài viết."
+        }
+    },
+    "queue_bulk_edit_cannot_title": "Không thể nhận thay đổi này",
+    "queue_bulk_edit_reason_approval_message": "cần phê duyệt trước",
+    "queue_bulk_edit_reason_cadence_message": "sẽ vượt giới hạn kênh",
+    "queue_bulk_edit_reason_invalid_message": "không ở trạng thái có thể sửa",
+    "queue_bulk_edit_reason_not_found_message": "không tìm thấy",
+    "queue_bulk_edit_reason_published_message": "đã xuất bản",
+    "queue_bulk_edit_tags_label": "Thẻ",
+    "queue_cancel": "Hủy bản đăng",
+    "queue_cancel_description": "Những bản đăng này sẽ không được gửi.",
+    "queue_cancel_submit": "Hủy bản đăng",
+    "queue_cancel_title": {
+        "by": "count",
+        "forms": {
+            "one": "Hủy {count} bản đăng",
+            "other": "Hủy {count} bản đăng"
+        }
+    },
+    "queue_cancelled": "Đã hủy",
+    "queue_clear_selection": "Bỏ chọn",
     "queue_drafts": "Bản nháp",
     "queue_duplicate_draft": "Nhân bản",
+    "queue_reschedule": "Đổi lịch",
+    "queue_reschedule_submit": "Áp dụng lịch",
+    "queue_reschedule_title": {
+        "by": "count",
+        "forms": {
+            "one": "Đổi lịch {count} bài đăng",
+            "other": "Đổi lịch {count} bài đăng"
+        }
+    },
+    "queue_reschedule_together_message": {
+        "by": "count",
+        "forms": {
+            "one": "{count} bản đăng trên kênh di chuyển cùng nhau",
+            "other": "{count} bản đăng trên kênh di chuyển cùng nhau"
+        }
+    },
+    "queue_select_all_visible": "Chọn tất cả đang hiển thị",
+    "queue_selected_items": {
+        "by": "count",
+        "forms": {
+            "one": "Đã chọn {count}",
+            "other": "Đã chọn {count}"
+        }
+    },
     "thread_add": "Thêm vào chuỗi",
     "thread_message": "Tin nhắn {number}",
     "thread_overflow_action": "Tách thành chuỗi",

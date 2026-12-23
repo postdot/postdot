@@ -1,5 +1,6 @@
 {
     "automations_updated_message": "Änderungen gespeichert.",
+    "calendar_select": "Auswählen",
     "channel_reset_to_post_text": "Auf den Beitragstext zurücksetzen",
     "common_apply": "Anwenden",
     "common_cancel": "Abbrechen",
@@ -160,8 +161,59 @@
     "publication_state_failed": "Fehlgeschlagen",
     "publication_state_needs_review": "Handlungsbedarf",
     "publication_state_publishing": "Wird veröffentlicht",
+    "queue_bulk_actions": "Aktionen für Veröffentlichungen",
+    "queue_bulk_edit_applied_message": {
+        "by": "count",
+        "forms": {
+            "one": "{count} Beitrag wurde aktualisiert.",
+            "other": "{count} Beiträge wurden aktualisiert."
+        }
+    },
+    "queue_bulk_edit_cannot_title": "Kann diese Änderung nicht übernehmen",
+    "queue_bulk_edit_reason_approval_message": "zuerst Genehmigung nötig",
+    "queue_bulk_edit_reason_cadence_message": "würde das Kanallimit überschreiten",
+    "queue_bulk_edit_reason_invalid_message": "nicht in einem bearbeitbaren Zustand",
+    "queue_bulk_edit_reason_not_found_message": "nicht gefunden",
+    "queue_bulk_edit_reason_published_message": "bereits veröffentlicht",
+    "queue_bulk_edit_tags_label": "Schlagwörter",
+    "queue_cancel": "Veröffentlichungen abbrechen",
+    "queue_cancel_description": "Diese Veröffentlichungen werden nicht zugestellt.",
+    "queue_cancel_submit": "Veröffentlichungen abbrechen",
+    "queue_cancel_title": {
+        "by": "count",
+        "forms": {
+            "one": "{count} Veröffentlichung abbrechen",
+            "other": "{count} Veröffentlichungen abbrechen"
+        }
+    },
+    "queue_cancelled": "Abgebrochen",
+    "queue_clear_selection": "Auswahl aufheben",
     "queue_drafts": "Entwürfe",
     "queue_duplicate_draft": "Duplizieren",
+    "queue_reschedule": "Neu planen",
+    "queue_reschedule_submit": "Zeitplan anwenden",
+    "queue_reschedule_title": {
+        "by": "count",
+        "forms": {
+            "one": "{count} Beitrag neu planen",
+            "other": "{count} Beiträge neu planen"
+        }
+    },
+    "queue_reschedule_together_message": {
+        "by": "count",
+        "forms": {
+            "one": "{count} Kanalveröffentlichung wird gemeinsam verschoben",
+            "other": "{count} Kanalveröffentlichungen werden gemeinsam verschoben"
+        }
+    },
+    "queue_select_all_visible": "Alle sichtbaren auswählen",
+    "queue_selected_items": {
+        "by": "count",
+        "forms": {
+            "one": "{count} ausgewählt",
+            "other": "{count} ausgewählt"
+        }
+    },
     "thread_add": "Zum Thread hinzufügen",
     "thread_message": "Nachricht {number}",
     "thread_overflow_action": "In einen Thread aufteilen",

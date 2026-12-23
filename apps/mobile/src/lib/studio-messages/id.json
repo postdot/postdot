@@ -1,5 +1,6 @@
 {
     "automations_updated_message": "Perubahan disimpan.",
+    "calendar_select": "Pilih",
     "channel_reset_to_post_text": "Kembalikan ke teks postingan",
     "common_apply": "Terapkan",
     "common_cancel": "Batal",
@@ -160,8 +161,59 @@
     "publication_state_failed": "Gagal",
     "publication_state_needs_review": "Perlu perhatian",
     "publication_state_publishing": "Sedang dipublikasikan",
+    "queue_bulk_actions": "Tindakan publikasi",
+    "queue_bulk_edit_applied_message": {
+        "by": "count",
+        "forms": {
+            "one": "{count} postingan diperbarui.",
+            "other": "{count} postingan diperbarui."
+        }
+    },
+    "queue_bulk_edit_cannot_title": "Tidak dapat menerima perubahan ini",
+    "queue_bulk_edit_reason_approval_message": "perlu persetujuan terlebih dahulu",
+    "queue_bulk_edit_reason_cadence_message": "akan melampaui batas saluran",
+    "queue_bulk_edit_reason_invalid_message": "tidak dalam keadaan yang dapat diedit",
+    "queue_bulk_edit_reason_not_found_message": "tidak ditemukan",
+    "queue_bulk_edit_reason_published_message": "sudah diterbitkan",
+    "queue_bulk_edit_tags_label": "Tag",
+    "queue_cancel": "Batalkan publikasi",
+    "queue_cancel_description": "Publikasi ini tidak akan dikirim.",
+    "queue_cancel_submit": "Batalkan publikasi",
+    "queue_cancel_title": {
+        "by": "count",
+        "forms": {
+            "one": "Batalkan {count} publikasi",
+            "other": "Batalkan {count} publikasi"
+        }
+    },
+    "queue_cancelled": "Dibatalkan",
+    "queue_clear_selection": "Batalkan pilihan",
     "queue_drafts": "Draf",
     "queue_duplicate_draft": "Duplikat",
+    "queue_reschedule": "Jadwalkan ulang",
+    "queue_reschedule_submit": "Terapkan jadwal",
+    "queue_reschedule_title": {
+        "by": "count",
+        "forms": {
+            "one": "Jadwalkan ulang {count} postingan",
+            "other": "Jadwalkan ulang {count} postingan"
+        }
+    },
+    "queue_reschedule_together_message": {
+        "by": "count",
+        "forms": {
+            "one": "{count} publikasi kanal berpindah bersama",
+            "other": "{count} publikasi kanal berpindah bersama"
+        }
+    },
+    "queue_select_all_visible": "Pilih semua yang tampil",
+    "queue_selected_items": {
+        "by": "count",
+        "forms": {
+            "one": "{count} dipilih",
+            "other": "{count} dipilih"
+        }
+    },
     "thread_add": "Tambah ke utas",
     "thread_message": "Pesan {number}",
     "thread_overflow_action": "Pisahkan menjadi utas",

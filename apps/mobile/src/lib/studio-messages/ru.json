@@ -1,5 +1,6 @@
 {
     "automations_updated_message": "Изменения сохранены.",
+    "calendar_select": "Выбрать",
     "channel_reset_to_post_text": "Вернуть текст поста",
     "common_apply": "Применить",
     "common_cancel": "Отмена",
@@ -160,8 +161,69 @@
     "publication_state_failed": "Ошибка",
     "publication_state_needs_review": "Требует внимания",
     "publication_state_publishing": "Публикуется",
+    "queue_bulk_actions": "Действия с публикациями",
+    "queue_bulk_edit_applied_message": {
+        "by": "count",
+        "forms": {
+            "one": "Обновлено публикаций: {count}.",
+            "few": "Обновлено публикаций: {count}.",
+            "many": "Обновлено публикаций: {count}.",
+            "other": "Обновлено публикаций: {count}."
+        }
+    },
+    "queue_bulk_edit_cannot_title": "Не может принять это изменение",
+    "queue_bulk_edit_reason_approval_message": "сначала требуется подтверждение",
+    "queue_bulk_edit_reason_cadence_message": "превысит лимит канала",
+    "queue_bulk_edit_reason_invalid_message": "недоступно для изменения",
+    "queue_bulk_edit_reason_not_found_message": "не найдена",
+    "queue_bulk_edit_reason_published_message": "уже опубликована",
+    "queue_bulk_edit_tags_label": "Теги",
+    "queue_cancel": "Отменить публикации",
+    "queue_cancel_description": "Эти публикации не будут доставлены.",
+    "queue_cancel_submit": "Отменить публикации",
+    "queue_cancel_title": {
+        "by": "count",
+        "forms": {
+            "one": "Отменить {count} публикацию",
+            "few": "Отменить {count} публикации",
+            "many": "Отменить {count} публикаций",
+            "other": "Отменить {count} публикации"
+        }
+    },
+    "queue_cancelled": "Отменено",
+    "queue_clear_selection": "Снять выбор",
     "queue_drafts": "Черновики",
     "queue_duplicate_draft": "Продублировать",
+    "queue_reschedule": "Перенести",
+    "queue_reschedule_submit": "Применить расписание",
+    "queue_reschedule_title": {
+        "by": "count",
+        "forms": {
+            "one": "Перенести {count} пост",
+            "few": "Перенести {count} поста",
+            "many": "Перенести {count} постов",
+            "other": "Перенести {count} поста"
+        }
+    },
+    "queue_reschedule_together_message": {
+        "by": "count",
+        "forms": {
+            "one": "{count} публикация канала перемещается вместе с остальными",
+            "few": "{count} публикации канала перемещаются вместе",
+            "many": "{count} публикаций канала перемещается вместе",
+            "other": "{count} публикации канала перемещаются вместе"
+        }
+    },
+    "queue_select_all_visible": "Выбрать все видимые",
+    "queue_selected_items": {
+        "by": "count",
+        "forms": {
+            "one": "Выбрано: {count}",
+            "few": "Выбрано: {count}",
+            "many": "Выбрано: {count}",
+            "other": "Выбрано: {count}"
+        }
+    },
     "thread_add": "Добавить в тему",
     "thread_message": "Сообщение {number}",
     "thread_overflow_action": "Разделить на тред",

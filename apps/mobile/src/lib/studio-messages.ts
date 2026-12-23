@@ -1,4 +1,5 @@
 import type { MobileLocale } from './i18n'
+import { pluralCategory } from './plural'
 import ar from './studio-messages/ar.json'
 import de from './studio-messages/de.json'
 import en from './studio-messages/en.json'
@@ -71,7 +72,7 @@ export function studioMessage(
     let text: string
     if (typeof message === 'string') text = message
     else {
-        const form = new Intl.PluralRules(locale).select(Number(params[message.by] ?? 0))
+        const form = pluralCategory(locale, Number(params[message.by] ?? 0))
         text = message.forms[form] ?? message.forms.other ?? ''
     }
     return text.replace(/\{(\w+)\}/g, (whole, name: string) => {
