@@ -43,7 +43,12 @@ import {
     type UpdateAutomationInput,
 } from '@/lib/automations-api'
 import { useProjectDashboard } from '@/lib/dashboard-context'
-import { clockHourStyle, formatDateTime, formatWeekdayName } from '@/lib/format'
+import {
+    clockHourStyle,
+    formatDateTime,
+    formatWeekdayName,
+    createDateTimeFormatter,
+} from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import { formatMessageNumber } from '@/lib/message-number'
 import { projectQueryKeys } from '@/lib/project-query-keys'
@@ -95,7 +100,7 @@ const WEEKDAY_ORDER: readonly number[] = [1, 2, 3, 4, 5, 6, 0]
 
 /** A schedule wall time in the reader's hour style ("9:00 AM" or "09:00"). */
 export function formatScheduleTime(hour: number, minute: number, locale: string): string {
-    const formatter = new Intl.DateTimeFormat(locale, {
+    const formatter = createDateTimeFormatter(locale, {
         hour: clockHourStyle(locale),
         minute: '2-digit',
         timeZone: 'UTC',

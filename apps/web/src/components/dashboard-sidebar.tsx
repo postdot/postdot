@@ -675,7 +675,8 @@ export function workspaceSection(pathname: string, fromCalendar = false): Dashbo
         return 'overview'
     if (pathname.includes('/publications/') || pathname.includes('/posts/')) return 'queue'
     if (pathname.includes('/inbox')) return 'inbox'
-    if (pathname.includes('/performance')) return 'performance'
+    // The full report is opened from Performance.
+    if (/\/(?:performance|report)(?:\/|$)/.test(pathname)) return 'performance'
     if (pathname.includes('/activity')) return 'activity'
     if (pathname.includes('/ideas')) return 'ideas'
     if (pathname.includes('/automations')) return 'automations'

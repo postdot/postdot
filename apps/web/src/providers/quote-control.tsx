@@ -3,6 +3,7 @@ import { Input } from '@postdot/ui/components/input'
 import { useQuery } from '@tanstack/react-query'
 
 import { api } from '@/lib/api'
+import { createDateTimeFormatter } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
 
@@ -85,9 +86,9 @@ export default function QuoteControl({
                                     </span>
                                     {item.publishedAt ? (
                                         <span className="block text-xs text-muted-foreground">
-                                            {new Date(item.publishedAt).toLocaleDateString(locale, {
+                                            {createDateTimeFormatter(locale, {
                                                 dateStyle: 'medium',
-                                            })}
+                                            }).format(item.publishedAt)}
                                         </span>
                                     ) : null}
                                 </button>

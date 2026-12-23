@@ -162,7 +162,8 @@ test('keeps failed and ambiguous publications legible across queue and overview'
         new RegExp(frenchTranslation('publication_state_needs_review'))
     )
 
-    await page.setViewportSize({ width: 1280, height: 720 })
+    // Tall enough for a month cell to draw both posts of the day instead of one and a count.
+    await page.setViewportSize({ width: 1280, height: 1080 })
     await page.getByRole('link', { name: 'Vue d’ensemble', exact: true }).click()
     await expect(page).toHaveURL(/\/dashboard\/projects\/[^/]+\/overview$/)
     await expect(page.getByRole('heading', { name: 'Vue d’ensemble', exact: true })).toBeVisible()

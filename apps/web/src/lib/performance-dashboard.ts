@@ -4,6 +4,7 @@ import {
     deliveryDays,
     previousDeliveryRange,
 } from './delivery-analytics'
+import { createDateTimeFormatter } from './format'
 import {
     performancePeriod,
     performancePeriods,
@@ -548,14 +549,6 @@ export function seriesColors(channelIds: readonly string[]): Map<string, string>
     return colors
 }
 
-/** Percent change for display; the caller adds the sign and the arrow. */
-export function deltaLabel(value: number): string {
-    return new Intl.NumberFormat(undefined, {
-        style: 'percent',
-        maximumFractionDigits: 0,
-    }).format(Math.abs(value))
-}
-
 export function dayKeyAt(timestamp: number, timeZone: string): string {
     return new Intl.DateTimeFormat('en-CA', {
         timeZone,
@@ -578,7 +571,7 @@ export function rangeDayKeys(from: number, to: number, timeZone: string): string
  * noon UTC keeps the calendar date stable for every zone the app supports.
  */
 export function civilDayLabel(date: string, locale: string): string {
-    return new Intl.DateTimeFormat(locale, {
+    return createDateTimeFormatter(locale, {
         day: 'numeric',
         month: 'short',
         timeZone: 'UTC',
@@ -587,7 +580,7 @@ export function civilDayLabel(date: string, locale: string): string {
 
 /** Monday first, in the reader's own language, read in UTC so the zone cannot shift a name back a day. */
 export function weekdayNames(locale: string): string[] {
-    const formatter = new Intl.DateTimeFormat(locale, { weekday: 'short', timeZone: 'UTC' })
+    const formatter = createDateTimeFormatter(locale, { weekday: 'short', timeZone: 'UTC' })
     // 2024-01-01 was a Monday; seven days from there name the week in order.
     return Array.from({ length: 7 }, (_, index) =>
         formatter.format(new Date(Date.UTC(2024, 0, 1 + index)))

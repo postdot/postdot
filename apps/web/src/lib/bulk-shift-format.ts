@@ -1,3 +1,5 @@
+import { createNumberFormatter } from './format'
+
 /**
  * Signed shift text for the bulk-edit diff summary, e.g. "+1 day".
  *
@@ -8,7 +10,7 @@
  * composed with the unit word instead.
  */
 export function formatSignedShift(amount: number, unit: 'hours' | 'days', locale: string): string {
-    const unitFormatter = new Intl.NumberFormat(locale, {
+    const unitFormatter = createNumberFormatter(locale, {
         signDisplay: 'exceptZero',
         style: 'unit',
         unit: unit === 'days' ? 'day' : 'hour',
@@ -16,7 +18,7 @@ export function formatSignedShift(amount: number, unit: 'hours' | 'days', locale
     })
     const formatted = unitFormatter.format(amount)
     if (/\p{N}/u.test(formatted)) return formatted
-    const signedNumber = new Intl.NumberFormat(locale, {
+    const signedNumber = createNumberFormatter(locale, {
         signDisplay: 'exceptZero',
     }).format(amount)
     const unitPart = unitFormatter.formatToParts(amount).find(part => part.type === 'unit')?.value

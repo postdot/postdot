@@ -1,6 +1,6 @@
 import type { ContentExclusion } from '@postdot/core'
 
-import { formatNumber } from '@/lib/format'
+import { formatNumber, formatList } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
 
@@ -67,7 +67,7 @@ export function PreviewLeftOut({
             data-preview-left-out="true"
             className="mt-2 px-1 text-xs text-muted-foreground text-pretty">
             <span className="font-medium">{m.preview_left_out_label({}, { locale })}</span>{' '}
-            {new Intl.ListFormat(locale, { style: 'long', type: 'conjunction' }).format(items)}
+            {formatList(items, locale)}
         </p>
     )
 }

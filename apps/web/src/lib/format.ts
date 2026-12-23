@@ -2,6 +2,8 @@
 // cspell:ignore centrale heure Parigi
 import { TZDate } from '@date-fns/tz'
 
+import { isRtlLocale } from './locale-direction'
+
 const numberFormatters = new Map<string, Intl.NumberFormat>()
 const instantFormatters = new Map<string, Intl.DateTimeFormat>()
 const yearFormatters = new Map<string, Intl.DateTimeFormat>()
@@ -46,6 +48,23 @@ export function createDateTimeFormatter(
         ...options,
         numberingSystem: options.numberingSystem ?? numberingSystemForLocale(locale),
     })
+}
+
+/**
+ * Names joined the way a locale joins them. Each name is isolated: beside Arabic words, a
+ * Latin name would otherwise pull its neighbors and the separators out of order.
+ */
+export function formatList(
+    items: readonly string[],
+    locale: string,
+    type: 'conjunction' | 'unit' = 'conjunction'
+): string {
+    const list = new Intl.ListFormat(locale, {
+        style: type === 'unit' ? 'short' : 'long',
+        type,
+    })
+    if (!isRtlLocale(locale)) return list.format(items)
+    return list.format(items.map(item => `\u2068${item}\u2069`))
 }
 
 export function formatNumber(value: number, locale: string, options?: Intl.NumberFormatOptions) {

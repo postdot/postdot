@@ -8,12 +8,14 @@ import {
 import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 
+import { createDateTimeFormatter } from './format'
+
 /** The localized long name of a JavaScript weekday (0 Sunday to 6 Saturday). */
 export function weekdayLongName(weekday: number, locale: string): string {
     // 2024-01-01 is a Monday; offset from there to the requested weekday.
     const monday = Date.UTC(2024, 0, 1)
     const offset = (weekday + 6) % 7
-    return new Intl.DateTimeFormat(locale, { weekday: 'long', timeZone: 'UTC' }).format(
+    return createDateTimeFormatter(locale, { weekday: 'long', timeZone: 'UTC' }).format(
         monday + offset * 86_400_000
     )
 }
@@ -29,7 +31,7 @@ export function recurrenceTimeLabel(time: string, locale: string, timeZone: stri
         Number(minuteText) % 60,
         timeZone
     )
-    return new Intl.DateTimeFormat(locale, {
+    return createDateTimeFormatter(locale, {
         hour: 'numeric',
         minute: '2-digit',
         timeZone,

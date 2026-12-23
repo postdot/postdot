@@ -100,7 +100,7 @@ export function MediaLibraryPage() {
                                                                   disabled={disabled}
                                                                   label={m.media_import_more_options()}
                                                                   data-media-import-menu-trigger="true"
-                                                                  className="shadow-none aria-expanded:bg-action/90">
+                                                                  className="h-auto min-h-8 shadow-none aria-expanded:bg-action/90">
                                                                   <AltArrowDownIcon aria-hidden="true" />
                                                               </IconButton>
                                                           }

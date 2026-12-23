@@ -15,11 +15,16 @@ import { scaleBand } from '@tanstack/charts/scales/band'
 import { scaleLinear } from '@tanstack/charts/scales/linear'
 import { scalePoint } from '@tanstack/charts/scales/point'
 
+import { formatMessageNumber } from '@/lib/message-number'
+
 const published = 'var(--chart-delivery-published)'
 /** The previous period in the neutral series token: never the current series' hue. */
 const previousPeriod = 'var(--chart-series-6)'
 const failed = 'var(--chart-delivery-failed)'
 const unconfirmed = 'var(--chart-delivery-unconfirmed)'
+
+/** Axis figures in the digits the rest of the page uses. */
+const axisNumber = (value: unknown) => formatMessageNumber(Number(value))
 
 const margin = { left: 38, right: 14, top: 12, bottom: 26 }
 
@@ -118,7 +123,7 @@ export function DeliveryTrend({
                 scale: scaleLinear,
                 nice: true,
                 grid: true,
-                axis: { ticks: { count: 4 } },
+                axis: { ticks: { count: 4, format: axisNumber } },
             },
         },
         margin,
@@ -189,7 +194,11 @@ export function FailureStrip({
                     },
                 },
             },
-            y: { scale: scaleLinear, nice: true, axis: { ticks: { count: 2 } } },
+            y: {
+                scale: scaleLinear,
+                nice: true,
+                axis: { ticks: { count: 2, format: axisNumber } },
+            },
         },
         margin: { ...margin, top: 4 },
         theme: { grid: 'var(--border)', muted: 'var(--muted-foreground)' },
@@ -264,7 +273,12 @@ export function EngagementByChannel({
                     ticks: { count: 6, format: value => labels.get(String(value)) ?? '' },
                 },
             },
-            y: { scale: scaleLinear, nice: true, grid: true, axis: { ticks: { count: 3 } } },
+            y: {
+                scale: scaleLinear,
+                nice: true,
+                grid: true,
+                axis: { ticks: { count: 3, format: axisNumber } },
+            },
         },
         color: { domain: [...domain], range: [...range] },
         margin,
@@ -318,7 +332,7 @@ export function ChannelBars({
             text(rows, {
                 x: 'value',
                 y: 'label',
-                text: 'value',
+                text: row => axisNumber(row.value),
                 key: row => `${row.id}:value`,
                 dx: 6,
                 anchor: 'start',
@@ -327,7 +341,12 @@ export function ChannelBars({
             }),
         ],
         scales: {
-            x: { scale: scaleLinear, nice: true, grid: true, axis: { ticks: { count: 3 } } },
+            x: {
+                scale: scaleLinear,
+                nice: true,
+                grid: true,
+                axis: { ticks: { count: 3, format: axisNumber } },
+            },
             y: {
                 scale: () => scaleBand<string>().padding(0.32),
                 axis: { ticks: { size: 0 } },
@@ -459,7 +478,12 @@ export function CadenceBars({
                 scale: () => scaleBand<string>().padding(0.3),
                 axis: { ticks: { count: 6, format: value => labels.get(String(value)) ?? '' } },
             },
-            y: { scale: scaleLinear, nice: true, grid: true, axis: { ticks: { count: 3 } } },
+            y: {
+                scale: scaleLinear,
+                nice: true,
+                grid: true,
+                axis: { ticks: { count: 3, format: axisNumber } },
+            },
         },
         margin,
         theme: { grid: 'var(--border)', muted: 'var(--muted-foreground)' },
@@ -515,7 +539,12 @@ export function CadenceLine({
                         .padding(0.2),
                 axis: { ticks: { count: 6, format: value => labels.get(String(value)) ?? '' } },
             },
-            y: { scale: scaleLinear, nice: true, grid: true, axis: { ticks: { count: 3 } } },
+            y: {
+                scale: scaleLinear,
+                nice: true,
+                grid: true,
+                axis: { ticks: { count: 3, format: axisNumber } },
+            },
         },
         margin,
         theme: { grid: 'var(--border)', muted: 'var(--muted-foreground)' },
@@ -568,7 +597,12 @@ export function ProjectTrend({
                 scale: () => scaleBand<string>().padding(0.2),
                 axis: { ticks: { count: 6, format: value => labels.get(String(value)) ?? '' } },
             },
-            y: { scale: scaleLinear, nice: true, grid: true, axis: { ticks: { count: 4 } } },
+            y: {
+                scale: scaleLinear,
+                nice: true,
+                grid: true,
+                axis: { ticks: { count: 4, format: axisNumber } },
+            },
         },
         color: { domain: [...domain], range: [...range] },
         margin,

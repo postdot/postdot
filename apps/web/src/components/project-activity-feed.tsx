@@ -15,6 +15,7 @@ import { QueryErrorState } from '@/components/query-error-state'
 import { groupActivity, mergeActivityLines, type ActivityGroup } from '@/lib/activity-groups'
 import { api } from '@/lib/api'
 import { formatProjectTime } from '@/lib/date-time'
+import { createDateTimeFormatter, formatList } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
 
@@ -68,7 +69,7 @@ export function ProjectActivityFeed({
             groupActivity(activityQuery.data?.pages.flatMap(page => page.entries) ?? [], timeZone),
         [activityQuery.data, timeZone]
     )
-    const dayLabel = new Intl.DateTimeFormat(locale, {
+    const dayLabel = createDateTimeFormatter(locale, {
         weekday: 'long',
         day: 'numeric',
         month: 'long',
@@ -211,7 +212,6 @@ function ActivityFeedGroup({
             return { text: title, details, channel: entry.channelName }
         })
     )
-    const list = new Intl.ListFormat(locale, { style: 'short', type: 'unit' })
     return (
         <li className="flex min-w-0 gap-4 px-4 py-2.5 text-sm">
             <div className="min-w-0 flex-1">
@@ -235,8 +235,8 @@ function ActivityFeedGroup({
                         <li key={JSON.stringify([line.text, line.details])}>
                             <span className="text-foreground">{line.text}</span>
                             {line.channels.length > 0 ? (
-                                <span className="ms-2" dir="auto">
-                                    {list.format(line.channels)}
+                                <span className="ms-2">
+                                    {formatList(line.channels, locale, 'unit')}
                                 </span>
                             ) : null}
                             {line.details.length > 0 ? (

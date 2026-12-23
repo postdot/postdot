@@ -103,6 +103,7 @@ import {
     usesTwelveHourClock,
     WEEKDAY_LABEL_FORMAT,
 } from '@/lib/format'
+import { formatMessageNumber } from '@/lib/message-number'
 import { useProjectPublicationActions } from '@/lib/project-publication-actions'
 import { formatCalendarTitle } from '@/lib/publication-calendar'
 import { toDateKey } from '@/lib/publication-calendar'
@@ -136,7 +137,7 @@ const MONTH_BOTTOM_GAP_REM = 1.5
  * day's remaining count: on a short window the page scrolls under the sticky toolbar instead
  * of turning every day into a bare counter (C3).
  */
-const MONTH_MIN_HEIGHT_REM = 38
+const MONTH_MIN_HEIGHT_REM = 40
 /**
  * A phone cell is a few characters wide, so a chip there is a stub: the month keeps the window
  * it is given instead, and the agenda remains the phone's reading mode (PUB-01).
@@ -1038,7 +1039,7 @@ export function PublicationCalendar({
                     // C3/C5: one hairline grid with equal rows instead of 35 separate tiles.
                     monthBody: 'gap-px',
                     monthCell: '!border-0 rounded-none bg-surface-raised',
-                    monthCellContent: 'gap-1.5 px-1.5 pt-1.5 pb-1.5 max-sm:px-1',
+                    monthCellContent: 'gap-1 px-1.5 pt-1 max-sm:px-1',
                     monthCellFooter: 'px-1 pt-0.5',
                     monthDayHeader:
                         '!border-0 rounded-none bg-surface-raised px-2 py-1.5 text-muted-foreground',
@@ -1046,8 +1047,11 @@ export function PublicationCalendar({
                     monthHeader: '!border-0 gap-px',
                     monthRow: '!border-0 gap-px',
                     timeGrid: 'overflow-hidden rounded-lg border border-border bg-surface-raised',
-                    monthView: '!border !border-border overflow-hidden rounded-lg bg-border',
-                    moreIndicator: 'px-1.5 max-sm:px-0.5 text-foreground',
+                    // An entry is two lines and its padding, plus the gap under it: the measure the
+                    // grid counts its rows with.
+                    monthView:
+                        '[--ec-month-bar-h:2.625rem] !border !border-border overflow-hidden rounded-lg bg-border',
+                    moreIndicator: 'px-1.5 max-sm:px-0.5 leading-4 text-foreground',
                 }}>
                 {extractDays === undefined ? (
                     <EventCalendarToolbar
@@ -2054,7 +2058,7 @@ function ChannelMarks({
             ))}
             {hidden > 0 ? (
                 <span className="ms-0.5 @max-[4rem]:sr-only text-[0.625rem] tabular-nums text-muted-foreground">
-                    +{hidden}
+                    +{formatMessageNumber(hidden)}
                 </span>
             ) : null}
         </span>

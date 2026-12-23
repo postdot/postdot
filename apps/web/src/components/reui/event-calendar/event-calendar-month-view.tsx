@@ -217,7 +217,10 @@ function EventCalendarMonthView({
     // cell's flex-1 content area, whose height is the event space per cell.
     const slotProbeRef = useRef<HTMLDivElement | null>(null)
     const contentProbeRef = useRef<HTMLDivElement | null>(null)
+    const countProbeRef = useRef<HTMLDivElement | null>(null)
     const [autoCap, setAutoCap] = useState<number | null>(null)
+    // How many rows still fit once the "+N more" line has taken its own, shorter, line.
+    const [autoCapWithCount, setAutoCapWithCount] = useState<number | null>(null)
     const measureCap = useCallback(() => {
         const content = contentProbeRef.current
         const slot = slotProbeRef.current
@@ -229,10 +232,13 @@ function EventCalendarMonthView({
         const gap = parseFloat(cs.rowGap) || 0
         // N rows occupy N*laneH - gap (the last row has no trailing gap)
         setAutoCap(Math.max(1, Math.floor((inner + gap) / laneH)))
+        const countH = countProbeRef.current?.getBoundingClientRect().height ?? 0
+        setAutoCapWithCount(Math.max(0, Math.floor((inner - countH) / laneH)))
     }, [])
     useIsoLayoutEffect(() => {
         if (!autoFit) {
             setAutoCap(null)
+            setAutoCapWithCount(null)
             return
         }
         const content = contentProbeRef.current
@@ -330,18 +336,29 @@ function EventCalendarMonthView({
                             gridTemplateColumns={gridTemplateColumns}
                             showWeekNumber={effective.weekNumbers}
                             cap={resolvedCap}
-                            autoFit={autoFit}
+                            capWithCount={autoFit ? (autoCapWithCount ?? 2) : null}
                             contentRef={rowIndex === 0 ? contentProbeRef : undefined}
                             expandedDayKey={expandedDayKey}
                         />
                     ))}
                 </div>
                 {autoFit && (
-                    <div
-                        ref={slotProbeRef}
-                        aria-hidden
-                        className="pointer-events-none invisible absolute h-[var(--ec-month-bar-h,1.75rem)] w-0"
-                    />
+                    <>
+                        <div
+                            ref={slotProbeRef}
+                            aria-hidden
+                            className="pointer-events-none invisible absolute h-[var(--ec-month-bar-h,1.75rem)] w-0"
+                        />
+                        <div
+                            ref={countProbeRef}
+                            aria-hidden
+                            className={cn(
+                                'pointer-events-none invisible absolute',
+                                viewConfig.classNames?.moreIndicator
+                            )}>
+                            {settings.i18n.labels.moreCompact(1)}
+                        </div>
+                    </>
                 )}
             </>
         ),
@@ -370,7 +387,7 @@ function EventCalendarMonthWeek({
     gridTemplateColumns,
     showWeekNumber,
     cap,
-    autoFit,
+    capWithCount,
     contentRef,
     expandedDayKey,
 }: {
@@ -378,7 +395,8 @@ function EventCalendarMonthWeek({
     gridTemplateColumns: string
     showWeekNumber: boolean
     cap: number
-    autoFit: boolean
+    /** Rows that fit beside the "+N more" line; null when the cap is not measured. */
+    capWithCount: number | null
     /** Set on the first week only: forwarded to its first cell's content area so
      *  the view can measure the per-cell event height for "auto". */
     contentRef?: Ref<HTMLDivElement>
@@ -565,7 +583,7 @@ function EventCalendarMonthWeek({
                     )}
                     hiddenBarKeys={hiddenBarKeysByCol[col] ?? new Set<string>()}
                     isLast={col === week.length - 1}
-                    autoFit={autoFit}
+                    capWithCount={capWithCount}
                     contentRef={col === 0 ? contentRef : undefined}
                     expanded={
                         expandedDayKey !== null &&
@@ -679,7 +697,7 @@ function EventCalendarMonthCell({
     reservedLanes,
     hiddenBarKeys,
     isLast,
-    autoFit,
+    capWithCount,
     contentRef,
     expanded,
 }: {
@@ -695,9 +713,9 @@ function EventCalendarMonthCell({
      *  because the bar overlay renders after the cells, so `:last-child` is
      *  unreliable on rows that have bars. */
     isLast: boolean
-    /** When true, the "+N more" chip is treated as taking a row so the visible
-     *  chips + indicator always fit the measured cell height. */
-    autoFit: boolean
+    /** Rows that fit beside the "+N more" line, so the visible chips and the count
+     *  always fit the measured cell height; null when the cap is not measured. */
+    capWithCount: number | null
     /** Set on the first cell only: measured to derive the "auto" cap. */
     contentRef?: Ref<HTMLDivElement>
     /** When true, reveal every timed event and let the week row grow naturally. */
@@ -818,15 +836,12 @@ function EventCalendarMonthCell({
     const m = segments.timed.length
     const timedSlots = expanded ? Number.MAX_SAFE_INTEGER : Math.max(0, cap - reservedLanes)
 
-    // Static (at-rest) split: what the cell shows with no drag. autoFit gives up
-    // one timed row to the "+N more" indicator so the visible chips fit the
-    // clipped cell height.
+    // Static (at-rest) split: what the cell shows with no drag. A measured cell keeps
+    // room for the "+N more" line, so the count is never cut off by the cell's edge.
     const staticOverflow = !expanded && (extraHidden > 0 || m > timedSlots)
-    const staticShown = expanded
-        ? m
-        : autoFit && staticOverflow
-          ? Math.max(0, timedSlots - 1)
-          : timedSlots
+    const slotsWithCount =
+        capWithCount === null ? timedSlots : Math.max(0, capWithCount - reservedLanes)
+    const staticShown = expanded ? m : staticOverflow ? slotsWithCount : timedSlots
     // The "+N more" popover lists the whole day, the chips already visible in the
     // cell included, so the reader never pieces the day together out of the two
     // (Postdot DESIGN.md calendar contract, C4).
@@ -853,7 +868,7 @@ function EventCalendarMonthCell({
         const insertRank = segments.timed.filter(s => (s.startMin ?? 0) <= inlineDrop.min).length
         const dropOverflow = !expanded && (extraHidden > 0 || m + 1 > timedSlots)
         // rows for timed items INCLUDING the phantom, before the "+N more" row
-        const vis = !dropOverflow ? m + 1 : autoFit ? Math.max(0, timedSlots - 1) : timedSlots
+        const vis = dropOverflow ? slotsWithCount : m + 1
         placeholderAtMore = insertRank >= vis
         visibleTimed = placeholderAtMore
             ? segments.timed.slice(0, vis)
@@ -1165,7 +1180,7 @@ function EventCalendarMoreIndicator({
                 data-drop-into={dropInto ? '' : undefined}
                 data-drop-invalid={dropInto && !dropInto.valid ? '' : undefined}
                 className={cn(
-                    'text-muted-foreground hover:text-foreground cursor-pointer truncate rounded-sm px-1.5 text-start',
+                    'text-muted-foreground hover:text-foreground shrink-0 cursor-pointer truncate rounded-sm px-1.5 text-start',
                     // While a dragged chip will land in this overflow bucket, the "+N more"
                     // link itself becomes the drop placeholder: dashed, event-tinted, one
                     // chip tall, so the drop target is unmistakable.

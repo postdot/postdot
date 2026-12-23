@@ -6,7 +6,7 @@ import {
     ChartReadout,
     PerformancePanel,
 } from '@/components/performance/performance-panel'
-import { formatNumber } from '@/lib/format'
+import { formatNumber, createDateTimeFormatter } from '@/lib/format'
 import { heatGrid, weekdayNames } from '@/lib/performance-dashboard'
 import * as m from '@/paraglide/messages.js'
 
@@ -42,7 +42,7 @@ export interface BestTimeMatrix {
 const minimumMeasuredPosts = 20
 
 function slotTime(locale: string, hour: number): string {
-    return new Intl.DateTimeFormat(locale, {
+    return createDateTimeFormatter(locale, {
         hour: '2-digit',
         minute: '2-digit',
         hourCycle: 'h23',

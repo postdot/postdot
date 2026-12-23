@@ -120,7 +120,7 @@ export function MediaInformationDialog({
                         {m.media_info_title()}
                         {isAiGeneratedMediaAsset(asset.asset) ? <MediaAiGeneratedBadge /> : null}
                     </DialogTitle>
-                    <DialogDescription className="truncate">
+                    <DialogDescription dir="auto" className="w-fit max-w-full truncate">
                         {asset.asset.originalFilename}
                     </DialogDescription>
                 </DialogHeader>

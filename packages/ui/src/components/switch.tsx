@@ -15,7 +15,7 @@ function Switch({ className, ...props }: SwitchPrimitive.Root.Props) {
             {...props}>
             <SwitchPrimitive.Thumb
                 data-slot="switch-thumb"
-                className="pointer-events-none block size-[16px] translate-x-0 rounded-full bg-white shadow-xs transition-transform duration-(--duration-fast) ease-(--ease-standard) group-data-checked/switch:translate-x-[16px]"
+                className="pointer-events-none block size-[16px] translate-x-0 rounded-full bg-white shadow-xs transition-transform duration-(--duration-fast) ease-(--ease-standard) group-data-checked/switch:translate-x-[16px] rtl:group-data-checked/switch:-translate-x-[16px]"
             />
         </SwitchPrimitive.Root>
     )

@@ -21,7 +21,7 @@ import { TimeZoneCombobox } from '@/components/time-zone-combobox'
 import { api, ApiError, formatApiError, type Channel } from '@/lib/api'
 import { composerBestTimeQueryKey } from '@/lib/composer-schedule'
 import { formatClockTime, parseClockTime } from '@/lib/date-time'
-import { formatInstant, usesTwelveHourClock } from '@/lib/format'
+import { formatInstant, usesTwelveHourClock, createDateTimeFormatter } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
 
@@ -232,7 +232,7 @@ function CadenceForm({
         return grouped
     })
     const weekdayName = (weekday: number) =>
-        new Intl.DateTimeFormat(locale, { weekday: 'long', timeZone: 'UTC' }).format(
+        createDateTimeFormatter(locale, { weekday: 'long', timeZone: 'UTC' }).format(
             // 2026-01-04 is a Sunday, the storage origin (weekday 0).
             new Date(Date.UTC(2026, 0, 4 + weekday))
         )
