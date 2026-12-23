@@ -9,7 +9,7 @@ import {
 import { IconButton } from '@postdot/ui/components/icon-button'
 import { AltArrowDownIcon } from '@solar-icons/react/linear/alt-arrow-down'
 import { CameraIcon } from '@solar-icons/react/linear/camera'
-import { GalleryAddIcon } from '@solar-icons/react/linear/gallery-add'
+import { GalleryEditIcon } from '@solar-icons/react/linear/gallery-edit'
 import { LinkIcon } from '@solar-icons/react/linear/link'
 import { UploadIcon } from '@solar-icons/react/linear/upload'
 import { useNavigate, useSearch } from '@tanstack/react-router'
@@ -45,7 +45,7 @@ export function MediaLibraryPage() {
                     }}
                     renderHeader={({
                         disabled,
-                        onCreateMeme,
+                        onCreateImage,
                         onImport,
                         onImportFromUrl,
                         onTakePhoto,
@@ -54,82 +54,94 @@ export function MediaLibraryPage() {
                     }) =>
                         headerAction
                             ? createPortal(
-                                  readOnly || view === 'trash' ? null : onImportFromUrl ||
-                                    onTakePhoto ||
-                                    onCreateMeme ? (
-                                      <ButtonGroup>
-                                          <Button
-                                              type="button"
-                                              disabled={disabled}
-                                              className="border-e-0 shadow-none focus-visible:border-e"
-                                              onClick={onImport}>
-                                              <UploadIcon aria-hidden="true" />
-                                              {uploading === null
-                                                  ? m.media_import()
-                                                  : m.media_uploading({ filename: uploading })}
-                                          </Button>
-                                          <ButtonGroupSeparator
-                                              className={`bg-[color-mix(in_srgb,var(--action)_80%,var(--action-foreground))] ${
-                                                  disabled ? 'opacity-50' : ''
-                                              }`}
-                                          />
-                                          <DropdownMenu>
-                                              <DropdownMenuTrigger
-                                                  render={
-                                                      <IconButton
-                                                          type="button"
-                                                          size="icon"
-                                                          variant="default"
-                                                          disabled={disabled}
-                                                          label={m.media_import_more_options()}
-                                                          data-media-import-menu-trigger="true"
-                                                          className="shadow-none aria-expanded:bg-action/90">
-                                                          <AltArrowDownIcon aria-hidden="true" />
-                                                      </IconButton>
-                                                  }
-                                              />
-                                              <DropdownMenuContent align="end">
-                                                  {onImportFromUrl ? (
-                                                      <DropdownMenuItem
-                                                          disabled={disabled}
-                                                          data-media-import-menu-item="url"
-                                                          onClick={onImportFromUrl}>
-                                                          <LinkIcon aria-hidden="true" />
-                                                          {m.media_import_from_url()}
-                                                      </DropdownMenuItem>
-                                                  ) : null}
-                                                  {onTakePhoto ? (
-                                                      <DropdownMenuItem
-                                                          disabled={disabled}
-                                                          data-media-import-menu-item="webcam"
-                                                          onClick={onTakePhoto}>
-                                                          <CameraIcon aria-hidden="true" />
-                                                          {m.media_import_take_photo()}
-                                                      </DropdownMenuItem>
-                                                  ) : null}
-                                                  {onCreateMeme ? (
-                                                      <DropdownMenuItem
-                                                          disabled={disabled}
-                                                          data-media-import-menu-item="meme"
-                                                          onClick={onCreateMeme}>
-                                                          <GalleryAddIcon aria-hidden="true" />
-                                                          {m.media_source_blank_meme_label()}
-                                                      </DropdownMenuItem>
-                                                  ) : null}
-                                              </DropdownMenuContent>
-                                          </DropdownMenu>
-                                      </ButtonGroup>
-                                  ) : (
-                                      <Button
-                                          type="button"
-                                          disabled={disabled}
-                                          className="shadow-none"
-                                          onClick={onImport}>
-                                          <UploadIcon aria-hidden="true" />
-                                          {uploading === null
-                                              ? m.media_import()
-                                              : m.media_uploading({ filename: uploading })}
-                                      </Button>
+                                  readOnly || view === 'trash' ? null : (
+                                      <div className="flex items-center gap-2">
+                                          {onCreateImage ? (
+                                              <Button
+                                                  type="button"
+                                                  variant="secondary"
+                                                  disabled={disabled}
+                                                  aria-label={m.media_source_blank_image_label()}
+                                                  data-media-image-editor-create="true"
+                                                  className="shadow-none"
+                                                  onClick={onCreateImage}>
+                                                  <GalleryEditIcon aria-hidden="true" />
+                                                  <span className="max-page-sm:sr-only">
+                                                      {m.media_source_blank_image_label()}
+                                                  </span>
+                                              </Button>
+                                          ) : null}
+                                          {onImportFromUrl || onTakePhoto ? (
+                                              <ButtonGroup>
+                                                  <Button
+                                                      type="button"
+                                                      disabled={disabled}
+                                                      className="border-e-0 shadow-none focus-visible:border-e"
+                                                      onClick={onImport}>
+                                                      <UploadIcon aria-hidden="true" />
+                                                      {uploading === null
+                                                          ? m.media_import()
+                                                          : m.media_uploading({
+                                                                filename: uploading,
+                                                            })}
+                                                  </Button>
+                                                  <ButtonGroupSeparator
+                                                      className={`bg-[color-mix(in_srgb,var(--action)_80%,var(--action-foreground))] ${
+                                                          disabled ? 'opacity-50' : ''
+                                                      }`}
+                                                  />
+                                                  <DropdownMenu>
+                                                      <DropdownMenuTrigger
+                                                          render={
+                                                              <IconButton
+                                                                  type="button"
+                                                                  size="icon"
+                                                                  variant="default"
+                                                                  disabled={disabled}
+                                                                  label={m.media_import_more_options()}
+                                                                  data-media-import-menu-trigger="true"
+                                                                  className="shadow-none aria-expanded:bg-action/90">
+                                                                  <AltArrowDownIcon aria-hidden="true" />
+                                                              </IconButton>
+                                                          }
+                                                      />
+                                                      <DropdownMenuContent align="end">
+                                                          {onImportFromUrl ? (
+                                                              <DropdownMenuItem
+                                                                  disabled={disabled}
+                                                                  data-media-import-menu-item="url"
+                                                                  onClick={onImportFromUrl}>
+                                                                  <LinkIcon aria-hidden="true" />
+                                                                  {m.media_import_from_url()}
+                                                              </DropdownMenuItem>
+                                                          ) : null}
+                                                          {onTakePhoto ? (
+                                                              <DropdownMenuItem
+                                                                  disabled={disabled}
+                                                                  data-media-import-menu-item="webcam"
+                                                                  onClick={onTakePhoto}>
+                                                                  <CameraIcon aria-hidden="true" />
+                                                                  {m.media_import_take_photo()}
+                                                              </DropdownMenuItem>
+                                                          ) : null}
+                                                      </DropdownMenuContent>
+                                                  </DropdownMenu>
+                                              </ButtonGroup>
+                                          ) : (
+                                              <Button
+                                                  type="button"
+                                                  disabled={disabled}
+                                                  className="shadow-none"
+                                                  onClick={onImport}>
+                                                  <UploadIcon aria-hidden="true" />
+                                                  {uploading === null
+                                                      ? m.media_import()
+                                                      : m.media_uploading({
+                                                            filename: uploading,
+                                                        })}
+                                              </Button>
+                                          )}
+                                      </div>
                                   ),
                                   headerAction
                               )

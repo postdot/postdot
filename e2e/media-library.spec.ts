@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 
-import { expect, type Page, test } from '@playwright/test'
+import { expect, type Locator, type Page, test } from '@playwright/test'
 
 import en from '../apps/web/messages/en.json' with { type: 'json' }
 import fr from '../apps/web/messages/fr.json' with { type: 'json' }
@@ -294,6 +294,7 @@ test('crops a photo to a square, straightens it and saves it as new media', asyn
     const editor = page
         .locator('[role="dialog"]:not([data-slot="toast"])')
         .filter({ hasText: 'landscape.jpg' })
+    await openCrop(editor)
     await expect(editor.getByRole('radio', { name: 'Original', exact: true })).toHaveAttribute(
         'aria-checked',
         'true'
@@ -309,6 +310,7 @@ test('crops a photo to a square, straightens it and saves it as new media', asyn
     await expect(dial).not.toHaveAttribute('aria-valuenow', '0')
     await expect(editor.getByRole('button', { name: 'Reset', exact: true })).toBeVisible()
 
+    await editor.getByRole('button', { name: 'Apply', exact: true }).click()
     await editor.getByRole('button', { name: 'Save as new media', exact: true }).click()
     await expect(editor).toHaveCount(0)
 
@@ -338,6 +340,202 @@ test('crops a photo to a square, straightens it and saves it as new media', asyn
                 : null
         })
         .toEqual({ square: true, type: 'image/jpeg' })
+})
+
+// The image editor around the Edit image entry: a crop applied and then abandoned creates no
+// media, and a saved PNG composition reopens in the editor with its state.
+
+async function createPngPhotoBytes(page: Page) {
+    return Buffer.from(
+        await page.evaluate(async () => {
+            const canvas = new OffscreenCanvas(1200, 800)
+            const context = canvas.getContext('2d')!
+            const gradient = context.createLinearGradient(0, 0, 1200, 800)
+            gradient.addColorStop(0, '#f2b880')
+            gradient.addColorStop(1, '#2457d6')
+            context.fillStyle = gradient
+            context.fillRect(0, 0, 1200, 800)
+            context.fillStyle = '#ffffff'
+            context.beginPath()
+            context.arc(600, 400, 180, 0, Math.PI * 2)
+            context.fill()
+            const blob = await canvas.convertToBlob({ type: 'image/png' })
+            return [...new Uint8Array(await blob.arrayBuffer())]
+        })
+    )
+}
+
+async function listProjectMedia(page: Page, projectId: string) {
+    const response = await page.request.get(`/api/projects/${projectId}/media`)
+    expect(response.status()).toBe(200)
+    const { media } = (await response.json()) as {
+        media: {
+            asset: { id: string; originalFilename: string; editorState: string | null }
+            representations: {
+                kind: string
+                width: number | null
+                height: number | null
+                detectedContentType: string | null
+            }[]
+        }[]
+    }
+    return media
+}
+
+async function openImageEditor(page: Page, projectId: string, filename: string) {
+    await page.goto(`/dashboard/projects/${projectId}/media`)
+    const card = page.locator('article[data-media-card-layout]').filter({ hasText: filename })
+    await expect(card).toHaveCount(1)
+    await card.locator('[data-media-asset-actions="true"]').click()
+    await page.getByRole('menuitem', { name: 'Edit image' }).click()
+    const editor = page
+        .locator('[role="dialog"]:not([data-slot="toast"])')
+        .filter({ hasText: filename })
+    await expect(editor).toBeVisible()
+    return editor
+}
+
+async function openCrop(editor: Locator) {
+    await editor.getByRole('toolbar').getByRole('button', { name: 'Crop', exact: true }).click()
+    await expect(editor.getByRole('radio', { name: '1:1', exact: true })).toBeVisible()
+}
+
+async function surfaceHeight(editor: Locator, selector: string) {
+    const box = await editor.locator(selector).boundingBox()
+    return box?.height ?? 0
+}
+
+async function signUpEditorProject(page: Page, label: string, projectName: string) {
+    const signup = await page.request.post('/api/auth/sign-up/email', {
+        data: {
+            name: label,
+            email: `${label.toLowerCase().replaceAll(' ', '-')}-${randomUUID()}@example.test`,
+            password: 'image-editor-password',
+        },
+    })
+    expect(signup.status()).toBe(200)
+    const created = await page.request.post('/api/projects', { data: { name: projectName } })
+    expect(created.status()).toBe(201)
+    const { project } = (await created.json()) as { project: { id: string } }
+    return project
+}
+
+test('asks before dropping a crop and leaves without creating media', async ({ page }, info) => {
+    test.setTimeout(90_000)
+
+    const project = await signUpEditorProject(page, 'Crop cancel', 'Editor cancel desk')
+    const uploaded = await uploadMediaViaApi(
+        page,
+        project.id,
+        'cancel-photo.png',
+        'image/png',
+        await createPngPhotoBytes(page)
+    )
+    expect(uploaded.status).toBe('ready')
+
+    const editor = await openImageEditor(page, project.id, 'cancel-photo.png')
+    await openCrop(editor)
+    await expect
+        .poll(() => surfaceHeight(editor, '[data-slot="cropper-viewport"]'))
+        .toBeGreaterThanOrEqual(160)
+    await captureEvidenceScreenshot(page, info, 'image-editor-crop-desktop.png')
+
+    const square = editor.getByRole('radio', { name: '1:1', exact: true })
+    await square.click()
+    await expect(square).toHaveAttribute('aria-checked', 'true')
+
+    await editor.getByRole('button', { name: 'Apply', exact: true }).click()
+    await expect(editor.locator('[data-image-canvas="true"]')).toBeVisible()
+
+    await editor.getByRole('button', { name: 'Close', exact: true }).click()
+    await page.getByRole('button', { name: 'Keep editing', exact: true }).click()
+    await expect(editor).toBeVisible()
+    await editor.getByRole('button', { name: 'Close', exact: true }).click()
+    await page.getByRole('button', { name: 'Discard changes', exact: true }).click()
+    await expect(editor).toHaveCount(0)
+
+    const media = await listProjectMedia(page, project.id)
+    expect(media.map(item => item.asset.originalFilename)).toEqual(['cancel-photo.png'])
+})
+
+test('saves a cropped PNG composition and reopens it in the editor', async ({ page }, info) => {
+    test.setTimeout(120_000)
+
+    const project = await signUpEditorProject(page, 'Composition saver', 'Composition desk')
+    const uploaded = await uploadMediaViaApi(
+        page,
+        project.id,
+        'poster.png',
+        'image/png',
+        await createPngPhotoBytes(page)
+    )
+    expect(uploaded.status).toBe('ready')
+
+    const editor = await openImageEditor(page, project.id, 'poster.png')
+    await openCrop(editor)
+    await expect
+        .poll(() => surfaceHeight(editor, '[data-slot="cropper-viewport"]'))
+        .toBeGreaterThanOrEqual(160)
+
+    const square = editor.getByRole('radio', { name: '1:1', exact: true })
+    await square.click()
+    await expect(square).toHaveAttribute('aria-checked', 'true')
+
+    await editor.getByRole('button', { name: 'Apply', exact: true }).click()
+    const canvas = editor.locator('[data-image-canvas="true"]')
+    await expect(canvas).toBeVisible()
+    const save = editor.getByRole('button', { name: 'Save as new media', exact: true })
+    await expect(save).toBeEnabled()
+    await save.click()
+    await expect(editor).toHaveCount(0)
+
+    await expect
+        .poll(async () => {
+            const media = await listProjectMedia(page, project.id)
+            const edited = media.find(item => item.asset.originalFilename === 'poster-edited.png')
+            const original = edited?.representations.find(item => item.kind === 'original')
+            return original
+                ? {
+                      type: original.detectedContentType,
+                      square:
+                          original.width !== null &&
+                          original.width > 0 &&
+                          original.width === original.height,
+                      hasEditorState: Boolean(edited?.asset.editorState),
+                  }
+                : null
+        })
+        .toEqual({ type: 'image/png', square: true, hasEditorState: true })
+
+    const reopened = await openImageEditor(page, project.id, 'poster-edited.png')
+    const reopenedCanvas = reopened.locator('[data-image-canvas="true"]')
+    await expect(reopenedCanvas).toBeVisible()
+    await expect(
+        reopened.getByRole('button', { name: 'Save as new media', exact: true })
+    ).toBeEnabled()
+    await expect(reopened.getByText('The image could not be edited.')).toHaveCount(0)
+    await captureEvidenceScreenshot(page, info, 'image-editor-reopened-desktop.png')
+
+    await reopened.getByRole('button', { name: 'Close', exact: true }).click()
+    await expect(reopened).toHaveCount(0)
+
+    await page.setViewportSize({ width: 390, height: 844 })
+    const reopenedMobile = await openImageEditor(page, project.id, 'poster-edited.png')
+    const mobileCanvas = reopenedMobile.locator('[data-image-canvas="true"]')
+    await expect(mobileCanvas).toBeVisible()
+    await expect
+        .poll(() => surfaceHeight(reopenedMobile, '[data-image-canvas="true"]'))
+        .toBeGreaterThanOrEqual(120)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    await captureEvidenceScreenshot(page, info, 'image-editor-reopened-mobile.png')
+
+    await reopenedMobile.getByRole('button', { name: 'Close', exact: true }).click()
+    await expect(reopenedMobile).toHaveCount(0)
+    const media = await listProjectMedia(page, project.id)
+    expect(media.map(item => item.asset.originalFilename).sort()).toEqual([
+        'poster-edited.png',
+        'poster.png',
+    ])
 })
 
 // Folded from media-upload-recovery.spec.ts.

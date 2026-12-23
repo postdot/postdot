@@ -86,9 +86,9 @@ const MediaViewer = lazy(async () => {
     const module = await import('@/components/media-viewer')
     return { default: module.MediaViewer }
 })
-const MemeEditorDialog = lazy(async () => {
-    const module = await import('@/components/meme-editor/meme-editor-dialog')
-    return { default: module.MemeEditorDialog }
+const ImageEditorDialog = lazy(async () => {
+    const module = await import('@/components/image-editor/image-editor-dialog')
+    return { default: module.ImageEditorDialog }
 })
 
 export type { MediaSelection } from '@/lib/target-media'
@@ -132,7 +132,7 @@ export interface MediaAttachmentPickerProps {
     readonly attachmentShortcut?: boolean
     readonly renderHeader?: (actions: {
         readonly disabled: boolean
-        readonly onCreateMeme?: () => void
+        readonly onCreateImage?: () => void
         readonly onImport: () => void
         readonly onImportFromUrl?: () => void
         readonly onTakePhoto?: () => void
@@ -207,7 +207,6 @@ function MediaAttachmentPickerView({
     const [restorableAssetIds, setRestorableAssetIds] = useState<Set<string>>(() => new Set())
     const [loading, setLoading] = useState(true)
     const [loadingMore, setLoadingMore] = useState(false)
-    const [savingEdited, setSavingEdited] = useState(false)
     const [error, setError] = useState<string | null>(null)
     const describeError = (cause: unknown) => {
         onError?.(cause)
@@ -246,10 +245,9 @@ function MediaAttachmentPickerView({
     useEffect(() => {
         prefetchMotionFeatures()
     }, [])
-    const [memeAsset, setMemeAsset] = useState<MediaReference | null>(null)
-    const [memeInitialMode, setMemeInitialMode] = useState<'canvas' | 'crop'>('canvas')
-    const [memeBlank, setMemeBlank] = useState(false)
-    const [savingMeme, setSavingMeme] = useState(false)
+    const [editorAsset, setEditorAsset] = useState<MediaReference | null>(null)
+    const [editorBlank, setEditorBlank] = useState(false)
+    const [savingEditor, setSavingEditor] = useState(false)
     const [informationAsset, setInformationAsset] = useState<MediaReference | null>(null)
     useEffect(() => {
         if (!inspectAssetId) return
@@ -338,7 +336,7 @@ function MediaAttachmentPickerView({
     const normalizedSearchQuery = libraryControlsEnabled ? searchQuery.trim() : ''
     const interactionLocked =
         disabled ||
-        savingEdited ||
+        savingEditor ||
         uploading !== null ||
         deletionPending ||
         permanentDeletionPending ||
@@ -352,8 +350,8 @@ function MediaAttachmentPickerView({
         urlImportDialogOpen ||
         webcamOpen ||
         viewerAsset !== null ||
-        memeAsset !== null ||
-        memeBlank ||
+        editorAsset !== null ||
+        editorBlank ||
         deletionAsset !== null ||
         permanentDeletionAsset !== null ||
         bulkDeletionAssets.length > 0 ||
@@ -367,7 +365,7 @@ function MediaAttachmentPickerView({
         if (!onPreparationChange) return
         const report = () =>
             onPreparationChange?.(
-                controller.uppy.getFiles().length > 0 || urlImportPending || savingEdited
+                controller.uppy.getFiles().length > 0 || urlImportPending || savingEditor
             )
         // Retain the hold through upload-success until the ready asset has been attached and removed.
         controller.uppy.on('state-update', report)
@@ -375,7 +373,7 @@ function MediaAttachmentPickerView({
         return () => {
             controller.uppy.off('state-update', report)
         }
-    }, [controller, onPreparationChange, urlImportPending, savingEdited])
+    }, [controller, onPreparationChange, urlImportPending, savingEditor])
 
     const orderedUploadResults = useRef(createOrderedUploadResults())
     const currentValueRef = useRef(value)
@@ -745,7 +743,7 @@ function MediaAttachmentPickerView({
 
     useEffect(() => {
         const handleFilesAdded = (files: PostdotMediaUppyFile[]) => {
-            if (disabled || readOnly || savingEdited) {
+            if (disabled || readOnly || savingEditor) {
                 controller.uppy.removeFiles(files.map(file => file.id))
                 return
             }
@@ -793,7 +791,7 @@ function MediaAttachmentPickerView({
             controller.uppy.off('complete', handleRecoveryComplete)
             controller.uppy.off('error', handleRecoveryError)
         }
-    }, [controller, disabled, manageOnly, normalizedSearchQuery, readOnly, savingEdited])
+    }, [controller, disabled, manageOnly, normalizedSearchQuery, readOnly, savingEditor])
 
     function toggleAsset(asset: MediaReference) {
         if (readOnly || interactionLocked || asset.asset.state !== 'ready') return
@@ -1340,28 +1338,18 @@ function MediaAttachmentPickerView({
     function openEditor(asset: MediaReference) {
         if (readOnly) return
         closeViewer()
-        setMemeBlank(false)
-        setMemeInitialMode(asset.asset.editorState ? 'canvas' : 'crop')
-        setMemeAsset(asset)
+        setEditorBlank(false)
+        setEditorAsset(asset)
     }
 
-    function openMeme(asset: MediaReference) {
-        if (readOnly) return
-        closeViewer()
-        setMemeBlank(false)
-        setMemeInitialMode('canvas')
-        setMemeAsset(asset)
-    }
-
-    function openBlankMeme() {
+    function openBlankImageEditor() {
         if (readOnly) return
         setSourcePickerOpen(false)
-        setMemeInitialMode('canvas')
-        setMemeAsset(null)
-        setMemeBlank(true)
+        setEditorAsset(null)
+        setEditorBlank(true)
     }
 
-    async function uploadImageForMeme(file: File) {
+    async function uploadImageForEditor(file: File) {
         return uploadPostdotMediaFile(api, projectId, {
             data: file,
             filename: file.name,
@@ -1370,32 +1358,32 @@ function MediaAttachmentPickerView({
         })
     }
 
-    async function saveMemeAsset(file: File, editorState: string) {
+    async function saveEditorImage(file: File, editorState: string) {
         if (readOnly) return
         setError(null)
-        setSavingMeme(true)
-        const sourceAssetId = memeAsset?.asset.id ?? null
+        setSavingEditor(true)
+        const sourceAssetId = editorAsset?.asset.id ?? null
         try {
-            const meme = await uploadAndRegister(file, editorState)
+            const edited = await uploadAndRegister(file, editorState)
 
             if (sourceAssetId !== null) {
-                swapEditedSelection(sourceAssetId, meme)
+                swapEditedSelection(sourceAssetId, edited)
             } else if (!manageOnly) {
                 const nextValue = toggleMediaSelection(
                     currentValueRef.current,
-                    mediaSelectionFor(meme)
+                    mediaSelectionFor(edited)
                 )
                 currentValueRef.current = nextValue
                 onChangeRef.current(nextValue)
             }
-            setMemeAsset(null)
-            setMemeBlank(false)
+            setEditorAsset(null)
+            setEditorBlank(false)
             setViewerAsset(null)
         } catch (caughtError) {
             setError(describeError(caughtError))
             throw caughtError
         } finally {
-            setSavingMeme(false)
+            setSavingEditor(false)
         }
     }
 
@@ -1458,24 +1446,6 @@ function MediaAttachmentPickerView({
             setAssets(current => upsertAssets(current, [uploaded]).slice(0, MEDIA_PAGE_SIZE))
         }
         return uploaded
-    }
-
-    async function saveEditedAsset(sourceAssetId: string, file: File) {
-        if (readOnly) return
-        setError(null)
-        setSavingEdited(true)
-        try {
-            const editedAsset = await uploadAndRegister(file)
-            swapEditedSelection(sourceAssetId, editedAsset)
-            setMemeAsset(null)
-            setMemeBlank(false)
-            setViewerAsset(null)
-        } catch (caughtError) {
-            setError(describeError(caughtError))
-            throw caughtError
-        } finally {
-            setSavingEdited(false)
-        }
     }
 
     async function importMediaFromUrl(url: string) {
@@ -1756,7 +1726,7 @@ function MediaAttachmentPickerView({
     const hasUrlSource = mediaSources.some(source => source.id === 'url')
     const header = renderHeader?.({
         disabled: mediaWriteDisabled,
-        onCreateMeme: openBlankMeme,
+        onCreateImage: openBlankImageEditor,
         onImport: manageOnly ? openDevicePicker : openSourcePicker,
         onImportFromUrl: hasUrlSource ? openUrlImportDialog : undefined,
         onTakePhoto: hasWebcamSource ? openWebcamPicker : undefined,
@@ -1906,7 +1876,6 @@ function MediaAttachmentPickerView({
                         onDateChange={setMediaDateFilter}
                         onDownload={downloadAsset}
                         onEdit={canManageLibrary ? openEditor : undefined}
-                        onMakeMeme={canManageLibrary ? openMeme : undefined}
                         onFamilyChange={setMediaFamilyFilter}
                         onInfo={openInformation}
                         onLoadMore={loadMoreAssets}
@@ -2204,7 +2173,7 @@ function MediaAttachmentPickerView({
                 onDevice={openDevicePicker}
                 onWebcam={openWebcamPicker}
                 onImportUrl={importMediaFromUrl}
-                onBlankMeme={openBlankMeme}
+                onBlankMeme={openBlankImageEditor}
                 onOpenChange={open => {
                     setSourcePickerOpen(open)
                     if (!open && !urlImportPending) setUrlImportError(null)
@@ -2288,32 +2257,20 @@ function MediaAttachmentPickerView({
                             }
                         }}
                         onEdit={viewerAllowsFileActions ? openEditor : undefined}
-                        onMakeMeme={viewerAllowsFileActions ? openMeme : undefined}
                         onRequestDelete={canManageLibrary ? openDeletion : undefined}
                     />
                 ) : null}
-                {memeAsset !== null || memeBlank ? (
-                    <MemeEditorDialog
-                        key={`${memeAsset?.asset.id ?? 'blank'}:${memeInitialMode}`}
-                        asset={memeAsset}
-                        blank={memeBlank}
-                        initialMode={memeInitialMode}
-                        open={!readOnly}
-                        saving={savingMeme || savingEdited}
+                {editorAsset !== null || editorBlank ? (
+                    <ImageEditorDialog
+                        key={editorAsset?.asset.id ?? 'blank'}
+                        asset={editorAsset}
                         projectId={projectId}
-                        onOpenChange={nextOpen => {
-                            if (!nextOpen && !savingMeme && !savingEdited) {
-                                setMemeAsset(null)
-                                setMemeBlank(false)
-                            }
+                        onClose={() => {
+                            setEditorAsset(null)
+                            setEditorBlank(false)
                         }}
-                        onSave={(file, editorState) => saveMemeAsset(file, editorState)}
-                        onSaveCropOnly={file =>
-                            memeAsset === null
-                                ? Promise.resolve()
-                                : saveEditedAsset(memeAsset.asset.id, file)
-                        }
-                        onUploadImage={uploadImageForMeme}
+                        onSave={saveEditorImage}
+                        onUploadImage={uploadImageForEditor}
                     />
                 ) : null}
             </Suspense>

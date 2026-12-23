@@ -26,7 +26,6 @@ import { AltArrowLeftIcon } from '@solar-icons/react/linear/alt-arrow-left'
 import { AltArrowRightIcon } from '@solar-icons/react/linear/alt-arrow-right'
 import { CloseIcon } from '@solar-icons/react/linear/close'
 import { FullScreenIcon } from '@solar-icons/react/linear/full-screen'
-import { GalleryAddIcon } from '@solar-icons/react/linear/gallery-add'
 import { GalleryEditIcon } from '@solar-icons/react/linear/gallery-edit'
 import { QuitFullScreenIcon } from '@solar-icons/react/linear/quit-full-screen'
 import { TrashBinMinimalisticIcon } from '@solar-icons/react/linear/trash-bin-minimalistic'
@@ -152,7 +151,6 @@ export interface MediaViewerProps {
         readonly onChange: (value: string) => void
     }
     readonly onEdit?: (asset: MediaReference) => void
-    readonly onMakeMeme?: (asset: MediaReference) => void
     readonly onRequestDelete?: (asset: MediaReference) => void
 }
 
@@ -166,7 +164,6 @@ export function MediaViewer({
     getOriginRect,
     descriptionEditor,
     onEdit,
-    onMakeMeme,
     onRequestDelete,
 }: MediaViewerProps) {
     useLanguage()
@@ -354,11 +351,6 @@ export function MediaViewer({
     function handleEdit() {
         setExpanded(false)
         if (currentAsset !== null) onEdit?.(currentAsset)
-    }
-
-    function handleMakeMeme() {
-        setExpanded(false)
-        if (currentAsset !== null) onMakeMeme?.(currentAsset)
     }
 
     function handleDelete() {
@@ -937,8 +929,7 @@ export function MediaViewer({
                                 </Field>
                             ) : null}
 
-                            {allowDelete ||
-                            (image && (onEdit !== undefined || onMakeMeme !== undefined)) ? (
+                            {allowDelete || (image && onEdit !== undefined) ? (
                                 <footer className="flex shrink-0 flex-wrap justify-end gap-2 border-t border-border/60 bg-muted px-4 py-3 sm:px-5">
                                     {allowDelete ? (
                                         <Button
@@ -948,16 +939,6 @@ export function MediaViewer({
                                             onClick={handleDelete}>
                                             <TrashBinMinimalisticIcon aria-hidden="true" />
                                             {messages.media_delete_confirm()}
-                                        </Button>
-                                    ) : null}
-                                    {image && onMakeMeme !== undefined ? (
-                                        <Button
-                                            type="button"
-                                            variant="outline"
-                                            data-media-viewer-meme="true"
-                                            onClick={handleMakeMeme}>
-                                            <GalleryAddIcon aria-hidden="true" />
-                                            {messages.meme_action()}
                                         </Button>
                                     ) : null}
                                     {image && onEdit !== undefined ? (

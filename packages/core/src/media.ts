@@ -59,7 +59,7 @@ export interface MediaAsset {
     readonly projectId: string
     readonly originalFilename: string
     readonly defaultAccessibilityText: string | null
-    /** Opaque editor document (meme layers) saved beside the asset, if any. */
+    /** Opaque editor document (image editor layers) saved beside the asset, if any. */
     readonly editorState: string | null
     readonly state: MediaAssetState
     readonly archivedAt: number | null

@@ -300,3 +300,4 @@ recognising
 unscored
 groq
 voxtral
+loadingdone

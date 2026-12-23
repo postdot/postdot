@@ -51,9 +51,9 @@
     unicode-range:
         U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF, U+200C, U+200D, U+200F;
 }
-/* Anton (OFL, see anton-OFL.txt): the heavy condensed face meme captions are
+/* Anton (OFL, see anton-OFL.txt): the heavy condensed face poster captions are
    set in. Latin and Latin Extended only; Arabic captions fall through the
-   stack to Noto Sans Arabic, which the meme canvas requests at weight 900.
+   stack to Noto Sans Arabic, which the image editor requests at weight 900.
    Declared as a 400-900 range on its single heavy weight so a mixed caption
    never triggers synthetic bolding of the Latin glyphs. */
 @font-face {
@@ -268,12 +268,14 @@
      */
     --font-preview-latin: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
     --font-preview: var(--font-preview-latin), 'Noto Sans Arabic', sans-serif;
-    /* Canvas surfaces (the meme editor) resolve these at runtime and hand the
+    /* Canvas surfaces (the image editor) resolve these at runtime and hand the
        stack to canvas 2d, which cannot read var() itself. */
-    --font-canvas-meme:
+    --font-canvas-poster:
         'Anton', 'Host Grotesk', 'Noto Sans Arabic', ui-sans-serif, system-ui, sans-serif;
-    --font-canvas-display: 'Host Grotesk', 'Noto Sans Arabic', ui-sans-serif, system-ui, sans-serif;
-    --font-canvas-body: var(--font-preview-latin), 'Noto Sans Arabic', sans-serif;
+    --font-canvas-grotesk: 'Host Grotesk', 'Noto Sans Arabic', ui-sans-serif, system-ui, sans-serif;
+    --font-canvas-system: var(--font-preview-latin), 'Noto Sans Arabic', sans-serif;
+    --font-canvas-serif: ui-serif, Georgia, 'Times New Roman', 'Noto Sans Arabic', serif;
+    --font-canvas-mono: ui-monospace, 'SF Mono', Menlo, Consolas, 'Noto Sans Arabic', monospace;
     --font-canvas-arabic: 'Noto Sans Arabic', 'Host Grotesk', ui-sans-serif, system-ui, sans-serif;
     --font-canvas-persian: 'Vazirmatn', 'Noto Sans Arabic', ui-sans-serif, system-ui, sans-serif;
 }
@@ -292,9 +294,10 @@
     --font-body: 'Host Grotesk', 'Vazirmatn', ui-sans-serif, system-ui, sans-serif;
     --font-display: 'Host Grotesk', 'Vazirmatn', ui-sans-serif, system-ui, sans-serif;
     --font-preview: var(--font-preview-latin), 'Vazirmatn', sans-serif;
-    --font-canvas-meme: 'Anton', 'Host Grotesk', 'Vazirmatn', ui-sans-serif, system-ui, sans-serif;
-    --font-canvas-display: 'Host Grotesk', 'Vazirmatn', ui-sans-serif, system-ui, sans-serif;
-    --font-canvas-body: var(--font-preview-latin), 'Vazirmatn', sans-serif;
+    --font-canvas-poster:
+        'Anton', 'Host Grotesk', 'Vazirmatn', ui-sans-serif, system-ui, sans-serif;
+    --font-canvas-grotesk: 'Host Grotesk', 'Vazirmatn', ui-sans-serif, system-ui, sans-serif;
+    --font-canvas-system: var(--font-preview-latin), 'Vazirmatn', sans-serif;
     --font-canvas-persian: 'Vazirmatn', 'Noto Sans Arabic', ui-sans-serif, system-ui, sans-serif;
 }
 
