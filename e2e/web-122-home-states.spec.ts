@@ -164,7 +164,7 @@ test('uses the calendar as the project overview and keeps Queue distinct', async
 
     // C3: a cell pays for as many entries as the window allows, so the selection record below
     // is read at a window tall enough to draw the day's first two publications as chips.
-    await page.setViewportSize({ width: 1440, height: 1100 })
+    await page.setViewportSize({ width: 1440, height: 1240 })
     await overviewCalendar.getByRole('button', { name: 'Select', exact: true }).click()
     const calendarEvents = overviewCalendar.locator('[data-slot="event-calendar-event"]')
     const firstSelectedEvent = calendarEvents.filter({ hasText: 'E2E-122 publication 1' })

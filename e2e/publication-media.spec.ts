@@ -1279,6 +1279,8 @@ test('persists mixed and media-only publications through the dashboard', async (
             .map(item => `[data-slot="event-calendar-event"][data-event-id="${item.id}"]`)
             .join(', ')
     )
+    // Tall enough for a month cell to draw both posts of the day instead of one and a count.
+    await page.setViewportSize({ width: 1280, height: 1080 })
     await expect(mediaOnlyCalendarEvent).toHaveCount(1)
     const emptyCalendarDay = calendarMonth.locator('[data-slot="event-calendar-day-add"]').first()
     await expect(emptyCalendarDay).toBeVisible()
@@ -1299,7 +1301,7 @@ test('persists mixed and media-only publications through the dashboard', async (
 
     await page.setViewportSize({ width: 390, height: 844 })
     await expect(page.locator('[data-calendar-view="agenda"]')).toBeVisible()
-    await page.setViewportSize({ width: 1280, height: 720 })
+    await page.setViewportSize({ width: 1280, height: 1080 })
     await page.getByRole('link', { name: 'Queue', exact: true }).click()
     await expect(page).toHaveURL(/\/dashboard\/projects\/[^/]+\/queue$/)
 
