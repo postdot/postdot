@@ -122,7 +122,7 @@ describe('isolated OpenAPI export', () => {
                             schema: {
                                 type: 'object',
                                 example: {
-                                    publications: [{ deliveryMode: 'manual' }],
+                                    publications: [{ channelId: 'REPLACE_WITH_CHANNEL_ID' }],
                                     sourceContent: { body: { format: 'plain_text' } },
                                 },
                             },

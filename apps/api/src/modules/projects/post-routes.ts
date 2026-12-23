@@ -40,6 +40,7 @@ import {
     errorResponse,
     postSchema,
     projectParams,
+    deliveryModeDescription,
     publicationSchema,
     publicationSummarySchema,
     publicationEditorStateSchema,
@@ -504,10 +505,11 @@ export function registerPostRoutes<const Routes extends Record<string, unknown>>
                     publications: Type.Array(
                         Type.Object({
                             channelId: Type.String({ minLength: 1 }),
-                            deliveryMode: Type.Union([
-                                Type.Literal('manual'),
-                                Type.Literal('automatic'),
-                            ]),
+                            deliveryMode: Type.Optional(
+                                Type.Union([Type.Literal('manual'), Type.Literal('automatic')], {
+                                    description: deliveryModeDescription,
+                                })
+                            ),
                         }),
                         { minItems: 1, maxItems: 100 }
                     ),
@@ -1281,10 +1283,20 @@ export function registerPostRoutes<const Routes extends Record<string, unknown>>
                         },
                     })
                 }
+                const deliveryDefaults = body.publications.some(
+                    publication => publication.deliveryMode === undefined
+                )
+                    ? new Map(
+                          (await manualStore.listChannels(params.projectId, user.id))?.map(
+                              channel => [channel.id, channel.defaultDeliveryMode]
+                          )
+                      )
+                    : undefined
                 for (const publication of body.publications) {
                     if (
                         (publication.publishNow === true || publication.scheduledAt != null) &&
-                        publication.deliveryMode === 'automatic'
+                        (publication.deliveryMode ??
+                            deliveryDefaults?.get(publication.channelId)) === 'automatic'
                     )
                         await options.quotes?.checkContent(
                             params.projectId,

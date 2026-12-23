@@ -152,11 +152,10 @@ function DestinationForm({
                     value={channelId}
                     onValueChange={value => {
                         setChannelId(value)
-                        if (
-                            channels.find(channel => channel.id === value)?.executionMode ===
-                            'manual'
+                        setDeliveryMode(
+                            channels.find(channel => channel.id === value)?.defaultDeliveryMode ??
+                                'manual'
                         )
-                            setDeliveryMode('manual')
                         setConfirmed(false)
                         setError(null)
                     }}>

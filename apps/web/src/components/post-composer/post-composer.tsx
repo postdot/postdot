@@ -949,7 +949,6 @@ export function PostComposer({
                             activeTabId={resolvedActiveContentScopeId}
                             channels={activeChannels}
                             channelSets={channelSets}
-                            defaultDeliveryMode={defaultDeliveryMode}
                             defaultScheduledAt={defaultScheduledAt}
                             disabled={pending}
                             readOnly={readOnly}

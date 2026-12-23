@@ -20,6 +20,7 @@ const channels: ChannelListItem[] = ['linkedin', 'bluesky', 'mastodon', 'x'].map
         profileId,
         shared: false,
         executionMode: 'automatic',
+        defaultDeliveryMode: 'automatic',
         execution: { kind: 'built_in', contractId: profileId },
         profileVersionId: profileId,
         name: ['Postdot', 'Studio', 'Community', 'News'][index]!,
@@ -69,7 +70,7 @@ export const PlatformPreviews: Story = {
 }
 
 function ComposerExample() {
-    const [targets, setTargets] = useState(() => [createPublicationTarget('linkedin')])
+    const [targets, setTargets] = useState(() => [createPublicationTarget(channels[0])])
     const [activeId, setActiveId] = useState(publicationSharedTabId)
     const [content, setContent] = useState(
         'A small glimpse of what we have been building. More room for ideas, fewer distractions.'
@@ -86,7 +87,6 @@ function ComposerExample() {
                             <PublicationChannelTabs
                                 activeTabId={activeId}
                                 channels={channels}
-                                defaultDeliveryMode="manual"
                                 defaultScheduledAt="2026-10-01T10:00"
                                 disabled={false}
                                 onChange={setTargets}

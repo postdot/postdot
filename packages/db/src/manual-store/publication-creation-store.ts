@@ -1,4 +1,5 @@
 import {
+    defaultDeliveryMode,
     adaptSourceContentToProfile,
     createJob,
     createPost,
@@ -598,11 +599,15 @@ export function createPublicationCreationStore(
                     // schedule when the tracked form would break the
                     // channel's limits. Later renames, toggles and opt-out
                     // changes cannot rewrite this approved payload.
+                    const deliveryMode =
+                        publicationInput.deliveryMode ??
+                        defaultDeliveryMode({
+                            executionMode: channelRow.executionMode,
+                            executionKind: profile.execution.kind,
+                            connectionState: channelRow.connectionState,
+                        })
                     let utmParamsJson: string | null = null
-                    if (
-                        publicationInput.scheduledAt != null &&
-                        (publicationInput.deliveryMode ?? 'manual') === 'automatic'
-                    ) {
+                    if (publicationInput.scheduledAt != null && deliveryMode === 'automatic') {
                         const frozen = await marketingReader.readFrozenUtmParams(
                             project.id,
                             post.id,
@@ -635,7 +640,6 @@ export function createPublicationCreationStore(
                                   input.subjectId
                               )
                     const targetContentJson = canonicalJson(targetContent)
-                    const deliveryMode = publicationInput.deliveryMode ?? 'manual'
                     if (
                         deliveryMode === 'automatic' &&
                         (profile.execution.kind === 'manual' ||

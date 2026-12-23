@@ -160,7 +160,6 @@ export interface PublicationChannelTabsProps {
     readonly activeTabId: string
     readonly channels: readonly ChannelListItem[]
     readonly channelSets?: readonly ComposerChannelSet[]
-    readonly defaultDeliveryMode: DeliveryMode
     readonly defaultScheduledAt: string
     readonly disabled: boolean
     readonly readOnly?: boolean
@@ -375,7 +374,6 @@ export function PublicationChannelTabs({
     activeTabId,
     channels,
     channelSets,
-    defaultDeliveryMode,
     defaultScheduledAt,
     disabled,
     readOnly = false,
@@ -400,10 +398,17 @@ export function PublicationChannelTabs({
         const channel = channels.find(item => item.id === channelId)
         if (channel === undefined) return
         if (targets.some(target => target.channelId === channelId)) return
-        const deliveryMode = supportsAutomaticDelivery(channel) ? defaultDeliveryMode : 'manual'
+        // Somebody chose to publish by hand where Postdot could have sent the post: the next
+        // channel follows that choice instead of its own default.
+        const keptByHand = targets.some(
+            target =>
+                target.deliveryMode === 'manual' &&
+                channels.find(item => item.id === target.channelId)?.defaultDeliveryMode ===
+                    'automatic'
+        )
         const nextTarget = {
-            ...createPublicationTarget(channelId, timeZone),
-            deliveryMode,
+            ...createPublicationTarget(channel, timeZone),
+            ...(keptByHand ? { deliveryMode: 'manual' as const } : {}),
             scheduledAt: defaultScheduledAt,
         }
         pendingFocus.current = { channelId, selected: true }

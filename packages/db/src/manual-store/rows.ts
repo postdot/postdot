@@ -1,4 +1,5 @@
 import type {
+    PublisherCredentialState,
     Actor,
     ChannelExecutionMode,
     ChannelProfileDefinition,
@@ -56,6 +57,7 @@ export interface ChannelRow {
 }
 
 export interface PublicationChannelRow extends ChannelRow {
+    readonly connectionState: PublisherCredentialState | null
     readonly publisherId: string | null
     readonly publisherKind: string | null
     readonly publisherCreatedAt: number | null

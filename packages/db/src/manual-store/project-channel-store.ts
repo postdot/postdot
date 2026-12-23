@@ -1,4 +1,7 @@
 import {
+    defaultDeliveryMode,
+    type DeliveryMode,
+    type PublisherCredentialState,
     createActor,
     createProject,
     requireNonBlank,
@@ -28,6 +31,8 @@ export interface ChannelListItem extends Channel {
         | { readonly kind: 'built_in'; readonly contractId: string }
     /** How publications leave Postdot; a manual profile is always published by hand. */
     readonly executionMode: ChannelExecutionMode
+    /** What a publication created without a delivery mode gets on this channel. */
+    readonly defaultDeliveryMode: DeliveryMode
     /** The active profile, for server-side checks only; routes do not return it. */
     readonly activeProfile?: ChannelProfileDefinition
 }
@@ -143,7 +148,11 @@ export function createProjectChannelStore(
         order by projects.created_at, projects.id
     `)
     const listChannelsStatement = sql.statement<
-        ChannelRow & { readonly profileJson: string; readonly shared: number },
+        ChannelRow & {
+            readonly profileJson: string
+            readonly shared: number
+            readonly connectionState: PublisherCredentialState | null
+        },
         [projectId: string]
     >(`
         select exists (
@@ -166,6 +175,19 @@ export function createProjectChannelStore(
                channels.image_url as imageUrl,
                channels.image_source as imageSource,
                channels.execution_mode as executionMode,
+               (
+                   select credentials.state
+                   from project_publisher_contexts as own_publishers
+                   inner join project_publisher_connection_contexts as connections
+                       on connections.project_id = own_publishers.project_id
+                      and connections.publisher_id = own_publishers.id
+                   inner join project_publisher_credential_contexts as credentials
+                       on credentials.project_id = connections.project_id
+                      and credentials.id = connections.credential_id
+                   where own_publishers.project_id = channels.project_id
+                     and own_publishers.channel_id = channels.id
+                   limit 1
+               ) as connectionState,
                channels.created_at as createdAt,
                channels.updated_at as updatedAt
         from project_channel_contexts as channels
@@ -509,6 +531,11 @@ export function createProjectChannelStore(
                             execution.kind === 'manual'
                                 ? ('manual' as const)
                                 : (row.executionMode ?? 'automatic'),
+                        defaultDeliveryMode: defaultDeliveryMode({
+                            executionMode: row.executionMode,
+                            executionKind: execution.kind,
+                            connectionState: row.connectionState,
+                        }),
                         execution:
                             execution.kind === 'built_in'
                                 ? { kind: execution.kind, contractId: execution.contractId }

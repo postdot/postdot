@@ -681,9 +681,7 @@ export function NewPublicationPage({
     // and schedule slot included), never to hand-picked constants (QA2-publishing-01).
     function blankComposerContentFallback(): PublicationComposerDraftContent {
         const initial = initialPostComposition({
-            publicationTargets: [
-                createPublicationTarget(activeChannels[0]?.id ?? '', project.timeZone),
-            ],
+            publicationTargets: [createPublicationTarget(activeChannels[0], project.timeZone)],
         })
         return {
             postTitle: initial.postTitle,
@@ -829,10 +827,10 @@ export function NewPublicationPage({
                     postContent: '',
                     sourceMedia: [],
                     publicationTagIds: [],
-                    defaultDeliveryMode: 'manual',
+                    defaultDeliveryMode: activeChannels[0]?.defaultDeliveryMode ?? 'manual',
                     defaultScheduledAt: '',
                     publicationTargets: [
-                        createPublicationTarget(activeChannels[0]?.id ?? '', project.timeZone),
+                        createPublicationTarget(activeChannels[0], project.timeZone),
                     ],
                     customizedTargetIds: [],
                     customizedContentTargetIds: [],

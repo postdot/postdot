@@ -1,3 +1,4 @@
+import type { ChannelProfileDefinition } from './channel-profile'
 import {
     DomainInvariantError,
     requireNonBlank,
@@ -489,6 +490,22 @@ export function createPostComment(
         resolvedAt: null,
         resolvedByActorId: null,
     }
+}
+
+/**
+ * How a publication leaves when nobody says: Postdot sends it on a channel with an account, and a
+ * person does on the others. An account waiting to be reconnected still counts, since the post
+ * goes out once it is; a channel that was never connected could not send anything.
+ */
+export function defaultDeliveryMode(channel: {
+    readonly executionMode?: ChannelExecutionMode
+    readonly executionKind: ChannelProfileDefinition['execution']['kind']
+    readonly connectionState: PublisherCredentialState | null
+}): DeliveryMode {
+    if (channel.executionMode === 'manual' || channel.executionKind === 'manual') return 'manual'
+    return channel.connectionState === null || channel.connectionState === 'revoked'
+        ? 'manual'
+        : 'automatic'
 }
 
 export function createChannel(

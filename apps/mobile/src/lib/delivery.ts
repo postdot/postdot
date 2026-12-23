@@ -1,21 +1,14 @@
-import type { Channel, PublisherConnection } from '@postdot/client'
+import type { Channel } from '@postdot/client'
 
 export type Delivery = 'manual' | 'automatic'
 
-/**
- * The channels Postdot can publish on by itself: not kept by hand, and with a
- * connection that works. The rest are published by a person at the time.
- */
+/** The channels the server sends to by itself. The rest are published by a person at the time. */
 export function automaticChannels(
-    channels: readonly Pick<Channel, 'id' | 'executionMode'>[],
-    connections: readonly Pick<PublisherConnection, 'channelId' | 'state'>[]
+    channels: readonly Pick<Channel, 'id' | 'defaultDeliveryMode'>[]
 ): ReadonlySet<string> {
-    const connected = new Set(
-        connections.filter(({ state }) => state === 'active').map(({ channelId }) => channelId)
-    )
     return new Set(
         channels
-            .filter(({ id, executionMode }) => executionMode !== 'manual' && connected.has(id))
+            .filter(({ defaultDeliveryMode }) => defaultDeliveryMode === 'automatic')
             .map(({ id }) => id)
     )
 }
