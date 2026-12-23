@@ -1490,7 +1490,7 @@ export function PostComposer({
                             summaryClassName="flex min-h-14 cursor-pointer list-none items-center gap-3 py-3 text-sm marker:hidden [&::-webkit-details-marker]:hidden">
                             <div className="pb-4 pt-1">
                                 <PublicationChannelSettings
-                                    activeTargetId={activePublicationTabId}
+                                    activeTargetId={soleTarget?.id ?? activePublicationTabId}
                                     channels={activeChannels}
                                     connections={connections}
                                     customizedTargetIds={customizedTargetIds}
