@@ -36,3 +36,16 @@ publish without opening the web app. Rules and defaults therefore live in the se
 ## Next
 
 - The whole path on an empty server, from a terminal and MCP only.
+
+## The whole path on an empty server
+
+Installed, claimed and given a project from the CLI; an agent then created a channel, connected it
+and published through MCP to a local receiver. No web page, no real network. What it ran into:
+
+- `channels create --preset` listed 11 of 26 platforms: the CLI now takes any the server knows, and
+  `--profile-file` for a custom channel.
+- `--confirm` was required to create a project and unknown to other commands: accepted everywhere,
+  required only where the effect lasts.
+- A malformed request said nothing of the field at fault: the message now names the fields and
+  rules, never the values.
+- Open: with every capability, MCP announces 425 tools and 365 KB of descriptions.

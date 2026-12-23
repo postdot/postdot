@@ -32,6 +32,35 @@ function approvalAuthorityRefusal(code: string): boolean {
     )
 }
 
+const shownProblems = 3
+
+/**
+ * Which fields are wrong and why, so that a caller without a form, such as an agent, can correct
+ * its request at once. Names and rules only: the values sent are never repeated.
+ */
+function shapeProblems(error: ValidationError): string {
+    // A response the server got wrong is not the caller's to read.
+    if (error.type === 'response') return ''
+    const reasons = new Map<string, { message: string; allowed: unknown[] }>()
+    for (const { path, message, params } of error.all as {
+        readonly path?: unknown
+        readonly message?: unknown
+        readonly params?: { readonly allowedValue?: unknown }
+    }[]) {
+        if (typeof path !== 'string' || typeof message !== 'string') continue
+        const field = path === 'root' ? (error.type ?? 'request') : path
+        const known = reasons.get(field) ?? { message, allowed: [] }
+        if (params?.allowedValue !== undefined) known.allowed.push(params.allowedValue)
+        reasons.set(field, known)
+    }
+    if (reasons.size === 0) return ''
+    const problems = [...reasons].map(([field, { message, allowed }]) =>
+        allowed.length === 0 ? `${field} ${message}` : `${field} must be ${allowed.join(' or ')}`
+    )
+    const rest = problems.length - shownProblems
+    return `: ${problems.slice(0, shownProblems).join('; ')}${rest > 0 ? `; and ${rest} more` : ''}`
+}
+
 export function createErrorHandler(logger?: Logger, reportServerFailure?: ServerFailureReporter) {
     const loggedRequests = new WeakSet<Request>()
     const requestIds = new WeakMap<Request, string>()
@@ -61,7 +90,7 @@ export function createErrorHandler(logger?: Logger, reportServerFailure?: Server
             return {
                 error: {
                     code: 'validation_error',
-                    message: 'The request does not match the expected shape',
+                    message: `The request does not match the expected shape${shapeProblems(error)}`,
                 },
             }
         }

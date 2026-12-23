@@ -854,6 +854,9 @@ For custom rules, use `channels save-profile-draft --profile-file PATH`,
 `channels preview-profile --profile-version ID`, and
 `channels activate-profile --profile-version ID --confirm`.
 
+A channel that sends to your own endpoint needs a definition instead of a platform:
+`channels create --profile-file webhook.json`.
+
 ## Configure cadence and inspect occupied times
 
 Read the current rules first. Use the returned revision, or zero when no rules

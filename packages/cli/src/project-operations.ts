@@ -151,7 +151,6 @@ export function registerProjectOperations(program: Command) {
     }
     {
         const command = commandAt(program, 'projects create', 'Create a project.')
-        requireConfirmation(command)
         command.requiredOption('--name <value>', 'Name')
         command.option('--time-zone <value>', 'Time zone')
         command.option('--workspace-id <value>', 'Workspace id')
