@@ -8,7 +8,7 @@ import {
     SelectValue,
 } from '@postdot/ui/components/select'
 import { Switch } from '@postdot/ui/components/switch'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 
 import { api, formatApiError, type PublicationEditorState } from '@/lib/api'
 import { useProjectDashboard } from '@/lib/dashboard-context'
@@ -23,6 +23,7 @@ import {
     recurrenceRepeatDisabled,
     weekdayLongName,
 } from '@/lib/recurrence'
+import { useServerDraft } from '@/lib/server-draft'
 import * as m from '@/paraglide/messages.js'
 import type { Locale } from '@/paraglide/runtime.js'
 
@@ -141,16 +142,11 @@ export function PublicationRecurrencePanel({
     // resume is saved, while the pause switch below remains free to use.
     const repeatDisabled = recurrenceRepeatDisabled(publication.state, recurrence)
     const repeatNoteId = `publication-recurrence-repeat-note-${publication.id}`
-    const [draft, setDraft] = useState<RecurrenceDraft>(() =>
-        parseRecurrenceDraft(recurrence, timeZone)
-    )
     const [saving, setSaving] = useState(false)
     const [error, setError] = useState<string | null>(null)
-
-    useEffect(() => {
-        setDraft(parseRecurrenceDraft(recurrence, timeZone))
+    const [draft, setDraft] = useServerDraft(parseRecurrenceDraft(recurrence, timeZone), () =>
         setError(null)
-    }, [JSON.stringify(recurrence), timeZone])
+    )
 
     const intervalDays = parsePositiveInt(draft.intervalDaysText)
     const maxRuns = parsePositiveInt(draft.maxRunsText)

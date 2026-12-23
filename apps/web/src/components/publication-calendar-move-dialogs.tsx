@@ -63,7 +63,9 @@ export function PublicationMoveToDialog({
         setValue(toDateTimeLocal(seed, timeZone))
         setError(null)
         setScope('following')
-    }, [open, lead, timeZone])
+        // The post and its time, not the object: a refresh leaves the time being chosen.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [open, lead?.id, lead?.scheduledAt, timeZone])
 
     function handleConfirm() {
         if (lead?.scheduledAt == null) return
