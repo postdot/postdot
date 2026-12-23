@@ -1,5 +1,6 @@
 {
     "automations_updated_message": "Wijzigingen opgeslagen.",
+    "calendar_select": "Selecteren",
     "channel_reset_to_post_text": "Terugzetten naar de berichttekst",
     "common_apply": "Toepassen",
     "common_cancel": "Annuleren",
@@ -11,6 +12,33 @@
     "common_undo": "Ongedaan maken",
     "common_unsaved_changes": "Je hebt niet-opgeslagen wijzigingen",
     "common_view_all": "Alles bekijken",
+    "composer_assist_accept": "Overnemen",
+    "composer_assist_accept_all": "Alles overnemen",
+    "composer_assist_adapt_channel": "Per kanaal aanpassen",
+    "composer_assist_change_tone": "Toon wijzigen",
+    "composer_assist_custom_placeholder": "Vraag AI om te herschrijven…",
+    "composer_assist_custom_submit": "Versturen",
+    "composer_assist_failed": "Geen suggestie deze keer. Probeer opnieuw.",
+    "composer_assist_fit_channel": "Aan de limiet van het kanaal aanpassen",
+    "composer_assist_fix_grammar_label": "Spelling en grammatica corrigeren",
+    "composer_assist_improve_label": "Tekst verbeteren",
+    "composer_assist_proposal_title": "Suggestie",
+    "composer_assist_shorten_label": "Inkorten",
+    "composer_assist_spark_label": "Schrijfhulp",
+    "composer_assist_tone_casual_label": "Informeel",
+    "composer_assist_tone_enthusiastic_label": "Enthousiast",
+    "composer_assist_tone_professional_label": "Zakelijk",
+    "composer_assist_tone_serious_label": "Serieus",
+    "composer_assist_translate_label": "Vertalen",
+    "composer_assist_try_again": "Opnieuw proberen",
+    "composer_assist_warning_link_added": "Link toegevoegd: {to}",
+    "composer_assist_warning_link_changed": "Link gewijzigd: {from} → {to}",
+    "composer_assist_warning_link_removed": "Link verwijderd: {from}",
+    "composer_assist_warning_links": "Links gewijzigd",
+    "composer_assist_warning_mentions": "Vermeldingen gewijzigd",
+    "composer_assist_warning_over_limit": "Over de limiet voor {channel}",
+    "composer_assist_working": "Aan het denken…",
+    "composer_bridge_applied_message": "Toegepast op het bericht.",
     "composer_channel_own_text": "Dit kanaal heeft eigen tekst",
     "editor_discard_changes": "Wijzigingen weggooien",
     "first_comment_cancel": "Reactie annuleren",
@@ -43,6 +71,8 @@
     "home_review_label": "Te beoordelen",
     "home_week_title": "Komende zeven dagen",
     "ideas_capture_label": "Nieuw idee",
+    "ideas_title": "Ideeën",
+    "ideas_turn_into_post_label": "Omzetten in een post",
     "image_adjust_label": "Aanpassingen",
     "image_align_center_label": "Centeren",
     "image_align_left_label": "Links uitlijnen",
@@ -112,6 +142,11 @@
     "image_thickness_label": "Dikte",
     "image_unlock_label": "Vergrendeling opheffen",
     "image_warmth_label": "Warmte",
+    "inbox_assist_budget_message": "Het assistentbudget voor deze maand is op. Vraag een beheerder om het te verhogen in Instellingen.",
+    "inbox_assist_draft_button": "Antwoord opstellen",
+    "inbox_assist_draft_ready_message": "Concept klaar. Bekijk het en verstuur daarna je antwoord.",
+    "inbox_assist_failed_message": "De assistent kon niet helpen met deze reactie. Probeer het zo opnieuw.",
+    "inbox_assist_unavailable_message": "De assistent is nog niet ingesteld. Vraag een beheerder om een model te kiezen in Instellingen.",
     "manual_kit_share": "Delen",
     "media_edit_image": "Afbeelding bewerken",
     "media_editor_aspect_free": "Vrij",
@@ -141,7 +176,10 @@
     "preview_link_card": "Linkvoorbeeld",
     "preview_text_continues": "Het bericht gaat verder",
     "publication_gif_more": "Meer",
+    "publication_new_automatic_publication": "Automatisch publiceren",
     "publication_new_autosave_saved": "Concept opgeslagen",
+    "publication_new_default_delivery": "Publiceren",
+    "publication_new_manual_publication": "Handmatig publiceren",
     "publication_new_preview": "Voorbeeld",
     "publication_new_preview_empty": "Schrijf iets of voeg media toe om het resultaat hier te zien.",
     "publication_new_shared_content": "Alle kanalen",
@@ -155,8 +193,59 @@
     "publication_state_failed": "Mislukt",
     "publication_state_needs_review": "Aandacht nodig",
     "publication_state_publishing": "Bezig met publiceren",
+    "queue_bulk_actions": "Publicatieacties",
+    "queue_bulk_edit_applied_message": {
+        "by": "count",
+        "forms": {
+            "one": "{count} bericht bijgewerkt.",
+            "other": "{count} berichten bijgewerkt."
+        }
+    },
+    "queue_bulk_edit_cannot_title": "Kan deze wijziging niet overnemen",
+    "queue_bulk_edit_reason_approval_message": "eerst goedkeuring nodig",
+    "queue_bulk_edit_reason_cadence_message": "zou de kanaallimiet overschrijden",
+    "queue_bulk_edit_reason_invalid_message": "niet in een bewerkbare staat",
+    "queue_bulk_edit_reason_not_found_message": "niet gevonden",
+    "queue_bulk_edit_reason_published_message": "al gepubliceerd",
+    "queue_bulk_edit_tags_label": "Tags",
+    "queue_cancel": "Publicaties annuleren",
+    "queue_cancel_description": "Deze publicaties worden niet geleverd.",
+    "queue_cancel_submit": "Publicaties annuleren",
+    "queue_cancel_title": {
+        "by": "count",
+        "forms": {
+            "one": "{count} publicatie annuleren",
+            "other": "{count} publicaties annuleren"
+        }
+    },
+    "queue_cancelled": "Geannuleerd",
+    "queue_clear_selection": "Deselecteren",
     "queue_drafts": "Concepten",
     "queue_duplicate_draft": "Dupliceren",
+    "queue_reschedule": "Opnieuw plannen",
+    "queue_reschedule_submit": "Planning toepassen",
+    "queue_reschedule_title": {
+        "by": "count",
+        "forms": {
+            "one": "{count} bericht opnieuw plannen",
+            "other": "{count} berichten opnieuw plannen"
+        }
+    },
+    "queue_reschedule_together_message": {
+        "by": "count",
+        "forms": {
+            "one": "{count} kanaalpublicatie wordt mee verplaatst",
+            "other": "{count} kanaalpublicaties worden samen verplaatst"
+        }
+    },
+    "queue_select_all_visible": "Alles zichtbaar selecteren",
+    "queue_selected_items": {
+        "by": "count",
+        "forms": {
+            "one": "{count} geselecteerd",
+            "other": "{count} geselecteerd"
+        }
+    },
     "thread_add": "Toevoegen aan draad",
     "thread_message": "Bericht {number}",
     "thread_overflow_action": "Opsplitsen in een thread",

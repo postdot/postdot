@@ -1,5 +1,6 @@
 {
     "automations_updated_message": "更改已保存。",
+    "calendar_select": "选择",
     "channel_reset_to_post_text": "重置为帖子正文",
     "common_apply": "应用",
     "common_cancel": "取消",
@@ -11,6 +12,33 @@
     "common_undo": "撤销",
     "common_unsaved_changes": "你有未保存的更改",
     "common_view_all": "查看全部",
+    "composer_assist_accept": "接受",
+    "composer_assist_accept_all": "全部接受",
+    "composer_assist_adapt_channel": "适配每个频道",
+    "composer_assist_change_tone": "更改语气",
+    "composer_assist_custom_placeholder": "让 AI 重写…",
+    "composer_assist_custom_submit": "发送",
+    "composer_assist_failed": "这次没有建议。请重试。",
+    "composer_assist_fit_channel": "符合频道字数限制",
+    "composer_assist_fix_grammar_label": "修正拼写和语法",
+    "composer_assist_improve_label": "改进文字",
+    "composer_assist_proposal_title": "建议",
+    "composer_assist_shorten_label": "缩短",
+    "composer_assist_spark_label": "写作帮助",
+    "composer_assist_tone_casual_label": "随意",
+    "composer_assist_tone_enthusiastic_label": "热情",
+    "composer_assist_tone_professional_label": "专业",
+    "composer_assist_tone_serious_label": "严肃",
+    "composer_assist_translate_label": "翻译",
+    "composer_assist_try_again": "重试",
+    "composer_assist_warning_link_added": "链接已添加：{to}",
+    "composer_assist_warning_link_changed": "链接已更改：{from} → {to}",
+    "composer_assist_warning_link_removed": "链接已移除：{from}",
+    "composer_assist_warning_links": "链接已更改",
+    "composer_assist_warning_mentions": "提及已更改",
+    "composer_assist_warning_over_limit": "超出 {channel} 的限制",
+    "composer_assist_working": "思考中…",
+    "composer_bridge_applied_message": "已应用到帖子。",
     "composer_channel_own_text": "此渠道使用自己的正文",
     "editor_discard_changes": "放弃更改",
     "first_comment_cancel": "取消评论",
@@ -43,6 +71,8 @@
     "home_review_label": "待审阅",
     "home_week_title": "未来七天",
     "ideas_capture_label": "新建想法",
+    "ideas_title": "想法",
+    "ideas_turn_into_post_label": "转为帖子",
     "image_adjust_label": "调整",
     "image_align_center_label": "居中",
     "image_align_left_label": "左对齐",
@@ -112,6 +142,11 @@
     "image_thickness_label": "粗细",
     "image_unlock_label": "解锁",
     "image_warmth_label": "色温",
+    "inbox_assist_budget_message": "本月的助手预算已用完。请管理员在设置中提高预算。",
+    "inbox_assist_draft_button": "回复草稿",
+    "inbox_assist_draft_ready_message": "草稿已准备好。请检查后再发送回复。",
+    "inbox_assist_failed_message": "助手无法处理这条评论。请稍后再试。",
+    "inbox_assist_unavailable_message": "助手尚未设置。请管理员在设置中选择一个模型。",
     "manual_kit_share": "分享",
     "media_edit_image": "编辑图片",
     "media_editor_aspect_free": "自由比例",
@@ -141,7 +176,10 @@
     "preview_link_card": "链接预览",
     "preview_text_continues": "帖子还有后续内容",
     "publication_gif_more": "更多",
+    "publication_new_automatic_publication": "自动发布",
     "publication_new_autosave_saved": "草稿已保存",
+    "publication_new_default_delivery": "发布中",
+    "publication_new_manual_publication": "手动发布",
     "publication_new_preview": "预览",
     "publication_new_preview_empty": "写点内容或添加媒体，即可在此查看效果。",
     "publication_new_shared_content": "所有渠道",
@@ -155,8 +193,59 @@
     "publication_state_failed": "失败",
     "publication_state_needs_review": "需要处理",
     "publication_state_publishing": "发布中",
+    "queue_bulk_actions": "发布内容操作",
+    "queue_bulk_edit_applied_message": {
+        "by": "count",
+        "forms": {
+            "one": "已更新 {count} 篇帖子。",
+            "other": "已更新 {count} 篇帖子。"
+        }
+    },
+    "queue_bulk_edit_cannot_title": "无法接受此更改",
+    "queue_bulk_edit_reason_approval_message": "需要先获批准",
+    "queue_bulk_edit_reason_cadence_message": "将超出渠道限额",
+    "queue_bulk_edit_reason_invalid_message": "状态不可编辑",
+    "queue_bulk_edit_reason_not_found_message": "未找到",
+    "queue_bulk_edit_reason_published_message": "已发布",
+    "queue_bulk_edit_tags_label": "标签",
+    "queue_cancel": "取消发布内容",
+    "queue_cancel_description": "这些发布内容将不会被投递。",
+    "queue_cancel_submit": "取消发布内容",
+    "queue_cancel_title": {
+        "by": "count",
+        "forms": {
+            "one": "取消 {count} 篇发布内容",
+            "other": "取消 {count} 篇发布内容"
+        }
+    },
+    "queue_cancelled": "已取消",
+    "queue_clear_selection": "取消选择",
     "queue_drafts": "草稿",
     "queue_duplicate_draft": "创建副本",
+    "queue_reschedule": "重新排期",
+    "queue_reschedule_submit": "应用排期",
+    "queue_reschedule_title": {
+        "by": "count",
+        "forms": {
+            "one": "重新排期 {count} 个帖子",
+            "other": "重新排期 {count} 个帖子"
+        }
+    },
+    "queue_reschedule_together_message": {
+        "by": "count",
+        "forms": {
+            "one": "{count} 篇渠道发布内容会一起移动",
+            "other": "{count} 篇渠道发布内容会一起移动"
+        }
+    },
+    "queue_select_all_visible": "全选当前可见",
+    "queue_selected_items": {
+        "by": "count",
+        "forms": {
+            "one": "已选择 {count} 项",
+            "other": "已选择 {count} 项"
+        }
+    },
     "thread_add": "添加到串",
     "thread_message": "消息 {number}",
     "thread_overflow_action": "拆分为话题串",

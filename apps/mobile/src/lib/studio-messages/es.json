@@ -1,5 +1,6 @@
 {
     "automations_updated_message": "Cambios guardados.",
+    "calendar_select": "Seleccionar",
     "channel_reset_to_post_text": "Volver al texto del post",
     "common_apply": "Aplicar",
     "common_cancel": "Cancelar",
@@ -11,6 +12,33 @@
     "common_undo": "Deshacer",
     "common_unsaved_changes": "Tienes cambios sin guardar",
     "common_view_all": "Ver todo",
+    "composer_assist_accept": "Aceptar",
+    "composer_assist_accept_all": "Aceptar todo",
+    "composer_assist_adapt_channel": "Adaptar a cada canal",
+    "composer_assist_change_tone": "Cambiar el tono",
+    "composer_assist_custom_placeholder": "Pide a la IA que lo reescriba…",
+    "composer_assist_custom_submit": "Enviar",
+    "composer_assist_failed": "No hay sugerencia esta vez. Reintenta.",
+    "composer_assist_fit_channel": "Ajustar al límite del canal",
+    "composer_assist_fix_grammar_label": "Corregir ortografía y gramática",
+    "composer_assist_improve_label": "Mejorar el texto",
+    "composer_assist_proposal_title": "Sugerencia",
+    "composer_assist_shorten_label": "Acortar",
+    "composer_assist_spark_label": "Ayuda de escritura",
+    "composer_assist_tone_casual_label": "Informal",
+    "composer_assist_tone_enthusiastic_label": "Entusiasta",
+    "composer_assist_tone_professional_label": "Profesional",
+    "composer_assist_tone_serious_label": "Serio",
+    "composer_assist_translate_label": "Traducir",
+    "composer_assist_try_again": "Reintentar",
+    "composer_assist_warning_link_added": "Enlace añadido: {to}",
+    "composer_assist_warning_link_changed": "Enlace modificado: {from} → {to}",
+    "composer_assist_warning_link_removed": "Enlace eliminado: {from}",
+    "composer_assist_warning_links": "Enlaces modificados",
+    "composer_assist_warning_mentions": "Menciones modificadas",
+    "composer_assist_warning_over_limit": "Supera el límite de {channel}",
+    "composer_assist_working": "Pensando…",
+    "composer_bridge_applied_message": "Aplicado a la publicación.",
     "composer_channel_own_text": "Este canal tiene su propio texto",
     "editor_discard_changes": "Descartar los cambios",
     "first_comment_cancel": "Cancelar comentario",
@@ -43,6 +71,8 @@
     "home_review_label": "Por revisar",
     "home_week_title": "Próximos siete días",
     "ideas_capture_label": "Nueva idea",
+    "ideas_title": "Ideas",
+    "ideas_turn_into_post_label": "Convertir en publicación",
     "image_adjust_label": "Ajustes",
     "image_align_center_label": "Centrar",
     "image_align_left_label": "Alinear a la izquierda",
@@ -112,6 +142,11 @@
     "image_thickness_label": "Grosor",
     "image_unlock_label": "Quitar el bloqueo",
     "image_warmth_label": "Calidez",
+    "inbox_assist_budget_message": "El presupuesto del asistente de este mes se agotó. Pide a una persona administradora que lo aumente en Ajustes.",
+    "inbox_assist_draft_button": "Redactar respuesta",
+    "inbox_assist_draft_ready_message": "Borrador listo. Revísalo y envía tu respuesta.",
+    "inbox_assist_failed_message": "El asistente no pudo ayudar con este comentario. Inténtalo de nuevo en un momento.",
+    "inbox_assist_unavailable_message": "El asistente aún no está configurado. Pide a una persona administradora que elija un modelo en Ajustes.",
     "manual_kit_share": "Compartir",
     "media_edit_image": "Editar imagen",
     "media_editor_aspect_free": "Libre",
@@ -141,7 +176,10 @@
     "preview_link_card": "Vista del enlace",
     "preview_text_continues": "El post continúa",
     "publication_gif_more": "Más",
+    "publication_new_automatic_publication": "Publicar automáticamente",
     "publication_new_autosave_saved": "Borrador guardado",
+    "publication_new_default_delivery": "Publicación",
+    "publication_new_manual_publication": "Publicar a mano",
     "publication_new_preview": "Vista previa",
     "publication_new_preview_empty": "Escribe algo o añade medios para ver el resultado aquí.",
     "publication_new_shared_content": "Todos los canales",
@@ -155,8 +193,64 @@
     "publication_state_failed": "Fallido",
     "publication_state_needs_review": "Requiere atención",
     "publication_state_publishing": "Publicando",
+    "queue_bulk_actions": "Acciones de publicaciones",
+    "queue_bulk_edit_applied_message": {
+        "by": "count",
+        "forms": {
+            "one": "{count} publicación actualizada.",
+            "many": "{count} publicaciones actualizadas.",
+            "other": "{count} publicaciones actualizadas."
+        }
+    },
+    "queue_bulk_edit_cannot_title": "No puede recibir este cambio",
+    "queue_bulk_edit_reason_approval_message": "necesita aprobación previa",
+    "queue_bulk_edit_reason_cadence_message": "superaría el límite del canal",
+    "queue_bulk_edit_reason_invalid_message": "no está en un estado editable",
+    "queue_bulk_edit_reason_not_found_message": "no encontrada",
+    "queue_bulk_edit_reason_published_message": "ya publicada",
+    "queue_bulk_edit_tags_label": "Etiquetas",
+    "queue_cancel": "Cancelar publicaciones",
+    "queue_cancel_description": "Estas publicaciones no se entregarán.",
+    "queue_cancel_submit": "Cancelar publicaciones",
+    "queue_cancel_title": {
+        "by": "count",
+        "forms": {
+            "one": "Cancelar {count} publicación",
+            "many": "Cancelar {count} publicaciones",
+            "other": "Cancelar {count} publicaciones"
+        }
+    },
+    "queue_cancelled": "Canceladas",
+    "queue_clear_selection": "Deseleccionar",
     "queue_drafts": "Borradores",
     "queue_duplicate_draft": "Duplicar",
+    "queue_reschedule": "Reprogramar",
+    "queue_reschedule_submit": "Aplicar programación",
+    "queue_reschedule_title": {
+        "by": "count",
+        "forms": {
+            "one": "Reprogramar {count} publicación",
+            "many": "Reprogramar {count} publicaciones",
+            "other": "Reprogramar {count} publicaciones"
+        }
+    },
+    "queue_reschedule_together_message": {
+        "by": "count",
+        "forms": {
+            "one": "{count} publicación de canal se mueve con las demás",
+            "many": "{count} publicaciones de canal se mueven juntas",
+            "other": "{count} publicaciones de canal se mueven juntas"
+        }
+    },
+    "queue_select_all_visible": "Seleccionar todo lo visible",
+    "queue_selected_items": {
+        "by": "count",
+        "forms": {
+            "one": "{count} seleccionado",
+            "many": "{count} seleccionados",
+            "other": "{count} seleccionados"
+        }
+    },
     "thread_add": "Añadir al hilo",
     "thread_message": "Mensaje {number}",
     "thread_overflow_action": "Dividir en un hilo",

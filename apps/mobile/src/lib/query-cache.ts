@@ -271,10 +271,12 @@ export const queryKeys = {
     media: (projectId: string) => `${queryKeys.project(projectId)}media`,
     assistantConversations: (projectId: string) =>
         `${queryKeys.project(projectId)}assistant-conversations`,
+    writingHelp: () => 'user:writing-help',
     userNotifications: () => 'user:notification-settings',
     projectTags: (projectId: string) => `${queryKeys.project(projectId)}tags`,
     projectChannelSets: (projectId: string) => `${queryKeys.project(projectId)}channel-sets`,
     projectSignatures: (projectId: string) => `${queryKeys.project(projectId)}signatures`,
+    ideas: (projectId: string) => `${queryKeys.project(projectId)}ideas`,
     trash: (projectId: string) => `${queryKeys.project(projectId)}trash`,
     postComments: (projectId: string, postId: string) =>
         `${queryKeys.project(projectId)}post-comments:${postId}`,

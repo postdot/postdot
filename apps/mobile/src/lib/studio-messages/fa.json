@@ -1,5 +1,6 @@
 {
     "automations_updated_message": "تغییرها ذخیره شدند.",
+    "calendar_select": "انتخاب",
     "channel_reset_to_post_text": "بازنشانی به متن پست",
     "common_apply": "اعمال",
     "common_cancel": "انصراف",
@@ -11,6 +12,33 @@
     "common_undo": "بازگردانی",
     "common_unsaved_changes": "تغییرات ذخیره‌نشده دارید",
     "common_view_all": "نمایش همه",
+    "composer_assist_accept": "پذیرفتن",
+    "composer_assist_accept_all": "پذیرفتن همه",
+    "composer_assist_adapt_channel": "انطباق برای هر کانال",
+    "composer_assist_change_tone": "تغییر لحن",
+    "composer_assist_custom_placeholder": "از هوش مصنوعی کمک برای بهتر کردن متن بخواهید…",
+    "composer_assist_custom_submit": "ارسال",
+    "composer_assist_failed": "این بار پیشنهادی نیست. دوباره تلاش کنید.",
+    "composer_assist_fit_channel": "رعایت محدودیت کانال",
+    "composer_assist_fix_grammar_label": "اصلاح املاء و دستور زبان",
+    "composer_assist_improve_label": "بهبود متن",
+    "composer_assist_proposal_title": "پیشنهاد",
+    "composer_assist_shorten_label": "کوتاه کردن",
+    "composer_assist_spark_label": "کمک نویسندگی",
+    "composer_assist_tone_casual_label": "غیررسمی",
+    "composer_assist_tone_enthusiastic_label": "مشتاقانه",
+    "composer_assist_tone_professional_label": "حرفه‌ای",
+    "composer_assist_tone_serious_label": "جدی",
+    "composer_assist_translate_label": "ترجمه",
+    "composer_assist_try_again": "تلاش دوباره",
+    "composer_assist_warning_link_added": "پیوند اضافه شد: {to}",
+    "composer_assist_warning_link_changed": "پیوند تغییر کرد: {from} → {to}",
+    "composer_assist_warning_link_removed": "پیوند حذف شد: {from}",
+    "composer_assist_warning_links": "پیوندها تغییر کردند",
+    "composer_assist_warning_mentions": "اشاره‌ها تغییر کردند",
+    "composer_assist_warning_over_limit": "بیش از حد {channel}",
+    "composer_assist_working": "در حال فکر کردن…",
+    "composer_bridge_applied_message": "روی پست اعمال شد.",
     "composer_channel_own_text": "این کانال متن خودش را دارد",
     "editor_discard_changes": "دور انداختن تغییرات",
     "first_comment_cancel": "لغو نظر",
@@ -43,6 +71,8 @@
     "home_review_label": "نیازمند بازبینی",
     "home_week_title": "هفت روز آینده",
     "ideas_capture_label": "ایده جدید",
+    "ideas_title": "ایده‌ها",
+    "ideas_turn_into_post_label": "تبدیل به نوشته",
     "image_adjust_label": "تنظیمات تصویر",
     "image_align_center_label": "وسط‌چین",
     "image_align_left_label": "تراز به چپ",
@@ -112,6 +142,11 @@
     "image_thickness_label": "ضخامت",
     "image_unlock_label": "باز کردن قفل",
     "image_warmth_label": "گرمی",
+    "inbox_assist_budget_message": "بودجه دستیار این ماه تمام شده است. از مدیر بخواهید آن را در تنظیمات افزایش دهد.",
+    "inbox_assist_draft_button": "پیش‌نویس پاسخ",
+    "inbox_assist_draft_ready_message": "پیش‌نویس آماده است. آن را بررسی و سپس پاسخ خود را ارسال کنید.",
+    "inbox_assist_failed_message": "دستیار نتوانست در این نظر کمک کند. لحظاتی دیگر دوباره تلاش کنید.",
+    "inbox_assist_unavailable_message": "دستیار هنوز راه‌اندازی نشده است. از مدیر بخواهید مدلی را در تنظیمات انتخاب کند.",
     "manual_kit_share": "اشتراک",
     "media_edit_image": "ویرایش تصویر",
     "media_editor_aspect_free": "آزاد",
@@ -141,7 +176,10 @@
     "preview_link_card": "پیش‌نمایش پیوند",
     "preview_text_continues": "ادامهٔ نوشته",
     "publication_gif_more": "بیشتر",
+    "publication_new_automatic_publication": "انتشار خودکار",
     "publication_new_autosave_saved": "پیش‌نویس ذخیره شد",
+    "publication_new_default_delivery": "انتشار",
+    "publication_new_manual_publication": "انتشار دستی",
     "publication_new_preview": "پیش‌نمایش",
     "publication_new_preview_empty": "چیزی بنویسید یا رسانه اضافه کنید تا نتیجه اینجا دیده شود.",
     "publication_new_shared_content": "همه کانال‌ها",
@@ -155,8 +193,59 @@
     "publication_state_failed": "ناموفق",
     "publication_state_needs_review": "نیازمند توجه",
     "publication_state_publishing": "در حال انتشار",
+    "queue_bulk_actions": "کنش‌های انتشار",
+    "queue_bulk_edit_applied_message": {
+        "by": "count",
+        "forms": {
+            "one": "{count} پست به‌روزرسانی شد.",
+            "other": "{count} پست به‌روزرسانی شد."
+        }
+    },
+    "queue_bulk_edit_cannot_title": "این تغییر را نمی‌تواند بپذیرد",
+    "queue_bulk_edit_reason_approval_message": "ابتدا به تأیید نیاز دارد",
+    "queue_bulk_edit_reason_cadence_message": "از حد کانال می‌گذرد",
+    "queue_bulk_edit_reason_invalid_message": "در وضعیتی قابل ویرایش نیست",
+    "queue_bulk_edit_reason_not_found_message": "یافت نشد",
+    "queue_bulk_edit_reason_published_message": "قبلاً منتشر شده",
+    "queue_bulk_edit_tags_label": "برچسب‌ها",
+    "queue_cancel": "لغو انتشارها",
+    "queue_cancel_description": "این انتشارها تحویل داده نمی‌شوند.",
+    "queue_cancel_submit": "لغو انتشارها",
+    "queue_cancel_title": {
+        "by": "count",
+        "forms": {
+            "one": "لغو {count} انتشار",
+            "other": "لغو {count} انتشار"
+        }
+    },
+    "queue_cancelled": "لغوشده",
+    "queue_clear_selection": "لغو انتخاب",
     "queue_drafts": "پیش‌نویس‌ها",
     "queue_duplicate_draft": "تکثیر",
+    "queue_reschedule": "زمان‌بندی دوباره",
+    "queue_reschedule_submit": "اعمال زمان‌بندی",
+    "queue_reschedule_title": {
+        "by": "count",
+        "forms": {
+            "one": "زمان‌بندی دوباره {count} پست",
+            "other": "زمان‌بندی دوباره {count} پست"
+        }
+    },
+    "queue_reschedule_together_message": {
+        "by": "count",
+        "forms": {
+            "one": "{count} انتشار کانال با هم جابه‌جا می‌شود",
+            "other": "{count} انتشار کانال با هم جابه‌جا می‌شود"
+        }
+    },
+    "queue_select_all_visible": "انتخاب همه موارد پیدا",
+    "queue_selected_items": {
+        "by": "count",
+        "forms": {
+            "one": "{count} انتخاب‌شده",
+            "other": "{count} انتخاب‌شده"
+        }
+    },
     "thread_add": "افزودن به رشته",
     "thread_message": "پیام {number}",
     "thread_overflow_action": "تقسیم به رشته",

@@ -1,5 +1,6 @@
 {
     "automations_updated_message": "Änderungen gespeichert.",
+    "calendar_select": "Auswählen",
     "channel_reset_to_post_text": "Auf den Beitragstext zurücksetzen",
     "common_apply": "Anwenden",
     "common_cancel": "Abbrechen",
@@ -11,6 +12,33 @@
     "common_undo": "Rückgängig",
     "common_unsaved_changes": "Sie haben ungespeicherte Änderungen",
     "common_view_all": "Alle anzeigen",
+    "composer_assist_accept": "Übernehmen",
+    "composer_assist_accept_all": "Alle übernehmen",
+    "composer_assist_adapt_channel": "Für jeden Kanal anpassen",
+    "composer_assist_change_tone": "Ton ändern",
+    "composer_assist_custom_placeholder": "KI um eine Umarbeitung bitten…",
+    "composer_assist_custom_submit": "Senden",
+    "composer_assist_failed": "Diesmal kein Vorschlag. Erneut versuchen.",
+    "composer_assist_fit_channel": "An das Kanal-Limit anpassen",
+    "composer_assist_fix_grammar_label": "Rechtschreibung und Grammatik korrigieren",
+    "composer_assist_improve_label": "Text verbessern",
+    "composer_assist_proposal_title": "Vorschlag",
+    "composer_assist_shorten_label": "Kürzen",
+    "composer_assist_spark_label": "Schreibhilfe",
+    "composer_assist_tone_casual_label": "Locker",
+    "composer_assist_tone_enthusiastic_label": "Begeistert",
+    "composer_assist_tone_professional_label": "Professionell",
+    "composer_assist_tone_serious_label": "Sachlich",
+    "composer_assist_translate_label": "Übersetzen",
+    "composer_assist_try_again": "Erneut versuchen",
+    "composer_assist_warning_link_added": "Link hinzugefügt: {to}",
+    "composer_assist_warning_link_changed": "Link geändert: {from} → {to}",
+    "composer_assist_warning_link_removed": "Link entfernt: {from}",
+    "composer_assist_warning_links": "Links geändert",
+    "composer_assist_warning_mentions": "Erwähnungen geändert",
+    "composer_assist_warning_over_limit": "Über dem Limit für {channel}",
+    "composer_assist_working": "Denkt nach…",
+    "composer_bridge_applied_message": "Im Beitrag übernommen.",
     "composer_channel_own_text": "Dieser Kanal hat einen eigenen Text",
     "editor_discard_changes": "Änderungen verwerfen",
     "first_comment_cancel": "Kommentar abbrechen",
@@ -43,6 +71,8 @@
     "home_review_label": "Zu prüfen",
     "home_week_title": "Die nächsten sieben Tage",
     "ideas_capture_label": "Neue Idee",
+    "ideas_title": "Ideen",
+    "ideas_turn_into_post_label": "In einen Beitrag verwandeln",
     "image_adjust_label": "Anpassungen",
     "image_align_center_label": "Zentriert",
     "image_align_left_label": "Linksbündig",
@@ -112,6 +142,11 @@
     "image_thickness_label": "Stärke",
     "image_unlock_label": "Entsperren",
     "image_warmth_label": "Wärme",
+    "inbox_assist_budget_message": "Das Assistent-Budget für diesen Monat ist aufgebraucht. Ein Administrator kann es in den Einstellungen erhöhen.",
+    "inbox_assist_draft_button": "Antwort entwerfen",
+    "inbox_assist_draft_ready_message": "Entwurf bereit. Prüfen Sie ihn und senden Sie dann Ihre Antwort.",
+    "inbox_assist_failed_message": "Der Assistent konnte bei diesem Kommentar nicht helfen. Versuche es gleich erneut.",
+    "inbox_assist_unavailable_message": "Der Assistent ist noch nicht eingerichtet. Ein Administrator kann in den Einstellungen ein Modell auswählen.",
     "manual_kit_share": "Teilen",
     "media_edit_image": "Bild bearbeiten",
     "media_editor_aspect_free": "Frei",
@@ -141,7 +176,10 @@
     "preview_link_card": "Linkvorschau",
     "preview_text_continues": "Der Beitrag geht weiter",
     "publication_gif_more": "Mehr",
+    "publication_new_automatic_publication": "Automatisch veröffentlichen",
     "publication_new_autosave_saved": "Entwurf gespeichert",
+    "publication_new_default_delivery": "Veröffentlichung",
+    "publication_new_manual_publication": "Von Hand veröffentlichen",
     "publication_new_preview": "Vorschau",
     "publication_new_preview_empty": "Schreiben Sie etwas oder fügen Sie Medien hinzu, um das Ergebnis hier zu sehen.",
     "publication_new_shared_content": "Alle Kanäle",
@@ -155,8 +193,59 @@
     "publication_state_failed": "Fehlgeschlagen",
     "publication_state_needs_review": "Handlungsbedarf",
     "publication_state_publishing": "Wird veröffentlicht",
+    "queue_bulk_actions": "Aktionen für Veröffentlichungen",
+    "queue_bulk_edit_applied_message": {
+        "by": "count",
+        "forms": {
+            "one": "{count} Beitrag wurde aktualisiert.",
+            "other": "{count} Beiträge wurden aktualisiert."
+        }
+    },
+    "queue_bulk_edit_cannot_title": "Kann diese Änderung nicht übernehmen",
+    "queue_bulk_edit_reason_approval_message": "zuerst Genehmigung nötig",
+    "queue_bulk_edit_reason_cadence_message": "würde das Kanallimit überschreiten",
+    "queue_bulk_edit_reason_invalid_message": "nicht in einem bearbeitbaren Zustand",
+    "queue_bulk_edit_reason_not_found_message": "nicht gefunden",
+    "queue_bulk_edit_reason_published_message": "bereits veröffentlicht",
+    "queue_bulk_edit_tags_label": "Schlagwörter",
+    "queue_cancel": "Veröffentlichungen abbrechen",
+    "queue_cancel_description": "Diese Veröffentlichungen werden nicht zugestellt.",
+    "queue_cancel_submit": "Veröffentlichungen abbrechen",
+    "queue_cancel_title": {
+        "by": "count",
+        "forms": {
+            "one": "{count} Veröffentlichung abbrechen",
+            "other": "{count} Veröffentlichungen abbrechen"
+        }
+    },
+    "queue_cancelled": "Abgebrochen",
+    "queue_clear_selection": "Auswahl aufheben",
     "queue_drafts": "Entwürfe",
     "queue_duplicate_draft": "Duplizieren",
+    "queue_reschedule": "Neu planen",
+    "queue_reschedule_submit": "Zeitplan anwenden",
+    "queue_reschedule_title": {
+        "by": "count",
+        "forms": {
+            "one": "{count} Beitrag neu planen",
+            "other": "{count} Beiträge neu planen"
+        }
+    },
+    "queue_reschedule_together_message": {
+        "by": "count",
+        "forms": {
+            "one": "{count} Kanalveröffentlichung wird gemeinsam verschoben",
+            "other": "{count} Kanalveröffentlichungen werden gemeinsam verschoben"
+        }
+    },
+    "queue_select_all_visible": "Alle sichtbaren auswählen",
+    "queue_selected_items": {
+        "by": "count",
+        "forms": {
+            "one": "{count} ausgewählt",
+            "other": "{count} ausgewählt"
+        }
+    },
     "thread_add": "Zum Thread hinzufügen",
     "thread_message": "Nachricht {number}",
     "thread_overflow_action": "In einen Thread aufteilen",

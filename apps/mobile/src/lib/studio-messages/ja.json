@@ -1,5 +1,6 @@
 {
     "automations_updated_message": "変更を保存しました。",
+    "calendar_select": "選択",
     "channel_reset_to_post_text": "投稿のテキストに戻す",
     "common_apply": "適用",
     "common_cancel": "キャンセル",
@@ -11,6 +12,33 @@
     "common_undo": "元に戻す",
     "common_unsaved_changes": "未保存の変更があります",
     "common_view_all": "すべて表示",
+    "composer_assist_accept": "採用",
+    "composer_assist_accept_all": "すべて採用",
+    "composer_assist_adapt_channel": "各チャンネルに合わせる",
+    "composer_assist_change_tone": "トーンを変更",
+    "composer_assist_custom_placeholder": "AIに書き直しを依頼…",
+    "composer_assist_custom_submit": "送信",
+    "composer_assist_failed": "今回は提案できませんでした。やり直してください。",
+    "composer_assist_fit_channel": "チャンネルの制限に合わせる",
+    "composer_assist_fix_grammar_label": "スペルと文法を修正",
+    "composer_assist_improve_label": "文章を改善",
+    "composer_assist_proposal_title": "提案",
+    "composer_assist_shorten_label": "短くする",
+    "composer_assist_spark_label": "執筆ヘルプ",
+    "composer_assist_tone_casual_label": "カジュアル",
+    "composer_assist_tone_enthusiastic_label": "熱意のある",
+    "composer_assist_tone_professional_label": "プロフェッショナル",
+    "composer_assist_tone_serious_label": "真面目な",
+    "composer_assist_translate_label": "翻訳",
+    "composer_assist_try_again": "やり直す",
+    "composer_assist_warning_link_added": "リンクが追加されました: {to}",
+    "composer_assist_warning_link_changed": "リンクが変更されました: {from} → {to}",
+    "composer_assist_warning_link_removed": "リンクが削除されました: {from}",
+    "composer_assist_warning_links": "リンクが変更されました",
+    "composer_assist_warning_mentions": "メンションが変更されました",
+    "composer_assist_warning_over_limit": "{channel} の制限を超えています",
+    "composer_assist_working": "考え中…",
+    "composer_bridge_applied_message": "投稿に適用しました。",
     "composer_channel_own_text": "このチャンネルは独自のテキストを使用",
     "editor_discard_changes": "変更を破棄",
     "first_comment_cancel": "コメントをキャンセル",
@@ -43,6 +71,8 @@
     "home_review_label": "要確認",
     "home_week_title": "今後7日間",
     "ideas_capture_label": "新しいアイデア",
+    "ideas_title": "アイデア",
+    "ideas_turn_into_post_label": "投稿にする",
     "image_adjust_label": "調整",
     "image_align_center_label": "中央揃え",
     "image_align_left_label": "左揃え",
@@ -112,6 +142,11 @@
     "image_thickness_label": "太さ",
     "image_unlock_label": "ロック解除",
     "image_warmth_label": "暖かさ",
+    "inbox_assist_budget_message": "今月のアシスタント予算を使い切りました。管理者に設定での増額を依頼してください。",
+    "inbox_assist_draft_button": "返信の下書き",
+    "inbox_assist_draft_ready_message": "下書きができました。確認してから返信してください。",
+    "inbox_assist_failed_message": "アシスタントはこのコメントを手伝えませんでした。少し待ってからもう一度お試しください。",
+    "inbox_assist_unavailable_message": "アシスタントはまだ設定されていません。管理者に設定でモデルを選んでもらってください。",
     "manual_kit_share": "共有",
     "media_edit_image": "画像を編集",
     "media_editor_aspect_free": "自由",
@@ -141,7 +176,10 @@
     "preview_link_card": "リンクのプレビュー",
     "preview_text_continues": "投稿の続きがあります",
     "publication_gif_more": "さらに表示",
+    "publication_new_automatic_publication": "自動で公開",
     "publication_new_autosave_saved": "下書きを保存しました",
+    "publication_new_default_delivery": "公開",
+    "publication_new_manual_publication": "手動で公開",
     "publication_new_preview": "プレビュー",
     "publication_new_preview_empty": "内容を書くかメディアを追加すると、ここに結果が表示されます。",
     "publication_new_shared_content": "すべてのチャンネル",
@@ -155,8 +193,59 @@
     "publication_state_failed": "失敗",
     "publication_state_needs_review": "要確認",
     "publication_state_publishing": "公開中",
+    "queue_bulk_actions": "投稿の操作",
+    "queue_bulk_edit_applied_message": {
+        "by": "count",
+        "forms": {
+            "one": "{count} 件の投稿を更新しました。",
+            "other": "{count} 件の投稿を更新しました。"
+        }
+    },
+    "queue_bulk_edit_cannot_title": "この変更を受けられません",
+    "queue_bulk_edit_reason_approval_message": "先に承認が必要です",
+    "queue_bulk_edit_reason_cadence_message": "チャネルの上限を超えます",
+    "queue_bulk_edit_reason_invalid_message": "編集できない状態です",
+    "queue_bulk_edit_reason_not_found_message": "見つかりません",
+    "queue_bulk_edit_reason_published_message": "公開済みです",
+    "queue_bulk_edit_tags_label": "タグ",
+    "queue_cancel": "投稿をキャンセル",
+    "queue_cancel_description": "これらの投稿は公開されません。",
+    "queue_cancel_submit": "投稿をキャンセル",
+    "queue_cancel_title": {
+        "by": "count",
+        "forms": {
+            "one": "{count}件の投稿をキャンセル",
+            "other": "{count}件の投稿をキャンセル"
+        }
+    },
+    "queue_cancelled": "キャンセル済み",
+    "queue_clear_selection": "選択を解除",
     "queue_drafts": "下書き",
     "queue_duplicate_draft": "複製",
+    "queue_reschedule": "予約を変更",
+    "queue_reschedule_submit": "予約を適用",
+    "queue_reschedule_title": {
+        "by": "count",
+        "forms": {
+            "one": "{count}件の投稿の予約を変更",
+            "other": "{count}件の投稿の予約を変更"
+        }
+    },
+    "queue_reschedule_together_message": {
+        "by": "count",
+        "forms": {
+            "one": "{count}件のチャンネル投稿が一緒に移動します",
+            "other": "{count}件のチャンネル投稿が一緒に移動します"
+        }
+    },
+    "queue_select_all_visible": "表示中をすべて選択",
+    "queue_selected_items": {
+        "by": "count",
+        "forms": {
+            "one": "{count}件を選択中",
+            "other": "{count}件を選択中"
+        }
+    },
     "thread_add": "スレッドに追加",
     "thread_message": "メッセージ{number}",
     "thread_overflow_action": "スレッドに分割",

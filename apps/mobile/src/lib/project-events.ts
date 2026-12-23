@@ -22,6 +22,7 @@ const POST_KEYS = [
     'analytics:',
     'inbox',
     'trash',
+    'ideas',
 ] as const
 
 /**

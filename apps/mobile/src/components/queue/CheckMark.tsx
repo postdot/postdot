@@ -1,0 +1,29 @@
+import { View } from 'react-native'
+
+import { useApp } from '../../lib/state'
+import { RADIUS_SM } from '../../lib/theme'
+import { SolarIcon } from '../Icon'
+
+/** The box of a choice: full, partly there, or empty. */
+export function CheckMark({ state }: { readonly state: 'all' | 'some' | 'none' }) {
+    const { theme } = useApp()
+    return (
+        <View
+            style={{
+                width: 22,
+                height: 22,
+                alignItems: 'center',
+                justifyContent: 'center',
+                borderRadius: RADIUS_SM,
+                borderWidth: state === 'none' ? 1.5 : 0,
+                borderColor: theme.muted,
+                backgroundColor: state === 'none' ? 'transparent' : theme.action,
+            }}>
+            {state === 'all' ? (
+                <SolarIcon name="check" color={theme.actionInk} size={16} />
+            ) : state === 'some' ? (
+                <View style={{ width: 10, height: 2, backgroundColor: theme.actionInk }} />
+            ) : null}
+        </View>
+    )
+}

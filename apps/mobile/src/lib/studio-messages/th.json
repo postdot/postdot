@@ -1,5 +1,6 @@
 {
     "automations_updated_message": "บันทึกการเปลี่ยนแปลงแล้ว",
+    "calendar_select": "เลือก",
     "channel_reset_to_post_text": "กลับไปที่ข้อความของโพสต์",
     "common_apply": "ใช้",
     "common_cancel": "ยกเลิก",
@@ -11,6 +12,33 @@
     "common_undo": "เลิกทำ",
     "common_unsaved_changes": "คุณมีการเปลี่ยนแปลงที่ยังไม่บันทึก",
     "common_view_all": "ดูทั้งหมด",
+    "composer_assist_accept": "ยอมรับ",
+    "composer_assist_accept_all": "ยอมรับทั้งหมด",
+    "composer_assist_adapt_channel": "ปรับให้เหมาะกับแต่ละช่อง",
+    "composer_assist_change_tone": "เปลี่ยนโทน",
+    "composer_assist_custom_placeholder": "ขอให้ AI เขียนใหม่…",
+    "composer_assist_custom_submit": "ส่ง",
+    "composer_assist_failed": "ครั้งนี้ไม่มีคำแนะนำ ลองอีกครั้ง",
+    "composer_assist_fit_channel": "ให้พอดีกับขีดจำกัดของช่อง",
+    "composer_assist_fix_grammar_label": "แก้ตัวสะกดและไวยากรณ์",
+    "composer_assist_improve_label": "ปรับปรุงข้อความ",
+    "composer_assist_proposal_title": "คำแนะนำ",
+    "composer_assist_shorten_label": "ทำให้สั้นลง",
+    "composer_assist_spark_label": "ตัวช่วยเขียน",
+    "composer_assist_tone_casual_label": "เป็นกันเอง",
+    "composer_assist_tone_enthusiastic_label": "กระตือรือร้น",
+    "composer_assist_tone_professional_label": "เป็นทางการ",
+    "composer_assist_tone_serious_label": "จริงจัง",
+    "composer_assist_translate_label": "แปล",
+    "composer_assist_try_again": "ลองอีกครั้ง",
+    "composer_assist_warning_link_added": "เพิ่มลิงก์แล้ว: {to}",
+    "composer_assist_warning_link_changed": "ลิงก์เปลี่ยนแล้ว: {from} → {to}",
+    "composer_assist_warning_link_removed": "ลิงก์ถูกลบ: {from}",
+    "composer_assist_warning_links": "ลิงก์เปลี่ยนไป",
+    "composer_assist_warning_mentions": "การกล่าวถึงเปลี่ยนไป",
+    "composer_assist_warning_over_limit": "เกินขีดจำกัดของ {channel}",
+    "composer_assist_working": "กำลังคิด…",
+    "composer_bridge_applied_message": "นำไปใช้กับโพสต์แล้ว",
     "composer_channel_own_text": "ช่องทางนี้มีข้อความของตัวเอง",
     "editor_discard_changes": "ทิ้งการเปลี่ยนแปลง",
     "first_comment_cancel": "ยกเลิกความเห็น",
@@ -43,6 +71,8 @@
     "home_review_label": "รอตรวจทาน",
     "home_week_title": "เจ็ดวันข้างหน้า",
     "ideas_capture_label": "ไอเดียใหม่",
+    "ideas_title": "ไอเดีย",
+    "ideas_turn_into_post_label": "แปลงเป็นโพสต์",
     "image_adjust_label": "การปรับแต่ง",
     "image_align_center_label": "จัดกึ่งกลาง",
     "image_align_left_label": "จัดชิดซ้าย",
@@ -112,6 +142,11 @@
     "image_thickness_label": "ความหนา",
     "image_unlock_label": "ปลดล็อก",
     "image_warmth_label": "ความอบอุ่น",
+    "inbox_assist_budget_message": "งบผู้ช่วยของเดือนนี้หมดแล้ว ขอให้ผู้ดูแลเพิ่มงบในการตั้งค่า",
+    "inbox_assist_draft_button": "ร่างคำตอบ",
+    "inbox_assist_draft_ready_message": "ร่างพร้อมแล้ว ตรวจทานแล้วส่งคำตอบของคุณ",
+    "inbox_assist_failed_message": "ผู้ช่วยช่วยความคิดเห็นนี้ไม่ได้ ลองอีกครั้งสักครู่",
+    "inbox_assist_unavailable_message": "ยังไม่ได้ตั้งค่าผู้ช่วย ขอให้ผู้ดูแลเลือกโมเดลในการตั้งค่า",
     "manual_kit_share": "แชร์",
     "media_edit_image": "แก้ไขภาพ",
     "media_editor_aspect_free": "อิสระ",
@@ -141,7 +176,10 @@
     "preview_link_card": "ตัวอย่างลิงก์",
     "preview_text_continues": "โพสต์ยังมีต่อ",
     "publication_gif_more": "เพิ่มเติม",
+    "publication_new_automatic_publication": "เผยแพร่อัตโนมัติ",
     "publication_new_autosave_saved": "บันทึกฉบับร่างแล้ว",
+    "publication_new_default_delivery": "การเผยแพร่",
+    "publication_new_manual_publication": "เผยแพร่ด้วยตัวเอง",
     "publication_new_preview": "ตัวอย่าง",
     "publication_new_preview_empty": "เขียนบางอย่างหรือเพิ่มสื่อเพื่อดูผลลัพธ์ที่นี่",
     "publication_new_shared_content": "ทุกช่องทาง",
@@ -155,8 +193,59 @@
     "publication_state_failed": "ล้มเหลว",
     "publication_state_needs_review": "ต้องตรวจสอบ",
     "publication_state_publishing": "กำลังเผยแพร่",
+    "queue_bulk_actions": "การกระทำกับการเผยแพร่",
+    "queue_bulk_edit_applied_message": {
+        "by": "count",
+        "forms": {
+            "one": "อัปเดต {count} โพสต์แล้ว",
+            "other": "อัปเดต {count} โพสต์แล้ว"
+        }
+    },
+    "queue_bulk_edit_cannot_title": "ไม่สามารถรับการเปลี่ยนแปลงนี้ได้",
+    "queue_bulk_edit_reason_approval_message": "ต้องได้รับการอนุมัติก่อน",
+    "queue_bulk_edit_reason_cadence_message": "จะเกินขีดจำกัดของช่องทาง",
+    "queue_bulk_edit_reason_invalid_message": "ไม่อยู่ในสถานะที่แก้ไขได้",
+    "queue_bulk_edit_reason_not_found_message": "ไม่พบ",
+    "queue_bulk_edit_reason_published_message": "เผยแพร่แล้ว",
+    "queue_bulk_edit_tags_label": "แท็ก",
+    "queue_cancel": "ยกเลิกการเผยแพร่",
+    "queue_cancel_description": "การเผยแพร่เหล่านี้จะไม่ถูกนำส่ง",
+    "queue_cancel_submit": "ยกเลิกการเผยแพร่",
+    "queue_cancel_title": {
+        "by": "count",
+        "forms": {
+            "one": "ยกเลิก {count} การเผยแพร่",
+            "other": "ยกเลิก {count} การเผยแพร่"
+        }
+    },
+    "queue_cancelled": "ยกเลิกแล้ว",
+    "queue_clear_selection": "ยกเลิกการเลือก",
     "queue_drafts": "ฉบับร่าง",
     "queue_duplicate_draft": "ทำสำเนา",
+    "queue_reschedule": "เปลี่ยนเวลา",
+    "queue_reschedule_submit": "ใช้กำหนดการ",
+    "queue_reschedule_title": {
+        "by": "count",
+        "forms": {
+            "one": "เปลี่ยนเวลา {count} โพสต์",
+            "other": "เปลี่ยนเวลา {count} โพสต์"
+        }
+    },
+    "queue_reschedule_together_message": {
+        "by": "count",
+        "forms": {
+            "one": "{count} การเผยแพร่บนช่องทางจะย้ายไปด้วยกัน",
+            "other": "{count} การเผยแพร่บนช่องทางจะย้ายไปด้วยกัน"
+        }
+    },
+    "queue_select_all_visible": "เลือกทั้งหมดที่มองเห็น",
+    "queue_selected_items": {
+        "by": "count",
+        "forms": {
+            "one": "เลือก {count}",
+            "other": "เลือก {count}"
+        }
+    },
     "thread_add": "เพิ่มในเธรด",
     "thread_message": "ข้อความ {number}",
     "thread_overflow_action": "แยกเป็นเธรด",

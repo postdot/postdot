@@ -37,6 +37,7 @@ import type {
     SharedMessage,
     SharedTurnStatus,
 } from './assistant'
+import type { ProjectIdea } from './ideas'
 import {
     base64ToBytes,
     bytesToBase64,
@@ -849,6 +850,37 @@ export async function setPostAssignee(
 }
 
 /** Capture an idea: a post with text, no channels and no date. */
+/** Posts without a channel, the latest first. */
+export async function listIdeas(
+    client: PostdotClient,
+    projectId: string,
+    signal?: AbortSignal
+): Promise<readonly ProjectIdea[]> {
+    return withReadSignal(
+        signal,
+        async () =>
+            // The client's post summary leaves out when it changed; the server sends it.
+            unwrap(await client.api.projects({ projectId }).ideas.get(readOptions(signal)))
+                .ideas as unknown as readonly ProjectIdea[]
+    )
+}
+
+/** Puts a post in the trash. What was published is named, so nothing newer is lost unseen. */
+export async function deletePost(
+    client: PostdotClient,
+    projectId: string,
+    postId: string,
+    publishedPublicationIds: readonly string[] = []
+): Promise<void> {
+    // Typed here for the same reason as the promotion of a draft.
+    const post = client.api.projects({ projectId }).posts({ postId }) as unknown as {
+        delete(input: {
+            readonly expectedPublishedPublicationIds: readonly string[]
+        }): Promise<TreatyLikeResult<unknown>>
+    }
+    unwrap(await post.delete({ expectedPublishedPublicationIds: publishedPublicationIds }))
+}
+
 export async function createIdea(
     client: PostdotClient,
     projectId: string,
@@ -1418,10 +1450,11 @@ export interface SharedConnection {
     readonly credentials: MobileCredentials
 }
 
-async function sharedJson(
+export async function sharedJson(
     connection: SharedConnection,
     path: string,
-    init: { readonly method: 'GET' | 'POST' | 'PATCH' | 'DELETE'; readonly body?: unknown }
+    init: { readonly method: 'GET' | 'POST' | 'PATCH' | 'DELETE'; readonly body?: unknown },
+    timeoutMs: number = REQUEST_TIMEOUT_MS
 ): Promise<unknown> {
     const response = await fetchWithTimeout(
         fetch,
@@ -1436,7 +1469,7 @@ async function sharedJson(
             },
             ...(init.body === undefined ? {} : { body: JSON.stringify(init.body) }),
         },
-        REQUEST_TIMEOUT_MS
+        timeoutMs
     )
     const body = await readJsonBody(response)
     if (!response.ok) {
@@ -1741,6 +1774,33 @@ export async function savePostComposition(
     return unwrap(await client.api.projects({ projectId }).posts({ postId }).composition.put(body))
 }
 
+/** Gives an existing post a draft on more channels. */
+export async function addPostDestinations(
+    client: PostdotClient,
+    projectId: string,
+    postId: string,
+    body: {
+        readonly expectedSourceRevision: number
+        readonly publications: readonly {
+            readonly channelId: string
+            readonly deliveryMode: 'manual' | 'automatic'
+        }[]
+    }
+) {
+    // Typed here for the same reason as the promotion of a draft.
+    const post = client.api.projects({ projectId }).posts({ postId }) as unknown as {
+        readonly destinations: {
+            post(input: typeof body): Promise<
+                TreatyLikeResult<{
+                    readonly post: SourcePost
+                    readonly publications: readonly PublicationSummary[]
+                }>
+            >
+        }
+    }
+    return unwrap(await post.destinations.post(body))
+}
+
 /** The publication editor state behind the publication sheet: the channel
  * version text, its media and the channel identity. The sheet reads the
  * profile definition structurally (see publication-detail.ts).
@@ -1823,13 +1883,65 @@ export async function reschedulePublication(
     scheduledAt: number,
     cadenceConfirmation?: string
 ): Promise<unknown> {
+    return reschedulePublications(client, projectId, [publicationId], scheduledAt, {
+        cadenceConfirmation,
+    })
+}
+
+/** Moves publications together, or each to a time of its own. */
+export async function reschedulePublications(
+    client: PostdotClient,
+    projectId: string,
+    publicationIds: readonly string[],
+    scheduledAt: number,
+    options: {
+        readonly scheduledTimes?: Readonly<Record<string, number>>
+        readonly cadenceConfirmation?: string | undefined
+    } = {}
+): Promise<unknown> {
     return unwrap(
         await client.api.projects({ projectId }).publications.schedule.patch({
-            publicationIds: [publicationId],
+            publicationIds: [...publicationIds],
             scheduledAt,
-            ...(cadenceConfirmation !== undefined ? { cadenceConfirmation } : {}),
+            ...(options.scheduledTimes === undefined
+                ? {}
+                : { scheduledTimes: options.scheduledTimes }),
+            ...(options.cadenceConfirmation === undefined
+                ? {}
+                : { cadenceConfirmation: options.cadenceConfirmation }),
         })
     )
+}
+
+/** Changes the tags or the time of several posts; each takes it whole or says why not. */
+export async function bulkEditPublications(
+    client: PostdotClient,
+    projectId: string,
+    input: {
+        readonly postIds: readonly string[]
+        readonly addTagIds?: readonly string[]
+        readonly removeTagIds?: readonly string[]
+        readonly shift?: { readonly amount: number; readonly unit: 'hours' | 'days' }
+    }
+): Promise<{
+    readonly appliedPostIds: readonly string[]
+    readonly refused: readonly { readonly postId: string; readonly code: string }[]
+}> {
+    // Typed here for the same reason as the promotion of a draft.
+    const publications = client.api.projects({ projectId }).publications as unknown as {
+        readonly 'bulk-edit': {
+            patch(body: typeof input): Promise<
+                TreatyLikeResult<{
+                    readonly appliedPostIds: readonly string[]
+                    readonly refused: readonly {
+                        readonly postId: string
+                        readonly code: string
+                    }[]
+                }>
+            >
+        }
+    }
+    return unwrap(await publications['bulk-edit'].patch(input))
 }
 
 /**
@@ -1845,6 +1957,28 @@ export async function confirmPlannedPublication(
     expectedRevision: number,
     cadenceConfirmation?: string
 ): Promise<unknown> {
+    return promotePublicationDraft(client, projectId, publicationId, {
+        expectedRevision,
+        ...(cadenceConfirmation !== undefined ? { cadenceConfirmation } : {}),
+    })
+}
+
+export interface PromoteDraftBody {
+    readonly expectedRevision: number
+    readonly scheduledAt?: number
+    readonly deliveryMode?: 'manual' | 'automatic'
+    readonly expectedPublicationUpdatedAt?: number
+    readonly planned?: boolean
+    readonly cadenceConfirmation?: string
+}
+
+/** Turns a draft into what will be published, at its time and in its way. */
+export async function promotePublicationDraft(
+    client: PostdotClient,
+    projectId: string,
+    publicationId: string,
+    body: PromoteDraftBody
+): Promise<unknown> {
     // The treaty type composed for this client omits the draft/promote
     // route (the server mounts it; Studio calls the same path), so the one
     // call is typed locally instead of widening the shared client type.
@@ -1853,19 +1987,11 @@ export async function confirmPlannedPublication(
         .publications({ publicationId }) as unknown as {
         readonly draft: {
             readonly promote: {
-                post(body: {
-                    readonly expectedRevision: number
-                    readonly cadenceConfirmation?: string
-                }): Promise<TreatyLikeResult<unknown>>
+                post(input: PromoteDraftBody): Promise<TreatyLikeResult<unknown>>
             }
         }
     }
-    return unwrap(
-        await publication.draft.promote.post({
-            expectedRevision,
-            ...(cadenceConfirmation !== undefined ? { cadenceConfirmation } : {}),
-        })
-    )
+    return unwrap(await publication.draft.promote.post(body))
 }
 
 /** Cancel one scheduled or planned publication. */
@@ -1874,9 +2000,17 @@ export async function cancelPublication(
     projectId: string,
     publicationId: string
 ): Promise<unknown> {
+    return cancelPublications(client, projectId, [publicationId])
+}
+
+export async function cancelPublications(
+    client: PostdotClient,
+    projectId: string,
+    publicationIds: readonly string[]
+): Promise<unknown> {
     return unwrap(
         await client.api.projects({ projectId }).publications.cancel.patch({
-            publicationIds: [publicationId],
+            publicationIds: [...publicationIds],
         })
     )
 }
@@ -1956,7 +2090,10 @@ export type CreateIntent =
     | { readonly kind: 'later'; readonly scheduledAt: number }
     | { readonly kind: 'draft' }
 
-export function publicationForIntent(intent: CreateIntent): {
+export function publicationForIntent(
+    intent: CreateIntent,
+    deliveryMode: 'manual' | 'automatic'
+): {
     readonly deliveryMode: 'manual' | 'automatic'
     readonly scheduledAt: number | null
     readonly publishNow?: true
@@ -1964,11 +2101,11 @@ export function publicationForIntent(intent: CreateIntent): {
     switch (intent.kind) {
         case 'now':
             // The server's clock says when now is: the phone's now is past on arrival.
-            return { deliveryMode: 'automatic', scheduledAt: null, publishNow: true }
+            return { deliveryMode, scheduledAt: null, publishNow: true }
         case 'later':
-            return { deliveryMode: 'manual', scheduledAt: intent.scheduledAt }
+            return { deliveryMode, scheduledAt: intent.scheduledAt }
         case 'draft':
-            return { deliveryMode: 'manual', scheduledAt: null }
+            return { deliveryMode, scheduledAt: null }
     }
 }
 
@@ -1978,6 +2115,8 @@ export interface CreateMobilePostInput {
     readonly title?: string
     readonly text: string
     readonly channelIds: readonly string[]
+    /** Who publishes on a channel; by hand when nothing is said. */
+    readonly delivery?: (channelId: string) => 'manual' | 'automatic'
     readonly intent: CreateIntent
     readonly cadenceConfirmation?: string
     readonly mediaAssetIds?: readonly string[]
@@ -1991,7 +2130,6 @@ export async function createPost(
     input: CreateMobilePostInput
 ) {
     const title = input.title?.trim()
-    const publication = publicationForIntent(input.intent)
     return unwrap(
         await client.api.projects({ projectId }).posts.post({
             submissionId: input.submissionId,
@@ -2009,7 +2147,7 @@ export async function createPost(
                 ...(input.contents?.[channelId] === undefined
                     ? {}
                     : { targetContent: input.contents[channelId] }),
-                ...publication,
+                ...publicationForIntent(input.intent, input.delivery?.(channelId) ?? 'manual'),
             })),
         })
     )

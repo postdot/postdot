@@ -1,5 +1,6 @@
 {
     "automations_updated_message": "Đã lưu thay đổi.",
+    "calendar_select": "Chọn",
     "channel_reset_to_post_text": "Về văn bản của bài đăng",
     "common_apply": "Áp dụng",
     "common_cancel": "Hủy",
@@ -11,6 +12,33 @@
     "common_undo": "Hoàn tác",
     "common_unsaved_changes": "Bạn có thay đổi chưa lưu",
     "common_view_all": "Xem tất cả",
+    "composer_assist_accept": "Chấp nhận",
+    "composer_assist_accept_all": "Chấp nhận tất cả",
+    "composer_assist_adapt_channel": "Thích ứng cho từng kênh",
+    "composer_assist_change_tone": "Đổi giọng điệu",
+    "composer_assist_custom_placeholder": "Yêu cầu AI viết lại…",
+    "composer_assist_custom_submit": "Gửi",
+    "composer_assist_failed": "Lần này không có gợi ý. Thử lại.",
+    "composer_assist_fit_channel": "Vừa giới hạn kênh",
+    "composer_assist_fix_grammar_label": "Sửa chính tả và ngữ pháp",
+    "composer_assist_improve_label": "Cải thiện văn bản",
+    "composer_assist_proposal_title": "Gợi ý",
+    "composer_assist_shorten_label": "Rút gọn",
+    "composer_assist_spark_label": "Trợ giúp viết",
+    "composer_assist_tone_casual_label": "Thân mật",
+    "composer_assist_tone_enthusiastic_label": "Nhiệt tình",
+    "composer_assist_tone_professional_label": "Chuyên nghiệp",
+    "composer_assist_tone_serious_label": "Nghiêm túc",
+    "composer_assist_translate_label": "Dịch",
+    "composer_assist_try_again": "Thử lại",
+    "composer_assist_warning_link_added": "Liên kết đã thêm: {to}",
+    "composer_assist_warning_link_changed": "Liên kết đã thay đổi: {from} → {to}",
+    "composer_assist_warning_link_removed": "Liên kết đã xóa: {from}",
+    "composer_assist_warning_links": "Liên kết đã thay đổi",
+    "composer_assist_warning_mentions": "Đề cập đã thay đổi",
+    "composer_assist_warning_over_limit": "Vượt giới hạn của {channel}",
+    "composer_assist_working": "Đang suy nghĩ…",
+    "composer_bridge_applied_message": "Đã áp dụng vào bài đăng.",
     "composer_channel_own_text": "Kênh này có văn bản riêng",
     "editor_discard_changes": "Hủy thay đổi",
     "first_comment_cancel": "Hủy bình luận",
@@ -43,6 +71,8 @@
     "home_review_label": "Cần xem lại",
     "home_week_title": "Bảy ngày tới",
     "ideas_capture_label": "Ý tưởng mới",
+    "ideas_title": "Ý tưởng",
+    "ideas_turn_into_post_label": "Chuyển thành bài đăng",
     "image_adjust_label": "Điều chỉnh",
     "image_align_center_label": "Căn giữa",
     "image_align_left_label": "Căn trái",
@@ -112,6 +142,11 @@
     "image_thickness_label": "Độ dày",
     "image_unlock_label": "Mở khóa",
     "image_warmth_label": "Độ ấm",
+    "inbox_assist_budget_message": "Ngân sách trợ lý tháng này đã hết. Hãy nhờ quản trị viên tăng ngân sách trong Cài đặt.",
+    "inbox_assist_draft_button": "Bản nháp trả lời",
+    "inbox_assist_draft_ready_message": "Bản nháp đã sẵn sàng. Hãy xem lại rồi gửi câu trả lời của bạn.",
+    "inbox_assist_failed_message": "Trợ lý không thể giúp với bình luận này. Hãy thử lại sau một lát.",
+    "inbox_assist_unavailable_message": "Trợ lý chưa được thiết lập. Hãy nhờ quản trị viên chọn mô hình trong Cài đặt.",
     "manual_kit_share": "Chia sẻ",
     "media_edit_image": "Sửa ảnh",
     "media_editor_aspect_free": "Tự do",
@@ -141,7 +176,10 @@
     "preview_link_card": "Bản xem trước liên kết",
     "preview_text_continues": "Bài đăng còn tiếp",
     "publication_gif_more": "Thêm",
+    "publication_new_automatic_publication": "Đăng tự động",
     "publication_new_autosave_saved": "Đã lưu bản nháp",
+    "publication_new_default_delivery": "Đăng",
+    "publication_new_manual_publication": "Đăng thủ công",
     "publication_new_preview": "Xem trước",
     "publication_new_preview_empty": "Viết nội dung hoặc thêm phương tiện để xem kết quả tại đây.",
     "publication_new_shared_content": "Mọi kênh",
@@ -155,8 +193,59 @@
     "publication_state_failed": "Thất bại",
     "publication_state_needs_review": "Cần chú ý",
     "publication_state_publishing": "Đang đăng",
+    "queue_bulk_actions": "Thao tác với bản đăng",
+    "queue_bulk_edit_applied_message": {
+        "by": "count",
+        "forms": {
+            "one": "Đã cập nhật {count} bài viết.",
+            "other": "Đã cập nhật {count} bài viết."
+        }
+    },
+    "queue_bulk_edit_cannot_title": "Không thể nhận thay đổi này",
+    "queue_bulk_edit_reason_approval_message": "cần phê duyệt trước",
+    "queue_bulk_edit_reason_cadence_message": "sẽ vượt giới hạn kênh",
+    "queue_bulk_edit_reason_invalid_message": "không ở trạng thái có thể sửa",
+    "queue_bulk_edit_reason_not_found_message": "không tìm thấy",
+    "queue_bulk_edit_reason_published_message": "đã xuất bản",
+    "queue_bulk_edit_tags_label": "Thẻ",
+    "queue_cancel": "Hủy bản đăng",
+    "queue_cancel_description": "Những bản đăng này sẽ không được gửi.",
+    "queue_cancel_submit": "Hủy bản đăng",
+    "queue_cancel_title": {
+        "by": "count",
+        "forms": {
+            "one": "Hủy {count} bản đăng",
+            "other": "Hủy {count} bản đăng"
+        }
+    },
+    "queue_cancelled": "Đã hủy",
+    "queue_clear_selection": "Bỏ chọn",
     "queue_drafts": "Bản nháp",
     "queue_duplicate_draft": "Nhân bản",
+    "queue_reschedule": "Đổi lịch",
+    "queue_reschedule_submit": "Áp dụng lịch",
+    "queue_reschedule_title": {
+        "by": "count",
+        "forms": {
+            "one": "Đổi lịch {count} bài đăng",
+            "other": "Đổi lịch {count} bài đăng"
+        }
+    },
+    "queue_reschedule_together_message": {
+        "by": "count",
+        "forms": {
+            "one": "{count} bản đăng trên kênh di chuyển cùng nhau",
+            "other": "{count} bản đăng trên kênh di chuyển cùng nhau"
+        }
+    },
+    "queue_select_all_visible": "Chọn tất cả đang hiển thị",
+    "queue_selected_items": {
+        "by": "count",
+        "forms": {
+            "one": "Đã chọn {count}",
+            "other": "Đã chọn {count}"
+        }
+    },
     "thread_add": "Thêm vào chuỗi",
     "thread_message": "Tin nhắn {number}",
     "thread_overflow_action": "Tách thành chuỗi",

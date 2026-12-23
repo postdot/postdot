@@ -1,5 +1,6 @@
 {
     "automations_updated_message": "Changes saved.",
+    "calendar_select": "Select",
     "channel_reset_to_post_text": "Reset to the post text",
     "common_apply": "Apply",
     "common_cancel": "Cancel",
@@ -11,6 +12,33 @@
     "common_undo": "Undo",
     "common_unsaved_changes": "You have unsaved changes",
     "common_view_all": "View all",
+    "composer_assist_accept": "Accept",
+    "composer_assist_accept_all": "Accept all",
+    "composer_assist_adapt_channel": "Adapt for each channel",
+    "composer_assist_change_tone": "Change tone",
+    "composer_assist_custom_placeholder": "Ask AI to rewrite…",
+    "composer_assist_custom_submit": "Send",
+    "composer_assist_failed": "No suggestion this time. Try again.",
+    "composer_assist_fit_channel": "Fit the channel limit",
+    "composer_assist_fix_grammar_label": "Fix spelling and grammar",
+    "composer_assist_improve_label": "Improve writing",
+    "composer_assist_proposal_title": "Suggestion",
+    "composer_assist_shorten_label": "Make shorter",
+    "composer_assist_spark_label": "Writing help",
+    "composer_assist_tone_casual_label": "Casual",
+    "composer_assist_tone_enthusiastic_label": "Enthusiastic",
+    "composer_assist_tone_professional_label": "Professional",
+    "composer_assist_tone_serious_label": "Serious",
+    "composer_assist_translate_label": "Translate",
+    "composer_assist_try_again": "Try again",
+    "composer_assist_warning_link_added": "Link added: {to}",
+    "composer_assist_warning_link_changed": "Link changed: {from} → {to}",
+    "composer_assist_warning_link_removed": "Link removed: {from}",
+    "composer_assist_warning_links": "Links changed",
+    "composer_assist_warning_mentions": "Mentions changed",
+    "composer_assist_warning_over_limit": "Over the limit for {channel}",
+    "composer_assist_working": "Thinking…",
+    "composer_bridge_applied_message": "Applied to composer.",
     "composer_channel_own_text": "This channel has its own text",
     "editor_discard_changes": "Discard changes",
     "first_comment_cancel": "Cancel comment",
@@ -43,6 +71,8 @@
     "home_review_label": "To review",
     "home_week_title": "Next seven days",
     "ideas_capture_label": "New idea",
+    "ideas_title": "Ideas",
+    "ideas_turn_into_post_label": "Turn into a post",
     "image_adjust_label": "Adjustments",
     "image_align_center_label": "Align center",
     "image_align_left_label": "Align left",
@@ -112,6 +142,11 @@
     "image_thickness_label": "Thickness",
     "image_unlock_label": "Remove lock",
     "image_warmth_label": "Warmth",
+    "inbox_assist_budget_message": "The assistant budget for this month is used up. Ask an administrator to raise it in Settings.",
+    "inbox_assist_draft_button": "Draft reply",
+    "inbox_assist_draft_ready_message": "Draft ready. Review it, then send your reply.",
+    "inbox_assist_failed_message": "The assistant could not help with this comment. Try again in a moment.",
+    "inbox_assist_unavailable_message": "The assistant is not set up yet. Ask an administrator to choose a model in Settings.",
     "manual_kit_share": "Share",
     "media_edit_image": "Edit image",
     "media_editor_aspect_free": "Free",
@@ -141,7 +176,10 @@
     "preview_link_card": "Link preview",
     "preview_text_continues": "The post continues",
     "publication_gif_more": "More",
+    "publication_new_automatic_publication": "Publish automatically",
     "publication_new_autosave_saved": "Draft saved",
+    "publication_new_default_delivery": "Publishing",
+    "publication_new_manual_publication": "Publish by hand",
     "publication_new_preview": "Preview",
     "publication_new_preview_empty": "Write something or add media to see the result here.",
     "publication_new_shared_content": "All channels",
@@ -155,8 +193,59 @@
     "publication_state_failed": "Failed",
     "publication_state_needs_review": "Needs attention",
     "publication_state_publishing": "Publishing",
+    "queue_bulk_actions": "Publication actions",
+    "queue_bulk_edit_applied_message": {
+        "by": "count",
+        "forms": {
+            "one": "{count} post updated.",
+            "other": "{count} posts updated."
+        }
+    },
+    "queue_bulk_edit_cannot_title": "Can’t take this change",
+    "queue_bulk_edit_reason_approval_message": "needs approval first",
+    "queue_bulk_edit_reason_cadence_message": "would go over the channel limit",
+    "queue_bulk_edit_reason_invalid_message": "not in a state that can be edited",
+    "queue_bulk_edit_reason_not_found_message": "not found",
+    "queue_bulk_edit_reason_published_message": "already published",
+    "queue_bulk_edit_tags_label": "Tags",
+    "queue_cancel": "Cancel publications",
+    "queue_cancel_description": "These publications will not be delivered.",
+    "queue_cancel_submit": "Cancel publications",
+    "queue_cancel_title": {
+        "by": "count",
+        "forms": {
+            "one": "Cancel {count} publication",
+            "other": "Cancel {count} publications"
+        }
+    },
+    "queue_cancelled": "Cancelled",
+    "queue_clear_selection": "Deselect",
     "queue_drafts": "Drafts",
     "queue_duplicate_draft": "Duplicate",
+    "queue_reschedule": "Reschedule",
+    "queue_reschedule_submit": "Apply schedule",
+    "queue_reschedule_title": {
+        "by": "count",
+        "forms": {
+            "one": "Reschedule {count} post",
+            "other": "Reschedule {count} posts"
+        }
+    },
+    "queue_reschedule_together_message": {
+        "by": "count",
+        "forms": {
+            "one": "{count} channel publication moves together",
+            "other": "{count} channel publications move together"
+        }
+    },
+    "queue_select_all_visible": "Select all visible",
+    "queue_selected_items": {
+        "by": "count",
+        "forms": {
+            "one": "{count} selected",
+            "other": "{count} selected"
+        }
+    },
     "thread_add": "Add to thread",
     "thread_message": "Message {number}",
     "thread_overflow_action": "Split into a thread",

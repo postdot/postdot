@@ -4,12 +4,21 @@ import { AnimatedLegendList } from '@legendapp/list/reanimated'
 import * as Haptics from 'expo-haptics'
 import { useRouter } from 'expo-router'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
+import {
+    BackHandler,
+    Pressable,
+    RefreshControl,
+    ScrollView,
+    StyleSheet,
+    Text,
+    View,
+} from 'react-native'
 import { LinearTransition } from 'react-native-reanimated'
 
 import { SolarIcon } from '../components/Icon'
 import { PostRowItem } from '../components/PostRowItem'
 import { ActionButton } from '../components/primitives/ActionButton'
+import { PlanActions } from '../components/queue/PlanActions'
 import { hasCardThumbnail } from '../components/queue/publication-card'
 import { LIST_END } from '../components/tabs/list-end'
 import { ErrorBanner, LoadingRow, Screen } from '../components/ui'
@@ -23,6 +32,7 @@ import {
 import { parseDateTimeLocal } from '../lib/date-time'
 import { formatDay, formatLocaleNumber } from '../lib/dates'
 import type { MessageKey } from '../lib/i18n'
+import { selectionOf } from '../lib/plan-selection'
 import type { PostRow } from '../lib/post-rows'
 import { isQueryCanceled, queryCache, queryKeys } from '../lib/query-cache'
 import { dayKey, groupQueue, mergePage, tomorrowDayKey, type QueuePublication } from '../lib/queue'
@@ -142,6 +152,7 @@ export function QueueScreen({
 }) {
     const {
         t,
+        say,
         client,
         projectId,
         theme,
@@ -160,6 +171,8 @@ export function QueueScreen({
     const [filter, setFilter] = useState<QueueFilter>(initialFilter)
     // Where the sheet rises from.
     const [sheetOriginY, setSheetOriginY] = useState<number | null>(null)
+    // The posts chosen for one action; null while nothing is being chosen.
+    const [chosen, setChosen] = useState<ReadonlySet<string> | null>(null)
     const loadPage = useCallback(
         async (signal: AbortSignal): Promise<PublicationsPage> => {
             if (client === null || projectId === null) return { publications: [], nextCursor: null }
@@ -310,10 +323,41 @@ export function QueueScreen({
     const isEmptyAll = groups !== null && counts.all === 0
     const isFilterEmpty = groups !== null && !isEmptyAll && rows.length === 0
 
-    const openPost = useCallback((row: PostRow, originY: number) => {
-        setSelected(row.lead)
-        setSheetOriginY(originY)
+    const choosing = chosen !== null
+    const toggleChosen = useCallback((row: PostRow) => {
+        setChosen(current => {
+            const next = new Set(current)
+            if (!next.delete(row.postId)) next.add(row.postId)
+            return next
+        })
     }, [])
+    const openPost = useCallback(
+        (row: PostRow, originY: number) => {
+            if (choosing) {
+                toggleChosen(row)
+                return
+            }
+            setSelected(row.lead)
+            setSheetOriginY(originY)
+        },
+        [choosing, toggleChosen]
+    )
+    const shownPostIds = useMemo(
+        () => [...new Set(rows.flatMap(row => (row.kind === 'post' ? [row.post.postId] : [])))],
+        [rows]
+    )
+    const selection = useMemo(() => selectionOf(items ?? [], chosen ?? new Set()), [items, chosen])
+    const allChosen = shownPostIds.length > 0 && shownPostIds.every(id => chosen?.has(id))
+    const stopChoosing = useCallback(() => setChosen(null), [])
+    // Back leaves the choice before it leaves the page.
+    useEffect(() => {
+        if (!choosing) return
+        const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+            setChosen(null)
+            return true
+        })
+        return () => subscription.remove()
+    }, [choosing])
 
     const closePublication = useCallback(() => {
         setSelected(null)
@@ -362,12 +406,24 @@ export function QueueScreen({
                 <PostRowItem
                     row={row.post}
                     onPress={openPost}
+                    onLongPress={toggleChosen}
+                    chosen={chosen?.has(row.post.postId)}
                     waiting={row.section === 'attention'}
                     clockOnly={row.section === 'day'}
                 />
             )
         },
-        [theme.background, theme.muted, theme.border, t, openPost, projectTimeZone, locale]
+        [
+            theme.background,
+            theme.muted,
+            theme.border,
+            t,
+            openPost,
+            toggleChosen,
+            chosen,
+            projectTimeZone,
+            locale,
+        ]
     )
 
     const renderEmpty = useCallback(() => {
@@ -480,6 +536,7 @@ export function QueueScreen({
             <View style={{ flex: 1 }}>
                 <View
                     style={{
+                        flexDirection: 'row',
                         backgroundColor: theme.surface,
                         borderBottomWidth: StyleSheet.hairlineWidth,
                         borderBottomColor: theme.border,
@@ -488,6 +545,7 @@ export function QueueScreen({
                         horizontal
                         keyboardShouldPersistTaps="handled"
                         showsHorizontalScrollIndicator={false}
+                        style={{ flex: 1 }}
                         contentContainerStyle={{ paddingHorizontal: 2 }}>
                         {filterOrder.map(value => (
                             <FilterTab
@@ -499,6 +557,25 @@ export function QueueScreen({
                             />
                         ))}
                     </ScrollView>
+                    <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={say('calendar_select')}
+                        accessibilityState={{ selected: choosing, disabled: rows.length === 0 }}
+                        disabled={rows.length === 0}
+                        onPress={() => setChosen(current => (current === null ? new Set() : null))}
+                        style={({ pressed }) => ({
+                            width: 48,
+                            height: 48,
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            opacity: rows.length === 0 ? 0.35 : pressed ? 0.6 : 1,
+                        })}>
+                        <SolarIcon
+                            name="checkSquare"
+                            color={choosing ? theme.accent : theme.muted}
+                            size={20}
+                        />
+                    </Pressable>
                 </View>
 
                 {deepLinkNotice !== null ? (
@@ -577,6 +654,7 @@ export function QueueScreen({
                     <AnimatedLegendList
                         key={locale}
                         data={rows}
+                        extraData={chosen}
                         keyExtractor={(row: QueueRow) => row.key}
                         getItemType={(row: QueueRow) => queueRowType(row, hasCardThumbnail)}
                         recycleItems
@@ -595,6 +673,15 @@ export function QueueScreen({
                         }
                     />
                 )}
+                {choosing ? (
+                    <PlanActions
+                        items={items ?? []}
+                        selection={selection}
+                        allChosen={allChosen}
+                        onChooseAll={() => setChosen(new Set(allChosen ? [] : shownPostIds))}
+                        onDone={stopChoosing}
+                    />
+                ) : null}
             </View>
 
             {selectedItem !== null ? (

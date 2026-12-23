@@ -1,5 +1,6 @@
 {
     "automations_updated_message": "Değişiklikler kaydedildi.",
+    "calendar_select": "Seç",
     "channel_reset_to_post_text": "Gönderi metnine dön",
     "common_apply": "Uygula",
     "common_cancel": "İptal",
@@ -11,6 +12,33 @@
     "common_undo": "Geri al",
     "common_unsaved_changes": "Kaydedilmemiş değişiklikleriniz var",
     "common_view_all": "Tümünü gör",
+    "composer_assist_accept": "Kabul et",
+    "composer_assist_accept_all": "Tümünü kabul et",
+    "composer_assist_adapt_channel": "Her kanala uyarla",
+    "composer_assist_change_tone": "Ton değiştir",
+    "composer_assist_custom_placeholder": "Yapay zekâdan yeniden yazmasını iste…",
+    "composer_assist_custom_submit": "Gönder",
+    "composer_assist_failed": "Bu sefer öneri yok. Yeniden dene.",
+    "composer_assist_fit_channel": "Kanal sınırına sığdır",
+    "composer_assist_fix_grammar_label": "Yazım ve dil bilgisini düzelt",
+    "composer_assist_improve_label": "Metni geliştir",
+    "composer_assist_proposal_title": "Öneri",
+    "composer_assist_shorten_label": "Kısalt",
+    "composer_assist_spark_label": "Yazma yardımı",
+    "composer_assist_tone_casual_label": "Samimi",
+    "composer_assist_tone_enthusiastic_label": "Coşkulu",
+    "composer_assist_tone_professional_label": "Profesyonel",
+    "composer_assist_tone_serious_label": "Ciddi",
+    "composer_assist_translate_label": "Çevir",
+    "composer_assist_try_again": "Yeniden dene",
+    "composer_assist_warning_link_added": "Bağlantı eklendi: {to}",
+    "composer_assist_warning_link_changed": "Bağlantı değişti: {from} → {to}",
+    "composer_assist_warning_link_removed": "Bağlantı kaldırıldı: {from}",
+    "composer_assist_warning_links": "Bağlantılar değişti",
+    "composer_assist_warning_mentions": "Bahsetmeler değişti",
+    "composer_assist_warning_over_limit": "{channel} sınırını aşıyor",
+    "composer_assist_working": "Düşünülüyor…",
+    "composer_bridge_applied_message": "Gönderiye uygulandı.",
     "composer_channel_own_text": "Bu kanalın kendi metni var",
     "editor_discard_changes": "Değişiklikleri at",
     "first_comment_cancel": "Yorumu iptal et",
@@ -43,6 +71,8 @@
     "home_review_label": "İncelenecek",
     "home_week_title": "Önümüzdeki yedi gün",
     "ideas_capture_label": "Yeni fikir",
+    "ideas_title": "Fikirler",
+    "ideas_turn_into_post_label": "Gönderiye dönüştür",
     "image_adjust_label": "Ayarlamalar",
     "image_align_center_label": "Ortala",
     "image_align_left_label": "Sola hizala",
@@ -112,6 +142,11 @@
     "image_thickness_label": "Kalınlık",
     "image_unlock_label": "Kilidi aç",
     "image_warmth_label": "Sıcaklık",
+    "inbox_assist_budget_message": "Bu ayın asistan bütçesi doldu. Bir yöneticiden Ayarlar bölümünde artırmasını isteyin.",
+    "inbox_assist_draft_button": "Yanıt taslağı",
+    "inbox_assist_draft_ready_message": "Taslak hazır. Gözden geçirin ve yanıtınızı gönderin.",
+    "inbox_assist_failed_message": "Asistan bu yoruma yardımcı olamadı. Birazdan yeniden deneyin.",
+    "inbox_assist_unavailable_message": "Asistan henüz kurulmadı. Bir yöneticiden Ayarlar bölümünde model seçmesini isteyin.",
     "manual_kit_share": "Paylaş",
     "media_edit_image": "Görseli düzenle",
     "media_editor_aspect_free": "Serbest",
@@ -141,7 +176,10 @@
     "preview_link_card": "Bağlantı önizlemesi",
     "preview_text_continues": "Gönderi devam ediyor",
     "publication_gif_more": "Daha fazla",
+    "publication_new_automatic_publication": "Otomatik yayınla",
     "publication_new_autosave_saved": "Taslak kaydedildi",
+    "publication_new_default_delivery": "Yayınlama",
+    "publication_new_manual_publication": "Elle yayınla",
     "publication_new_preview": "Önizleme",
     "publication_new_preview_empty": "Sonucu görmek için bir şeyler yazın veya medya ekleyin.",
     "publication_new_shared_content": "Tüm kanallar",
@@ -155,8 +193,59 @@
     "publication_state_failed": "Başarısız",
     "publication_state_needs_review": "İlgi gerekiyor",
     "publication_state_publishing": "Yayınlanıyor",
+    "queue_bulk_actions": "Yayın eylemleri",
+    "queue_bulk_edit_applied_message": {
+        "by": "count",
+        "forms": {
+            "one": "{count} gönderi güncellendi.",
+            "other": "{count} gönderi güncellendi."
+        }
+    },
+    "queue_bulk_edit_cannot_title": "Bu değişikliği alamaz",
+    "queue_bulk_edit_reason_approval_message": "önce onay gerekli",
+    "queue_bulk_edit_reason_cadence_message": "kanal sınırını aşar",
+    "queue_bulk_edit_reason_invalid_message": "düzenlenebilir durumda değil",
+    "queue_bulk_edit_reason_not_found_message": "bulunamadı",
+    "queue_bulk_edit_reason_published_message": "zaten yayınlandı",
+    "queue_bulk_edit_tags_label": "Etiketler",
+    "queue_cancel": "Yayınları iptal et",
+    "queue_cancel_description": "Bu yayınlar teslim edilmez.",
+    "queue_cancel_submit": "Yayınları iptal et",
+    "queue_cancel_title": {
+        "by": "count",
+        "forms": {
+            "one": "{count} yayını iptal et",
+            "other": "{count} yayını iptal et"
+        }
+    },
+    "queue_cancelled": "İptal edildi",
+    "queue_clear_selection": "Seçimi kaldır",
     "queue_drafts": "Taslaklar",
     "queue_duplicate_draft": "Çoğalt",
+    "queue_reschedule": "Yeniden zamanla",
+    "queue_reschedule_submit": "Zamanlamayı uygula",
+    "queue_reschedule_title": {
+        "by": "count",
+        "forms": {
+            "one": "{count} gönderiyi yeniden zamanla",
+            "other": "{count} gönderiyi yeniden zamanla"
+        }
+    },
+    "queue_reschedule_together_message": {
+        "by": "count",
+        "forms": {
+            "one": "{count} kanal yayını birlikte taşınır",
+            "other": "{count} kanal yayını birlikte taşınır"
+        }
+    },
+    "queue_select_all_visible": "Görünenlerin tümünü seç",
+    "queue_selected_items": {
+        "by": "count",
+        "forms": {
+            "one": "{count} seçili",
+            "other": "{count} seçili"
+        }
+    },
     "thread_add": "Konuya ekle",
     "thread_message": "Mesaj {number}",
     "thread_overflow_action": "Bir threade böl",

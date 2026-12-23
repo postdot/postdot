@@ -1,5 +1,6 @@
 {
     "automations_updated_message": "Perubahan disimpan.",
+    "calendar_select": "Pilih",
     "channel_reset_to_post_text": "Kembalikan ke teks postingan",
     "common_apply": "Terapkan",
     "common_cancel": "Batal",
@@ -11,6 +12,33 @@
     "common_undo": "Urungkan",
     "common_unsaved_changes": "Ada perubahan yang belum disimpan",
     "common_view_all": "Lihat semua",
+    "composer_assist_accept": "Terima",
+    "composer_assist_accept_all": "Terima semua",
+    "composer_assist_adapt_channel": "Sesuaikan untuk setiap kanal",
+    "composer_assist_change_tone": "Ubah nada",
+    "composer_assist_custom_placeholder": "Minta AI menulis ulang…",
+    "composer_assist_custom_submit": "Kirim",
+    "composer_assist_failed": "Tidak ada saran kali ini. Coba lagi.",
+    "composer_assist_fit_channel": "Sesuaikan dengan batas kanal",
+    "composer_assist_fix_grammar_label": "Perbaiki ejaan dan tata bahasa",
+    "composer_assist_improve_label": "Perbaiki tulisan",
+    "composer_assist_proposal_title": "Saran",
+    "composer_assist_shorten_label": "Persingkat",
+    "composer_assist_spark_label": "Bantuan menulis",
+    "composer_assist_tone_casual_label": "Santai",
+    "composer_assist_tone_enthusiastic_label": "Antusias",
+    "composer_assist_tone_professional_label": "Profesional",
+    "composer_assist_tone_serious_label": "Serius",
+    "composer_assist_translate_label": "Terjemahkan",
+    "composer_assist_try_again": "Coba lagi",
+    "composer_assist_warning_link_added": "Tautan ditambahkan: {to}",
+    "composer_assist_warning_link_changed": "Tautan diubah: {from} → {to}",
+    "composer_assist_warning_link_removed": "Tautan dihapus: {from}",
+    "composer_assist_warning_links": "Tautan diubah",
+    "composer_assist_warning_mentions": "Sebutan diubah",
+    "composer_assist_warning_over_limit": "Melebihi batas untuk {channel}",
+    "composer_assist_working": "Sedang berpikir…",
+    "composer_bridge_applied_message": "Diterapkan ke postingan.",
     "composer_channel_own_text": "Kanal ini punya teks sendiri",
     "editor_discard_changes": "Buang perubahan",
     "first_comment_cancel": "Batalkan komentar",
@@ -43,6 +71,8 @@
     "home_review_label": "Perlu ditinjau",
     "home_week_title": "Tujuh hari ke depan",
     "ideas_capture_label": "Ide baru",
+    "ideas_title": "Ide",
+    "ideas_turn_into_post_label": "Ubah menjadi post",
     "image_adjust_label": "Penyesuaian",
     "image_align_center_label": "Tengah",
     "image_align_left_label": "Rata kiri",
@@ -112,6 +142,11 @@
     "image_thickness_label": "Ketebalan",
     "image_unlock_label": "Buka kunci",
     "image_warmth_label": "Kehangatan",
+    "inbox_assist_budget_message": "Anggaran asisten bulan ini habis. Minta admin menaikkannya di Pengaturan.",
+    "inbox_assist_draft_button": "Draf balasan",
+    "inbox_assist_draft_ready_message": "Draf siap. Tinjau, lalu kirim balasanmu.",
+    "inbox_assist_failed_message": "Asisten tidak dapat membantu komentar ini. Coba lagi sebentar lagi.",
+    "inbox_assist_unavailable_message": "Asisten belum disiapkan. Minta admin memilih model di Pengaturan.",
     "manual_kit_share": "Bagikan",
     "media_edit_image": "Edit gambar",
     "media_editor_aspect_free": "Bebas",
@@ -141,7 +176,10 @@
     "preview_link_card": "Pratinjau tautan",
     "preview_text_continues": "Postingan berlanjut",
     "publication_gif_more": "Lainnya",
+    "publication_new_automatic_publication": "Publikasikan otomatis",
     "publication_new_autosave_saved": "Draf tersimpan",
+    "publication_new_default_delivery": "Publikasi",
+    "publication_new_manual_publication": "Publikasikan manual",
     "publication_new_preview": "Pratinjau",
     "publication_new_preview_empty": "Tulis sesuatu atau tambahkan media untuk melihat hasilnya di sini.",
     "publication_new_shared_content": "Semua kanal",
@@ -155,8 +193,59 @@
     "publication_state_failed": "Gagal",
     "publication_state_needs_review": "Perlu perhatian",
     "publication_state_publishing": "Sedang dipublikasikan",
+    "queue_bulk_actions": "Tindakan publikasi",
+    "queue_bulk_edit_applied_message": {
+        "by": "count",
+        "forms": {
+            "one": "{count} postingan diperbarui.",
+            "other": "{count} postingan diperbarui."
+        }
+    },
+    "queue_bulk_edit_cannot_title": "Tidak dapat menerima perubahan ini",
+    "queue_bulk_edit_reason_approval_message": "perlu persetujuan terlebih dahulu",
+    "queue_bulk_edit_reason_cadence_message": "akan melampaui batas saluran",
+    "queue_bulk_edit_reason_invalid_message": "tidak dalam keadaan yang dapat diedit",
+    "queue_bulk_edit_reason_not_found_message": "tidak ditemukan",
+    "queue_bulk_edit_reason_published_message": "sudah diterbitkan",
+    "queue_bulk_edit_tags_label": "Tag",
+    "queue_cancel": "Batalkan publikasi",
+    "queue_cancel_description": "Publikasi ini tidak akan dikirim.",
+    "queue_cancel_submit": "Batalkan publikasi",
+    "queue_cancel_title": {
+        "by": "count",
+        "forms": {
+            "one": "Batalkan {count} publikasi",
+            "other": "Batalkan {count} publikasi"
+        }
+    },
+    "queue_cancelled": "Dibatalkan",
+    "queue_clear_selection": "Batalkan pilihan",
     "queue_drafts": "Draf",
     "queue_duplicate_draft": "Duplikat",
+    "queue_reschedule": "Jadwalkan ulang",
+    "queue_reschedule_submit": "Terapkan jadwal",
+    "queue_reschedule_title": {
+        "by": "count",
+        "forms": {
+            "one": "Jadwalkan ulang {count} postingan",
+            "other": "Jadwalkan ulang {count} postingan"
+        }
+    },
+    "queue_reschedule_together_message": {
+        "by": "count",
+        "forms": {
+            "one": "{count} publikasi kanal berpindah bersama",
+            "other": "{count} publikasi kanal berpindah bersama"
+        }
+    },
+    "queue_select_all_visible": "Pilih semua yang tampil",
+    "queue_selected_items": {
+        "by": "count",
+        "forms": {
+            "one": "{count} dipilih",
+            "other": "{count} dipilih"
+        }
+    },
     "thread_add": "Tambah ke utas",
     "thread_message": "Pesan {number}",
     "thread_overflow_action": "Pisahkan menjadi utas",

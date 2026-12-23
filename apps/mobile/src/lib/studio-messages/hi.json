@@ -1,5 +1,6 @@
 {
     "automations_updated_message": "बदलाव सहेजे गए।",
+    "calendar_select": "चुनें",
     "channel_reset_to_post_text": "पोस्ट के टेक्स्ट पर वापस",
     "common_apply": "लागू करें",
     "common_cancel": "रद्द करें",
@@ -11,6 +12,33 @@
     "common_undo": "पूर्ववत करें",
     "common_unsaved_changes": "आपके कुछ बदलाव सहेजे नहीं गए",
     "common_view_all": "सभी देखें",
+    "composer_assist_accept": "स्वीकारें",
+    "composer_assist_accept_all": "सभी स्वीकारें",
+    "composer_assist_adapt_channel": "हर चैनल के लिए ढालें",
+    "composer_assist_change_tone": "लहजा बदलें",
+    "composer_assist_custom_placeholder": "AI से फिर से लिखने को कहें…",
+    "composer_assist_custom_submit": "भेजें",
+    "composer_assist_failed": "इस बार कोई सुझाव नहीं। फिर कोशिश करें।",
+    "composer_assist_fit_channel": "चैनल की सीमा में फिट करें",
+    "composer_assist_fix_grammar_label": "वर्तनी और व्याकरण ठीक करें",
+    "composer_assist_improve_label": "लेख सुधारें",
+    "composer_assist_proposal_title": "सुझाव",
+    "composer_assist_shorten_label": "छोटा करें",
+    "composer_assist_spark_label": "लेखन सहायता",
+    "composer_assist_tone_casual_label": "आरामदेह",
+    "composer_assist_tone_enthusiastic_label": "उत्साही",
+    "composer_assist_tone_professional_label": "पेशेवर",
+    "composer_assist_tone_serious_label": "गंभीर",
+    "composer_assist_translate_label": "अनुवाद करें",
+    "composer_assist_try_again": "फिर कोशिश करें",
+    "composer_assist_warning_link_added": "लिंक जोड़ा गया: {to}",
+    "composer_assist_warning_link_changed": "लिंक बदला गया: {from} → {to}",
+    "composer_assist_warning_link_removed": "लिंक हटाया गया: {from}",
+    "composer_assist_warning_links": "लिंक बदले गए",
+    "composer_assist_warning_mentions": "उल्लेख बदले गए",
+    "composer_assist_warning_over_limit": "{channel} की सीमा से अधिक",
+    "composer_assist_working": "सोच रहे हैं…",
+    "composer_bridge_applied_message": "पोस्ट पर लागू किया गया।",
     "composer_channel_own_text": "इस चैनल का अपना टेक्स्ट है",
     "editor_discard_changes": "बदलाव छोड़ें",
     "first_comment_cancel": "टिप्पणी रद्द करें",
@@ -43,6 +71,8 @@
     "home_review_label": "समीक्षा बाकी",
     "home_week_title": "अगले सात दिन",
     "ideas_capture_label": "नया विचार",
+    "ideas_title": "विचार",
+    "ideas_turn_into_post_label": "पोस्ट में बदलें",
     "image_adjust_label": "समायोजन",
     "image_align_center_label": "केंद्र में करें",
     "image_align_left_label": "बाएँ संरेखित करें",
@@ -112,6 +142,11 @@
     "image_thickness_label": "मोटाई",
     "image_unlock_label": "अनलॉक करें",
     "image_warmth_label": "गरमाहट",
+    "inbox_assist_budget_message": "इस महीने का सहायक बजट खत्म हो गया है। किसी व्यवस्थापक से सेटिंग में इसे बढ़ाने को कहें।",
+    "inbox_assist_draft_button": "उत्तर का मसौदा",
+    "inbox_assist_draft_ready_message": "मसौदा तैयार है। इसकी समीक्षा करें, फिर अपना उत्तर भेजें।",
+    "inbox_assist_failed_message": "सहायक इस टिप्पणी में मदद नहीं कर सका। थोड़ी देर में फिर प्रयास करें।",
+    "inbox_assist_unavailable_message": "सहायक अभी सेट नहीं है। किसी व्यवस्थापक से सेटिंग में मॉडल चुनने को कहें।",
     "manual_kit_share": "साझा करें",
     "media_edit_image": "छवि संपादित करें",
     "media_editor_aspect_free": "मुक्त",
@@ -141,7 +176,10 @@
     "preview_link_card": "लिंक पूर्वावलोकन",
     "preview_text_continues": "पोस्ट आगे जारी है",
     "publication_gif_more": "अधिक",
+    "publication_new_automatic_publication": "स्वचालित रूप से प्रकाशित करें",
     "publication_new_autosave_saved": "ड्राफ़्ट सहेजा गया",
+    "publication_new_default_delivery": "प्रकाशन",
+    "publication_new_manual_publication": "स्वयं प्रकाशित करें",
     "publication_new_preview": "पूर्वावलोकन",
     "publication_new_preview_empty": "नतीजा यहाँ देखने के लिए कुछ लिखें या मीडिया जोड़ें।",
     "publication_new_shared_content": "सभी चैनल",
@@ -155,8 +193,59 @@
     "publication_state_failed": "विफल",
     "publication_state_needs_review": "ध्यान चाहिए",
     "publication_state_publishing": "प्रकाशित हो रहा है",
+    "queue_bulk_actions": "पब्लिकेशन की क्रियाएँ",
+    "queue_bulk_edit_applied_message": {
+        "by": "count",
+        "forms": {
+            "one": "अपडेट की गई पोस्ट: {count}.",
+            "other": "अपडेट की गई पोस्ट: {count}."
+        }
+    },
+    "queue_bulk_edit_cannot_title": "यह बदलाव नहीं ले सकता",
+    "queue_bulk_edit_reason_approval_message": "पहले अनुमोदन आवश्यक है",
+    "queue_bulk_edit_reason_cadence_message": "चैनल सीमा से अधिक होगा",
+    "queue_bulk_edit_reason_invalid_message": "संपादन योग्य स्थिति में नहीं है",
+    "queue_bulk_edit_reason_not_found_message": "नहीं मिला",
+    "queue_bulk_edit_reason_published_message": "पहले से प्रकाशित",
+    "queue_bulk_edit_tags_label": "टैग",
+    "queue_cancel": "पब्लिकेशन रद्द करें",
+    "queue_cancel_description": "ये पब्लिकेशन नहीं भेजे जाएँगे।",
+    "queue_cancel_submit": "पब्लिकेशन रद्द करें",
+    "queue_cancel_title": {
+        "by": "count",
+        "forms": {
+            "one": "{count} पब्लिकेशन रद्द करें",
+            "other": "{count} पब्लिकेशन रद्द करें"
+        }
+    },
+    "queue_cancelled": "रद्द",
+    "queue_clear_selection": "चयन हटाएँ",
     "queue_drafts": "ड्राफ़्ट",
     "queue_duplicate_draft": "प्रतिलिपि बनाएँ",
+    "queue_reschedule": "समय बदलें",
+    "queue_reschedule_submit": "शेड्यूल लागू करें",
+    "queue_reschedule_title": {
+        "by": "count",
+        "forms": {
+            "one": "{count} पोस्ट का समय बदलें",
+            "other": "{count} पोस्टों का समय बदलें"
+        }
+    },
+    "queue_reschedule_together_message": {
+        "by": "count",
+        "forms": {
+            "one": "{count} चैनल पब्लिकेशन साथ में खिसकेगा",
+            "other": "{count} चैनल पब्लिकेशन साथ में खिसकेंगे"
+        }
+    },
+    "queue_select_all_visible": "दिख रहे सभी चुनें",
+    "queue_selected_items": {
+        "by": "count",
+        "forms": {
+            "one": "{count} चुना गया",
+            "other": "{count} चुने गए"
+        }
+    },
     "thread_add": "थ्रेड में जोड़ें",
     "thread_message": "संदेश {number}",
     "thread_overflow_action": "थ्रेड में बाँटें",

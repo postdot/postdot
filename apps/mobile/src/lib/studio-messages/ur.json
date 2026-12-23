@@ -1,5 +1,6 @@
 {
     "automations_updated_message": "تبدیلیاں محفوظ کی گئیں۔",
+    "calendar_select": "منتخب کریں",
     "channel_reset_to_post_text": "پوسٹ کے متن پر واپس لائیں",
     "common_apply": "لاگو کریں",
     "common_cancel": "منسوخ کریں",
@@ -11,6 +12,33 @@
     "common_undo": "واپس کریں",
     "common_unsaved_changes": "آپ کی تبدیلیاں غیر محفوظ ہیں",
     "common_view_all": "سب دکھائیں",
+    "composer_assist_accept": "قبول کریں",
+    "composer_assist_accept_all": "سب قبول کریں",
+    "composer_assist_adapt_channel": "ہر چینل کے لیے ڈھالیں",
+    "composer_assist_change_tone": "لہجہ بدلیں",
+    "composer_assist_custom_placeholder": "اے آئی سے دوبارہ لکھنے کو کہیں…",
+    "composer_assist_custom_submit": "بھیجیں",
+    "composer_assist_failed": "اس بار کوئی تجویز نہیں۔ دوبارہ کوشش کریں۔",
+    "composer_assist_fit_channel": "چینل کی حد میں لائیں",
+    "composer_assist_fix_grammar_label": "ہجے اور گرامر درست کریں",
+    "composer_assist_improve_label": "متن بہتر بنائیں",
+    "composer_assist_proposal_title": "تجویز",
+    "composer_assist_shorten_label": "مختصر کریں",
+    "composer_assist_spark_label": "تحریری مدد",
+    "composer_assist_tone_casual_label": "غیر رسمی",
+    "composer_assist_tone_enthusiastic_label": "جوشیلہ",
+    "composer_assist_tone_professional_label": "پیشہ ورانہ",
+    "composer_assist_tone_serious_label": "سنجیدہ",
+    "composer_assist_translate_label": "ترجمہ کریں",
+    "composer_assist_try_again": "دوبارہ کوشش کریں",
+    "composer_assist_warning_link_added": "لنک شامل کر دیا گیا: {to}",
+    "composer_assist_warning_link_changed": "لنک تبدیل ہو گیا: {from} → {to}",
+    "composer_assist_warning_link_removed": "لنک ہٹا دیا گیا: {from}",
+    "composer_assist_warning_links": "لنکس تبدیل ہوئے",
+    "composer_assist_warning_mentions": "حوالے تبدیل ہوئے",
+    "composer_assist_warning_over_limit": "{channel} کی حد سے زیادہ",
+    "composer_assist_working": "سوچ رہے ہیں…",
+    "composer_bridge_applied_message": "پوسٹ پر لاگو کر دیا گیا۔",
     "composer_channel_own_text": "اس چینل کا اپنا متن ہے",
     "editor_discard_changes": "تبدیلیاں رد کریں",
     "first_comment_cancel": "تبصرہ منسوخ کریں",
@@ -43,6 +71,8 @@
     "home_review_label": "جائزے کے لیے",
     "home_week_title": "اگلے سات دن",
     "ideas_capture_label": "نیا خیال",
+    "ideas_title": "خیالات",
+    "ideas_turn_into_post_label": "پوسٹ میں بدلیں",
     "image_adjust_label": "ترتیبات تصویر",
     "image_align_center_label": "درمیان میں",
     "image_align_left_label": "بائیں صف بندی",
@@ -112,6 +142,11 @@
     "image_thickness_label": "موٹائی",
     "image_unlock_label": "غیر مقفل کریں",
     "image_warmth_label": "گرمائش",
+    "inbox_assist_budget_message": "اس مہینے کا اسسٹنٹ بجٹ ختم ہو گیا ہے۔ کسی منتظم سے ترتیبات میں اضافے کی درخواست کریں۔",
+    "inbox_assist_draft_button": "جواب کا مسودہ",
+    "inbox_assist_draft_ready_message": "مسودہ تیار ہے۔ اس کا جائزہ لیں، پھر اپنا جواب بھیجیں۔",
+    "inbox_assist_failed_message": "اسسٹنٹ اس تبصرے میں مدد نہ کر سکا۔ تھوڑی دیر بعد دوبارہ کوشش کریں۔",
+    "inbox_assist_unavailable_message": "اسسٹنٹ ابھی سیٹ اپ نہیں ہوا۔ کسی منتظم سے ترتیبات میں ماڈل منتخب کرنے کو کہیں۔",
     "manual_kit_share": "شیئر کریں",
     "media_edit_image": "تصویر میں ترمیم",
     "media_editor_aspect_free": "آزاد",
@@ -141,7 +176,10 @@
     "preview_link_card": "ربط کا پیش منظر",
     "preview_text_continues": "پوسٹ جاری ہے",
     "publication_gif_more": "مزید",
+    "publication_new_automatic_publication": "خودکار شائع کریں",
     "publication_new_autosave_saved": "مسودہ محفوظ ہو گیا",
+    "publication_new_default_delivery": "اشاعت",
+    "publication_new_manual_publication": "ہاتھ سے شائع کریں",
     "publication_new_preview": "جھلک",
     "publication_new_preview_empty": "نتیجہ یہاں دیکھنے کے لیے کچھ لکھیں یا میڈیا شامل کریں۔",
     "publication_new_shared_content": "تمام چینلز",
@@ -155,8 +193,59 @@
     "publication_state_failed": "ناکام",
     "publication_state_needs_review": "توجہ درکار",
     "publication_state_publishing": "شائع ہو رہی ہے",
+    "queue_bulk_actions": "اشاعتی اعمال",
+    "queue_bulk_edit_applied_message": {
+        "by": "count",
+        "forms": {
+            "one": "اپ ڈیٹ کی گئی پوسٹیں: {count}۔",
+            "other": "اپ ڈیٹ کی گئی پوسٹیں: {count}۔"
+        }
+    },
+    "queue_bulk_edit_cannot_title": "یہ تبدیلی نہیں لے سکتا",
+    "queue_bulk_edit_reason_approval_message": "پہلے منظوری درکار ہے",
+    "queue_bulk_edit_reason_cadence_message": "چینل کی حد سے تجاوز کرے گا",
+    "queue_bulk_edit_reason_invalid_message": "قابل ترمیم حالت میں نہیں",
+    "queue_bulk_edit_reason_not_found_message": "نہیں ملا",
+    "queue_bulk_edit_reason_published_message": "پہلے ہی شائع شدہ",
+    "queue_bulk_edit_tags_label": "ٹیگز",
+    "queue_cancel": "اشاعتیں منسوخ کریں",
+    "queue_cancel_description": "یہ اشاعتیں ترسیل نہیں ہوں گی۔",
+    "queue_cancel_submit": "اشاعتیں منسوخ کریں",
+    "queue_cancel_title": {
+        "by": "count",
+        "forms": {
+            "one": "{count} اشاعت منسوخ کریں",
+            "other": "{count} اشاعتیں منسوخ کریں"
+        }
+    },
+    "queue_cancelled": "منسوخ",
+    "queue_clear_selection": "انتخاب ہٹائیں",
     "queue_drafts": "مسودے",
     "queue_duplicate_draft": "نقل بنائیں",
+    "queue_reschedule": "دوبارہ شیڈول کریں",
+    "queue_reschedule_submit": "شیڈول لاگو کریں",
+    "queue_reschedule_title": {
+        "by": "count",
+        "forms": {
+            "one": "{count} پوسٹ دوبارہ شیڈول کریں",
+            "other": "{count} پوسٹ دوبارہ شیڈول کریں"
+        }
+    },
+    "queue_reschedule_together_message": {
+        "by": "count",
+        "forms": {
+            "one": "{count} چینل اشاعت باقی کے ساتھ منتقل ہوگی",
+            "other": "{count} چینل اشاعتیں باقی کے ساتھ منتقل ہوں گی"
+        }
+    },
+    "queue_select_all_visible": "تمام نظر آنے والے منتخب کریں",
+    "queue_selected_items": {
+        "by": "count",
+        "forms": {
+            "one": "{count} منتخب",
+            "other": "{count} منتخب"
+        }
+    },
     "thread_add": "تھریڈ میں شامل کریں",
     "thread_message": "پیغام {number}",
     "thread_overflow_action": "تھریڈ میں تقسیم کریں",
