@@ -248,8 +248,8 @@ export function ProjectIdeasPage({ projectId, timeZone }: ProjectIdeasPageProps)
                     {selectedIdea !== null ? (
                         <>
                             <DialogHeader className="shrink-0">
-                                <DialogTitle className="pe-6" dir="auto">
-                                    {selectedIdea.post.title ?? m.ideas_title()}
+                                <DialogTitle className="pe-6">
+                                    <bdi>{selectedIdea.post.title ?? m.ideas_title()}</bdi>
                                 </DialogTitle>
                             </DialogHeader>
                             <div className="min-h-0 space-y-4 overflow-y-auto overscroll-contain pe-1 pb-2">

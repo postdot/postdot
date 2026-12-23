@@ -1252,7 +1252,7 @@ function ChannelMarks({
             </div>
             {publications.length > shown.length ? (
                 <span className="ms-1.5 text-xs tabular-nums text-muted-foreground">
-                    +{publications.length - shown.length}
+                    +{formatMessageNumber(publications.length - shown.length)}
                 </span>
             ) : null}
         </div>

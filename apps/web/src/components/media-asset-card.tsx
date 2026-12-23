@@ -496,11 +496,17 @@ function AssetDetails({
         <span className="min-w-0 flex-1">
             <TooltipProvider delay={450}>
                 <Tooltip>
-                    <TooltipTrigger render={<span className="flex min-w-0 text-sm font-medium" />}>
+                    <TooltipTrigger
+                        render={
+                            <span
+                                dir="auto"
+                                className="flex w-fit max-w-full min-w-0 text-sm font-medium"
+                            />
+                        }>
                         <span className="min-w-0 truncate">{filename.head}</span>
                         {filename.tail ? <span className="shrink-0">{filename.tail}</span> : null}
                     </TooltipTrigger>
-                    <TooltipContent>{asset.asset.originalFilename}</TooltipContent>
+                    <TooltipContent dir="auto">{asset.asset.originalFilename}</TooltipContent>
                 </Tooltip>
             </TooltipProvider>
             <span className="mt-1 flex flex-wrap gap-x-2 gap-y-0.5 text-xs text-muted-foreground">

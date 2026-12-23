@@ -41,7 +41,9 @@ export function MediaPermanentDeletionDialog({
                 </DialogHeader>
 
                 <div className="min-w-0 space-y-2 px-5 pb-4">
-                    <p className="truncate text-sm font-medium">{asset.asset.originalFilename}</p>
+                    <p dir="auto" className="w-fit max-w-full truncate text-sm font-medium">
+                        {asset.asset.originalFilename}
+                    </p>
                     <DialogDescription className="text-xs leading-4">
                         {m.media_trash_delete_permanently_description()}
                     </DialogDescription>

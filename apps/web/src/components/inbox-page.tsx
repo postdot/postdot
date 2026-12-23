@@ -220,7 +220,8 @@ export function InboxPage({
                             </TabsTrigger>
                         </TabsList>
                     </Tabs>
-                    <div className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-2">
+                    {/* On a phone the search takes its own line under the tabs and the channel. */}
+                    <div className="flex min-w-0 flex-1 items-center justify-end gap-2 max-page-sm:contents">
                         <Select
                             items={channelItems}
                             value={channelId ?? 'all'}
@@ -231,7 +232,7 @@ export function InboxPage({
                             }>
                             <SelectTrigger
                                 aria-label={m.inbox_channel_filter()}
-                                className="w-auto max-w-56 min-w-0">
+                                className="ms-auto w-auto max-w-56 min-w-0">
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent align="start">
@@ -245,7 +246,7 @@ export function InboxPage({
                         </Select>
                         <Input
                             aria-label={m.inbox_search_label()}
-                            className="min-w-0 flex-1 basis-full min-[420px]:flex-none min-[420px]:basis-56"
+                            className="min-w-0 max-page-sm:basis-full page-sm:w-56"
                             placeholder={m.inbox_search_placeholder()}
                             type="search"
                             value={search}

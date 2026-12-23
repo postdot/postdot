@@ -881,6 +881,15 @@ test('keeps a month entry readable at desk and phone width, in both themes and l
                     await expect(denseCell.locator('[data-slot="event-calendar-more"]')).toHaveText(
                         /^\+\d+/
                     )
+                    // The cell clips what overflows it: the count was in the page and cut off.
+                    const cellBox = (await denseCell.boundingBox())!
+                    const countBox = (await denseCell
+                        .locator('[data-slot="event-calendar-more"]')
+                        .boundingBox())!
+                    expect(countBox.height).toBeGreaterThanOrEqual(14)
+                    expect(countBox.y + countBox.height).toBeLessThanOrEqual(
+                        cellBox.y + cellBox.height
+                    )
                 }
 
                 // C3: the month still fits the window in equal week rows.

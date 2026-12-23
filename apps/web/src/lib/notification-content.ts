@@ -10,7 +10,7 @@ import * as m from '@/paraglide/messages.js'
 import type { Locale } from '@/paraglide/runtime.js'
 
 import type { Notification } from './api'
-import { localizeDigits } from './format'
+import { localizeDigits, formatList } from './format'
 import { isLocaleLoaded, loadLocale } from './i18n-store'
 
 interface NotificationCopy {
@@ -146,7 +146,7 @@ export function notificationChannelSummary(names: readonly string[], locale: Loc
                 locale
             )
         )
-    return new Intl.ListFormat(locale, { style: 'long', type: 'conjunction' }).format(parts)
+    return formatList(parts, locale)
 }
 
 export function notificationOutcomeCopy(

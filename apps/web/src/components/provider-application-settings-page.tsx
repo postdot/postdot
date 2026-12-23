@@ -45,7 +45,7 @@ import {
     type ProviderSetupRow,
 } from '@/lib/api'
 import { buildDocsUrl, DOCS_PATHS } from '@/lib/docs-links'
-import { formatNumber } from '@/lib/format'
+import { formatNumber, formatList } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
 import { defaultHandleResolver, readApplicationCallbacks } from '@/providers/application-settings'
@@ -63,9 +63,7 @@ function formatDisableImpact(usage: ProviderApplicationUsage, locale: string): s
     }
     const list =
         usage.projectCount <= 3 && usage.projectNames.length === usage.projectCount
-            ? new Intl.ListFormat(locale, { style: 'long', type: 'conjunction' }).format(
-                  usage.projectNames
-              )
+            ? formatList(usage.projectNames, locale)
             : null
     if (list !== null && list.length <= MAX_PROJECT_LIST_LENGTH) {
         return one

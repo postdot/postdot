@@ -460,8 +460,8 @@ export function ProjectPerformanceDashboard({
                                     current.range.to,
                                     project.timeZone,
                                     locale
-                                )}
-                                , {project.timeZone}
+                                )}{' '}
+                                <bdi>{project.timeZone}</bdi>
                             </span>
                             {comparable && previousQuery.data !== undefined ? (
                                 <span>

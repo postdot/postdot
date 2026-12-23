@@ -100,7 +100,7 @@ export function MediaDeletionDialog({
                             className="size-full rounded-md object-contain text-xs font-medium uppercase text-muted-foreground"
                         />
                     </div>
-                    <DialogDescription className="truncate">
+                    <DialogDescription dir="auto" className="w-fit max-w-full truncate">
                         {asset.asset.originalFilename}
                     </DialogDescription>
                     <p

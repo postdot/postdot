@@ -16,6 +16,7 @@ import { api, type MediaAssetUsage, type MediaReference } from '@/lib/api'
 import { useLanguage } from '@/lib/i18n'
 import { mediaCanBeDeleted } from '@/lib/media-deletion-policy'
 import { formatMediaRetentionDuration } from '@/lib/media-retention'
+import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 
 export function MediaBulkDeletionDialog({
@@ -136,7 +137,7 @@ export function MediaBulkDeletionDialog({
                         ))}
                         {hiddenPreviewCount > 0 ? (
                             <div className="flex size-16 shrink-0 items-center justify-center rounded-md bg-muted text-sm font-medium text-muted-foreground">
-                                +{hiddenPreviewCount}
+                                +{formatMessageNumber(hiddenPreviewCount)}
                             </div>
                         ) : null}
                     </div>
@@ -181,7 +182,10 @@ export function MediaBulkDeletionDialog({
                             </p>
                             <ul className="mt-2 space-y-1 text-xs">
                                 {blockedAssets.slice(0, 4).map(asset => (
-                                    <li key={asset.asset.id} className="truncate">
+                                    <li
+                                        key={asset.asset.id}
+                                        dir="auto"
+                                        className="w-fit max-w-full truncate">
                                         {asset.asset.originalFilename}
                                     </li>
                                 ))}

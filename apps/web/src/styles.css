@@ -10,7 +10,7 @@
  * and its isolate so neighboring punctuation cannot reorder it. The direction is
  * pinned only under an RTL document, so the LTR catalogs render exactly as before.
  */
-[dir='rtl'] :is(pre, code, kbd, samp, [data-ltr-text]) {
+[dir='rtl'] :is(pre, code, kbd:not([data-slot='kbd']), samp, [data-ltr-text]) {
     direction: ltr;
     text-align: left;
     unicode-bidi: isolate;

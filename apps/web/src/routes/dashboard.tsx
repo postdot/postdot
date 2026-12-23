@@ -42,6 +42,7 @@ import {
 import { detectDefaultProjectTimeZone } from '@/lib/date-time'
 import { isChecklistVisible, onboardingChecklistQueryKey } from '@/lib/first-run-checklist'
 import { useLanguage } from '@/lib/i18n'
+import { formatMessageNumber } from '@/lib/message-number'
 import { ProjectRealtimeProvider } from '@/lib/project-realtime'
 import { shareEventsFor } from '@/lib/shared-event-source'
 import { studioRelease } from '@/lib/studio-release'
@@ -779,7 +780,7 @@ function ProjectDirectoryList({
                                                 ))}
                                                 {hiddenChannelCount > 0 ? (
                                                     <span className="ps-1 text-xs font-medium text-muted-foreground tabular-nums">
-                                                        +{hiddenChannelCount}
+                                                        +{formatMessageNumber(hiddenChannelCount)}
                                                     </span>
                                                 ) : null}
                                             </span>
