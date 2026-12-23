@@ -54,7 +54,7 @@ below. It changes styling of existing surfaces, not page layouts or workflows.
 - Primary action buttons are neutral: #1C1C1C with white text in light mode,
   #F4F4F4 with #1C1C1C text in dark mode. Blue remains the link/selection
   color (#2457D6 light, #94B5FF dark), separate from action fills.
-- Colour marks the way ("Repères", chosen by the owner on 2026-12-23). The neutral
+- Colour marks the way (chosen by the owner on 2026-12-23). The neutral
   theme does not change. Each main destination has one stable colour for its icon:
   Overview orange, Planning blue, Ideas amber, Inbox rose, Performance teal,
   Channels violet, Media cyan, Automations green. Planning's blue follows a post
