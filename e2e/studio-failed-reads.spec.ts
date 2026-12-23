@@ -128,8 +128,8 @@ test('a change made elsewhere reaches an open page with one more read', async ({
     expect(created.ok()).toBe(true)
     await expect(page.getByText('Written elsewhere').first()).toBeVisible()
     await page.waitForTimeout(1_500)
-    // Every open tab used to read the whole list four times for each change anyone made. A post
-    // announces itself and its channel copy, so a second round may follow the first.
+    // The page holds two lists, so one round is two reads. Every open tab used to make four
+    // rounds for each change anyone made; a late second event may still bring one more.
     expect(reads).toBeGreaterThan(0)
-    expect(reads).toBeLessThanOrEqual(2 * readsPerRound)
+    expect(reads).toBeLessThanOrEqual(4)
 })
