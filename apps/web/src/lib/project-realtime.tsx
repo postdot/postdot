@@ -1,5 +1,10 @@
 import type { PublicationEditorState } from '@postdot/client'
-import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query'
+import {
+    QueryClient,
+    QueryClientProvider,
+    useQueryClient,
+    type QueryKey,
+} from '@tanstack/react-query'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 import { projectRefreshKeys, projectEventRefreshScope } from './project-query-invalidation'
@@ -164,7 +169,13 @@ export type ProjectRealtimeEventSourceFactory = (
     init: { readonly withCredentials: boolean }
 ) => ProjectRealtimeEventSourceLike
 
-const reconnectRefreshDelays = [0, 80, 240, 800] as const
+/**
+ * An event leaves with the change it announces already committed, so one read shows it. The pause
+ * after that read gathers a burst (fifty posts moved at once) into one more read, not fifty.
+ */
+const refreshPauseMs = 250
+/** The server writes a notification just after the event it comes from: a second look finds it. */
+const notificationSecondLookMs = 800
 
 export class BrowserProjectRealtimeEventSource implements ProjectRealtimeEventSource {
     private readonly listeners = new Set<(signal: ProjectRealtimeSignal) => void>()
@@ -475,26 +486,18 @@ function UserRealtimeBridge() {
         const source = createUserRealtimeClient()
         let stopped = false
         let wasDisconnected = false
-        let pendingRefresh: Promise<void> | undefined
-
-        const refresh = (full = false): Promise<void> => {
-            if (pendingRefresh !== undefined) return pendingRefresh
-
-            pendingRefresh = (async () => {
-                for (const delay of reconnectRefreshDelays) {
-                    if (stopped) return
-                    if (delay > 0) await wait(delay)
-                    await queryClient.invalidateQueries({
-                        queryKey: ['notifications'],
-                        refetchType: full ? 'all' : 'active',
-                    })
-                }
-            })().finally(() => {
-                pendingRefresh = undefined
-            })
-
-            return pendingRefresh
-        }
+        const queue = createRealtimeRefreshQueue(async (_key, { full }) => {
+            const read = () =>
+                queryClient.invalidateQueries({
+                    queryKey: notificationQueryKeys.inboxAll(),
+                    refetchType: full ? 'all' : 'active',
+                })
+            if (stopped) return
+            await read()
+            await wait(notificationSecondLookMs)
+            if (!stopped) await read()
+        })
+        const refresh = (full = false) => queue('notifications', full)
 
         const unsubscribe = source.subscribe(
             signal => {
@@ -526,7 +529,6 @@ function UserRealtimeBridge() {
             stopped = true
             unsubscribe()
             source.close()
-            pendingRefresh = undefined
         }
     }, [queryClient])
 
@@ -555,41 +557,34 @@ function ProjectRealtimeBridge({
         let wasDisconnected = false
         const refresh = createRealtimeRefreshQueue(
             async (key, { full, includePublicationEditors }) => {
-                for (const delay of reconnectRefreshDelays) {
-                    if (stopped) return
-                    if (delay > 0) await wait(delay)
-                    if (key !== 'notifications') {
-                        const invalidations = projectRefreshKeys(
-                            projectId,
-                            full ? 'project' : key
-                        ).map(queryKey =>
-                            queryClient.invalidateQueries({ queryKey, refetchType: 'active' })
-                        )
-                        if (includePublicationEditors) {
-                            invalidations.push(
-                                queryClient.invalidateQueries({
-                                    queryKey: projectQueryKeys.publicationEditors(projectId),
-                                    refetchType: 'active',
-                                })
+                if (stopped) return
+                if (key === 'notifications') {
+                    // One key per inbox dataset: the panel reads `inbox(projectId)` and the
+                    // sidebar bell reads `inbox(null)`, so both are named here through the same
+                    // helper instead of two hand-written key arrays.
+                    const read = () =>
+                        Promise.all(
+                            [
+                                notificationQueryKeys.inbox(projectId),
+                                notificationQueryKeys.inbox(null),
+                            ].map(queryKey =>
+                                queryClient.invalidateQueries({ queryKey, refetchType: 'active' })
                             )
-                        }
-                        await Promise.all(invalidations)
-                    } else {
-                        // One key per inbox dataset: the panel reads `inbox(projectId)` and
-                        // the sidebar bell reads `inbox(null)`, so both are named here through
-                        // the same helper instead of two hand-written key arrays.
-                        await Promise.all([
-                            queryClient.invalidateQueries({
-                                queryKey: notificationQueryKeys.inbox(projectId),
-                                refetchType: 'active',
-                            }),
-                            queryClient.invalidateQueries({
-                                queryKey: notificationQueryKeys.inbox(null),
-                                refetchType: 'active',
-                            }),
-                        ])
-                    }
+                        )
+                    await read()
+                    await wait(notificationSecondLookMs)
+                    if (!stopped) await read()
+                    return
                 }
+                const keys: QueryKey[] = projectRefreshKeys(projectId, full ? 'project' : key)
+                if (includePublicationEditors)
+                    keys.push(projectQueryKeys.publicationEditors(projectId))
+                await Promise.all(
+                    keys.map(queryKey =>
+                        queryClient.invalidateQueries({ queryKey, refetchType: 'active' })
+                    )
+                )
+                await wait(refreshPauseMs)
             }
         )
 
