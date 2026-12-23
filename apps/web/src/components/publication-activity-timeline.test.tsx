@@ -193,7 +193,8 @@ describe('publication activity history', () => {
             }),
             context
         )
-        expect(unknownOnly.title).toBe('Publication updated')
+        // Fields it cannot name do not hide what the action itself says.
+        expect(unknownOnly.title).toBe('Channel version updated')
 
         const scheduleWithoutTime = publicationActivityEntry(
             event({

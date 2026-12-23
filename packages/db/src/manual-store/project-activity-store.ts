@@ -222,9 +222,10 @@ export function createProjectActivityStore(
             const channelIds: string[] = [...publications.values()].map(
                 publication => publication.channelId
             )
-            for (const { metadata } of parsed) {
+            for (const { row, metadata } of parsed) {
                 const channelId = metadataText(metadata, 'channelId')
                 if (channelId !== null) channelIds.push(channelId)
+                if (row.entityType === 'channel') channelIds.push(row.entityId)
             }
             const channels = await loadByIds<{ id: string; name: string }>(
                 '"project_channel_contexts"',
@@ -246,7 +247,9 @@ export function createProjectActivityStore(
                         : (metadataText(metadata, 'postId') ?? publication?.postId ?? null)
                 const post = postId !== null ? (posts.get(postId) ?? null) : null
                 const channelId =
-                    metadataText(metadata, 'channelId') ?? publication?.channelId ?? null
+                    metadataText(metadata, 'channelId') ??
+                    publication?.channelId ??
+                    (row.entityType === 'channel' ? row.entityId : null)
                 const channel = channelId !== null ? (channels.get(channelId) ?? null) : null
                 return {
                     id: row.id,

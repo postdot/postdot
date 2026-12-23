@@ -1,6 +1,7 @@
 import { cn } from '@postdot/ui/lib/utils'
 import { useEffect, useState } from 'react'
 
+import { activitySubject, activityTitle } from '@/lib/activity-titles'
 import type { AuditEvent } from '@/lib/api'
 import { api } from '@/lib/api'
 import { formatProjectDateTime } from '@/lib/date-time'
@@ -130,8 +131,12 @@ export function publicationActivityEntry(
         title =
             publicationActivityTitle(event) ??
             changedFieldsTitle(metadata, context) ??
+            activityTitle(event.action) ??
             m.publication_activity_updated()
     }
+
+    const subject = activitySubject(event.action, metadata)
+    if (subject !== null) details.push(subject)
 
     if (event.action === 'publication.delivery_mode_changed') {
         const mode = readText(metadata.deliveryMode)
@@ -451,6 +456,7 @@ function publicationActivityTitle(event: AuditEvent): string | null {
         case 'publication.execution.succeeded':
             return m.publication_activity_succeeded()
         case 'publication.execution.retry_scheduled':
+        case 'publication.execution.deferred':
             return m.publication_activity_retry_scheduled()
         case 'publication.execution.failed':
             return m.publication_activity_failed()

@@ -240,7 +240,7 @@ function ActivityFeedGroup({
                                 </span>
                             ) : null}
                             {line.details.length > 0 ? (
-                                <span className="block text-xs" dir="auto">
+                                <span className="block w-fit text-xs" dir="auto">
                                     {line.details.join(' ')}
                                 </span>
                             ) : null}
