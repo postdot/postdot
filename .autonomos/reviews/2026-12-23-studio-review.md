@@ -68,10 +68,23 @@ Found while using the product, and fixed:
 - The Overview counted channels where the Queue counted posts, for the same plan.
 - Assistant answers showed tables as raw pipes; they could not be copied or asked again.
 
+Found by making the server fail, wait or disappear, and fixed:
+
+- A failed publications read was asked for again without a pause, 9,000 times in 16 seconds.
+- One failed read replaced the whole application; a failed list claimed to be empty.
+- Every live event refreshed an open tab four times. That hid that a changed role reached the tab
+  only at the next heartbeat.
+- "Publish now" (#685) never worked: its test answered in the server's place. A new action is now
+  tried against the real server at least once.
+- Over plain HTTP the browser withholds `crypto.randomUUID` and the clipboard. New post, then the
+  whole of Studio since #683, depended on them.
+- A creation repeated after a lost answer made a second post.
+
 Open:
 
 - **Owner decision.** One Planning page (calendar and list) and an Overview that leads with what
   waits. It answers cause 1, but DESIGN.md records on 2026-09-28 that the owner refused an
   action-first Overview and a separate calendar route. Built and tested, left as a proposal.
-- S5, S7, and dragging a calendar entry on a phone.
+- S5, S7, and dragging a calendar entry on a phone. Month and Week read well there now.
+- Cancelling publications says what it did but cannot be undone: cancelled is a final state.
 - The assistant sends 71 tool definitions, about 11,000 tokens, with every message.
