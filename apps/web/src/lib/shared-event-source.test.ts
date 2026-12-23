@@ -66,6 +66,18 @@ test('any number of tabs hold one connection and hear every event once', async (
     }
 })
 
+test('a new tab is connected at once and joining disturbs nobody', async () => {
+    const api = server()
+    const name = crypto.randomUUID()
+    const first = openTab(name, api.connect)
+    expect(api.live.size).toBe(1)
+    await settle()
+    const second = openTab(name, api.connect)
+    await settle()
+    expect(api.live.size).toBe(1)
+    expect([first.log, second.log]).toEqual([['open'], ['open']])
+})
+
 test('another tab takes over when the one connected closes, and tells its page to refresh', async () => {
     const api = server()
     const name = crypto.randomUUID()
@@ -73,7 +85,7 @@ test('another tab takes over when the one connected closes, and tells its page t
     await settle()
     const others = [openTab(name, api.connect), openTab(name, api.connect)]
     await settle()
-    expect(api.opened()).toBe(1)
+    expect(api.live.size).toBe(1)
 
     first.source.close()
     await settle()
@@ -81,7 +93,12 @@ test('another tab takes over when the one connected closes, and tells its page t
     api.push('after')
     await settle(20)
     // Disconnected then connected is what makes a page read again what it may have missed.
-    for (const { log } of others) expect(log).toEqual(['open', 'error', 'open', 'after'])
+    // Two tabs stepping up together may do it twice; the event still arrives once.
+    for (const { log } of others) {
+        expect(log.slice(0, 2)).toEqual(['open', 'error'])
+        expect(log.slice(-2)).toEqual(['open', 'after'])
+        expect(log.filter(entry => entry === 'after')).toHaveLength(1)
+    }
 })
 
 test('a leader that vanished without a word is replaced', async () => {

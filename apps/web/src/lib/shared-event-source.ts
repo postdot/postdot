@@ -6,7 +6,8 @@ import type { ProjectRealtimeEventSourceLike } from './project-realtime'
  * Browsers allow six connections per site over HTTP/1.1, and a live stream holds one for
  * as long as it is open. With two streams per tab, the third tab stopped loading data and
  * the fourth did not open. Here one tab, the leader, holds the stream and passes every
- * event on; when it goes, another one takes over.
+ * event on; when it goes, another one takes over. A new tab connects at once, so it misses
+ * nothing, and lets go within milliseconds if a leader answers.
  *
  * Tabs agree over a BroadcastChannel alone. Web Locks would settle it more simply, but
  * they do not exist on a plain HTTP address, which is where the limit applies.
@@ -39,6 +40,8 @@ export class SharedEventSource implements ProjectRealtimeEventSourceLike {
     private readonly listeners = new Map<string, Set<Listener>>()
     private readonly checking: ReturnType<typeof setInterval>
     private source: ProjectRealtimeEventSourceLike | null = null
+    /** Connected, but still ready to give way to a leader that was there first. */
+    private tentative = false
     private leader: string | null = null
     private open = false
     private election: ReturnType<typeof setTimeout> | undefined
@@ -58,6 +61,7 @@ export class SharedEventSource implements ProjectRealtimeEventSourceLike {
             // A leader in the background may have been frozen: ask as soon as it matters.
             document.addEventListener('visibilitychange', this.look)
         }
+        this.connectNow()
         this.look()
     }
 
@@ -87,7 +91,8 @@ export class SharedEventSource implements ProjectRealtimeEventSourceLike {
 
     /** Asks who leads, and takes the lead when nobody answers. */
     private readonly look = () => {
-        if (this.closed || this.source !== null || this.election !== undefined) return
+        if (this.closed || this.election !== undefined) return
+        if (this.source !== null && !this.tentative) return
         this.send({ kind: 'who', from: this.id })
         // Tabs left alone at the same moment should not all wake up together.
         const patience = this.timing.answer * (1 + Math.random())
@@ -101,28 +106,34 @@ export class SharedEventSource implements ProjectRealtimeEventSourceLike {
         clearTimeout(this.election)
         this.election = undefined
         if (this.source === null) return
+        const led = !this.tentative
         this.stop()
-        this.send({ kind: 'bye', from: this.id })
+        if (led) this.send({ kind: 'bye', from: this.id })
         this.setOpen(false)
     }
 
     private lead() {
+        if (this.source === null) {
+            // Events may have been missed since the last leader: say so before reconnecting.
+            this.setOpen(false)
+            this.connectNow()
+        }
+        this.tentative = false
         this.leader = this.id
-        // Events may have been missed since the last leader: say so before reconnecting.
-        this.setOpen(false)
-        this.send({ kind: 'lead', from: this.id, open: false })
+        this.send({ kind: 'lead', from: this.id, open: this.open })
+    }
+
+    private connectNow() {
         const source = this.connect()
         this.source = source
-        source.addEventListener('open', () => {
+        this.tentative = true
+        const changed = (open: boolean) => () => {
             if (this.source !== source) return
-            this.setOpen(true)
-            this.send({ kind: 'lead', from: this.id, open: true })
-        })
-        source.addEventListener('error', () => {
-            if (this.source !== source) return
-            this.setOpen(false)
-            this.send({ kind: 'lead', from: this.id, open: false })
-        })
+            this.setOpen(open)
+            if (!this.tentative) this.send({ kind: 'lead', from: this.id, open })
+        }
+        source.addEventListener('open', changed(true))
+        source.addEventListener('error', changed(false))
         for (const type of this.listeners.keys()) this.relay(source, type)
     }
 
@@ -130,7 +141,7 @@ export class SharedEventSource implements ProjectRealtimeEventSourceLike {
         if (type === 'open' || type === 'error') return
         source.addEventListener(type, event => {
             if (this.source !== source) return
-            this.send({ kind: 'event', from: this.id, type, data: event.data })
+            if (!this.tentative) this.send({ kind: 'event', from: this.id, type, data: event.data })
             this.emit(type, event.data)
         })
     }
@@ -138,12 +149,14 @@ export class SharedEventSource implements ProjectRealtimeEventSourceLike {
     private receive(message: Message) {
         if (this.closed) return
         if (message.kind === 'who') {
-            if (this.source) this.send({ kind: 'lead', from: this.id, open: this.open })
+            if (this.source && !this.tentative)
+                this.send({ kind: 'lead', from: this.id, open: this.open })
         } else if (message.kind === 'lead') {
             // Two tabs can take the lead together, or one can wake up believing it still
             // has it. The smaller name keeps it, so both reach the same answer.
+            const joining = this.tentative
             if (this.source !== null) {
-                if (this.id < message.from) {
+                if (!joining && this.id < message.from) {
                     this.send({ kind: 'lead', from: this.id, open: this.open })
                     return
                 }
@@ -151,7 +164,7 @@ export class SharedEventSource implements ProjectRealtimeEventSourceLike {
             }
             clearTimeout(this.election)
             this.election = undefined
-            if (this.leader !== message.from) this.setOpen(false)
+            if (!joining && this.leader !== message.from) this.setOpen(false)
             this.leader = message.from
             this.setOpen(message.open)
         } else if (message.kind === 'event') {
@@ -166,6 +179,7 @@ export class SharedEventSource implements ProjectRealtimeEventSourceLike {
     private stop() {
         this.source?.close()
         this.source = null
+        this.tentative = false
         this.leader = null
     }
 
