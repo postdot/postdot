@@ -18,7 +18,6 @@ import {
 } from './image-document'
 
 const heightOf = (layer: Layer) => (layer.kind === 'text' ? layer.fontSize : layer.height)
-const ids = (document: ImageDocument) => document.layers.map(layer => layer.id)
 const withLayers = (document: ImageDocument, ...layers: Layer[]): ImageDocument => ({
     ...document,
     layers: [...document.layers, ...layers],
