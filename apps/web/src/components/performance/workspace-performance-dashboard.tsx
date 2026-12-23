@@ -299,7 +299,7 @@ export function WorkspacePerformanceDashboard({
                                         <th
                                             scope="col"
                                             className="pb-1 pe-2 text-start font-normal">
-                                            {m.nav_overview()}
+                                            {m.nav_project()}
                                         </th>
                                         <th
                                             scope="col"

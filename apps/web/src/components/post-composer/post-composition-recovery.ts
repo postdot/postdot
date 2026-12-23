@@ -80,6 +80,18 @@ export function recoveryMatchesProfiles(
     )
 }
 
+/** Whether the post was saved again after this copy was written. */
+export function recoveryIsOutdated(
+    recovery: PostRecovery,
+    post: { readonly updatedAt: number },
+    editors: readonly PublicationEditorState[]
+) {
+    return (
+        recovery.savedAt <
+        Math.max(post.updatedAt, ...editors.map(editor => editor.draft.updatedAt))
+    )
+}
+
 /** Restore text without replacing current delivery settings or locked content. */
 export function restorePostRecovery(
     current: PostCompositionState,

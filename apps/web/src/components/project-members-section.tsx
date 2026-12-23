@@ -907,7 +907,10 @@ function GroupAccessSection({
         const team = teams.find(candidate => candidate.id === teamId)
         return team ? workspaceGroupName(workspaceId, team) : storedName
     }
-    if (grants?.length === 0 && !canManage) return null
+    const [adding, setAdding] = useState(false)
+    const canAdd = canManage && assignableTeams.length > 0
+    // Nothing granted and no group to grant: the section would only be a heading.
+    if (grants?.length === 0 && !canAdd) return null
 
     return (
         <section className="min-w-0" aria-labelledby="project-group-access-title">
@@ -919,6 +922,16 @@ function GroupAccessSection({
                         {m.access_project_groups_title()}
                     </h2>
                 </div>
+                {canAdd && !adding ? (
+                    <Button
+                        onClick={() => setAdding(true)}
+                        size="sm"
+                        type="button"
+                        variant="outline">
+                        <UsersGroupTwoRoundedIcon aria-hidden="true" />
+                        {m.access_project_group_grant_button()}
+                    </Button>
+                ) : null}
             </div>
 
             {grants === null ? (
@@ -1005,7 +1018,7 @@ function GroupAccessSection({
                 </ul>
             )}
 
-            {canManage && assignableTeams.length > 0 ? (
+            {canAdd && adding ? (
                 <form
                     className="mt-4 grid gap-2 page-sm:grid-cols-[minmax(0,1fr)_7rem]"
                     onSubmit={onSubmit}>

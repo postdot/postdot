@@ -185,37 +185,37 @@ export function MediaLibraryManagementSurface({
                 </div>
             ) : null}
 
-            {showToolbar ? (
-                <MediaLibraryToolbar
-                    assetCount={assets.length}
-                    interactionDisabled={interactionDisabled}
-                    mediaDateFilter={mediaDateFilter}
-                    mediaFamilyFilter={mediaFamilyFilter}
-                    mediaSort={mediaSort}
-                    mediaViewMode={mediaViewMode}
-                    onDateChange={onDateChange}
-                    onFamilyChange={onFamilyChange}
-                    onSearchQueryChange={onSearchQueryChange}
-                    onSortChange={onSortChange}
-                    onViewModeChange={onViewModeChange}
-                    projectId={projectId}
-                    searchPending={searchPending}
-                    searchQuery={searchQuery}
-                    features={
-                        view === 'trash'
-                            ? { ...libraryFeatures, filters: false, viewModes: false }
-                            : libraryFeatures
-                    }
-                    totalAssets={totalAssets}
-                />
-            ) : null}
-
-            {/* The trash is a place, not a command: it follows the controls on its own line,
-                where it cannot be read as "delete" (audit). It keeps the toolbar's own
-                visibility rule, plus the bin's, which an empty library does not show. */}
-            {view === 'library' && trashButton !== undefined && (showToolbar || trashCount > 0) ? (
-                <div className="mt-2 flex justify-start">{trashButton}</div>
-            ) : null}
+            {/* The trash is a place, not a command: it closes the row of controls, after the
+                ways to look at the library, with its name and its count. */}
+            <div className="flex flex-wrap items-center gap-2">
+                {showToolbar ? (
+                    <div className="min-w-0 flex-1 basis-80">
+                        <MediaLibraryToolbar
+                            assetCount={assets.length}
+                            interactionDisabled={interactionDisabled}
+                            mediaDateFilter={mediaDateFilter}
+                            mediaFamilyFilter={mediaFamilyFilter}
+                            mediaSort={mediaSort}
+                            mediaViewMode={mediaViewMode}
+                            onDateChange={onDateChange}
+                            onFamilyChange={onFamilyChange}
+                            onSearchQueryChange={onSearchQueryChange}
+                            onSortChange={onSortChange}
+                            onViewModeChange={onViewModeChange}
+                            projectId={projectId}
+                            searchPending={searchPending}
+                            searchQuery={searchQuery}
+                            features={
+                                view === 'trash'
+                                    ? { ...libraryFeatures, filters: false, viewModes: false }
+                                    : libraryFeatures
+                            }
+                            totalAssets={totalAssets}
+                        />
+                    </div>
+                ) : null}
+                {trashButton !== undefined && (showToolbar || trashCount > 0) ? trashButton : null}
+            </div>
 
             {statusMessage !== null ? (
                 <p role="status" className="mt-3 text-sm text-muted-foreground">

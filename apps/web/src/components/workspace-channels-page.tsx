@@ -396,6 +396,54 @@ function WorkspaceChannelContent({
                         </Button>
                     </Alert>
                 ) : null}
+                {archivedCount > 0 || clients.length > 0 ? (
+                    <div className="flex flex-wrap items-center gap-2">
+                        {archivedCount > 0 ? (
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                className="self-start text-muted-foreground"
+                                aria-pressed={includeArchived}
+                                onClick={() => setIncludeArchived(value => !value)}>
+                                {includeArchived
+                                    ? m.workspace_channels_hide_archived()
+                                    : m.workspace_channels_show_archived({
+                                          count: formatMessageNumber(archivedCount),
+                                      })}
+                            </Button>
+                        ) : null}
+                        {clients.length > 0 ? (
+                            <Select
+                                items={Object.fromEntries([
+                                    ['__all__', m.nav_all_clients_label()],
+                                    ['__none__', m.nav_no_client_label()],
+                                    ...clients.map(client => [client.id, client.name] as const),
+                                ])}
+                                value={clientFilter}
+                                onValueChange={value => setClientFilter(value ?? '__all__')}>
+                                <SelectTrigger
+                                    aria-label={m.clients_filter_label()}
+                                    className="w-48">
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent align="start">
+                                    <SelectItem value="__all__">
+                                        {m.nav_all_clients_label()}
+                                    </SelectItem>
+                                    <SelectItem value="__none__">
+                                        {m.nav_no_client_label()}
+                                    </SelectItem>
+                                    {clients.map(client => (
+                                        <SelectItem key={client.id} value={client.id}>
+                                            {client.name}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        ) : null}
+                    </div>
+                ) : null}
                 {data && visibleChannels.length === 0 ? (
                     <EmptyState
                         icon={<LinkIcon aria-hidden="true" />}
@@ -573,54 +621,6 @@ function WorkspaceChannelContent({
                                 />
                             )
                         })}
-                    </div>
-                ) : null}
-                {archivedCount > 0 || clients.length > 0 ? (
-                    <div className="flex flex-wrap items-center gap-2">
-                        {archivedCount > 0 ? (
-                            <Button
-                                type="button"
-                                variant="ghost"
-                                size="sm"
-                                className="self-start text-muted-foreground"
-                                aria-pressed={includeArchived}
-                                onClick={() => setIncludeArchived(value => !value)}>
-                                {includeArchived
-                                    ? m.workspace_channels_hide_archived()
-                                    : m.workspace_channels_show_archived({
-                                          count: formatMessageNumber(archivedCount),
-                                      })}
-                            </Button>
-                        ) : null}
-                        {clients.length > 0 ? (
-                            <Select
-                                items={Object.fromEntries([
-                                    ['__all__', m.nav_all_clients_label()],
-                                    ['__none__', m.nav_no_client_label()],
-                                    ...clients.map(client => [client.id, client.name] as const),
-                                ])}
-                                value={clientFilter}
-                                onValueChange={value => setClientFilter(value ?? '__all__')}>
-                                <SelectTrigger
-                                    aria-label={m.clients_filter_label()}
-                                    className="w-48">
-                                    <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent align="start">
-                                    <SelectItem value="__all__">
-                                        {m.nav_all_clients_label()}
-                                    </SelectItem>
-                                    <SelectItem value="__none__">
-                                        {m.nav_no_client_label()}
-                                    </SelectItem>
-                                    {clients.map(client => (
-                                        <SelectItem key={client.id} value={client.id}>
-                                            {client.name}
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                        ) : null}
                     </div>
                 ) : null}
             </div>

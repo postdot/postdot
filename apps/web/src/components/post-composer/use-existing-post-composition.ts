@@ -39,6 +39,7 @@ import {
     postCompositionRecoveryKey,
     readPostRecoveries,
     serializePostRecovery,
+    recoveryIsOutdated,
     recoveryMatchesProfiles,
     restorePostRecovery,
 } from './post-composition-recovery'
@@ -129,18 +130,12 @@ export function useExistingPostComposition({
     const lastRecoveryWrite = useRef<string | null>(null)
     const [recovery] = useState(() =>
         userId && !readOnly
-            ? readPostRecoveries(localStorage, recoveryKey, timeZone).find(candidate => {
-                  const latest = Math.max(
-                      initialData.post.updatedAt,
-                      ...initialData.editors.map(editor => editor.draft.updatedAt)
-                  )
-                  return (
-                      candidate.savedAt >= latest &&
+            ? readPostRecoveries(localStorage, recoveryKey, timeZone).find(
+                  candidate =>
                       recoveryMatchesProfiles(candidate, initialData.editors) &&
                       compositionFingerprint(candidate.state, initialData) !==
                           serverFingerprint(initialData, readOnly, timeZone)
-                  )
-              })
+              )
             : undefined
     )
     const restoredRecovery = useRef(false)
@@ -254,6 +249,12 @@ export function useExistingPostComposition({
         const restored = restorePostRecovery(before, recovery)
         persistRecovery(restored)
         composition.restoreComposition(restored)
+        // The post was saved by someone else after this text was written: the text comes back
+        // with the same choice an open page offers, never dropped and never saved over theirs.
+        if (recoveryIsOutdated(recovery, initialData.post, initialData.editors)) {
+            showConflict(initialData)
+            return
+        }
         const notice = toast.add({
             title: m.editor_restored_unsaved(),
             type: 'info',

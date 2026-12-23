@@ -870,6 +870,12 @@ test('saves the post text without touching channels with their own text and keep
         page.getByRole('alert').filter({ hasText: /Someone changed this post at/ })
     ).toBeVisible()
     await expect(text).toHaveText('My unsaved source')
+    // Leaving and coming back changes nothing: the text and the choice are still there.
+    await page.reload()
+    await expect(
+        page.getByRole('alert').filter({ hasText: /Someone changed this post at/ })
+    ).toBeVisible()
+    await expect(text).toHaveText('My unsaved source')
     await page.unroute(compositionUrl)
     await page.getByRole('button', { name: 'See their version', exact: true }).click()
     await expect(await postText(page)).toHaveText('Concurrent shared source')

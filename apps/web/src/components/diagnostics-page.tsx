@@ -11,6 +11,7 @@ import { CloseIcon } from '@solar-icons/react/bold/close'
 import { CheckIcon } from '@solar-icons/react/linear/check'
 import { DangerTriangleIcon } from '@solar-icons/react/linear/danger-triangle'
 import { DownloadMinimalisticIcon } from '@solar-icons/react/linear/download-minimalistic'
+import { HeartPulseIcon } from '@solar-icons/react/linear/heart-pulse'
 import { MinusIcon } from '@solar-icons/react/linear/minus'
 import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
@@ -211,7 +212,7 @@ function ChecksSection() {
                 </>
             ) : run.isPending ? null : (
                 <EmptyState
-                    icon={<CheckIcon aria-hidden="true" />}
+                    icon={<HeartPulseIcon aria-hidden="true" />}
                     layout="compact"
                     title={m.diagnostics_checks_empty()}
                 />
