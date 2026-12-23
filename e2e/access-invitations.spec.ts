@@ -200,6 +200,7 @@ test('a workspace invitation joins the selected group and unlocks its project ac
 
     await page.goto(`/dashboard/projects/${owner.projectId}/access`)
     await expect(page.getByRole('heading', { name: 'Group access', exact: true })).toBeVisible()
+    await page.getByRole('button', { name: 'Add group', exact: true }).click()
     await page.getByRole('combobox', { name: 'Add a workspace group', exact: true }).click()
     await page.getByRole('option', { name: 'Editors', exact: true }).click()
     await page.getByRole('button', { name: 'Add group', exact: true }).click()

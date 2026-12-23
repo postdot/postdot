@@ -1,9 +1,17 @@
 import type { ReactNode } from 'react'
+import type { Options } from 'react-markdown'
+import remarkGfm from 'remark-gfm'
 
 import { explicitHttpUrl, studioAnswerLink } from '@/lib/assistant-layout'
 
 /** Answers never embed raw HTML or images: either could load remote content unasked. */
-export const assistantMarkdownOptions = { skipHtml: true, disallowedElements: ['img'] }
+export const assistantMarkdownOptions = {
+    skipHtml: true,
+    disallowedElements: ['img'],
+    // Models answer with tables, task lists and struck text; without this they show as pipes.
+    // A single tilde stays a tilde: "~3 posts" is an estimate, not a deletion.
+    remarkPlugins: [[remarkGfm, { singleTilde: false }]] satisfies Options['remarkPlugins'],
+}
 
 export function AssistantMarkdownLink({
     href,

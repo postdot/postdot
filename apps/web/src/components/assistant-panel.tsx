@@ -11,6 +11,9 @@ import { cn } from '@postdot/ui/lib/utils'
 import { m as motion, MotionConfig, MotionLazy, useReducedMotion } from '@postdot/ui/motion'
 import { AddIcon } from '@solar-icons/react/linear/add'
 import { ArrowUpIcon } from '@solar-icons/react/linear/arrow-up'
+import { BotIcon } from '@solar-icons/react/linear/bot'
+import { CheckIcon } from '@solar-icons/react/linear/check'
+import { CopyIcon } from '@solar-icons/react/linear/copy'
 import { GalleryIcon } from '@solar-icons/react/linear/gallery'
 import { GlobalIcon } from '@solar-icons/react/linear/global'
 import { MentionCircleIcon } from '@solar-icons/react/linear/mention-circle'
@@ -46,7 +49,6 @@ import { AssistantUserMessage } from '@/components/assistant-message-parts'
 import { AssistantModelPicker } from '@/components/assistant-model-picker'
 import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
 import { ApplyToComposerButton } from '@/components/composer-assistant-actions'
-import { EmptyState } from '@/components/empty-state'
 import { MediaAttachmentPicker, type MediaSelection } from '@/components/media-attachment-picker'
 import { SharedScopePill } from '@/components/shared-assistant-scope'
 import { assistantTranscriptRows, type EntryView } from '@/lib/assistant-conversation'
@@ -310,9 +312,14 @@ export function AssistantConversation({
             : element.scrollHeight
     }, [visible, readingPosition, state, workspace.pendingSendStartedAt, messageTarget])
 
-    async function send(event?: FormEvent, choice?: { entryId: string; option: string }) {
+    async function send(
+        event?: FormEvent,
+        choice?: { entryId: string; option: string },
+        /** Asks this again and leaves what is being written alone. */
+        again?: string
+    ) {
         event?.preventDefault()
-        const text = choice?.option ?? draft.trim()
+        const text = choice?.option ?? again ?? draft.trim()
         if (
             text.length === 0 ||
             state.running ||
@@ -339,7 +346,7 @@ export function AssistantConversation({
             if (response.ok) {
                 readingPosition.current = Infinity
                 if (choice) setAcceptedChoice({ conversationId: id, ...choice })
-                else workspace.clearDraft(id, draft)
+                else if (again === undefined) workspace.clearDraft(id, draft)
                 void workspace.refreshHistory()
             } else {
                 workspace.clearPendingSend()
@@ -389,6 +396,7 @@ export function AssistantConversation({
     const latestReplyOrChoice = state.entries.findLast(
         entry => entry.role === 'user' || entry.block?.kind === 'choices'
     )
+    const lastQuestion = state.entries.findLast(entry => entry.role === 'user')?.text
     const choices = new Map(
         state.entries.flatMap(entry =>
             entry.choiceEntryId ? [[entry.choiceEntryId, entry.text] as const] : []
@@ -588,10 +596,15 @@ export function AssistantConversation({
                             {state.entries.length === 0 &&
                             state.partial === '' &&
                             !workspace.working ? (
-                                <EmptyState layout="compact" title={m.assistant_empty()} />
+                                <AssistantWelcome
+                                    onSuggest={text => {
+                                        setDraft(text)
+                                        composerRef.current?.focus()
+                                    }}
+                                />
                             ) : null}
                             <motion.ol layout className="flex flex-col gap-3">
-                                {transcriptRows.map(row => {
+                                {transcriptRows.map((row, index) => {
                                     if ('kind' in row) {
                                         return (
                                             <motion.li layout key={row.id} className="min-w-0">
@@ -607,7 +620,9 @@ export function AssistantConversation({
                                         const { call, count, status } = row
                                         return (
                                             <AssistantToolRow
-                                                key={call.id}
+                                                // Some model servers number their calls from
+                                                // zero in every answer.
+                                                key={`${call.id}:${index}`}
                                                 label={actionLabel(call.name)}
                                                 isReadTool={readTools.has(call.name)}
                                                 count={count}
@@ -698,9 +713,23 @@ export function AssistantConversation({
                             )}
 
                             {state.failure === null || state.running ? null : (
-                                <p className="mt-3 text-sm text-destructive">
-                                    {m.assistant_failure()}
-                                </p>
+                                <div className="mt-3 flex flex-wrap items-center gap-3">
+                                    <p className="text-sm text-destructive">
+                                        {m.assistant_failure()}
+                                    </p>
+                                    {lastQuestion === undefined ? null : (
+                                        <Button
+                                            disabled={sending || disabledModel}
+                                            onClick={() =>
+                                                void send(undefined, undefined, lastQuestion)
+                                            }
+                                            size="sm"
+                                            type="button"
+                                            variant="outline">
+                                            {m.common_retry()}
+                                        </Button>
+                                    )}
+                                </div>
                             )}
                         </div>
                     </div>
@@ -915,13 +944,75 @@ function EntryRow({
             </motion.li>
         ) : null
     return (
-        <motion.li layout data-assistant-message={entry.id} tabIndex={-1}>
+        <motion.li layout className="group/answer" data-assistant-message={entry.id} tabIndex={-1}>
             <AssistantMarkdown text={displayAssistantReferences(entry.text)} />
-            <ApplyToComposerButton
-                text={composerBridgeCandidateText(displayAssistantReferences(entry.text))}
-                projectId={projectId}
-            />
+            <div className="mt-1 flex items-center gap-1">
+                <CopyAnswerButton text={displayAssistantReferences(entry.text)} />
+                <ApplyToComposerButton
+                    text={composerBridgeCandidateText(displayAssistantReferences(entry.text))}
+                    projectId={projectId}
+                />
+            </div>
         </motion.li>
+    )
+}
+
+/** Shown on hover and focus, and always on a touch screen, so answers stay calm to read. */
+function CopyAnswerButton({ text }: { readonly text: string }) {
+    const [copied, setCopied] = useState(false)
+    useEffect(() => {
+        if (!copied) return
+        const timer = setTimeout(() => setCopied(false), 2_000)
+        return () => clearTimeout(timer)
+    }, [copied])
+    // Browsers keep the clipboard from a page served over plain HTTP.
+    if (!window.isSecureContext) return null
+    return (
+        <IconButton
+            className="-ms-1.5 text-muted-foreground opacity-0 transition-opacity group-focus-within/answer:opacity-100 group-hover/answer:opacity-100 pointer-coarse:opacity-100"
+            label={copied ? m.access_copied() : m.common_copy()}
+            onClick={() => {
+                void navigator.clipboard.writeText(text).then(
+                    () => setCopied(true),
+                    () => {}
+                )
+            }}
+            size="icon-sm"
+            variant="ghost">
+            {copied ? <CheckIcon aria-hidden="true" /> : <CopyIcon aria-hidden="true" />}
+        </IconButton>
+    )
+}
+
+/** An empty conversation shows what can be asked. A press writes it; the person sends it. */
+function AssistantWelcome({ onSuggest }: { readonly onSuggest: (text: string) => void }) {
+    const suggestions = [
+        m.assistant_suggest_week_label(),
+        m.assistant_suggest_attention_label(),
+        m.assistant_suggest_best_label(),
+        m.assistant_suggest_draft_label(),
+    ]
+    return (
+        <div className="flex min-h-[min(60dvh,30rem)] flex-col items-center justify-center gap-6 text-center">
+            <BotIcon aria-hidden="true" className="size-8 text-muted-foreground" />
+            <p className="font-heading text-xl font-semibold text-balance">{m.assistant_empty()}</p>
+            <ul
+                aria-label={m.assistant_suggestions_label()}
+                className="flex max-w-lg flex-wrap justify-center gap-2">
+                {suggestions.map(text => (
+                    <li key={text}>
+                        <Button
+                            className="h-auto min-h-9 rounded-full whitespace-normal"
+                            onClick={() => onSuggest(text)}
+                            size="sm"
+                            type="button"
+                            variant="outline">
+                            {text}
+                        </Button>
+                    </li>
+                ))}
+            </ul>
+        </div>
     )
 }
 
@@ -982,11 +1073,19 @@ function placeAssistantActions(origin: string) {
 function AssistantMarkdown({ text }: { readonly text: string }) {
     const workspace = useAssistantWorkspace()
     return (
-        <div className="min-w-0 break-words text-sm leading-6 [&_p+p]:mt-3 [&_ul]:list-disc [&_ol]:list-decimal [&_ol,&_ul]:ps-5 [&_pre]:my-2 [&_pre]:overflow-x-auto [&_pre]:rounded-md [&_pre]:bg-muted [&_pre]:p-3 [&_code]:font-mono">
+        <div className="min-w-0 break-words text-sm leading-6 [&_p+p]:mt-3 [&_ul]:list-disc [&_ol]:list-decimal [&_ol,&_ul]:ps-5 [&_pre]:my-2 [&_pre]:overflow-x-auto [&_pre]:rounded-md [&_pre]:bg-muted [&_pre]:p-3 [&_code]:font-mono [&_blockquote]:my-3 [&_blockquote]:rounded-md [&_blockquote]:bg-surface-inset/60 [&_blockquote]:px-4 [&_blockquote]:py-2.5 [&_li+li]:mt-1 [&_ol]:my-3 [&_ul]:my-3 [&_:is(h1,h2,h3,h4)]:mt-5 [&_:is(h1,h2,h3,h4)]:mb-2 [&_:is(h1,h2,h3,h4)]:font-semibold [&>:first-child]:mt-0">
             <Markdown
                 {...assistantMarkdownOptions}
                 rehypePlugins={[[placeAssistantActions, window.location.origin]]}
                 components={{
+                    // A wide table scrolls on its own; the conversation never does.
+                    table: ({ children }) => (
+                        <div className="my-3 overflow-x-auto rounded-md bg-surface-raised">
+                            <table className="w-full text-start text-[13px] leading-5 [&_:is(td,th)]:px-3 [&_:is(td,th)]:py-2 [&_:is(td,th)]:text-start [&_:is(td,th)]:align-top [&_th]:font-medium [&_th]:text-muted-foreground [&_tbody_tr]:border-t [&_tbody_tr]:border-border/60">
+                                {children}
+                            </table>
+                        </div>
+                    ),
                     a: ({ href, children, node }) => {
                         if (href && node?.properties.dataAssistantAction)
                             return <AssistantOpenButton href={href} />

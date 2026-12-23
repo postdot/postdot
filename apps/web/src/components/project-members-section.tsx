@@ -909,6 +909,9 @@ function GroupAccessSection({
     }
     const [adding, setAdding] = useState(false)
     const canAdd = canManage && assignableTeams.length > 0
+    // A group that just arrived was the one being added: the form has done its work.
+    const grantCount = grants?.length ?? 0
+    useEffect(() => setAdding(false), [grantCount])
     // Nothing granted and no group to grant: the section would only be a heading.
     if (grants?.length === 0 && !canAdd) return null
 
