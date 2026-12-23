@@ -76,7 +76,10 @@ describe('channelVersionText', () => {
         const value = editor({
             draftContent: { body: 'Channel version', headline: 'Hello' },
         })
-        expect(channelVersionText(value)).toEqual({ headline: 'Hello', body: 'Channel version' })
+        expect(channelVersionText(value)).toMatchObject({
+            headline: 'Hello',
+            body: 'Channel version',
+        })
     })
     it('reads the selected target once locked, never a later draft', () => {
         const value = editor({
@@ -98,27 +101,29 @@ describe('channelVersionText', () => {
             bindings: [{ id: 'headline', semantic: 'headline', path: '/headline' }],
             draftContent: { body: 'Source shaped', headline: 'Only headline' },
         })
-        expect(channelVersionText(value)).toEqual({ headline: 'Only headline', body: '' })
+        expect(channelVersionText(value)).toMatchObject({ headline: 'Only headline', body: '' })
     })
 })
 
 describe('channelTextBlocks', () => {
     it('copies the headline and the body as separate blocks, headline first', () => {
-        expect(channelTextBlocks({ headline: 'Hello', body: 'Channel version' })).toEqual([
+        expect(
+            channelTextBlocks({ headline: 'Hello', body: 'Channel version', thread: [] })
+        ).toEqual([
             { kind: 'headline', text: 'Hello' },
             { kind: 'body', text: 'Channel version' },
         ])
     })
     it('offers the headline alone when the channel binds no body', () => {
-        expect(channelTextBlocks({ headline: 'Only headline', body: '' })).toEqual([
+        expect(channelTextBlocks({ headline: 'Only headline', body: '', thread: [] })).toEqual([
             { kind: 'headline', text: 'Only headline' },
         ])
     })
     it('drops blank blocks and trims what it keeps, never offering an empty copy', () => {
-        expect(channelTextBlocks({ headline: '   ', body: ' Body text ' })).toEqual([
+        expect(channelTextBlocks({ headline: '   ', body: ' Body text ', thread: [] })).toEqual([
             { kind: 'body', text: 'Body text' },
         ])
-        expect(channelTextBlocks({ headline: '', body: '' })).toEqual([])
+        expect(channelTextBlocks({ headline: '', body: '', thread: [] })).toEqual([])
     })
 })
 

@@ -16,6 +16,7 @@ import {
 
 import { showcaseMediaSource } from '../components/brand/showcase-media'
 import { ChannelTabs } from '../components/ChannelTabs'
+import { FirstCommentPanel } from '../components/first-comment-panel'
 import { SolarIcon } from '../components/Icon'
 import { PostAssignee } from '../components/post-assignee'
 import { PostComments } from '../components/post-comments'
@@ -211,8 +212,18 @@ function PublicationDetail({
     readonly onClose: () => void
     readonly onChanged: () => Promise<boolean>
 }) {
-    const { t, theme, client, projectId, connection, locale, rtl, projectTimeZone, expireSession } =
-        useApp()
+    const {
+        say,
+        t,
+        theme,
+        client,
+        projectId,
+        connection,
+        locale,
+        rtl,
+        projectTimeZone,
+        expireSession,
+    } = useApp()
     const [editor, setEditor] = useState<PublicationEditorState | null>(null)
     const [loadState, setLoadState] = useState<'loading' | 'ready' | 'failed' | 'timeout'>(
         'loading'
@@ -227,6 +238,8 @@ function PublicationDetail({
     const [publishedUrl, setPublishedUrl] = useState('')
     const [urlInvalid, setUrlInvalid] = useState(false)
     const [urlDiscardOpen, setUrlDiscardOpen] = useState(false)
+    const [unsavedComment, setUnsavedComment] = useState(false)
+    const unsaved = unsavedComment || hasDiscardableInput(publishedUrl)
     const [publishConfirmOpen, setPublishConfirmOpen] = useState(false)
     const [cancelConfirmOpen, setCancelConfirmOpen] = useState(false)
     const [rescheduleOpen, setRescheduleOpen] = useState(false)
@@ -385,7 +398,7 @@ function PublicationDetail({
             setUrlDiscardOpen(false)
             return
         }
-        if (hasDiscardableInput(publishedUrl)) {
+        if (unsaved) {
             setUrlDiscardOpen(true)
             return
         }
@@ -666,7 +679,7 @@ function PublicationDetail({
                 // away: a typed link holds the sheet back and asks instead.
                 if (busyRef.current) return false
                 if (urlDiscardOpen) return false
-                if (hasDiscardableInput(publishedUrl)) {
+                if (unsaved) {
                     setUrlDiscardOpen(true)
                     return false
                 }
@@ -699,7 +712,7 @@ function PublicationDetail({
                     setUrlDiscardOpen(false)
                     return true
                 }
-                if (hasDiscardableInput(publishedUrl)) {
+                if (unsaved) {
                     setUrlDiscardOpen(true)
                     return true
                 }
@@ -762,7 +775,7 @@ function PublicationDetail({
                 selected={item.id}
                 disabled={busy !== null}
                 onSelect={id => {
-                    if (hasDiscardableInput(publishedUrl)) setUrlDiscardOpen(true)
+                    if (unsaved) setUrlDiscardOpen(true)
                     else onShow(id)
                 }}
             />
@@ -889,18 +902,76 @@ function PublicationDetail({
                 </Text>
             ) : null}
 
+            {editor !== null && text !== null ? (
+                <>
+                    {text.body.length > 0 || text.headline.length > 0 ? (
+                        <View style={{ gap: 8 }}>
+                            {text.headline.length > 0 ? (
+                                <Text
+                                    style={{
+                                        color: theme.ink,
+                                        fontFamily: fontFor(600, locale),
+                                        fontSize: 15,
+                                        ...contentTextStyle(text.headline),
+                                    }}>
+                                    {text.headline}
+                                </Text>
+                            ) : null}
+                            {text.body.length > 0 ? (
+                                <Text
+                                    selectable
+                                    style={{
+                                        color: theme.ink,
+                                        fontFamily: fontFor(400, locale),
+                                        fontSize: 15,
+                                        lineHeight: 21,
+                                        ...contentTextStyle(text.body),
+                                    }}>
+                                    {text.body}
+                                </Text>
+                            ) : null}
+                            {text.thread.map((message, index) => (
+                                <Text
+                                    key={index}
+                                    selectable
+                                    style={{
+                                        paddingTop: 12,
+                                        color: theme.ink,
+                                        fontFamily: fontFor(400, locale),
+                                        fontSize: 15,
+                                        lineHeight: 21,
+                                        ...contentTextStyle(message),
+                                    }}>
+                                    {message}
+                                </Text>
+                            ))}
+                        </View>
+                    ) : null}
+
+                    {mediaIds.length > 0 && connection !== null && projectId !== null ? (
+                        <View style={{ gap: 8 }}>
+                            <ScrollView
+                                horizontal
+                                showsHorizontalScrollIndicator={false}
+                                contentContainerStyle={{ gap: 8, paddingEnd: 4 }}>
+                                {mediaIds.map((assetId, index) => (
+                                    <MediaThumbnail
+                                        key={assetId}
+                                        assetId={assetId}
+                                        index={index}
+                                        serverUrl={connection.serverUrl}
+                                        credentials={connection.credentials}
+                                        projectId={projectId}
+                                    />
+                                ))}
+                            </ScrollView>
+                        </View>
+                    ) : null}
+                </>
+            ) : null}
+
             {actionError !== null ? <ErrorBanner message={t(actionError)} /> : null}
             {listRefreshFailed ? <ErrorBanner message={t('pub_list_refresh_failed')} /> : null}
-            {editor !== null ? (
-                <RecurrencePanel
-                    publication={editor.publication}
-                    onSaved={() => void refreshAfterAction(true)}
-                />
-            ) : null}
-            {editor !== null ? (
-                <PostAssignee postId={item.postId} assigneeUserId={item.assigneeUserId} />
-            ) : null}
-            {editor !== null ? <PostComments postId={item.postId} publicationId={item.id} /> : null}
             {notice !== null ? (
                 <View style={{ gap: 8 }}>
                     <Text
@@ -934,59 +1005,6 @@ function PublicationDetail({
                 />
             ) : null}
 
-            {editor !== null && text !== null ? (
-                <>
-                    {text.body.length > 0 || text.headline.length > 0 ? (
-                        <View style={{ gap: 8 }}>
-                            {text.headline.length > 0 ? (
-                                <Text
-                                    style={{
-                                        color: theme.ink,
-                                        fontFamily: fontFor(600, locale),
-                                        fontSize: 15,
-                                        ...contentTextStyle(text.headline),
-                                    }}>
-                                    {text.headline}
-                                </Text>
-                            ) : null}
-                            {text.body.length > 0 ? (
-                                <Text
-                                    selectable
-                                    style={{
-                                        color: theme.ink,
-                                        fontFamily: fontFor(400, locale),
-                                        fontSize: 15,
-                                        lineHeight: 21,
-                                        ...contentTextStyle(text.body),
-                                    }}>
-                                    {text.body}
-                                </Text>
-                            ) : null}
-                        </View>
-                    ) : null}
-
-                    {mediaIds.length > 0 && connection !== null && projectId !== null ? (
-                        <View style={{ gap: 8 }}>
-                            <ScrollView
-                                horizontal
-                                showsHorizontalScrollIndicator={false}
-                                contentContainerStyle={{ gap: 8, paddingEnd: 4 }}>
-                                {mediaIds.map((assetId, index) => (
-                                    <MediaThumbnail
-                                        key={assetId}
-                                        assetId={assetId}
-                                        index={index}
-                                        serverUrl={connection.serverUrl}
-                                        credentials={connection.credentials}
-                                        projectId={projectId}
-                                    />
-                                ))}
-                            </ScrollView>
-                        </View>
-                    ) : null}
-                </>
-            ) : null}
-
             {flags.canMarkPublished ? (
                 <TextField
                     label={t('pub_published_url_label')}
@@ -1010,8 +1028,14 @@ function PublicationDetail({
             {urlDiscardOpen ? (
                 <View style={{ gap: 8 }}>
                     <ConfirmSubject
-                        title={t('pub_discard_url_title')}
-                        detail={t('pub_discard_url_detail')}
+                        title={
+                            unsavedComment ? say('first_comment_title') : t('pub_discard_url_title')
+                        }
+                        detail={
+                            unsavedComment
+                                ? say('common_unsaved_changes')
+                                : t('pub_discard_url_detail')
+                        }
                     />
                     <View style={{ gap: 10 }}>
                         <ActionButton
@@ -1063,7 +1087,7 @@ function PublicationDetail({
                 </Text>
             ) : null}
 
-            {canEdit ? (
+            {canEdit && item.state !== 'draft' ? (
                 <ActionButton
                     label={t('compose_edit')}
                     icon="pen"
@@ -1077,6 +1101,19 @@ function PublicationDetail({
             ) : null}
 
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                {/* A draft has nothing else to do here: editing takes the main place. */}
+                {canEdit && item.state === 'draft' ? (
+                    <ActionButton
+                        label={t('compose_edit')}
+                        icon="pen"
+                        style={{ flex: 1, minHeight: 44 }}
+                        disabled={busy !== null}
+                        onPress={() => {
+                            onClose()
+                            router.push(`/compose?postId=${encodeURIComponent(item.postId)}`)
+                        }}
+                    />
+                ) : null}
                 {flags.canRetry ? (
                     <ActionButton
                         label={t('pub_retry_delivery')}
@@ -1360,6 +1397,24 @@ function PublicationDetail({
                     </Pressable>
                 )
             ) : null}
+            {/* A question opens at the end of the sheet: these step aside, and keep what was typed. */}
+            <View style={asking ? { display: 'none' } : { gap: 16 }}>
+                {editor !== null ? (
+                    <RecurrencePanel
+                        publication={editor.publication}
+                        onSaved={() => void refreshAfterAction(true)}
+                    />
+                ) : null}
+                {editor !== null ? (
+                    <FirstCommentPanel publicationId={item.id} onUnsaved={setUnsavedComment} />
+                ) : null}
+                {editor !== null ? (
+                    <PostAssignee postId={item.postId} assigneeUserId={item.assigneeUserId} />
+                ) : null}
+                {editor !== null ? (
+                    <PostComments postId={item.postId} publicationId={item.id} />
+                ) : null}
+            </View>
         </>
     )
 }

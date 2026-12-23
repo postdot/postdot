@@ -9,6 +9,7 @@ import {
     type PersonalNotificationSettings,
     type MediaReference,
     type PostdotClient,
+    type PublicationFirstComment,
     type Project,
     type ProjectChannelSet,
     type ProjectSignature,
@@ -1078,6 +1079,53 @@ export async function getChannelBestTime(
 }
 
 /** Turn evergreen repetition on or off for one publication, with its interval and run cap. */
+function firstCommentRoute(client: PostdotClient, projectId: string, publicationId: string) {
+    return client.api.projects({ projectId }).publications({ publicationId })['first-comment']
+}
+
+/** Null when the platform takes no comment from Postdot, which the server answers with a 404. */
+export async function getFirstComment(
+    client: PostdotClient,
+    projectId: string,
+    publicationId: string,
+    signal?: AbortSignal
+): Promise<PublicationFirstComment | null> {
+    return withReadSignal(signal, async () => {
+        try {
+            return unwrap(
+                await firstCommentRoute(client, projectId, publicationId).get(readOptions(signal))
+            )
+        } catch (caught) {
+            if (caught instanceof MobileApiError && caught.status === 404) return null
+            throw caught
+        }
+    })
+}
+
+export async function saveFirstComment(
+    client: PostdotClient,
+    projectId: string,
+    publicationId: string,
+    body: {
+        readonly text: string
+        readonly delaySeconds: number
+        readonly expectedRevision: number
+    }
+): Promise<PublicationFirstComment> {
+    return unwrap(await firstCommentRoute(client, projectId, publicationId).put(body))
+}
+
+export async function cancelFirstComment(
+    client: PostdotClient,
+    projectId: string,
+    publicationId: string,
+    expectedRevision: number
+): Promise<PublicationFirstComment> {
+    return unwrap(
+        await firstCommentRoute(client, projectId, publicationId).cancel.post({ expectedRevision })
+    )
+}
+
 export async function setPublicationRecurrence(
     client: PostdotClient,
     projectId: string,

@@ -1,6 +1,7 @@
 {
     "extends": "expo/tsconfig.base",
     "compilerOptions": {
+        "lib": ["DOM", "ES2022"],
         "strict": true,
         "skipLibCheck": true,
         "noUncheckedIndexedAccess": false,

@@ -1,0 +1,129 @@
+# cspell:ignore temurin gradlew Dorg jvmargs Metaspace armeabi Pandroid apksigner aapt
+name: Android app
+
+on:
+    pull_request:
+        paths:
+            - apps/mobile/package.json
+            - apps/mobile/app.json
+            - apps/mobile/app.config.js
+            - apps/mobile/plugins/**
+            - .github/workflows/android.yml
+    workflow_dispatch:
+        inputs:
+            version:
+                description: Version the app shows, such as 0.13.0. The APK stays on the run.
+                required: true
+                type: string
+    workflow_call:
+        inputs:
+            version:
+                description: Published release that receives the signed APK
+                required: true
+                type: string
+            source_sha:
+                description: Commit the release was built from
+                required: true
+                type: string
+        secrets:
+            ANDROID_KEYSTORE_BASE64:
+                required: true
+            ANDROID_KEYSTORE_PASSWORD:
+                required: true
+
+permissions:
+    contents: read
+
+concurrency:
+    group: android-${{ inputs.version || github.ref }}
+    cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+    apk:
+        name: Build the APK
+        runs-on: ubuntu-24.04
+        timeout-minutes: 60
+        env:
+            VERSION: ${{ inputs.version }}
+        steps:
+            - uses: actions/checkout@v7.0.1
+              with:
+                  ref: ${{ inputs.source_sha || github.sha }}
+                  persist-credentials: false
+            - uses: ./.github/actions/ci-bun
+            - uses: actions/setup-java@v6.3.0
+              with:
+                  distribution: temurin
+                  java-version: 17
+            - uses: actions/cache@v6.1.0
+              with:
+                  path: |
+                      ~/.gradle/caches
+                      ~/.gradle/wrapper
+                  key: gradle-${{ runner.os }}-${{ hashFiles('apps/mobile/package.json', 'bun.lock') }}
+                  restore-keys: gradle-${{ runner.os }}-
+
+            - name: Generate the Android project
+              working-directory: apps/mobile
+              env:
+                  POSTDOT_APP_VERSION: ${{ inputs.version }}
+              run: CI=1 bunx expo prebuild --platform android --no-install
+
+            - name: Build
+              working-directory: apps/mobile/android
+              env:
+                  # Absent from pull requests, which build with the debug key.
+                  KEYSTORE_BASE64: ${{ github.event_name != 'pull_request' && secrets.ANDROID_KEYSTORE_BASE64 || '' }}
+                  POSTDOT_ANDROID_KEYSTORE_PASSWORD: ${{ github.event_name != 'pull_request' && secrets.ANDROID_KEYSTORE_PASSWORD || '' }}
+                  POSTDOT_APP_VERSION: ${{ inputs.version }}
+              run: |
+                  if [ -n "$KEYSTORE_BASE64" ]; then
+                      export POSTDOT_ANDROID_KEYSTORE="$RUNNER_TEMP/postdot.keystore"
+                      printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$POSTDOT_ANDROID_KEYSTORE"
+                  elif [ "$GITHUB_EVENT_NAME" != 'pull_request' ]; then
+                      echo '::error::The signing key is missing: an APK signed with another key could never be updated.'
+                      exit 1
+                  fi
+                  ./gradlew assembleRelease --no-daemon --console=plain \
+                      -Dorg.gradle.jvmargs="-Xmx6g -XX:MaxMetaspaceSize=1536m" \
+                      -PreactNativeArchitectures=arm64-v8a,armeabi-v7a \
+                      -Pandroid.enableMinifyInReleaseBuilds=true \
+                      -Pandroid.enableShrinkResourcesInReleaseBuilds=true
+                  rm -f "$RUNNER_TEMP/postdot.keystore"
+
+            - name: Check the signature and the version
+              run: |
+                  mkdir -p dist
+                  apk="dist/postdot-android-${VERSION:-pr}.apk"
+                  cp apps/mobile/android/app/build/outputs/apk/release/app-release.apk "$apk"
+                  tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+                  "$tools/apksigner" verify --print-certs "$apk" | tee signature.txt
+                  "$tools/aapt2" dump badging "$apk" | head -1
+                  if [ "$GITHUB_EVENT_NAME" != 'pull_request' ]; then
+                      ! grep -q 'CN=Android Debug' signature.txt
+                  fi
+                  (cd dist && sha256sum *.apk > "$(basename "$apk").sha256")
+                  ls -lh dist
+            - uses: actions/upload-artifact@v7.0.2
+              with:
+                  name: android-apk
+                  path: dist
+                  retention-days: 14
+
+    attach:
+        name: Attach the APK to the release
+        if: github.event_name != 'pull_request' && inputs.source_sha != ''
+        needs: apk
+        runs-on: ubuntu-24.04
+        timeout-minutes: 10
+        permissions:
+            contents: write
+        steps:
+            - uses: actions/download-artifact@v8.0.2
+              with:
+                  name: android-apk
+                  path: dist
+            - env:
+                  GH_TOKEN: ${{ github.token }}
+                  VERSION: ${{ inputs.version }}
+              run: gh release upload "v$VERSION" dist/* --clobber --repo "$GITHUB_REPOSITORY"

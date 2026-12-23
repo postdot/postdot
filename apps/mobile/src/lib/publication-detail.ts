@@ -97,6 +97,8 @@ function readSemanticText(
 export interface ChannelVersionText {
     readonly headline: string
     readonly body: string
+    /** The messages after the first one. */
+    readonly thread: readonly string[]
 }
 
 /**
@@ -109,6 +111,9 @@ export function channelVersionText(editor: PublicationEditorState): ChannelVersi
     return {
         headline: readSemanticText(editor, content, 'headline'),
         body: readSemanticText(editor, content, 'primary_text'),
+        thread: (Array.isArray(content.thread) ? content.thread : []).flatMap(message =>
+            isRecord(message) && typeof message.text === 'string' ? [message.text] : []
+        ),
     }
 }
 

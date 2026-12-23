@@ -311,6 +311,7 @@ export function Segmented<T extends string>({
                         style={{
                             flex: 1,
                             minHeight: 40,
+                            paddingHorizontal: 10,
                             alignItems: 'center',
                             justifyContent: 'center',
                             borderRadius: RADIUS_SM,

@@ -46,6 +46,7 @@
             ],
             "expo-router",
             "./plugins/withLocalNetworkHttp",
+            "./plugins/withReleaseSigning",
             [
                 "./plugins/withPostdotPush",
                 {

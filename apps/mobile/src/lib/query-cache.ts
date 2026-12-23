@@ -234,6 +234,8 @@ export const queryKeys = {
     publications: (projectId: string) => `${queryKeys.project(projectId)}publications`,
     postPublications: (projectId: string, postId: string) =>
         `${queryKeys.project(projectId)}post-publications:${postId}`,
+    firstComment: (projectId: string, publicationId: string) =>
+        `${queryKeys.project(projectId)}first-comment:${publicationId}`,
     home: (projectId: string) => `${queryKeys.project(projectId)}home`,
     channels: (projectId: string) => `${queryKeys.project(projectId)}channels`,
     composeCatalog: (projectId: string) => `${queryKeys.project(projectId)}compose-catalog`,

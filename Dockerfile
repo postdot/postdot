@@ -22,7 +22,6 @@ FROM --platform=$BUILDPLATFORM oven/bun:1.5.0 AS manifests
 WORKDIR /app
 
 COPY package.json bun.lock turbo.json tsconfig.json bunfig.toml ./
-COPY patches patches
 COPY apps/api/package.json apps/api/package.json
 COPY apps/docs/package.json apps/docs/package.json
 COPY apps/mobile/package.json apps/mobile/package.json

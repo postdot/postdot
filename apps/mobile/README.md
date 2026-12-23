@@ -92,18 +92,27 @@ thumbnails load with the signed-in headers as on native.
 
 The app config matches the address rules above. On iOS, `app.json` permits
 local networking only (`NSAllowsLocalNetworking`) and keeps arbitrary
-cleartext loads off. On Android, Expo config has no cleartext option yet, so
-a development build needs a network security config that permits cleartext
-only for the local server address and keeps everything else encrypted:
+cleartext loads off. On Android a config cannot name an address range, so
+`plugins/withLocalNetworkHttp` lets the app use http and `server-url.ts`
+accepts it for loopback, private and `.local` addresses only.
 
-```xml
-<network-security-config>
-  <base-config cleartextTrafficPermitted="false" />
-  <domain-config cleartextTrafficPermitted="true">
-    <domain includeSubdomains="true">local</domain>
-    <domain>192.168.1.20</domain>
-  </domain-config>
-</network-security-config>
+<!-- cspell:ignore gradlew -->
+
+## Release build
+
+`.github/workflows/android.yml` builds the APK attached to each GitHub release.
+The app takes the version of the release (`app.config.js`), and
+`plugins/withReleaseSigning` signs it with the key named by
+`POSTDOT_ANDROID_KEYSTORE`, or with the debug key when there is none. Android
+only updates an installed app with an APK signed by the same key, so that key
+must never change or be lost.
+
+To build one here, with a JDK 17 and the Android SDK:
+
+```sh
+CI=1 bunx expo prebuild --platform android --no-install
+git checkout package.json # prebuild rewrites its scripts
+cd android && ./gradlew assembleRelease -PreactNativeArchitectures=x86_64
 ```
 
 ## Certificates (TLS trust step)

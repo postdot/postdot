@@ -649,3 +649,17 @@ jobs:
                     echo '## Release notes'
                     printf '%s\n' "$RELEASE_NOTES"
                   } >> "$GITHUB_STEP_SUMMARY"
+
+    # After the release, so a failed phone build never holds the server back; it can be run again.
+    android:
+        name: Android app
+        needs: merge-and-release
+        permissions:
+            contents: write
+        uses: ./.github/workflows/android.yml
+        with:
+            version: ${{ inputs.image_tag }}
+            source_sha: ${{ inputs.source_sha }}
+        secrets:
+            ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+            ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}

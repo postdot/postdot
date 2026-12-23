@@ -91,6 +91,7 @@ test.skipIf(serverUrl === undefined)(
                 fetch(`${origin}/api/instance/status`).then(response => response.json())
             expect(await status()).toEqual({
                 setupAvailable: true,
+                firstRun: true,
                 demoMode: false,
                 bootstrapMode: 'open',
                 singleSignOn: null,
@@ -108,6 +109,7 @@ test.skipIf(serverUrl === undefined)(
             expect(signUp.status).toBe(200)
             expect(await status()).toEqual({
                 setupAvailable: false,
+                firstRun: false,
                 demoMode: false,
                 bootstrapMode: 'claimed',
                 singleSignOn: null,

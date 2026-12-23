@@ -203,6 +203,28 @@ export interface PublicationEditorState {
     readonly selectedTarget: { readonly content: Readonly<Record<string, unknown>> } | null
 }
 
+/** The comment Postdot posts under a publication once it is out. */
+export interface PublicationFirstComment {
+    readonly textLimit: number
+    readonly firstComment: {
+        readonly text: string
+        readonly delaySeconds: number
+        readonly state:
+            | 'waiting'
+            | 'pending'
+            | 'running'
+            | 'suspended'
+            | 'sent'
+            | 'failed'
+            | 'ambiguous'
+            | 'cancelled'
+        readonly revision: number
+        readonly dueAt: number | null
+    } | null
+    readonly canConfigure: boolean
+    readonly canManage: boolean
+}
+
 /** The shared source of one post, as the composition endpoints print it. */
 export interface SourcePost {
     readonly id: string
@@ -607,6 +629,19 @@ interface ProjectPublicationsRoute {
             get(
                 args?: ReadOptions
             ): Promise<TreatyResult<{ readonly editor: PublicationEditorState }>>
+        }
+        readonly 'first-comment': {
+            get(args?: ReadOptions): Promise<TreatyResult<PublicationFirstComment>>
+            put(body: {
+                readonly text: string
+                readonly delaySeconds: number
+                readonly expectedRevision: number
+            }): Promise<TreatyResult<PublicationFirstComment>>
+            readonly cancel: {
+                post(body: {
+                    readonly expectedRevision: number
+                }): Promise<TreatyResult<PublicationFirstComment>>
+            }
         }
         readonly recurrence: {
             put(body: {

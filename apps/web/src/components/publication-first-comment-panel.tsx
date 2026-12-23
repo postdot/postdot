@@ -17,6 +17,7 @@ import { InlineComposerAssist } from '@/components/post-composer/composer-assist
 import { StatusText, type StatusTone } from '@/components/status-text'
 import { api, ApiError, type Publication } from '@/lib/api'
 import { formatProjectDateTime } from '@/lib/date-time'
+import { createNumberFormatter } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import { formatMessageNumber } from '@/lib/message-number'
 import { projectQueryKeys } from '@/lib/project-realtime'
@@ -251,13 +252,11 @@ export function PublicationFirstCommentPanel({
     const formatDate = (timestamp: number) => formatProjectDateTime(timestamp, timeZone, locale)
     const delayLabel = (option: FirstCommentDelayOption) => {
         if (option.unit === 'immediate') return m.first_comment_delay_immediate()
-        if (option.unit === 'seconds')
-            return m.first_comment_delay_seconds({ count: formatMessageNumber(option.amount) })
-        if (option.unit === 'minutes')
-            return m.first_comment_delay_minutes({ count: formatMessageNumber(option.amount) })
-        if (option.unit === 'hours')
-            return m.first_comment_delay_hours({ count: formatMessageNumber(option.amount) })
-        return m.first_comment_delay_days({ count: formatMessageNumber(option.amount) })
+        return createNumberFormatter(locale, {
+            style: 'unit',
+            unit: option.unit.slice(0, -1),
+            unitDisplay: 'long',
+        }).format(option.amount)
     }
     const text = edit.draftText ?? edit.baseline?.text ?? live.text
     const delaySeconds = edit.draftDelaySeconds ?? edit.baseline?.delaySeconds ?? live.delaySeconds
