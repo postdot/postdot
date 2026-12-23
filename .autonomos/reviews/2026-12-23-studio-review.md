@@ -88,6 +88,13 @@ Found by reading every page and dialog in Arabic, in the dark theme, and by fail
   language (#693).
 - Actions started from the Queue and the calendar could fail without a word, and the message came
   out in the next dialog (#694). The other pages do tell their failures.
+- The Queue row that asks for a person lost its title between a phone and a wide screen: the
+  action and the state pushed it out. The title now gives way last.
+- S5: the dot only marks a channel that needs attention, beside a written state. The calendar
+  legend called that mark "Scheduled". S7: a channel count about engagement sat over the
+  published bars, and posts without a reading offered their history.
+- Most of the activity history read "Publication updated" (#696).
+- A long press already moves a calendar entry on a phone, in Month and Day.
 
 Decided against:
 
@@ -101,8 +108,6 @@ Open:
 - **Owner decision.** One Planning page (calendar and list) and an Overview that leads with what
   waits. It answers cause 1, but DESIGN.md records on 2026-09-28 that the owner refused an
   action-first Overview and a separate calendar route. Built and tested, left as a proposal.
-- S5 and S7. Dragging a calendar entry on a phone was listed here by mistake: a long press moves it
-  in Month and Day, with the new time shown and an Undo.
 - Cancelling publications says what it did but cannot be undone: cancelled is a final state.
 - The assistant sends 71 tool definitions with every message. One sentence repeated sixty times is
   gone (a tenth of their size); choosing fewer tools needs an evaluation with real models first.
