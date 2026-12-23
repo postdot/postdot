@@ -16,17 +16,17 @@ import { AppState as NativeAppState, Platform, useColorScheme } from 'react-nati
 
 import {
     createMobileClient,
-    fetchSessionUser,
     isAuthenticationError,
     listProjects,
     signOut as signOutRequest,
     unwrap,
-    validateApiKey,
-    type MobileCredentials,
 } from './api'
+import { createCacheStore } from './cache-store'
+import { accountOf, readConnection, type Connection } from './connection'
 import { resolveProjectTimeZone } from './date-time'
 import { formatLocaleNumber } from './dates'
 import { isRtlLocale, resolveLocale, translate, type MessageKey, type MobileLocale } from './i18n'
+import { followProject } from './project-events'
 import {
     clearPendingTarget,
     erasePushDeviceAfterSessionExpiry,
@@ -44,8 +44,7 @@ import {
     loadNativePushBridge,
     type NativePushBridge,
 } from './push-native'
-import { queryCache } from './query-cache'
-import { normalizeServerUrl } from './server-url'
+import { invalidateProjectQueries, queryCache, queryKeys } from './query-cache'
 import { SessionExpiryGate } from './session-expiry'
 import {
     createShowcaseFetcher,
@@ -54,17 +53,15 @@ import {
     showcaseServerUrl,
     showcaseUserLabel,
 } from './showcase'
-import { pushSecureStorage, tokenStorage } from './storage'
+import { draftStorage, pushSecureStorage, tokenStorage } from './storage'
 import { studioMessage, type StudioMessageKey, type StudioMessageParams } from './studio-messages'
 import { darkTheme, lightTheme, type MobileTheme } from './theme'
 
 export type ThemePreference = 'system' | 'light' | 'dark'
 
-export interface Connection {
-    readonly serverUrl: string
-    readonly credentials: MobileCredentials
-    readonly userLabel: string
-}
+export type { Connection } from './connection'
+
+const cacheStore = createCacheStore(queryCache, draftStorage)
 
 interface AppState {
     readonly ready: boolean
@@ -194,55 +191,24 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
                 setThemePreferenceState(storedTheme)
             }
             if (storedProjectId !== null) setProjectIdState(storedProjectId)
-            if (storedConnection !== null) {
-                const clearStale = async () => {
-                    await Promise.all([
-                        tokenStorage.removeItem(keys.connection),
-                        tokenStorage.removeItem(keys.projectId),
-                    ])
-                }
-                try {
-                    const parsed = JSON.parse(storedConnection) as Connection
-                    // A stored address written before the https rule (for
-                    // example plain http for a public host) is refused
-                    // now: drop the session and let Connect explain that
-                    // https is required, instead of resuming on http.
-                    const normalizedServerUrl = normalizeServerUrl(parsed.serverUrl)
-                    if (normalizedServerUrl === null) {
-                        if (!cancelled) {
-                            await clearStale()
-                            setSessionExpired(true)
-                            setExpiredServerUrl(parsed.serverUrl)
-                        }
-                    } else {
-                        const restored: Connection = {
-                            ...parsed,
-                            serverUrl: normalizedServerUrl,
-                        }
-                        if (parsed.credentials.kind === 'cookie') {
-                            const user = await fetchSessionUser(
-                                restored.serverUrl,
-                                parsed.credentials.cookie
-                            )
-                            if (user !== null) {
-                                if (!cancelled) setConnection(restored)
-                            } else if (!cancelled) {
-                                await clearStale()
-                            }
-                        } else {
-                            const validation = await validateApiKey(
-                                restored.serverUrl,
-                                parsed.credentials.token
-                            )
-                            if (validation === 'rejected') {
-                                if (!cancelled) await clearStale()
-                            } else if (!cancelled) {
-                                setConnection(restored)
-                            }
-                        }
-                    }
-                } catch {
-                    if (!cancelled) await clearStale()
+            const { connection: restored, refusedUrl } = readConnection(storedConnection)
+            if (restored !== null) {
+                // The app opens on what it last showed. The server is asked right behind, and
+                // only its refusal ends the session: no answer at all is a phone in a tunnel.
+                await cacheStore.start(accountOf(restored))
+                if (cancelled) return
+                setProjects(queryCache.peek<readonly Project[]>(queryKeys.projects()) ?? [])
+                setConnection(restored)
+            } else if (storedConnection !== null) {
+                await Promise.all([
+                    tokenStorage.removeItem(keys.connection),
+                    tokenStorage.removeItem(keys.projectId),
+                ])
+                if (cancelled) return
+                setProjectIdState(null)
+                if (refusedUrl !== null) {
+                    setSessionExpired(true)
+                    setExpiredServerUrl(refusedUrl)
                 }
             }
             if (!cancelled) setReady(true)
@@ -292,6 +258,7 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
                 bridge: pushBridge,
             })
             queryCache.clear()
+            await cacheStore.erase()
             setConnection(null)
             setProjectIdState(null)
             setProjects([])
@@ -341,6 +308,7 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
             try {
                 const loaded = await listProjects(client)
                 if (!cancelled) {
+                    queryCache.set(queryKeys.projects(), loaded)
                     setProjects(loaded)
                     setProjectsReady(true)
                 }
@@ -360,6 +328,39 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
             cancelled = true
         }
     }, [client, expireSession])
+
+    // In front, the app hears about changes made elsewhere. Behind, it holds no connection, and
+    // what it missed is asked again when it comes back.
+    useEffect(() => {
+        if (connection === null || projectId === null || SHOWCASE_ENABLED) return
+        let stop: (() => void) | null = null
+        const follow = () => {
+            stop ??= followProject({
+                ...connection,
+                projectId,
+                onStale: ends => {
+                    for (const end of ends) {
+                        queryCache.invalidate(`${queryKeys.project(projectId)}${end}`)
+                    }
+                },
+            })
+        }
+        const subscription = NativeAppState.addEventListener('change', state => {
+            if (state === 'active') {
+                if (stop === null) invalidateProjectQueries(projectId)
+                follow()
+            } else if (state === 'background') {
+                stop?.()
+                stop = null
+                void cacheStore.flush()
+            }
+        })
+        follow()
+        return () => {
+            subscription.remove()
+            stop?.()
+        }
+    }, [connection, projectId])
 
     const projectTimeZone = resolveProjectTimeZone(
         projects.find(project => project.id === projectId)?.timeZone
@@ -411,6 +412,7 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
 
     const connect = useCallback(async (next: Connection, nextProjectId: string) => {
         queryCache.clear()
+        await cacheStore.start(accountOf(next))
         // A new sign-in is a new session: the next 401 ends it in turn.
         expiry.current.reset()
         setConnection(next)
@@ -424,9 +426,7 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
     }, [])
 
     const setProjectId = useCallback(async (next: string) => {
-        // A project switch changes every answer, so the previous project's
-        // entries and running reads go with it.
-        queryCache.clear()
+        // Every answer is kept under its project, so coming back to one paints at once.
         setProjectIdState(next)
         await tokenStorage.setItem(keys.projectId, next)
     }, [])
@@ -444,6 +444,7 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
             })
         }
         queryCache.clear()
+        await cacheStore.erase()
         expiry.current.reset()
         setConnection(null)
         setProjectIdState(null)
