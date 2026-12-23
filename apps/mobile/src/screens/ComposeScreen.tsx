@@ -1,5 +1,10 @@
 import type { Channel, PostdotClient } from '@postdot/client'
-import { createSubmissionNames, MAX_THREAD_MESSAGES } from '@postdot/core'
+import {
+    countGraphemes,
+    createSubmissionNames,
+    MAX_THREAD_MESSAGES,
+    type TextMeasure,
+} from '@postdot/core'
 import * as Haptics from 'expo-haptics'
 import { Image } from 'expo-image'
 import * as ImagePicker from 'expo-image-picker'
@@ -29,6 +34,9 @@ import { ChannelTabs } from '../components/ChannelTabs'
 import { TextAction } from '../components/compose/TextAction'
 import { ThreadMessages } from '../components/compose/ThreadMessages'
 import { SolarIcon } from '../components/Icon'
+import type { PreviewPicture } from '../components/PostPreview'
+import { assetPicture } from '../components/preview-pictures'
+import { PreviewSheet } from '../components/PreviewSheet'
 import { ActionButton } from '../components/primitives/ActionButton'
 import { BottomSheet } from '../components/primitives/BottomSheet'
 import { showToast } from '../components/Toast'
@@ -97,6 +105,7 @@ import {
     channelIsOver,
     channelMessages,
     channelRules,
+    roomLeft,
     newChannelContent,
     readVersion,
     splitIntoThread,
@@ -133,7 +142,6 @@ import { insertSignatureAtSelection } from '../lib/signatures'
 import { useApp } from '../lib/state'
 import { draftStorage, tokenStorage } from '../lib/storage'
 import { changeSharedPublicationTags, sharedPublicationTags } from '../lib/tags'
-import { countGraphemes } from '../lib/text-constraints'
 import { contentTextStyle } from '../lib/text-direction'
 import { fontFor, RADIUS_SM } from '../lib/theme'
 import { useCachedQuery } from '../lib/use-query'
@@ -225,6 +233,7 @@ export function ComposeScreen({
     const [media, setMedia] = useState<readonly PickedMediaFile[]>([])
     const [libraryMedia, setLibraryMedia] = useState<readonly LibraryAttachment[]>([])
     const [libraryOpen, setLibraryOpen] = useState(false)
+    const [previewOpen, setPreviewOpen] = useState(false)
     const [uploadStatus, setUploadStatus] = useState<{
         readonly current: number
         readonly total: number
@@ -754,20 +763,47 @@ export function ComposeScreen({
     const text = version?.text ?? sharedText
     const activeRules = channelId === null ? undefined : rules.get(channelId)
 
-    // The post as written has to fit every channel that follows it.
-    const tightestLimit = (
+    // The post as written has to fit every channel that follows it: the counter
+    // speaks for the one with the least room, counted as that network counts.
+    const measures = (
         channelId === null
             ? [...selected].filter(id => versionOf(versions, id).text === null)
             : [channelId]
-    ).reduce<number | null>((tightest, id) => {
-        const limit = rules.get(id)?.limit ?? null
-        return limit === null || (tightest !== null && tightest <= limit) ? tightest : limit
-    }, null)
+    ).flatMap(id => rules.get(id)?.measure ?? [])
+    const tightestFor = (message: string): TextMeasure | null =>
+        measures.reduce<TextMeasure | null>(
+            (tightest, measure) =>
+                tightest !== null && roomLeft(message, tightest) <= roomLeft(message, measure)
+                    ? tightest
+                    : measure,
+            null
+        )
     const emptyChannels = [...selected].filter(
         id => channelMessages(sharedText, versionOf(versions, id))[0] === ''
     )
     const anyOver = [...selected].some(id =>
         channelIsOver(sharedText, versionOf(versions, id), rules.get(id))
+    )
+
+    const previewPictures = useMemo(
+        (): readonly PreviewPicture[] => [
+            ...media.map(file => ({
+                id: file.uri,
+                source: { uri: file.uri },
+                kind: isVideoPickedMedia(file) ? ('video' as const) : ('image' as const),
+            })),
+            ...(connection === null || projectId === null
+                ? []
+                : libraryMedia.map(({ assetId, fileName }) =>
+                      assetPicture(
+                          connection,
+                          projectId,
+                          assetId,
+                          isVideoPickedMedia({ uri: '', fileName }) ? 'video' : 'image'
+                      )
+                  )),
+        ],
+        [media, libraryMedia, connection, projectId]
     )
 
     function changeVersion(change: Partial<ChannelVersion>) {
@@ -1004,7 +1040,8 @@ export function ComposeScreen({
             editing ? undefined : defaultSignatureText
         )
         if (result === null) return
-        if (tightestLimit !== null && countGraphemes(result.text) > tightestLimit) return
+        const measure = tightestFor(result.text)
+        if (measure !== null && roomLeft(result.text, measure) < 0) return
         setText(result.text)
         setBodySelection({ start: result.caret, end: result.caret })
         setSignaturesOpen(false)
@@ -1418,10 +1455,12 @@ export function ComposeScreen({
     }
 
     const scheduled = mode === 'later'
-    const graphemeCount = countGraphemes(text)
-    const counterState = characterCounterState(graphemeCount, tightestLimit)
+    const tightest = tightestFor(text)
+    const textCount = tightest?.count(text) ?? countGraphemes(text)
+    const textLimit = tightest?.limit ?? null
+    const counterState = characterCounterState(textCount, textLimit)
     const counterColor = counterState === 'over' ? theme.danger : theme.muted
-    const counterText = formatCharacterCounter(graphemeCount, tightestLimit, locale)
+    const counterText = formatCharacterCounter(textCount, textLimit, locale)
     const submitDisabled = busy || selected.size === 0 || emptyChannels.length > 0 || anyOver
     const primaryAction = composePrimaryAction(scheduled)
     const scheduleSummary = scheduled ? formatScheduleSummary(locale, civil, projectTimeZone) : null
@@ -1485,6 +1524,7 @@ export function ComposeScreen({
                 action always fits (Arabic labels are wider). */}
             <ScrollView
                 horizontal
+                keyboardShouldPersistTaps="handled"
                 showsHorizontalScrollIndicator={false}
                 style={{ flex: 1 }}
                 contentContainerStyle={{ alignItems: 'center' }}>
@@ -1525,6 +1565,21 @@ export function ComposeScreen({
                         opacity: busy ? 0.45 : pressed ? 0.75 : 1,
                     })}>
                     <SolarIcon name="layers" color={theme.ink} size={20} />
+                </Pressable>
+                <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={say('publication_new_preview')}
+                    accessibilityState={{ disabled: selected.size === 0 }}
+                    disabled={selected.size === 0}
+                    onPress={() => {
+                        Keyboard.dismiss()
+                        setPreviewOpen(true)
+                    }}
+                    style={({ pressed }) => ({
+                        ...toolbarButtonStyle,
+                        opacity: selected.size === 0 ? 0.45 : pressed ? 0.75 : 1,
+                    })}>
+                    <SolarIcon name="eye" color={theme.ink} size={20} />
                 </Pressable>
                 {projectSignatures.length === 0 ? null : (
                     <Pressable
@@ -1724,6 +1779,7 @@ export function ComposeScreen({
                             {catalog.isLoading ? <LoadingRow label={t('common_loading')} /> : null}
                             <ScrollView
                                 horizontal
+                                keyboardShouldPersistTaps="handled"
                                 showsHorizontalScrollIndicator={false}
                                 style={{ marginHorizontal: -16 }}
                                 contentContainerStyle={{
@@ -1906,7 +1962,7 @@ export function ComposeScreen({
                             {version === null ? null : (
                                 <ThreadMessages
                                     messages={version.thread}
-                                    limit={activeRules?.limit ?? null}
+                                    measure={activeRules?.measure ?? null}
                                     disabled={busy}
                                     onChange={thread => changeVersion({ thread })}
                                 />
@@ -1976,6 +2032,7 @@ export function ComposeScreen({
                             <View style={{ gap: 8 }}>
                                 <ScrollView
                                     horizontal
+                                    keyboardShouldPersistTaps="handled"
                                     showsHorizontalScrollIndicator={false}
                                     contentContainerStyle={{ gap: 10, paddingEnd: 4 }}>
                                     {media.map((file, index) => {
@@ -2088,6 +2145,7 @@ export function ComposeScreen({
                                 {libraryMedia.length > 0 ? (
                                     <ScrollView
                                         horizontal
+                                        keyboardShouldPersistTaps="handled"
                                         showsHorizontalScrollIndicator={false}
                                         contentContainerStyle={{ gap: 10, paddingEnd: 4 }}>
                                         {libraryMedia.map(attachment => {
@@ -2322,6 +2380,29 @@ export function ComposeScreen({
                     />
                 </View>
             </BottomSheet>
+
+            <PreviewSheet
+                visible={previewOpen}
+                onClose={() => setPreviewOpen(false)}
+                channels={(channels ?? [])
+                    .filter(({ id }) => selected.has(id))
+                    .map(channel => ({
+                        id: channel.id,
+                        name: channel.name,
+                        profileId: channel.profileId,
+                        imageSource: channelAvatarSource({
+                            channelId: channel.id,
+                            imageUrl: channelImageUrl(channel),
+                            serverUrl: connection?.serverUrl ?? null,
+                            credentials: connection?.credentials ?? null,
+                        }),
+                        profile: profiles.get(channel.id),
+                        title: rules.get(channel.id)?.takesTitle === true ? title : '',
+                        messages: channelMessages(sharedText, versionOf(versions, channel.id)),
+                    }))}
+                first={channelId}
+                pictures={previewPictures}
+            />
 
             <BottomSheet
                 visible={signaturesOpen}

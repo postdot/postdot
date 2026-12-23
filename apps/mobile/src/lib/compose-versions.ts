@@ -3,10 +3,10 @@ import {
     MAX_THREAD_MESSAGES,
     readJsonPointer,
     splitThreadText,
+    type TextMeasure,
     THREAD_CONTENT_PATH,
 } from '@postdot/core'
-
-import { countGraphemes, getBodyTextConstraint } from './text-constraints'
+import { channelTextMeasure, postLookFor } from '@postdot/post-look'
 
 /**
  * What one channel publishes when it does not publish the post as written for
@@ -23,14 +23,27 @@ export type ChannelVersions = Readonly<Record<string, ChannelVersion>>
 export interface ChannelRules {
     /** Where its first message is written. */
     readonly textPath: string | null
-    readonly limit: number | null
+    /** How the network counts a message, and up to how much it takes. */
+    readonly measure: TextMeasure | null
     readonly takesThread: boolean
+    /** Whether it publishes the post's title. */
+    readonly takesTitle: boolean
 }
 
 const FOLLOWS: ChannelVersion = { text: null, thread: [] }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function executionOf(profile: unknown): { kind?: string; contractId?: string } | null {
+    const execution = isRecord(profile) ? profile.execution : null
+    return isRecord(execution) ? execution : null
+}
+
+/** How much more the channel takes; negative once the message is too long. */
+export function roomLeft(message: string, measure: TextMeasure): number {
+    return measure.limit - (measure.count(message) ?? 0)
 }
 
 export function channelRules(profile: unknown): ChannelRules {
@@ -42,7 +55,10 @@ export function channelRules(profile: unknown): ChannelRules {
     const properties = isRecord(schema) ? schema.properties : null
     return {
         textPath: isRecord(binding) && typeof binding.path === 'string' ? binding.path : null,
-        limit: getBodyTextConstraint(profile)?.maxGraphemes ?? null,
+        measure: channelTextMeasure(profile, postLookFor(executionOf(profile))?.text),
+        takesTitle:
+            Array.isArray(bindings) &&
+            bindings.some(entry => isRecord(entry) && entry.semantic === 'headline'),
         takesThread: isRecord(properties) && THREAD_CONTENT_PATH.slice(1) in properties,
     }
 }
@@ -85,10 +101,10 @@ export function channelIsOver(
     version: ChannelVersion,
     rules: ChannelRules | undefined
 ): boolean {
-    const limit = rules?.limit ?? null
+    const measure = rules?.measure ?? null
     return (
-        limit !== null &&
-        channelMessages(shared, version).some(message => countGraphemes(message) > limit)
+        measure !== null &&
+        channelMessages(shared, version).some(message => roomLeft(message, measure) < 0)
     )
 }
 
@@ -101,9 +117,9 @@ export function splitIntoThread(
     version: ChannelVersion,
     rules: ChannelRules | undefined
 ): ChannelVersion | null {
-    if (rules === undefined || !rules.takesThread || rules.limit === null) return null
+    if (rules === undefined || !rules.takesThread || rules.measure === null) return null
     const parts = splitThreadText(version.text ?? shared, {
-        measure: { count: countGraphemes, unit: 'graphemes', limit: rules.limit },
+        measure: rules.measure,
         maxParts: MAX_THREAD_MESSAGES - version.thread.length,
     })
     if (parts === null) return null

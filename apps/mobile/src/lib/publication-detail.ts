@@ -137,42 +137,38 @@ export function channelTextBlocks(text: ChannelVersionText): readonly ChannelTex
     return blocks
 }
 
-/**
- * Media asset ids in channel order, from the ordered-media binding only.
- * A channel that binds no media shows none, never the post source media,
- * matching the text rule above. Each thread reply carries its own media at
- * `/thread/<n>/media` in the same item shape, so replies show theirs too,
- * after the first message's.
- */
-export function channelMediaAssetIds(editor: PublicationEditorState): readonly string[] {
+/** The media of each message of a channel: the first one's, then each reply's. */
+export function channelMessageMedia(
+    editor: PublicationEditorState
+): readonly (readonly string[])[] {
     const content = channelVersionContent(editor)
-    const ids: string[] = []
-    const seen = new Set<string>()
-    const push = (value: unknown) => {
-        if (typeof value !== 'string' || value.length === 0 || seen.has(value)) return
-        seen.add(value)
-        ids.push(value)
-    }
-    const pushItems = (items: unknown, assetIdPath: string) => {
+    const messages: Set<string>[] = [new Set()]
+    const push = (message: number, items: unknown, assetIdPath: string) => {
+        const ids = (messages[message] ??= new Set())
         if (!Array.isArray(items)) return
         for (const item of items) {
-            const viaBinding = readJsonPointer(item, assetIdPath)
-            push(viaBinding ?? (isRecord(item) ? item.assetId : undefined))
+            const id =
+                readJsonPointer(item, assetIdPath) ?? (isRecord(item) ? item.assetId : undefined)
+            if (typeof id === 'string' && id.length > 0) ids.add(id)
         }
     }
     for (const binding of fieldBindings(profileDefinition(editor))) {
         if (binding.semantic !== 'ordered_media' || binding.item === undefined) continue
         const assetIdPath = binding.item.assetIdPath
         if (typeof assetIdPath !== 'string') continue
-        pushItems(readJsonPointer(content, binding.path), assetIdPath)
+        push(0, readJsonPointer(content, binding.path), assetIdPath)
         const thread = readJsonPointer(content, '/thread')
-        if (!Array.isArray(thread)) continue
-        for (const entry of thread) {
-            if (!isRecord(entry) || typeof entry.text !== 'string') continue
-            pushItems(entry.media, assetIdPath)
-        }
+        const replies = (Array.isArray(thread) ? thread : []).filter(
+            entry => isRecord(entry) && typeof entry.text === 'string'
+        )
+        replies.forEach((reply, index) => push(index + 1, reply.media, assetIdPath))
     }
-    return ids
+    return messages.map(ids => [...ids])
+}
+
+/** Every file the channel publishes, once each. */
+export function channelMediaAssetIds(editor: PublicationEditorState): readonly string[] {
+    return [...new Set(channelMessageMedia(editor).flat())]
 }
 
 const platformLabels: Readonly<Record<string, string>> = {

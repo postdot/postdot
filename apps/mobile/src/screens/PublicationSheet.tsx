@@ -1,25 +1,17 @@
 import type { PublicationEditorState } from '@postdot/client'
 import * as Clipboard from 'expo-clipboard'
 import * as Haptics from 'expo-haptics'
-import { Image } from 'expo-image'
 import { useRouter } from 'expo-router'
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
-import {
-    AccessibilityInfo,
-    ActivityIndicator,
-    Linking,
-    Pressable,
-    ScrollView,
-    Text,
-    View,
-} from 'react-native'
+import { AccessibilityInfo, ActivityIndicator, Linking, Pressable, Text, View } from 'react-native'
 
-import { showcaseMediaSource } from '../components/brand/showcase-media'
 import { ChannelTabs } from '../components/ChannelTabs'
 import { FirstCommentPanel } from '../components/first-comment-panel'
 import { SolarIcon } from '../components/Icon'
 import { PostAssignee } from '../components/post-assignee'
 import { PostComments } from '../components/post-comments'
+import { PostPreview } from '../components/PostPreview'
+import { assetPicture } from '../components/preview-pictures'
 import { ActionButton } from '../components/primitives/ActionButton'
 import { BottomSheet } from '../components/primitives/BottomSheet'
 import { TextField } from '../components/primitives/TextField'
@@ -43,14 +35,14 @@ import {
     lifecycleErrorKind,
     listProjectTags,
     listPublicationsPage,
-    mediaThumbnailSource,
+    channelImageSource,
+    channelImageUrl,
     publishedUrlDecision,
     publishManualPublication,
     reschedulePublication,
     retryPublication,
     undoManualPublication,
     type CadenceConflictError,
-    type MobileCredentials,
 } from '../lib/api'
 import {
     clientReviewCommentIsTruncated,
@@ -68,6 +60,8 @@ import {
 import type { MessageKey } from '../lib/i18n'
 import {
     channelMediaAssetIds,
+    channelMessageMedia,
+    profileDefinition,
     channelTextBlocks,
     channelVersionText,
     editorDraftRevision,
@@ -78,11 +72,10 @@ import { localizedPublicationFailure } from '../lib/publication-failure'
 import { invalidateProjectQueries, isQueryCanceled, queryKeys } from '../lib/query-cache'
 import { deliveredAt, needsAttention, type QueuePublication } from '../lib/queue'
 import { canShareOut, shareOut } from '../lib/share'
-import { SHOWCASE_ENABLED } from '../lib/showcase'
 import { useApp } from '../lib/state'
 import { tagNamesFor } from '../lib/tags'
 import { contentTextStyle } from '../lib/text-direction'
-import { fontFor, RADIUS_SM } from '../lib/theme'
+import { fontFor } from '../lib/theme'
 import { useCachedQuery } from '../lib/use-query'
 
 const stateKeys: Record<string, MessageKey> = {
@@ -346,6 +339,33 @@ function PublicationDetail({
     const textBlocks = useMemo(() => (text === null ? [] : channelTextBlocks(text)), [text])
     const headlineBlock = textBlocks.find(block => block.kind === 'headline') ?? null
     const bodyBlock = textBlocks.find(block => block.kind === 'body') ?? null
+    const preview = useMemo(() => {
+        if (editor === null || text === null || connection === null || projectId === null)
+            return null
+        const imageUrl = channelImageUrl(editor.channel)
+        const [first = [], ...replies] = channelMessageMedia(editor).map(ids =>
+            ids.map(id => assetPicture(connection, projectId, id))
+        )
+        return {
+            channel: {
+                name: editor.channel.name,
+                profileId: item.channelProfileId,
+                imageSource:
+                    imageUrl === null
+                        ? null
+                        : channelImageSource(
+                              imageUrl,
+                              connection.serverUrl,
+                              connection.credentials
+                          ),
+                profile: profileDefinition(editor),
+            },
+            title: text.headline,
+            messages: [text.body, ...text.thread],
+            pictures: first,
+            threadPictures: replies,
+        }
+    }, [editor, text, connection, projectId, item.channelProfileId])
     const mediaIds = useMemo(() => (editor === null ? [] : channelMediaAssetIds(editor)), [editor])
     const flags = publicationActionFlags(item, textBlocks.length > 0)
     const router = useRouter()
@@ -942,73 +962,7 @@ function PublicationDetail({
                 </Text>
             ) : null}
 
-            {editor !== null && text !== null ? (
-                <>
-                    {text.body.length > 0 || text.headline.length > 0 ? (
-                        <View style={{ gap: 8 }}>
-                            {text.headline.length > 0 ? (
-                                <Text
-                                    style={{
-                                        color: theme.ink,
-                                        fontFamily: fontFor(600, locale),
-                                        fontSize: 15,
-                                        ...contentTextStyle(text.headline),
-                                    }}>
-                                    {text.headline}
-                                </Text>
-                            ) : null}
-                            {text.body.length > 0 ? (
-                                <Text
-                                    selectable
-                                    style={{
-                                        color: theme.ink,
-                                        fontFamily: fontFor(400, locale),
-                                        fontSize: 15,
-                                        lineHeight: 21,
-                                        ...contentTextStyle(text.body),
-                                    }}>
-                                    {text.body}
-                                </Text>
-                            ) : null}
-                            {text.thread.map((message, index) => (
-                                <Text
-                                    key={index}
-                                    selectable
-                                    style={{
-                                        paddingTop: 12,
-                                        color: theme.ink,
-                                        fontFamily: fontFor(400, locale),
-                                        fontSize: 15,
-                                        lineHeight: 21,
-                                        ...contentTextStyle(message),
-                                    }}>
-                                    {message}
-                                </Text>
-                            ))}
-                        </View>
-                    ) : null}
-
-                    {mediaIds.length > 0 && connection !== null && projectId !== null ? (
-                        <View style={{ gap: 8 }}>
-                            <ScrollView
-                                horizontal
-                                showsHorizontalScrollIndicator={false}
-                                contentContainerStyle={{ gap: 8, paddingEnd: 4 }}>
-                                {mediaIds.map((assetId, index) => (
-                                    <MediaThumbnail
-                                        key={assetId}
-                                        assetId={assetId}
-                                        index={index}
-                                        serverUrl={connection.serverUrl}
-                                        credentials={connection.credentials}
-                                        projectId={projectId}
-                                    />
-                                ))}
-                            </ScrollView>
-                        </View>
-                    ) : null}
-                </>
-            ) : null}
+            {editor !== null && preview !== null ? <PostPreview {...preview} /> : null}
 
             {actionError !== null ? <ErrorBanner message={t(actionError)} /> : null}
             {listRefreshFailed ? <ErrorBanner message={t('pub_list_refresh_failed')} /> : null}
@@ -1496,60 +1450,3 @@ function PublicationDetail({
  * asset, or the web preview, whose image requests carry no auth headers)
  * falls back to a media icon instead of a broken frame.
  */
-function MediaThumbnail({
-    assetId,
-    index,
-    serverUrl,
-    credentials,
-    projectId,
-}: {
-    readonly assetId: string
-    readonly index: number
-    readonly serverUrl: string
-    readonly credentials: MobileCredentials
-    readonly projectId: string
-}) {
-    const { t, theme } = useApp()
-    const [failed, setFailed] = useState(false)
-    const label = `${t('media_label')} ${index + 1}`
-    if (failed) {
-        return (
-            <View
-                accessible
-                accessibilityLabel={label}
-                style={{
-                    width: 96,
-                    height: 96,
-                    borderRadius: RADIUS_SM,
-                    borderCurve: 'continuous',
-                    backgroundColor: theme.recessed,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                }}>
-                <SolarIcon name="gallery" color={theme.muted} size={28} />
-            </View>
-        )
-    }
-    return (
-        <Image
-            accessibilityLabel={label}
-            source={
-                SHOWCASE_ENABLED
-                    ? (showcaseMediaSource(assetId) ?? {
-                          uri: `https://picsum.photos/seed/postdot-${encodeURIComponent(assetId)}/320/320`,
-                          headers: {},
-                      })
-                    : mediaThumbnailSource(serverUrl, credentials, projectId, assetId)
-            }
-            contentFit="cover"
-            cachePolicy="memory-disk"
-            onError={() => setFailed(true)}
-            style={{
-                width: 96,
-                height: 96,
-                borderRadius: RADIUS_SM,
-                backgroundColor: theme.recessed,
-            }}
-        />
-    )
-}

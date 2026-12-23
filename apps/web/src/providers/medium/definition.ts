@@ -1,4 +1,5 @@
 import { MEDIUM_MAX_CONTENT_LENGTH } from '@postdot/medium'
+import { postLooks } from '@postdot/post-look'
 
 import * as m from '@/paraglide/messages.js'
 
@@ -46,9 +47,7 @@ export const mediumProvider = {
                 connection.externalAccountId,
         }),
     preview: {
-        layout: 'article',
-        accountDriven: true,
-        mediaFirst: true,
+        ...postLooks.medium,
         AfterTitle: MediumArticleTags,
     },
 } as const satisfies ProviderDefinition

@@ -1,3 +1,4 @@
+import { postLooks } from '@postdot/post-look'
 import { REDDIT_MAX_TEXT_LENGTH } from '@postdot/reddit'
 
 import * as m from '@/paraglide/messages.js'
@@ -44,9 +45,5 @@ export const redditProvider = {
                 connection.destination?.id ??
                 connection.externalAccountId,
         }),
-    preview: {
-        layout: 'article',
-        accountDriven: true,
-        mediaFirst: true,
-    },
+    preview: postLooks.reddit,
 } as const satisfies ProviderDefinition

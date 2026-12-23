@@ -1,3 +1,5 @@
+import { postLooks } from '@postdot/post-look'
+
 import * as m from '@/paraglide/messages.js'
 
 import type { ProviderDefinition } from '../contract'
@@ -21,10 +23,6 @@ export const lemmyProvider = {
                 connection.endpointUrl ??
                 connection.externalAccountId,
         }),
-    preview: {
-        layout: 'article',
-        accountDriven: true,
-        mediaFirst: true,
-    },
+    preview: postLooks.lemmy,
     textLimit: () => 10_000,
 } as const satisfies ProviderDefinition

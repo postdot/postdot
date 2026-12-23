@@ -1907,6 +1907,17 @@ export function mediaThumbnailSource(
     }
 }
 
+/** The same picture wide enough for the screen, for a post shown as it will look. */
+export function mediaPreviewSource(
+    serverUrl: string,
+    credentials: MobileCredentials,
+    projectId: string,
+    assetId: string
+): MediaThumbnailSource {
+    const { uri, headers } = mediaContentSource(serverUrl, credentials, projectId, assetId)
+    return { uri: `${uri}?variant=preview`, headers }
+}
+
 /**
  * Authenticated image source for one channel identity image. The API gives
  * a server-relative identity-image path, so it resolves against the

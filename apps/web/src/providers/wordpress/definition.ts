@@ -1,3 +1,5 @@
+import { postLooks } from '@postdot/post-look'
+
 import * as m from '@/paraglide/messages.js'
 
 import type { ProviderDefinition } from '../contract'
@@ -35,9 +37,7 @@ export const wordpressProvider = {
                 connection.externalAccountId,
         }),
     preview: {
-        layout: 'article',
-        accountDriven: true,
-        mediaFirst: true,
+        ...postLooks.wordpress,
         BeforeTitle: WordPressArticleStatus,
     },
 } as const satisfies ProviderDefinition

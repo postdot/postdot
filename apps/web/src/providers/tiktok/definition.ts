@@ -1,3 +1,5 @@
+import { postLooks } from '@postdot/post-look'
+
 import * as m from '@/paraglide/messages.js'
 
 import type { ProviderDefinition } from '../contract'
@@ -35,5 +37,5 @@ export const tiktokProvider = {
         connection.destination?.name ??
         connection.externalAccountName ??
         connection.externalAccountId,
-    preview: { layout: 'social', accountDriven: false, menu: 'vertical' },
+    preview: postLooks.tiktok,
 } as const satisfies ProviderDefinition

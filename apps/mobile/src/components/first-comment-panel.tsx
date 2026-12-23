@@ -1,4 +1,5 @@
 import type { PublicationFirstComment } from '@postdot/client'
+import { countGraphemes } from '@postdot/core'
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, Text, TextInput, View } from 'react-native'
 
@@ -13,7 +14,6 @@ import { formatLocaleNumber } from '../lib/dates'
 import { queryKeys } from '../lib/query-cache'
 import { useApp } from '../lib/state'
 import { studioKey, type StudioMessageKey } from '../lib/studio-messages'
-import { countGraphemes } from '../lib/text-constraints'
 import { contentTextStyle } from '../lib/text-direction'
 import { fontFor, RADIUS_SM } from '../lib/theme'
 import { useCachedQuery } from '../lib/use-query'

@@ -1,8 +1,7 @@
 import { MASTODON_DEFAULT_MAX_MEDIA_ATTACHMENTS } from '@postdot/mastodon/contract'
 import { readMastodonPoll } from '@postdot/mastodon/poll'
-import { countMastodonCharacters } from '@postdot/mastodon/text'
+import { mastodonGlyphs, postLooks } from '@postdot/post-look'
 
-import paths from '@/assets/platform-preview-icons/paths.json'
 import * as m from '@/paraglide/messages.js'
 
 import type { ProviderDefinition } from '../contract'
@@ -108,12 +107,7 @@ export const mastodonProvider = {
             nobody: locale => m.quote_policy_nobody({}, { locale }),
         },
     },
-    glyphs: {
-        reply: paths.mastodon_reply,
-        repost: paths.mastodon_repost,
-        like: paths.mastodon_like,
-        share: paths.mastodon_share,
-    },
+    glyphs: mastodonGlyphs,
     analytics: {
         assistantHistory: true,
         listHistory: async (reader, projectId, publicationId, metricName, cursor, range) => {
@@ -176,15 +170,9 @@ export const mastodonProvider = {
                 connection.externalAccountId,
         }),
     preview: {
-        layout: 'social',
-        accountDriven: true,
-        mosaic: 'tight',
+        ...postLooks.mastodon,
         Poll: MastodonPollPreview,
-        text: { count: countMastodonCharacters, unit: 'graphemes' },
-        menu: 'none',
         mediaClassName: 'rounded-lg',
-        gallery: { maxVisible: 4 },
-        linkCard: 'card',
     },
     comments: {
         countUnit: 'utf16',

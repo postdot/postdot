@@ -1,17 +1,15 @@
 import {
     type ChannelProfileDefinition,
     type ContentExclusion,
+    contentExclusions,
+    foldText,
     type MediaFamily,
     type TextFold,
     type TextMeasure,
-    contentExclusions,
-    foldText,
+    textMeasureFor,
 } from '@postdot/core'
 
-import { readyRepresentation } from '@/components/media-asset-card'
-import type { MediaReference } from '@/lib/api'
-import { getTargetEditorFields } from '@/lib/target-editor'
-import type { PreviewTextRule, ProviderDefinition } from '@/providers/contract'
+import type { PostTextRule } from './looks'
 
 export interface PreviewFidelity {
     /** Cuts text where this destination stops showing it, or null when it declares no rule. */
@@ -20,12 +18,19 @@ export interface PreviewFidelity {
     readonly exclusions: readonly ContentExclusion[]
 }
 
+/** One attached asset and what its original is; null while that is not known. */
+export interface PreviewMedia {
+    readonly assetId: string
+    readonly family: MediaFamily | null
+}
+
 type FidelityProfile = Pick<ChannelProfileDefinition, 'fieldBindings' | 'capabilities'>
 
 interface TextTarget {
     readonly path: string
-    readonly bindingId: string
     readonly limit: number | null
+    readonly maxGraphemes: number | null
+    readonly maxLength: number | null
     readonly weightedAlgorithm: string | null
     readonly weightedLimit: number | null
 }
@@ -38,25 +43,46 @@ interface TextTarget {
  * rule. Nothing here re-states either one (ADR-091).
  */
 export function previewFidelity(input: {
-    readonly definition: ProviderDefinition | undefined
+    readonly rule: PostTextRule | undefined
     readonly profile: unknown
     /** The channel content being edited; its media is read from it when the caller has it. */
     readonly content?: Readonly<Record<string, unknown>> | null
     /** The text this channel will publish, already read through its own binding. */
     readonly text: string
-    readonly media: readonly MediaReference[]
+    readonly media: readonly PreviewMedia[]
 }): PreviewFidelity {
-    const rule = input.definition?.preview.text
-    const target = previewTextTarget(input.profile)
+    const target = textTarget(input.profile)
     const exclusions = isProfile(input.profile)
         ? contentExclusions(
               input.profile,
-              contentAsPublished(input.profile, input),
-              exclusionOptions(rule, target, input.media)
+              contentAsPublished(input.profile, target, input),
+              exclusionOptions(input.rule, target, input.media)
           )
         : []
 
-    return { fold: folderFor(rule, target), exclusions }
+    return { fold: folderFor(input.rule, target), exclusions }
+}
+
+/**
+ * How a channel's main text is counted, and up to how much it takes: the network's own count
+ * against the limit of the channel's profile. Null when the profile declares no limit.
+ */
+export function channelTextMeasure(
+    profile: unknown,
+    rule: PostTextRule | undefined
+): TextMeasure | null {
+    const target = textTarget(profile)
+    if (target === null) return null
+    if (rule?.unit === 'weighted' && target.weightedLimit !== null) {
+        return { count: rule.count, unit: 'weighted', limit: target.weightedLimit }
+    }
+    if (rule?.unit === 'graphemes' && target.limit !== null) {
+        return { count: rule.count, unit: 'graphemes', limit: target.limit }
+    }
+    return textMeasureFor({
+        maxGraphemes: target.maxGraphemes ?? undefined,
+        maxLength: target.maxLength,
+    })
 }
 
 /**
@@ -66,14 +92,14 @@ export function previewFidelity(input: {
  */
 function contentAsPublished(
     profile: FidelityProfile,
+    target: TextTarget | null,
     input: {
         readonly content?: Readonly<Record<string, unknown>> | null
         readonly text: string
-        readonly media: readonly MediaReference[]
+        readonly media: readonly PreviewMedia[]
     }
 ): Readonly<Record<string, unknown>> {
     const content: Record<string, unknown> = { ...input.content }
-    const target = previewTextTarget(profile)
     if (target !== null && input.text.trim() !== '') setPointer(content, target.path, input.text)
 
     const mediaBinding = profile.fieldBindings.find(binding => binding.semantic === 'ordered_media')
@@ -83,9 +109,9 @@ function contentAsPublished(
     setPointer(
         content,
         mediaBinding.path,
-        input.media.map(reference => {
+        input.media.map(({ assetId }) => {
             const item: Record<string, unknown> = {}
-            setPointer(item, mediaBinding.item.assetIdPath, reference.asset.id)
+            setPointer(item, mediaBinding.item.assetIdPath, assetId)
             return item
         })
     )
@@ -93,7 +119,7 @@ function contentAsPublished(
 }
 
 function folderFor(
-    rule: PreviewTextRule | undefined,
+    rule: PostTextRule | undefined,
     target: TextTarget | null
 ): ((text: string) => TextFold) | null {
     if (rule === undefined || target === null) return null
@@ -108,9 +134,9 @@ function folderFor(
 }
 
 function exclusionOptions(
-    rule: PreviewTextRule | undefined,
+    rule: PostTextRule | undefined,
     target: TextTarget | null,
-    media: readonly MediaReference[]
+    media: readonly PreviewMedia[]
 ): Parameters<typeof contentExclusions>[2] {
     const algorithm = rule?.unit === 'weighted' ? target?.weightedAlgorithm : null
     const weighted =
@@ -119,33 +145,36 @@ function exclusionOptions(
             : { [algorithm]: rule.count }
 
     const families = new Map<string, MediaFamily>()
-    for (const reference of media) {
-        const family = readyRepresentation(reference)?.family
-        if (family !== null && family !== undefined) families.set(reference.asset.id, family)
-    }
+    for (const { assetId, family } of media) if (family !== null) families.set(assetId, family)
     if (families.size === 0) return { weighted }
 
     return { weighted, assets: { familyFor: id => families.get(id) ?? null } }
 }
 
 /** The channel's text target, with the limits its profile declares for it. */
-function previewTextTarget(profile: unknown): TextTarget | null {
-    const field = getTargetEditorFields(profile).find(
-        item => item.semantic === 'primary_text' && item.kind === 'text'
+function textTarget(profile: unknown): TextTarget | null {
+    if (!isRecord(profile)) return null
+    const bindings = Array.isArray(profile.fieldBindings) ? profile.fieldBindings : []
+    const binding: unknown = bindings.find(
+        item => isRecord(item) && item.semantic === 'primary_text'
     )
-    if (field === undefined) return null
+    if (!isRecord(binding) || typeof binding.path !== 'string') return null
 
-    const capabilities =
-        isRecord(profile) && isRecord(profile.capabilities) ? profile.capabilities : null
+    const capabilities = isRecord(profile.capabilities) ? profile.capabilities : null
     const textFields = Array.isArray(capabilities?.textFields) ? capabilities.textFields : []
-    const capability = textFields.find(item => isRecord(item) && item.bindingId === field.bindingId)
+    const capability: unknown = textFields.find(
+        item => isRecord(item) && item.bindingId === binding.id
+    )
     if (!isRecord(capability)) return null
 
     const weightedLimit = positive(capability.maxWeightedLength)
+    const maxGraphemes = positive(capability.maxGraphemes)
+    const maxLength = positive(capability.maxLength)
     return {
-        path: field.path,
-        bindingId: field.bindingId,
-        limit: positive(capability.maxGraphemes) ?? positive(capability.maxLength),
+        path: binding.path,
+        limit: maxGraphemes ?? maxLength,
+        maxGraphemes,
+        maxLength,
         weightedAlgorithm:
             weightedLimit !== null && typeof capability.weightedLengthAlgorithm === 'string'
                 ? capability.weightedLengthAlgorithm

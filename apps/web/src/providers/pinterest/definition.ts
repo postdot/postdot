@@ -1,3 +1,5 @@
+import { postLooks } from '@postdot/post-look'
+
 import * as m from '@/paraglide/messages.js'
 
 import type { ProviderDefinition } from '../contract'
@@ -28,9 +30,7 @@ export const pinterestProvider = {
                 connection.externalAccountId,
         }),
     preview: {
-        layout: 'article',
-        accountDriven: true,
-        mediaFirst: true,
+        ...postLooks.pinterest,
         AfterTitle: PinterestPinLink,
     },
 } as const satisfies ProviderDefinition

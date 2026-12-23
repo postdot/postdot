@@ -1,3 +1,5 @@
+import { postLooks } from '@postdot/post-look'
+
 import * as m from '@/paraglide/messages.js'
 
 import type { ProviderDefinition } from '../contract'
@@ -24,8 +26,5 @@ export const slackProvider = {
                 connection.destination?.id ??
                 connection.externalAccountId,
         }),
-    preview: {
-        layout: 'message',
-        accountDriven: true,
-    },
+    preview: postLooks.slack,
 } as const satisfies ProviderDefinition

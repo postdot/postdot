@@ -1,4 +1,4 @@
-import { countThreadsText } from '@postdot/threads/text'
+import { postLooks } from '@postdot/post-look'
 
 import * as m from '@/paraglide/messages.js'
 
@@ -25,11 +25,5 @@ export const threadsProvider = {
                 connection.destination?.id ??
                 connection.externalAccountId,
         }),
-    preview: {
-        layout: 'social',
-        accountDriven: true,
-        text: { count: countThreadsText, unit: 'graphemes' },
-        gallery: { maxVisible: 4 },
-        linkCard: 'card',
-    },
+    preview: postLooks.threads,
 } as const satisfies ProviderDefinition

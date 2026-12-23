@@ -1,0 +1,38 @@
+{
+    "name": "@postdot/post-look",
+    "version": "0.0.0",
+    "private": true,
+    "description": "How each network draws, counts and cuts a post, for the previews of Studio and the phone app",
+    "license": "AGPL-3.0-only",
+    "type": "module",
+    "sideEffects": false,
+    "exports": {
+        ".": "./src/index.ts"
+    },
+    "scripts": {
+        "lint": "bun lint --deny-warnings .",
+        "lint:fix": "bun lint --fix .",
+        "format": "bun fmt --check .",
+        "format:fix": "bun fmt --write .",
+        "typecheck": "tsc --noEmit",
+        "test": "bun test",
+        "clean": "rimraf dist .turbo"
+    },
+    "dependencies": {
+        "@postdot/bluesky": "workspace:*",
+        "@postdot/core": "workspace:*",
+        "@postdot/instagram": "workspace:*",
+        "@postdot/linkedin": "workspace:*",
+        "@postdot/mastodon": "workspace:*",
+        "@postdot/threads": "workspace:*",
+        "@postdot/x": "workspace:*"
+    },
+    "devDependencies": {
+        "@tala-tools/tsconfig": "0.2.0",
+        "@types/bun": "1.5.0",
+        "typescript": "7.1.2"
+    },
+    "engines": {
+        "bun": ">=1.5.0"
+    }
+}

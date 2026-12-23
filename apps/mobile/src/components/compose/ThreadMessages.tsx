@@ -1,8 +1,8 @@
+import { countGraphemes, type TextMeasure } from '@postdot/core'
 import { Pressable, Text, TextInput, View } from 'react-native'
 
 import { formatLocaleNumber } from '../../lib/dates'
 import { useApp } from '../../lib/state'
-import { countGraphemes } from '../../lib/text-constraints'
 import { contentTextStyle } from '../../lib/text-direction'
 import { fontFor, RADIUS_SM } from '../../lib/theme'
 import { SolarIcon } from '../Icon'
@@ -10,19 +10,20 @@ import { SolarIcon } from '../Icon'
 /** The messages after the first one, each written like the first. */
 export function ThreadMessages({
     messages,
-    limit,
+    measure,
     disabled,
     onChange,
 }: {
     readonly messages: readonly string[]
-    readonly limit: number | null
+    readonly measure: TextMeasure | null
     readonly disabled: boolean
     readonly onChange: (messages: readonly string[]) => void
 }) {
     const { say, theme, locale } = useApp()
     return messages.map((message, index) => {
         const number = formatLocaleNumber(locale, index + 2)
-        const count = countGraphemes(message)
+        const count = measure?.count(message) ?? countGraphemes(message)
+        const limit = measure?.limit ?? null
         const over = limit !== null && count > limit
         return (
             <View

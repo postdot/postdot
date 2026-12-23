@@ -1,8 +1,7 @@
 import { BLUESKY_MAX_IMAGES } from '@postdot/bluesky/contract'
-import { countBlueskyGraphemes } from '@postdot/bluesky/text'
+import { blueskyGlyphs, postLooks } from '@postdot/post-look'
 import { lazy } from 'react'
 
-import paths from '@/assets/platform-preview-icons/paths.json'
 import * as m from '@/paraglide/messages.js'
 
 import type { ProviderDefinition } from '../contract'
@@ -71,12 +70,7 @@ export const blueskyProvider = {
     editor: 'plain',
     application,
     applicationProvider: 'bluesky',
-    glyphs: {
-        reply: paths.bluesky_reply,
-        repost: paths.bluesky_repost,
-        like: paths.bluesky_like,
-        share: paths.bluesky_share,
-    },
+    glyphs: blueskyGlyphs,
     analytics: {
         assistantHistory: true,
         listHistory: async (reader, projectId, publicationId, metricName, cursor, range) => {
@@ -141,14 +135,9 @@ export const blueskyProvider = {
                 connection.externalAccountId,
         }),
     preview: {
-        layout: 'social',
+        ...postLooks.bluesky,
         Media: BlueskyLinkMediaPreview,
-        accountDriven: true,
-        text: { count: countBlueskyGraphemes, unit: 'graphemes' },
-        mosaic: 'spaced',
         mediaClassName: 'rounded-lg',
-        gallery: { maxVisible: 4 },
-        linkCard: 'card',
     },
     comments: {
         countUnit: 'graphemes',

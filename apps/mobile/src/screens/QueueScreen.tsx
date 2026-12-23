@@ -486,6 +486,7 @@ export function QueueScreen({
                     }}>
                     <ScrollView
                         horizontal
+                        keyboardShouldPersistTaps="handled"
                         showsHorizontalScrollIndicator={false}
                         contentContainerStyle={{ paddingHorizontal: 2 }}>
                         {filterOrder.map(value => (

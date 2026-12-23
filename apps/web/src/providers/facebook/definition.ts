@@ -1,3 +1,5 @@
+import { postLooks } from '@postdot/post-look'
+
 import * as m from '@/paraglide/messages.js'
 
 import type { ProviderDefinition } from '../contract'
@@ -86,10 +88,8 @@ export const facebookProvider = {
                 connection.externalAccountId,
         }),
     preview: {
-        layout: 'social',
-        accountDriven: true,
+        ...postLooks.facebook,
         Footer,
-        card: true,
         footerClassName: 'gap-6 px-4 pb-3 pt-3 text-sm font-semibold [&_svg]:size-5',
     },
     comments: {
