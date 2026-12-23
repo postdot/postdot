@@ -124,7 +124,9 @@ test('requires the installation bootstrap token on /setup in production mode and
         })
 
         await page.setViewportSize({ width: 390, height: 844 })
-        await page.goto('/setup')
+        // Nobody has an account: opening Studio leads to the first one, not to a sign-in.
+        await page.goto('/')
+        await expect(page).toHaveURL(/\/setup$/)
 
         await expect(page.getByText(en.auth_setup_administrator_description)).toBeVisible()
         const tokenInput = page.getByLabel(en.auth_bootstrap_token, { exact: true })
