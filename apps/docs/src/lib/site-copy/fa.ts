@@ -68,6 +68,7 @@ const copy: SiteCopy = {
             `یادداشت‌های انتشار Postdot ${version}${released ? `، منتشرشده در ${released}` : ''}`,
         channelsAria: 'کانال‌های پشتیبانی‌شده',
         channelsMore: '+۲۰ مورد دیگر',
+        newIn: version => `تازه‌های v${version}`,
     },
     steps: {
         heading: 'با Postdot شروع کنید.',
@@ -99,6 +100,8 @@ const copy: SiteCopy = {
         linkLabel: 'عامل خود را وصل کنید',
         logosAria: 'عامل‌هایی که می‌توانید وصل کنید',
         more: 'و دیگران',
+        ask: 'پست جمعه را از مقاله‌مان دربارهٔ جزر و مد آماده کن.',
+        answer: 'انجام شد. پیش‌نویس منتظر بررسی شماست.',
     },
     product: {
         ariaLabel: 'گشتی در سه نما از Postdot Studio',
@@ -243,6 +246,9 @@ const copy: SiteCopy = {
     closing: {
         heading: 'Postdot را روی سرور خودتان اجرا کنید.',
         text: 'یک تصویر Docker، با SQLite یا PostgreSQL و رسانه‌هایتان در یک والیوم که از آن نسخه پشتیبان می‌گیرید. CLI و API و MCP برای عامل‌هایتان آماده‌اند.',
+        agentLabel: 'یا به عامل خود بسپارید',
+        copy: 'کپی',
+        copied: 'کپی شد',
     },
 }
 

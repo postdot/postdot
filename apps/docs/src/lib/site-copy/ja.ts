@@ -68,6 +68,7 @@ const copy: SiteCopy = {
             `Postdot ${version} リリースノート${released ? `、${released} リリース` : ''}`,
         channelsAria: 'サポートされているチャンネル',
         channelsMore: '他20件',
+        newIn: version => `v${version} の新機能`,
     },
     steps: {
         heading: 'Postdotを始めましょう。',
@@ -99,6 +100,8 @@ const copy: SiteCopy = {
         linkLabel: 'エージェントを接続',
         logosAria: '接続できるエージェント',
         more: 'など',
+        ask: '潮汐の記事から金曜日の投稿を下書きして。',
+        answer: 'できました。下書きが確認を待っています。',
     },
     product: {
         ariaLabel: 'Postdot Studioの3つのビューを見る',
@@ -244,6 +247,9 @@ const copy: SiteCopy = {
     closing: {
         heading: 'Postdotを自分のサーバーで実行します。',
         text: 'Dockerイメージ1つに、SQLiteまたはPostgreSQL、そしてバックアップするボリューム内のメディアが含まれます。CLI、API、MCPはエージェント向けに用意されています。',
+        agentLabel: 'エージェントに任せることもできます',
+        copy: 'コピー',
+        copied: 'コピーしました',
     },
 }
 

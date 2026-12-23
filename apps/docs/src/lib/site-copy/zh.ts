@@ -68,6 +68,7 @@ const copy: SiteCopy = {
             `Postdot ${version} 发行说明${released ? `，发布于 ${released}` : ''}`,
         channelsAria: '支持的渠道',
         channelsMore: '另外20个',
+        newIn: version => `v${version} 的新内容`,
     },
     steps: {
         heading: '开始使用 Postdot。',
@@ -96,6 +97,8 @@ const copy: SiteCopy = {
         linkLabel: '连接您的代理',
         logosAria: '您可以连接的代理',
         more: '等',
+        ask: '根据我们的潮汐文章起草周五的帖子。',
+        answer: '好了，草稿正等你审阅。',
     },
     product: {
         ariaLabel: '查看 Postdot Studio 的三个视图',
@@ -240,6 +243,9 @@ const copy: SiteCopy = {
     closing: {
         heading: '在您自己的服务器上运行 Postdot。',
         text: '一个 Docker 镜像，支持 SQLite 或 PostgreSQL，媒体存放在您备份的卷中。CLI、API 和 MCP 已为您的智能体准备就绪。',
+        agentLabel: '或者交给你的代理',
+        copy: '复制',
+        copied: '已复制',
     },
 }
 

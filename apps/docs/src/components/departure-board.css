@@ -1,0 +1,73 @@
+.departure-board {
+    --flap: clamp(18px, 2.75vw, 40px);
+    display: grid;
+    gap: 9px;
+    width: max-content;
+}
+.departure-board > div {
+    display: flex;
+    gap: 4px;
+}
+.flap {
+    position: relative;
+    width: var(--flap);
+    height: calc(var(--flap) * 1.42);
+    border-radius: 3px;
+    background: #24262c;
+    color: #f4efe1;
+    font: 500 calc(var(--flap) * 0.92) / calc(var(--flap) * 1.42) var(--font-sans);
+    text-align: center;
+    perspective: 240px;
+}
+/* The time is read first. */
+.flap:nth-child(-n + 5) {
+    color: #ffc94d;
+}
+.departure-board > div:first-child .flap {
+    background: #2c2f37;
+}
+.flap b {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    border-radius: 3px;
+    background: inherit;
+    font-weight: inherit;
+    backface-visibility: hidden;
+}
+/* 1 upper half, new letter. 2 lower half, old letter. 3 falling front. 4 falling back. */
+.flap b:nth-child(odd) {
+    clip-path: inset(0 0 50%);
+}
+.flap b:nth-child(even) {
+    clip-path: inset(50% 0 0);
+    filter: brightness(0.9);
+}
+.flap b:nth-child(3),
+.flap b:nth-child(4) {
+    transform-origin: 50% 50%;
+}
+.flap.is-turning b:nth-child(3) {
+    animation: flap-front 66ms linear forwards;
+}
+.flap.is-turning b:nth-child(4) {
+    animation: flap-back 66ms linear forwards;
+}
+@keyframes flap-front {
+    to {
+        transform: rotateX(-180deg);
+    }
+}
+@keyframes flap-back {
+    from {
+        transform: rotateX(180deg);
+    }
+}
+.flap::after {
+    content: '';
+    position: absolute;
+    z-index: 1;
+    inset: 50% 0 auto;
+    height: 1px;
+    background: #0a0b0d;
+}

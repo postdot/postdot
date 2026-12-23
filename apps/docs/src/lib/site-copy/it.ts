@@ -68,6 +68,7 @@ const copy: SiteCopy = {
             `Note di rilascio di Postdot ${version}${released ? `, pubblicato il ${released}` : ''}`,
         channelsAria: 'Canali supportati',
         channelsMore: '+20 altri',
+        newIn: version => `Novità della v${version}`,
     },
     steps: {
         heading: 'Inizia con Postdot.',
@@ -99,6 +100,8 @@ const copy: SiteCopy = {
         linkLabel: 'Collega il tuo agente',
         logosAria: 'Agenti che puoi collegare',
         more: 'e altri',
+        ask: 'Prepara il post di venerdì dal nostro articolo sulle maree.',
+        answer: 'Fatto. La bozza aspetta la tua revisione.',
     },
     product: {
         ariaLabel: 'Esplora tre viste di Postdot Studio',
@@ -244,6 +247,9 @@ const copy: SiteCopy = {
     closing: {
         heading: 'Esegui Postdot sul tuo server.',
         text: 'Un’immagine Docker, con SQLite o PostgreSQL e i tuoi media in un volume di cui fai il backup. CLI, API e MCP sono pronti per i tuoi agenti.',
+        agentLabel: 'Oppure affidalo al tuo agente',
+        copy: 'Copia',
+        copied: 'Copiato',
     },
 }
 

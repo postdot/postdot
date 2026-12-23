@@ -69,6 +69,7 @@ export interface SiteCopy {
         primaryCta: string
         secondaryCta: string
         releaseSuffix: string
+        newIn: (version: string) => string
         releasePillAria: (version: string, released: string | null) => string
         channelsAria: string
         channelsMore: string
@@ -83,6 +84,9 @@ export interface SiteCopy {
         linkLabel: string
         logosAria: string
         more: string
+        /** What a person asks their agent, and how it answers. */
+        ask: string
+        answer: string
     }
     product: {
         ariaLabel: string
@@ -166,5 +170,8 @@ export interface SiteCopy {
     closing: {
         heading: string
         text: string
+        agentLabel: string
+        copy: string
+        copied: string
     }
 }

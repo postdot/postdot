@@ -1,18 +1,8 @@
 import { Button } from '@postdot/ui/components/button'
-import { ArrowRightIcon } from '@solar-icons/react/linear/arrow-right'
-import { LinkMinimalisticIcon } from '@solar-icons/react/linear/link-minimalistic'
-import { PenIcon } from '@solar-icons/react/linear/pen'
-import { ServerIcon } from '@solar-icons/react/linear/server'
-import { SparklesIcon } from '@solar-icons/react/linear/sparkles'
 import Bluesky from '~icons/logos/bluesky'
-import ClaudeIcon from '~icons/logos/claude-icon'
-import CodexIcon from '~icons/logos/codex'
-import CodexDarkIcon from '~icons/logos/codex-dark'
-import CursorIcon from '~icons/logos/cursor-icon'
 import Instagram from '~icons/logos/instagram-icon'
 import LinkedIn from '~icons/logos/linkedin-icon'
 import Mastodon from '~icons/logos/mastodon-icon'
-import OpenAIIcon from '~icons/logos/openai-icon'
 import X from '~icons/logos/x'
 import YouTube from '~icons/logos/youtube-icon'
 
@@ -20,11 +10,13 @@ import { type DocsLanguage, localizePath } from '@/lib/i18n'
 import { formatReleaseDate, latestRelease } from '@/lib/latest-release'
 import { useSiteCopy } from '@/lib/site-copy'
 
+import { PublicClosing } from './public-closing'
 import { PublicFooter } from './public-footer'
 import { PublicHeader } from './public-header'
 import { PublicMaterial } from './public-material'
 import { PublicProduct } from './public-product'
 import { PublicScrollControl } from './public-scroll-control'
+import { PublicStart } from './public-start'
 import { PublicStory } from './public-story'
 import { Link } from './site-link'
 
@@ -50,8 +42,6 @@ function Action({
     )
 }
 
-const stepIcons = [ServerIcon, LinkMinimalisticIcon, PenIcon, SparklesIcon]
-
 const channels = [
     { name: 'Bluesky', Icon: Bluesky },
     { name: 'Mastodon', Icon: Mastodon },
@@ -72,23 +62,6 @@ export function PublicHome({ locale }: { locale: DocsLanguage }) {
                     <PublicMaterial blendBottom />
                     <section id="product" className="home-hero">
                         <div className="home-intro">
-                            {latestRelease.version ? (
-                                <Link
-                                    href={docs('/docs/releases')}
-                                    className="home-release-pill"
-                                    aria-label={copy.hero.releasePillAria(
-                                        latestRelease.version,
-                                        formatReleaseDate(latestRelease.released, locale)
-                                    )}>
-                                    <strong>v{latestRelease.version}</strong>
-                                    {latestRelease.released ? (
-                                        <span>
-                                            {formatReleaseDate(latestRelease.released, locale)}
-                                        </span>
-                                    ) : null}
-                                    <ArrowRightIcon size={14} aria-hidden="true" />
-                                </Link>
-                            ) : null}
                             <h1>
                                 {copy.hero.titleFirst}
                                 <br />
@@ -103,7 +76,19 @@ export function PublicHome({ locale }: { locale: DocsLanguage }) {
                                     {copy.hero.secondaryCta}
                                 </Action>
                             </div>
-                            <p className="home-release">{copy.hero.releaseSuffix}</p>
+                            <p className="home-release">
+                                {copy.hero.releaseSuffix}{' '}
+                                {latestRelease.version ? (
+                                    <Link
+                                        href={docs('/docs/releases')}
+                                        aria-label={copy.hero.releasePillAria(
+                                            latestRelease.version,
+                                            formatReleaseDate(latestRelease.released, locale)
+                                        )}>
+                                        {copy.hero.newIn(latestRelease.version)}
+                                    </Link>
+                                ) : null}
+                            </p>
                             <ul
                                 className="home-platforms"
                                 role="list"
@@ -133,65 +118,10 @@ export function PublicHome({ locale }: { locale: DocsLanguage }) {
                         </div>
                         <PublicProduct copy={copy.product} />
                     </section>
-                    <section className="home-start" aria-labelledby="start-title">
-                        <h2 id="start-title">{copy.steps.heading}</h2>
-                        <ol className="home-steps" role="list">
-                            {copy.steps.items.map((step, index) => {
-                                const Icon = stepIcons[index]
-                                if (!Icon) return null
-                                return (
-                                    <li key={step.title}>
-                                        <article className="home-step">
-                                            <Icon size={24} aria-hidden="true" />
-                                            <h3>{step.title}</h3>
-                                            <p>{step.summary}</p>
-                                        </article>
-                                    </li>
-                                )
-                            })}
-                        </ol>
-                        <div className="home-agent-row" aria-labelledby="agent-title">
-                            <div className="home-agent-copy">
-                                <h3 id="agent-title">{copy.agent.heading}</h3>
-                                <p>{copy.agent.description}</p>
-                                <Link href={docs('/docs/mcp')} className="home-agent-link">
-                                    {copy.agent.linkLabel}
-                                    <ArrowRightIcon size={16} aria-hidden="true" />
-                                </Link>
-                            </div>
-                            <ul
-                                className="home-agent-logos"
-                                role="list"
-                                aria-label={copy.agent.logosAria}>
-                                <li>
-                                    <ClaudeIcon width={26} height={26} aria-hidden="true" />
-                                    <span>Claude</span>
-                                </li>
-                                <li className="home-agent-openai">
-                                    <OpenAIIcon width={24} height={24} aria-hidden="true" />
-                                    <span>ChatGPT</span>
-                                </li>
-                                <li>
-                                    <span className="home-agent-codex-light" aria-hidden="true">
-                                        <CodexIcon width={24} height={24} />
-                                    </span>
-                                    <span className="home-agent-codex-dark" aria-hidden="true">
-                                        <CodexDarkIcon width={24} height={24} />
-                                    </span>
-                                    <span>Codex</span>
-                                </li>
-                                <li>
-                                    <CursorIcon width={24} height={24} aria-hidden="true" />
-                                    <span>Cursor</span>
-                                </li>
-                                <li className="home-agent-more">
-                                    <span>{copy.agent.more}</span>
-                                </li>
-                            </ul>
-                        </div>
-                    </section>
+                    <PublicStart copy={copy} locale={locale} />
                 </div>
                 <PublicStory copy={copy} locale={locale} />
+                <PublicClosing copy={copy} locale={locale} />
             </main>
             <PublicFooter />
             <PublicScrollControl />

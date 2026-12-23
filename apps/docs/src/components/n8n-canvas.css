@@ -1,0 +1,140 @@
+.usage-gallery .usage-n8n {
+    background: radial-gradient(circle, #c9ccd4 1.1px, transparent 1.4px) 0 0 / 18px 18px #f3f4f7;
+    color: #1c1c1c;
+}
+.dark .usage-gallery .usage-n8n {
+    background: radial-gradient(circle, #43464e 1.1px, transparent 1.4px) 0 0 / 18px 18px #24262b;
+    color: #f4f4f4;
+}
+.usage-gallery .usage-n8n .usage-caption {
+    background: linear-gradient(#f3f4f7 72%, transparent);
+}
+.dark .usage-gallery .usage-n8n .usage-caption {
+    background: linear-gradient(#24262b 72%, transparent);
+}
+.n8n-canvas {
+    position: absolute;
+    left: 50%;
+    bottom: 34px;
+    width: 320px;
+    height: 250px;
+    margin-left: -160px;
+}
+.n8n-canvas svg:not(.n8n-node svg, .n8n-done svg) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+.n8n-canvas > svg path {
+    fill: none;
+    stroke: #a3a8b4;
+    stroke-width: 2;
+    transition: stroke 0.3s;
+}
+.n8n-node {
+    position: absolute;
+    z-index: 1;
+    display: grid;
+    justify-items: center;
+    width: 128px;
+    font-size: 12.5px;
+    line-height: 1.35;
+}
+.n8n-node > span {
+    display: grid;
+    place-items: center;
+    width: 84px;
+    height: 84px;
+    margin-bottom: 8px;
+    border: 2px solid #c4c8d1;
+    border-radius: 8px;
+    background: #fff;
+    color: #1c1c1c;
+    transition: border-color 0.3s;
+}
+.n8n-node b {
+    font-weight: 600;
+}
+.n8n-node small {
+    font-size: 11.5px;
+    opacity: 0.65;
+}
+.n8n-trigger {
+    top: 6px;
+    left: -10px;
+}
+.n8n-trigger > span {
+    border-radius: 40px 8px 8px 40px;
+    color: #ee6a2c;
+}
+.n8n-model {
+    top: 6px;
+    right: -10px;
+}
+.n8n-postdot {
+    top: 158px;
+    left: 80px;
+}
+.n8n-postdot svg {
+    width: 38px;
+    height: 38px;
+}
+.n8n-done {
+    position: absolute;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #1f9d62;
+    color: #fff;
+    opacity: 0;
+    transform: scale(0.4);
+}
+.n8n-done-0 {
+    top: 76px;
+    left: 84px;
+}
+.n8n-done-1 {
+    top: 76px;
+    right: 6px;
+}
+.n8n-done-2 {
+    top: 228px;
+    left: 174px;
+}
+.n8n-canvas[data-running='true'] .n8n-done {
+    opacity: 1;
+    transform: none;
+    transition:
+        opacity 0.25s,
+        transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.n8n-canvas[data-running='true'] .n8n-node > span,
+.n8n-canvas[data-running='true'] > svg path {
+    border-color: #1f9d62;
+    stroke: #1f9d62;
+}
+.n8n-canvas[data-running='true'] :is(.n8n-trigger > span, .n8n-done-0) {
+    transition-delay: 0.3s;
+}
+.n8n-canvas[data-running='true'] > svg path:nth-child(1) {
+    transition-delay: 0.6s;
+}
+.n8n-canvas[data-running='true'] :is(.n8n-model > span, .n8n-done-1) {
+    transition-delay: 1s;
+}
+.n8n-canvas[data-running='true'] > svg path:nth-child(2) {
+    transition-delay: 1.3s;
+}
+.n8n-canvas[data-running='true'] :is(.n8n-postdot > span, .n8n-done-2) {
+    transition-delay: 1.8s;
+}
+@media (prefers-reduced-motion: reduce) {
+    .n8n-canvas * {
+        transition: none !important;
+    }
+}

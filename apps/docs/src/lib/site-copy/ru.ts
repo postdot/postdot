@@ -68,6 +68,7 @@ const copy: SiteCopy = {
             `Заметки о выпуске Postdot ${version}${released ? `, выпущено ${released}` : ''}`,
         channelsAria: 'Поддерживаемые каналы',
         channelsMore: '+20 ещё',
+        newIn: version => `Что нового в v${version}`,
     },
     steps: {
         heading: 'Начните с Postdot.',
@@ -101,6 +102,8 @@ const copy: SiteCopy = {
         linkLabel: 'Подключить агента',
         logosAria: 'Агенты, которых вы можете подключить',
         more: 'и другие',
+        ask: 'Подготовь пост на пятницу по нашей статье о приливах.',
+        answer: 'Готово. Черновик ждёт вашей проверки.',
     },
     product: {
         ariaLabel: 'Три экрана Postdot Studio',
@@ -245,6 +248,9 @@ const copy: SiteCopy = {
     closing: {
         heading: 'Запускайте Postdot на своём сервере.',
         text: 'Один образ Docker с SQLite или PostgreSQL и медиа в томе, резервную копию которого вы делаете. CLI, API и MCP готовы для ваших агентов.',
+        agentLabel: 'Или поручите это своему агенту',
+        copy: 'Копировать',
+        copied: 'Скопировано',
     },
 }
 

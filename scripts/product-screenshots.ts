@@ -455,11 +455,14 @@ async function send<T>(
 }
 
 /** A neutral, text-only cover so attached media look like an editorial post. */
-async function renderCover(browser: Browser, hue: number, line: string): Promise<Buffer> {
+async function renderCover(browser: Browser, photo: string, line: string): Promise<Buffer> {
     const page = await browser.newPage({ viewport: { width: 1200, height: 675 } })
+    const picture = await Bun.file(
+        new URL(`../apps/docs/public/photos/${photo}.webp`, import.meta.url)
+    ).bytes()
     await page.setContent(
-        `<body style="margin:0;width:1200px;height:675px;display:flex;flex-direction:column;justify-content:flex-end;box-sizing:border-box;padding:64px;font-family:Georgia,serif;color:#fff;background:linear-gradient(160deg,hsl(${hue} 38% 30%),hsl(${hue + 24} 42% 18%))">
-            <div style="font:600 26px/1 sans-serif;letter-spacing:.2em;text-transform:uppercase;opacity:.75">Field Notes</div>
+        `<body style="margin:0;width:1200px;height:675px;display:flex;flex-direction:column;justify-content:flex-end;box-sizing:border-box;padding:64px;font-family:Georgia,serif;color:#fff;text-shadow:0 2px 28px rgb(0 0 0 / 55%);background:linear-gradient(transparent 35%,rgb(0 0 0 / 45%)),url(data:image/webp;base64,${picture.toBase64()}) center/cover">
+            <div style="font:600 26px/1 sans-serif;letter-spacing:.2em;text-transform:uppercase">Field Notes</div>
             <div style="margin-top:24px;font-size:78px;line-height:1.05;max-width:900px">${line}</div>
         </body>`
     )
@@ -552,8 +555,8 @@ export async function seed(
     }
 
     const covers = [
-        await renderCover(browser, 200, 'Tide tables, read slowly'),
-        await renderCover(browser, 28, 'A morning at the gauge'),
+        await renderCover(browser, 'low-tide', 'Tide tables, read slowly'),
+        await renderCover(browser, 'boats', 'A morning at the gauge'),
     ]
     const assetIds: string[] = []
     for (const [index, bytes] of covers.entries()) {

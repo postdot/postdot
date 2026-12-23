@@ -68,6 +68,7 @@ const copy: SiteCopy = {
             `ملاحظات إصدار Postdot ${version}${released ? `، الصادر في ${released}` : ''}`,
         channelsAria: 'القنوات المدعومة',
         channelsMore: '+٢٠ أخرى',
+        newIn: version => `الجديد في v${version}`,
     },
     steps: {
         heading: 'ابدأ مع Postdot.',
@@ -96,6 +97,8 @@ const copy: SiteCopy = {
         linkLabel: 'اربط وكيلك',
         logosAria: 'الوكلاء الذين يمكنك ربطهم',
         more: 'وغيرهم',
+        ask: 'حضّر منشور الجمعة من مقالنا عن المد والجزر.',
+        answer: 'تم. المسودة بانتظار مراجعتك.',
     },
     product: {
         ariaLabel: 'استكشف ثلاث شاشات من Postdot Studio',
@@ -240,6 +243,9 @@ const copy: SiteCopy = {
     closing: {
         heading: 'شغّل Postdot على خادمك الخاص.',
         text: 'صورة Docker واحدة، مع SQLite أو PostgreSQL ووسائطك في وحدة تخزين تنسخها احتياطيًا. واجهات CLI وAPI وMCP جاهزة لوكلائك.',
+        agentLabel: 'أو اترك الأمر لوكيلك',
+        copy: 'نسخ',
+        copied: 'تم النسخ',
     },
 }
 

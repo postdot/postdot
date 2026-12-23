@@ -73,44 +73,11 @@
     background: #f4f4f4;
     overflow: hidden;
 }
-.usage-browser-bar {
-    height: 34px;
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    padding: 0 12px;
-    font-size: 10px;
-    background: #fff;
-    color: #6b6b6b;
-}
-.usage-browser-bar svg {
-    width: 16px;
-    height: 16px;
-    color: #222;
-}
-.usage-browser-bar span {
-    margin-right: 160px;
-}
-.usage-browser-bar i {
-    width: 4px;
-    height: 4px;
-    border-radius: 50%;
-    background: #bbb;
-}
 .usage-browser img {
     display: block;
     width: 100%;
     height: auto;
     max-width: none;
-}
-.usage-studio-index {
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    padding: 34px 30px 24px;
-    background: linear-gradient(transparent, #e6ebf2 55%);
-    font-size: 13px;
 }
 .usage-mcp {
     grid-column: 2;
@@ -155,46 +122,6 @@
     grid-row: 1/3;
     background: #f9e5e4;
     color: #332023;
-}
-.usage-workflow {
-    position: absolute;
-    top: 225px;
-    left: -24px;
-    right: -24px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-.usage-workflow-source,
-.usage-workflow-output {
-    display: grid;
-    place-items: center;
-    flex-shrink: 0;
-    width: 68px;
-    height: 68px;
-    background: #fff7;
-    border: 1px solid #d7a6a44a;
-    border-radius: 3px;
-}
-.usage-workflow-source svg,
-.usage-workflow-output svg {
-    width: 32px;
-    height: 32px;
-}
-.usage-n8n-mark {
-    width: 126px;
-    flex-shrink: 0;
-    padding: 12px;
-}
-.usage-n8n-mark svg {
-    width: 100%;
-    height: auto;
-}
-.usage-workflow-line {
-    height: 1px;
-    background: #c28b8c;
-    width: 28px;
-    flex-shrink: 0;
 }
 /* Compact clients keep equal hierarchy, but use their own materials. */
 .usage-small {
@@ -285,17 +212,6 @@
     color: #e7edf5;
     white-space: nowrap;
 }
-.usage-terminal-prompt {
-    color: #96c6ab;
-}
-.usage-command-options {
-    display: flex;
-    gap: 18px;
-    color: #96a4b5;
-    font-family: monospace;
-    font-size: 10px;
-    margin-top: 16px;
-}
 .usage-skills {
     background: #eee9dd;
     color: #373326;
@@ -406,16 +322,9 @@
     background: #252d38;
     color: #f4f4f4;
 }
-.dark .usage-studio-index {
-    background: linear-gradient(transparent, #252d38 55%);
-}
 .dark .usage-n8n {
     background: #35272b;
     color: #f7e7e8;
-}
-.dark .usage-workflow-source,
-.dark .usage-workflow-output {
-    background: #ffffff08;
 }
 .dark .usage-cli {
     background: #20252c;
@@ -466,11 +375,6 @@
     .usage-n8n {
         grid-column: 1/3;
         grid-row: 2;
-    }
-    .usage-workflow {
-        top: 65px;
-        left: 42%;
-        right: 0;
     }
     .usage-n8n .usage-medium {
         bottom: 30px;
@@ -528,19 +432,11 @@
         left: 24px;
         width: 650px;
     }
-    .usage-studio-index {
-        padding: 24px;
-    }
     .usage-mcp-mark {
         top: 142px;
     }
     .usage-agent-prompt {
         font-size: 18px;
-    }
-    .usage-workflow {
-        top: 167px;
-        left: -24px;
-        right: -24px;
     }
     .usage-medium {
         left: 25px;
@@ -571,19 +467,6 @@
     display: none;
 }
 
-.usage-workflow-line {
-    position: relative;
-    overflow: hidden;
-}
-.usage-workflow-line i {
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 12px;
-    height: 1px;
-    background: #e54874;
-}
-
 @media (max-width: 1000px) and (min-width: 601px) {
     .usage-mobile .usage-phone {
         right: 20%;
@@ -602,16 +485,12 @@
     }
 }
 
-.usage-mcp-mark svg,
-.usage-n8n-mark svg {
+.usage-mcp-mark svg {
     transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
     .usage-mcp:hover .usage-mcp-mark svg {
         transform: scale(1.06);
-    }
-    .usage-n8n:hover .usage-n8n-mark svg {
-        transform: scale(1.1);
     }
 }
 
@@ -645,17 +524,6 @@
     color: #e7edf5;
     white-space: nowrap;
 }
-.usage-terminal-prompt {
-    color: #96c6ab;
-}
-.usage-command-options {
-    display: flex;
-    gap: 18px;
-    color: #96a4b5;
-    font-family: monospace;
-    font-size: 10px;
-    margin-top: 16px;
-}
 .usage-skills {
     background: #eee9dd;
     color: #373326;
@@ -766,16 +634,9 @@
     background: #252d38;
     color: #f4f4f4;
 }
-.dark .usage-studio-index {
-    background: linear-gradient(transparent, #252d38 55%);
-}
 .dark .usage-n8n {
     background: #35272b;
     color: #f7e7e8;
-}
-.dark .usage-workflow-source,
-.dark .usage-workflow-output {
-    background: #ffffff08;
 }
 .dark .usage-cli {
     background: #20252c;
@@ -826,11 +687,6 @@
     .usage-n8n {
         grid-column: 1/3;
         grid-row: 2;
-    }
-    .usage-workflow {
-        top: 65px;
-        left: 42%;
-        right: 0;
     }
     .usage-n8n .usage-medium {
         bottom: 30px;
@@ -888,19 +744,11 @@
         left: 24px;
         width: 650px;
     }
-    .usage-studio-index {
-        padding: 24px;
-    }
     .usage-mcp-mark {
         top: 142px;
     }
     .usage-agent-prompt {
         font-size: 18px;
-    }
-    .usage-workflow {
-        top: 167px;
-        left: -24px;
-        right: -24px;
     }
     .usage-medium {
         left: 25px;
@@ -931,19 +779,6 @@
     display: none;
 }
 
-.usage-workflow-line {
-    position: relative;
-    overflow: hidden;
-}
-.usage-workflow-line i {
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 12px;
-    height: 1px;
-    background: #e54874;
-}
-
 @media (max-width: 1000px) and (min-width: 601px) {
     .usage-mobile .usage-phone {
         right: 20%;
@@ -962,67 +797,18 @@
     }
 }
 
-.usage-mcp-mark svg,
-.usage-n8n-mark svg {
+.usage-mcp-mark svg {
     transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
     .usage-mcp:hover .usage-mcp-mark svg {
         transform: scale(1.06);
     }
-    .usage-n8n:hover .usage-n8n-mark svg {
-        transform: scale(1.1);
-    }
 }
 
 .usage-n8n .usage-status[data-status='planned'] {
     background: #efd0d7;
     color: #843d51;
-}
-.usage-workflow-art {
-    position: absolute;
-    left: 0;
-    top: 170px;
-    width: 100%;
-    height: 280px;
-    color: #a35d6e;
-    overflow: visible;
-}
-.usage-flow-track {
-    fill: none;
-    stroke: #b16b7e;
-    stroke-opacity: 0.3;
-    stroke-width: 1.5;
-}
-.usage-flow-signal {
-    fill: none;
-    stroke: #df4b76;
-    stroke-width: 2;
-}
-.usage-flow-node {
-    fill: #fcf2f0;
-    stroke: #d7afb7;
-    stroke-width: 1;
-}
-.usage-flow-hub {
-    fill: #f5d2d9;
-    stroke: #d7afb7;
-    stroke-width: 1;
-}
-.usage-workflow-art text {
-    font: 11px var(--font-sans);
-    fill: currentColor;
-}
-.dark .usage-workflow-art {
-    color: #ecc6cf;
-}
-.dark .usage-flow-node {
-    fill: #422d35;
-    stroke: #78515f;
-}
-.dark .usage-flow-hub {
-    fill: #4a303c;
-    stroke: #94516c;
 }
 .usage-terminal {
     padding-bottom: 14px;
@@ -1057,21 +843,9 @@
     font-size: 10px;
     color: #b8cbbd;
 }
-@media (min-width: 601px) and (max-width: 1000px) {
-    .usage-n8n .usage-workflow-art {
-        left: 40%;
-        width: 56%;
-        top: 0;
-        height: 260px;
-    }
-}
 @media (max-width: 600px) {
     .usage-n8n {
         min-height: 380px;
-    }
-    .usage-n8n .usage-workflow-art {
-        top: 125px;
-        height: 235px;
     }
     .usage-cli {
         min-height: 330px;
@@ -1134,8 +908,7 @@
 .usage-window-controls i:nth-child(3) {
     background: #28c840;
 }
-.usage-terminal-replay,
-.usage-art-replay {
+.usage-terminal-replay {
     display: grid;
     place-items: center;
     width: 25px;
@@ -1151,8 +924,7 @@
     background: #ffffff12;
     color: #fff;
 }
-.usage-terminal-replay:focus-visible,
-.usage-art-replay:focus-visible {
+.usage-terminal-replay:focus-visible {
     outline: 2px solid currentColor;
     outline-offset: 2px;
 }
@@ -1245,31 +1017,6 @@
 .usage-terminal[data-playing='true'] .usage-terminal-cursor {
     animation: usage-cursor 1.6s steps(1, end) forwards;
 }
-.usage-art-replay {
-    position: absolute;
-    bottom: 18px;
-    right: 22px;
-    color: #a35d6e;
-}
-.dark .usage-art-replay {
-    color: #ecc6cf;
-}
-.usage-art-replay:hover {
-    background: #c3758d20;
-}
-.usage-workflow-art[data-playing='true'] .usage-flow-signal {
-    stroke-dasharray: 1;
-    animation: usage-flow 1.8s ease-in-out both;
-}
-.usage-workflow-art[data-playing='true'] .usage-flow-start {
-    animation: usage-node 0.7s ease-in-out;
-}
-.usage-workflow-art[data-playing='true'] .usage-flow-hub {
-    animation: usage-node 0.7s 0.7s ease-in-out;
-}
-.usage-workflow-art[data-playing='true'] .usage-flow-end {
-    animation: usage-node 0.7s 1.5s ease-in-out;
-}
 @keyframes usage-type {
     from {
         width: 0;
@@ -1298,21 +1045,6 @@
         opacity: 0;
     }
 }
-@keyframes usage-flow {
-    from {
-        stroke-dashoffset: 1;
-    }
-    to {
-        stroke-dashoffset: 0;
-    }
-}
-@keyframes usage-node {
-    50% {
-        stroke: #ef6a91;
-        stroke-width: 2.5;
-        fill: #db6b882d;
-    }
-}
 @media (max-width: 600px) {
     .usage-cli {
         min-height: 350px;
@@ -1327,8 +1059,7 @@
     }
 }
 @media (prefers-reduced-motion: reduce) {
-    .usage-terminal *,
-    .usage-workflow-art * {
+    .usage-terminal * {
         animation: none !important;
     }
 }
