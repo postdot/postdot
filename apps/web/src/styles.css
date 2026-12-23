@@ -64,15 +64,19 @@ body,
     container: page / inline-size;
 }
 
-/* WAY-01: stable destination colours, confined to navigation glyphs. */
+/* Each destination has its own colour (DESIGN.md, "Colour marks the way"). */
 :root {
-    --navigation-neutral: #666666;
+    --navigation-orange: #c2570c;
     --navigation-blue: #2457d6;
-    --navigation-amber: #8a5c1c;
-    --navigation-teal: #08786a;
-    --navigation-cyan: #16758a;
-    --navigation-violet: #7653b5;
-    --navigation-rose: #ac4268;
+    --navigation-amber: #a07400;
+    --navigation-rose: #c0316b;
+    --navigation-teal: #0b7d68;
+    --navigation-violet: #6c4bc4;
+    --navigation-cyan: #127a9b;
+    --navigation-green: #4f7a12;
+    /* A day with posts, in Planning's blue on the surface of a card. */
+    --day-planned: color-mix(in oklab, var(--primary) 13%, var(--surface-raised));
+    --day-planned-hover: color-mix(in oklab, var(--primary) 20%, var(--surface-raised));
 }
 
 /*
@@ -114,23 +118,58 @@ body,
 }
 
 .dark {
-    --navigation-neutral: #b0b0b0;
+    --navigation-orange: #ff9f5a;
     --navigation-blue: #94b5ff;
-    --navigation-amber: #d5b07b;
-    --navigation-teal: #80c6b4;
-    --navigation-cyan: #88c5d2;
-    --navigation-violet: #c4abed;
-    --navigation-rose: #e4a0bd;
+    --navigation-amber: #f0c64a;
+    --navigation-rose: #ff8ab4;
+    --navigation-teal: #5fd3b8;
+    --navigation-violet: #b89dff;
+    --navigation-cyan: #6cc9e8;
+    --navigation-green: #aed25a;
+    --day-planned: color-mix(in oklab, var(--primary) 18%, var(--surface-raised));
+    --day-planned-hover: color-mix(in oklab, var(--primary) 26%, var(--surface-raised));
 }
 
-/* Calm monochrome sidebar icons: uniform muted tone, brightening on active/hover. */
+/* A destination without a colour of its own stays quiet until it is pointed at or open. */
 [data-navigation-destination] > svg {
-    color: var(--muted-foreground);
+    color: var(--navigation-tone, var(--muted-foreground));
     transition: color var(--duration-fast) var(--ease-standard);
 }
 
 [data-navigation-destination]:is([data-active='true'], :hover, :focus-visible) > svg {
-    color: var(--foreground);
+    color: var(--navigation-tone, var(--foreground));
+}
+
+[data-navigation-destination='overview'] {
+    --navigation-tone: var(--navigation-orange);
+}
+
+[data-navigation-destination='calendar'] {
+    --navigation-tone: var(--navigation-blue);
+}
+
+[data-navigation-destination='ideas'] {
+    --navigation-tone: var(--navigation-amber);
+}
+
+[data-navigation-destination='inbox'] {
+    --navigation-tone: var(--navigation-rose);
+}
+
+[data-navigation-destination='performance'] {
+    --navigation-tone: var(--navigation-teal);
+}
+
+[data-navigation-destination='channels'] {
+    --navigation-tone: var(--navigation-violet);
+}
+
+[data-navigation-destination='media'] {
+    --navigation-tone: var(--navigation-cyan);
+}
+
+[data-navigation-destination='automations'] {
+    --navigation-tone: var(--navigation-green);
 }
 
 .postdot-scrollbar-none {

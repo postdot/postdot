@@ -13,6 +13,14 @@ import {
     SidebarMenuItem,
 } from '@postdot/ui/components/sidebar'
 import { cn } from '@postdot/ui/lib/utils'
+import { BotIcon as BotBoldIcon } from '@solar-icons/react/bold/bot'
+import { CalendarMinimalisticIcon as CalendarMinimalisticBoldIcon } from '@solar-icons/react/bold/calendar-minimalistic'
+import { ChartIcon as ChartBoldIcon } from '@solar-icons/react/bold/chart'
+import { ChatDotsIcon as ChatDotsBoldIcon } from '@solar-icons/react/bold/chat-dots'
+import { GalleryIcon as GalleryBoldIcon } from '@solar-icons/react/bold/gallery'
+import { HomeIcon as HomeBoldIcon } from '@solar-icons/react/bold/home'
+import { LightbulbIcon as LightbulbBoldIcon } from '@solar-icons/react/bold/lightbulb'
+import { PlugIcon as PlugBoldIcon } from '@solar-icons/react/bold/plug'
 import { AddIcon } from '@solar-icons/react/linear/add'
 import { AltArrowLeftIcon } from '@solar-icons/react/linear/alt-arrow-left'
 import { ArchiveIcon } from '@solar-icons/react/linear/archive'
@@ -484,6 +492,7 @@ export function DashboardSidebar({
                                             active={activeSection === 'overview'}
                                             destination="overview"
                                             icon={<HomeIcon aria-hidden="true" />}
+                                            activeIcon={<HomeBoldIcon aria-hidden="true" />}
                                             label={
                                                 selectedProjectId === null
                                                     ? m.nav_projects()
@@ -501,6 +510,9 @@ export function DashboardSidebar({
                                                 readPlanningView() === 'list' ? 'queue' : 'calendar'
                                             }
                                             icon={<CalendarMinimalisticIcon aria-hidden="true" />}
+                                            activeIcon={
+                                                <CalendarMinimalisticBoldIcon aria-hidden="true" />
+                                            }
                                             label={m.planning_title()}
                                             projectId={selectedProjectId}
                                             workspaceId={selectedWorkspaceId}
@@ -509,6 +521,7 @@ export function DashboardSidebar({
                                             active={activeSection === 'ideas'}
                                             destination="ideas"
                                             icon={<LightbulbIcon aria-hidden="true" />}
+                                            activeIcon={<LightbulbBoldIcon aria-hidden="true" />}
                                             label={m.ideas_title()}
                                             projectId={selectedProjectId}
                                             workspaceId={selectedWorkspaceId}
@@ -517,6 +530,7 @@ export function DashboardSidebar({
                                             active={activeSection === 'inbox'}
                                             destination="inbox"
                                             icon={<ChatDotsIcon aria-hidden="true" />}
+                                            activeIcon={<ChatDotsBoldIcon aria-hidden="true" />}
                                             label={m.inbox_title()}
                                             projectId={selectedProjectId}
                                             workspaceId={selectedWorkspaceId}
@@ -525,6 +539,7 @@ export function DashboardSidebar({
                                             active={activeSection === 'performance'}
                                             destination="performance"
                                             icon={<ChartIcon aria-hidden="true" />}
+                                            activeIcon={<ChartBoldIcon aria-hidden="true" />}
                                             label={m.nav_performance()}
                                             projectId={selectedProjectId}
                                             workspaceId={selectedWorkspaceId}
@@ -557,6 +572,7 @@ export function DashboardSidebar({
                                             <WorkspaceMenuItem
                                                 destination="channels"
                                                 icon={<PlugIcon aria-hidden="true" />}
+                                                activeIcon={<PlugBoldIcon aria-hidden="true" />}
                                                 label={m.nav_channels()}
                                                 projectId={selectedProjectId}
                                                 workspaceId={selectedWorkspaceId}
@@ -565,6 +581,7 @@ export function DashboardSidebar({
                                             <WorkspaceMenuItem
                                                 destination="media"
                                                 icon={<GalleryIcon aria-hidden="true" />}
+                                                activeIcon={<GalleryBoldIcon aria-hidden="true" />}
                                                 label={m.nav_media()}
                                                 projectId={selectedProjectId}
                                                 workspaceId={selectedWorkspaceId}
@@ -593,6 +610,7 @@ export function DashboardSidebar({
                                                 active={activeSection === 'automations'}
                                                 destination="automations"
                                                 icon={<BotIcon aria-hidden="true" />}
+                                                activeIcon={<BotBoldIcon aria-hidden="true" />}
                                                 label={m.automations_title()}
                                                 projectId={selectedProjectId}
                                                 workspaceId={selectedWorkspaceId}
@@ -728,6 +746,7 @@ export function workspaceSectionLabel(section: DashboardSection) {
 
 function WorkspaceMenuItem({
     active = false,
+    activeIcon,
     destination,
     icon,
     label,
@@ -736,6 +755,8 @@ function WorkspaceMenuItem({
     workspaceId,
 }: {
     readonly active?: boolean
+    /** The same glyph, filled: where the person is. */
+    readonly activeIcon?: ReactNode
     readonly destination: DashboardSection
     readonly icon: ReactNode
     readonly label: string
@@ -786,7 +807,7 @@ function WorkspaceMenuItem({
                     subtle && 'text-muted-foreground hover:text-foreground'
                 )}
                 tooltip={label}>
-                {icon}
+                {active ? (activeIcon ?? icon) : icon}
                 <span className="group-data-[collapsible=icon]:hidden">{label}</span>
             </SidebarMenuButton>
         </SidebarMenuItem>
