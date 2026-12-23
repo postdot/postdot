@@ -227,18 +227,18 @@ function Picture({
 function Pictures({
     pictures,
     look,
-    edgeToEdge,
+    radius,
     colors,
 }: {
     readonly pictures: readonly PreviewPicture[]
     readonly look: PostLook | null
-    readonly edgeToEdge: boolean
+    /** The corners of the frame, none for media drawn edge to edge. */
+    readonly radius: number
     readonly colors: Colors
 }) {
     const { t, say, locale } = useApp()
     const [width, setWidth] = useState(0)
     const [page, setPage] = useState(0)
-    const radius = edgeToEdge ? 0 : network === 'x' ? 16 : 8
     const label = (index: number) => `${t('media_label')} ${formatLocaleNumber(locale, index + 1)}`
     if (pictures.length === 0) return null
 
@@ -386,6 +386,7 @@ export function PostPreview({
     const card = look?.card === true
     const mediaFirst = look?.mediaFirst === true
     const edgeToEdge = card || professional || (article && mediaFirst)
+    const corner = network === 'x' ? 16 : 8
     const headline = title.trim()
     const link = look?.linkCard === 'card' && pictures.length === 0 ? firstPreviewLink(body) : null
     const threaded = replies.length > 0
@@ -421,7 +422,12 @@ export function PostPreview({
         )
     }
     const media = (
-        <Pictures pictures={pictures} look={look} edgeToEdge={edgeToEdge} colors={colors} />
+        <Pictures
+            pictures={pictures}
+            look={look}
+            radius={edgeToEdge ? 0 : corner}
+            colors={colors}
+        />
     )
     const avatar = (size: number) => (
         <View style={{ width: size, height: size, borderRadius: size / 2, overflow: 'hidden' }}>
@@ -580,7 +586,7 @@ export function PostPreview({
                                 <Pictures
                                     pictures={threadPictures?.[index] ?? []}
                                     look={look}
-                                    edgeToEdge={false}
+                                    radius={corner}
                                     colors={colors}
                                 />,
                                 false,
