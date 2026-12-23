@@ -138,8 +138,12 @@ test('copies the text and media of a manual publication from the post page', asy
 
     // One image: no "download all" in the channel menu, which would only repeat the download.
     await page.locator('[data-channel-active] [data-publication-row-actions]').click()
+    // Escape pressed before the menu is there closes nothing, and the menu then covers the page.
+    const menu = page.getByRole('menu')
+    await expect(menu).toBeVisible()
     await expect(page.locator('[data-manual-kit-action="download-all"]')).toHaveCount(0)
     await page.keyboard.press('Escape')
+    await expect(menu).toHaveCount(0)
 
     const pill = page.locator(`[data-publication-id="${publications[0]!.id}"]`)
     await page.locator('[data-publication-action="record-published"]').click()
