@@ -113,6 +113,7 @@ describe('portable schema parity (ADR-097 §6)', () => {
                     '0096_agentic_automations_event_triggers',
                     '0097_ai_media_generation',
                     '0098_gif_provider_giphy',
+                    '0099_assistant_conversation_project',
                 ])
                 expect(await describeSchema(opened.database)).toEqual(await portableSchema(engine))
             } finally {

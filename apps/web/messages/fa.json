@@ -4130,6 +4130,7 @@
     "common_unsaved_changes": "تغییرات ذخیره‌نشده دارید",
     "assistant_new_conversation": "گفتگوی تازه",
     "assistant_untitled_conversation": "گفتگوی بدون عنوان",
+    "assistant_project_now_label": "اکنون در {project}",
     "assistant_search_conversations": "جستجوی گفتگوها",
     "assistant_search_conversations_short": "جستجو",
     "assistant_history_pinned": "سنجاق‌شده",

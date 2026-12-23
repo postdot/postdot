@@ -4124,6 +4124,7 @@
     "common_unsaved_changes": "Ada perubahan yang belum disimpan",
     "assistant_new_conversation": "Percakapan baru",
     "assistant_untitled_conversation": "Percakapan tanpa judul",
+    "assistant_project_now_label": "Sekarang di {project}",
     "assistant_search_conversations": "Cari percakapan",
     "assistant_search_conversations_short": "Cari",
     "assistant_history_pinned": "Disematkan",

@@ -3,6 +3,7 @@ import { expect, test } from 'bun:test'
 import {
     applyFrame,
     applyStreamFrame,
+    assistantProjectChanges,
     assistantTranscriptRows,
     emptyState,
     isAssistantWorking,
@@ -237,4 +238,17 @@ test('a reconnect that replays older history pages keeps the conversation withou
     const other = applyStreamFrame(stream, 'other', { entries: [user] }, true, 7_000)
     expect(other.state.entries.map(entry => entry.id)).toEqual(['1'])
     expect(other.state.partial).toBe('')
+})
+
+test('a conversation says where it moves to another project', () => {
+    const said = (id: string, projectId?: string) =>
+        ({ id, role: 'user', text: id, ...(projectId ? { projectId } : {}) }) as const
+    const entries = [said('1', 'a'), said('2'), said('3', 'a'), said('4', 'b'), said('5', 'b')]
+    expect([...assistantProjectChanges(entries, 'b').before]).toEqual([['4', 'b']])
+    expect(assistantProjectChanges(entries, 'b').next).toBeUndefined()
+    // The next message would act elsewhere than the last one did.
+    expect(assistantProjectChanges(entries, 'a').next).toBe('a')
+    expect(assistantProjectChanges(entries, null).next).toBeUndefined()
+    // A conversation that has not started has nowhere to move from.
+    expect(assistantProjectChanges([], 'a')).toEqual({ before: new Map() })
 })

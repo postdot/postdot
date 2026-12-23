@@ -1,8 +1,8 @@
 import { parseAssistantReferences } from '@postdot/core'
 
+import { studioContextProjectId } from './prompt'
 import { contextPrefix, notePrefix } from './view'
 
-const studioContextProjectId = /^\[Studio context: [^\]]*\(id ([A-Za-z0-9_-]{1,100})\),/
 const choicePrefix = /^\[Studio choice: \d+\]\n/
 
 /**
@@ -14,8 +14,8 @@ const choicePrefix = /^\[Studio choice: \d+\]\n/
  */
 export function trustedWriteProjects(userTexts: readonly string[]): ReadonlySet<string> {
     const trusted = new Set<string>()
-    const active = userTexts.length === 0 ? undefined : studioContextProjectId.exec(userTexts[0]!)
-    if (active?.[1] !== undefined) trusted.add(active[1])
+    const active = userTexts.length === 0 ? undefined : studioContextProjectId(userTexts[0]!)
+    if (active !== undefined) trusted.add(active)
     for (const text of userTexts) {
         // A note on skipped images may sit between the context line and a choice marker.
         const body = text.replace(contextPrefix, '').replace(notePrefix, '')

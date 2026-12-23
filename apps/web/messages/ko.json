@@ -4124,6 +4124,7 @@
     "common_unsaved_changes": "저장하지 않은 변경 사항이 있습니다",
     "assistant_new_conversation": "새 대화",
     "assistant_untitled_conversation": "제목 없는 대화",
+    "assistant_project_now_label": "지금부터 {project}",
     "assistant_search_conversations": "대화 검색",
     "assistant_search_conversations_short": "검색",
     "assistant_history_pinned": "고정됨",

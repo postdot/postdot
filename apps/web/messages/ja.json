@@ -4124,6 +4124,7 @@
     "common_unsaved_changes": "未保存の変更があります",
     "assistant_new_conversation": "新しい会話",
     "assistant_untitled_conversation": "無題の会話",
+    "assistant_project_now_label": "ここから {project}",
     "assistant_search_conversations": "会話を検索",
     "assistant_search_conversations_short": "検索",
     "assistant_history_pinned": "ピン留め",

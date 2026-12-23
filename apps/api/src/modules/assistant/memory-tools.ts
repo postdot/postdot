@@ -31,7 +31,7 @@ import {
     type AssistantMemoryService,
     type AssistantMemoryView,
 } from './memory'
-import { studioContextMessageId } from './prompt'
+import { studioContextMessageId, studioContextProjectId } from './prompt'
 import { contextPrefix, notePrefix } from './view'
 
 /**
@@ -48,7 +48,6 @@ export class AssistantMemoryGroundingError extends Error {}
 
 export const assistantMemoryGroundingRefusal = 'Not done: memory needs something you said.'
 
-const projectContextId = /^\[Studio context: [^\]]*\(id ([A-Za-z0-9_-]{1,100})\),/
 const choicePrefix = /^\[Studio choice: \d+\]\n/
 
 const memoryReferences = {
@@ -259,7 +258,7 @@ export async function captureAssistantMemorySnapshot(
     if (input.scope !== 'project' && input.scope !== 'all_projects')
         throw new AssistantToolError('Choose scope all_projects or project.')
     const trusted = trustedWriteProjects(userTexts)
-    const activeId = userTexts.length === 0 ? undefined : projectContextId.exec(userTexts[0]!)?.[1]
+    const activeId = userTexts.length === 0 ? undefined : studioContextProjectId(userTexts[0]!)
     let project: { id: string; name: string; timeZone: string } | null = null
     if (scope === 'project') {
         const wanted = input.project ?? activeId

@@ -43,7 +43,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 
 import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
-import { createBrowserInputQueue } from '@/lib/assistant-browser-queue'
+import { createBrowserInputQueue, getBrowserTabClientId } from '@/lib/assistant-browser-queue'
 import {
     browserPanelLimits,
     browserStreamUrl,
@@ -84,6 +84,7 @@ interface StreamState {
         readonly pauseReason?: string | null
         readonly busy?: boolean
         readonly busyInOtherConversation?: boolean
+        readonly ownedByCaller?: boolean
     }
     readonly url?: string
     readonly origin?: string
@@ -366,6 +367,8 @@ export function BrowserPanel({
     const addressRef = useRef<HTMLInputElement>(null)
     const primaryButtonRef = useRef<HTMLButtonElement>(null)
     const ownedRef = useRef(false)
+    const ownedTokenRef = useRef(ownedToken)
+    ownedTokenRef.current = ownedToken
     const streamStateRef = useRef<StreamState | null>(null)
     const lastPaintedSeqRef = useRef(-1)
     const queuedFrameRef = useRef<{ seq: number; blob: Blob } | null>(null)
@@ -418,7 +421,11 @@ export function BrowserPanel({
         stillFrames && fallbackState?.control ? fallbackState.control : streamState?.control
     const controlState = control?.state
     const pauseReason = control?.pauseReason ?? null
-    const owned = ownedToken !== null && controlState === 'taken'
+    const owned =
+        ownedToken !== null &&
+        controlState === 'taken' &&
+        // Still frames say whose control it is; the stream takes the token back itself.
+        !(stillFrames && fallbackState?.control?.ownedByCaller === false)
     ownedRef.current = owned
     const agentActing =
         workspace.agentBrowserActive || (recentActionAt > 0 && Date.now() - recentActionAt < 4_000)
@@ -536,7 +543,18 @@ export function BrowserPanel({
                 method: 'POST',
                 credentials: 'same-origin',
                 headers: { 'content-type': 'application/json' },
-                body: JSON.stringify({ ...input, projectId, profile: 'default', action }),
+                // The tab and its lease say who is in control; without them every command
+                // but the picture itself is refused.
+                body: JSON.stringify({
+                    ...input,
+                    projectId,
+                    profile: 'default',
+                    action,
+                    clientId: getBrowserTabClientId(),
+                    ...(ownedTokenRef.current !== null && action !== 'take' && action !== 'resume'
+                        ? { leaseToken: ownedTokenRef.current }
+                        : {}),
+                }),
             })
             if (!response.ok) {
                 const body = (await response.json().catch(() => ({}))) as {
@@ -549,7 +567,10 @@ export function BrowserPanel({
                     body.code
                 )
             }
-            return (await response.json()) as FallbackFrame
+            const frame = (await response.json()) as FallbackFrame
+            // The command that follows a take leaves before the next render.
+            if (frame.leaseToken) ownedTokenRef.current = frame.leaseToken
+            return frame
         },
         [projectId]
     )
@@ -1015,16 +1036,13 @@ export function BrowserPanel({
         if (!owned) return
         const interval = window.setInterval(() => {
             if (stillFrames) {
-                void fallbackCommand(
-                    'heartbeat',
-                    ownedToken ? { leaseToken: ownedToken } : {}
-                ).catch(() => {})
+                void fallbackCommand('heartbeat').catch(() => {})
             } else {
                 sendWs({ type: 'heartbeat' })
             }
         }, 20_000)
         return () => window.clearInterval(interval)
-    }, [owned, stillFrames, fallbackCommand, ownedToken, sendWs])
+    }, [owned, stillFrames, fallbackCommand, sendWs])
 
     const takeControl = useCallback((): Promise<boolean> => {
         if (ownedRef.current) return Promise.resolve(true)
@@ -1075,7 +1093,7 @@ export function BrowserPanel({
     const returnControl = useCallback(() => {
         inputQueueRef.current?.clear()
         if (stillFrames) {
-            void fallbackCommand('release', ownedToken ? { leaseToken: ownedToken } : {})
+            void fallbackCommand('release')
                 .then(frame => {
                     applyFallbackFrame(frame)
                     setOwnedToken(null)
@@ -1087,7 +1105,7 @@ export function BrowserPanel({
         sendWs({ type: 'release' })
         setOwnedToken(null)
         returnFocusRef.current = true
-    }, [applyFallbackFrame, fallbackCommand, ownedToken, sendWs, stillFrames])
+    }, [applyFallbackFrame, fallbackCommand, sendWs, stillFrames])
 
     const resumeAssistant = useCallback(() => {
         if (stillFrames) {
@@ -1125,16 +1143,9 @@ export function BrowserPanel({
     > | null>(null)
     if (inputQueueRef.current === null) {
         inputQueueRef.current = createBrowserInputQueue(async item => {
-            await fallbackCommand(item.action, {
-                ...item.input,
-                ...(ownedRef.current && ownedTokenRef.current
-                    ? { leaseToken: ownedTokenRef.current }
-                    : {}),
-            })
+            await fallbackCommand(item.action, item.input)
         })
     }
-    const ownedTokenRef = useRef(ownedToken)
-    ownedTokenRef.current = ownedToken
 
     const goHistory = useCallback(
         async (direction: 'back' | 'forward') => {

@@ -4124,6 +4124,7 @@
     "common_unsaved_changes": "คุณมีการเปลี่ยนแปลงที่ยังไม่บันทึก",
     "assistant_new_conversation": "บทสนทนาใหม่",
     "assistant_untitled_conversation": "บทสนทนาที่ไม่มีชื่อ",
+    "assistant_project_now_label": "ตอนนี้อยู่ใน {project}",
     "assistant_search_conversations": "ค้นหาบทสนทนา",
     "assistant_search_conversations_short": "ค้นหา",
     "assistant_history_pinned": "ปักหมุดไว้",

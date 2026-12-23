@@ -4130,6 +4130,7 @@
     "common_unsaved_changes": "You have unsaved changes",
     "assistant_new_conversation": "New conversation",
     "assistant_untitled_conversation": "Untitled conversation",
+    "assistant_project_now_label": "Now in {project}",
     "assistant_search_conversations": "Search conversations",
     "assistant_search_conversations_short": "Search",
     "assistant_history_pinned": "Pinned",

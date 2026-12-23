@@ -4130,6 +4130,7 @@
     "common_unsaved_changes": "आपके कुछ बदलाव सहेजे नहीं गए",
     "assistant_new_conversation": "नई बातचीत",
     "assistant_untitled_conversation": "बिना नाम की बातचीत",
+    "assistant_project_now_label": "अब {project} में",
     "assistant_search_conversations": "बातचीत खोजें",
     "assistant_search_conversations_short": "खोजें",
     "assistant_history_pinned": "पिन किए",

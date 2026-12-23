@@ -1032,13 +1032,13 @@ export function PublicationCalendar({
                         'block w-72 max-w-[calc(100vw-2rem)] rounded-lg border border-border bg-popover p-3 text-popover-foreground shadow-overlay *:data-side:hidden',
                     // Month entries sit inside a subtle card surface with clear spacing so
                     // adjacent posts in the same day cell read as separate items at a glance.
-                    event: 'inset-ring-0 !shadow-none !bg-transparent dark:!bg-transparent hover:!bg-surface-hover dark:hover:!bg-surface-hover data-selected:!bg-primary/15 dark:data-selected:!bg-primary/20 data-selected:!inset-ring-primary/55 rounded-sm data-[view=month]:rounded-md data-[view=month]:!bg-surface-control/75 dark:data-[view=month]:!bg-surface-control/70 data-[view=month]:!inset-ring-1 data-[view=month]:!inset-ring-border/60 data-[view=month]:px-1.5 data-[view=month]:py-1 has-[[data-calendar-entry-planned]]:outline-1 has-[[data-calendar-entry-planned]]:-outline-offset-1 has-[[data-calendar-entry-planned]]:outline-dashed has-[[data-calendar-entry-planned]]:outline-muted-foreground/50',
+                    event: 'inset-ring-0 !shadow-none !bg-transparent dark:!bg-transparent hover:!bg-surface-hover dark:hover:!bg-surface-hover data-selected:!bg-primary/15 dark:data-selected:!bg-primary/20 data-selected:!inset-ring-primary/55 rounded-sm data-[view=month]:rounded-md data-[view=month]:!bg-surface-control/75 dark:data-[view=month]:!bg-surface-control/70 data-[view=month]:!inset-ring-1 data-[view=month]:!inset-ring-border/60 data-[view=month]:px-1.5 max-sm:data-[view=month]:px-0.5 data-[view=month]:py-1 has-[[data-calendar-entry-planned]]:outline-1 has-[[data-calendar-entry-planned]]:-outline-offset-1 has-[[data-calendar-entry-planned]]:outline-dashed has-[[data-calendar-entry-planned]]:outline-muted-foreground/50',
                     monthBar: 'px-0.5',
                     monthBarOverlay: 'pt-8',
                     // C3/C5: one hairline grid with equal rows instead of 35 separate tiles.
                     monthBody: 'gap-px',
                     monthCell: '!border-0 rounded-none bg-surface-raised',
-                    monthCellContent: 'gap-1.5 px-1.5 pt-1.5 pb-1.5',
+                    monthCellContent: 'gap-1.5 px-1.5 pt-1.5 pb-1.5 max-sm:px-1',
                     monthCellFooter: 'px-1 pt-0.5',
                     monthDayHeader:
                         '!border-0 rounded-none bg-surface-raised px-2 py-1.5 text-muted-foreground',
@@ -1047,7 +1047,7 @@ export function PublicationCalendar({
                     monthRow: '!border-0 gap-px',
                     timeGrid: 'overflow-hidden rounded-lg border border-border bg-surface-raised',
                     monthView: '!border !border-border overflow-hidden rounded-lg bg-border',
-                    moreIndicator: 'px-1.5 text-foreground',
+                    moreIndicator: 'px-1.5 max-sm:px-0.5 text-foreground',
                 }}>
                 {extractDays === undefined ? (
                     <EventCalendarToolbar
@@ -1974,13 +1974,10 @@ function PublicationEventContent({
                         publications={members}
                         status={calendarEntryStatus(members, actions.duePublicationIds)}
                     />
-                    {/* In a phone-width month cell the truncated title wins over the marks:
-                        touch has no hover to recover it from (PUB-01 residual). */}
                     <ChannelMarks
                         channelsById={channelsById}
                         publications={members}
                         size={month ? '2xs' : 'xs'}
-                        className={month ? '@max-[6rem]:hidden' : undefined}
                     />
                     <span
                         className={cn(
@@ -1998,9 +1995,11 @@ function PublicationEventContent({
                     // a leading that keeps both rows inside the one lane the month measures.
                     // Elsewhere the title takes the space the marks leave and truncates at its
                     // end (inline-end under dir="auto"), never under the marks (P2).
+                    // A phone's month column has room for two letters of it, which tell nothing:
+                    // there the marks speak and a tap opens the post (PUB-01).
                     className={cn(
                         'min-w-0 truncate font-medium',
-                        month ? 'leading-[1.1]' : 'flex-1'
+                        month ? 'leading-[1.1] @max-[4rem]:sr-only' : 'flex-1'
                     )}
                     data-calendar-entry-title="true"
                     dir="auto">
@@ -2054,7 +2053,7 @@ function ChannelMarks({
                 />
             ))}
             {hidden > 0 ? (
-                <span className="ms-0.5 text-[0.625rem] tabular-nums text-muted-foreground">
+                <span className="ms-0.5 @max-[4rem]:sr-only text-[0.625rem] tabular-nums text-muted-foreground">
                     +{hidden}
                 </span>
             ) : null}

@@ -4206,6 +4206,7 @@
     "common_unsaved_changes": "Hai modifiche non salvate",
     "assistant_new_conversation": "Nuova conversazione",
     "assistant_untitled_conversation": "Conversazione senza titolo",
+    "assistant_project_now_label": "Ora in {project}",
     "assistant_search_conversations": "Cerca nelle conversazioni",
     "assistant_search_conversations_short": "Cerca",
     "assistant_history_pinned": "Fissate",

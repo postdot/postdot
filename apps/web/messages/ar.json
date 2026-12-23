@@ -4434,6 +4434,7 @@
     "common_unsaved_changes": "لديك تغييرات غير محفوظة",
     "assistant_new_conversation": "محادثة جديدة",
     "assistant_untitled_conversation": "محادثة بلا عنوان",
+    "assistant_project_now_label": "الآن في {project}",
     "assistant_search_conversations": "البحث في المحادثات",
     "assistant_search_conversations_short": "بحث",
     "assistant_history_pinned": "مثبّت",
