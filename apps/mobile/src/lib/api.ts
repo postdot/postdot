@@ -67,12 +67,15 @@ export type MobileCredentials =
 export class MobileApiError extends Error {
     readonly status: number
     readonly code: string
+    /** What has to be settled first, when the server names it. */
+    readonly blockers: readonly string[]
 
-    constructor(status: number, code: string, message: string) {
+    constructor(status: number, code: string, message: string, blockers: readonly string[] = []) {
         super(message)
         this.name = 'MobileApiError'
         this.status = status
         this.code = code
+        this.blockers = blockers
     }
 }
 
@@ -392,7 +395,10 @@ export function parseApiError(status: number, value: unknown): MobileApiError {
         )
     }
     if (status === 401) return new AuthenticationError(status, message)
-    return new MobileApiError(status, code, message)
+    const blockers = Array.isArray(details?.blockers)
+        ? details.blockers.filter((blocker): blocker is string => typeof blocker === 'string')
+        : []
+    return new MobileApiError(status, code, message, blockers)
 }
 
 function parseCadenceWarnings(value: unknown): readonly CadenceWarning[] {
@@ -634,7 +640,13 @@ export async function listChannelHealth(
     client: PostdotClient,
     workspaceId: string,
     signal?: AbortSignal
-): Promise<readonly { readonly channelId: string; readonly needsAttention: boolean }[]> {
+): Promise<
+    readonly {
+        readonly channelId: string
+        readonly state: 'healthy' | 'expires_soon' | 'reconnect_required' | 'failing'
+        readonly needsAttention: boolean
+    }[]
+> {
     return withReadSignal(signal, async () => {
         const body = unwrap(
             await client.api
@@ -643,6 +655,7 @@ export async function listChannelHealth(
         )
         return body.channels.map(channel => ({
             channelId: channel.channelId,
+            state: channel.health.state,
             needsAttention: channel.health.state !== 'healthy',
         }))
     })

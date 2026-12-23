@@ -258,6 +258,9 @@ export const queryKeys = {
         `${queryKeys.project(projectId)}first-comment:${publicationId}`,
     home: (projectId: string) => `${queryKeys.project(projectId)}home`,
     channels: (projectId: string) => `${queryKeys.project(projectId)}channels`,
+    channelCare: (projectId: string) => `${queryKeys.channels(projectId)}:care`,
+    channelRhythm: (projectId: string, channelId: string) =>
+        `${queryKeys.channels(projectId)}:rhythm:${channelId}`,
     composeCatalog: (projectId: string) => `${queryKeys.project(projectId)}compose-catalog`,
     inbox: (projectId: string) => `${queryKeys.project(projectId)}inbox`,
     inboxFilter: (projectId: string, status: 'all' | 'unreplied') =>
