@@ -279,6 +279,11 @@ describe('post comments', () => {
 
             // Read page by page, the feed is the same feed: nothing repeated, nothing lost.
             const whole = await store.listProjectActivity({ projectId, subjectId: 'user-1' })
+            // A channel's own entry carries its name, which the action alone does not say.
+            expect(whole!.entries.find(entry => entry.entityType === 'channel')).toMatchObject({
+                action: 'channel.created',
+                channelName: 'Field notes',
+            })
             const read: string[] = []
             let after: string | null = null
             do {
