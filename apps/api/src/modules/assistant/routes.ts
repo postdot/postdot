@@ -406,7 +406,14 @@ export function createAssistantRoutes(options: AssistantRoutesOptions) {
                         const heartbeatFrame = workspace
                             ? 'event: keepalive\ndata: {}\n\n'
                             : ': heartbeat\n\n'
-                        heartbeat = setInterval(() => write(heartbeatFrame), heartbeatMs)
+                        // The session was read once, at open: read it again on every beat, so
+                        // signing out, a revoked session or a ban also ends an open stream.
+                        const beat = async () => {
+                            const current = await assistantUserId(auth, request).catch(() => null)
+                            if (current === userId) write(heartbeatFrame)
+                            else close()
+                        }
+                        heartbeat = setInterval(() => void beat(), heartbeatMs)
                         abort.signal.addEventListener('abort', () => clearInterval(heartbeat), {
                             once: true,
                         })
