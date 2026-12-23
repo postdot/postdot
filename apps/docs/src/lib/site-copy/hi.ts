@@ -68,6 +68,7 @@ const copy: SiteCopy = {
             `Postdot ${version} रिलीज़ नोट्स${released ? `, ${released} को रिलीज़` : ''}`,
         channelsAria: 'समर्थित चैनल',
         channelsMore: '+20 और',
+        newIn: version => `v${version} में नया`,
     },
     steps: {
         heading: 'Postdot के साथ शुरू करें.',
@@ -96,6 +97,8 @@ const copy: SiteCopy = {
         linkLabel: 'अपना एजेंट कनेक्ट करें',
         logosAria: 'जिन एजेंटों को आप कनेक्ट कर सकते हैं',
         more: 'और अन्य',
+        ask: 'हमारे ज्वार-भाटा लेख से शुक्रवार की पोस्ट तैयार करो।',
+        answer: 'हो गया। ड्राफ़्ट आपकी समीक्षा का इंतज़ार कर रहा है।',
     },
     product: {
         ariaLabel: 'Postdot Studio के तीन व्यू देखें',
@@ -240,6 +243,9 @@ const copy: SiteCopy = {
     closing: {
         heading: 'Postdot को अपने सर्वर पर चलाएँ.',
         text: 'एक Docker इमेज, SQLite या PostgreSQL के साथ और आपका मीडिया उस वॉल्यूम में जिसका आप बैकअप लेते हैं. CLI, API और MCP आपके एजेंटों के लिए तैयार हैं.',
+        agentLabel: 'या अपने एजेंट को सौंप दें',
+        copy: 'कॉपी करें',
+        copied: 'कॉपी हो गया',
     },
 }
 

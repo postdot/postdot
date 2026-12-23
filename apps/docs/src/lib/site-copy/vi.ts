@@ -68,6 +68,7 @@ const copy: SiteCopy = {
             `Ghi chú phát hành Postdot ${version}${released ? `, phát hành ngày ${released}` : ''}`,
         channelsAria: 'Kênh được hỗ trợ',
         channelsMore: '+20 kênh nữa',
+        newIn: version => `Có gì mới trong v${version}`,
     },
     steps: {
         heading: 'Bắt đầu với Postdot.',
@@ -99,6 +100,8 @@ const copy: SiteCopy = {
         linkLabel: 'Kết nối tác nhân',
         logosAria: 'Tác nhân bạn có thể kết nối',
         more: 'và các tác nhân khác',
+        ask: 'Soạn bài cho thứ Sáu từ bài viết về thủy triều của chúng ta.',
+        answer: 'Xong. Bản nháp đang chờ bạn xem lại.',
     },
     product: {
         ariaLabel: 'Xem ba góc nhìn của Postdot Studio',
@@ -244,6 +247,9 @@ const copy: SiteCopy = {
     closing: {
         heading: 'Chạy Postdot trên máy chủ của bạn.',
         text: 'Một image Docker, với SQLite hoặc PostgreSQL và phương tiện của bạn trong một volume bạn sao lưu. CLI, API và MCP sẵn sàng cho các tác nhân của bạn.',
+        agentLabel: 'Hoặc giao cho tác nhân của bạn',
+        copy: 'Sao chép',
+        copied: 'Đã sao chép',
     },
 }
 

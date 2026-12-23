@@ -68,6 +68,7 @@ const copy: SiteCopy = {
             `Postdot ${version} 릴리스 노트${released ? `, ${released} 출시` : ''}`,
         channelsAria: '지원되는 채널',
         channelsMore: '+20개 더',
+        newIn: version => `v${version} 새로운 기능`,
     },
     steps: {
         heading: 'Postdot 시작하기.',
@@ -97,6 +98,8 @@ const copy: SiteCopy = {
         linkLabel: '에이전트 연결',
         logosAria: '연결할 수 있는 에이전트',
         more: '외',
+        ask: '조석표 기사로 금요일 게시물 초안을 써 줘.',
+        answer: '완료했습니다. 초안이 검토를 기다리고 있습니다.',
     },
     product: {
         ariaLabel: 'Postdot Studio의 세 가지 화면 살펴보기',
@@ -242,6 +245,9 @@ const copy: SiteCopy = {
     closing: {
         heading: '내 서버에서 Postdot를 실행하세요.',
         text: 'Docker 이미지 하나로 SQLite 또는 PostgreSQL을 사용하고 백업하는 볼륨에 미디어를 보관합니다. CLI, API, MCP는 에이전트를 위해 준비되어 있습니다.',
+        agentLabel: '또는 에이전트에게 맡기세요',
+        copy: '복사',
+        copied: '복사됨',
     },
 }
 

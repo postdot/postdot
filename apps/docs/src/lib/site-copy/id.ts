@@ -68,6 +68,7 @@ const copy: SiteCopy = {
             `Catatan rilis Postdot ${version}${released ? `, dirilis ${released}` : ''}`,
         channelsAria: 'Kanal yang didukung',
         channelsMore: '+20 lainnya',
+        newIn: version => `Yang baru di v${version}`,
     },
     steps: {
         heading: 'Mulai dengan Postdot.',
@@ -98,6 +99,8 @@ const copy: SiteCopy = {
         linkLabel: 'Hubungkan agen Anda',
         logosAria: 'Agen yang dapat Anda hubungkan',
         more: 'dan lainnya',
+        ask: 'Buat draf untuk Jumat dari artikel kami tentang pasang surut.',
+        answer: 'Selesai. Draf menunggu tinjauan Anda.',
     },
     product: {
         ariaLabel: 'Jelajahi tiga tampilan Postdot Studio',
@@ -243,6 +246,9 @@ const copy: SiteCopy = {
     closing: {
         heading: 'Jalankan Postdot di server Anda sendiri.',
         text: 'Satu image Docker, dengan SQLite atau PostgreSQL dan media Anda dalam volume yang Anda cadangkan. CLI, API, dan MCP siap untuk agen Anda.',
+        agentLabel: 'Atau serahkan ke agen Anda',
+        copy: 'Salin',
+        copied: 'Disalin',
     },
 }
 

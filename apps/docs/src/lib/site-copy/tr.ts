@@ -68,6 +68,7 @@ const copy: SiteCopy = {
             `Postdot ${version} sürüm notları${released ? `, ${released} tarihinde yayınlandı` : ''}`,
         channelsAria: 'Desteklenen kanallar',
         channelsMore: '+20 tane daha',
+        newIn: version => `v${version} yenilikleri`,
     },
     steps: {
         heading: 'Postdot ile başlayın.',
@@ -99,6 +100,8 @@ const copy: SiteCopy = {
         linkLabel: 'Ajanınızı bağlayın',
         logosAria: 'Bağlayabileceğiniz ajanlar',
         more: 've diğerleri',
+        ask: 'Cuma gönderisini gelgit yazımızdan hazırla.',
+        answer: 'Hazır. Taslak incelemenizi bekliyor.',
     },
     product: {
         ariaLabel: 'Postdot Studio’nun üç görünümünü keşfedin',
@@ -243,6 +246,9 @@ const copy: SiteCopy = {
     closing: {
         heading: 'Kendi sunucunuzda Postdot çalıştırın.',
         text: 'SQLite veya PostgreSQL ile tek Docker imajı ve yedeklediğiniz bir birimde medya. CLI, API ve MCP ajanlarınız için hazır.',
+        agentLabel: 'Ya da temsilcinize bırakın',
+        copy: 'Kopyala',
+        copied: 'Kopyalandı',
     },
 }
 
