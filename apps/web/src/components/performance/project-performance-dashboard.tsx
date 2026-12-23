@@ -107,8 +107,10 @@ export function ProjectPerformanceDashboard({
         queryKey: [
             ...projectQueryKeys.deliveryAnalytics(project.id),
             'previous',
-            previousWindow?.from ?? 0,
-            previousWindow?.to ?? 0,
+            days,
+            // The current period ends now, so its exact bounds move with every refresh. By the
+            // hour, a refresh reuses the comparison instead of reading a month again.
+            Math.floor((previousWindow?.from ?? 0) / 3_600_000),
             channelId ?? 'all',
         ],
         queryFn: () =>

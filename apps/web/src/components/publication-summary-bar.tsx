@@ -2,9 +2,9 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@postdot/ui/components/
 import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 
-import { formatSchedule } from '@/components/dashboard-publication-parts'
 import { ChannelAvatar } from '@/components/identity-visuals'
 import type { Channel, PublicationSummary } from '@/lib/api'
+import { formatProjectDateTime } from '@/lib/date-time'
 import { formatNumber } from '@/lib/format'
 import { isRtlLocale } from '@/lib/locale-direction'
 import type { PublicationCalendarView } from '@/lib/publication-calendar-events'
@@ -80,7 +80,14 @@ export function PublicationSummaryBar({
                     <span
                         className="shrink-0 whitespace-nowrap text-xs text-muted-foreground"
                         data-summary-item>
-                        {formatSchedule(nextPublication.scheduledAt, timeZone, locale)}
+                        {/* The page names the project zone once, beside its title. */}
+                        {formatProjectDateTime(
+                            nextPublication.scheduledAt,
+                            timeZone,
+                            locale,
+                            undefined,
+                            timeZone
+                        )}
                     </span>
                 </Link>
             ) : (

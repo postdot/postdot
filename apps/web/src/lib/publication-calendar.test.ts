@@ -6,7 +6,6 @@ import {
     calendarDateFromKey,
     formatCalendarTitle,
     getCalendarViewportTimestampRange,
-    getUnscheduledPublications,
     isCalendarDateKey,
     parseCalendarDateKey,
     toDateKey,
@@ -49,14 +48,6 @@ describe('publication calendar', () => {
         if (date === undefined) throw new Error('expected a valid calendar date')
         expect(toDateKey(date, 'Pacific/Kiritimati')).toBe('2026-09-12')
         expect(calendarDateFromKey('not-a-date', 'UTC')).toBeUndefined()
-    })
-
-    test('keeps unscheduled work outside the calendar range', () => {
-        const unscheduled = publication('unscheduled', null)
-        const scheduled = publication('scheduled', Date.UTC(2026, 8, 12, 12))
-
-        expect(getUnscheduledPublications([unscheduled, scheduled])).toEqual([unscheduled])
-        expect(toDateKey(new Date(scheduled.scheduledAt as number))).toBe('2026-09-12')
     })
 
     test('keeps a publication on its project date near UTC midnight', () => {

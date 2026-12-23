@@ -133,7 +133,13 @@ function PerformancePage({
     // the current period and channel filter (the report page reads the same key).
     const publishedHistoryQuery = useQuery({
         queryKey: [...projectQueryKeys.publicationQueues(project.id), 'performance-history'],
-        queryFn: () => api.listPublications(project.id, { state: 'published', limit: 1 }),
+        queryFn: () =>
+            api.listPublications(project.id, {
+                state: 'published',
+                limit: 1,
+                // One row answers; the counts would read the whole project.
+                includeSummary: false,
+            }),
         staleTime: 30_000,
     })
     const hasPublishedHistory = publishedHistoryQuery.isSuccess
