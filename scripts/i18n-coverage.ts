@@ -38,6 +38,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
     [
         'fr',
         new Set([
+            'assistant_suggestions_label', // The same word in this locale.
             'image_blur_pixels_label', // The same word in this locale.
             'image_saturation_label', // The same word in this locale.
             'image_page_label', // The same word in this locale.
