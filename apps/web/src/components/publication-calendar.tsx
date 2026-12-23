@@ -275,7 +275,7 @@ export function PublicationCalendar({
     readonly selectedPublicationIds: ReadonlySet<string>
     readonly timeZone: string
 }) {
-    const navigate = useNavigate({ from: '/dashboard/projects/$projectId/overview' })
+    const navigate = useNavigate({ from: '/dashboard/projects/$projectId/calendar' })
     const channelsById = useMemo(
         () => new Map(channels.map(channel => [channel.id, channel])),
         [channels]
@@ -757,7 +757,7 @@ export function PublicationCalendar({
                 params: { projectId },
                 replace: true,
                 search: previous => ({ ...previous, date: toDateKey(date, timeZone) }),
-                to: '/dashboard/projects/$projectId/overview',
+                to: '/dashboard/projects/$projectId/calendar',
             })
         },
         [navigate, onSelectedPublicationIdsChange, projectId, timeZone]
@@ -773,7 +773,7 @@ export function PublicationCalendar({
                     date: previous.date ?? toDateKey(calendarDate, timeZone),
                     view: nextView,
                 }),
-                to: '/dashboard/projects/$projectId/overview',
+                to: '/dashboard/projects/$projectId/calendar',
             })
         },
         [calendarDate, navigate, projectId, timeZone]

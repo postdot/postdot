@@ -9,6 +9,8 @@ import { createAuthenticatedProject } from './support/session'
 const pendingBar = '[data-route-pending="true"]'
 
 test('a slow route chunk shows the pending bar, marks main busy, then clears', async ({ page }) => {
+    // The Planning entry opens the view the person left it in.
+    await page.addInitScript(() => localStorage.setItem('postdot-planning-view', 'list'))
     await createAuthenticatedProject(page, { navigateToOverview: true })
 
     // Hold every Queue script module back until the test releases it, so the
@@ -32,7 +34,7 @@ test('a slow route chunk shows the pending bar, marks main busy, then clears', a
         }
     })
 
-    const queueLink = page.getByRole('link', { name: 'Queue', exact: true })
+    const queueLink = page.getByRole('link', { name: 'Planning', exact: true })
     await expect(queueLink).toBeVisible()
     await queueLink.click()
 
@@ -43,17 +45,19 @@ test('a slow route chunk shows the pending bar, marks main busy, then clears', a
     await expect(page).toHaveURL(/\/queue$/)
     await expect(page.locator(pendingBar)).toHaveCount(0)
     await expect(page.getByRole('main')).toHaveAttribute('aria-busy', 'false')
-    await expect(page.getByRole('link', { name: 'Queue', exact: true })).toHaveAttribute(
+    await expect(page.getByRole('link', { name: 'Planning', exact: true })).toHaveAttribute(
         'aria-current',
         'page'
     )
 })
 
 test('a fast navigation shows no pending bar', async ({ page }) => {
+    // The Planning entry opens the view the person left it in.
+    await page.addInitScript(() => localStorage.setItem('postdot-planning-view', 'list'))
     await createAuthenticatedProject(page, { navigateToOverview: true })
 
     // Load the Queue chunk once so later navigations commit immediately.
-    await page.getByRole('link', { name: 'Queue', exact: true }).click()
+    await page.getByRole('link', { name: 'Planning', exact: true }).click()
     await expect(page).toHaveURL(/\/queue$/)
     await page.getByRole('link', { name: 'Overview', exact: true }).click()
     await expect(page).toHaveURL(/\/overview$/)
@@ -70,7 +74,7 @@ test('a fast navigation shows no pending bar', async ({ page }) => {
         }).observe(document.body, { childList: true, subtree: true })
     })
 
-    await page.getByRole('link', { name: 'Queue', exact: true }).click()
+    await page.getByRole('link', { name: 'Planning', exact: true }).click()
     await expect(page).toHaveURL(/\/queue$/)
     await page.getByRole('link', { name: 'Overview', exact: true }).click()
     await expect(page).toHaveURL(/\/overview$/)

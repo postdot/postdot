@@ -179,43 +179,13 @@ for (const width of [1280, 1440]) {
     })
 }
 
-test('lays out the overview summary without overlap beside the assistant at 1280px', async ({
-    page,
-}) => {
+test('fits the overview beside the assistant at 1280px', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 })
     const fixture = await prepare(page)
     await page.goto(`${fixture.base}/overview`)
     await expect(page.getByRole('heading', { name: en.nav_overview, exact: true })).toBeVisible()
     await openPane(page)
-    const summary = page.locator('[data-overview-status]')
-    // The strip's states are plural messages: one branch per CLDR category.
-    const unscheduled = en.overview_status_unscheduled
-    const unscheduledLabel = Array.isArray(unscheduled)
-        ? (unscheduled[0]?.match['countPlural=other'] ?? '')
-        : unscheduled
-    await expect(summary.getByText(unscheduledLabel)).toBeVisible()
-    await expect(summary.getByText(en.overview_widget_manual_due)).toBeVisible({ timeout: 20_000 })
-    const boxes = await summary.evaluate(section =>
-        [...section.querySelectorAll<HTMLElement>('[data-summary-item]')].map(item => {
-            const { left, right, top, bottom } = item.getBoundingClientRect()
-            return { text: item.textContent ?? '', left, right, top, bottom }
-        })
-    )
-    expect(boxes.length).toBeGreaterThanOrEqual(4)
-    for (const [index, box] of boxes.entries()) {
-        for (const other of boxes.slice(index + 1)) {
-            const overlaps =
-                box.left < other.right - 0.5 &&
-                other.left < box.right - 0.5 &&
-                box.top < other.bottom - 0.5 &&
-                other.top < box.bottom - 0.5
-            expect(overlaps, `${box.text} overlaps ${other.text}`).toBe(false)
-        }
-    }
-    // A shortened label keeps its full text available through the shared tooltip.
-    await expect(
-        summary.locator('[data-summary-item][data-slot="tooltip-trigger"]').first()
-    ).toBeAttached()
+    await expect(page.locator('[data-home-week]').getByRole('link')).toHaveCount(7)
     expect(await horizontalOverflow(page)).toEqual([])
 
     // The pane starts at 26 rem and can be resized from the keyboard; the page reflows.

@@ -4,15 +4,15 @@ description: Create many posts from a spreadsheet file and take project publicat
 ---
 
 A spreadsheet is the quickest way to create many posts at once, and the easiest
-way to read a queue outside Studio. Postdot imports posts from a CSV file and
-exports stored publications as one.
+way to read the publication list outside Studio. Postdot imports posts from a CSV
+file and exports stored publications as one.
 
 ## Import posts from a CSV file
 
-Open the queue and choose **Import CSV**. The dialog only appears once the project
-has a channel. Pick a file, match its columns, and choose default channels for
-rows with no channel. Review the preview before you confirm. For files from
-another scheduler, see [Moving to Postdot](/docs/moving-to-postdot).
+Open **Planning**, choose **List** and then **Import CSV**. The dialog only appears
+once the project has a channel. Pick a file, match its columns, and choose default
+channels for rows with no channel. Review the preview before you confirm. For files
+from another scheduler, see [Moving to Postdot](/docs/moving-to-postdot).
 
 Use these headers to prepare a file for the canonical API or CLI import.
 
@@ -90,7 +90,7 @@ fresh id to import the same file again on purpose.
 ## Export publications
 
 The export returns one row per publication, including drafts, cancelled work and
-failed sends. It is the whole record, not a queue page. Each row reports the text
+failed sends. It is the whole record, not a list page. Each row reports the text
 its channel sends, so a channel version a person tailored for that channel appears
 instead of the shared post text.
 
@@ -157,4 +157,4 @@ to `text` and `channel` to `channels`. A publication export describes what Postd
 already holds. Use the import template to start new work.
 
 Keep the tags, state and URL columns when you audit a release: they are the part
-the queue page cannot show in one table.
+the list page cannot show in one table.

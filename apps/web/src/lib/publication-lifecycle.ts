@@ -84,18 +84,6 @@ export function showsBothManualTimes(
 }
 
 /**
- * The Overview's Scheduled figure (issue #646): only upcoming scheduled work counts as
- * scheduled. Past-due manual confirmations are counted apart and link to Needs attention,
- * so the figure agrees with the Queue's Scheduled tab, which never lists them.
- */
-export function upcomingScheduledCount(summary: {
-    readonly scheduled: number
-    readonly confirmationPending?: number
-}): number {
-    return Math.max(0, summary.scheduled - (summary.confirmationPending ?? 0))
-}
-
-/**
  * Recording a future-scheduled manual publication as published now is a deliberate
  * override: it needs one confirmation naming the scheduled time (PUB-22). One that is
  * already due publishes straight away, as the queue's due work does.

@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto'
 
 import { expect, type Page, test } from '@playwright/test'
 
+import { openPlanningList } from './support/session'
+
 // QA 0.7.0 fixes: the phone header New post entry (S1), the phone queue tab
 // strip (S2), the month picker year digits (P1), the week chip title (P2) and
 // the bulk reschedule wording (P3). Each test drives the real page the way a
@@ -83,7 +85,7 @@ test('phone header New post opens the composer from Overview and Queue', async (
     // both pages present the same thing to a thumb and to assistive technology.
     await page.goto(`/dashboard/projects/${projectId}/overview`)
     await page.getByRole('button', { name: 'Show menu' }).tap()
-    await page.getByRole('link', { name: 'Queue', exact: true }).tap()
+    await openPlanningList(page)
     await expect(page).toHaveURL(new RegExp(`/projects/${projectId}/queue$`))
     const drawerArrivalAction = page
         .locator('[data-page-header="true"]')
@@ -140,7 +142,7 @@ test('month picker year uses Arabic-Indic digits in Arabic', async ({ page }) =>
     await page.setViewportSize({ width: 1280, height: 800 })
     await page.addInitScript(() => localStorage.setItem('PARAGLIDE_LOCALE', 'ar'))
 
-    await page.goto(`/dashboard/projects/${projectId}/overview`)
+    await page.goto(`/dashboard/projects/${projectId}/calendar`)
     await page.locator('#calendar-title').click()
     const yearInput = page.locator('input[inputmode="numeric"]')
     await expect(yearInput).toBeVisible()
@@ -159,7 +161,7 @@ test('week chip marks sit beside the title, never over its first letters', async
     const { projectId, dateKey } = await setupProject(page)
     await page.setViewportSize({ width: 1280, height: 800 })
 
-    await page.goto(`/dashboard/projects/${projectId}/overview?view=week&date=${dateKey}`)
+    await page.goto(`/dashboard/projects/${projectId}/calendar?view=week&date=${dateKey}`)
     const title = page.locator('[data-calendar-entry-title="true"]').first()
     const marks = page.locator('[data-channel-marks="true"]').first()
     await expect(title).toBeVisible()

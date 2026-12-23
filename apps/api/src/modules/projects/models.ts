@@ -1068,6 +1068,8 @@ export const publicationListQuery = Type.Object({
             Type.Literal('planned'),
             Type.Literal('scheduled'),
             Type.Literal('published'),
+            Type.Literal('failed'),
+            Type.Literal('ambiguous'),
             Type.Literal('cancelled'),
         ])
     ),

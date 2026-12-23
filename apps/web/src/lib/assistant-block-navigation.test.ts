@@ -32,7 +32,7 @@ const paths: readonly [AssistantBlock, string | undefined][] = [
             publicationIds: [],
             more: false,
         },
-        '/dashboard/projects/project-1/overview?date=2026-11-01&view=month&states=scheduled',
+        '/dashboard/projects/project-1/calendar?date=2026-11-01&view=month&states=scheduled',
     ],
     [
         {

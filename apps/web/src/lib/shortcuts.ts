@@ -109,7 +109,7 @@ export function getAppShortcuts(): readonly AppShortcut[] {
             keys: ['T'],
             keywords: 'calendar today date calendrier aujourdhui maintenant jump',
             getHref: ({ projectId }) =>
-                projectId ? `/dashboard/projects/${encodeURIComponent(projectId)}/overview` : null,
+                projectId ? `/dashboard/projects/${encodeURIComponent(projectId)}/calendar` : null,
         },
         {
             id: 'calendar_nav',

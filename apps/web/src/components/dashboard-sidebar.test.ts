@@ -11,9 +11,9 @@ describe('workspace section for post detail routes', () => {
         expect(workspaceSection(postDetail)).toBe('queue')
     })
 
-    test('a detail reached from the calendar belongs to the overview (PUB-14)', () => {
-        expect(workspaceSection(publicationDetail, true)).toBe('overview')
-        expect(workspaceSection(postDetail, true)).toBe('overview')
+    test('a detail reached from the calendar belongs to the calendar (PUB-14)', () => {
+        expect(workspaceSection(publicationDetail, true)).toBe('calendar')
+        expect(workspaceSection(postDetail, true)).toBe('calendar')
     })
 
     test('the calendar flag does not move other routes', () => {

@@ -1,35 +1,20 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, redirect } from '@tanstack/react-router'
 
-import { DashboardOverview } from '@/components/dashboard-overview'
-import { isCalendarDateKey } from '@/lib/publication-calendar'
-import {
-    isPublicationCalendarView,
-    type PublicationCalendarView,
-} from '@/lib/publication-calendar-events'
-
-export interface OverviewSearch {
-    channelIds?: string
-    states?: string
-    assignee?: 'me'
-    campaignId?: string
-    date?: string
-    view?: PublicationCalendarView
-}
+import { ProjectHome } from '@/components/project-home'
+import { calendarSearch } from '@/lib/calendar-search'
 
 export const Route = createFileRoute('/dashboard/projects/$projectId/overview')({
-    validateSearch: (search: Record<string, unknown>): OverviewSearch => {
-        const validated: OverviewSearch = {}
-        if (typeof search.channelIds === 'string') validated.channelIds = search.channelIds
-        if (typeof search.states === 'string') validated.states = search.states
-        if (search.assignee === 'me') validated.assignee = 'me'
-        if (typeof search.campaignId === 'string') validated.campaignId = search.campaignId
-        if (isCalendarDateKey(search.date)) {
-            validated.date = search.date
-        }
-        if (isPublicationCalendarView(search.view)) {
-            validated.view = search.view
-        }
-        return validated
+    beforeLoad: ({ location, params }) => {
+        // The calendar lived here before 0.12: a saved link to a day, a view or a filter still
+        // opens it.
+        const search = calendarSearch(location.search as Record<string, unknown>)
+        if (Object.keys(search).length > 0)
+            throw redirect({
+                to: '/dashboard/projects/$projectId/calendar',
+                params,
+                search,
+                replace: true,
+            })
     },
-    component: DashboardOverview,
+    component: ProjectHome,
 })

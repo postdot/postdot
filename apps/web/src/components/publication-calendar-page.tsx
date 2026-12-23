@@ -12,12 +12,11 @@ import { BulkActionBar } from '@/components/bulk-action-bar'
 import { EmptyState } from '@/components/empty-state'
 import { ActiveFilters, FilterMenu } from '@/components/filter-controls'
 import { PageFrame } from '@/components/page-frame'
-import { ProjectZone } from '@/components/project-zone'
+import { PlanningViews } from '@/components/planning-views'
 import { PublicationBulkCancellationDialog } from '@/components/publication-bulk-cancellation-dialog'
 import { PublicationBulkMoveDialog } from '@/components/publication-bulk-move-dialog'
 import { PublicationCalendar } from '@/components/publication-calendar'
 import { calendarFilterGroups, calendarFilterState } from '@/components/publication-calendar-filter'
-import { PublicationSummaryBar } from '@/components/publication-summary-bar'
 import { QueryErrorState } from '@/components/query-error-state'
 import { api, type PublicationSummary } from '@/lib/api'
 import { useDashboardGlobal, useProjectDashboard } from '@/lib/dashboard-context'
@@ -37,10 +36,9 @@ import {
     toPublicationCalendarEvents,
     type PublicationCalendarView,
 } from '@/lib/publication-calendar-events'
-import { upcomingScheduledCount } from '@/lib/publication-lifecycle'
 import { firstScheduledAt } from '@/lib/publication-queue'
 import * as m from '@/paraglide/messages.js'
-import { Route } from '@/routes/dashboard/projects/$projectId/overview'
+import { Route } from '@/routes/dashboard/projects/$projectId/calendar'
 
 // Rescheduling a selection opens a dialog that builds the date-time picker, its
 // calendar and its clock. The page owns only the menu item that asks for it, so
@@ -65,7 +63,7 @@ export function PublicationCalendarPage({
 } = {}) {
     const { locale } = useLanguage()
     const search = Route.useSearch()
-    const navigate = useNavigate({ from: '/dashboard/projects/$projectId/overview' })
+    const navigate = useNavigate({ from: '/dashboard/projects/$projectId/calendar' })
     const filterChannels = search.channelIds?.split(',').filter(Boolean) ?? []
     const filterStates = search.states?.split(',').filter(Boolean) ?? []
     const filterCampaignId = typeof search.campaignId === 'string' ? search.campaignId : undefined
@@ -94,7 +92,7 @@ export function PublicationCalendarPage({
         })
     }
     const { channels, project, projectRole } = useProjectDashboard()
-    const { due, publications, publicationSummary } = useProjectPublicationData(project.id)
+    const { due, publicationSummary } = useProjectPublicationData(project.id)
     const campaignsQuery = useQuery({
         queryKey: projectQueryKeys.campaigns(project.id),
         queryFn: () => api.listCampaigns(project.id),
@@ -207,26 +205,6 @@ export function PublicationCalendarPage({
               ]
             : []),
     ]
-    // The next publication is read from the project's work, not the visible month.
-    const nextScheduledPublication = useMemo(() => {
-        const upcoming = [...publications, ...calendarPublications].filter(
-            publication =>
-                publication.state === 'scheduled' &&
-                publication.scheduledAt !== null &&
-                // C9: "next" is strictly in the future.
-                publication.scheduledAt > Date.now()
-        )
-        upcoming.sort((left, right) => left.scheduledAt! - right.scheduledAt!)
-        return upcoming[0] ?? null
-    }, [publications, calendarPublications])
-    // Posts, like every tab of the queue these figures open: a post on four channels is one.
-    const failedCount = new Set(
-        publications
-            .filter(
-                publication => publication.state === 'failed' || publication.state === 'ambiguous'
-            )
-            .map(publication => publication.postId)
-    ).size
     const calendarPublicationIds = useMemo(
         () => toPublicationCalendarEvents(filteredPublications, dueIds).map(event => event.id),
         [filteredPublications, dueIds]
@@ -335,8 +313,8 @@ export function PublicationCalendarPage({
                     </Button>
                 )
             }
-            aside={<ProjectZone timeZone={project.timeZone} />}
-            title={m.overview_title()}>
+            aside={<PlanningViews view="calendar" />}
+            title={m.planning_title()}>
             {noChannels ? (
                 <EmptyState
                     action={
@@ -363,29 +341,6 @@ export function PublicationCalendarPage({
                 />
             ) : (
                 <>
-                    {/* The guide itself rides in the header launcher. */}
-                    {publicationSummary.total === 0 ? null : (
-                        <PublicationSummaryBar
-                            ariaLabel={m.overview_summary_aria()}
-                            calendarDate={calendarDateKey}
-                            calendarView={initialCalendarView}
-                            confirmationPendingCount={
-                                publicationSummary.posts.confirmationPending ?? 0
-                            }
-                            failedCount={failedCount}
-                            locale={locale}
-                            nextChannel={
-                                channels.find(
-                                    channel => channel.id === nextScheduledPublication?.channelId
-                                ) ?? null
-                            }
-                            nextPublication={nextScheduledPublication}
-                            scheduledCount={upcomingScheduledCount(publicationSummary.posts)}
-                            unscheduledCount={publicationSummary.posts.draft}
-                            projectId={project.id}
-                            timeZone={project.timeZone}
-                        />
-                    )}
                     {emptyProject ? (
                         <EmptyState
                             action={

@@ -126,7 +126,7 @@ export interface PublicationSummaryPageOptions {
 
 export type PublicationListState = Extract<
     Publication['state'],
-    'draft' | 'planned' | 'scheduled' | 'published' | 'cancelled'
+    'draft' | 'planned' | 'scheduled' | 'published' | 'cancelled' | 'failed' | 'ambiguous'
 >
 
 export type PublicationListSort =

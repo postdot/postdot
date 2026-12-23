@@ -22,10 +22,10 @@ import { BotIcon } from '@solar-icons/react/linear/bot'
 import { CalendarMinimalisticIcon } from '@solar-icons/react/linear/calendar-minimalistic'
 import { ChartIcon } from '@solar-icons/react/linear/chart'
 import { ChatDotsIcon } from '@solar-icons/react/linear/chat-dots'
-import { ClockCircleIcon } from '@solar-icons/react/linear/clock-circle'
 import { GalleryIcon } from '@solar-icons/react/linear/gallery'
 import { GlobalIcon } from '@solar-icons/react/linear/global'
 import { HeartPulseIcon } from '@solar-icons/react/linear/heart-pulse'
+import { HomeIcon } from '@solar-icons/react/linear/home'
 import { KeyMinimalisticIcon } from '@solar-icons/react/linear/key-minimalistic'
 import { LightbulbIcon } from '@solar-icons/react/linear/lightbulb'
 import { NotebookBookmarkIcon } from '@solar-icons/react/linear/notebook-bookmark'
@@ -49,6 +49,7 @@ import {
     DashboardProjectCategory,
     DashboardWorkspaceSelector,
 } from '@/components/dashboard-project-context'
+import { readPlanningView } from '@/components/planning-views'
 import type {
     Channel,
     Project,
@@ -68,6 +69,7 @@ import * as m from '@/paraglide/messages.js'
 
 export type DashboardSection =
     | 'overview'
+    | 'calendar'
     | 'inbox'
     | 'performance'
     | 'activity'
@@ -481,7 +483,7 @@ export function DashboardSidebar({
                                         <WorkspaceMenuItem
                                             active={activeSection === 'overview'}
                                             destination="overview"
-                                            icon={<CalendarMinimalisticIcon aria-hidden="true" />}
+                                            icon={<HomeIcon aria-hidden="true" />}
                                             label={
                                                 selectedProjectId === null
                                                     ? m.nav_projects()
@@ -491,10 +493,15 @@ export function DashboardSidebar({
                                             workspaceId={selectedWorkspaceId}
                                         />
                                         <WorkspaceMenuItem
-                                            active={activeSection === 'queue'}
-                                            destination="queue"
-                                            icon={<ClockCircleIcon aria-hidden="true" />}
-                                            label={m.nav_queue()}
+                                            active={
+                                                activeSection === 'calendar' ||
+                                                activeSection === 'queue'
+                                            }
+                                            destination={
+                                                readPlanningView() === 'list' ? 'queue' : 'calendar'
+                                            }
+                                            icon={<CalendarMinimalisticIcon aria-hidden="true" />}
+                                            label={m.planning_title()}
                                             projectId={selectedProjectId}
                                             workspaceId={selectedWorkspaceId}
                                         />
@@ -669,10 +676,9 @@ export function workspaceSection(pathname: string, fromCalendar = false): Dashbo
     )
     if (installationPage) return installationPage.section
     if (pathname.includes('/publications/new')) return 'new-publication'
-    // A post detail reached from the calendar keeps the Overview section:
-    // its back link returns there, so the sidebar must not claim Queue (PUB-14).
+    // A post opened from the calendar goes back to the calendar (PUB-14).
     if (fromCalendar && (pathname.includes('/publications/') || pathname.includes('/posts/')))
-        return 'overview'
+        return 'calendar'
     if (pathname.includes('/publications/') || pathname.includes('/posts/')) return 'queue'
     if (pathname.includes('/inbox')) return 'inbox'
     // The full report is opened from Performance.
@@ -681,6 +687,7 @@ export function workspaceSection(pathname: string, fromCalendar = false): Dashbo
     if (pathname.includes('/ideas')) return 'ideas'
     if (pathname.includes('/automations')) return 'automations'
     if (pathname.includes('/queue')) return 'queue'
+    if (pathname.endsWith('/calendar')) return 'calendar'
     if (pathname.includes('/channels')) return 'channels'
     if (pathname.includes('/media')) return 'media'
     if (pathname.includes('/invitations')) return 'invitations'
@@ -696,7 +703,7 @@ export function workspaceSectionLabel(section: DashboardSection) {
     if (section === 'activity') return m.activity_feed_title()
     if (section === 'ideas') return m.ideas_title()
     if (section === 'automations') return m.automations_title()
-    if (section === 'queue') return m.nav_queue()
+    if (section === 'queue' || section === 'calendar') return m.planning_title()
     if (section === 'channels') return m.nav_channels()
     if (section === 'media') return m.nav_media()
     if (section === 'access' || section === 'invitations') return m.nav_access()
@@ -744,6 +751,7 @@ function WorkspaceMenuItem({
             destination === 'ideas' ||
             destination === 'automations' ||
             destination === 'queue' ||
+            destination === 'calendar' ||
             (destination === 'channels' && workspaceId === null) ||
             destination === 'media' ||
             destination === 'access' ||

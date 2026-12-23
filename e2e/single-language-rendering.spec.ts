@@ -12,7 +12,7 @@ const nextYearDecember = Date.UTC(new Date().getUTCFullYear() + 1, 11, 15, 14, 3
 
 const englishSentinelLabels = [
     en.overview_title,
-    en.queue_title,
+    en.planning_title,
     en.release_title,
     en.recovery_title,
     en.access_instance_title,
@@ -138,7 +138,7 @@ for (const scenario of [
             // 2. Queue
             await page.goto(`/dashboard/projects/${projectId}/queue`)
             await expect(
-                page.getByRole('heading', { name: scenario.messages.queue_title, exact: true })
+                page.getByRole('heading', { name: scenario.messages.planning_title, exact: true })
             ).toBeVisible()
             await expect(page.getByRole('main')).toContainText(scenario.expectedDateToken)
 
@@ -185,7 +185,7 @@ for (const scenario of [
                 // Interface locale (en) must govern dates even in a French browser.
                 await page.goto(`/dashboard/projects/${projectId}/queue`)
                 await expect(
-                    page.getByRole('heading', { name: en.queue_title, exact: true })
+                    page.getByRole('heading', { name: en.planning_title, exact: true })
                 ).toBeVisible()
                 await expect(page.getByRole('main')).toContainText('Dec')
                 await expect(page.getByRole('main')).not.toContainText('déc.')

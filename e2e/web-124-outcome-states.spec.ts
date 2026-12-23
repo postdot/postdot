@@ -8,7 +8,7 @@ import { frenchTranslation, openLanguageMenu, switchTheme } from './locale'
 import { expectNoAccessibilityViolations } from './support/accessibility'
 import { renderCatalogMessage } from './support/catalog'
 import { captureEvidenceScreenshot } from './support/evidence'
-import { createAuthenticatedProject } from './support/session'
+import { createAuthenticatedProject, openPlanningList } from './support/session'
 
 // What the Studio says when a publication cannot be read as published: an ambiguous write is
 // resolved without retrying the provider, and failed or uncertain results stay legible across
@@ -116,7 +116,7 @@ test('keeps failed and ambiguous publications legible across queue and overview'
     )
 
     await page.goto(`/dashboard/projects/${projectId}/queue`)
-    await expect(page.getByRole('heading', { name: 'Queue', exact: true })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Planning', exact: true })).toBeVisible()
 
     // UX-774: the state is the dot on the channel mark, named in its accessible label.
     const failedCard = page
@@ -164,9 +164,11 @@ test('keeps failed and ambiguous publications legible across queue and overview'
 
     // Tall enough for a month cell to draw both posts of the day instead of one and a count.
     await page.setViewportSize({ width: 1280, height: 1080 })
-    await page.getByRole('link', { name: 'Vue d’ensemble', exact: true }).click()
-    await expect(page).toHaveURL(/\/dashboard\/projects\/[^/]+\/overview$/)
-    await expect(page.getByRole('heading', { name: 'Vue d’ensemble', exact: true })).toBeVisible()
+    await page
+        .getByRole('main')
+        .getByRole('link', { name: frenchTranslation('planning_calendar_label'), exact: true })
+        .click()
+    await expect(page).toHaveURL(/\/dashboard\/projects\/[^/]+\/calendar$/)
     const overviewCalendar = page.locator('[data-calendar="reui"]')
     await expect(overviewCalendar).toBeVisible()
     await expect(
@@ -437,7 +439,7 @@ test('reviews mixed operational work across responsive locale and theme combinat
             await page.keyboard.press('Enter')
             await expect(page).toHaveURL(new RegExp(`/projects/${projectId}/queue`))
         }
-        await page.goto(`/dashboard/projects/${projectId}/overview`)
+        await page.goto(`/dashboard/projects/${projectId}/calendar`)
         await expect(page.locator('[data-calendar-view]')).toBeVisible()
         if (variant.width === 390)
             await expect(page.locator('[data-calendar-view="agenda"]')).toBeVisible()
@@ -445,7 +447,7 @@ test('reviews mixed operational work across responsive locale and theme combinat
         await captureEvidenceScreenshot(
             page,
             testInfo,
-            `overview-${variant.locale}-${variant.theme}-${variant.width}.png`
+            `calendar-${variant.locale}-${variant.theme}-${variant.width}.png`
         )
     }
     await page.unrouteAll({ behavior: 'wait' })
@@ -1151,7 +1153,7 @@ test('resolves an ambiguous publication without retrying the provider', async ({
     ])
     await expect(page).toHaveURL(new RegExp(`/dashboard/projects/${projectId}/posts/[^/]+$`))
 
-    await page.getByRole('link', { name: 'Queue', exact: true }).click()
+    await openPlanningList(page)
     const publicationLink = page.locator('a[data-publication-edit-link="true"]').first()
     await expect(publicationLink).toBeVisible()
     const publicationHref = await publicationLink.getAttribute('href')

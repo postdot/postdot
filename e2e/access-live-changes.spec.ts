@@ -57,7 +57,7 @@ test('an open session keeps the last known project state after access is removed
         const memberId = await waitForProjectMember(page, owner.projectId, editorEmail)
 
         // Both reading surfaces are populated before access is lost.
-        await editorPage.goto(`/dashboard/projects/${owner.projectId}/overview`)
+        await editorPage.goto(`/dashboard/projects/${owner.projectId}/calendar`)
         await expect(editorPage.locator('[data-calendar="reui"]')).toBeVisible()
         await expect(editorPage.getByRole('link', { name: 'New post', exact: true })).toBeVisible()
         await editorPage.goto(`/dashboard/projects/${owner.projectId}/queue`)
@@ -177,7 +177,7 @@ test('a role downgrade withdraws the create affordances without an announcement'
         )
         const memberId = await waitForProjectMember(page, owner.projectId, editorEmail)
 
-        await editorPage.goto(`/dashboard/projects/${owner.projectId}/overview`)
+        await editorPage.goto(`/dashboard/projects/${owner.projectId}/calendar`)
         await expect(editorPage.locator('[data-calendar="reui"]')).toBeVisible()
         await expect(editorPage.getByRole('link', { name: 'New post', exact: true })).toBeVisible()
 
@@ -320,7 +320,7 @@ test('Overview withholds viewer create and bulk actions while keeping consultati
     if (browser === null) throw new Error('The WEB-310 browser was not created')
 
     // Owner: the create and selection entry points are offered.
-    await page.goto(`/dashboard/projects/${owner.projectId}/overview`)
+    await page.goto(`/dashboard/projects/${owner.projectId}/calendar`)
     await expect(page.locator('[data-calendar="reui"]')).toBeVisible()
     await expect(page.getByRole('link', { name: 'New post', exact: true })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Select', exact: true })).toBeVisible()
@@ -350,7 +350,7 @@ test('Overview withholds viewer create and bulk actions while keeping consultati
             'e2e-310-viewer-password'
         )
 
-        await viewerPage.goto(`/dashboard/projects/${owner.projectId}/overview`)
+        await viewerPage.goto(`/dashboard/projects/${owner.projectId}/calendar`)
 
         // The calendar must be rendered before absence assertions mean
         // anything, otherwise they pass against a page that has not loaded yet.
@@ -374,7 +374,7 @@ test('Overview withholds viewer create and bulk actions while keeping consultati
 
         // Every reading mode stays readable and offers no create entry.
         for (const view of ['month', 'week', 'day', 'agenda'] as const) {
-            await viewerPage.goto(`/dashboard/projects/${owner.projectId}/overview?view=${view}`)
+            await viewerPage.goto(`/dashboard/projects/${owner.projectId}/calendar?view=${view}`)
             await expect(viewerPage.locator('[data-calendar="reui"]')).toBeVisible()
             await expect(
                 viewerPage.getByRole('link', { name: 'New post', exact: true })
@@ -487,7 +487,7 @@ test('Overview withholds viewer create and bulk actions while keeping consultati
             'e2e-310-editor-password'
         )
 
-        await editorPage.goto(`/dashboard/projects/${owner.projectId}/overview`)
+        await editorPage.goto(`/dashboard/projects/${owner.projectId}/calendar`)
         await expect(editorPage.locator('[data-calendar="reui"]')).toBeVisible()
         await expect(editorPage.getByRole('link', { name: 'New post', exact: true })).toBeVisible()
 

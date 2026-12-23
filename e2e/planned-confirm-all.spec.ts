@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { expect, test, type Page } from '@playwright/test'
 
 import en from '../apps/web/messages/en.json' with { type: 'json' }
+import { openPlanningList } from './support/session'
 
 // QA N3/N4: a post is Planned while any of its channels still waits, so confirming one channel
 // of three leaves the post in the Planned tab with its progress stated, and "Confirm all" — the
@@ -100,7 +101,7 @@ test('confirms one channel, keeps the post planned, then confirms the rest in on
     await page.keyboard.press('Escape')
 
     // N3: the post stays under the tab that lists work somebody still has to confirm.
-    await page.getByRole('link', { name: en.nav_queue, exact: true }).first().click()
+    await openPlanningList(page)
     await page.getByRole('tab', { name: new RegExp(en.queue_planned_tab) }).click()
     await expect(page.getByRole('link', { name: title })).toBeVisible()
 
@@ -120,7 +121,7 @@ test('confirms one channel, keeps the post planned, then confirms the rest in on
     ).toHaveCount(0)
 
     // And the Planned tab no longer lists it.
-    await page.getByRole('link', { name: en.nav_queue, exact: true }).first().click()
+    await openPlanningList(page)
     await page.getByRole('tab', { name: new RegExp(en.queue_planned_tab) }).click()
     await expect(page.getByRole('link', { name: title })).toHaveCount(0)
 })

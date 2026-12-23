@@ -245,9 +245,9 @@ test('opens the settings section a synonym names, focused and in view', async ({
     // The Settings scope leaves content out and reaches the far end of a long page.
     await page.keyboard.press('Control+k')
     await dialog.getByRole('radio', { name: en.search_scope_settings, exact: true }).click()
-    await expect(dialog.getByRole('option', { name: new RegExp(`^${en.nav_queue}`) })).toHaveCount(
-        0
-    )
+    await expect(
+        dialog.getByRole('option', { name: new RegExp(`^${en.planning_title}`) })
+    ).toHaveCount(0)
     await input.fill('dictation')
     await dialog
         .getByRole('option', { name: new RegExp(`^${en.transcription_settings_title}`) })

@@ -55,6 +55,14 @@ export const experienceRoutes: readonly ExperienceRoute[] = [
         scope: 'project',
         shell: 'product',
         widthClass: 'work-surface',
+        job: 'See what waits, what the week holds, and what goes out next',
+    },
+    {
+        id: 'calendar',
+        path: ({ projectId }) => `/dashboard/projects/${projectId}/calendar`,
+        scope: 'project',
+        shell: 'product',
+        widthClass: 'work-surface',
         job: 'Scan publication timing',
     },
     {

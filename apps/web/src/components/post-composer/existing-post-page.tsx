@@ -644,7 +644,7 @@ function ExistingPostEditor({
             className={buttonVariants({ size: 'sm', variant: 'ghost' })}
             to={
                 backToCalendar
-                    ? '/dashboard/projects/$projectId/overview'
+                    ? '/dashboard/projects/$projectId/calendar'
                     : '/dashboard/projects/$projectId/queue'
             }
             params={{ projectId: project.id }}

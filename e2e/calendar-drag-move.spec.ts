@@ -114,7 +114,7 @@ test('drag preview warns over the channel limit, then undo restores the time', a
     )
 
     const dateKey = new Date(sourceDay).toISOString().slice(0, 10)
-    await page.goto(`/dashboard/projects/${projectId}/overview?date=${dateKey}&view=month`)
+    await page.goto(`/dashboard/projects/${projectId}/calendar?date=${dateKey}&view=month`)
     await expect(
         page.locator(`${monthDayCell(sourceDay)} [data-slot="event-calendar-event"]`)
     ).toHaveCount(1)
@@ -157,7 +157,7 @@ test('recurring drop asks this occurrence or following, and only this one keeps 
     expect(recurrence.ok()).toBe(true)
 
     const dateKey = new Date(sourceDay).toISOString().slice(0, 10)
-    await page.goto(`/dashboard/projects/${projectId}/overview?date=${dateKey}&view=month`)
+    await page.goto(`/dashboard/projects/${projectId}/calendar?date=${dateKey}&view=month`)
     await expect(
         page.locator(`${monthDayCell(sourceDay)} [data-slot="event-calendar-event"]`)
     ).toHaveCount(1)
@@ -209,7 +209,7 @@ test('a published post refuses the drag and says why', async ({ page }) => {
     expect(published.ok()).toBe(true)
 
     const dateKey = new Date(sourceDay).toISOString().slice(0, 10)
-    await page.goto(`/dashboard/projects/${projectId}/overview?date=${dateKey}&view=month`)
+    await page.goto(`/dashboard/projects/${projectId}/calendar?date=${dateKey}&view=month`)
     await expect(
         page.locator(`${monthDayCell(sourceDay)} [data-slot="event-calendar-event"]`)
     ).toHaveCount(1)
@@ -241,7 +241,7 @@ test('Move to… moves a post by choosing a date and time', async ({ page }) => 
     )
 
     const dateKey = new Date(sourceDay).toISOString().slice(0, 10)
-    await page.goto(`/dashboard/projects/${projectId}/overview?date=${dateKey}&view=month`)
+    await page.goto(`/dashboard/projects/${projectId}/calendar?date=${dateKey}&view=month`)
     const entry = page
         .locator(`${monthDayCell(sourceDay)} [data-slot="event-calendar-event"]`)
         .first()
@@ -276,7 +276,7 @@ test('a same-day drag in the week view reorders the day', async ({ page }) => {
     await createScheduledPost(page, projectId, channelId, fourPm, 'Four pm post')
 
     const dateKey = new Date(day).toISOString().slice(0, 10)
-    await page.goto(`/dashboard/projects/${projectId}/overview?date=${dateKey}&view=week`)
+    await page.goto(`/dashboard/projects/${projectId}/calendar?date=${dateKey}&view=week`)
     const chips = page.locator('[data-slot="event-calendar-event"]')
     await expect(chips).toHaveCount(2)
     const nineChip = chips.filter({ hasText: 'Nine am post' }).first()
@@ -484,7 +484,7 @@ test('fifty randomized drags never strand a card outside its slot', async ({ pag
             timeout: 20_000,
         })
         .catch(() => null)
-    await page.goto(`/dashboard/projects/${projectId}/overview?date=${dateKey}&view=week`)
+    await page.goto(`/dashboard/projects/${projectId}/calendar?date=${dateKey}&view=week`)
     await expect(page.locator('[data-slot="event-calendar-event"]')).toHaveCount(6)
     await settleChunk
 

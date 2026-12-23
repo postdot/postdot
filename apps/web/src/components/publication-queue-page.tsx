@@ -16,9 +16,9 @@ import { BulkActionBar } from '@/components/bulk-action-bar'
 import { EmptyState, type EmptyStateIllustration } from '@/components/empty-state'
 import { ActiveFilters, type FilterGroup, FilterMenu, SortMenu } from '@/components/filter-controls'
 import { PageFrame } from '@/components/page-frame'
+import { PlanningViews } from '@/components/planning-views'
 import { PostCsvImportDialog } from '@/components/post-csv-import-dialog'
 import { PostTrashList } from '@/components/post-trash-list'
-import { ProjectZone } from '@/components/project-zone'
 import { PublicationBulkEditDialog } from '@/components/publication-bulk-edit-dialog'
 import { PublicationDraftDeletionDialog } from '@/components/publication-draft-deletion-dialog'
 import { PublicationListSkeleton } from '@/components/publication-list-skeleton'
@@ -818,8 +818,8 @@ export function PublicationQueuePage({
                     </>
                 ) : undefined
             }
-            aside={<ProjectZone timeZone={project.timeZone} />}
-            title={m.queue_title()}>
+            aside={<PlanningViews view="list" />}
+            title={m.planning_title()}>
             {canEditProject ? (
                 <Suspense fallback={null}>
                     <PublicationApprovalRequests

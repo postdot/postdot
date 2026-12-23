@@ -30,7 +30,7 @@ export function assistantBlockHref(block: AssistantBlock): string | undefined {
                 channelId: block.channelId,
             })
         case 'calendar-extract':
-            return assistantProjectPath(block.projectId, 'overview', {
+            return assistantProjectPath(block.projectId, 'calendar', {
                 date: block.date,
                 view: block.view,
                 states: 'scheduled',

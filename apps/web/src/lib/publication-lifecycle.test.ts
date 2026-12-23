@@ -8,7 +8,6 @@ import {
     manualPublicationTimestamps,
     needsManualPublishConfirmation,
     showsBothManualTimes,
-    upcomingScheduledCount,
 } from './publication-lifecycle'
 
 describe('publication lifecycle helpers', () => {
@@ -94,12 +93,6 @@ test('a marked manual destination carries its scheduled and confirmation times a
     expect(
         manualPublicationTimestamps({ ...marked, deliveryMode: 'automatic' as const })
     ).toBeNull()
-})
-
-test('the Overview Scheduled figure counts only upcoming scheduled work', () => {
-    expect(upcomingScheduledCount({ scheduled: 3, confirmationPending: 1 })).toBe(2)
-    expect(upcomingScheduledCount({ scheduled: 1, confirmationPending: 1 })).toBe(0)
-    expect(upcomingScheduledCount({ scheduled: 0, confirmationPending: 0 })).toBe(0)
 })
 
 test('a scheduled manual publication can be recorded before its time', () => {
