@@ -1163,7 +1163,8 @@ test('resolves an ambiguous publication without retrying the provider', async ({
     let resolvedPublication: Record<string, unknown> | undefined
     let editorResponse: { editor: Record<string, unknown> } | undefined
     await page.route(
-        `**/api/projects/${projectId}/publications/${publicationId}/editor`,
+        // The page names its account when it reads again: the address then carries a query.
+        url => url.pathname === `/api/projects/${projectId}/publications/${publicationId}/editor`,
         async route => {
             if (route.request().method() !== 'GET') {
                 await route.continue()

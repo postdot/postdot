@@ -1,4 +1,5 @@
 import type { PublicationEditorState } from '@postdot/client'
+import { projectRealtimeEventSubject } from '@postdot/core'
 import {
     QueryClient,
     QueryClientProvider,
@@ -13,94 +14,13 @@ import { createRealtimeRefreshQueue } from './realtime-refresh'
 import { openEventSource } from './shared-event-source'
 export { projectQueryKeys } from './project-query-keys'
 
-const projectRealtimeEventTypes = [
-    'project.lifecycle_updated',
-    'project.created',
-    'project.timezone_updated',
-    'project.media_previews.updated',
-    'channel.created',
-    'channel.renamed',
-    'channel.archived',
-    'channel.restored',
-    'channel.deleted',
-    'channel.profile_draft.created',
-    'channel.profile_draft.updated',
-    'channel.profile_activated',
-    'post.created',
-    'post.source.updated',
-    'post.pending_quotes.updated',
-    'publication.created',
-    'publication.destination_confirmed',
-    'publication.profile_assessed',
-    'publication_first_comment.requested',
-    'publication_first_comment.enabled',
-    'publication_first_comment.cancelled',
-    'publication_first_comment.armed',
-    'publication_first_comment.failed',
-    'publication_first_comment.suspended',
-    'publication_first_comment.started',
-    'publication_first_comment.sent',
-    'publication_first_comment.ambiguous',
-    'publication_first_comment.recovered',
-    'publication.approval_requested',
-    'publication.approval_approved',
-    'publication.approval_rejected',
-    'publication.approval_superseded',
-    'publication.draft.rebased',
-    'publication.target_promoted',
-    'publication.ready',
-    'publication.published',
-    'publication.edit_updated',
-    'publication.edit_failed',
-    'publication.edit_uncertain',
-    'publication.platform_action_reviewed',
-    'publication_reply.ambiguous',
-    'publication.like_updated',
-    'publication.like_failed',
-    'publication.like_uncertain',
-    'publication.like_reconciled',
-    'publication.repost_updated',
-    'publication.repost_failed',
-    'publication.repost_uncertain',
-    'publication.repost_reconciled',
-    'publication.pin_updated',
-    'publication.pin_reconciled',
-    'publication.pin_failed',
-    'publication.pin_uncertain',
-    'publication.removed',
-    'publication.removal_failed',
-    'publication.removal_ambiguous',
-    'publication.reconciled',
-    'publication.retry_requested',
-    'publication.rescheduled',
-    'publication.cancelled',
-    'publication.execution.claimed',
-    'publication.execution.effect_started',
-    'publication.execution.succeeded',
-    'publication.execution.deferred',
-    'publication.execution.retry_scheduled',
-    'publication.execution.failed',
-    'publication.execution.ambiguous',
-    'publication.execution.claim_recovered',
-    'publication.execution.ambiguity_recovered',
-    'publication.execution.cancelled',
-    'publisher.connected',
-    'publisher.disconnected',
-    'project_tag.created',
-    'project_tag.renamed',
-    'project_tag.archived',
-    'project_tag.restored',
-    'publication.tags_replaced',
-] as const
-
-export type ProjectRealtimeEventType = (typeof projectRealtimeEventTypes)[number]
-
 export interface ProjectRealtimeEvent {
     readonly id: string
     readonly cursor: string
     readonly projectId: string
     readonly version: 1
-    readonly type: ProjectRealtimeEventType
+    /** The recorded name of the change, such as `post.deleted`. */
+    readonly type: string
     readonly entity: {
         readonly type: string
         readonly id: string
@@ -684,7 +604,8 @@ function ProjectRealtimeBridge({
                     })
                     return
                 }
-                if (signal.event.type === 'project.timezone_updated') {
+                // The project's own line, its name, client or time zone, comes from the route.
+                if (signal.event.type.startsWith('project.')) {
                     onProjectUpdatedRef.current?.()
                 }
                 const resource = eventResource(signal.event.type)
@@ -736,7 +657,7 @@ function parseProjectRealtimeEvent(
         typeof value.id !== 'string' ||
         typeof value.cursor !== 'string' ||
         typeof value.type !== 'string' ||
-        !projectRealtimeEventTypes.includes(value.type as ProjectRealtimeEventType) ||
+        projectRealtimeEventSubject(value.type) === null ||
         typeof value.occurredAt !== 'number' ||
         !Number.isFinite(value.occurredAt) ||
         !isEntity(value.entity) ||
@@ -750,7 +671,7 @@ function parseProjectRealtimeEvent(
         cursor: value.cursor,
         projectId: value.projectId,
         version: 1,
-        type: value.type as ProjectRealtimeEventType,
+        type: value.type,
         entity: value.entity,
         occurredAt: value.occurredAt,
         payload: {},
@@ -788,7 +709,7 @@ function isEmptyPayload(value: unknown): value is Record<string, never> {
     )
 }
 
-function eventResource(type: ProjectRealtimeEventType): 'project' | 'publications' {
+function eventResource(type: string): 'project' | 'publications' {
     if (type.startsWith('publication') || type.startsWith('post.')) return 'publications'
     return 'project'
 }

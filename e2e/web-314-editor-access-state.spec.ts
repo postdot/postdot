@@ -71,6 +71,16 @@ test('an ambiguous signal suspends writes, verifies once, then shows removal', a
             await route.continue()
         })
 
+        // Words the server does not have yet: the save that would carry them never answers. The
+        // editor freezes at once when access goes, so this is the only copy there is.
+        await editorPage.route('**/composition', () => {})
+        await sourceBody.focus()
+        await editorPage.keyboard.press('ControlOrMeta+End')
+        await editorPage.keyboard.type(' and words nobody saved')
+        await expect
+            .poll(() => countRecoveryBuffers(editorPage), { timeout: 15_000 })
+            .toBeGreaterThan(0)
+
         const removalResponse = await page.request.delete(
             `/api/projects/${owner.projectId}/members/${member.id}`
         )
@@ -129,6 +139,7 @@ test('an ambiguous signal suspends writes, verifies once, then shows removal', a
         expect(await countRecoveryBuffers(editorPage)).toBe(1)
         const bufferText = await readRecoveryBufferText(editorPage)
         expect(bufferText).toContain('Local work written before the revocation')
+        expect(bufferText).toContain('and words nobody saved')
 
         // No polling and no self-recovery: the removal surface persists on
         // its own, and no new draft write is dispatched. The same project-data

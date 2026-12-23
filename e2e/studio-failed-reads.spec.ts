@@ -132,4 +132,10 @@ test('a change made elsewhere reaches an open page with one more read', async ({
     // rounds for each change anyone made; a late second event may still bring one more.
     expect(reads).toBeGreaterThan(0)
     expect(reads).toBeLessThanOrEqual(4)
+
+    // A deletion is a change like any other: the list used to keep the post until a reload.
+    const { post } = (await created.json()) as { post: { id: string } }
+    const deleted = await page.request.delete(`/api/projects/${projectId}/posts/${post.id}`)
+    expect(deleted.ok()).toBe(true)
+    await expect(page.getByText('Written elsewhere')).toHaveCount(0)
 })

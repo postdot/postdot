@@ -1,5 +1,5 @@
 import type { PostdotAuth } from '@postdot/auth'
-import { projectNotificationTemplate } from '@postdot/core'
+import { projectNotificationTemplate, projectRealtimeEventSubject } from '@postdot/core'
 import {
     eventJournalCursorSequence,
     parseEventJournalCursor,
@@ -24,75 +24,8 @@ import type {
 } from './realtime-runtime'
 import type { AuthenticatedElysia } from './types'
 
-const supportedProjectEventSubjects = {
-    'project.lifecycle_updated': 'project',
-    'project.created': 'project',
-    'project.timezone_updated': 'project',
-    'project.media_previews.updated': 'project',
-    'channel.created': 'channel',
-    'channel.renamed': 'channel',
-    'channel.archived': 'channel',
-    'channel.restored': 'channel',
-    'channel.deleted': 'channel',
-    'channel.profile_draft.created': 'channel',
-    'channel.profile_draft.updated': 'channel',
-    'channel.profile_activated': 'channel',
-    'post.created': 'post',
-    'post.source.updated': 'post',
-    'post.pending_quotes.updated': 'post',
-    'publication.created': 'publication',
-    'publication.destination_confirmed': 'publication',
-    'publication.profile_assessed': 'publication',
-    'publication_first_comment.requested': 'publication_first_comment',
-    'publication_first_comment.enabled': 'publication_first_comment',
-    'publication_first_comment.cancelled': 'publication_first_comment',
-    'publication_first_comment.armed': 'publication_first_comment',
-    'publication_first_comment.failed': 'publication_first_comment',
-    'publication_first_comment.suspended': 'publication_first_comment',
-    'publication_first_comment.started': 'publication_first_comment',
-    'publication_first_comment.sent': 'publication_first_comment',
-    'publication_first_comment.ambiguous': 'publication_first_comment',
-    'publication_first_comment.recovered': 'publication_first_comment',
-    'publication.approval_requested': 'publication',
-    'publication.approval_approved': 'publication',
-    'publication.approval_rejected': 'publication',
-    'publication.approval_superseded': 'publication',
-    'publication.draft.rebased': 'publication',
-    'publication.target_promoted': 'publication',
-    'publication.ready': 'publication',
-    'publication.published': 'publication',
-    'publication.reconciled': 'publication',
-    'publication.retry_requested': 'publication',
-    'publication.rescheduled': 'publication',
-    'publication.cancelled': 'publication',
-    'publication.execution.claimed': 'publication',
-    'publication.execution.effect_started': 'publication',
-    'publication.execution.succeeded': 'publication',
-    'publication.execution.deferred': 'publication',
-    'publication.execution.retry_scheduled': 'publication',
-    'publication.execution.failed': 'publication',
-    'publication.platform_action_reviewed': 'publication',
-    'publication.edit_uncertain': 'publication',
-    'publication.pin_uncertain': 'publication',
-    'publication.like_uncertain': 'publication',
-    'publication.repost_uncertain': 'publication',
-    'publication.removal_ambiguous': 'publication',
-    'publication.removed': 'publication',
-    'publication_reply.ambiguous': 'publication_reply',
-    'publication.execution.ambiguous': 'publication',
-    'publication.execution.claim_recovered': 'publication',
-    'publication.execution.ambiguity_recovered': 'publication',
-    'publication.execution.cancelled': 'publication',
-    'publisher.connected': 'publisher',
-    'publisher.disconnected': 'publisher',
-    'project_tag.created': 'project_tag',
-    'project_tag.renamed': 'project_tag',
-    'project_tag.archived': 'project_tag',
-    'project_tag.restored': 'project_tag',
-    'publication.tags_replaced': 'publication',
-} as const
-
-export type ProjectRealtimeEventType = keyof typeof supportedProjectEventSubjects
+/** The recorded name of a change, such as `post.deleted`; see `projectRealtimeEventSubject`. */
+export type ProjectRealtimeEventType = string
 
 export interface ProjectRealtimeEvent {
     readonly id: string
@@ -389,9 +322,8 @@ export function registerRealtimeRoutes<const Routes extends Record<string, unkno
 export function toProjectRealtimeEvent(entry: JournalEntry): ProjectRealtimeEvent | null {
     if (entry.projectId === null || entry.version !== 1) return null
 
-    const expectedSubjectType =
-        supportedProjectEventSubjects[entry.name as ProjectRealtimeEventType]
-    if (expectedSubjectType === undefined || entry.subject.type !== expectedSubjectType) {
+    const expectedSubjectType = projectRealtimeEventSubject(entry.name)
+    if (expectedSubjectType === null || entry.subject.type !== expectedSubjectType) {
         return null
     }
 
@@ -400,7 +332,7 @@ export function toProjectRealtimeEvent(entry: JournalEntry): ProjectRealtimeEven
         cursor: entry.cursor,
         projectId: entry.projectId,
         version: 1,
-        type: entry.name as ProjectRealtimeEventType,
+        type: entry.name,
         entity: entry.subject,
         occurredAt: entry.occurredAt,
         payload: {},
