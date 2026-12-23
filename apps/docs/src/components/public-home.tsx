@@ -10,6 +10,7 @@ import { type DocsLanguage, localizePath } from '@/lib/i18n'
 import { formatReleaseDate, latestRelease } from '@/lib/latest-release'
 import { useSiteCopy } from '@/lib/site-copy'
 
+import { PublicClosing } from './public-closing'
 import { PublicFooter } from './public-footer'
 import { PublicHeader } from './public-header'
 import { PublicMaterial } from './public-material'
@@ -121,7 +122,7 @@ export function PublicHome({ locale }: { locale: DocsLanguage }) {
                 </div>
                 <PublicStory copy={copy} locale={locale} />
             </main>
-            <PublicFooter />
+            <PublicFooter opening={<PublicClosing copy={copy} locale={locale} />} />
             <PublicScrollControl />
         </div>
     )

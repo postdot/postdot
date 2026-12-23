@@ -6,12 +6,12 @@ import { type DocsLanguage, localizePath } from '../lib/i18n'
 import type { SiteCopy } from '../lib/site-copy/types'
 import { useReducedMotion } from '../lib/use-reduced-motion'
 import { PostdotLogo } from './brand'
+import { N8nCanvas } from './n8n-canvas'
 import { ProductImage } from './product-image'
 
 import './public-home.css'
 import './usage-study.css'
 import { Link } from './site-link'
-import { WorkflowIllustration } from './workflow-illustration'
 
 type RevealState = 'rest' | 'open' | 'hovered'
 
@@ -121,13 +121,6 @@ export function UsageGallery({
                         <p>{copy.studio.description}</p>
                     </div>
                     <div className="usage-browser">
-                        <div className="usage-browser-bar">
-                            <PostdotLogo />
-                            <span>postdot / studio</span>
-                            <i />
-                            <i />
-                            <i />
-                        </div>
                         <div className="usage-studio-images">
                             <ProductImage
                                 className="usage-image-light"
@@ -145,9 +138,6 @@ export function UsageGallery({
                             />
                         </div>
                     </div>
-                    <span className="usage-studio-index" aria-hidden="true">
-                        {copy.studio.indexLabel}
-                    </span>
                 </article>
                 <article className="usage-mcp">
                     <div className="usage-caption">
@@ -177,8 +167,7 @@ export function UsageGallery({
                         <h3>n8n</h3>
                         <p>{copy.n8n.description}</p>
                     </div>
-                    <WorkflowIllustration />
-                    <span className="usage-medium">{copy.n8n.medium}</span>
+                    <N8nCanvas />
                 </article>
                 <article
                     className="usage-cli usage-small"

@@ -433,7 +433,7 @@ function FlagArt({
  *
  * The height follows from the width, so the artwork fills its box exactly.
  */
-function LanguageFlag({ language, width }: { language: DocsLanguage; width: number }) {
+export function LanguageFlag({ language, width }: { language: DocsLanguage; width: number }) {
     const uid = useId().replace(/[^a-zA-Z0-9]/g, '')
     const frameClipId = `${uid}-frame`
     const saltireClipId = `${uid}-saltire`

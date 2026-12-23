@@ -1,6 +1,5 @@
 // cspell:words playhead
-import { CloudIcon } from '@solar-icons/react/linear/cloud'
-import { CodeIcon } from '@solar-icons/react/linear/code'
+import { CheckIcon } from '@solar-icons/react/linear/check'
 import { GalleryIcon } from '@solar-icons/react/linear/gallery'
 import { PlayIcon } from '@solar-icons/react/linear/play'
 import { UsersGroupRoundedIcon } from '@solar-icons/react/linear/users-group-rounded'
@@ -121,94 +120,34 @@ export function ProjectsScene() {
     )
 }
 
+/** A shared library: pictures and a video of one story, one of them picked for the next post. */
 export function MediaScene() {
     const [ref, state, hover] = useSceneState()
     return (
         <div
             ref={ref}
-            className="capability-file-scene capability-scene capability-scene-media"
+            className="library-scene"
             data-state={state}
             role="img"
-            aria-label="Image and video files in a shared media library. A crop frame produces a separate smaller preview; originals use local or S3-compatible storage."
+            aria-label="Images and a video in a shared media library, one of them selected for the next post. Files use local or S3-compatible storage."
             {...hover}>
-            <div className="capability-media-stack" aria-hidden="true">
-                <div className="capability-media-video">
-                    <span className="capability-media-type">VIDEO</span>
-                    <div className="capability-video-preview">
-                        <PlayIcon size={40} strokeWidth={1} />
-                    </div>
-                    <div className="capability-video-frames">
-                        <i />
-                        <i />
-                        <i />
-                        <i />
-                        <i />
-                        <span className="media-video-playhead" />
-                    </div>
-                </div>
-                <div className="capability-media-image">
-                    <span className="capability-media-type">IMAGE</span>
-                    <div className="capability-media-frame">
-                        <GalleryIcon size={68} strokeWidth={1} />
-                        <span className="media-crop-frame">
-                            <i />
-                            <i />
-                            <i />
-                            <i />
-                        </span>
-                    </div>
-                    <span className="capability-media-caption">Original</span>
-                </div>
-                <div className="capability-media-preview">
-                    <GalleryIcon size={26} strokeWidth={1} />
-                    <span>Preview</span>
-                </div>
-            </div>
-            <span className="capability-storage" aria-hidden="true">
-                <CloudIcon size={16} />
-                Local or S3-compatible
-            </span>
-        </div>
-    )
-}
-
-const channelModules = [
-    { name: 'LinkedIn', mark: <LinkedIn />, kind: 'native' },
-    { name: 'Bluesky', mark: <Bluesky />, kind: 'native' },
-    { name: 'Custom', mark: <CodeIcon size={34} strokeWidth={1.25} />, kind: 'custom' },
-]
-
-export function ChannelsScene() {
-    const [ref, state, hover] = useSceneState()
-    return (
-        <div
-            ref={ref}
-            className="capability-channel-pair capability-scene capability-scene-channels"
-            data-state={state}
-            role="img"
-            aria-label="LinkedIn, Bluesky and a custom HTTP module fit side by side in the same channel system."
-            {...hover}>
-            <div className="channel-module-rack" aria-hidden="true">
-                <div className="channel-module-support">
-                    <i />
-                    <i />
-                    <i />
-                </div>
-                {channelModules.map((channel, index) => (
-                    <div
-                        key={channel.name}
-                        className={`channel-module channel-module-${channel.kind}`}
-                        style={{ '--i': index } as CSSProperties}>
-                        <div className="channel-module-face">{channel.mark}</div>
-                        <span className="channel-module-foot">
-                            <i />
-                            <i />
-                            <i />
-                        </span>
-                    </div>
-                ))}
-                <span className="channel-module-label channel-module-label-native">Built-in</span>
-                <span className="channel-module-label channel-module-label-custom">Custom</span>
+            <div className="library-wall" aria-hidden="true" dir="ltr">
+                <span className="library-dusk">
+                    <b>Tide tables, read slowly</b>
+                    <i>
+                        <CheckIcon size={14} strokeWidth={2.4} />
+                    </i>
+                </span>
+                <span className="library-shore" />
+                <span className="library-video">
+                    <PlayIcon size={22} />
+                    <small>0:42</small>
+                </span>
+                <span className="library-route">
+                    <img src="/product/coastal-route.svg" alt="" loading="lazy" />
+                </span>
+                <span className="library-moon" />
+                <span className="library-marsh" />
             </div>
         </div>
     )

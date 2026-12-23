@@ -111,6 +111,7 @@
     "apps/docs": {
       "name": "@postdot/docs",
       "dependencies": {
+        "@iconify-icons/simple-icons": "2.0.14",
         "@postdot/browser-errors": "workspace:*",
         "@postdot/ui": "workspace:*",
         "@solar-icons/react": "2.8.0",

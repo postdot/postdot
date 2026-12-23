@@ -1284,15 +1284,26 @@
 .public-home picture {
     display: contents;
 }
-/* The name is drawn in dots: what the product is called, and what it puts on a calendar. */
-.home-footer-signature .home-wordmark {
-    --dot: clamp(5px, 0.62vw, 9px);
-    background: radial-gradient(circle, #fff 38%, transparent 42%) 0 0 / var(--dot) var(--dot);
-    background-clip: text;
-    -webkit-background-clip: text;
-    color: transparent;
-}
+/* The name closes the page: capitals across the whole width, cut by the bottom edge. */
 .home-footer-signature {
-    margin-bottom: 0;
-    font-size: min(27vw, 356px);
+    margin: 64px calc(50% - 50vw) -0.19em;
+    font-size: 23.9vw;
+    line-height: 0.8;
+    text-align: center;
+}
+.home-footer-signature .home-wordmark {
+    letter-spacing: -0.055em;
+    text-transform: uppercase;
+    margin-inline-start: 0.02em;
+    white-space: nowrap;
+}
+.home-footer-signature .home-wordmark > span {
+    font-weight: 700;
+}
+.home-footer-signature .home-wordmark > span:last-child {
+    font-weight: 700;
+    opacity: 0.6;
+}
+.home-footer {
+    padding-bottom: 0;
 }

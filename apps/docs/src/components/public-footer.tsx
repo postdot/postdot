@@ -1,4 +1,5 @@
 import { useRouterState } from '@tanstack/react-router'
+import type { ReactNode } from 'react'
 import GitHubIcon from '~icons/ph/github-logo'
 
 import { requestConsentPrompt } from '@/lib/consent'
@@ -13,7 +14,8 @@ import { PublicWordmark } from './public-wordmark'
 import { Link } from './site-link'
 import { SocialIcon } from './social-icon'
 
-export function PublicFooter() {
+/** `opening` starts the scene the footer ends: one material, one last request, then the links. */
+export function PublicFooter({ opening }: { readonly opening?: ReactNode }) {
     const pathname = useRouterState({ select: state => state.location.pathname })
     const locale = localeFromPathname(pathname)
     const copy = useSiteCopy(locale).footer
@@ -22,6 +24,7 @@ export function PublicFooter() {
     return (
         <footer className="home-footer">
             <PublicMaterial footer />
+            {opening}
             <div className="home-footer-content">
                 <Link
                     href={localizePath('/', locale)}

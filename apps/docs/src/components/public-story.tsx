@@ -4,7 +4,6 @@ import type { DocsLanguage } from '@/lib/i18n'
 import type { SiteCopy } from '@/lib/site-copy/types'
 
 import { PublicCapabilities } from './public-capabilities'
-import { PublicClosing } from './public-closing'
 import { PublicEntrance } from './public-entrance'
 import { UsageGallery } from './usage-study'
 
@@ -32,7 +31,6 @@ export function PublicStory({ copy, locale }: { copy: SiteCopy; locale: DocsLang
                     ))}
                 </FAQ>
             </section>
-            <PublicClosing copy={copy} locale={locale} />
         </div>
     )
 }

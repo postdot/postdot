@@ -28,7 +28,7 @@ export function PublicClosing({
     }, [copied])
     return (
         <section className="closing" aria-labelledby="closing-title">
-            <div className="closing-card">
+            <div className="closing-ask">
                 <div>
                     <h2 id="closing-title">{copy.closing.heading}</h2>
                     <p>{copy.closing.text}</p>

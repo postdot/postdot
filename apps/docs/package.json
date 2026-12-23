@@ -25,6 +25,7 @@
         "check:i18n": "bun scripts/check-i18n.ts --strict"
     },
     "dependencies": {
+        "@iconify-icons/simple-icons": "2.0.14",
         "@postdot/browser-errors": "workspace:*",
         "@postdot/ui": "workspace:*",
         "@solar-icons/react": "2.8.0",
