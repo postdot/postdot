@@ -96,6 +96,21 @@ Found by reading every page and dialog in Arabic, in the dark theme, and by fail
 - Most of the activity history read "Publication updated" (#696).
 - A long press already moves a calendar entry on a phone, in Month and Day.
 
+Found by sending odd requests, by failing or delaying the server, and by two people at once:
+
+- **Since 0.9.0**, a mention, an assignment or an account alert was refused by the database and
+  held back every later notice of the project (#699). The lists in the code and in the database
+  are now tied by tests that store every kind.
+- A null character, a blank name or an unknown channel answered 500 on fifteen routes (#699).
+- Server data coming back wiped what a person had just entered in three forms (#698).
+- A page cut off while it opened stayed blank, and "Retry" could not bring a lost file back (#696).
+- Every page read its project twice on opening (#695).
+
+Checked and sound: a member of another project gets nothing from any project route, and a viewer
+can only read and set their own preferences (deletions were not tried); double clicks create once; no page claims to be empty while it loads; ten
+pages hold in 21 languages at 360 px; typing in the phone app's composer costs 28 ms per key on a
+processor slowed six times, in its web build.
+
 Decided against:
 
 - Hiding old tool results from a conversation once the person has lost access to a project. They
@@ -110,4 +125,5 @@ Open:
   action-first Overview and a separate calendar route. Built and tested, left as a proposal.
 - Cancelling publications says what it did but cannot be undone: cancelled is a final state.
 - The assistant sends 71 tool definitions with every message. One sentence repeated sixty times is
-  gone (a tenth of their size); choosing fewer tools needs an evaluation with real models first.
+  gone (a tenth of their size). Neither that change nor choosing fewer tools has been tried with a
+  real model: the stored test key is not a valid OpenRouter key.
