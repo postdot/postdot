@@ -127,6 +127,7 @@ export function PublicationQueuePage({
     // one (deleted campaign, mode turned off) is dropped from the address.
     const selectedCampaignId = project.marketingEnabled ? campaignId : undefined
     const {
+        clearError,
         error: actionError,
         onBulkEditPublications,
         onCancelPost,
@@ -195,6 +196,7 @@ export function PublicationQueuePage({
     // Deleting acts on the whole post, so the confirmation reads every channel, not the group's.
     const openPostDeletion = useCallback(
         async (postId: string, visible: readonly PublicationSummary[]) => {
+            clearError()
             setPostToDelete({ postId, publications: visible, complete: false })
             try {
                 const all = await loadPostPublications(project.id, postId)
@@ -211,11 +213,12 @@ export function PublicationQueuePage({
                 )
             }
         },
-        [project.id]
+        [clearError, project.id]
     )
     // A group shows only the loaded, filtered channels; "Cancel all" confirms the whole post.
     const openPostCancellation = useCallback(
         async (postId: string, visible: readonly PublicationSummary[]) => {
+            clearError()
             setPostToCancel({ postId, publications: visible, complete: false })
             try {
                 const scheduled = (await loadPostPublications(project.id, postId)).filter(
@@ -234,7 +237,7 @@ export function PublicationQueuePage({
                 )
             }
         },
-        [project.id]
+        [clearError, project.id]
     )
     useEffect(() => {
         startTransition(() => {

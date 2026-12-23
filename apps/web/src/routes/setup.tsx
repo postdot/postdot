@@ -6,6 +6,7 @@ import { AuthShell } from '@/components/auth-shell'
 import { ApiError, formatApiError } from '@/lib/api-error'
 import { authApi } from '@/lib/auth-api'
 import { useLanguage } from '@/lib/i18n'
+import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 
 export const Route = createFileRoute('/setup')({
@@ -79,7 +80,7 @@ function SetupPage() {
                         ].map((step, index) => (
                             <li key={step} className="flex gap-3">
                                 <span className="w-4 shrink-0 font-medium text-foreground tabular-nums">
-                                    {index + 1}
+                                    {formatMessageNumber(index + 1)}
                                 </span>
                                 <span>{step}</span>
                             </li>

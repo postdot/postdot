@@ -10,7 +10,11 @@ export function useProjectAction() {
     const [pending, setPending] = useState(false)
     const [error, setError] = useActionError()
     const runAction = useCallback(
-        async (action: () => Promise<void>): Promise<boolean> => {
+        async (
+            action: () => Promise<void>,
+            /** Tells the person about a failure this feature has no place to show. */
+            announce?: (message: string) => void
+        ): Promise<boolean> => {
             if (access !== null && !access.canWrite()) return false
             setError(null)
             setPending(true)
@@ -19,7 +23,9 @@ export function useProjectAction() {
                 return true
             } catch (caughtError) {
                 access?.reportRefusal(caughtError)
-                setError(formatApiError(caughtError))
+                const message = formatApiError(caughtError)
+                setError(message)
+                announce?.(message)
                 return false
             } finally {
                 setPending(false)
@@ -27,5 +33,7 @@ export function useProjectAction() {
         },
         [access, setError]
     )
-    return { pending, error, setError, setPending, runAction }
+    /** A dialog about to open starts clean: the last failure belonged to another action. */
+    const clearError = useCallback(() => setError(null), [setError])
+    return { pending, error, clearError, setError, setPending, runAction }
 }

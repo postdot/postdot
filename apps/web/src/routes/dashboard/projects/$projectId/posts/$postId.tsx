@@ -111,7 +111,7 @@ function PostInTrash({
     readonly postId: string
 }) {
     const { project, projectRole } = useProjectDashboard()
-    const actions = useProjectPublicationActions()
+    const actions = useProjectPublicationActions({ showsErrors: true })
     const canRestore = projectRole === 'owner' || projectRole === 'editor'
     return (
         <EmptyState

@@ -11,28 +11,54 @@ import { refreshPublicationResources } from '@/lib/project-resources'
 import * as m from '@/paraglide/messages.js'
 import { getLocale } from '@/paraglide/runtime.js'
 
-export function useProjectPublicationActions() {
+/**
+ * The publication actions of the open project. A failure is announced, so an action started
+ * from a list or a menu never fails in silence. A surface that shows `error` beside the
+ * action itself passes `showsErrors`.
+ */
+export function useProjectPublicationActions({
+    showsErrors = false,
+}: { readonly showsErrors?: boolean } = {}) {
     const { project } = useProjectDashboard()
     const queryClient = useQueryClient()
-    const { error, pending, runAction } = useProjectAction()
+    const { clearError, error, pending, runAction: runInPlace } = useProjectAction()
+    const runAction = useCallback(
+        (action: () => Promise<void>) =>
+            runInPlace(
+                action,
+                showsErrors ? undefined : message => toast.add({ title: message, type: 'error' })
+            ),
+        [runInPlace, showsErrors]
+    )
+    /** For an Undo in a toast: the place the action started from may be gone. */
+    const runAnnounced = useCallback(
+        (action: () => Promise<void>) =>
+            runInPlace(action, message => toast.add({ title: message, type: 'error' })),
+        [runInPlace]
+    )
     const refreshProject = useCallback(
         () => refreshPublicationResources(queryClient, project.id),
         [queryClient, project.id]
     )
     const handleUndoPublish = useCallback(
-        async (publicationId: string): Promise<boolean> => {
-            const undone = await runAction(async () => {
+        async (publicationId: string, fromToast = false): Promise<boolean> => {
+            const undone = await (fromToast ? runAnnounced : runAction)(async () => {
                 await api.undoManualPublication(project.id, publicationId)
                 await refreshProject()
             })
             if (undone) toast.add({ title: m.publication_publish_undone(), type: 'info' })
             return undone
         },
-        [project.id, refreshProject, runAction]
+        [project.id, refreshProject, runAction, runAnnounced]
     )
     const handlePublish = useCallback(
-        async (publicationId: string, externalUrl?: string): Promise<boolean> => {
-            const published = await runAction(async () => {
+        async (
+            publicationId: string,
+            externalUrl?: string,
+            /** The confirmation shows a refusal itself. */
+            confirmed = false
+        ): Promise<boolean> => {
+            const published = await (confirmed ? runInPlace : runAction)(async () => {
                 await api.publishManualPublication(project.id, publicationId, externalUrl)
                 await refreshProject()
             })
@@ -41,7 +67,7 @@ export function useProjectPublicationActions() {
                 toast.add({
                     actionProps: {
                         children: m.common_undo(),
-                        onClick: () => void handleUndoPublish(publicationId),
+                        onClick: () => void handleUndoPublish(publicationId, true),
                     },
                     timeout: 10_000,
                     title: m.publication_marked_published(),
@@ -50,7 +76,7 @@ export function useProjectPublicationActions() {
             }
             return published
         },
-        [handleUndoPublish, project.id, refreshProject, runAction]
+        [handleUndoPublish, project.id, refreshProject, runAction, runInPlace]
     )
     const handleRetryPublication = useCallback(
         async (publicationId: string): Promise<boolean> => {
@@ -203,10 +229,11 @@ export function useProjectPublicationActions() {
         },
         [project.id, refreshProject, runAction]
     )
+    // From here to the trash, the confirmation or the list shows the failure itself.
     /** One step for the whole post (UX-743); the dialog named exactly these channels. */
     const handleCancelPost = useCallback(
         async (postId: string, publicationIds: readonly string[]): Promise<boolean> => {
-            const cancelled = await runAction(async () => {
+            const cancelled = await runInPlace(async () => {
                 await api.cancelPost(project.id, postId, publicationIds)
                 await refreshProject()
             })
@@ -219,7 +246,7 @@ export function useProjectPublicationActions() {
                 })
             return cancelled
         },
-        [project.id, refreshProject, runAction]
+        [project.id, refreshProject, runInPlace]
     )
     const handleDuplicatePost = useCallback(
         async (postId: string): Promise<string | null> => {
@@ -238,19 +265,19 @@ export function useProjectPublicationActions() {
      * from a list (ADR-103 §6); the trash keeps it for the retention period after that.
      */
     const handleRestorePost = useCallback(
-        async (postId: string): Promise<boolean> => {
-            const restored = await runAction(async () => {
+        async (postId: string, fromToast = false): Promise<boolean> => {
+            const restored = await (fromToast ? runAnnounced : runInPlace)(async () => {
                 await api.restorePost(project.id, postId)
                 await refreshProject()
             })
             if (restored) toast.add({ title: m.post_restore_done(), type: 'success' })
             return restored
         },
-        [project.id, refreshProject, runAction]
+        [project.id, refreshProject, runAnnounced, runInPlace]
     )
     const handleDeletePost = useCallback(
         async (postId: string, publishedPublicationIds: readonly string[]): Promise<boolean> => {
-            const deleted = await runAction(async () => {
+            const deleted = await runInPlace(async () => {
                 await api.deletePost(project.id, postId, publishedPublicationIds)
                 await refreshProject()
             })
@@ -258,7 +285,7 @@ export function useProjectPublicationActions() {
                 toast.add({
                     actionProps: {
                         children: m.common_undo(),
-                        onClick: () => void handleRestorePost(postId),
+                        onClick: () => void handleRestorePost(postId, true),
                     },
                     timeout: 10_000,
                     title: m.post_delete_done(),
@@ -266,21 +293,22 @@ export function useProjectPublicationActions() {
                 })
             return deleted
         },
-        [handleRestorePost, project.id, refreshProject, runAction]
+        [handleRestorePost, project.id, refreshProject, runInPlace]
     )
     const handlePurgePost = useCallback(
         async (postId: string): Promise<boolean> => {
-            const purged = await runAction(async () => {
+            const purged = await runInPlace(async () => {
                 await api.purgePost(project.id, postId)
                 await refreshProject()
             })
             if (purged) toast.add({ title: m.post_purge_done(), type: 'success' })
             return purged
         },
-        [project.id, refreshProject, runAction]
+        [project.id, refreshProject, runInPlace]
     )
 
     return {
+        clearError,
         error,
         onCancelPost: handleCancelPost,
         onDeletePost: handleDeletePost,

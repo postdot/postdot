@@ -81,7 +81,9 @@ export default function QuoteControl({
                                     data-quote-candidate={item.externalUrl}
                                     onClick={() => onChange(item.externalUrl ?? undefined)}
                                     className="block w-full min-w-0 rounded-md px-2 py-1.5 text-start hover:bg-muted focus-visible:bg-muted focus-visible:outline-none">
-                                    <span className="block truncate text-sm">
+                                    <span
+                                        dir="auto"
+                                        className="block w-fit max-w-full truncate text-sm">
                                         {item.sourceExcerpt || item.postTitle || item.externalUrl}
                                     </span>
                                     {item.publishedAt ? (

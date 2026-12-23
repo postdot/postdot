@@ -429,7 +429,11 @@ function InboxCommentCard({
             <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
                 {channel === undefined ? null : <ChannelAvatar channel={channel} size="xs" />}
                 <span className="font-medium text-foreground">{comment.channelName}</span>
-                {author === null ? null : <span className="min-w-0 truncate">{author}</span>}
+                {author === null ? null : (
+                    <span dir="auto" className="min-w-0 truncate">
+                        {author}
+                    </span>
+                )}
                 <time dateTime={new Date(comment.publishedAt).toISOString()}>
                     {formatDateTime(comment.publishedAt, timeZone, locale)}
                 </time>

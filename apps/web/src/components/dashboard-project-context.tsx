@@ -317,7 +317,9 @@ function ContextSelector({
                                                 className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-start text-sm outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:text-accent-foreground">
                                                 {item.icon}
                                                 <span className="min-w-0 flex-1">
-                                                    <span className="block truncate font-medium">
+                                                    <span
+                                                        dir="auto"
+                                                        className="block w-fit max-w-full truncate font-medium">
                                                         {item.label}
                                                     </span>
                                                     {item.description ? (
@@ -373,7 +375,9 @@ function ContextOptionContent({
         <>
             {quiet ? (option.quietIcon ?? option.icon) : option.icon}
             <span className="min-w-0 flex-1 text-start">
-                <span className={cn('block truncate', !quiet && 'font-medium')}>
+                <span
+                    dir="auto"
+                    className={cn('block w-fit max-w-full truncate', !quiet && 'font-medium')}>
                     {option.label}
                 </span>
                 {option.description && !hideDescription ? (

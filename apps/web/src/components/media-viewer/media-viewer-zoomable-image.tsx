@@ -12,6 +12,7 @@ import {
     type ReactZoomPanPinchRef,
 } from 'react-zoom-pan-pinch'
 
+import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 
 import { MEDIA_VIEWER_SHORTCUTS } from './use-media-viewer-keyboard'
@@ -212,7 +213,7 @@ export function MediaViewerZoomControls({
                 aria-live="polite"
                 aria-atomic="true"
                 className="h-7 min-w-12 justify-center border-0 bg-transparent px-2 text-xs leading-none tabular-nums text-foreground shadow-none">
-                {scalePercent}%
+                {formatMessageNumber(scalePercent / 100, undefined, { style: 'percent' })}
             </ButtonGroupText>
 
             <IconButton

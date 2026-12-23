@@ -291,7 +291,8 @@ function PublicationActivityDetails({
             ) : null}
             {externalUrl !== null ? (
                 <a
-                    className="mt-1 block truncate text-xs text-primary underline-offset-2 hover:underline"
+                    dir="ltr"
+                    className="mt-1 block w-fit max-w-full truncate text-xs text-primary underline-offset-2 hover:underline"
                     href={externalUrl}
                     rel="noreferrer"
                     target="_blank">

@@ -45,7 +45,7 @@ export function PublicationCancellationDialog({
                         variant="ghost"
                         onClick={() => onOpenChange(false)}
                         disabled={pending}>
-                        {m.common_cancel()}
+                        {m.post_cancel_all_keep()}
                     </Button>
                     <Button
                         type="button"

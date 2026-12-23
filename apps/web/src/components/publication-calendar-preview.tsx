@@ -531,6 +531,7 @@ function PostQuickActions({
     async function openPostDialog(intent: 'cancel' | 'delete') {
         const visible =
             intent === 'cancel' ? group.filter(item => item.state === 'scheduled') : group
+        actions.clearError()
         setPostChannels({ intent, publications: visible, complete: false })
         try {
             const all = await loadPostPublications(project.id, publication.postId)

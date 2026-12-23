@@ -39,11 +39,17 @@ import { getBrowserTimeZone } from '@/lib/date-time'
 import { buildDocsUrl, DOCS_PATHS } from '@/lib/docs-links'
 import { formatTime } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
+import { formatMessageNumber } from '@/lib/message-number'
 import { createUserRealtimeClient } from '@/lib/project-realtime'
 import * as m from '@/paraglide/messages.js'
 
 const guideUrl = buildDocsUrl(DOCS_PATHS.connectYourAgent)
 const draftCapabilities: UserApiKeyCapability[] = ['project:read', 'publication:manage']
+
+/** Products keep their name; only "Other" is a word to translate. */
+function agentLabel(agent: AgentId): string {
+    return agent === 'other' ? m.memory_topic_other() : agentDisplayName(agent)
+}
 
 function StepIndicator({ connected, step }: { readonly connected: boolean; readonly step: Step }) {
     useLanguage()
@@ -75,7 +81,11 @@ function StepIndicator({ connected, step }: { readonly connected: boolean; reado
                                       ? 'bg-primary text-primary-foreground'
                                       : 'bg-secondary text-muted-foreground'
                             }`}>
-                            {done ? <CheckIcon className="size-3.5" /> : number}
+                            {done ? (
+                                <CheckIcon className="size-3.5" />
+                            ) : (
+                                formatMessageNumber(number)
+                            )}
                         </span>
                         <span
                             aria-current={current ? 'step' : undefined}
@@ -118,7 +128,7 @@ export function AgentChoiceTile({
                     : 'bg-surface-control hover:bg-muted'
             }`}>
             <AgentMark agent={agent} className="size-5 shrink-0" />
-            <span className="min-w-0 truncate">{agentDisplayName(agent)}</span>
+            <span className="min-w-0 truncate">{agentLabel(agent)}</span>
             {selected ? (
                 <span
                     aria-hidden="true"
@@ -799,7 +809,7 @@ export function AgentConnectDialog({
                                         tabIndex={-1}
                                         className="flex min-w-0 items-center gap-2 text-sm font-medium outline-none">
                                         <AgentMark agent={agent} className="size-6" />
-                                        <span className="truncate">{agentDisplayName(agent)}</span>
+                                        <span className="truncate">{agentLabel(agent)}</span>
                                     </h3>
                                     <Button
                                         type="button"
