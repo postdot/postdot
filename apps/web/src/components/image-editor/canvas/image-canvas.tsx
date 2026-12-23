@@ -1,4 +1,42 @@
 import {
+    basePhoto,
+    type Bounds,
+    boundsOf,
+    boxCenter,
+    boxContains,
+    boxCorners,
+    createBlur,
+    createShape,
+    createText,
+    fontWeight,
+    fromLocal,
+    type Guides,
+    hitHandle,
+    type ImageDocument,
+    intersects,
+    isOpenShape,
+    type Layer,
+    type LayerPatch,
+    MAX_LAYERS,
+    NO_GUIDES,
+    type PlacedBox,
+    type Point,
+    pointerAngleDeg,
+    resizeCursor,
+    type ResizeHandle,
+    resizePlacedBox,
+    rotatePlacedBox,
+    rotationCursor,
+    rotationForPointer,
+    scaledType,
+    type ShapeKind,
+    type ShapeLayer,
+    snapBounds,
+    snapRotationDegrees,
+    type TextLayer,
+    patchLayers,
+} from '@postdot/image-model'
+import {
     useEffect,
     useImperativeHandle,
     useRef,
@@ -11,45 +49,7 @@ import {
 import { randomId } from '@/lib/random-id'
 import * as m from '@/paraglide/messages.js'
 
-import {
-    boundsOf,
-    boxContains,
-    boxCenter,
-    boxCorners,
-    fromLocal,
-    hitHandle,
-    intersects,
-    NO_GUIDES,
-    pointerAngleDeg,
-    resizeCursor,
-    resizePlacedBox,
-    rotatePlacedBox,
-    rotationCursor,
-    rotationForPointer,
-    snapBounds,
-    snapRotationDegrees,
-    type Bounds,
-    type Guides,
-    type PlacedBox,
-    type Point,
-    type ResizeHandle,
-} from '../model/geometry'
-import {
-    basePhoto,
-    createBlur,
-    createShape,
-    createText,
-    isOpenShape,
-    MAX_LAYERS,
-    scaledType,
-    type ImageDocument,
-    type Layer,
-    type LayerPatch,
-    type ShapeKind,
-    type ShapeLayer,
-    type TextLayer,
-} from '../model/image-document'
-import { fitText, fontWeight, layerHeight, layoutText } from '../model/text-layout'
+import { fitText, layerHeight, layoutText } from '../model/text-layout'
 import type { History } from '../model/use-history'
 import type { LayerImages } from './layer-images'
 import { paintDocument, paintTransparency } from './paint'
@@ -99,20 +99,6 @@ export const boxOf = (layer: Layer): PlacedBox => ({
     height: layerHeight(layer),
     rotation: layer.rotation,
 })
-
-export const patchLayers = (
-    document: ImageDocument,
-    ids: ReadonlySet<string> | readonly string[],
-    patch: (layer: Layer) => LayerPatch
-): ImageDocument => {
-    const set = new Set(ids)
-    return {
-        ...document,
-        layers: document.layers.map(layer =>
-            set.has(layer.id) ? ({ ...layer, ...patch(layer) } as Layer) : layer
-        ),
-    }
-}
 
 /** Text only stretches sideways and images keep their proportions. */
 function edgesFor(layer: Layer): ResizeHandle[] {

@@ -1,3 +1,4 @@
+import { hexToHsv, type Hsv, hsvToHex, opaque, parseHex } from '@postdot/image-model'
 import { IconButton } from '@postdot/ui/components/icon-button'
 import { Popover, PopoverContent, PopoverTrigger } from '@postdot/ui/components/popover'
 import { cn } from '@postdot/ui/lib/utils'
@@ -5,8 +6,6 @@ import { PipetteIcon } from '@solar-icons/react/linear/pipette'
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 
 import * as m from '@/paraglide/messages.js'
-
-import { hexToHsv, hsvToHex, opaque, parseHex, type Hsv } from '../model/color'
 
 interface EyeDropperWindow {
     EyeDropper?: new () => { open: () => Promise<{ sRGBHex: string }> }

@@ -16,6 +16,7 @@ import {
     type MediaReference,
 } from '../lib/api'
 import { formatLocaleNumber } from '../lib/dates'
+import { editImage } from '../lib/image-editing'
 import {
     appendLibraryPage,
     canAttachLibraryItem,
@@ -255,7 +256,7 @@ function LibraryStates({
  * accessibility text stored with it.
  */
 export function MediaScreen({ onClose }: { readonly onClose: () => void }) {
-    const { t, theme, locale, rtl, connection, projectId } = useApp()
+    const { say, t, theme, locale, rtl, connection, projectId } = useApp()
     const { library, loadMore, loadingMore, loadMoreFailed } = useMediaLibrary()
     const [selected, setSelected] = useState<LibraryMediaItem | null>(null)
     const items = library.data?.items ?? null
@@ -406,6 +407,18 @@ export function MediaScreen({ onClose }: { readonly onClose: () => void }) {
                                 <SolarIcon name="gallery" color={theme.muted} size={40} />
                             </View>
                         )}
+                        {isLibraryImage(selected) && canAttachLibraryItem(selected) ? (
+                            <ActionButton
+                                label={say('media_edit_image')}
+                                icon="pen"
+                                variant="secondary"
+                                onPress={() => {
+                                    const { assetId } = selected
+                                    setSelected(null)
+                                    void editImage({ kind: 'asset', assetId })
+                                }}
+                            />
+                        ) : null}
                         {selected.width !== null && selected.height !== null ? (
                             <Text
                                 style={{

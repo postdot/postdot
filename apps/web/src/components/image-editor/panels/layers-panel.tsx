@@ -1,3 +1,10 @@
+import {
+    basePhoto,
+    type ImageDocument,
+    type Layer,
+    moveToIndex,
+    patchLayers,
+} from '@postdot/image-model'
 import { IconButton } from '@postdot/ui/components/icon-button'
 import { cn } from '@postdot/ui/lib/utils'
 import { EyeIcon } from '@solar-icons/react/linear/eye'
@@ -8,9 +15,7 @@ import { useRef, useState, type PointerEvent } from 'react'
 
 import * as m from '@/paraglide/messages.js'
 
-import { patchLayers } from '../canvas/image-canvas'
 import type { LayerImages } from '../canvas/layer-images'
-import { basePhoto, moveToIndex, type ImageDocument, type Layer } from '../model/image-document'
 import type { History } from '../model/use-history'
 import { ArrowIcon, BlurIcon, EllipseIcon, LineIcon, RectangleIcon, TextIcon } from './editor-icons'
 

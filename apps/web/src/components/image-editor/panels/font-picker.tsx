@@ -1,3 +1,4 @@
+import { type Font, type FontGroup, fontOf, FONTS } from '@postdot/image-model'
 import { Input } from '@postdot/ui/components/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@postdot/ui/components/popover'
 import { cn } from '@postdot/ui/lib/utils'
@@ -6,8 +7,6 @@ import { CheckIcon } from '@solar-icons/react/linear/check'
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 
 import * as m from '@/paraglide/messages.js'
-
-import { fontOf, FONTS, type Font, type FontGroup } from '../model/fonts'
 
 const GROUPS: [FontGroup, () => string][] = [
     ['sans', () => m.image_font_sans_label()],

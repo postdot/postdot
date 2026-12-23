@@ -87,6 +87,11 @@ function RootLayout() {
                 <Stack.Screen name="trash" />
                 <Stack.Screen name="performance" />
                 <Stack.Screen name="approvals" />
+                {/* A drag on the page must never be taken for the way back. */}
+                <Stack.Screen
+                    name="image-editor"
+                    options={{ presentation: 'fullScreenModal', gestureEnabled: false }}
+                />
             </Stack>
             <PublicationDeepLinkGate />
             <ToastHost />

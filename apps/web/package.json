@@ -64,6 +64,7 @@
         "@postdot/client": "workspace:*",
         "@postdot/core": "workspace:*",
         "@postdot/discord": "workspace:*",
+        "@postdot/image-model": "workspace:*",
         "@postdot/instagram": "workspace:*",
         "@postdot/linkedin": "workspace:*",
         "@postdot/mastodon": "workspace:*",

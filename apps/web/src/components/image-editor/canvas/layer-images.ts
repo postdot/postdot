@@ -1,7 +1,12 @@
+import {
+    colorMatrix,
+    type ImageDocument,
+    type ImageLayer,
+    isAdjusted,
+    type Size,
+} from '@postdot/image-model'
 import { useEffect, useMemo, useReducer } from 'react'
 
-import { colorMatrix, isAdjusted } from '../model/adjustments'
-import type { ImageDocument, ImageLayer, Size } from '../model/image-document'
 import { adjustPixels, newCanvas } from './adjust-pixels'
 
 export type Drawable = CanvasImageSource & Size

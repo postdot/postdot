@@ -51,6 +51,7 @@ posts and writes outside the projects in scope
 | `apps/api/`             | Elysia API process                                         |
 | `apps/web/`             | React 19 + TanStack Router Vite SPA                        |
 | `packages/core/`        | Framework-independent domain model                         |
+| `packages/image-model/` | Image editor document and geometry, for Studio and the app |
 | `packages/db/`          | Persistence port, SQLite/PostgreSQL adapters, migrations   |
 | `packages/media/`       | Narrow object-storage contract and Bun local/S3 adapters   |
 | `packages/auth/`        | Better Auth configuration and database adapter boundary    |

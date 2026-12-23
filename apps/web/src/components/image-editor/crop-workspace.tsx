@@ -1,3 +1,15 @@
+import {
+    basePhoto,
+    type Bounds,
+    type CropState,
+    type ImageDocument,
+    type ImageLayer,
+    openCrop,
+    pictureCorners,
+    type Size,
+    slide,
+    splitAngle,
+} from '@postdot/image-model'
 import { Button } from '@postdot/ui/components/button'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 
@@ -9,9 +21,6 @@ import type { ImageCanvasHandle } from './canvas/image-canvas'
 import type { LayerImages } from './canvas/layer-images'
 import { useCanvasView } from './canvas/use-canvas-view'
 import { EditorHeader, UndoButtons } from './editor-header'
-import { openCrop, pictureCorners, slide, splitAngle, type CropState } from './model/crop'
-import type { Bounds } from './model/geometry'
-import { basePhoto, type ImageDocument, type ImageLayer, type Size } from './model/image-document'
 import { useHistory } from './model/use-history'
 import { CropPanel } from './panels/crop-panel'
 import { CropToolbar } from './panels/toolbar'

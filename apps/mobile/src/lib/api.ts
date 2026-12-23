@@ -1882,6 +1882,10 @@ export interface MediaThumbnailSource {
  * `Image` sends these headers with the request, so the same session cookie
  * or API key that authenticates the typed client authenticates the bytes.
  */
+export async function getMedia(client: PostdotClient, projectId: string, assetId: string) {
+    return unwrap(await client.api.projects({ projectId }).media({ assetId }).get())
+}
+
 export function mediaThumbnailSource(
     serverUrl: string,
     credentials: MobileCredentials,
@@ -1997,6 +2001,8 @@ export interface PickedMediaFile {
     readonly mimeType?: string | null
     readonly mediaType?: 'image' | 'video'
     readonly size?: number
+    /** The document this picture was drawn from, so it can be opened and changed again. */
+    readonly editorState?: string
 }
 
 export interface UploadPolicy {
@@ -2222,6 +2228,7 @@ export async function uploadPickedMedia(
                 originalFilename: file.fileName,
                 ...(file.mimeType ? { contentType: file.mimeType } : {}),
                 ...(size === undefined ? {} : { expectedSize: size }),
+                ...(file.editorState === undefined ? {} : { editorState: file.editorState }),
             })
         )
         const intentId = reservation.upload.intentId

@@ -1,7 +1,7 @@
+import { type CropState, setRatio, type Size, splitAngle, straighten } from '@postdot/image-model'
+
 import * as m from '@/paraglide/messages.js'
 
-import { setRatio, splitAngle, straighten, type CropState } from '../model/crop'
-import type { Size } from '../model/image-document'
 import type { History } from '../model/use-history'
 import { RangeRow } from './range-row'
 import { Section, ShapeRow } from './section'

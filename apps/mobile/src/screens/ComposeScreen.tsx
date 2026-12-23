@@ -113,6 +113,7 @@ import {
     timestampFromCivil,
     type CivilDateTime,
 } from '../lib/dates'
+import { editImage } from '../lib/image-editing'
 import { replyRandomByte, replyRequestId } from '../lib/inbox'
 import {
     appendPickedMedia,
@@ -156,7 +157,7 @@ const noProfiles: ReadonlyMap<string, unknown> = new Map()
 /** The text every channel follows until it has its own. */
 const EVERY_CHANNEL = 'all'
 const noAttention: ReadonlySet<string> = new Set()
-const MEDIA_THUMB_SIZE = 76
+const MEDIA_THUMB_SIZE = 116
 
 function nativeHaptic(run: () => Promise<void>) {
     if (process.env.EXPO_OS !== 'web') {
@@ -954,6 +955,27 @@ export function ComposeScreen({
                 setError(t('media_pick_failed'))
             }
         }
+    }
+
+    /** What the editor saves is media of the project, and takes the place of what was edited. */
+    async function editPicked(file: PickedMediaFile) {
+        const saved = await editImage({
+            kind: 'file',
+            uri: file.uri,
+            fileName: file.fileName,
+            mimeType: file.mimeType ?? null,
+        })
+        if (saved === null) return
+        setMedia(current => current.filter(item => item.uri !== file.uri))
+        setLibraryMedia(current => [...current, saved])
+    }
+
+    async function editAttached(attachment: LibraryAttachment) {
+        const saved = await editImage({ kind: 'asset', assetId: attachment.assetId })
+        if (saved === null) return
+        setLibraryMedia(current =>
+            current.map(item => (item.assetId === attachment.assetId ? saved : item))
+        )
     }
 
     function insertSignature(signatureText: string) {
@@ -1969,16 +1991,21 @@ export function ComposeScreen({
                                                         size={28}
                                                     />
                                                 ) : (
-                                                    <Image
-                                                        source={{ uri: file.uri }}
-                                                        accessibilityLabel={file.fileName}
-                                                        cachePolicy="memory-disk"
-                                                        contentFit="cover"
-                                                        style={{
-                                                            width: MEDIA_THUMB_SIZE,
-                                                            height: MEDIA_THUMB_SIZE,
-                                                        }}
-                                                    />
+                                                    <Pressable
+                                                        accessibilityRole="button"
+                                                        accessibilityLabel={`${say('media_edit_image')}: ${file.fileName}`}
+                                                        disabled={busy}
+                                                        onPress={() => void editPicked(file)}>
+                                                        <Image
+                                                            source={{ uri: file.uri }}
+                                                            cachePolicy="memory-disk"
+                                                            contentFit="cover"
+                                                            style={{
+                                                                width: MEDIA_THUMB_SIZE,
+                                                                height: MEDIA_THUMB_SIZE,
+                                                            }}
+                                                        />
+                                                    </Pressable>
                                                 )}
                                                 {isVideo ? (
                                                     <View
@@ -2013,7 +2040,7 @@ export function ComposeScreen({
                                                     accessibilityRole="button"
                                                     accessibilityLabel={t('media_remove')}
                                                     disabled={busy}
-                                                    hitSlop={4}
+                                                    hitSlop={6}
                                                     onPress={() =>
                                                         setMedia(current =>
                                                             removePickedMediaAt(current, index)
@@ -2021,10 +2048,10 @@ export function ComposeScreen({
                                                     }
                                                     style={({ pressed }) => ({
                                                         position: 'absolute',
-                                                        top: 5,
-                                                        end: 5,
-                                                        width: 40,
-                                                        height: 40,
+                                                        top: 4,
+                                                        end: 4,
+                                                        width: 32,
+                                                        height: 32,
                                                         borderRadius: RADIUS_SM,
                                                         backgroundColor: 'rgba(0, 0, 0, 0.55)',
                                                         alignItems: 'center',
@@ -2082,22 +2109,29 @@ export function ComposeScreen({
                                                             size={28}
                                                         />
                                                     ) : (
-                                                        <Image
-                                                            source={source}
-                                                            accessibilityLabel={attachment.fileName}
-                                                            cachePolicy="memory-disk"
-                                                            contentFit="cover"
-                                                            style={{
-                                                                width: MEDIA_THUMB_SIZE,
-                                                                height: MEDIA_THUMB_SIZE,
-                                                            }}
-                                                        />
+                                                        <Pressable
+                                                            accessibilityRole="button"
+                                                            accessibilityLabel={`${say('media_edit_image')}: ${attachment.fileName}`}
+                                                            disabled={busy}
+                                                            onPress={() =>
+                                                                void editAttached(attachment)
+                                                            }>
+                                                            <Image
+                                                                source={source}
+                                                                cachePolicy="memory-disk"
+                                                                contentFit="cover"
+                                                                style={{
+                                                                    width: MEDIA_THUMB_SIZE,
+                                                                    height: MEDIA_THUMB_SIZE,
+                                                                }}
+                                                            />
+                                                        </Pressable>
                                                     )}
                                                     <Pressable
                                                         accessibilityRole="button"
                                                         accessibilityLabel={t('media_remove')}
                                                         disabled={busy}
-                                                        hitSlop={4}
+                                                        hitSlop={6}
                                                         onPress={() =>
                                                             setLibraryMedia(current =>
                                                                 removeLibraryAttachment(
@@ -2112,10 +2146,10 @@ export function ComposeScreen({
                                                             pressed: boolean
                                                         }) => ({
                                                             position: 'absolute',
-                                                            top: 5,
-                                                            end: 5,
-                                                            width: 40,
-                                                            height: 40,
+                                                            top: 4,
+                                                            end: 4,
+                                                            width: 32,
+                                                            height: 32,
                                                             borderRadius: RADIUS_SM,
                                                             backgroundColor: 'rgba(0, 0, 0, 0.55)',
                                                             alignItems: 'center',

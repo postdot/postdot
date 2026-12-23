@@ -1,7 +1,5 @@
+import { type Bounds, type Point, type Size } from '@postdot/image-model'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useState, type RefObject } from 'react'
-
-import type { Bounds, Point } from '../model/geometry'
-import type { Size } from '../model/image-document'
 
 export interface View {
     scale: number
