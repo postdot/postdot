@@ -52,7 +52,7 @@ export function ExistingPostChannels({
 }) {
     const { locale } = useLanguage()
     const { project, channels, activeChannels, connections } = useProjectDashboard()
-    const actions = useProjectPublicationActions()
+    const actions = useProjectPublicationActions({ showsErrors: true })
     const [deleteId, setDeleteId] = useState<string | null>(null)
     const [moveId, setMoveId] = useState<string | null>(null)
     const { composition, data } = session

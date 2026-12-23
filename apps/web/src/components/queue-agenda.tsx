@@ -123,7 +123,11 @@ const QueueGifNote = lazy(() =>
 const shareableForReview = new Set(['draft', 'planned', 'scheduled', 'ready', 'failed'])
 
 export interface QueueAgendaActions {
-    readonly onPublish?: (publicationId: string, externalUrl?: string) => Promise<boolean>
+    readonly onPublish?: (
+        publicationId: string,
+        externalUrl?: string,
+        confirmed?: boolean
+    ) => Promise<boolean>
     readonly onUndoPublish?: (publicationId: string) => Promise<boolean>
     readonly onRetry?: (publicationId: string) => Promise<boolean>
     /** Confirms a planned channel, promoting it to scheduled (the composer's Confirm). */
@@ -1485,7 +1489,7 @@ function RowMenu({
                     publication={confirmPublication}
                     timeZone={timeZone}
                     onConfirm={externalUrl =>
-                        actions.onPublish!(confirmPublication.id, externalUrl)
+                        actions.onPublish!(confirmPublication.id, externalUrl, true)
                     }
                 />
             ) : null}

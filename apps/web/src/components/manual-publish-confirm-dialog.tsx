@@ -45,10 +45,13 @@ export function ManualPublishConfirmDialog({
     const [pending, setPending] = useState(false)
     const [thrownError, setThrownError] = useState<string | null>(null)
     const [linkError, setLinkError] = useState<string | null>(null)
+    // The surface's error may come from another action, made before this dialog opened.
+    const [attempted, setAttempted] = useState(false)
 
     function close() {
         setExternalUrl('')
         setLinkError(null)
+        setAttempted(false)
         onOpenChange(false)
     }
 
@@ -59,6 +62,7 @@ export function ManualPublishConfirmDialog({
             return
         }
         setLinkError(null)
+        setAttempted(true)
         setPending(true)
         setThrownError(null)
         try {
@@ -72,7 +76,7 @@ export function ManualPublishConfirmDialog({
         }
     }
 
-    const alertText = error ?? thrownError
+    const alertText = attempted ? (error ?? thrownError) : null
 
     return (
         <Dialog

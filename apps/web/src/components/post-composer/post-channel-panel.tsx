@@ -82,7 +82,7 @@ export function PostChannelPanel({
 }) {
     const { locale } = useLanguage()
     const { connections } = useProjectDashboard()
-    const actions = useProjectPublicationActions()
+    const actions = useProjectPublicationActions({ showsErrors: true })
     const [pending, setPending] = useState(false)
     const [error, setError] = useState<string | null>(null)
     const [notice, setNotice] = useState<'retry' | null>(null)

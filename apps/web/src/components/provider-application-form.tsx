@@ -29,6 +29,7 @@ import {
     type ProviderApplicationProvider,
     type ProviderSetupRow,
 } from '@/lib/api'
+import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 import { defaultApplicationProvider, defaultHandleResolver } from '@/providers/application-settings'
 import type { ProviderDefinition } from '@/providers/contract'
@@ -291,7 +292,11 @@ function WizardProgress({
                                       ? 'bg-primary text-primary-foreground'
                                       : 'bg-secondary text-muted-foreground'
                             }`}>
-                            {done ? <CheckIcon className="size-3.5" /> : number}
+                            {done ? (
+                                <CheckIcon className="size-3.5" />
+                            ) : (
+                                formatMessageNumber(number)
+                            )}
                         </span>
                         <span
                             ref={active ? labelRef : undefined}

@@ -167,7 +167,7 @@ function ExistingPostEditor({
     })
     const { composition, data } = session
     const [mediaPending, setMediaPending] = useState(false)
-    const postActions = useProjectPublicationActions()
+    const postActions = useProjectPublicationActions({ showsErrors: true })
     const [cancelAllOpen, setCancelAllOpen] = useState(false)
     const [deleteOpen, setDeleteOpen] = useState(false)
     const [scheduleOpen, setScheduleOpen] = useState(false)

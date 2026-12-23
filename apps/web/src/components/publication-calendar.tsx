@@ -1168,7 +1168,7 @@ export function PublicationCalendar({
                         }}
                         publication={target}
                         timeZone={timeZone}
-                        onConfirm={externalUrl => onPublish(target.id, externalUrl)}
+                        onConfirm={externalUrl => onPublish(target.id, externalUrl, true)}
                     />
                 )
             })()}

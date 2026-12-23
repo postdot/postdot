@@ -167,3 +167,54 @@ test('the first Tab on a page offers to skip the navigation', async ({ page }) =
     ).toBe(true)
     expect(new URL(page.url()).pathname + new URL(page.url()).hash).toBe(address)
 })
+
+test('a failed action leaves no error in the next dialog', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    const { projectId } = await createAuthenticatedProject(page)
+    const channel = await page.request.post(`/api/projects/${projectId}/channels`, {
+        data: { name: 'Hand channel' },
+    })
+    const channelId = ((await channel.json()) as { channel: { id: string } }).channel.id
+    const created = await page.request.post(`/api/projects/${projectId}/posts`, {
+        data: {
+            sourceContent: { body: { format: 'plain_text', text: 'Left alone' }, media: [] },
+            publications: [
+                { channelId, deliveryMode: 'manual', scheduledAt: Date.now() + 86_400_000 },
+            ],
+        },
+    })
+    expect(created.status()).toBe(201)
+    await page.route('**/duplicate', route =>
+        route.fulfill({
+            status: 500,
+            json: { error: { code: 'internal_error', message: 'No' } },
+        })
+    )
+    await page.goto(`/dashboard/projects/${projectId}/queue`)
+    const menu = page.getByRole('button', {
+        name: en.queue_row_actions.replace('{title}', 'Left alone'),
+        exact: true,
+    })
+    await menu.click()
+    const refused = page.waitForResponse('**/duplicate')
+    await page.getByRole('menuitem', { name: en.post_duplicate_as_draft, exact: true }).click()
+    await refused
+    // The list has no place for it, so the failure is announced.
+    await expect(
+        page.getByText(en.api_server_failed.replace('{code}', 'internal_error')).first()
+    ).toBeVisible()
+    await menu.click()
+    await page.getByRole('menuitem', { name: en.post_cancel_all, exact: true }).click()
+    const dialog = page.locator('[data-slot="dialog-content"]')
+    await expect(dialog).toContainText('Hand channel')
+    await expect(dialog.getByRole('alert')).toHaveCount(0)
+    // Its own failure is still told, and told in the dialog.
+    await page.route('**/cancel', route =>
+        route.fulfill({
+            status: 500,
+            json: { error: { code: 'internal_error', message: 'No' } },
+        })
+    )
+    await dialog.getByRole('button', { name: /^Cancel 1/ }).click()
+    await expect(dialog.getByRole('alert')).toBeVisible()
+})

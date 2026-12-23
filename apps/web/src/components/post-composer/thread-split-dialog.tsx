@@ -71,7 +71,7 @@ export default function ThreadSplitDialog({
                                 <span
                                     aria-hidden="true"
                                     className="grid size-6 place-items-center rounded-full bg-muted text-[0.6875rem] tabular-nums text-muted-foreground">
-                                    {index + 1}
+                                    {formatMessageNumber(index + 1)}
                                 </span>
                                 <div className="min-w-0">
                                     <p className="sr-only">
