@@ -5,7 +5,9 @@
 > **Complexity:** [S] Small (1h), [M] Medium (4h), [L] Large (1-2 days), [XL] Huge (Planning req.)
 > **Status:** [ ] Todo, [/] In Progress, [x] Done, [!] Blocked
 
-- [/] **[EDITOR-3]** Image editor tools: crop rebuilt inside the editor (zriz removed), brightness, contrast, saturation and warmth, blurred or pixelated areas, 35 fonts served by Postdot and loaded on demand; code grouped as model, canvas and panels. Evidence: [worklog](worklogs/2026-12-23-EDITOR-3.md) `Priority: 🟠` `Complexity: L`
+- [/] **[STUDIO-REVIEW]** Review of the whole Studio by use, screen by screen, distrusting existing code: findings, causes and order in [the review](reviews/2026-12-23-studio-review.md); shared live connection between tabs done `Priority: 🔴` `Complexity: XL`
+
+- [x] **[EDITOR-3]** Image editor tools: crop rebuilt inside the editor (zriz removed), brightness, contrast, saturation and warmth, blurred or pixelated areas, 35 fonts served by Postdot and loaded on demand; code grouped as model, canvas and panels. Evidence: [worklog](worklogs/2026-12-23-EDITOR-3.md) `Priority: 🟠` `Complexity: L`
 
 - [x] **[EDITOR-2]** Image editor rebuilt around one document model: every element is an object, one painter for screen and export (Konva removed), reversible crop, full color picker, Escape that steps back and never closes, guarded exit, version 1 documents upgraded on open. Evidence: [worklog](worklogs/2026-12-23-EDITOR-2.md) `Priority: 🟠` `Complexity: L`
 
