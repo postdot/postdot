@@ -373,6 +373,7 @@ const en = {
     media_file_too_large: 'This photo is larger than the server allows.',
     media_file_type_not_allowed: 'This file type is not accepted by the server.',
     channel_connect_in_studio: 'Connect in Studio',
+    notices_read_all: 'Mark all as read',
     media_added_message: 'Added to the library',
     media_upload_failed: 'The media could not be uploaded. Try again.',
     media_metadata_unstrippable:
@@ -872,6 +873,7 @@ const fr: Catalog = {
     media_file_too_large: 'Cette photo dépasse la taille autorisée par le serveur.',
     media_file_type_not_allowed: 'Ce type de fichier n’est pas accepté par le serveur.',
     channel_connect_in_studio: 'Connecter dans Studio',
+    notices_read_all: 'Tout marquer comme lu',
     media_added_message: 'Ajouté à la médiathèque',
     media_upload_failed: 'Le média n’a pas pu être envoyé. Réessayez.',
     media_metadata_unstrippable:
@@ -1378,6 +1380,7 @@ const de: Catalog = {
     media_file_too_large: 'Dieses Foto ist größer als der Server erlaubt.',
     media_file_type_not_allowed: 'Dieser Dateityp wird vom Server nicht akzeptiert.',
     channel_connect_in_studio: 'In Studio verbinden',
+    notices_read_all: 'Alle als gelesen markieren',
     media_added_message: 'Zur Mediathek hinzugefügt',
     media_upload_failed: 'Das Medium konnte nicht hochgeladen werden. Versuchen Sie es erneut.',
     media_metadata_unstrippable:
@@ -1885,6 +1888,7 @@ const es: Catalog = {
     media_file_too_large: 'Esta foto es más grande de lo que permite el servidor.',
     media_file_type_not_allowed: 'El servidor no acepta este tipo de archivo.',
     channel_connect_in_studio: 'Conectar en Studio',
+    notices_read_all: 'Marcar todo como leído',
     media_added_message: 'Añadido a la biblioteca',
     media_upload_failed: 'No se pudo subir el medio. Inténtalo de nuevo.',
     media_metadata_unstrippable:
@@ -2385,6 +2389,7 @@ const it: Catalog = {
     media_file_too_large: 'Questa foto è più grande del limite del server.',
     media_file_type_not_allowed: 'Il server non accetta questo tipo di file.',
     channel_connect_in_studio: 'Collega in Studio',
+    notices_read_all: 'Segna tutto come letto',
     media_added_message: 'Aggiunto alla libreria',
     media_upload_failed: 'Non è stato possibile caricare il media. Riprova.',
     media_metadata_unstrippable:
@@ -2883,6 +2888,7 @@ const pt: Catalog = {
     media_file_too_large: 'Esta foto é maior do que o servidor permite.',
     media_file_type_not_allowed: 'O servidor não aceita este tipo de arquivo.',
     channel_connect_in_studio: 'Conectar no Studio',
+    notices_read_all: 'Marcar tudo como lido',
     media_added_message: 'Adicionado à biblioteca',
     media_upload_failed: 'Não foi possível enviar a mídia. Tente de novo.',
     media_metadata_unstrippable:
@@ -3383,6 +3389,7 @@ const ptPt: Catalog = {
     media_file_too_large: 'Esta fotografia é maior do que o servidor permite.',
     media_file_type_not_allowed: 'O servidor não aceita este tipo de ficheiro.',
     channel_connect_in_studio: 'Ligar no Studio',
+    notices_read_all: 'Marcar tudo como lido',
     media_added_message: 'Adicionado à biblioteca',
     media_upload_failed: 'Não foi possível carregar a multimédia. Tente novamente.',
     media_metadata_unstrippable:
@@ -3880,6 +3887,7 @@ const nl: Catalog = {
     media_file_too_large: 'Deze foto is groter dan de server toelaat.',
     media_file_type_not_allowed: 'Dit bestandstype wordt door de server niet geaccepteerd.',
     channel_connect_in_studio: 'Verbinden in Studio',
+    notices_read_all: 'Alles als gelezen markeren',
     media_added_message: 'Toegevoegd aan de bibliotheek',
     media_upload_failed: 'De media kon niet worden geüpload. Probeer het opnieuw.',
     media_metadata_unstrippable:
@@ -4376,6 +4384,7 @@ const pl: Catalog = {
     media_file_too_large: 'To zdjęcie jest większe, niż pozwala serwer.',
     media_file_type_not_allowed: 'Serwer nie akceptuje tego typu pliku.',
     channel_connect_in_studio: 'Połącz w Studio',
+    notices_read_all: 'Oznacz wszystkie jako przeczytane',
     media_added_message: 'Dodano do biblioteki',
     media_upload_failed: 'Nie udało się przesłać mediów. Spróbuj ponownie.',
     media_metadata_unstrippable:
@@ -4871,6 +4880,7 @@ const ja: Catalog = {
     media_file_too_large: 'この写真はサーバーが許可するサイズを超えています。',
     media_file_type_not_allowed: 'サーバーはこの種類のファイルを受け付けません。',
     channel_connect_in_studio: 'Studioで接続',
+    notices_read_all: 'すべて既読にする',
     media_added_message: 'ライブラリに追加しました',
     media_upload_failed: 'メディアをアップロードできませんでした。もう一度お試しください。',
     media_metadata_unstrippable:
@@ -5353,6 +5363,7 @@ const zh: Catalog = {
     media_file_too_large: '这张照片超过服务器允许的大小。',
     media_file_type_not_allowed: '服务器不接受此文件类型。',
     channel_connect_in_studio: '在 Studio 中连接',
+    notices_read_all: '全部标为已读',
     media_added_message: '已添加到媒体库',
     media_upload_failed: '无法上传媒体。请重试。',
     media_metadata_unstrippable: '这张照片含有无法移除的元数据。请选择另一份副本。',
@@ -5837,6 +5848,7 @@ const ko: Catalog = {
     media_file_too_large: '이 사진은 서버가 허용하는 크기보다 큽니다.',
     media_file_type_not_allowed: '서버가 이 파일 형식을 허용하지 않습니다.',
     channel_connect_in_studio: 'Studio에서 연결',
+    notices_read_all: '모두 읽음으로 표시',
     media_added_message: '라이브러리에 추가했습니다',
     media_upload_failed: '미디어를 업로드하지 못했습니다. 다시 시도하세요.',
     media_metadata_unstrippable:
@@ -6330,6 +6342,7 @@ const id: Catalog = {
     media_file_too_large: 'Foto ini lebih besar dari yang diizinkan server.',
     media_file_type_not_allowed: 'Jenis file ini tidak diterima server.',
     channel_connect_in_studio: 'Hubungkan di Studio',
+    notices_read_all: 'Tandai semua sudah dibaca',
     media_added_message: 'Ditambahkan ke pustaka',
     media_upload_failed: 'Media tidak dapat diunggah. Coba lagi.',
     media_metadata_unstrippable:
@@ -6822,6 +6835,7 @@ const ru: Catalog = {
     media_file_too_large: 'Это фото больше, чем допускает сервер.',
     media_file_type_not_allowed: 'Сервер не принимает этот тип файла.',
     channel_connect_in_studio: 'Подключить в Studio',
+    notices_read_all: 'Отметить всё прочитанным',
     media_added_message: 'Добавлено в библиотеку',
     media_upload_failed: 'Не удалось загрузить медиа. Попробуйте снова.',
     media_metadata_unstrippable:
@@ -7315,6 +7329,7 @@ const tr: Catalog = {
     media_file_too_large: 'Bu fotoğraf sunucunun izin verdiğinden büyük.',
     media_file_type_not_allowed: 'Sunucu bu dosya türünü kabul etmiyor.',
     channel_connect_in_studio: 'Studio’da bağla',
+    notices_read_all: 'Tümünü okundu işaretle',
     media_added_message: 'Kitaplığa eklendi',
     media_upload_failed: 'Medya yüklenemedi. Tekrar deneyin.',
     media_metadata_unstrippable:
@@ -7809,6 +7824,7 @@ const vi: Catalog = {
     media_file_too_large: 'Ảnh này lớn hơn mức máy chủ cho phép.',
     media_file_type_not_allowed: 'Máy chủ không chấp nhận loại tệp này.',
     channel_connect_in_studio: 'Kết nối trong Studio',
+    notices_read_all: 'Đánh dấu tất cả đã đọc',
     media_added_message: 'Đã thêm vào thư viện',
     media_upload_failed: 'Không tải phương tiện lên được. Hãy thử lại.',
     media_metadata_unstrippable: 'Ảnh này chứa siêu dữ liệu không thể xóa. Hãy chọn bản sao khác.',
@@ -8287,6 +8303,7 @@ const th: Catalog = {
     media_file_too_large: 'รูปภาพนี้ใหญ่เกินที่เซิร์ฟเวอร์อนุญาต',
     media_file_type_not_allowed: 'เซิร์ฟเวอร์ไม่รับชนิดไฟล์นี้',
     channel_connect_in_studio: 'เชื่อมต่อใน Studio',
+    notices_read_all: 'ทำเครื่องหมายว่าอ่านแล้วทั้งหมด',
     media_added_message: 'เพิ่มลงในคลังแล้ว',
     media_upload_failed: 'อัปโหลดสื่อไม่ได้ ลองอีกครั้ง',
     media_metadata_unstrippable: 'ภาพนี้มีข้อมูลเมตาที่ลบออกไม่ได้ เลือกสำเนาอื่น',
@@ -8765,6 +8782,7 @@ const hi: Catalog = {
     media_file_too_large: 'यह फ़ोटो सर्वर की अनुमति से बड़ी है।',
     media_file_type_not_allowed: 'सर्वर यह फ़ाइल प्रकार स्वीकार नहीं करता।',
     channel_connect_in_studio: 'Studio में कनेक्ट करें',
+    notices_read_all: 'सभी को पढ़ा हुआ चिह्नित करें',
     media_added_message: 'लाइब्रेरी में जोड़ा गया',
     media_upload_failed: 'मीडिया अपलोड नहीं हो सका। फिर कोशिश करें।',
     media_metadata_unstrippable: 'इस फ़ोटो में ऐसा मेटाडेटा है जो हटाया नहीं जा सका। कोई दूसरी प्रति चुनें।',
@@ -9247,6 +9265,7 @@ const ar: Catalog = {
     media_file_too_large: 'هذه الصورة أكبر مما يسمح به الخادم.',
     media_file_type_not_allowed: 'لا يقبل الخادم هذا النوع من الملفات.',
     channel_connect_in_studio: 'الربط من Studio',
+    notices_read_all: 'تعليم الكل كمقروء',
     media_added_message: 'أُضيف إلى المكتبة',
     media_upload_failed: 'تعذر رفع الوسائط. حاول مرة أخرى.',
     media_metadata_unstrippable: 'تحتوي هذه الصورة على بيانات وصفية تعذرت إزالتها. اختر نسخة أخرى.',
@@ -9735,6 +9754,7 @@ const fa: Catalog = {
     media_file_too_large: 'این عکس بزرگ‌تر از حد مجاز سرور است.',
     media_file_type_not_allowed: 'سرور این نوع فایل را نمی‌پذیرد.',
     channel_connect_in_studio: 'اتصال در Studio',
+    notices_read_all: 'علامت‌گذاری همه به‌عنوان خوانده‌شده',
     media_added_message: 'به کتابخانه افزوده شد',
     media_upload_failed: 'رسانه بارگذاری نشد. دوباره تلاش کنید.',
     media_metadata_unstrippable: 'این عکس فراداده‌ای دارد که حذف نشد. نسخه دیگری انتخاب کنید.',
@@ -10226,6 +10246,7 @@ const ur: Catalog = {
     media_file_too_large: 'یہ تصویر سرور کی اجازت سے بڑی ہے۔',
     media_file_type_not_allowed: 'سرور اس فائل قسم کو قبول نہیں کرتا۔',
     channel_connect_in_studio: 'Studio میں منسلک کریں',
+    notices_read_all: 'سب کو پڑھا ہوا نشان زد کریں',
     media_added_message: 'لائبریری میں شامل ہو گیا',
     media_upload_failed: 'میڈیا اپ لوڈ نہیں ہو سکا۔ دوبارہ کوشش کریں۔',
     media_metadata_unstrippable:

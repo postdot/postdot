@@ -1779,6 +1779,7 @@ export async function listUserNotifications(
     options: {
         readonly projectId?: string
         readonly limit?: number
+        readonly cursor?: string
         readonly signal?: AbortSignal
     } = {}
 ): Promise<NotificationInbox> {
@@ -1787,6 +1788,7 @@ export async function listUserNotifications(
             await client.api.notifications.get({
                 query: {
                     ...(options.projectId === undefined ? {} : { projectId: options.projectId }),
+                    ...(options.cursor === undefined ? {} : { cursor: options.cursor }),
                     ...(options.limit === undefined ? {} : { limit: options.limit }),
                 },
                 ...readOptions(options.signal),

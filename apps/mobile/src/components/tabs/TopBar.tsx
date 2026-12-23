@@ -11,6 +11,7 @@ import { OfflineBanner } from '../OfflineBanner'
 import { ProjectOptions } from '../pickers'
 import { BottomSheet } from '../primitives/BottomSheet'
 import { currentProject } from './tabs-logic'
+import { useNotices } from './use-notices'
 
 const HIT = 48
 
@@ -21,8 +22,9 @@ const HIT = 48
  */
 export function TopBar() {
     const router = useRouter()
-    const { locale, t, theme, projects, projectId, setProjectId } = useApp()
+    const { locale, say, t, theme, projects, projectId, setProjectId } = useApp()
     const insets = useSafeAreaInsets()
+    const unread = useNotices().data?.unreadCount ?? 0
     const [menuOpen, setMenuOpen] = useState(false)
     const current = currentProject(projects, projectId)
     const canSwitch = projects.length > 1
@@ -98,6 +100,40 @@ export function TopBar() {
                             opacity: pressed ? 0.6 : 1,
                         })}>
                         <SolarIcon name="magnifier" color={theme.ink} size={22} />
+                    </Pressable>
+                    <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={
+                            unread === 0
+                                ? say('notifications_open')
+                                : say('notifications_open_unread', { count: unread })
+                        }
+                        onPress={() => router.push('/notifications')}
+                        hitSlop={4}
+                        style={({ pressed }) => ({
+                            width: HIT,
+                            height: HIT,
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            borderRadius: RADIUS_SM,
+                            opacity: pressed ? 0.6 : 1,
+                        })}>
+                        <SolarIcon name="bell" color={theme.ink} size={22} />
+                        {unread === 0 ? null : (
+                            <View
+                                style={{
+                                    position: 'absolute',
+                                    top: 11,
+                                    end: 11,
+                                    width: 10,
+                                    height: 10,
+                                    borderRadius: 5,
+                                    borderWidth: 2,
+                                    borderColor: theme.background,
+                                    backgroundColor: theme.attention,
+                                }}
+                            />
+                        )}
                     </Pressable>
                     <Pressable
                         accessibilityRole="button"
