@@ -203,9 +203,12 @@ interface PublicationContextRow {
     readonly channelName: string | null
 }
 
+/** The channels the tables accept; adapters may offer fewer. */
+const storedChannelIds: readonly string[] = ['email', 'ntfy', 'telegram', 'mobile']
+
 function requireChannelId(value: string): string {
     const channel = requireNonBlank(value, 'channel')
-    if (channel.length > 64 || /\s/.test(channel)) {
+    if (!storedChannelIds.includes(channel)) {
         throw new DomainInvariantError('invalid_input', 'notification channel is invalid')
     }
     return channel

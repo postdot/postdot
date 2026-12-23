@@ -3,6 +3,7 @@ import { describe, expect, it } from 'bun:test'
 import {
     CLIENT_APPROVED_NOTIFICATION_TITLE,
     CLIENT_CHANGES_NOTIFICATION_TITLE,
+    personalNotificationEventKinds,
     type ChannelProfileDefinition,
 } from '@postdot/core'
 
@@ -152,6 +153,19 @@ async function addReviewerActor(
 }
 
 describe('personal notification store', () => {
+    it('keeps a choice for every kind of alert and every channel it offers', async () => {
+        const fixture = await createFixture()
+        try {
+            for (const kind of personalNotificationEventKinds)
+                for (const channel of ['email', 'ntfy', 'telegram', 'mobile'])
+                    expect(
+                        await fixture.store.setPreference('owner', kind, channel, true)
+                    ).toMatchObject({ eventKind: kind, enabled: true })
+        } finally {
+            await closeTestDatabase(fixture.database)
+        }
+    })
+
     it('sends only opted-in event and channel pairs, once per event', async () => {
         const fixture = await createFixture()
         try {

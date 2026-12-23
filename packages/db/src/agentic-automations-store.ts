@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto'
 
+import { DomainInvariantError, requireNonBlank } from '@postdot/core'
+
 import type { DatabaseHandle } from './client'
 
 /**
@@ -546,19 +548,28 @@ export function createAgenticAutomationStore(
             const schedule = input.schedule ?? null
             const eventKind = input.eventKind ?? null
             if (input.triggerKind === 'schedule' && schedule === null)
-                throw new Error('A scheduled automation needs a schedule')
+                throw new DomainInvariantError(
+                    'invalid_input',
+                    'A scheduled automation needs a schedule'
+                )
             if (input.triggerKind === 'event' && eventKind === null)
-                throw new Error('An event automation needs an event kind')
+                throw new DomainInvariantError(
+                    'invalid_input',
+                    'An event automation needs an event kind'
+                )
             if (input.triggerKind !== 'event' && eventKind !== null)
-                throw new Error('Only an event automation carries an event kind')
+                throw new DomainInvariantError(
+                    'invalid_input',
+                    'Only an event automation carries an event kind'
+                )
             const at = input.createdAt ?? now()
             const id = createId()
             await insertStatement.run(
                 id,
                 input.projectId,
                 input.ownerUserId,
-                input.name,
-                input.instructions,
+                requireNonBlank(input.name, 'name'),
+                requireNonBlank(input.instructions, 'instructions'),
                 input.triggerKind,
                 schedule === null ? null : JSON.stringify(schedule),
                 JSON.stringify([...(input.allowedActions ?? [])]),
@@ -593,14 +604,23 @@ export function createAgenticAutomationStore(
             const schedule = patch.schedule === undefined ? current.schedule : patch.schedule
             const eventKind = patch.eventKind === undefined ? current.eventKind : patch.eventKind
             if (triggerKind === 'schedule' && schedule === null)
-                throw new Error('A scheduled automation needs a schedule')
+                throw new DomainInvariantError(
+                    'invalid_input',
+                    'A scheduled automation needs a schedule'
+                )
             if (triggerKind === 'event' && eventKind === null)
-                throw new Error('An event automation needs an event kind')
+                throw new DomainInvariantError(
+                    'invalid_input',
+                    'An event automation needs an event kind'
+                )
             if (triggerKind !== 'event' && eventKind !== null)
-                throw new Error('Only an event automation carries an event kind')
+                throw new DomainInvariantError(
+                    'invalid_input',
+                    'Only an event automation carries an event kind'
+                )
             await updateStatement.run(
-                patch.name ?? current.name,
-                patch.instructions ?? current.instructions,
+                requireNonBlank(patch.name ?? current.name, 'name'),
+                requireNonBlank(patch.instructions ?? current.instructions, 'instructions'),
                 triggerKind,
                 schedule === null ? null : JSON.stringify(schedule),
                 JSON.stringify([

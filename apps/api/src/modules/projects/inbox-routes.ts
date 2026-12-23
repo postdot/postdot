@@ -44,7 +44,9 @@ export const projectInboxQuery = Type.Object({
     ),
     q: Type.Optional(Type.String({ maxLength: 200 })),
     limit: Type.Optional(Type.Integer({ minimum: 1, maximum: 100, default: 50 })),
-    offset: Type.Optional(Type.Integer({ minimum: 0, default: 0 })),
+    offset: Type.Optional(
+        Type.Integer({ minimum: 0, maximum: Number.MAX_SAFE_INTEGER, default: 0 })
+    ),
 })
 
 export type ProjectInboxResponse = Static<typeof projectInboxResponseSchema>

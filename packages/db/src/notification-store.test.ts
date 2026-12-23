@@ -320,6 +320,55 @@ describe('notification store', () => {
         }
     })
 
+    it('keeps every kind it announces, and the notices that follow it', async () => {
+        const fixture = await createFixture()
+        try {
+            const projectId = fixture.project.project.id
+            await grantEditor(fixture, 'editor-1', projectId)
+            await fixture.database.sql
+                .statement(`insert into actors (
+                    id, project_id, kind, subject_id, display_name, created_at, updated_at
+                ) values ('colleague', ?1, 'human', 'editor-1', 'Colleague', 1, 1)`)
+                .run(projectId)
+            const facts = [
+                ['post.assigned', 'post', { postId: 'post-1', assigneeUserId: 'human-1' }],
+                [
+                    'post_comment.created',
+                    'post_comment',
+                    { postId: 'post-1', mentionUserIds: ['human-1'] },
+                ],
+                ['channel.connection.attention', 'channel', { channelName: 'Field Notes' }],
+            ] as const
+            for (const [index, [name, type, payload]] of facts.entries())
+                await fixture.journal.append({
+                    id: `event-${name}`,
+                    projectId,
+                    actorId: 'colleague',
+                    name,
+                    version: 1,
+                    occurredAt: eventTime + index,
+                    subject: { type, id: `${type}-1` },
+                    payload,
+                })
+            await appendPublicationEvent(fixture, {
+                id: 'event-after',
+                name: 'publication.execution.failed',
+            })
+            await fixture.notifications.project(projectId)
+            const listed = await fixture.notifications.list({ projectId, subjectId: 'human-1' })
+            expect(new Set(listed?.items.map(({ kind }) => kind))).toEqual(
+                new Set([
+                    'post_assigned',
+                    'post_comment_mention',
+                    'connection_needs_attention',
+                    'publication_failed',
+                ])
+            )
+        } finally {
+            await closeTestDatabase(fixture.database)
+        }
+    })
+
     it('advances past unsupported versions and resumes from its durable cursor', async () => {
         const fixture = await createFixture()
         try {
