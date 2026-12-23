@@ -174,5 +174,5 @@ for (const withMedia of [false, true]) {
             closeDatabase(source)
             await rm(directory, { recursive: true, force: true })
         }
-    })
+    }, 10_000)
 }

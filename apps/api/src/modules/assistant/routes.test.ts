@@ -75,6 +75,39 @@ it('sends a named keepalive and rejects workspace subscriptions during shutdown'
     })
 })
 
+it.each(['?scope=workspace', '?conversationId=one'])(
+    'ends an open stream (%s) once its session is gone',
+    async query => {
+        let session: { user: { id: string } } | null = { user: { id: 'ada' } }
+        const auth = { api: { getSession: async () => session } } as unknown as PostdotAuth
+        let signal: AbortSignal | undefined
+        const runtime = {
+            healthy: () => true,
+            enabled: () => true,
+            get: async () => ({ id: 'one' }),
+            watchWorkspace(_user: string, _write: unknown, watched: AbortSignal) {
+                signal = watched
+            },
+            async watch(_user: string, _id: string, _write: unknown, watched: AbortSignal) {
+                signal = watched
+            },
+        } as unknown as AssistantRuntime
+        const app = createAssistantRoutes({ auth, runtime, heartbeatMs: 1 })
+        const response = await app.handle(
+            new Request(`http://localhost/api/assistant/stream${query}`, {
+                headers: { cookie: 'session=test' },
+            })
+        )
+        const reader = response.body!.getReader()
+        await reader.read()
+        expect((await reader.read()).done).toBe(false)
+        session = null
+        // Whatever was already queued drains, then the stream ends by itself.
+        while (!(await reader.read()).done);
+        expect(signal?.aborted).toBe(true)
+    }
+)
+
 it('serves multi-provider conversations, reasoning levels and requires a confirmed model change', async () => {
     const { database } = await openTestDatabase()
     const directory = await mkdtemp(join(tmpdir(), 'postdot-assistant-'))

@@ -275,6 +275,7 @@ import { createClientIpPolicy } from './plugins/client-ip'
 import { createErrorHandler } from './plugins/error-handler'
 import { createHttpPolicy } from './plugins/http-policy'
 import { createPostdotLogger, createRequestLogger } from './plugins/logger'
+import { createResponseCompression } from './plugins/response-compression'
 import { createBlueskyMetadataRoutes } from './providers/bluesky/metadata-routes'
 import { providerPostEngagement } from './providers/post-engagement-registry'
 import { validateThreadReceipt } from './providers/registry'
@@ -884,6 +885,7 @@ function createDomainApp({
     const app = new Elysia({ name: 'postdot-api' })
         .use(createHttpTracingPlugin(telemetry?.tracing === true))
         .use(createClientIpPolicy(trustedProxies))
+        .use(createResponseCompression())
         .use(createHttpPolicy(async (request): Promise<Response> => app.handle(request)))
         .onRequest(({ request }) => {
             if (recovery?.held() && recoveryBlocksRequest(request))
