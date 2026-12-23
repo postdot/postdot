@@ -456,7 +456,8 @@ test('cancels a whole post, settles it read-only and moves it out of the active 
 
     // The cancelled post is reused as a new draft post; the original is unchanged.
     await page.goto(`/dashboard/projects/${project.id}/posts/${cancelled.post.id}`)
-    await page.getByRole('button', { name: 'Duplicate as draft', exact: true }).click()
+    await page.getByRole('button', { name: 'Post actions', exact: true }).click()
+    await page.getByRole('menuitem', { name: 'Duplicate as draft', exact: true }).click()
     await expect(page).not.toHaveURL(new RegExp(cancelled.post.id))
     await expect(composerText(page)).toHaveText('The autumn release opens on Monday.')
     for (const name of names)

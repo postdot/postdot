@@ -1,8 +1,9 @@
-import { Button } from '@postdot/ui/components/button'
+import { Button, buttonVariants } from '@postdot/ui/components/button'
 import { Checkbox } from '@postdot/ui/components/checkbox'
 import {
     Dialog,
     DialogContent,
+    DialogDescription,
     DialogFooter,
     DialogHeader,
     DialogTitle,
@@ -339,29 +340,31 @@ export function PostCsvImportDialog({
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent size="form" className="max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
-                    <DialogTitle>{m.csv_import_title()}</DialogTitle>
+                    <DialogTitle className="text-lg font-semibold tracking-tight">
+                        {m.csv_import_title()}
+                    </DialogTitle>
+                    {step === 'upload' ? (
+                        <DialogDescription>{m.csv_import_description()}</DialogDescription>
+                    ) : null}
                 </DialogHeader>
 
                 {step === 'upload' ? (
-                    <>
-                        <p className="text-sm text-muted-foreground">
-                            {m.csv_import_description()}
-                        </p>
-                        <p className="text-sm text-muted-foreground">
-                            {m.csv_import_template_help()}
-                        </p>
-                        <div className="flex flex-wrap items-center gap-2">
-                            <Button type="button" variant="outline" onClick={downloadTemplate}>
-                                <DownloadMinimalisticIcon aria-hidden="true" />
-                                {m.csv_import_download_template()}
-                            </Button>
+                    <div className="space-y-4 py-1">
+                        <div className="flex flex-wrap items-center gap-2.5">
                             <label
-                                className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-input bg-background px-3 py-2 text-sm font-medium hover:bg-accent"
+                                className={buttonVariants({
+                                    variant: 'default',
+                                    className: 'cursor-pointer',
+                                })}
                                 htmlFor="csv-import-file">
                                 {fileName === null
                                     ? m.csv_import_choose_file()
                                     : `${m.csv_import_change_file()}: ${fileName}`}
                             </label>
+                            <Button type="button" variant="outline" onClick={downloadTemplate}>
+                                <DownloadMinimalisticIcon aria-hidden="true" />
+                                {m.csv_import_download_template()}
+                            </Button>
                             <input
                                 accept=".csv,text/csv"
                                 className="sr-only"
@@ -376,11 +379,11 @@ export function PostCsvImportDialog({
                             </p>
                         ) : null}
                         {previewError !== null ? (
-                            <p className="text-sm text-destructive" role="alert">
+                            <p className="text-sm text-state-failed" role="alert">
                                 {previewError}
                             </p>
                         ) : null}
-                    </>
+                    </div>
                 ) : null}
 
                 {step === 'mapping' && detection !== null && mapping !== null ? (

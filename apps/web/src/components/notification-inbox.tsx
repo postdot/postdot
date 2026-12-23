@@ -662,43 +662,43 @@ function NotificationItem({
                             <BellIcon className="size-4 text-muted-foreground" />
                         </span>
                     ) : (
-                        <ChannelAvatar channel={{ ...channels[0]!, profileId: '' }} size="sm" />
+                        <ChannelAvatar
+                            channel={{
+                                ...channels[0]!,
+                                profileId: channels[0]!.profileId ?? '',
+                            }}
+                            size="sm"
+                        />
                     )}
                 </div>
                 <div className="min-w-0 flex-1">
                     <button
                         type="button"
                         aria-expanded={expanded}
-                        className="block w-full text-start outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
+                        className="block w-full rounded-sm text-start outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         onClick={() => setExpanded(current => !current)}>
                         <p
                             className={`text-sm font-medium ${
                                 expanded ? 'break-words whitespace-normal' : 'truncate'
-                            } ${unread ? 'pe-20 text-foreground' : 'pe-14 text-muted-foreground'}`}>
+                            } ${unread ? 'text-foreground' : 'text-muted-foreground'}`}>
                             {title}
                         </p>
                     </button>
-                    <div className="mt-1 text-xs leading-5 break-words text-muted-foreground">
+                    <div className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-xs leading-5 text-muted-foreground">
                         {channels.length > 0 ? (
-                            <>
-                                <span className="min-w-0 break-words">
-                                    {notificationOutcomeCopy(
-                                        notification,
-                                        notificationChannelSummary(
-                                            channels.map(channel => channel.name),
-                                            locale
-                                        ),
+                            <span className="min-w-0 break-words">
+                                {notificationOutcomeCopy(
+                                    notification,
+                                    notificationChannelSummary(
+                                        channels.map(channel => channel.name),
                                         locale
-                                    )}
-                                </span>
-                                <span aria-hidden="true">, </span>
-                            </>
+                                    ),
+                                    locale
+                                )}
+                            </span>
                         ) : null}
                         {webhookPausedCopy !== null ? (
-                            <>
-                                <span className="min-w-0 break-words">{webhookPausedCopy}</span>
-                                <span aria-hidden="true">, </span>
-                            </>
+                            <span className="min-w-0 break-words">{webhookPausedCopy}</span>
                         ) : null}
                         <Tooltip>
                             <TooltipTrigger
@@ -706,7 +706,7 @@ function NotificationItem({
                                     <time
                                         tabIndex={0}
                                         aria-describedby={timeTooltipId}
-                                        className="relative z-10 cursor-default whitespace-nowrap rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                        className="relative z-10 cursor-default rounded-sm whitespace-nowrap text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                         dateTime={new Date(notification.createdAt).toISOString()}
                                     />
                                 }>
@@ -722,52 +722,9 @@ function NotificationItem({
                             {notification.body}
                         </p>
                     ) : null}
-                    <div className="mt-1.5 flex flex-wrap items-center gap-2">
-                        {canOpen ? (
-                            notification.subject.type === 'webhook_subscription' ? (
-                                <Link
-                                    className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
-                                    aria-label={m.notifications_open_webhook_settings()}
-                                    to="/dashboard/projects/$projectId/settings"
-                                    params={{ projectId: notification.projectId! }}
-                                    hash="project-webhooks"
-                                    onClick={onClose}>
-                                    <ArrowRightUpIcon aria-hidden="true" className="size-4" />
-                                </Link>
-                            ) : context ? (
-                                <Link
-                                    className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
-                                    aria-label={m.notifications_open_subject({ title })}
-                                    to="/dashboard/projects/$projectId/posts/$postId"
-                                    params={{
-                                        projectId: context.projectId,
-                                        postId: context.postId,
-                                    }}
-                                    onClick={onClose}>
-                                    <ArrowRightUpIcon aria-hidden="true" className="size-4" />
-                                </Link>
-                            ) : (
-                                <Link
-                                    className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
-                                    aria-label={m.notifications_open_subject({ title })}
-                                    aria-busy={opening}
-                                    aria-disabled={navigationDisabled}
-                                    to="/dashboard/projects/$projectId/publications/$publicationId"
-                                    params={{
-                                        projectId: notification.projectId!,
-                                        publicationId: notification.subject.id,
-                                    }}
-                                    search={{ from: undefined, date: undefined, view: undefined }}
-                                    onClick={event => {
-                                        event.preventDefault()
-                                        if (!navigationDisabled) void onOpen(notification)
-                                    }}>
-                                    <ArrowRightUpIcon aria-hidden="true" className="size-4" />
-                                </Link>
-                            )
-                        ) : null}
-                        {notification.kind === 'publication_failed' &&
-                        group.members.some(item => item.context?.canRetry) ? (
+                    {notification.kind === 'publication_failed' &&
+                    group.members.some(item => item.context?.canRetry) ? (
+                        <div className="mt-2">
                             <Button
                                 size="xs"
                                 variant="secondary"
@@ -775,36 +732,78 @@ function NotificationItem({
                                 onClick={() => void onRetry()}>
                                 {m.common_retry()}
                             </Button>
-                        ) : null}
-                    </div>
+                        </div>
+                    ) : null}
                     {subjectError !== null ? (
                         <p role="alert" className="mt-1 text-xs text-state-failed">
                             {subjectError}
                         </p>
                     ) : null}
                 </div>
-                <div className="absolute top-2 end-2 z-10 flex items-center gap-1 opacity-100 [@media(hover:hover)]:opacity-0 group-hover:opacity-100 group-focus-within:opacity-100">
-                    {unread ? (
+                <div className="flex shrink-0 items-center gap-0.5 self-center">
+                    <div className="flex items-center gap-0.5 opacity-100 transition-opacity [@media(hover:hover)]:opacity-0 group-hover:opacity-100 group-focus-within:opacity-100">
+                        {unread ? (
+                            <IconButton
+                                label={m.notifications_mark_as_read({ title })}
+                                disabled={disabled}
+                                size="icon-xs"
+                                variant="ghost"
+                                onClick={() => void onMarkRead()}>
+                                <CheckIcon aria-hidden="true" />
+                            </IconButton>
+                        ) : null}
                         <IconButton
-                            label={m.notifications_mark_as_read({ title })}
+                            label={m.notifications_archive_item({ title })}
                             disabled={disabled}
-                            size="icon"
-                            className="size-11 sm:size-8"
+                            size="icon-xs"
                             variant="ghost"
-                            onClick={() => void onMarkRead()}>
-                            <CheckIcon aria-hidden="true" />
+                            onClick={() => void onArchive()}>
+                            <ArchiveIcon aria-hidden="true" />
                         </IconButton>
+                    </div>
+                    {canOpen ? (
+                        notification.subject.type === 'webhook_subscription' ? (
+                            <Link
+                                className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground/70 transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                                aria-label={m.notifications_open_webhook_settings()}
+                                to="/dashboard/projects/$projectId/settings"
+                                params={{ projectId: notification.projectId! }}
+                                hash="project-webhooks"
+                                onClick={onClose}>
+                                <ArrowRightUpIcon aria-hidden="true" className="size-4" />
+                            </Link>
+                        ) : context ? (
+                            <Link
+                                className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground/70 transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                                aria-label={m.notifications_open_subject({ title })}
+                                to="/dashboard/projects/$projectId/posts/$postId"
+                                params={{
+                                    projectId: context.projectId,
+                                    postId: context.postId,
+                                }}
+                                onClick={onClose}>
+                                <ArrowRightUpIcon aria-hidden="true" className="size-4" />
+                            </Link>
+                        ) : (
+                            <Link
+                                className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground/70 transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                                aria-label={m.notifications_open_subject({ title })}
+                                aria-busy={opening}
+                                aria-disabled={navigationDisabled}
+                                to="/dashboard/projects/$projectId/publications/$publicationId"
+                                params={{
+                                    projectId: notification.projectId!,
+                                    publicationId: notification.subject.id,
+                                }}
+                                search={{ from: undefined, date: undefined, view: undefined }}
+                                onClick={event => {
+                                    event.preventDefault()
+                                    if (!navigationDisabled) void onOpen(notification)
+                                }}>
+                                <ArrowRightUpIcon aria-hidden="true" className="size-4" />
+                            </Link>
+                        )
                     ) : null}
-
-                    <IconButton
-                        label={m.notifications_archive_item({ title })}
-                        disabled={disabled}
-                        size="icon"
-                        className="size-11 sm:size-8"
-                        variant="ghost"
-                        onClick={() => void onArchive()}>
-                        <ArchiveIcon aria-hidden="true" />
-                    </IconButton>
                 </div>
             </div>
         </li>

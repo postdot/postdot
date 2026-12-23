@@ -19,8 +19,9 @@ import { IconButton } from '@postdot/ui/components/icon-button'
 import { Input } from '@postdot/ui/components/input'
 import { SidebarGroup, SidebarGroupLabel, useSidebar } from '@postdot/ui/components/sidebar'
 import { AddIcon } from '@solar-icons/react/linear/add'
+import { MagnifierIcon } from '@solar-icons/react/linear/magnifier'
 import { MenuDotsIcon } from '@solar-icons/react/linear/menu-dots'
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 
 import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
 import { SharedScopeLabel } from '@/components/shared-assistant-scope'
@@ -34,6 +35,8 @@ export function AssistantHistory() {
     const [title, setTitle] = useState('')
     const [failed, setFailed] = useState(false)
     const [pending, setPending] = useState(false)
+    const [searchOpen, setSearchOpen] = useState(() => workspace.historySearch.trim() !== '')
+    const searchInputRef = useRef<HTMLInputElement>(null)
 
     async function change(run: () => Promise<unknown>, dismiss = false) {
         setFailed(false)
@@ -57,6 +60,7 @@ export function AssistantHistory() {
                             label={m.assistant_history_actions({
                                 title: name,
                             })}
+                            className="opacity-100 transition-opacity [@media(hover:hover)]:opacity-0 group-hover/row:opacity-100 group-focus-within/row:opacity-100 data-[popup-open]:opacity-100"
                             variant="ghost"
                             size="icon-xs">
                             <MenuDotsIcon aria-hidden="true" />
@@ -144,28 +148,53 @@ export function AssistantHistory() {
     return (
         <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3 group-data-[collapsible=icon]:hidden">
             <div className="sticky top-0 z-10 grid gap-2 bg-surface-canvas pb-3">
-                <Button
-                    variant="secondary"
-                    size="sm"
-                    className="justify-start"
-                    disabled={pending}
-                    onClick={() =>
-                        void change(async () => {
-                            if (workspace.sharedEnabled) workspace.startConversation()
-                            else await workspace.createConversation()
-                            if (isMobile) setOpenMobile(false)
-                        })
-                    }>
-                    <AddIcon aria-hidden="true" /> {m.assistant_new_conversation()}
-                </Button>
-                <Input
-                    type="search"
-                    maxLength={200}
-                    aria-label={m.assistant_search_conversations()}
-                    placeholder={m.assistant_search_conversations_short()}
-                    value={workspace.historySearch}
-                    onChange={event => workspace.setHistorySearch(event.target.value)}
-                />
+                <div className="flex items-center gap-1.5">
+                    <Button
+                        variant="default"
+                        size="default"
+                        className="flex-1 justify-start"
+                        disabled={pending}
+                        onClick={() =>
+                            void change(async () => {
+                                if (workspace.sharedEnabled) workspace.startConversation()
+                                else await workspace.createConversation()
+                                if (isMobile) setOpenMobile(false)
+                            })
+                        }>
+                        <AddIcon aria-hidden="true" /> {m.assistant_new_conversation()}
+                    </Button>
+                    <IconButton
+                        label={m.assistant_search_conversations()}
+                        variant={searchOpen || searching ? 'secondary' : 'ghost'}
+                        size="icon"
+                        aria-expanded={searchOpen || searching}
+                        onClick={() => {
+                            if (searchOpen && !searching) {
+                                setSearchOpen(false)
+                            } else {
+                                setSearchOpen(true)
+                                requestAnimationFrame(() => searchInputRef.current?.focus())
+                            }
+                        }}>
+                        <MagnifierIcon aria-hidden="true" />
+                    </IconButton>
+                </div>
+                {searchOpen || searching ? (
+                    <Input
+                        ref={searchInputRef}
+                        type="search"
+                        maxLength={200}
+                        aria-label={m.assistant_search_conversations()}
+                        placeholder={m.assistant_search_conversations_short()}
+                        value={workspace.historySearch}
+                        onChange={event => workspace.setHistorySearch(event.target.value)}
+                        onKeyDown={event => {
+                            if (event.key === 'Escape' && workspace.historySearch === '') {
+                                setSearchOpen(false)
+                            }
+                        }}
+                    />
+                ) : null}
             </div>
             {workspace.historyError || workspace.sharedHistoryError || (failed && !action) ? (
                 <p role="alert" className="px-2 text-xs text-destructive">
@@ -191,7 +220,7 @@ export function AssistantHistory() {
                         return (
                             <li
                                 key={hit.id}
-                                className={`flex min-w-0 items-center rounded-md
+                                className={`group/row flex min-w-0 items-center rounded-md
                                     hover:bg-surface-hover ${active ? 'bg-sidebar-accent' : ''}`}>
                                 <button
                                     type="button"
@@ -265,15 +294,17 @@ export function AssistantHistory() {
             ) : null}
             {groups.map(group =>
                 group.rows.length ? (
-                    <SidebarGroup key={group.title} className="px-0 py-1">
-                        <SidebarGroupLabel>{group.title}</SidebarGroupLabel>
+                    <SidebarGroup key={group.title} className="px-0 pt-2 pb-1 first:pt-0">
+                        <SidebarGroupLabel className="h-7 px-2 text-[11px] font-semibold tracking-wider text-muted-foreground/75 uppercase">
+                            {group.title}
+                        </SidebarGroupLabel>
                         {group.rows.map(row => {
                             const name = row.title || m.assistant_untitled_conversation()
                             const active = workspace.conversationId === row.id
                             return (
                                 <div
                                     key={row.id}
-                                    className={`flex min-w-0 items-center rounded-md hover:bg-surface-hover ${active ? 'bg-sidebar-accent' : ''}`}>
+                                    className={`group/row flex min-w-0 items-center rounded-md hover:bg-surface-hover ${active ? 'bg-sidebar-accent' : ''}`}>
                                     <button
                                         type="button"
                                         aria-current={active ? 'page' : undefined}
