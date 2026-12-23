@@ -7,6 +7,8 @@ import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } fr
 import Bluesky from '~icons/logos/bluesky'
 import LinkedIn from '~icons/logos/linkedin-icon'
 
+import { Photo } from './photo'
+
 import './capability-scenes.css'
 
 const projects = [
@@ -132,22 +134,29 @@ export function MediaScene() {
             aria-label="Images and a video in a shared media library, one of them selected for the next post. Files use local or S3-compatible storage."
             {...hover}>
             <div className="library-wall" aria-hidden="true" dir="ltr">
-                <span className="library-dusk">
-                    <b>Tide tables, read slowly</b>
+                <span className="library-picked">
+                    <Photo name="low-tide" />
                     <i>
                         <CheckIcon size={14} strokeWidth={2.4} />
                     </i>
                 </span>
-                <span className="library-shore" />
+                <span>
+                    <Photo name="heron" />
+                </span>
                 <span className="library-video">
+                    <Photo name="wake" />
                     <PlayIcon size={22} />
                     <small>0:42</small>
                 </span>
-                <span className="library-route">
-                    <img src="/product/coastal-route.svg" alt="" loading="lazy" />
+                <span>
+                    <Photo name="boats" />
                 </span>
-                <span className="library-moon" />
-                <span className="library-marsh" />
+                <span>
+                    <Photo name="sandpipers" />
+                </span>
+                <span>
+                    <Photo name="marsh" />
+                </span>
             </div>
         </div>
     )

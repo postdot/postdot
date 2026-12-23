@@ -14,6 +14,7 @@ import { type DocsLanguage, localizePath } from '@/lib/i18n'
 import type { SiteCopy } from '@/lib/site-copy/types'
 
 import { networkMarks } from './network-marks'
+import { Photo } from './photo'
 import { ProductImage } from './product-image'
 import { Link } from './site-link'
 
@@ -83,6 +84,7 @@ export function PublicStart({
             <h2 id="start-title">{copy.steps.heading}</h2>
             <div className="start-layout">
                 <div className="start-stage" data-step={active} aria-hidden="true" dir="ltr">
+                    <Photo name="bay" className="start-backdrop" />
                     <InstallScene />
                     <NetworkScene />
                     <PostScene />
@@ -175,6 +177,7 @@ function NetworkScene() {
 function PostImage() {
     return (
         <div className="start-image">
+            <Photo name="low-tide" />
             <small>FIELD NOTES</small>
             <strong>{examplePost}</strong>
         </div>

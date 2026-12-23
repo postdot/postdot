@@ -6,7 +6,6 @@ void main(){gl_Position=vec4(position,0.0,1.0);}`
 const fragment = `precision highp float;
 uniform vec2 size;
 uniform float time;
-uniform float footer;
 uniform float dark;
 uniform float safe;
 uniform float blendBottom;
@@ -24,22 +23,18 @@ void main(){
  blue=mix(blue,mix(vec3(.12,.30,.72),vec3(.25,.44,.86),dark),fullColor);
  pale=mix(pale,mix(vec3(.25,.44,.86),pale,dark),fullColor);
  vec3 color=mix(deep,blue,smoothstep(.0,.55,ribbon));
- color=mix(color,pale,smoothstep(.58,1.0,ribbon)*(1.0-footer*.76));
- // Footer navigation sits on a darker field; the texture emerges towards its close.
- color=mix(color,vec3(.075,.19,.48),footer*smoothstep(.28,.95,uv.y)*.78);
+ color=mix(color,pale,smoothstep(.58,1.0,ribbon));
  vec3 base=mix(vec3(.957),vec3(.09),dark);
- color=mix(color,base,(1.0-footer)*(1.0-fullColor)*smoothstep(1.0-safe-.05,1.0-safe,uv.y)*.97);
+ color=mix(color,base,(1.0-fullColor)*smoothstep(1.0-safe-.05,1.0-safe,uv.y)*.97);
  // Let pigment settle into the following page surface, without a hard cut.
  color=mix(color,base,blendBottom*(1.0-smoothstep(0.0,.16,uv.y)));
  gl_FragColor=vec4(color,1.0);
 }`
 
 export function PublicMaterial({
-    footer = false,
     blendBottom = false,
     fullColor = false,
 }: {
-    footer?: boolean
     blendBottom?: boolean
     fullColor?: boolean
 }) {
@@ -91,7 +86,6 @@ export function PublicMaterial({
         gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0)
         const size = gl.getUniformLocation(program, 'size')
         const time = gl.getUniformLocation(program, 'time')
-        gl.uniform1f(gl.getUniformLocation(program, 'footer'), footer ? 1 : 0)
         gl.uniform1f(gl.getUniformLocation(program, 'blendBottom'), blendBottom ? 1 : 0)
         gl.uniform1f(gl.getUniformLocation(program, 'fullColor'), fullColor ? 1 : 0)
         const dark = gl.getUniformLocation(program, 'dark')
@@ -178,7 +172,7 @@ export function PublicMaterial({
             gl.deleteProgram(program)
             shaders.forEach(shader => gl.deleteShader(shader))
         }
-    }, [footer, blendBottom, fullColor])
+    }, [blendBottom, fullColor])
     return (
         <div className="home-material-layer" aria-hidden="true">
             <canvas ref={canvas} className="home-material" />

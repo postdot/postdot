@@ -121,8 +121,9 @@ export function PublicHome({ locale }: { locale: DocsLanguage }) {
                     <PublicStart copy={copy} locale={locale} />
                 </div>
                 <PublicStory copy={copy} locale={locale} />
+                <PublicClosing copy={copy} locale={locale} />
             </main>
-            <PublicFooter opening={<PublicClosing copy={copy} locale={locale} />} />
+            <PublicFooter />
             <PublicScrollControl />
         </div>
     )

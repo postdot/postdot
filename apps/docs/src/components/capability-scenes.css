@@ -252,24 +252,22 @@
 .library-wall > span:nth-child(6) {
     transition-delay: 0.26s !important;
 }
-.library-dusk {
-    display: flex;
-    align-items: flex-end;
-    padding: 16px;
-    background:
-        radial-gradient(80% 60% at 85% 100%, #e08a5b, transparent 70%),
-        linear-gradient(165deg, #4d8a92, #1f2650 78%);
-    box-shadow: inset 0 0 0 3px #2457d6;
-    color: #fff;
+.library-wall img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
 }
-.library-dusk b {
-    font:
-        400 19px/1.15 Georgia,
-        'Times New Roman',
-        serif;
-}
-.library-dusk i {
+.library-picked::after {
+    content: '';
     position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 4px #2457d6;
+}
+.library-picked i {
+    position: absolute;
+    z-index: 1;
     top: 12px;
     right: 12px;
     display: grid;
@@ -278,19 +276,12 @@
     height: 24px;
     border-radius: 3px;
     background: #2457d6;
+    color: #fff;
 }
-.library-shore {
-    background:
-        radial-gradient(140% 60% at 30% 100%, #e9d3a7 58%, transparent 59%),
-        radial-gradient(150% 60% at 60% 84%, #f7fbfb 56%, transparent 57%),
-        linear-gradient(#a8d3dc, #3f8f9d 70%);
-}
-.library-video {
-    display: grid;
-    place-items: center;
-    background:
-        radial-gradient(60% 40% at 50% 62%, #f6c58d, transparent 70%),
-        linear-gradient(#24305e, #7b5472 60%, #1a2140 61%);
+.library-video > svg {
+    position: absolute;
+    inset: 0;
+    margin: auto;
     color: #fff;
 }
 .library-video small {
@@ -299,26 +290,10 @@
     bottom: 8px;
     padding: 1px 6px;
     border-radius: 2px;
-    background: #0009;
+    background: #000a;
+    color: #fff;
     font-size: 11px;
     font-variant-numeric: tabular-nums;
-}
-.library-route img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-}
-.library-moon {
-    background:
-        radial-gradient(circle at 62% 34%, #fdf6df 0 17px, transparent 18px),
-        radial-gradient(circle at 62% 34%, #fdf6df55, transparent 45%),
-        linear-gradient(#141b3c, #3a4a86);
-}
-.library-marsh {
-    background:
-        repeating-linear-gradient(96deg, #6f8a4a 0 3px, transparent 3px 11px) 0 100% / 100% 52%
-            no-repeat,
-        linear-gradient(#f3cfa3, #dc9f77 48%, #41603f 49%);
 }
 @media (prefers-reduced-motion: reduce) {
     .library-wall > span {

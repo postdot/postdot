@@ -1,5 +1,4 @@
 import { useRouterState } from '@tanstack/react-router'
-import type { ReactNode } from 'react'
 import GitHubIcon from '~icons/ph/github-logo'
 
 import { requestConsentPrompt } from '@/lib/consent'
@@ -9,13 +8,14 @@ import { useSiteCopy } from '@/lib/site-copy'
 
 import { PostdotLogo } from './brand'
 import { CookieIcon } from './cookie-icon'
-import { PublicMaterial } from './public-material'
+import { DepartureBoard } from './departure-board'
 import { PublicWordmark } from './public-wordmark'
 import { Link } from './site-link'
 import { SocialIcon } from './social-icon'
 
-/** `opening` starts the scene the footer ends: one material, one last request, then the links. */
-export function PublicFooter({ opening }: { readonly opening?: ReactNode }) {
+import './public-footer.css'
+
+export function PublicFooter() {
     const pathname = useRouterState({ select: state => state.location.pathname })
     const locale = localeFromPathname(pathname)
     const copy = useSiteCopy(locale).footer
@@ -23,15 +23,17 @@ export function PublicFooter({ opening }: { readonly opening?: ReactNode }) {
     const docs = (slug: string) => localizePath(`/docs/${slug}`, locale)
     return (
         <footer className="home-footer">
-            <PublicMaterial footer />
-            {opening}
             <div className="home-footer-content">
-                <Link
-                    href={localizePath('/', locale)}
-                    className="home-footer-mark"
-                    aria-label={copy.home}>
-                    <PostdotLogo className="home-footer-logo" />
-                </Link>
+                <div className="home-footer-board">
+                    <Link
+                        href={localizePath('/', locale)}
+                        className="home-footer-mark"
+                        aria-label={copy.home}>
+                        <PostdotLogo className="home-footer-logo" />
+                        <PublicWordmark />
+                    </Link>
+                    <DepartureBoard />
+                </div>
                 <nav aria-label={copy.documentationLinks} className="home-footer-nav">
                     <div>
                         <h2>{copy.postdot.heading}</h2>
@@ -97,9 +99,6 @@ export function PublicFooter({ opening }: { readonly opening?: ReactNode }) {
                     <CookieIcon size={14} />
                     {copy.bottom.cookieSettings}
                 </button>
-            </div>
-            <div className="home-footer-signature" aria-hidden="true">
-                <PublicWordmark />
             </div>
         </footer>
     )

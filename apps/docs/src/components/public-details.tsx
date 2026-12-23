@@ -11,6 +11,7 @@ import { useReducedMotion } from '@/lib/use-reduced-motion'
 
 import { LanguageFlag } from './language-menu'
 import { networkMarks } from './network-marks'
+import { Photo } from './photo'
 import { Link } from './site-link'
 
 import './public-details.css'
@@ -70,6 +71,7 @@ export function ExpressionCard({
                             '--frame-height': format.height,
                         } as CSSProperties
                     }>
+                    <Photo name="low-tide" />
                     <span className="detail-layer">
                         Tide tables, read slowly
                         <i />

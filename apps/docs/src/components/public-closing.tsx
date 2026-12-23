@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 import { type DocsLanguage, localizePath } from '@/lib/i18n'
 import type { SiteCopy } from '@/lib/site-copy/types'
 
+import { Photo } from './photo'
 import { Link } from './site-link'
 
 import './public-closing.css'
@@ -12,7 +13,7 @@ import './public-closing.css'
 /** Said in English on purpose: it is an instruction for an agent, and it works as it stands. */
 const agentPrompt = 'Install Postdot on this server. Follow https://postdot.app/docs/installation'
 
-/** The end of the page asks for one thing, and offers it to a person or to their agent. */
+/** The end of the page asks for one thing: a light of your own, kept by you or by your agent. */
 export function PublicClosing({
     copy,
     locale,
@@ -28,8 +29,12 @@ export function PublicClosing({
     }, [copied])
     return (
         <section className="closing" aria-labelledby="closing-title">
-            <div className="closing-ask">
-                <div>
+            <div className="closing-panel">
+                <div className="closing-view" aria-hidden="true">
+                    <Photo name="lighthouse" />
+                    <i />
+                </div>
+                <div className="closing-copy">
                     <h2 id="closing-title">{copy.closing.heading}</h2>
                     <p>{copy.closing.text}</p>
                     <div className="closing-actions">
@@ -38,19 +43,9 @@ export function PublicClosing({
                             className="closing-primary">
                             {copy.hero.primaryCta}
                         </Link>
-                        <Link href={localizePath('/docs', locale)} className="closing-secondary">
-                            {copy.hero.secondaryCta}
-                        </Link>
-                    </div>
-                </div>
-                <div className="closing-agent">
-                    <p id="closing-agent-label">{copy.closing.agentLabel}</p>
-                    <div className="closing-prompt">
-                        <code dir="ltr" aria-labelledby="closing-agent-label">
-                            {agentPrompt}
-                        </code>
                         <button
                             type="button"
+                            title={agentPrompt}
                             onClick={() => {
                                 void navigator.clipboard?.writeText(agentPrompt).then(
                                     () => setCopied(true),
@@ -58,12 +53,12 @@ export function PublicClosing({
                                 )
                             }}>
                             {copied ? (
-                                <CheckIcon size={16} aria-hidden="true" />
+                                <CheckIcon size={18} aria-hidden="true" />
                             ) : (
-                                <CopyIcon size={16} aria-hidden="true" />
+                                <CopyIcon size={18} aria-hidden="true" />
                             )}
                             <span aria-live="polite">
-                                {copied ? copy.closing.copied : copy.closing.copy}
+                                {copied ? copy.closing.copied : copy.closing.agentLabel}
                             </span>
                         </button>
                     </div>
