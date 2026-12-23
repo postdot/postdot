@@ -38,7 +38,6 @@ function reference(
         durationMs: null,
         pageCount: null,
         isAnimated: null,
-        detectedContentType: 'image/jpeg',
         processorId: null,
         processorVersion: null,
         recipeJson: null,
