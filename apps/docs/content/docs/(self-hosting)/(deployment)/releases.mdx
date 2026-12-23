@@ -10,6 +10,128 @@ installation before you upgrade. The [stability page](/docs/stability) explains 
 each version number promises and how we test upgrades. So far, we've shipped about
 one release a week.
 
+## 0.12.0
+
+[GitHub Release and installation files](https://github.com/postdot/postdot/releases/tag/v0.12.0)
+
+- Released: pending
+- Image: `ghcr.io/postdot/postdot:0.12.0`
+- Manifest digest: `pending`
+- Platforms: Linux AMD64 and ARM64, with verified anonymous registry access.
+- Studio archive: `postdot-studio-0.12.0.tar.gz`, listed in `SHA256SUMS`.
+- [Matching source](https://github.com/postdot/postdot/tree/pending).
+- [Publication and native acceptance](pending).
+
+This release restores notifications that had been stuck since 0.9.0, gives Studio an Overview
+that starts with what waits for you, and rebuilds the image editor.
+
+### Upgrade from 0.11.1
+
+**Before you upgrade:** back up the database and media and preserve your deployment secrets.
+This release applies three migrations, `0099` to `0101`, on start:
+
+- `0099` adds the project of an Assistant conversation.
+- `0100` adds the name of a submission, so a post sent twice after a lost answer is created once.
+- `0101` lets the database store the notifications of mentions, assignments and channel accounts.
+  On SQLite it rebuilds seven notification tables with their rows; on PostgreSQL it changes the
+  constraints in place.
+
+Upgrading from 0.11.0 follows the same steps. Upgrading from 0.10.0 applies migrations `0098` to
+`0101`, and from 0.9.1 or 0.9.0 `0097` to `0101`.
+
+What changes for people and clients:
+
+- The calendar moved from **Overview** to **Planning**, where the calendar and the list are two
+  views of one page. Old calendar links still open it.
+- An API request whose body cannot be read answers `400 invalid_body` instead of `500`, and so do
+  other malformed requests that used to answer `500`.
+- An Assistant approval that nobody answers closes after one day.
+
+Packages shipped with this release: `@postdot/cli` `0.12.0` and
+`@postdot/n8n-nodes-postdot` `0.1.1`.
+
+### Notifications reach people again
+
+- **Fixed since 0.9.0:** the database refused the notification of a mention, an assignment or a
+  channel account alert, and every later in-app notification of that project waited behind it.
+  After the upgrade, the ones that waited appear. A project that fails no longer holds the others
+  ([#699](https://github.com/postdot/postdot/pull/699)).
+
+### Overview, Planning and the shape of Studio
+
+- **Overview** leads with what waits for you, then the next seven days and the next departures,
+  with comments and drafts beside them ([#689](https://github.com/postdot/postdot/pull/689)).
+- Pages sit in the middle of a wide window, and a post being read has its history and tags beside
+  it. The Inbox has a real search field, and its filters no longer take the focus away
+  ([#701](https://github.com/postdot/postdot/pull/701)).
+- The Queue row that needs a person keeps its title, action and menu at every width
+  ([#697](https://github.com/postdot/postdot/pull/697)).
+- The month shows how many posts a busy day hides, bulk edit works from the calendar, and moving a
+  selection can be undone ([#690](https://github.com/postdot/postdot/pull/690),
+  [#691](https://github.com/postdot/postdot/pull/691),
+  [#693](https://github.com/postdot/postdot/pull/693)).
+- Neutral buttons show in the light theme. Cursor, VS Code, Gemini CLI, Mistral and DEV have their
+  own logos ([#701](https://github.com/postdot/postdot/pull/701)).
+
+### Image editor
+
+- Rebuilt around pages and layers: shapes, snapping, alignment, copy and paste, and a crop that
+  can be undone at any time ([#680](https://github.com/postdot/postdot/pull/680)).
+- Brightness, contrast, saturation and warmth, blurred or pixelated areas, and 35 fonts served by
+  your installation. The fonts add about 4 MB to the image
+  ([#682](https://github.com/postdot/postdot/pull/682)).
+
+### Your work is kept
+
+- Unsaved text comes back after a reload, even when someone saved the post meanwhile, and server
+  data no longer replaces what you just typed ([#686](https://github.com/postdot/postdot/pull/686),
+  [#698](https://github.com/postdot/postdot/pull/698)).
+- A post sent again after a lost answer is not created twice
+  ([#690](https://github.com/postdot/postdot/pull/690)).
+- A failed action is always told, and dialogs give the keyboard focus back
+  ([#692](https://github.com/postdot/postdot/pull/692),
+  [#694](https://github.com/postdot/postdot/pull/694)).
+- The project history names every action and goes back to the beginning
+  ([#685](https://github.com/postdot/postdot/pull/685),
+  [#696](https://github.com/postdot/postdot/pull/696)).
+- Changes by a colleague, roles included, reach open pages
+  ([#690](https://github.com/postdot/postdot/pull/690),
+  [#691](https://github.com/postdot/postdot/pull/691)).
+
+### Running Postdot at home
+
+- Studio works over plain HTTP on a local network, including **New post**
+  ([#690](https://github.com/postdot/postdot/pull/690)).
+- Open tabs share one live connection. Two per tab used to stop the third tab from loading
+  ([#683](https://github.com/postdot/postdot/pull/683)).
+- Pages open with fewer requests, answers are compressed, and a page cut off while it opens starts
+  again by itself ([#684](https://github.com/postdot/postdot/pull/684),
+  [#695](https://github.com/postdot/postdot/pull/695),
+  [#696](https://github.com/postdot/postdot/pull/696)).
+
+### Assistant
+
+- **Security:** an Assistant stream ends with the session that opened it
+  ([#684](https://github.com/postdot/postdot/pull/684)).
+- A conversation names its project, tables are readable, and the Assistant follows the look of
+  Studio ([#686](https://github.com/postdot/postdot/pull/686),
+  [#688](https://github.com/postdot/postdot/pull/688),
+  [#701](https://github.com/postdot/postdot/pull/701)).
+
+### Languages and accessibility
+
+- Arabic, Persian and Urdu: digits, names, switches and shortcuts follow the language
+  ([#693](https://github.com/postdot/postdot/pull/693)).
+- The week view reads well to a screen reader ([#700](https://github.com/postdot/postdot/pull/700)).
+
+### API and CLI
+
+- Projects and workspaces can be renamed, in Studio, through the API and MCP, and with
+  `postdot projects rename` and `postdot workspaces rename`
+  ([#685](https://github.com/postdot/postdot/pull/685)).
+- `POST /posts` accepts `submissionId`, which makes a retry safe, and `publishNow`
+  ([#690](https://github.com/postdot/postdot/pull/690)).
+
 ## 0.11.1
 
 [GitHub Release and installation files](https://github.com/postdot/postdot/releases/tag/v0.11.1)
@@ -33,8 +155,8 @@ a demo session ([#659](https://github.com/postdot/postdot/issues/659)). Nothing 
 with any release. This hotfix adds no database migration: `0098` from 0.11.0 remains the latest.
 Update the image pin and restart. Upgrading from an older version follows the 0.11.0 steps below.
 
-This release changes no packages: `@postdot/cli` stays at `0.11.0` and
-`@postdot/n8n-nodes-postdot` stays at `0.1.1`.
+This release changes no packages. It ships with `@postdot/cli` `0.11.0` and
+`@postdot/n8n-nodes-postdot` `0.1.1`.
 
 ## 0.11.0
 

@@ -1,5 +1,11 @@
 # @postdot/cli
 
+## 0.12.0
+
+### Minor Changes
+
+- Add `projects rename` and `workspaces rename`, and `--cursor` to read older entries of the project activity.
+
 ## 0.11.0
 
 ### Minor Changes
