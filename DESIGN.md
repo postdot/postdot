@@ -54,11 +54,20 @@ below. It changes styling of existing surfaces, not page layouts or workflows.
 - Primary action buttons are neutral: #1C1C1C with white text in light mode,
   #F4F4F4 with #1C1C1C text in dark mode. Blue remains the link/selection
   color (#2457D6 light, #94B5FF dark), separate from action fills.
-- Navigation icons use stable, restrained colours per destination (SPEC-010
-  WAY-01, accepted after owner review on 2026-10-28). Section labels identify
-  scope; icon colour is not the active-state signal. Keep labels, action fills
-  and selected surfaces neutral.
-- Solar linear icons stay bare: never a glyph wrapped in a circle or square
+- Colour marks the way ("Repères", chosen by the owner on 2026-12-23). The neutral
+  theme does not change. Each main destination has one stable colour for its icon:
+  Overview orange, Planning blue, Ideas amber, Inbox rose, Performance teal,
+  Channels violet, Media cyan, Automations green. Planning's blue follows a post
+  into the calendar and the next seven days; published turns green and what waits
+  for a person orange. Labels, action fills, page foundations and selected surfaces
+  stay neutral. A colour that repeats must keep its meaning.
+- Postdot has one theme, light and dark. No palettes, radius or font choices to set:
+  one identity people recognise is worth more than settings (owner, 2026-12-23).
+- Solar icons are linear. Bold marks where the person is, in the main navigation, or
+  another state worth seeing at a glance; never a whole toolbar. Bold Duotone is
+  for a rare large illustration. If Solar lacks a glyph, ask the owner before filing
+  an issue in its repository: they draw it.
+- Icons stay bare: never a glyph wrapped in a circle or square
   (no `*Circle` or `*Square` imports), except where the shape is the meaning.
 - Field focus stays against the edge: a one-pixel inset ring, a lighter version
   of the same blue in light mode and #647897 in dark mode. Invalid fields retain

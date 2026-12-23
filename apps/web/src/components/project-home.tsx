@@ -485,7 +485,9 @@ function Week({
                     ]
                     const className = cn(
                         'group flex h-24 flex-col items-center gap-1 rounded-lg bg-surface-raised px-1 py-2.5 text-center outline-none transition-colors hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-ring',
-                        count === 0 && 'bg-surface-inset/60'
+                        count > 0
+                            ? 'bg-(--day-planned) hover:bg-(--day-planned-hover)'
+                            : 'bg-surface-inset/60'
                     )
                     const opensDay = count > 0 || !canEdit
                     const label = [
