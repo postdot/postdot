@@ -668,6 +668,8 @@ const AgendaRow = memo(
                       to: '/dashboard/projects/$projectId/publications/$publicationId',
                       params: { projectId: lead.projectId, publicationId: lead.id },
                   } as const)
+        const asksForPerson =
+            work !== null || (rowState !== null && attentionRowStates.has(rowState))
         return (
             <motion.li
                 ref={ref}
@@ -689,9 +691,13 @@ const AgendaRow = memo(
                     // the work per screen instead of repeating a sentence per row.
                     // Rows stay mounted; off-screen rows skip layout/paint via
                     // content-visibility with the per-breakpoint intrinsic size.
-                    'group/row relative grid min-h-11 min-w-0 items-center gap-x-2 gap-y-1 rounded-md px-2 py-1 transition-colors hover:bg-surface-hover [content-visibility:auto] [contain-intrinsic-size:auto_56px] page-sm:[contain-intrinsic-size:auto_44px]',
+                    'group/row relative grid min-h-11 min-w-0 items-center gap-x-2 gap-y-1 rounded-md px-2 py-1 transition-colors hover:bg-surface-hover [content-visibility:auto] [contain-intrinsic-size:auto_56px] page-lg:[contain-intrinsic-size:auto_44px]',
                     'grid-cols-[auto_minmax(0,1fr)_auto_auto] [grid-template-areas:"check_main_chip_menu""check_meta_meta_work"]',
-                    'page-sm:flex page-sm:items-center page-sm:gap-x-3',
+                    // On a phone the state and the action would leave the title a few letters:
+                    // they take a line of their own under it.
+                    asksForPerson &&
+                        'max-page-sm:grid-cols-[auto_minmax(0,1fr)_auto_2rem] max-page-sm:[grid-template-areas:"check_main_main_menu""check_meta_meta_meta""check_chip_work_work"]',
+                    'page-lg:flex page-lg:items-center page-lg:gap-x-3',
                     selected && 'bg-primary/[0.07]'
                 )}>
                 <div className="relative z-10 [grid-area:check]">
@@ -714,7 +720,7 @@ const AgendaRow = memo(
                 </div>
                 {/* On a phone the time, the cover and the channel marks share the second line;
                 a page flattens them into the row's own line. */}
-                <div className="flex min-w-0 items-center gap-2 [grid-area:meta] page-sm:contents">
+                <div className="flex min-w-0 items-center gap-2 [grid-area:meta] page-lg:contents">
                     <Tooltip disabled={!time}>
                         <TooltipTrigger
                             render={
@@ -722,7 +728,7 @@ const AgendaRow = memo(
                                     className={cn(
                                         // The title link stretches an overlay across the row, so
                                         // the time lifts above it to keep its own tooltip.
-                                        'relative z-10 flex min-w-0 shrink-0 flex-col leading-tight text-xs tabular-nums text-muted-foreground page-sm:w-[11.5rem] page-sm:text-sm',
+                                        'relative z-10 flex min-w-0 shrink-0 flex-col leading-tight text-xs tabular-nums text-muted-foreground page-lg:w-[11.5rem] page-lg:text-sm',
                                         item.attention && 'text-state-attention'
                                     )}
                                 />
@@ -733,7 +739,7 @@ const AgendaRow = memo(
                             (which keeps no word at all, QA1B-1). */}
                             {rowState === 'planned' ? (
                                 <span
-                                    className="truncate text-[11px] text-muted-foreground page-sm:text-xs"
+                                    className="truncate text-[11px] text-muted-foreground page-lg:text-xs"
                                     data-queue-row-planned-state="true">
                                     {publicationStateLabel('planned')}
                                 </span>
@@ -747,7 +753,7 @@ const AgendaRow = memo(
                     so the title column starts at one x on every row (QA batch C follow-up). */}
                     <div
                         className={cn(
-                            'shrink-0 page-sm:block page-sm:size-8',
+                            'shrink-0 page-lg:block page-lg:size-8',
                             lead.mediaCount > 0 ? undefined : 'hidden'
                         )}>
                         {lead.mediaCount > 0 ? <RowThumbnail publication={lead} /> : null}
@@ -768,7 +774,8 @@ const AgendaRow = memo(
                         />
                     ) : null}
                 </div>
-                <div className="flex min-w-0 items-baseline gap-2 [grid-area:main] page-sm:min-w-0 page-sm:flex-1">
+                {/* The title is what a person looks for: the state and the action give way first. */}
+                <div className="flex min-w-0 items-baseline gap-2 [grid-area:main] page-lg:min-w-48 page-lg:flex-1">
                     <Tooltip>
                         <TooltipTrigger
                             render={
@@ -793,7 +800,7 @@ const AgendaRow = memo(
                     keeps it in the title's tooltip, where the row has two lines. */}
                     {excerpt ? (
                         <span
-                            className="hidden min-w-0 flex-1 truncate text-xs text-muted-foreground page-sm:block"
+                            className="hidden min-w-0 flex-1 truncate text-xs text-muted-foreground page-lg:block"
                             data-queue-row-excerpt="true"
                             dir="auto">
                             {excerpt}
@@ -817,7 +824,11 @@ const AgendaRow = memo(
                  * carries an action. Only the state the section cannot carry is drawn here
                  * (QA1B-1): the work that waits for a person, and why it waits.
                  */}
-                <div className="relative z-10 flex min-w-0 items-center justify-end gap-1.5 [grid-area:chip] page-sm:min-w-[7.5rem]">
+                <div
+                    className={cn(
+                        'relative z-10 flex min-w-0 items-center justify-end gap-1.5 [grid-area:chip] page-lg:min-w-[7.5rem]',
+                        asksForPerson && 'max-page-sm:justify-start'
+                    )}>
                     {browserSignedOut ? (
                         // The chip carries the fact, the tooltip the next step (ADR-103 §1).
                         <Tooltip>
@@ -896,7 +907,8 @@ const AgendaRow = memo(
                                     <span
                                         className="truncate"
                                         data-queue-confirmation-pending="true">
-                                        {m.publication_confirmation_pending_past_due()}
+                                        {/* The late time beside it already reads in the same color. */}
+                                        {m.overview_status_confirmation_pending({ count: 1 })}
                                     </span>
                                 </StatusText>
                             ) : (
@@ -977,9 +989,9 @@ const ComposerDraftRow = forwardRef<
             data-queue-row="composer-draft"
             data-publication-selection-active={selected || undefined}
             className={cn(
-                'group/row relative grid min-h-11 min-w-0 items-center gap-x-2 gap-y-1 rounded-md px-2 py-1 transition-colors hover:bg-surface-hover [content-visibility:auto] [contain-intrinsic-size:auto_56px] page-sm:[contain-intrinsic-size:auto_44px]',
+                'group/row relative grid min-h-11 min-w-0 items-center gap-x-2 gap-y-1 rounded-md px-2 py-1 transition-colors hover:bg-surface-hover [content-visibility:auto] [contain-intrinsic-size:auto_56px] page-lg:[contain-intrinsic-size:auto_44px]',
                 'grid-cols-[auto_minmax(0,1fr)_auto_auto] [grid-template-areas:"check_main_chip_menu""check_meta_meta_work"]',
-                'page-sm:flex page-sm:items-center page-sm:gap-x-3',
+                'page-lg:flex page-lg:items-center page-lg:gap-x-3',
                 selected && 'bg-primary/[0.07]'
             )}>
             <div className="relative z-10 [grid-area:check]">
@@ -999,8 +1011,8 @@ const ComposerDraftRow = forwardRef<
                     <span className="block w-0" />
                 )}
             </div>
-            <div className="flex min-w-0 items-center gap-2 [grid-area:meta] page-sm:contents">
-                <span className="min-w-0 shrink-0 truncate text-xs tabular-nums text-muted-foreground page-sm:w-[11.5rem] page-sm:text-sm">
+            <div className="flex min-w-0 items-center gap-2 [grid-area:meta] page-lg:contents">
+                <span className="min-w-0 shrink-0 truncate text-xs tabular-nums text-muted-foreground page-lg:w-[11.5rem] page-lg:text-sm">
                     {formatProjectDateTime(composerDraft.updatedAt, timeZone, locale)}
                 </span>
                 {composerDraft.hasMedia ? (
@@ -1014,11 +1026,11 @@ const ComposerDraftRow = forwardRef<
                     // keep the title and the state chip in one column.
                     <span
                         aria-hidden="true"
-                        className="hidden shrink-0 page-sm:block page-sm:size-8"
+                        className="hidden shrink-0 page-lg:block page-lg:size-8"
                     />
                 )}
                 <div
-                    className="flex min-w-0 items-center gap-2 page-sm:w-52 page-sm:shrink-0"
+                    className="flex min-w-0 items-center gap-2 page-lg:w-52 page-lg:shrink-0"
                     data-queue-channels>
                     {channels.map(channel => (
                         <span key={channel.id} className="flex min-w-0 items-center gap-2">
@@ -1029,8 +1041,8 @@ const ComposerDraftRow = forwardRef<
                             />
                             <span
                                 className={cn(
-                                    'min-w-0 truncate text-sm text-muted-foreground page-sm:max-w-40',
-                                    view === 'posts' && 'hidden page-sm:block'
+                                    'min-w-0 truncate text-sm text-muted-foreground page-lg:max-w-40',
+                                    view === 'posts' && 'hidden page-lg:block'
                                 )}
                                 dir="auto">
                                 {channel.name}
@@ -1039,7 +1051,7 @@ const ComposerDraftRow = forwardRef<
                     ))}
                 </div>
             </div>
-            <div className="min-w-0 [grid-area:main] page-sm:min-w-0 page-sm:flex-1">
+            <div className="min-w-0 [grid-area:main] page-lg:min-w-0 page-lg:flex-1">
                 <Tooltip>
                     <TooltipTrigger
                         render={
@@ -1058,7 +1070,7 @@ const ComposerDraftRow = forwardRef<
                 </Tooltip>
             </div>
             {/* The Drafts section already says this row is a draft (QA1B-1). */}
-            <div className="relative z-10 flex min-w-0 items-center justify-end gap-1.5 [grid-area:chip] page-sm:min-w-[7.5rem]" />
+            <div className="relative z-10 flex min-w-0 items-center justify-end gap-1.5 [grid-area:chip] page-lg:min-w-[7.5rem]" />
             {!readOnly && actions.onDiscardComposerDraft ? (
                 <div className="relative z-10 flex items-center justify-end [grid-area:menu]">
                     <DropdownMenu modal={false}>
@@ -1155,7 +1167,7 @@ function ChannelMarks({
             className={cn(
                 'relative z-10 flex min-w-0 items-center',
                 // A named row is one mark and its channel name; a mark row is the stack.
-                withName ? 'page-sm:w-52 page-sm:shrink-0' : 'page-sm:w-[8.75rem] page-sm:shrink-0'
+                withName ? 'page-lg:w-52 page-lg:shrink-0' : 'page-lg:w-[8.75rem] page-lg:shrink-0'
             )}
             data-queue-channels>
             {/* The state dot hangs 8 px past its mark, so the marks keep a gap that a dot
@@ -1241,7 +1253,7 @@ function ChannelMarks({
                                         </span>
                                         {withName ? (
                                             <span
-                                                className="min-w-0 truncate text-sm text-muted-foreground page-sm:max-w-56"
+                                                className="min-w-0 truncate text-sm text-muted-foreground page-lg:max-w-56"
                                                 dir="auto">
                                                 {publication.channelName}
                                             </span>
@@ -1308,7 +1320,7 @@ function RowWork({
             onClick={() => void handler(publication.id)}
             size="sm"
             variant="secondary"
-            className="max-page-sm:px-2">
+            className="max-page-lg:px-2">
             {many && channel ? (
                 <ChannelAvatar channel={channel} size="xs" className="rounded-full" />
             ) : kind === 'publish' ? (
@@ -1319,7 +1331,7 @@ function RowWork({
             <span>{label}</span>
             {many ? (
                 <span
-                    className="hidden max-w-40 truncate align-middle page-sm:inline-block"
+                    className="hidden max-w-40 truncate align-middle page-xl:inline-block"
                     dir="auto">
                     {' '}
                     {`(${publication.channelName})`}

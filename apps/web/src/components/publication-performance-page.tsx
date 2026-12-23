@@ -645,7 +645,7 @@ export function PublicationPerformancePage({
                     )}
                 </div>
                 <div className="flex min-w-0 items-center gap-1">
-                    {provider !== null && !needsReconnect ? (
+                    {provider !== null && !needsReconnect && !nothingCollected ? (
                         <Button
                             variant="ghost"
                             size="sm"

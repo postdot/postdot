@@ -48,6 +48,11 @@
         @slot;
     }
 }
+@custom-variant max-page-lg {
+    @container page (width < 64rem) {
+        @slot;
+    }
+}
 @custom-variant max-page-md {
     @container page (width < 48rem) {
         @slot;

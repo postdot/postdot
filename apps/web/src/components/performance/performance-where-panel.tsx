@@ -48,7 +48,6 @@ export function WherePanel({
         value: channel.published,
     }))
     const active = focused === null ? undefined : drawn.find(row => row.channelId === focused)
-    const reporting = channels.filter(channel => channel.reportsEngagement).length
     const chartHeight = Math.max(120, drawn.length * 30)
 
     if (drawn.length === 0) {
@@ -60,17 +59,7 @@ export function WherePanel({
     }
 
     return (
-        <PerformancePanel
-            title={m.performance_where_it_went_heading()}
-            qualifier={
-                reporting === 0
-                    ? undefined
-                    : m.performance_channels_label({
-                          count: formatNumber(reporting, locale),
-                          total: formatNumber(channels.length, locale),
-                      })
-            }
-            className="h-full">
+        <PerformancePanel title={m.performance_where_it_went_heading()} className="h-full">
             <div ref={ref} className="min-w-0">
                 <ChartFrame height={chartHeight} label={m.performance_where_it_went_heading()}>
                     <div dir="ltr" className="min-w-0">
