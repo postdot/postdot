@@ -2,6 +2,7 @@ import type { AccessStore, ChannelConnectionLink } from '@postdot/db'
 import { Type } from 'typebox'
 
 import {
+    connectionLinkDescription,
     connectionLinkInputSchema,
     connectionLinkStart,
     connectsThroughLink,
@@ -96,8 +97,7 @@ export function registerChannelConnectionLinkRoutes<const Routes extends Record<
                     operationId: 'createChannelConnectionLink',
                     summary: 'Create a link that connects an account to a channel',
                     tags: ['Channels'],
-                    description:
-                        'For providers whose accounts are approved on their own page: Bluesky, Facebook, Instagram, LinkedIn, Mastodon, X and YouTube. The link lasts 15 minutes, connects one account to this channel and gives no other access. Bluesky needs handle and Mastodon needs instanceUrl. Read the link to know when the account is connected. The other providers connect with a token.',
+                    description: connectionLinkDescription,
                 },
             },
             async ({ apiKeyId, authMethod, body, params, set, status, user }) => {

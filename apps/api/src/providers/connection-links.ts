@@ -24,6 +24,12 @@ const starts = {
     youtube: application,
 } as const
 
+export const connectionLinkDescription =
+    'For providers whose accounts are approved on their own page: Bluesky, Facebook, Instagram, LinkedIn, Mastodon, X and YouTube. The link lasts 15 minutes, connects one account to this channel and gives no other access. Bluesky needs handle and Mastodon needs instanceUrl. Read the link to know when the account is connected. The other providers connect with a token.'
+
+export const connectionLinkGuidance =
+    'Connects an account that is approved on the provider’s own page: Bluesky (needs handle), Facebook, Instagram, LinkedIn, Mastodon (needs instanceUrl), X or YouTube. Create the channel first, then give the returned url to the person who owns the account. They open it in any browser, without a Postdot account, within 15 minutes. Never open or approve it yourself. Then read getChannelConnectionLink until its state is connected.'
+
 /** Every field a start route may take; the provider of the channel decides which ones it needs. */
 export const connectionLinkInputSchema = Type.Object(
     {
