@@ -1756,7 +1756,7 @@ test('creates a two-caption image from a blank canvas and attaches it', async ({
     await imageEditor
         .getByRole('button', { name: new RegExp(`^${en.image_text_color_label}`) })
         .click()
-    const hex = page.getByRole('textbox', { name: en.image_color_hex_label })
+    const hex = page.getByRole('textbox', { name: en.image_color_hex_label, exact: true })
     await hex.fill('#1A7F64')
     await page.keyboard.press('Escape')
     await expect(hex).toHaveCount(0)

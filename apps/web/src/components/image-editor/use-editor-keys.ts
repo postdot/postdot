@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type RefObject } from 'react'
 
 const POPUP =
     '[data-slot="popover-content"][data-open], [data-slot="dropdown-menu-content"][data-open], [data-slot="context-menu-content"][data-open], [data-slot="select-content"][data-open]'
@@ -19,6 +19,8 @@ export interface EditorKeys {
     readonly setPanning?: (panning: boolean) => void
     readonly copy?: (cutting: boolean) => boolean
     readonly paste?: () => void
+    /** Layers were copied and the system's clipboard does not say so, as from a menu. */
+    readonly unmarked?: RefObject<boolean>
     readonly addFiles?: (files: File[]) => void
 }
 
@@ -34,7 +36,6 @@ export function useEditorKeys(keys: EditorKeys) {
         // Copying does not wait for the browser's own event: some send none when no text is
         // selected. That event, when it comes, only leaves the mark.
         let copied = false
-        let marked = true
         let pasting: ReturnType<typeof setTimeout> | undefined
         const clipboardKey = (event: KeyboardEvent, now: EditorKeys) => {
             const key = event.key.toLowerCase()
@@ -42,7 +43,6 @@ export function useEditorKeys(keys: EditorKeys) {
             if (key === 'c' || key === 'x') {
                 if (!now.copy?.(key === 'x')) return
                 copied = true
-                marked = false
             } else if (key === 'v') {
                 clearTimeout(pasting)
                 pasting = setTimeout(() => live.current.paste?.(), 120)
@@ -89,7 +89,7 @@ export function useEditorKeys(keys: EditorKeys) {
             // From the browser's own menu there was no key.
             if (!copied && !now.copy?.(event.type === 'cut')) return
             copied = false
-            marked = true
+            if (now.unmarked) now.unmarked.current = false
             event.preventDefault()
             // Leaves a mark so that a later paste can tell our copy from a newer one.
             event.clipboardData?.setData('text/plain', LAYERS_MARK)
@@ -101,8 +101,7 @@ export function useEditorKeys(keys: EditorKeys) {
             const files = [...(event.clipboardData?.files ?? [])]
             const text = event.clipboardData?.getData('text/plain')
             if (files.some(file => file.type.startsWith('image/'))) now.addFiles?.(files)
-            // An unmarked copy of ours is the latest one all the same.
-            else if (text === LAYERS_MARK || !marked) now.paste?.()
+            else if (text === LAYERS_MARK || now.unmarked?.current) now.paste?.()
             else return
             event.preventDefault()
         }

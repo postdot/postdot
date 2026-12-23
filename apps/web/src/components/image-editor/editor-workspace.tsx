@@ -107,6 +107,7 @@ export function EditorWorkspace({
     const [fonts, setFonts] = useState(0)
     const canvas = useRef<ImageCanvasHandle>(null)
     const clipboard = useRef<Layer[]>([])
+    const unmarked = useRef(false)
     const done = useRef(false)
     const pixels = useLayerImages(images, doc)
     const canvasView = useCanvasView({
@@ -313,6 +314,7 @@ export function EditorWorkspace({
     function copy(cutting: boolean): boolean {
         if (selected.length === 0) return false
         clipboard.current = selected
+        unmarked.current = true
         if (cutting) remove(selection)
         return true
     }
@@ -436,6 +438,7 @@ export function EditorWorkspace({
         setPanning,
         copy,
         paste,
+        unmarked,
         addFiles: files => void addFiles(files),
     })
 
