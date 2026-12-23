@@ -25,6 +25,8 @@ test('Studio works where the browser withholds what needs HTTPS', async ({ page 
         .getByRole('textbox', { name: en.publication_new_source_content, exact: true })
         .fill('Written over plain HTTP')
     await page.getByRole('button', { name: en.publication_new_create_draft, exact: true }).click()
+    // Leaving at once would cancel the request that saves the post.
+    await expect(page).toHaveURL(/\/posts\//)
     await page.goto(`/dashboard/projects/${projectId}/queue`)
     await expect(page.getByText('Written over plain HTTP').first()).toBeVisible()
 
