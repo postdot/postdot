@@ -39,6 +39,7 @@ import {
     postCompositionRecoveryKey,
     readPostRecoveries,
     serializePostRecovery,
+    compositionBase,
     recoveryIsOutdated,
     recoveryMatchesProfiles,
     restorePostRecovery,
@@ -139,6 +140,12 @@ export function useExistingPostComposition({
             : undefined
     )
     const restoredRecovery = useRef(false)
+    /** What a restored text started from, kept until the person chooses between the versions. */
+    const undecidedBase = useRef(
+        recovery && recoveryIsOutdated(recovery, initialData.post, initialData.editors)
+            ? (recovery.base ?? 'unknown')
+            : null
+    )
     const [sessionEnded, setSessionEnded] = useState<'session' | 'account' | null>(null)
     const paused = useRef(false)
     const [conflictData, setConflictData] = useState<ExistingPostData | null>(null)
@@ -202,7 +209,13 @@ export function useExistingPostComposition({
     function persistRecovery(state: PostCompositionState) {
         if (!userId || paused.current) return
         try {
-            const serialized = serializePostRecovery(state, current.current.data.editors, timeZone)
+            const { post, editors } = current.current.data
+            const serialized = serializePostRecovery(
+                state,
+                undecidedBase.current ?? compositionBase(post, editors),
+                editors,
+                timeZone
+            )
             localStorage.setItem(recoveryKey, serialized)
             lastRecoveryWrite.current = serialized
         } catch {
@@ -251,7 +264,7 @@ export function useExistingPostComposition({
         composition.restoreComposition(restored)
         // The post was saved by someone else after this text was written: the text comes back
         // with the same choice an open page offers, never dropped and never saved over theirs.
-        if (recoveryIsOutdated(recovery, initialData.post, initialData.editors)) {
+        if (undecidedBase.current !== null) {
             showConflict(initialData)
             return
         }
@@ -657,6 +670,7 @@ export function useExistingPostComposition({
 
     function resolveConflict(keepLocal: boolean) {
         if (!conflictData || current.current.accessStatus !== 'confirmed' || paused.current) return
+        undecidedBase.current = null
         const before = current.current
         const server = compositionFromPost(conflictData.post, conflictData.editors, timeZone, {
             readOnly: before.readOnly,

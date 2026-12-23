@@ -7,6 +7,19 @@ export interface PostRecovery {
     readonly state: PostCompositionState
     readonly savedAt: number
     readonly profileVersionIds: Readonly<Record<string, string>>
+    /** The server revisions this text was written over; absent in copies kept before 0.12. */
+    readonly base?: string
+}
+
+/** Names the exact server state a text starts from: the post and each channel draft. */
+export function compositionBase(
+    post: { readonly sourceRevision: number },
+    editors: readonly PublicationEditorState[]
+) {
+    return [
+        post.sourceRevision,
+        ...editors.map(editor => `${editor.publication.id}:${editor.draft.revision}`).toSorted(),
+    ].join('|')
 }
 
 type RecoveryStorage = Pick<Storage, 'getItem'>
@@ -17,11 +30,13 @@ export function postCompositionRecoveryKey(projectId: string, postId: string, us
 
 export function serializePostRecovery(
     state: PostCompositionState,
+    base: string,
     editors: readonly PublicationEditorState[],
     timeZone: string
 ) {
     return JSON.stringify({
         version: 1,
+        base,
         timeZone,
         savedAt: Date.now(),
         profileVersionIds: Object.fromEntries(
@@ -50,6 +65,7 @@ export function readPostRecoveries(
         results.push({
             key,
             savedAt: typeof current.savedAt === 'number' ? current.savedAt : 0,
+            ...(typeof current.base === 'string' ? { base: current.base } : {}),
             state: initialPostComposition({
                 ...current.state,
                 customizedTargetIds: new Set(
@@ -80,12 +96,16 @@ export function recoveryMatchesProfiles(
     )
 }
 
-/** Whether the post was saved again after this copy was written. */
+/**
+ * Whether the post was saved by someone since this text was started. Revisions decide, not
+ * clocks: the copy is written again while a conflict is on screen, and clocks differ.
+ */
 export function recoveryIsOutdated(
     recovery: PostRecovery,
-    post: { readonly updatedAt: number },
+    post: { readonly sourceRevision: number; readonly updatedAt: number },
     editors: readonly PublicationEditorState[]
 ) {
+    if (recovery.base !== undefined) return recovery.base !== compositionBase(post, editors)
     return (
         recovery.savedAt <
         Math.max(post.updatedAt, ...editors.map(editor => editor.draft.updatedAt))
