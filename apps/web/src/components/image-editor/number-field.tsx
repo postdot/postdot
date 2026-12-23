@@ -1,5 +1,5 @@
 import { cn } from '@postdot/ui/lib/utils'
-import { useRef, useState, type PointerEvent, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 
 import { ActionTooltip } from '@/components/action-tooltip'
 
@@ -21,10 +21,7 @@ interface NumberFieldProps {
     readonly onScrubEnd: () => void
 }
 
-/**
- * Hands the keyboard back to the page. A plain blur leaves the focus nowhere, and the
- * dialog then returns it to the field, which would swallow the next shortcut.
- */
+/** Hands the keyboard back to the page, where the next shortcut belongs. */
 function leave(input: HTMLInputElement) {
     const canvas = input
         .closest('[data-image-editor]')
@@ -50,6 +47,13 @@ export function NumberField({
     onScrubEnd,
 }: NumberFieldProps) {
     const [draft, setDraft] = useState<string | null>(null)
+    const field = useRef<HTMLInputElement>(null)
+    const editing = draft !== null
+    // As soon as the field shows the bare number, and not a frame later: selecting also
+    // focuses, which would call back someone who has already typed and left.
+    useLayoutEffect(() => {
+        if (editing) field.current?.select()
+    }, [editing])
     const scrub = useRef<{ x: number; value: number } | null>(null)
     const factor = 10 ** digits
     const round = (next: number) => Math.round(next * factor) / factor
@@ -102,6 +106,7 @@ export function NumberField({
                 </span>
             </ActionTooltip>
             <input
+                ref={field}
                 role="spinbutton"
                 inputMode="decimal"
                 autoComplete="off"
@@ -112,11 +117,13 @@ export function NumberField({
                 disabled={disabled}
                 className="h-full w-full min-w-0 bg-transparent pe-2 tabular-nums outline-none max-md:text-base"
                 value={draft ?? `${shown}${suffix}`}
-                onFocus={event => {
-                    setDraft(shown)
-                    const input = event.currentTarget
-                    requestAnimationFrame(() => input.select())
+                onMouseDown={event => {
+                    // A first click takes the whole value; the next ones place the caret.
+                    if (editing || event.button !== 0) return
+                    event.preventDefault()
+                    event.currentTarget.focus()
                 }}
+                onFocus={() => setDraft(shown)}
                 onChange={event => setDraft(event.target.value)}
                 onBlur={commit}
                 onKeyDown={event => {
