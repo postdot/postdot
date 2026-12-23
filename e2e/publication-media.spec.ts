@@ -372,7 +372,10 @@ test('keeps dashboard and composer media journeys reliable', async ({ page, requ
         .filter({ hasText: mediaFilename })
         .last()
     await expect(mediaEditor).toBeVisible()
-    await mediaEditor.getByRole('button', { name: 'Crop ratio', exact: true }).click()
+    await mediaEditor
+        .getByRole('toolbar')
+        .getByRole('button', { name: 'Crop', exact: true })
+        .click()
     // The crop keeps the photo's own shape until a ratio is chosen.
     await expect(mediaEditor.getByRole('radio', { name: 'Original', exact: true })).toHaveAttribute(
         'aria-checked',
@@ -387,6 +390,7 @@ test('keeps dashboard and composer media journeys reliable', async ({ page, requ
     await expect(mediaEditor.getByRole('button', { name: 'Reset', exact: true })).toBeVisible()
     await mediaEditor.getByRole('button', { name: 'Rotate left', exact: true }).click()
     await expect(mediaEditor.getByRole('slider', { name: 'Straighten' })).toBeVisible()
+    await mediaEditor.getByRole('button', { name: 'Apply', exact: true }).click()
     await mediaEditor.getByRole('button', { name: 'Save as new media', exact: true }).click()
     await expect(
         page.getByRole('button', { name: new RegExp(`Remove ${editedMediaFilename}`) })
@@ -1721,6 +1725,13 @@ test('creates a two-caption image from a blank canvas and attaches it', async ({
     await angle.fill('15')
     await angle.press('Enter')
     await expect(angle).toHaveValue('15°')
+    // The keyboard is back on the page: an arrow moves the text, not the angle.
+    const x = imageEditor.getByRole('spinbutton', { name: `${en.image_position_label} X` })
+    const before = Number(await x.inputValue())
+    await page.keyboard.press('ArrowRight')
+    await expect(x).toHaveValue(String(before + 1))
+    await expect(angle).toHaveValue('15°')
+    await imageEditor.locator('[data-image-action="undo"]').click()
     await imageEditor.locator('[data-image-action="undo"]').click()
     await expect(angle).toHaveValue('0°')
 

@@ -21,6 +21,18 @@ interface NumberFieldProps {
     readonly onScrubEnd: () => void
 }
 
+/**
+ * Hands the keyboard back to the page. A plain blur leaves the focus nowhere, and the
+ * dialog then returns it to the field, which would swallow the next shortcut.
+ */
+function leave(input: HTMLInputElement) {
+    const canvas = input
+        .closest('[data-image-editor]')
+        ?.querySelector<HTMLElement>('[data-image-canvas]')
+    if (canvas) canvas.focus({ preventScroll: true })
+    else input.blur()
+}
+
 /** A compact number: type it, use the arrows (Shift for ten), or drag its mark. */
 export function NumberField({
     label,
@@ -109,14 +121,14 @@ export function NumberField({
                 onBlur={commit}
                 onKeyDown={event => {
                     if (event.key === 'Enter') {
-                        event.currentTarget.blur()
+                        leave(event.currentTarget)
                     } else if (event.key === 'Escape') {
                         event.preventDefault()
                         event.stopPropagation()
                         const input = event.currentTarget
                         setDraft(null)
                         // The blur handler still holds the discarded draft in this render.
-                        requestAnimationFrame(() => input.blur())
+                        requestAnimationFrame(() => leave(input))
                     } else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
                         event.preventDefault()
                         const from = Number.parseFloat((draft ?? shown).replace(',', '.'))
