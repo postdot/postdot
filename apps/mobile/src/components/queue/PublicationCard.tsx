@@ -1,6 +1,6 @@
 import * as Haptics from 'expo-haptics'
 import { Image, type ImageSource } from 'expo-image'
-import { memo, useEffect, useMemo, useRef, useState } from 'react'
+import { type ComponentRef, memo, useEffect, useMemo, useRef, useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import Animated, {
     Easing,
@@ -77,7 +77,7 @@ export const PublicationCard = memo(function PublicationCard({
     const scale = useSharedValue(1)
     const exitX = useSharedValue(0)
     const exitOpacity = useSharedValue(1)
-    const cardRef = useRef<View | null>(null)
+    const cardRef = useRef<ComponentRef<typeof View> | null>(null)
     const animatedStyle = useAnimatedStyle(() => ({
         // Translate first so the press scale never multiplies the exit travel.
         transform: [{ translateX: exitX.get() }, { scale: scale.get() }],
@@ -176,7 +176,7 @@ export const PublicationCard = memo(function PublicationCard({
             return
         }
         try {
-            node.measureInWindow((_x, y) => onPress(item, y))
+            node.measureInWindow((_x: number, y: number) => onPress(item, y))
         } catch {
             onPress(item, null)
         }

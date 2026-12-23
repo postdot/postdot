@@ -85,7 +85,6 @@
         "hono": "^4.13.26",
         "image-size": "^2.3.0",
         "js-yaml": "^4.3.3",
-        "metro@0.83.3": "0.83.8",
         "minimatch": "^11.0.12",
         "postcss": "^8.5.34",
         "semver@^7.0.0": "^7.8.6",
@@ -95,8 +94,5 @@
     "engines": {
         "bun": ">=1.5.0"
     },
-    "packageManager": "bun@1.5.0",
-    "patchedDependencies": {
-        "@expo/cli@54.0.28": "patches/@expo%2Fcli@54.0.28.patch"
-    }
+    "packageManager": "bun@1.5.0"
 }

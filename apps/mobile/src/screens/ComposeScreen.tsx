@@ -5,6 +5,7 @@ import { Image } from 'expo-image'
 import * as ImagePicker from 'expo-image-picker'
 import * as Linking from 'expo-linking'
 import { useNavigation } from 'expo-router'
+import { usePreventRemove } from 'expo-router/react-navigation'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
     ActivityIndicator,
@@ -766,18 +767,13 @@ export function ComposeScreen({
     }, [scheduleOpen, discardOpen, busy, hasUnsaved, done])
 
     // The stack swipe-back asks the same question: hold the screen, then ask.
-    useEffect(() => {
-        const unsubscribe = navigation.addListener('beforeRemove', event => {
-            if (allowCloseRef.current || done !== null || !hasUnsaved) return
-            if (busy || submitting.current) {
-                event.preventDefault()
-                return
-            }
-            if (!discardOpen) askDiscardIfUnsaved()
-            event.preventDefault()
-        })
-        return unsubscribe
-    }, [navigation, hasUnsaved, discardOpen, busy, done])
+    usePreventRemove(done === null && hasUnsaved, ({ data }) => {
+        if (allowCloseRef.current) {
+            navigation.dispatch(data.action)
+            return
+        }
+        if (!busy && !submitting.current && !discardOpen) askDiscardIfUnsaved()
+    })
 
     function explainPermissionDenied(canAskAgain: boolean) {
         // Shown in place on every platform: an alert-only path would be a

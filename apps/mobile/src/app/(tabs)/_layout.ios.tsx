@@ -1,5 +1,5 @@
 import { Redirect } from 'expo-router'
-import { Badge, Icon, Label, NativeTabs } from 'expo-router/unstable-native-tabs'
+import { NativeTabs } from 'expo-router/native-tabs'
 import { View } from 'react-native'
 
 import { approvalBadgeText } from '../../components/tabs/tabs-logic'
@@ -27,26 +27,30 @@ export default function TabsLayout() {
             <TopBar />
             <NativeTabs tintColor={theme.ink} backgroundColor={theme.background}>
                 <NativeTabs.Trigger name="index">
-                    <Icon sf="list.bullet" />
-                    <Label>{t('nav_queue')}</Label>
+                    <NativeTabs.Trigger.Icon sf="list.bullet" />
+                    <NativeTabs.Trigger.Label>{t('nav_queue')}</NativeTabs.Trigger.Label>
                 </NativeTabs.Trigger>
                 <NativeTabs.Trigger name="calendar">
-                    <Icon sf="calendar" />
-                    <Label>{t('nav_calendar')}</Label>
+                    <NativeTabs.Trigger.Icon sf="calendar" />
+                    <NativeTabs.Trigger.Label>{t('nav_calendar')}</NativeTabs.Trigger.Label>
                 </NativeTabs.Trigger>
                 <NativeTabs.Trigger name="inbox">
-                    <Icon sf="bubble.left.and.bubble.right" />
-                    <Label>{t('nav_inbox')}</Label>
-                    {inboxBadge !== undefined ? <Badge>{inboxBadge}</Badge> : null}
+                    <NativeTabs.Trigger.Icon sf="bubble.left.and.bubble.right" />
+                    <NativeTabs.Trigger.Label>{t('nav_inbox')}</NativeTabs.Trigger.Label>
+                    {inboxBadge !== undefined ? (
+                        <NativeTabs.Trigger.Badge>{inboxBadge}</NativeTabs.Trigger.Badge>
+                    ) : null}
                 </NativeTabs.Trigger>
                 <NativeTabs.Trigger name="performance">
-                    <Icon sf="chart.bar" />
-                    <Label>{t('nav_performance')}</Label>
+                    <NativeTabs.Trigger.Icon sf="chart.bar" />
+                    <NativeTabs.Trigger.Label>{t('nav_performance')}</NativeTabs.Trigger.Label>
                 </NativeTabs.Trigger>
                 <NativeTabs.Trigger name="approvals">
-                    <Icon sf="checkmark" />
-                    <Label>{t('nav_approvals')}</Label>
-                    {badge !== undefined ? <Badge>{badge}</Badge> : null}
+                    <NativeTabs.Trigger.Icon sf="checkmark" />
+                    <NativeTabs.Trigger.Label>{t('nav_approvals')}</NativeTabs.Trigger.Label>
+                    {badge !== undefined ? (
+                        <NativeTabs.Trigger.Badge>{badge}</NativeTabs.Trigger.Badge>
+                    ) : null}
                 </NativeTabs.Trigger>
             </NativeTabs>
         </View>

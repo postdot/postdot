@@ -1,5 +1,6 @@
 import * as Haptics from 'expo-haptics'
 import { Redirect, Tabs } from 'expo-router'
+import type { ComponentProps } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
@@ -19,34 +20,7 @@ const tabIcons: Record<string, IconName> = {
     performance: 'chart',
 }
 
-interface TabRoute {
-    readonly key: string
-    readonly name: string
-}
-
-interface TabBarProps {
-    readonly state: { readonly index: number; readonly routes: readonly TabRoute[] }
-    readonly descriptors: Readonly<
-        Record<
-            string,
-            {
-                readonly options: {
-                    readonly title?: string
-                    readonly tabBarBadge?: number | string
-                    readonly tabBarAccessibilityLabel?: string
-                }
-            }
-        >
-    >
-    readonly navigation: {
-        emit: (event: {
-            readonly type: 'tabPress'
-            readonly target: string
-            readonly canPreventDefault: true
-        }) => { readonly defaultPrevented: boolean }
-        navigate: (name: string) => void
-    }
-}
+type TabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0]
 
 /**
  * Native-feeling bottom bar for platforms without NativeTabs: Solar glyphs,
@@ -55,7 +29,7 @@ interface TabBarProps {
  * reached from the queue, the calendar or its floating control, not a place
  * the tab bar keeps a slot for. Tab switches never animate.
  */
-function NativeFeelingTabBar({ state, descriptors, navigation }: TabBarProps) {
+function NativeFeelingTabBar({ state, descriptors, emitter, navigateToTab }: TabBarProps) {
     const { theme, locale } = useApp()
     const insets = useSafeAreaInsets()
 
@@ -79,7 +53,7 @@ function NativeFeelingTabBar({ state, descriptors, navigation }: TabBarProps) {
                 const label = options?.title ?? route.name
 
                 function handlePress() {
-                    const event = navigation.emit({
+                    const event = emitter.emit({
                         type: 'tabPress',
                         target: route.key,
                         canPreventDefault: true,
@@ -88,7 +62,7 @@ function NativeFeelingTabBar({ state, descriptors, navigation }: TabBarProps) {
                         if (!focused && process.env.EXPO_OS !== 'web') {
                             void Haptics.selectionAsync().catch(() => undefined)
                         }
-                        navigation.navigate(route.name)
+                        navigateToTab(route.key)
                     }
                 }
 
