@@ -37,6 +37,7 @@ import { AccessPageHeader } from '@/components/access-page-header'
 import { EmptyState } from '@/components/empty-state'
 import { UserAvatar } from '@/components/identity-visuals'
 import { PageColumn } from '@/components/page-column'
+import { ProjectSettingsTabs } from '@/components/project-settings-tabs'
 import { CopyButton, SecretBox } from '@/components/secret-box'
 import { StatusText } from '@/components/status-text'
 import {
@@ -407,6 +408,7 @@ export function ProjectMembersSection({
             <AccessPageHeader
                 column="management"
                 description={m.access_project_scope_description()}
+                tabs={<ProjectSettingsTabs active="access" />}
                 title={m.access_title()}
                 action={
                     canManageWorkspace || (canManageAccess && assignableMembers.length > 0) ? (

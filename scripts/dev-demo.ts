@@ -9,7 +9,7 @@ const installation = await startInstallation()
 try {
     const browser = await chromium.launch({ args: ['--disable-gpu'] })
     try {
-        await seed(browser, installation.webOrigin)
+        await seed(browser, installation.webOrigin, Date.now())
     } finally {
         await browser.close()
     }

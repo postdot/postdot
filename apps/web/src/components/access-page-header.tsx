@@ -8,17 +8,20 @@ export function AccessPageHeader({
     action,
     column,
     description,
+    tabs,
 }: {
     readonly title: string
     readonly action?: ReactNode
     readonly column?: 'management' | 'reading'
     readonly description?: string
+    readonly tabs?: ReactNode
 }) {
     return (
         <DashboardPageHeader
             action={action}
             column={column}
             description={description}
+            tabs={tabs}
             title={title}
         />
     )

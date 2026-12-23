@@ -391,7 +391,7 @@ test('preserves a title-only article across autosave and recovery', async ({ pag
     await page.goto(`/dashboard/projects/${id}/publications/new`)
     await page.getByRole('button', { name: 'Title article', exact: true }).click()
     const title = page.locator('#new-post-title')
-    await expect(title).toHaveAttribute('placeholder', 'Title')
+    await expect(title).toHaveAttribute('placeholder', 'Required title')
     await title.fill('A title worth preserving')
     await expect
         .poll(async () => {
@@ -717,6 +717,8 @@ test('projects custom destination text and ordered media through active nested b
     for (const channel of channels) {
         const available = page.locator(`[data-channel-available][data-channel-id="${channel.id}"]`)
         if (await available.count()) await available.click()
+    }
+    for (const channel of channels) {
         if (channel.customized) {
             await page
                 .locator(`[data-channel-selected-button][data-channel-id="${channel.id}"]`)
@@ -857,6 +859,8 @@ test('shows custom headline and length feedback without blocking invalid drafts'
     for (const id of ids) {
         const available = page.locator(`[data-channel-available][data-channel-id="${id}"]`)
         if (await available.count()) await available.click()
+    }
+    for (const id of ids) {
         await page.locator(`[data-channel-selected-button][data-channel-id="${id}"]`).click()
         await expect(page.locator('#new-post-title')).toHaveValue('Custom headline')
         const target = page.getByRole('textbox', { name: 'Channel content', exact: true })
@@ -1122,6 +1126,8 @@ test('composer native presentation follows execution rather than profile identit
     for (const channel of cases) {
         const available = page.locator(`[data-channel-available][data-channel-id="${channel.id}"]`)
         if (await available.count()) await available.click()
+    }
+    for (const channel of cases) {
         await page
             .locator(`[data-channel-selected-button][data-channel-id="${channel.id}"]`)
             .click()

@@ -112,9 +112,9 @@ function TelemetryForm({ settings }: { readonly settings: TelemetrySettings }) {
                 <SettingsRow
                     control={
                         <Switch
-                            // Locked by the environment (settings-16): disabled, but
-                            // showing the saved choice the description names in text.
-                            checked={enabled}
+                            // Locked by the environment (settings-16): nothing is sent, so the
+                            // switch is off; the description names the saved choice.
+                            checked={enabled && !settings.doNotTrack}
                             disabled={pending || settings.doNotTrack}
                             id="usage-telemetry-enabled"
                             onCheckedChange={next => void toggle(next)}

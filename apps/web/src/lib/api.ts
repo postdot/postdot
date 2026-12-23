@@ -2953,6 +2953,7 @@ export const api = {
             personUserId?: string
             kind?: 'post' | 'publication' | 'comment' | 'approval' | 'channel'
             limit?: number
+            cursor?: string
         } = {}
     ) {
         return unwrap(
@@ -2961,6 +2962,7 @@ export const api = {
                     personUserId: options.personUserId,
                     kind: options.kind,
                     limit: options.limit,
+                    cursor: options.cursor,
                 },
             })
         )

@@ -10,6 +10,7 @@ import { BulkActionBar } from '@/components/bulk-action-bar'
 import { EmptyState } from '@/components/empty-state'
 import { ActiveFilters, FilterMenu } from '@/components/filter-controls'
 import { PageFrame } from '@/components/page-frame'
+import { ProjectZone } from '@/components/project-zone'
 import { PublicationBulkCancellationDialog } from '@/components/publication-bulk-cancellation-dialog'
 import { PublicationBulkMoveDialog } from '@/components/publication-bulk-move-dialog'
 import { PublicationCalendar } from '@/components/publication-calendar'
@@ -19,6 +20,7 @@ import { QueryErrorState } from '@/components/query-error-state'
 import { api } from '@/lib/api'
 import { useDashboardGlobal, useProjectDashboard } from '@/lib/dashboard-context'
 import { useLanguage } from '@/lib/i18n'
+import { loadCalendarPublications } from '@/lib/load-calendar-publications'
 import { useProjectPublicationActions } from '@/lib/project-publication-actions'
 import { projectQueryKeys } from '@/lib/project-realtime'
 import { useProjectPublicationData } from '@/lib/project-resources'
@@ -319,6 +321,7 @@ export function PublicationCalendarPage({
                     </Button>
                 )
             }
+            aside={<ProjectZone timeZone={project.timeZone} />}
             title={m.overview_title()}>
             {noChannels ? (
                 <EmptyState
@@ -520,31 +523,4 @@ export function PublicationCalendarPage({
             />
         </PageFrame>
     )
-}
-
-async function loadCalendarPublications(
-    projectId: string,
-    range: { readonly from: number; readonly to: number },
-    campaignId?: string
-) {
-    const publications = [] as Awaited<ReturnType<typeof api.listPublications>>['publications']
-    let cursor: string | undefined
-
-    do {
-        const page = await api.listPublications(projectId, {
-            cursor,
-            from: range.from,
-            limit: 100,
-            to: range.to,
-            campaignId,
-            // The traversal never reads the per-page summary; the calendar's
-            // counts come from the project's first page. Skipping the counts
-            // read saves a scan of the whole filtered set on every page.
-            includeSummary: false,
-        })
-        publications.push(...page.publications)
-        cursor = page.nextCursor ?? undefined
-    } while (cursor !== undefined)
-
-    return publications
 }

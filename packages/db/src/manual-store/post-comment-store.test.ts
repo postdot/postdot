@@ -257,7 +257,7 @@ describe('post comments', () => {
                 subjectId: 'user-1',
                 kind: 'comment',
             })
-            const createdEntry = activity?.find(
+            const createdEntry = activity?.entries.find(
                 entry =>
                     entry.action === 'post_comment.created' && entry.actorName === 'Camille Roux'
             )
@@ -275,7 +275,24 @@ describe('post comments', () => {
                 personUserId: 'user-2',
                 kind: 'comment',
             })
-            expect(boOnly).toEqual([])
+            expect(boOnly).toEqual({ entries: [], nextCursor: null })
+
+            // Read page by page, the feed is the same feed: nothing repeated, nothing lost.
+            const whole = await store.listProjectActivity({ projectId, subjectId: 'user-1' })
+            const read: string[] = []
+            let after: string | null = null
+            do {
+                const page = await store.listProjectActivity({
+                    projectId,
+                    subjectId: 'user-1',
+                    limit: 2,
+                    after,
+                })
+                read.push(...page!.entries.map(entry => entry.id))
+                after = page!.nextCursor
+            } while (after !== null)
+            expect(read.length).toBeGreaterThan(2)
+            expect(read).toEqual(whole!.entries.map(entry => entry.id))
         } finally {
             await closeTestDatabase(database)
         }

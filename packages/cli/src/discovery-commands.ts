@@ -65,6 +65,19 @@ export function registerDiscoveryCommands(program: Command) {
             output(body, human, options)
         })
     projects
+        .command('rename')
+        .description('Rename a project. Its identifier and links stay the same.')
+        .option('--project <id>', 'Project identifier (or profile default)')
+        .requiredOption('--name <name>', 'New project name')
+        .action(async (_options, command: Command) => {
+            const options = command.optsWithGlobals<Options & { name: string }>()
+            const { client, projectId } = projectConnection(options)
+            const body = await result(
+                client.api.projects({ projectId }).name.put({ name: options.name })
+            )
+            output(body, `Renamed project ${body.project.id} to ${body.project.name}.`, options)
+        })
+    projects
         .command('set-website')
         .description(
             'Set or clear the project website URL and resolve its favicon when no custom image is set.'

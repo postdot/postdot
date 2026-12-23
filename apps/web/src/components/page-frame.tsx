@@ -10,28 +10,34 @@ import { PageColumn } from '@/components/page-column'
  */
 export function PageFrame({
     action,
+    aside,
     back,
     children,
     column,
     description,
     headerChildren,
+    tabs,
     title,
 }: {
     readonly action?: ReactNode
+    readonly aside?: ReactNode
     readonly back?: ReactNode
     readonly children: ReactNode
     readonly column?: 'management' | 'reading'
     readonly description?: string
     readonly headerChildren?: ReactNode
+    readonly tabs?: ReactNode
     readonly title: string
 }) {
     return (
         <main className="flex min-h-full min-w-0 flex-col px-4 py-8 page-sm:px-6 page-lg:px-8 page-lg:py-10 [&>*]:min-w-0 [&>section]:min-w-0 [&>section>*]:min-w-0 [&>section:not([aria-label]):not([aria-labelledby]):not([id])]:flex [&>section:not([aria-label]):not([aria-labelledby]):not([id])]:flex-1 [&>section:not([aria-label]):not([aria-labelledby]):not([id])]:flex-col">
             <DashboardPageHeader
                 action={action}
+                aside={aside}
                 back={back}
                 column={column}
                 description={description}
+                tabs={tabs}
                 title={title}>
                 {headerChildren}
             </DashboardPageHeader>

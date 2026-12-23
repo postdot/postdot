@@ -228,7 +228,9 @@ export function InboxPage({
                                     channelId: value === null || value === 'all' ? '' : value,
                                 })
                             }>
-                            <SelectTrigger aria-label={m.inbox_channel_filter()}>
+                            <SelectTrigger
+                                aria-label={m.inbox_channel_filter()}
+                                className="w-auto max-w-56 min-w-0">
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent align="start">

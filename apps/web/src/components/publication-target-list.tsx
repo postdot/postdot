@@ -20,7 +20,6 @@ import {
     useMotionFeaturesReady,
     useMotionPrefs,
 } from '@postdot/ui/motion'
-import { AddIcon } from '@solar-icons/react/linear/add'
 import { CloseIcon } from '@solar-icons/react/linear/close'
 import { LayersMinimalisticIcon } from '@solar-icons/react/linear/layers-minimalistic'
 import { useQueries, useQuery } from '@tanstack/react-query'
@@ -170,6 +169,11 @@ export interface PublicationChannelTabsProps {
     readonly onActiveTabChange: (tabId: string) => void
     readonly onRemoveTarget: (targetId: string) => void
     readonly projectId: string
+    /**
+     * The only channel of a post that has no text of its own: the post is that channel's, so
+     * "All channels" has nothing to tell apart and stays out of the way.
+     */
+    readonly soleTargetId?: string
     readonly targets: readonly PublicationTargetDraft[]
     readonly timeZone: string
 }
@@ -231,6 +235,8 @@ const ChannelChip = forwardRef<
         readonly active: boolean
         readonly channel: Channel
         readonly label: string
+        /** Another channel wears the same mark, so the name always shows. */
+        readonly named: boolean
         readonly disabled: boolean
         readonly removeDisabled: boolean | undefined
         readonly onActivate: () => void
@@ -243,6 +249,7 @@ const ChannelChip = forwardRef<
         active,
         channel,
         label,
+        named,
         disabled,
         removeDisabled,
         onActivate,
@@ -278,7 +285,10 @@ const ChannelChip = forwardRef<
                 disabled={disabled}
                 onClick={onActivate}>
                 <ChannelAvatar channel={channel} size="sm" className="rounded-full" />
-                <span className="min-w-0 truncate" dir="auto">
+                {/* A phone spells out the channel being written for; the others keep their mark. */}
+                <span
+                    className={cn('min-w-0 truncate', !active && !named && 'max-page-sm:sr-only')}
+                    dir="auto">
                     {label}
                 </span>
             </Button>
@@ -302,6 +312,64 @@ const ChannelChip = forwardRef<
     )
 })
 
+/** Two accounts on one platform wear the same mark: only the name tells them apart. */
+function sharesMark(channel: Channel, channels: readonly Channel[]) {
+    return (
+        !channel.imageUrl &&
+        channels.some(other => other.id !== channel.id && other.profileId === channel.profileId)
+    )
+}
+
+/** A channel this post does not go to yet: its mark, one press away. */
+function AvailableChannel({
+    channel,
+    disabled,
+    label,
+    named,
+    onAdd,
+}: {
+    readonly channel: Channel
+    readonly disabled: boolean
+    readonly label: string
+    readonly named: boolean
+    readonly onAdd: () => void
+}) {
+    const shared = {
+        type: 'button',
+        variant: 'ghost',
+        disabled,
+        'data-channel-available': 'true',
+        'data-channel-id': channel.id,
+        onClick: onAdd,
+    } as const
+    const avatar = (
+        <ChannelAvatar
+            channel={channel}
+            size="xs"
+            className="size-6 rounded-full opacity-60 grayscale transition-[opacity,filter] group-hover/channel:opacity-100 group-hover/channel:grayscale-0 group-focus-visible/channel:opacity-100 group-focus-visible/channel:grayscale-0"
+        />
+    )
+    const name = m.publication_new_add_channel_named({ channel: label })
+    return named ? (
+        <Button
+            {...shared}
+            aria-label={name}
+            className="group/channel h-9 max-w-56 gap-1.5 rounded-full bg-surface-inset/60 ps-1.5 pe-3 text-xs text-muted-foreground hover:bg-surface-control-hover hover:text-foreground">
+            {avatar}
+            <span className="min-w-0 truncate" dir="auto">
+                {label}
+            </span>
+        </Button>
+    ) : (
+        <IconButton
+            {...shared}
+            label={name}
+            className="group/channel size-9 rounded-full bg-surface-inset/60 hover:bg-surface-control-hover">
+            {avatar}
+        </IconButton>
+    )
+}
+
 export function PublicationChannelTabs({
     createChannel,
     activeTabId,
@@ -316,6 +384,7 @@ export function PublicationChannelTabs({
     onActiveTabChange,
     onRemoveTarget,
     projectId,
+    soleTargetId,
     targets,
     timeZone,
 }: PublicationChannelTabsProps) {
@@ -423,31 +492,33 @@ export function PublicationChannelTabs({
             <div
                 ref={railRef}
                 data-publication-channel-selection="true"
-                className="flex min-w-0 flex-col gap-2 py-1">
+                className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 py-1">
                 <div
                     className="relative flex min-w-0 flex-wrap items-center gap-2"
                     role="group"
                     aria-label={m.publication_new_editing_scope()}>
-                    <Button
-                        type="button"
-                        variant="ghost"
-                        className={cn(
-                            'h-9 shrink-0 gap-2 rounded-full px-3 text-sm',
-                            activeTabId === publicationSharedTabId
-                                ? 'bg-primary/12 text-primary ring-2 ring-primary/70 hover:bg-primary/16'
-                                : 'bg-surface-control text-foreground shadow-control hover:bg-surface-control-hover'
-                        )}
-                        aria-pressed={activeTabId === publicationSharedTabId}
-                        disabled={disabled}
-                        onClick={() => onActiveTabChange(publicationSharedTabId)}>
-                        <LayersMinimalisticIcon aria-hidden="true" className="size-4" />
-                        {m.publication_new_common_tab()}
-                    </Button>
+                    {soleTargetId === undefined ? (
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            className={cn(
+                                'h-9 shrink-0 gap-2 rounded-full px-3 text-sm',
+                                activeTabId === publicationSharedTabId
+                                    ? 'bg-primary/12 text-primary ring-2 ring-primary/70 hover:bg-primary/16'
+                                    : 'bg-surface-control text-foreground shadow-control hover:bg-surface-control-hover'
+                            )}
+                            aria-pressed={activeTabId === publicationSharedTabId}
+                            disabled={disabled}
+                            onClick={() => onActiveTabChange(publicationSharedTabId)}>
+                            <LayersMinimalisticIcon aria-hidden="true" className="size-4" />
+                            {m.publication_new_common_tab()}
+                        </Button>
+                    ) : null}
                     <AnimatePresence initial={false} mode="popLayout">
                         {selectedTargets.map(target => {
                             const channel = channels.find(item => item.id === target.channelId)
                             if (channel === undefined) return null
-                            const active = activeTabId === target.id
+                            const active = activeTabId === target.id || soleTargetId === target.id
                             const label = channelLabel(channel)
                             const chipMotion = channelChipMotion(
                                 reduce,
@@ -461,11 +532,14 @@ export function PublicationChannelTabs({
                                     active={active}
                                     channel={channel}
                                     label={label}
+                                    named={sharesMark(channel, channels)}
                                     disabled={disabled}
                                     removeDisabled={
                                         disabled || readOnly || lockedTargetIds?.has(target.id)
                                     }
-                                    onActivate={() => onActiveTabChange(target.id)}
+                                    onActivate={() => {
+                                        if (soleTargetId !== target.id) onActiveTabChange(target.id)
+                                    }}
                                     onRemove={() => removeChannel(target)}
                                 />
                             )
@@ -502,31 +576,14 @@ export function PublicationChannelTabs({
                             </div>
                         ))}
                         {availableChannels.map(channel => (
-                            <div
+                            <AvailableChannel
                                 key={channel.id}
-                                className="publication-channel-chip min-w-0 shrink-0">
-                                <Button
-                                    type="button"
-                                    variant="ghost"
-                                    disabled={disabled || readOnly}
-                                    data-channel-available="true"
-                                    data-channel-id={channel.id}
-                                    aria-label={m.publication_new_add_channel_named({
-                                        channel: channelLabel(channel),
-                                    })}
-                                    onClick={() => addChannel(channel.id)}
-                                    className="h-8 max-w-56 gap-1.5 rounded-full border border-dashed border-border ps-1 pe-2.5 text-xs text-muted-foreground hover:border-solid hover:bg-surface-control-hover hover:text-foreground">
-                                    <ChannelAvatar
-                                        channel={channel}
-                                        size="xs"
-                                        className="size-6 rounded-full opacity-80"
-                                    />
-                                    <span className="min-w-0 truncate" dir="auto">
-                                        {channelLabel(channel)}
-                                    </span>
-                                    <AddIcon aria-hidden="true" className="size-3.5 shrink-0" />
-                                </Button>
-                            </div>
+                                channel={channel}
+                                disabled={disabled || readOnly}
+                                label={channelLabel(channel)}
+                                named={sharesMark(channel, channels)}
+                                onAdd={() => addChannel(channel.id)}
+                            />
                         ))}
                         {createChannel}
                     </div>

@@ -50,7 +50,10 @@ test('plans a post from the composer, finds it in the Planned tab, and confirms 
     await page
         .getByRole('textbox', { name: en.publication_new_source_content, exact: true })
         .fill('Planned launch post')
-    await page.getByRole('button', { name: en.publication_new_plan_button, exact: true }).click()
+    await page.getByRole('button', { name: en.composer_more_actions_label, exact: true }).click()
+    await page
+        .getByRole('menuitem', { name: new RegExp(`^${en.publication_new_plan_button}`) })
+        .click()
     await expect
         .poll(async () => {
             const response = await page.request.get(

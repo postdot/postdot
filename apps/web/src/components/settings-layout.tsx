@@ -51,15 +51,22 @@ export function SettingsPage({
     action,
     children,
     description,
+    tabs,
     title,
 }: {
     readonly action?: ReactNode
     readonly children: ReactNode
     readonly description?: string
+    readonly tabs?: ReactNode
     readonly title: string
 }) {
     return (
-        <PageFrame action={action} column="reading" description={description} title={title}>
+        <PageFrame
+            action={action}
+            column="reading"
+            description={description}
+            tabs={tabs}
+            title={title}>
             <div className="space-y-10">{children}</div>
         </PageFrame>
     )

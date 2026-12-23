@@ -28,7 +28,7 @@ import { createPublicationTarget } from '@/lib/publication-authoring'
 import * as m from '@/paraglide/messages.js'
 import { preservesEmptyHeadline } from '@/providers/preserve-empty-headline'
 
-export type PublicationCreationMode = 'draft' | 'planned' | 'schedule'
+export type PublicationCreationMode = 'draft' | 'planned' | 'schedule' | 'now'
 
 export interface ComposerDraftConsumption {
     readonly expectedRevision: number
@@ -127,7 +127,8 @@ function useComposerSession() {
         let scheduleError: DateTimeLocalError | null = null
         const publicationInputs = publicationTargets.map(target => {
             let scheduledTimestamp: number | null = null
-            if (mode === 'schedule' || mode === 'planned') {
+            if (mode === 'now') scheduledTimestamp = Date.now()
+            else if (mode === 'schedule' || mode === 'planned') {
                 const parsedSchedule = parseDateTimeLocal(target.scheduledAt, project.timeZone)
                 if (typeof parsedSchedule !== 'number') {
                     if (typeof parsedSchedule === 'string') scheduleError = parsedSchedule

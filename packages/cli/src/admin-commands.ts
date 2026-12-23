@@ -762,6 +762,25 @@ export function registerAdminCommands(program: Command) {
     }
 
     workspaces
+        .command('rename')
+        .description('Rename a workspace. Its identifier and links stay the same.')
+        .requiredOption('--workspace <id>', 'Workspace identifier')
+        .requiredOption('--name <name>', 'New workspace name')
+        .action(async (_options, command: Command) => {
+            const options = command.optsWithGlobals<Options & { workspace: string; name: string }>()
+            const body = await result(
+                connection(options)
+                    .api.workspaces({ workspaceId: options.workspace })
+                    .name.put({ name: options.name })
+            )
+            output(
+                body,
+                `Renamed workspace ${body.workspace.id} to ${body.workspace.name}.`,
+                options
+            )
+        })
+
+    workspaces
         .command('set-website')
         .description(
             'Set or clear a workspace website URL and resolve its favicon when no custom image is set.'

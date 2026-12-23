@@ -8,14 +8,23 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@postdot/ui/components/dialog'
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@postdot/ui/components/dropdown-menu'
+import { IconButton } from '@postdot/ui/components/icon-button'
 import { Kbd } from '@postdot/ui/components/kbd'
 import { Skeleton, SkeletonRegion } from '@postdot/ui/components/skeleton'
 import { Tooltip, TooltipTrigger, TooltipContent } from '@postdot/ui/components/tooltip'
 import { cn } from '@postdot/ui/lib/utils'
+import { AltArrowDownIcon } from '@solar-icons/react/linear/alt-arrow-down'
 import { CalendarIcon } from '@solar-icons/react/linear/calendar'
 import { CalendarAddIcon } from '@solar-icons/react/linear/calendar-add'
 import { FileTextIcon } from '@solar-icons/react/linear/file-text'
 import { LightbulbIcon } from '@solar-icons/react/linear/lightbulb'
+import { Rocket2Icon } from '@solar-icons/react/linear/rocket-2'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 import {
@@ -144,6 +153,12 @@ export function NewPublicationPage({
         sourceMedia,
     })
     const formRef = useRef<HTMLFormElement | null>(null)
+    /** What a menu item asked for; a submit button names its own action. */
+    const requestedAction = useRef<ComposerAction | null>(null)
+    function submitAs(action: ComposerAction) {
+        requestedAction.current = action
+        formRef.current?.requestSubmit()
+    }
     const [mediaPreparationPending, setMediaPreparationPending] = useState(false)
     const mediaPreparationPendingRef = useRef(false)
     const currentCreatePost = useRef(onCreatePost)
@@ -315,15 +330,15 @@ export function NewPublicationPage({
     // and a time that has not passed (QA1A-20, QA1B-24, QA1A-17, QA1A-18).
     const draftBlockedReason =
         selectedPublicationCount === 0 ? m.publication_new_add_channel() : null
-    const actionBlockedReason =
+    const contentBlockedReason =
         draftBlockedReason ??
         (!hasDraftContent
             ? m.publication_new_source_required()
             : contentBreach !== null
               ? contentLimitMessage(contentBreach, locale)
-              : pastSchedule
-                ? m.composer_schedule_past()
-                : null)
+              : null)
+    const actionBlockedReason =
+        contentBlockedReason ?? (pastSchedule ? m.composer_schedule_past() : null)
     // The reason line stays silent when the banner already says the same sentence, so one
     // refusal is never read twice.
     const actionsReason =
@@ -332,6 +347,10 @@ export function NewPublicationPage({
             : null
     const draftDisabled = authoringBlocked || draftBlockedReason !== null
     const scheduleDisabled = authoringBlocked || actionBlockedReason !== null
+    // A date that has passed blocks a schedule, never "now". A channel published by hand has
+    // nothing to send by itself.
+    const publishNowOffered = publicationTargets.some(target => target.deliveryMode === 'automatic')
+    const publishNowDisabled = authoringBlocked || contentBlockedReason !== null
 
     currentComposerHasContent.current = hasCurrentComposerContent
     // The blank snapshot is what Start over returns to (QA2-01): capturing it while the
@@ -342,6 +361,13 @@ export function NewPublicationPage({
     serverDraftRef.current = serverDraft
 
     async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+        const submitter = (event.nativeEvent as SubmitEvent).submitter
+        const action: ComposerAction =
+            requestedAction.current ??
+            (submitter instanceof HTMLButtonElement && submitter.value === 'draft'
+                ? 'draft'
+                : 'schedule')
+        requestedAction.current = null
         if (!access.canWrite()) {
             event.preventDefault()
             return
@@ -360,8 +386,7 @@ export function NewPublicationPage({
 
         // Saving as an idea captures the same source content without channels or a
         // date; the autosave draft is discarded because the idea now holds the text.
-        const ideaSubmitter = (event.nativeEvent as SubmitEvent).submitter
-        if (ideaSubmitter instanceof HTMLButtonElement && ideaSubmitter.value === 'idea') {
+        if (action === 'idea') {
             try {
                 await api.createIdea(project.id, {
                     title: postTitle.trim() === '' ? undefined : postTitle,
@@ -390,13 +415,7 @@ export function NewPublicationPage({
             return
         }
 
-        const submitter = (event.nativeEvent as SubmitEvent).submitter
-        const mode: PublicationCreationMode =
-            submitter instanceof HTMLButtonElement && submitter.value === 'draft'
-                ? 'draft'
-                : submitter instanceof HTMLButtonElement && submitter.value === 'planned'
-                  ? 'planned'
-                  : 'schedule'
+        const mode: PublicationCreationMode = action
         if (
             authoringPaused.current ||
             autosaveConflict.current ||
@@ -421,7 +440,7 @@ export function NewPublicationPage({
             return
         }
         if (
-            mode !== 'draft' &&
+            (mode === 'schedule' || mode === 'planned') &&
             publicationTargets.some(target => isPastSchedule(target.scheduledAt, project.timeZone))
         ) {
             setComposerError(m.composer_schedule_past())
@@ -1112,7 +1131,7 @@ export function NewPublicationPage({
     return (
         <main className="min-w-0 px-4 py-8 page-sm:px-6 page-lg:px-8 page-lg:py-10">
             {/* ADR-103 §2: "New post" is a sidebar destination, so it has no return control. */}
-            <div className="mx-auto mb-6 max-w-6xl">
+            <div className="mb-3 max-w-6xl">
                 <DashboardPageHeader
                     title={m.publication_new_title()}
                     action={
@@ -1149,7 +1168,7 @@ export function NewPublicationPage({
                 />
             ) : null}
             {recovery !== null && autosaveState !== 'conflict' && serverDraftLoadFailed ? (
-                <div className="mx-auto mb-4 max-w-6xl" data-new-publication-recovery="true">
+                <div className="mb-4 max-w-6xl" data-new-publication-recovery="true">
                     <QueryErrorState
                         title={m.publication_new_draft_read_failed()}
                         description={m.publication_new_draft_read_retry()}
@@ -1159,7 +1178,7 @@ export function NewPublicationPage({
             ) : null}
             {restoredNotice || scheduleMovedNotice ? (
                 <div
-                    className="mx-auto mb-4 flex max-w-6xl flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-surface-raised px-3 py-2 text-sm"
+                    className="mb-4 flex max-w-6xl flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-surface-raised px-3 py-2 text-sm"
                     data-new-publication-restored="true"
                     role="status">
                     {restoredNotice ? (
@@ -1382,7 +1401,7 @@ export function NewPublicationPage({
                                         ? { thread: target.thread }
                                         : {}),
                                 }}
-                                onChange={document =>
+                                onChange={document => {
                                     composition.setTargetDocument(
                                         target.id,
                                         document,
@@ -1390,7 +1409,9 @@ export function NewPublicationPage({
                                             ? document.text
                                             : composition.activeText
                                     )
-                                }
+                                    // The split is the channel's own text: show where it lives.
+                                    composition.selectContentScope(target.id)
+                                }}
                                 profile={channelProfiles.get(target.channelId)?.profile}
                                 projectId={project.id}
                             />
@@ -1486,22 +1507,6 @@ export function NewPublicationPage({
                                         <Button
                                             name="publication-action"
                                             type="submit"
-                                            value="idea"
-                                            variant="ghost"
-                                            aria-describedby={
-                                                actionsReason !== null
-                                                    ? 'new-publication-actions-reason'
-                                                    : mediaPreparationPending
-                                                      ? 'new-publication-media-preparation'
-                                                      : undefined
-                                            }
-                                            disabled={draftDisabled}>
-                                            <LightbulbIcon aria-hidden="true" />
-                                            {m.composer_save_as_idea_label()}
-                                        </Button>
-                                        <Button
-                                            name="publication-action"
-                                            type="submit"
                                             value="draft"
                                             variant="ghost"
                                             aria-describedby={
@@ -1515,46 +1520,43 @@ export function NewPublicationPage({
                                             <FileTextIcon aria-hidden="true" />
                                             {m.publication_new_create_draft()}
                                         </Button>
-                                        <Button
-                                            name="publication-action"
-                                            type="submit"
-                                            value="planned"
-                                            variant="ghost"
-                                            aria-describedby={
-                                                actionsReason !== null
-                                                    ? 'new-publication-actions-reason'
-                                                    : mediaPreparationPending
-                                                      ? 'new-publication-media-preparation'
-                                                      : undefined
-                                            }
-                                            disabled={scheduleDisabled}>
-                                            <CalendarIcon aria-hidden="true" />
-                                            {m.publication_new_plan_button()}
-                                        </Button>
-                                        <Button
-                                            name="publication-action"
-                                            type="submit"
-                                            value="schedule"
-                                            aria-describedby={
-                                                actionsReason !== null
-                                                    ? 'new-publication-actions-reason'
-                                                    : mediaPreparationPending
-                                                      ? 'new-publication-media-preparation'
-                                                      : undefined
-                                            }
-                                            disabled={scheduleDisabled}>
-                                            <CalendarAddIcon aria-hidden="true" />
-                                            <span>
-                                                {selectedPublicationCount > 0
-                                                    ? m.publication_new_schedule_count({
-                                                          count: selectedPublicationCount,
-                                                      })
-                                                    : m.publication_new_schedule_manual()}
-                                            </span>
-                                            <Kbd className="ms-1 hidden font-mono text-[10px] opacity-75 page-sm:inline-flex">
-                                                {getModifierKey()}↵
-                                            </Kbd>
-                                        </Button>
+                                        <div className="flex gap-px">
+                                            <Button
+                                                name="publication-action"
+                                                type="submit"
+                                                value="schedule"
+                                                className="rounded-e-none"
+                                                aria-describedby={
+                                                    actionsReason !== null
+                                                        ? 'new-publication-actions-reason'
+                                                        : mediaPreparationPending
+                                                          ? 'new-publication-media-preparation'
+                                                          : undefined
+                                                }
+                                                disabled={scheduleDisabled}>
+                                                <CalendarAddIcon aria-hidden="true" />
+                                                <span>
+                                                    {selectedPublicationCount > 0
+                                                        ? m.publication_new_schedule_count({
+                                                              count: selectedPublicationCount,
+                                                          })
+                                                        : m.publication_new_schedule_manual()}
+                                                </span>
+                                                <Kbd className="ms-1 hidden font-mono text-[10px] opacity-75 page-sm:inline-flex">
+                                                    {getModifierKey()}↵
+                                                </Kbd>
+                                            </Button>
+                                            <ComposerMoreActions
+                                                ideaDisabled={draftDisabled}
+                                                onAction={submitAs}
+                                                planDisabled={scheduleDisabled}
+                                                publishNow={
+                                                    publishNowOffered
+                                                        ? { disabled: publishNowDisabled }
+                                                        : null
+                                                }
+                                            />
+                                        </div>
                                     </div>
                                 </div>
                             </div>
@@ -1614,6 +1616,78 @@ export function NewPublicationPage({
                 </DialogContent>
             </Dialog>
         </main>
+    )
+}
+
+type ComposerAction = PublicationCreationMode | 'idea'
+
+/** The less common ways to finish a post, each saying what it does. */
+function ComposerMoreActions({
+    ideaDisabled,
+    onAction,
+    planDisabled,
+    publishNow,
+}: {
+    readonly ideaDisabled: boolean
+    readonly onAction: (action: ComposerAction) => void
+    readonly planDisabled: boolean
+    /** Null when no channel of the post publishes by itself. */
+    readonly publishNow: { readonly disabled: boolean } | null
+}) {
+    const actions = [
+        publishNow === null
+            ? null
+            : {
+                  action: 'now' as const,
+                  disabled: publishNow.disabled,
+                  Icon: Rocket2Icon,
+                  label: m.composer_publish_now_label(),
+                  hint: m.composer_publish_now_hint(),
+              },
+        {
+            action: 'planned' as const,
+            disabled: planDisabled,
+            Icon: CalendarIcon,
+            label: m.publication_new_plan_button(),
+            hint: m.composer_plan_hint(),
+        },
+        {
+            action: 'idea' as const,
+            disabled: ideaDisabled,
+            Icon: LightbulbIcon,
+            label: m.composer_save_as_idea_label(),
+            hint: m.composer_idea_hint(),
+        },
+    ].filter(item => item !== null)
+    return (
+        <DropdownMenu>
+            <DropdownMenuTrigger
+                render={
+                    <IconButton
+                        className="h-auto self-stretch rounded-s-none"
+                        label={m.composer_more_actions_label()}
+                        type="button"
+                        variant="default"
+                    />
+                }>
+                <AltArrowDownIcon aria-hidden="true" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-80" side="top">
+                {actions.map(({ action, disabled, Icon, label, hint }) => (
+                    <DropdownMenuItem
+                        key={action}
+                        className="items-start gap-3 py-2.5"
+                        disabled={disabled}
+                        onClick={() => onAction(action)}>
+                        <Icon aria-hidden="true" className="mt-0.5" />
+                        <span className="grid min-w-0 gap-0.5">
+                            <span className="font-medium">{label}</span>
+                            <span className="text-xs text-muted-foreground">{hint}</span>
+                        </span>
+                    </DropdownMenuItem>
+                ))}
+            </DropdownMenuContent>
+        </DropdownMenu>
     )
 }
 

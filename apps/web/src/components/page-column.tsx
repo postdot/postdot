@@ -3,7 +3,8 @@ import type { ReactNode } from 'react'
 
 /**
  * Bounded content column for pages whose job is not a work surface (SPEC-010 LAY-02). A page keeps
- * one column for all its content blocks; its title row stays independent of the column.
+ * one column for all its content blocks. Every column starts at the same left edge, so the title
+ * and the content stay in place from one page to the next.
  */
 const columnWidths = {
     /** Lists of peer objects and their actions: 64 rem. */
@@ -24,7 +25,7 @@ export function PageColumn({
     return (
         <div
             className={cn(
-                'mx-auto flex w-full min-w-0 flex-1 flex-col [&>*]:min-w-0',
+                'flex w-full min-w-0 flex-1 flex-col [&>*]:min-w-0',
                 columnWidths[variant],
                 className
             )}

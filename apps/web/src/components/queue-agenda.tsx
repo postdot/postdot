@@ -412,7 +412,11 @@ export function queueRowTimeLabel({
 }) {
     if (time === null) return ''
     if (timeStyle === 'date') return formatSchedule(time, timeZone, locale)
-    return formatProjectTime(time, timeZone, locale, { weekday: timeStyle === 'weekday' })
+    return formatProjectTime(time, timeZone, locale, {
+        weekday: timeStyle === 'weekday',
+        // The page names the zone once, beside its title.
+        viewerTimeZone: timeZone,
+    })
 }
 
 /**
@@ -439,6 +443,8 @@ export function queueRowTimeParts(args: {
  * cannot carry stays: the work that waits for a person, and why.
  */
 const attentionRowStates = new Set<QueueRowState>(['due', 'failed', 'ambiguous', 'review_required'])
+
+const quietStates: ReadonlySet<string> = new Set(['draft', 'ready', 'scheduled'])
 
 function sectionLabel(id: SectionId) {
     if (id === 'attention') return m.queue_attention()
@@ -626,7 +632,7 @@ const AgendaRow = memo(
         const title = publicationIdentityLabel(lead)
         const excerpt =
             lead.postTitle?.trim() && lead.sourceExcerpt?.trim()
-                ? shortExcerpt(lead.sourceExcerpt, 140)
+                ? shortExcerpt(lead.sourceExcerpt, 280)
                 : null
         const work = readOnly ? null : leadingWork(item.publications, duePublicationIds)
         const timeParts = queueRowTimeParts({ locale, time: item.time, timeStyle, timeZone })
@@ -718,13 +724,6 @@ const AgendaRow = memo(
                                 />
                             }>
                             <span className="truncate">{time}</span>
-                            {/* The zone words wrap under the time rather than lose their tail;
-                            the tooltip still holds the whole schedule on one line. */}
-                            {timeParts.zone ? (
-                                <span className="truncate text-[11px] text-muted-foreground/80 page-sm:text-xs">
-                                    {timeParts.zone}
-                                </span>
-                            ) : null}
                             {/* RC-080: a planned row says so under its time, in the same muted
                             step as the zone, so it never reads as a confirmed scheduled row
                             (which keeps no word at all, QA1B-1). */}
@@ -1219,19 +1218,22 @@ function ChannelMarks({
                                                 size="sm"
                                                 className="rounded-full"
                                             />
-                                            <span
-                                                aria-hidden="true"
-                                                className={cn(
-                                                    'absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full ring-2 ring-surface-raised',
-                                                    statusDotClass(
-                                                        due
-                                                            ? 'attention'
-                                                            : publicationStatusTone(
-                                                                  publication.state
-                                                              )
-                                                    )
-                                                )}
-                                            />
+                                            {/* A plan that is on track needs no mark; one that is not does. */}
+                                            {due || !quietStates.has(publication.state) ? (
+                                                <span
+                                                    aria-hidden="true"
+                                                    className={cn(
+                                                        'absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full ring-2 ring-surface-raised',
+                                                        statusDotClass(
+                                                            due
+                                                                ? 'attention'
+                                                                : publicationStatusTone(
+                                                                      publication.state
+                                                                  )
+                                                        )
+                                                    )}
+                                                />
+                                            ) : null}
                                         </span>
                                         {withName ? (
                                             <span

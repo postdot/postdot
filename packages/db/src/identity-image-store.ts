@@ -189,6 +189,33 @@ export function createIdentityImageStore(
             updated_at = ?4
         where id = ?5
     `)
+    const renameProjectStatement = sql.statement<
+        { readonly changes: number },
+        [name: string, updatedAt: number, projectId: string]
+    >(`
+        update projects
+        set name = ?1,
+            updated_at = ?2
+        where id = ?3
+    `)
+    const renameWorkspaceStatement = sql.statement<
+        { readonly changes: number },
+        [name: string, updatedAt: number, workspaceId: string]
+    >(`
+        update workspaces
+        set name = ?1,
+            updated_at = ?2
+        where id = ?3
+    `)
+    // The organization behind a workspace carries the same name, as it does at creation.
+    const renameWorkspaceOrganizationStatement = sql.statement<
+        void,
+        [name: string, workspaceId: string]
+    >(`
+        update organization
+        set name = ?1
+        where id = (select organization_id from workspaces where id = ?2)
+    `)
     const loadChannelIdentityStatement = sql.statement<ChannelIdentityRow, [channelId: string]>(`
         select id,
                website_url as websiteUrl,
@@ -337,6 +364,25 @@ export function createIdentityImageStore(
             )
             if (updated.changes !== 1) return false
             await cleanupUnreferenced()
+            return true
+        }
+    )
+
+    const renameTransaction = defineTransaction(
+        database,
+        async (input: {
+            readonly kind: 'project' | 'workspace'
+            readonly id: string
+            readonly name: string
+            readonly authorize: () => Promise<boolean>
+        }): Promise<boolean> => {
+            if (!(await input.authorize())) throw new IdentityImageAuthorizationError()
+            const rename =
+                input.kind === 'project' ? renameProjectStatement : renameWorkspaceStatement
+            const updated = await rename.run(input.name, now(), input.id)
+            if (updated.changes !== 1) return false
+            if (input.kind === 'project') recordDatabaseCommitProject(database, input.id)
+            else await renameWorkspaceOrganizationStatement.run(input.name, input.id)
             return true
         }
     )
@@ -512,6 +558,20 @@ export function createIdentityImageStore(
                 projectId: normalizedProjectId,
                 imageUrl: null,
                 imageSource: null,
+            })
+        },
+
+        /** The slug and every link stay as they are: only the name people read changes. */
+        async rename(input: {
+            readonly kind: 'project' | 'workspace'
+            readonly id: string
+            readonly name: string
+            readonly authorize: () => Promise<boolean>
+        }): Promise<boolean> {
+            return await renameTransaction.immediate({
+                ...input,
+                id: requireNonBlank(input.id, 'id'),
+                name: requireNonBlank(input.name, 'name').trim(),
             })
         },
 

@@ -70,6 +70,14 @@ export function registerAuditEventRoutes<const Routes extends Record<string, unk
                             description: `Entries to return, newest first. Defaults to ${auditEventDefaultPageSize}, at most ${auditEventMaximumPageSize}.`,
                         })
                     ),
+                    cursor: Type.Optional(
+                        Type.String({
+                            minLength: 1,
+                            maxLength: 100,
+                            description:
+                                'The nextCursor of the previous page, to read older entries.',
+                        })
+                    ),
                     personUserId: Type.Optional(
                         Type.String({
                             minLength: 1,
@@ -87,7 +95,10 @@ export function registerAuditEventRoutes<const Routes extends Record<string, unk
                     ),
                 }),
                 response: {
-                    200: Type.Object({ entries: Type.Array(projectActivityEntrySchema) }),
+                    200: Type.Object({
+                        entries: Type.Array(projectActivityEntrySchema),
+                        nextCursor: Type.Union([Type.String(), Type.Null()]),
+                    }),
                     401: errorResponse,
                     403: errorResponse,
                     404: errorResponse,
@@ -99,20 +110,22 @@ export function registerAuditEventRoutes<const Routes extends Record<string, unk
                 },
             },
             async ({ params, query, status, user }) => {
-                const entries = await manualStore.listProjectActivity({
+                const page = await manualStore.listProjectActivity({
                     projectId: params.projectId,
                     subjectId: user.id,
                     personUserId: query.personUserId ?? null,
                     kind: query.kind ?? null,
+                    after: query.cursor ?? null,
                     limit: query.limit ?? auditEventDefaultPageSize,
                 })
-                if (entries === null) {
+                if (page === null) {
                     return status(404, {
                         error: { code: 'not_found', message: 'Project not found' },
                     })
                 }
                 return {
-                    entries: entries.map(entry => ({
+                    nextCursor: page.nextCursor,
+                    entries: page.entries.map(entry => ({
                         ...entry,
                         metadata: { ...entry.metadata },
                     })),

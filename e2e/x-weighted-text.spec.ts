@@ -34,11 +34,9 @@ test('shows X weighted text feedback in the publication composer', async ({ page
     await expect(count).toContainText(/282/)
     await expect(source).toHaveAttribute('aria-invalid', 'true')
 
-    await page.getByRole('button', { name: channelName, exact: true }).click()
-    const targetContent = page.getByRole('textbox', { name: 'Channel content', exact: true })
-    await targetContent.fill('日'.repeat(140))
+    await source.fill('日'.repeat(140))
     await expect(count).toContainText(/280/)
-    await expect(targetContent).not.toHaveAttribute('aria-invalid', 'true')
+    await expect(source).not.toHaveAttribute('aria-invalid', 'true')
 })
 
 test('inserts emojis at the cursor and keeps destination changes separate', async ({

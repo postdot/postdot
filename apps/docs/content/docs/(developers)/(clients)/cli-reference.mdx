@@ -1131,12 +1131,13 @@ Inspect or change a webhook with `postdot webhooks show --webhook ID` or
 `postdot webhooks update --webhook ID --events publication.published --confirm`.
 Updating accepts `--url`, `--events`, or both.
 
-## Identity images
+## Names and identity images [#identity-images]
 
-Projects, workspaces and channels support the same five commands:
+Projects, workspaces and channels support the same image commands; projects and workspaces can also be renamed:
 
 | Command            | Input                          | Result                                                                                         |
 | ------------------ | ------------------------------ | ---------------------------------------------------------------------------------------------- |
+| `rename`           | `--name <name>`                | Rename the project or workspace; its identifier and links stay the same                        |
 | `set-website`      | `--url <website>` or `--clear` | Save or clear the website; resolve its icon unless an uploaded/imported image takes precedence |
 | `upload-image`     | `--file <path>`                | Upload a local raster image                                                                    |
 | `import-image-url` | `--url <image>`                | Copy a remote image into Postdot                                                               |
@@ -1144,6 +1145,7 @@ Projects, workspaces and channels support the same five commands:
 | `remove-image`     | No image input                 | Restore the monogram, keeping the website                                                      |
 
 ```sh
+postdot projects rename --project "$PROJECT_ID" --name "Autumn campaign"
 postdot projects set-website --project "$PROJECT_ID" --url https://example.com
 postdot projects upload-image --project "$PROJECT_ID" --file logo.png
 postdot workspaces import-image-url --workspace "$WORKSPACE_ID" --url https://example.com/logo.png

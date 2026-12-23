@@ -34,7 +34,7 @@ export function PublicationComposer({
         <div
             data-publication-composer="true"
             className={cn(
-                'mx-auto grid min-w-0 max-w-6xl items-start gap-5',
+                'grid min-w-0 max-w-6xl items-start gap-5',
                 preview ? 'page-lg:grid-cols-[minmax(0,1.2fr)_minmax(17rem,0.8fr)]' : 'grid-cols-1',
                 className
             )}>
