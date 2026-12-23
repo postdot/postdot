@@ -138,4 +138,11 @@ test('a change made elsewhere reaches an open page with one more read', async ({
     const deleted = await page.request.delete(`/api/projects/${projectId}/posts/${post.id}`)
     expect(deleted.ok()).toBe(true)
     await expect(page.getByText('Written elsewhere')).toHaveCount(0)
+
+    // So is a new name for the project, which every page shows at its top.
+    const renamed = await page.request.put(`/api/projects/${projectId}/name`, {
+        data: { name: 'Renamed elsewhere' },
+    })
+    expect(renamed.ok()).toBe(true)
+    await expect(page.getByText('Renamed elsewhere').first()).toBeVisible()
 })

@@ -50,6 +50,7 @@ export function registerProjectIdentityRoutes<const Routes extends Record<string
                         kind: 'project',
                         id: params.projectId,
                         name: body.name,
+                        userId: user.id,
                         authorize: () =>
                             access.canAccessProject(params.projectId, user.id, 'editor'),
                     })
