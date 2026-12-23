@@ -77,6 +77,24 @@ describe('QuerySubscription generations', () => {
         expect(seen[seen.length - 1]?.pending).toBe(false)
     })
 
+    it('answers a refresh with what the newer read behind it finds', async () => {
+        const { cache, loads } = scriptedCache()
+        const subscription = new QuerySubscription<string>({
+            key: queryKeys.publications('p1'),
+            loader: () => async () => 'loader',
+            cache,
+            onChange: () => {},
+        })
+        subscription.start()
+        const afterAction = subscription.refresh()
+        // A change heard live asks again before the first answer is in.
+        const live = subscription.refresh()
+        loads[1]!.resolve('older')
+        loads[2]!.resolve('newer')
+        expect(await afterAction).toBe(true)
+        expect(await live).toBe(true)
+    })
+
     it('keeps the previous key out of the next key when it answers late', async () => {
         const cache = new QueryCache({ now: () => 0, ttlMs: 1_000 })
         const gate = deferred<string>()
