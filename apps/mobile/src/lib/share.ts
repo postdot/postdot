@@ -2,6 +2,7 @@ import type { PostdotClient } from '@postdot/client'
 import { Directory, File, Paths } from 'expo-file-system'
 
 import { getMedia, mediaContentSource, type MobileCredentials, type PickedMediaFile } from './api'
+import type { LibraryAttachment } from './media-library'
 
 /** What another app shared: words, files, or both. */
 export interface IncomingShare {
@@ -125,14 +126,22 @@ export function onShare(listener: () => void): () => void {
     return () => subscription?.remove()
 }
 
-let seed: IncomingShare | null = null
-
-/** Left for the composer about to open. */
-export function seedComposer(share: IncomingShare): void {
-    seed = share
+/** What the next composer opens with. */
+export interface ComposerSeed {
+    readonly text: string
+    readonly files: readonly PickedMediaFile[]
+    /** Files the project already has. */
+    readonly library: readonly LibraryAttachment[]
 }
 
-export function takeSeed(): IncomingShare | null {
+let seed: ComposerSeed | null = null
+
+/** Left for the composer about to open. */
+export function seedComposer(from: Partial<ComposerSeed>): void {
+    seed = { text: '', files: [], library: [], ...from }
+}
+
+export function takeSeed(): ComposerSeed | null {
     const taken = seed
     seed = null
     return taken

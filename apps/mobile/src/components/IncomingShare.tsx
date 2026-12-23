@@ -38,7 +38,7 @@ export function IncomingShare() {
 
     function compose(from: Share) {
         setShare(null)
-        seedComposer(from)
+        seedComposer({ text: from.text, files: from.files })
         // A composer already open reads what is left for it.
         if (pathname === '/compose') router.setParams({ shared: String(Date.now()) })
         else router.push({ pathname: '/compose', params: { shared: String(Date.now()) } })

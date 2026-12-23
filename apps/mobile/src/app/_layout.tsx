@@ -87,6 +87,11 @@ function RootLayout() {
                 <Stack.Screen name="settings" options={{ presentation: 'modal' }} />
                 <Stack.Screen name="trash" />
                 <Stack.Screen name="ideas" />
+                <Stack.Screen name="channels" />
+                <Stack.Screen name="notifications" />
+                <Stack.Screen name="activity" />
+                <Stack.Screen name="tags" />
+                <Stack.Screen name="people" />
                 <Stack.Screen name="performance" />
                 <Stack.Screen name="approvals" />
                 {/* A drag on the page must never be taken for the way back. */}

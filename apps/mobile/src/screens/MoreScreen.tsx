@@ -39,7 +39,11 @@ export function MoreScreen() {
                         {row('chat', t('assistant_title'), '/assistant')}
                     </GroupedSection>
                     <GroupedSection title={say('nav_project')}>
+                        {row('link', say('nav_channels'), '/channels')}
                         {row('gallery', say('nav_media'), '/media')}
+                        {row('tag', say('project_tags_title'), '/tags')}
+                        {row('user', say('access_members_title'), '/people')}
+                        {row('clock', say('activity_feed_title'), '/activity')}
                         {row('trash', t('trash_title'), '/trash')}
                     </GroupedSection>
                     <GroupedSection title={say('nav_personal_settings')}>

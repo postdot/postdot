@@ -7,7 +7,6 @@ import {
 } from '@postdot/core'
 import * as Haptics from 'expo-haptics'
 import { Image } from 'expo-image'
-import * as ImagePicker from 'expo-image-picker'
 import * as Linking from 'expo-linking'
 import { usePreventRemove } from 'expo-router/react-navigation'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -138,7 +137,10 @@ import {
     libraryAttachmentIds,
     removeLibraryAttachment,
     type LibraryAttachment,
+    appendLibraryAttachments,
+    uploadRefusal,
 } from '../lib/media-library'
+import { chooseFromPhone, takeWithCamera, type PhoneMedia } from '../lib/phone-media'
 import {
     addDestinations,
     editPublication,
@@ -525,6 +527,7 @@ export function ComposeScreen({
             )
         }
         setMedia(current => [...current, ...taken.files])
+        setLibraryMedia(current => appendLibraryAttachments(current, taken.library))
     }, [editing, draftLoaded, shared])
 
     // The last-used selection, read once at mount. A corrupt or foreign
@@ -1002,34 +1005,19 @@ export function ComposeScreen({
         // The callbacks are new at each render; leaving happens once.
     }, [leaving])
 
-    function explainPermissionDenied(canAskAgain: boolean) {
-        // Shown in place on every platform: an alert-only path would be a
-        // silent no-op on web, so the message and its settings action live
-        // in the scroll content instead.
-        setError(t(mediaPermissionDeniedKey(canAskAgain)))
-        setPermissionSettingsNeeded(!canAskAgain)
+    /** Attaches what the phone gave, or says in place why it gave nothing. */
+    function takeIn(answer: PhoneMedia) {
+        if (answer.kind === 'left') return
+        setPermissionSettingsNeeded(answer.kind === 'refused' && !answer.canAskAgain)
+        if (answer.kind === 'chosen') {
+            setError(null)
+            setMedia(current => appendPickedMedia(current, answer.assets))
+        } else if (answer.kind === 'failed') setError(t('media_pick_failed'))
+        else if (answer.of === 'camera') setError(say('media_webcam_permission'))
+        else setError(t(mediaPermissionDeniedKey(answer.canAskAgain)))
     }
 
-    async function takePhoto() {
-        try {
-            const permission = await ImagePicker.requestCameraPermissionsAsync()
-            if (!permission.granted) {
-                setError(say('media_webcam_permission'))
-                setPermissionSettingsNeeded(!permission.canAskAgain)
-                return
-            }
-            const result = await ImagePicker.launchCameraAsync({
-                mediaTypes: ['images', 'videos'],
-                quality: 0.85,
-            })
-            if (result.canceled || result.assets.length === 0) return
-            setError(null)
-            setPermissionSettingsNeeded(false)
-            setMedia(current => appendPickedMedia(current, result.assets))
-        } catch {
-            setError(t('media_pick_failed'))
-        }
-    }
+    const takePhoto = async () => takeIn(await takeWithCamera())
 
     const cameraStarted = useRef(false)
     useEffect(() => {
@@ -1038,48 +1026,7 @@ export function ComposeScreen({
         void takePhoto()
     })
 
-    async function pickMedia() {
-        try {
-            // The system pickers on iOS and Android 13+ need no photo
-            // library permission, so only older Android versions ask up
-            // front. Launching first there keeps the picker itself from
-            // ever being blocked by a prompt it does not need.
-            const needsPermission =
-                Platform.OS === 'android' &&
-                typeof Platform.Version === 'number' &&
-                Platform.Version < 33
-            if (needsPermission) {
-                const permission = await ImagePicker.requestMediaLibraryPermissionsAsync()
-                if (!permission.granted) {
-                    explainPermissionDenied(permission.canAskAgain)
-                    return
-                }
-            }
-            const result = await ImagePicker.launchImageLibraryAsync({
-                mediaTypes: ['images', 'videos'],
-                allowsMultipleSelection: true,
-                quality: 0.85,
-            })
-            if (result.canceled || result.assets.length === 0) return
-            setError(null)
-            setPermissionSettingsNeeded(false)
-            setMedia(current => appendPickedMedia(current, result.assets))
-        } catch {
-            // A launch can still fail on permission where the platform
-            // wants one (older Android, limited iOS access). Ask once and
-            // explain the answer instead of swallowing the failure.
-            try {
-                const permission = await ImagePicker.requestMediaLibraryPermissionsAsync()
-                if (!permission.granted) {
-                    explainPermissionDenied(permission.canAskAgain)
-                } else {
-                    setError(t('media_pick_failed'))
-                }
-            } catch {
-                setError(t('media_pick_failed'))
-            }
-        }
-    }
+    const pickMedia = async () => takeIn(await chooseFromPhone())
 
     /** What the editor saves is media of the project, and takes the place of what was edited. */
     async function editPicked(file: PickedMediaFile) {
@@ -1176,9 +1123,8 @@ export function ComposeScreen({
     function errorMessageFor(caught: unknown, uploadingPhase = false): string {
         if (caught instanceof MobileApiError) {
             if (caught.code === 'timeout') return t('request_timeout')
-            if (caught.code === 'metadata_unstrippable') return t('media_metadata_unstrippable')
-            if (caught.code === 'file_too_large') return t('media_file_too_large')
-            if (caught.code === 'file_type_not_allowed') return t('media_file_type_not_allowed')
+            const refusal = uploadRefusal(caught)
+            if (refusal !== null) return t(refusal)
         }
         if (uploadingPhase) return t('media_upload_failed')
         return t('compose_create_failed')

@@ -67,12 +67,15 @@ export type MobileCredentials =
 export class MobileApiError extends Error {
     readonly status: number
     readonly code: string
+    /** What has to be settled first, when the server names it. */
+    readonly blockers: readonly string[]
 
-    constructor(status: number, code: string, message: string) {
+    constructor(status: number, code: string, message: string, blockers: readonly string[] = []) {
         super(message)
         this.name = 'MobileApiError'
         this.status = status
         this.code = code
+        this.blockers = blockers
     }
 }
 
@@ -392,7 +395,10 @@ export function parseApiError(status: number, value: unknown): MobileApiError {
         )
     }
     if (status === 401) return new AuthenticationError(status, message)
-    return new MobileApiError(status, code, message)
+    const blockers = Array.isArray(details?.blockers)
+        ? details.blockers.filter((blocker): blocker is string => typeof blocker === 'string')
+        : []
+    return new MobileApiError(status, code, message, blockers)
 }
 
 function parseCadenceWarnings(value: unknown): readonly CadenceWarning[] {
@@ -634,7 +640,13 @@ export async function listChannelHealth(
     client: PostdotClient,
     workspaceId: string,
     signal?: AbortSignal
-): Promise<readonly { readonly channelId: string; readonly needsAttention: boolean }[]> {
+): Promise<
+    readonly {
+        readonly channelId: string
+        readonly state: 'healthy' | 'expires_soon' | 'reconnect_required' | 'failing'
+        readonly needsAttention: boolean
+    }[]
+> {
     return withReadSignal(signal, async () => {
         const body = unwrap(
             await client.api
@@ -643,6 +655,7 @@ export async function listChannelHealth(
         )
         return body.channels.map(channel => ({
             channelId: channel.channelId,
+            state: channel.health.state,
             needsAttention: channel.health.state !== 'healthy',
         }))
     })
@@ -1655,6 +1668,8 @@ export async function getProjectEngagement(
 }
 
 export interface ListMediaPageOptions {
+    readonly family?: 'all' | 'image' | 'video'
+    readonly search?: string
     readonly cursor?: string
     readonly limit?: number
     readonly signal?: AbortSignal
@@ -1673,6 +1688,8 @@ export async function listMediaPage(
                     sort: 'newest',
                     ...(options.cursor === undefined ? {} : { cursor: options.cursor }),
                     ...(options.limit === undefined ? {} : { limit: options.limit }),
+                    ...(options.family === undefined ? {} : { family: options.family }),
+                    ...(options.search ? { search: options.search } : {}),
                 } satisfies MediaListOptions,
                 ...readOptions(options.signal),
             })
@@ -1680,7 +1697,65 @@ export async function listMediaPage(
     )
 }
 
-export type { MediaReference }
+export type { MediaListPage, MediaReference }
+
+/** The media routes the shared client type leaves out, as the server declares them. */
+interface MediaUpkeep {
+    (args: { readonly assetId: string }): {
+        readonly restore: { post(): Promise<TreatyLikeResult<unknown>> }
+        readonly usage: {
+            get(): Promise<
+                TreatyLikeResult<{
+                    readonly active: readonly unknown[]
+                    readonly history: readonly unknown[]
+                }>
+            >
+        }
+    }
+    readonly 'deletion-requests': {
+        post(body: { readonly assetIds: readonly string[] }): Promise<
+            TreatyLikeResult<{
+                readonly deletions: readonly {
+                    readonly assetId: string
+                    readonly status: string
+                }[]
+            }>
+        >
+    }
+}
+
+const mediaUpkeep = (client: PostdotClient, projectId: string) =>
+    client.api.projects({ projectId }).media as unknown as MediaUpkeep
+
+/** Sends files to the trash. A file a post still uses stays, and is named. */
+export async function deleteMedia(
+    client: PostdotClient,
+    projectId: string,
+    assetIds: readonly string[]
+): Promise<{ readonly deleted: readonly string[]; readonly kept: readonly string[] }> {
+    const { deletions } = unwrap(
+        await mediaUpkeep(client, projectId)['deletion-requests'].post({ assetIds })
+    )
+    const of = (deleted: boolean) =>
+        deletions
+            .filter(({ status }) => (status === 'deletion_requested') === deleted)
+            .map(({ assetId }) => assetId)
+    return { deleted: of(true), kept: of(false) }
+}
+
+export async function restoreMedia(
+    client: PostdotClient,
+    projectId: string,
+    assetIds: readonly string[]
+): Promise<void> {
+    for (const assetId of assetIds)
+        unwrap(await mediaUpkeep(client, projectId)({ assetId }).restore.post())
+}
+
+/** The posts in the making and the past ones that use a file. */
+export async function getMediaUsage(client: PostdotClient, projectId: string, assetId: string) {
+    return unwrap(await mediaUpkeep(client, projectId)({ assetId }).usage.get())
+}
 
 /**
  * Authenticated source for one asset's original bytes, for the library
@@ -1704,6 +1779,7 @@ export async function listUserNotifications(
     options: {
         readonly projectId?: string
         readonly limit?: number
+        readonly cursor?: string
         readonly signal?: AbortSignal
     } = {}
 ): Promise<NotificationInbox> {
@@ -1712,6 +1788,7 @@ export async function listUserNotifications(
             await client.api.notifications.get({
                 query: {
                     ...(options.projectId === undefined ? {} : { projectId: options.projectId }),
+                    ...(options.cursor === undefined ? {} : { cursor: options.cursor }),
                     ...(options.limit === undefined ? {} : { limit: options.limit }),
                 },
                 ...readOptions(options.signal),

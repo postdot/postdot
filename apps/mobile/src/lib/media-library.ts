@@ -1,4 +1,5 @@
-import type { MediaReference } from './api'
+import { MobileApiError, type MediaReference } from './api'
+import type { MessageKey } from './i18n'
 
 /**
  * Pure shaping for the media library: one grid cell per asset, page
@@ -103,4 +104,26 @@ export function removeLibraryAttachment(
 /** The asset ids a draft sends with its post, in attach order. */
 export function libraryAttachmentIds(attachments: readonly LibraryAttachment[]): readonly string[] {
     return attachments.map(attachment => attachment.assetId)
+}
+
+/** Why the server will never take this file, or null when another try may work. */
+export function uploadRefusal(error: unknown): MessageKey | null {
+    if (!(error instanceof MobileApiError)) return null
+    if (error.code === 'metadata_unstrippable') return 'media_metadata_unstrippable'
+    if (error.code === 'file_too_large') return 'media_file_too_large'
+    if (error.code === 'file_type_not_allowed') return 'media_file_type_not_allowed'
+    return null
+}
+
+/** "2.4 MB", in the digits of the language. */
+export function formatFileSize(bytes: number, locale: string): string {
+    const units = ['kB', 'MB', 'GB'] as const
+    let value = bytes / 1_000
+    let unit = 0
+    while (value >= 1_000 && unit < units.length - 1) {
+        value /= 1_000
+        unit += 1
+    }
+    const digits = value >= 100 || unit === 0 ? 0 : 1
+    return `${new Intl.NumberFormat(locale, { maximumFractionDigits: digits }).format(value)} ${units[unit]}`
 }

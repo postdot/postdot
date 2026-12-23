@@ -1,32 +1,58 @@
+import * as Haptics from 'expo-haptics'
 import { Image } from 'expo-image'
+import { useRouter } from 'expo-router'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { FlatList, Pressable, RefreshControl, Text, View, useWindowDimensions } from 'react-native'
+import {
+    BackHandler,
+    FlatList,
+    Linking,
+    Pressable,
+    RefreshControl,
+    Text,
+    TextInput,
+    useWindowDimensions,
+    View,
+} from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
 import { SolarIcon } from '../components/Icon'
 import { ActionButton } from '../components/primitives/ActionButton'
 import { BottomSheet } from '../components/primitives/BottomSheet'
-import { ErrorBanner, LoadingRow } from '../components/ui'
+import { SettingsRow } from '../components/primitives/SettingsRow'
+import { ScreenHeader } from '../components/ScreenHeader'
+import { showToast } from '../components/Toast'
+import { ConfirmSubject, ErrorBanner, IconButton, LoadingRow, Segmented } from '../components/ui'
 import {
+    deleteMedia,
+    getMediaUsage,
     isAuthenticationError,
     isTimeoutError,
     listMediaPage,
     mediaContentSource,
     mediaThumbnailSource,
-    type MediaReference,
+    restoreMedia,
+    uploadPickedMedia,
+    type MediaListPage,
+    type PickedMediaFile,
 } from '../lib/api'
 import { formatLocaleNumber } from '../lib/dates'
 import { editImage } from '../lib/image-editing'
+import { formatList } from '../lib/list-format'
+import { appendPickedMedia, mediaPermissionDeniedKey } from '../lib/media-attachments'
 import {
     appendLibraryPage,
     canAttachLibraryItem,
+    formatFileSize,
     isLibraryImage,
     libraryMediaItem,
     removeLibraryAttachment,
+    uploadRefusal,
     type LibraryAttachment,
     type LibraryMediaItem,
 } from '../lib/media-library'
+import { chooseFromPhone, takeWithCamera, type PhoneMedia } from '../lib/phone-media'
 import { queryCache, queryKeys } from '../lib/query-cache'
+import { canShareOut, seedComposer, shareOut } from '../lib/share'
 import { useApp } from '../lib/state'
 import { contentTextStyle } from '../lib/text-direction'
 import { fontFor, RADIUS_SM } from '../lib/theme'
@@ -34,37 +60,61 @@ import { useCachedQuery } from '../lib/use-query'
 
 const PAGE_LIMIT = 60
 
+const SEARCH_AFTER_MS = 250
+
 interface MediaLibraryPage {
     readonly items: readonly LibraryMediaItem[]
     readonly nextCursor: string | null
+    /** How long the trash keeps a file; zero when deleting is final. */
+    readonly retentionMs: number
 }
 
-function toPage(
-    references: readonly MediaReference[],
-    nextCursor: string | null
-): MediaLibraryPage {
-    return { items: references.map(libraryMediaItem), nextCursor }
+type Family = 'all' | 'image' | 'video'
+
+function toPage(page: MediaListPage): MediaLibraryPage {
+    return {
+        items: page.media.map(libraryMediaItem),
+        nextCursor: page.nextCursor,
+        retentionMs: (page as { readonly retentionMs?: number }).retentionMs ?? 0,
+    }
 }
 
 /**
  * The project media library through the shared cache: the browse screen
- * and the Compose picker read the same first page, and Load more merges
- * cursor pages without repeating an asset.
+ * and the Compose picker read the same pages, and Load more merges cursor
+ * pages without repeating an asset.
  */
 function useMediaLibrary() {
     const { client, projectId, expireSession } = useApp()
+    const [family, setFamily] = useState<Family>('all')
+    const [typed, setTyped] = useState('')
+    const [search, setSearch] = useState('')
+    useEffect(() => {
+        const timer = setTimeout(() => setSearch(typed.trim()), SEARCH_AFTER_MS)
+        return () => clearTimeout(timer)
+    }, [typed])
+    const key =
+        projectId === null
+            ? null
+            : family === 'all' && search === ''
+              ? queryKeys.media(projectId)
+              : `${queryKeys.media(projectId)}:${family}:${search}`
     const loadFirst = useCallback(
         async (signal: AbortSignal): Promise<MediaLibraryPage> => {
-            if (client === null || projectId === null) return { items: [], nextCursor: null }
-            const page = await listMediaPage(client, projectId, { limit: PAGE_LIMIT, signal })
-            return toPage(page.media, page.nextCursor)
+            if (client === null || projectId === null)
+                return { items: [], nextCursor: null, retentionMs: 0 }
+            return toPage(
+                await listMediaPage(client, projectId, {
+                    limit: PAGE_LIMIT,
+                    family,
+                    search,
+                    signal,
+                })
+            )
         },
-        [client, projectId]
+        [client, projectId, family, search]
     )
-    const library = useCachedQuery(
-        projectId === null ? null : queryKeys.media(projectId),
-        loadFirst
-    )
+    const library = useCachedQuery(key, loadFirst)
     const [loadingMore, setLoadingMore] = useState(false)
     const [loadMoreFailed, setLoadMoreFailed] = useState(false)
 
@@ -73,7 +123,7 @@ function useMediaLibrary() {
     }, [library.error, expireSession])
 
     const loadMore = useCallback(async () => {
-        if (client === null || projectId === null) return
+        if (client === null || projectId === null || key === null) return
         const current = library.data
         if (current === undefined || current.nextCursor === null) return
         setLoadingMore(true)
@@ -82,9 +132,12 @@ function useMediaLibrary() {
             const next = await listMediaPage(client, projectId, {
                 limit: PAGE_LIMIT,
                 cursor: current.nextCursor,
+                family,
+                search,
             })
-            if (queryCache.peek<MediaLibraryPage>(queryKeys.media(projectId)) !== current) return
+            if (queryCache.peek<MediaLibraryPage>(key) !== current) return
             library.mutate({
+                ...current,
                 items: appendLibraryPage(current.items, next.media),
                 nextCursor: next.nextCursor,
             })
@@ -94,9 +147,60 @@ function useMediaLibrary() {
         } finally {
             setLoadingMore(false)
         }
-    }, [client, projectId, library, expireSession])
+    }, [client, projectId, key, family, search, library, expireSession])
 
-    return { library, loadMore, loadingMore, loadMoreFailed }
+    return {
+        library,
+        loadMore,
+        loadingMore,
+        loadMoreFailed,
+        filter: { family, setFamily, typed, setTyped },
+        filtered: family !== 'all' || search !== '',
+    }
+}
+
+/** Finds a file by its name or its kind. */
+function LibraryFilter({
+    family,
+    setFamily,
+    typed,
+    setTyped,
+}: ReturnType<typeof useMediaLibrary>['filter']) {
+    const { say, theme, locale } = useApp()
+    const families: readonly (readonly [Family, string])[] = [
+        ['all', say('media_filter_all_types')],
+        ['image', say('media_filter_images')],
+        ['video', say('media_filter_videos')],
+    ]
+    return (
+        <View style={{ gap: 8 }}>
+            <TextInput
+                accessibilityLabel={say('media_search_label')}
+                value={typed}
+                onChangeText={setTyped}
+                placeholder={say('media_search_placeholder')}
+                placeholderTextColor={theme.muted}
+                autoCorrect={false}
+                returnKeyType="search"
+                style={{
+                    minHeight: 48,
+                    paddingHorizontal: 14,
+                    borderRadius: RADIUS_SM,
+                    backgroundColor: theme.recessed,
+                    color: theme.ink,
+                    fontFamily: fontFor(400, locale),
+                    fontSize: 16,
+                    ...contentTextStyle(typed || say('media_search_placeholder')),
+                }}
+            />
+            <Segmented<Family>
+                label={say('media_filter_type')}
+                value={family}
+                options={families.map(([value, label]) => ({ value, label }))}
+                onChange={setFamily}
+            />
+        </View>
+    )
 }
 
 function MediaCell({
@@ -104,11 +208,13 @@ function MediaCell({
     selected,
     selectable,
     onPress,
+    onLongPress,
 }: {
     readonly item: LibraryMediaItem
     readonly selected: boolean
     readonly selectable: boolean
     readonly onPress: (item: LibraryMediaItem) => void
+    readonly onLongPress?: (item: LibraryMediaItem) => void
 }) {
     const { t, theme, connection, projectId, locale } = useApp()
     const width = useWindowDimensions().width
@@ -133,6 +239,16 @@ function MediaCell({
             accessibilityState={{ selected, disabled }}
             disabled={disabled}
             onPress={() => onPress(item)}
+            {...(onLongPress === undefined
+                ? {}
+                : {
+                      onLongPress: () => {
+                          void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(
+                              () => undefined
+                          )
+                          onLongPress(item)
+                      },
+                  })}
             style={({ pressed }) => ({
                 width: cellSize,
                 height: cellSize,
@@ -211,11 +327,13 @@ function MediaCell({
 function LibraryStates({
     onRetry,
     error,
+    filtered,
 }: {
     readonly onRetry: () => void
     readonly error: unknown
+    readonly filtered: boolean
 }) {
-    const { t, theme, locale } = useApp()
+    const { say, t, theme, locale } = useApp()
     if (error !== null && error !== undefined) {
         return (
             <ErrorBanner
@@ -235,138 +353,262 @@ function LibraryStates({
                     fontSize: 17,
                     textAlign: 'center',
                 }}>
-                {t('media_empty_title')}
+                {filtered ? say('media_no_results') : t('media_empty_title')}
             </Text>
-            <Text
-                style={{
-                    color: theme.muted,
-                    fontFamily: fontFor(400, locale),
-                    fontSize: 14,
-                    textAlign: 'center',
-                }}>
-                {t('media_library_empty_body')}
-            </Text>
+            {filtered ? null : (
+                <Text
+                    style={{
+                        color: theme.muted,
+                        fontFamily: fontFor(400, locale),
+                        fontSize: 14,
+                        textAlign: 'center',
+                    }}>
+                    {t('media_library_empty_body')}
+                </Text>
+            )}
         </View>
     )
 }
 
+type Panel = 'add' | 'confirm' | null
+
 /**
- * The project media library as a three-column grid. Tapping an asset opens
- * its detail: the image itself, its size on screen, dimensions and any
- * accessibility text stored with it.
+ * The project media library as a three-column grid: find a file, add some
+ * from the phone, open one, or choose several to post or delete.
  */
 export function MediaScreen({ onClose }: { readonly onClose: () => void }) {
-    const { say, t, theme, locale, rtl, connection, projectId } = useApp()
-    const { library, loadMore, loadingMore, loadMoreFailed } = useMediaLibrary()
+    const { say, t, theme, locale, client, connection, projectId, expireSession } = useApp()
+    const router = useRouter()
+    const { library, loadMore, loadingMore, loadMoreFailed, filter, filtered } = useMediaLibrary()
     const [selected, setSelected] = useState<LibraryMediaItem | null>(null)
+    const [chosen, setChosen] = useState<readonly LibraryMediaItem[] | null>(null)
+    const [panel, setPanel] = useState<Panel>(null)
+    const [busy, setBusy] = useState(false)
+    const [adding, setAdding] = useState<{ readonly at: number; readonly of: number } | null>(null)
+    const [problem, setProblem] = useState<{
+        readonly text: string
+        /** The files still to send, or none when trying again would not help. */
+        readonly left: readonly PickedMediaFile[]
+        readonly settings?: boolean
+    } | null>(null)
     const items = library.data?.items ?? null
     const nextCursor = library.data?.nextCursor ?? null
+    const retentionMs = library.data?.retentionMs ?? 0
+    const choosing = chosen !== null
 
-    const detailSource =
-        selected !== null && connection !== null && projectId !== null && isLibraryImage(selected)
-            ? mediaContentSource(
-                  connection.serverUrl,
-                  connection.credentials,
-                  projectId,
-                  selected.assetId
-              )
-            : null
+    useEffect(() => {
+        if (!choosing) return
+        const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+            setChosen(null)
+            return true
+        })
+        return () => subscription.remove()
+    }, [choosing])
+
+    async function send(files: readonly PickedMediaFile[]) {
+        if (client === null || connection === null || projectId === null || adding !== null) return
+        setProblem(null)
+        let sent = 0
+        try {
+            for (const file of files) {
+                setAdding({ at: sent + 1, of: files.length })
+                await uploadPickedMedia(
+                    connection.serverUrl,
+                    client,
+                    connection.credentials,
+                    projectId,
+                    file
+                )
+                sent += 1
+            }
+            showToast(t('media_added_message'))
+        } catch (caught) {
+            if (isAuthenticationError(caught)) void expireSession()
+            else {
+                const refusal = uploadRefusal(caught)
+                setProblem({
+                    text: t(refusal ?? 'media_upload_failed'),
+                    // A file refused for what it is would be refused again.
+                    left: files.slice(refusal === null ? sent : sent + 1),
+                })
+            }
+        } finally {
+            setAdding(null)
+            if (sent > 0) queryCache.invalidate(queryKeys.media(projectId))
+        }
+    }
+
+    async function add(from: () => Promise<PhoneMedia>) {
+        setPanel(null)
+        const answer = await from()
+        if (answer.kind === 'chosen') await send(appendPickedMedia([], answer.assets))
+        else if (answer.kind === 'failed') setProblem({ text: t('media_pick_failed'), left: [] })
+        else if (answer.kind === 'refused')
+            setProblem({
+                text:
+                    answer.of === 'camera'
+                        ? say('media_webcam_permission')
+                        : t(mediaPermissionDeniedKey(answer.canAskAgain)),
+                left: [],
+                settings: !answer.canAskAgain,
+            })
+    }
+
+    async function remove(targets: readonly LibraryMediaItem[]) {
+        if (client === null || projectId === null || busy) return
+        setBusy(true)
+        try {
+            const { deleted, kept } = await deleteMedia(
+                client,
+                projectId,
+                targets.map(({ assetId }) => assetId)
+            )
+            queryCache.invalidate(queryKeys.media(projectId))
+            setSelected(null)
+            setChosen(null)
+            if (kept.length > 0)
+                setProblem({
+                    text: `${say('media_bulk_delete_partial_error', { count: kept.length })} ${say('media_delete_used_description')}`,
+                    left: [],
+                })
+            if (deleted.length > 0)
+                showToast(
+                    say('media_bulk_trash_delete_success', { count: deleted.length }),
+                    retentionMs === 0
+                        ? undefined
+                        : {
+                              label: say('common_undo'),
+                              run: () =>
+                                  void restoreMedia(client, projectId, deleted)
+                                      .catch(() => showToast(say('media_trash_restore_failed')))
+                                      .finally(() =>
+                                          queryCache.invalidate(queryKeys.media(projectId))
+                                      ),
+                          }
+                )
+        } catch (caught) {
+            if (isAuthenticationError(caught)) void expireSession()
+            else setProblem({ text: t('pub_action_failed'), left: [] })
+        } finally {
+            setBusy(false)
+            setPanel(null)
+        }
+    }
+
+    /** Where nothing can be brought back, deleting is asked about first. */
+    const askToRemove = (targets: readonly LibraryMediaItem[]) => {
+        if (retentionMs > 0) void remove(targets)
+        else setPanel('confirm')
+    }
+
+    function post(targets: readonly LibraryMediaItem[]) {
+        setSelected(null)
+        setChosen(null)
+        seedComposer({ library: targets.map(({ assetId, fileName }) => ({ assetId, fileName })) })
+        router.push({ pathname: '/compose', params: { shared: String(Date.now()) } })
+    }
+
+    function toggle(item: LibraryMediaItem) {
+        setProblem(null)
+        setChosen(current =>
+            (current ?? []).some(({ assetId }) => assetId === item.assetId)
+                ? (current ?? []).filter(({ assetId }) => assetId !== item.assetId)
+                : [...(current ?? []), item]
+        )
+    }
+
+    const targets = chosen ?? (selected === null ? [] : [selected])
 
     return (
         <SafeAreaView
             style={{ flex: 1, backgroundColor: theme.background }}
             edges={['top', 'bottom', 'left', 'right']}>
-            <View
-                style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: 4,
-                    paddingHorizontal: 8,
-                    paddingVertical: 6,
-                    borderBottomWidth: 1,
-                    borderBottomColor: theme.border,
-                }}>
-                <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={t('common_close')}
-                    onPress={onClose}
-                    hitSlop={6}
-                    style={({ pressed }) => ({
-                        width: 48,
-                        height: 48,
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        borderRadius: RADIUS_SM,
-                        opacity: pressed ? 0.6 : 1,
-                    })}>
-                    <SolarIcon
-                        name={rtl ? 'chevronRight' : 'chevronLeft'}
-                        color={theme.ink}
-                        size={24}
+            <ScreenHeader
+                title={t('media_title')}
+                onBack={onClose}
+                action={{
+                    icon: 'plus',
+                    label: say('media_upload'),
+                    onPress: () => setPanel('add'),
+                }}
+            />
+            <View style={{ paddingHorizontal: 16, paddingBottom: 12, gap: 12 }}>
+                <LibraryFilter {...filter} />
+                {adding === null ? null : (
+                    <LoadingRow
+                        label={`${t('compose_uploading')} ${formatLocaleNumber(locale, adding.at)}/${formatLocaleNumber(locale, adding.of)}`}
                     />
-                </Pressable>
-                <Text
-                    accessibilityRole="header"
-                    style={{
-                        color: theme.ink,
-                        fontFamily: fontFor(600, locale),
-                        fontSize: 22,
-                    }}>
-                    {t('media_title')}
-                </Text>
+                )}
+                {problem === null ? null : (
+                    <ErrorBanner
+                        message={problem.text}
+                        {...(problem.left.length === 0
+                            ? {}
+                            : { onRetry: () => void send(problem.left) })}
+                    />
+                )}
+                {problem?.settings === true ? (
+                    <ActionButton
+                        label={t('media_open_settings')}
+                        variant="secondary"
+                        onPress={() => void Linking.openSettings()}
+                    />
+                ) : null}
             </View>
 
             {items === null ? (
-                <View style={{ paddingHorizontal: 16, paddingTop: 24 }}>
+                <View style={{ paddingHorizontal: 16, paddingTop: 12 }}>
                     {library.isLoading || library.error === null ? (
                         <LoadingRow label={t('common_loading')} />
                     ) : (
                         <LibraryStates
                             error={library.error}
+                            filtered={filtered}
                             onRetry={() => void library.refresh()}
                         />
                     )}
                 </View>
             ) : items.length === 0 ? (
-                <LibraryStates error={library.error} onRetry={() => void library.refresh()} />
+                <LibraryStates
+                    error={library.error}
+                    filtered={filtered}
+                    onRetry={() => void library.refresh()}
+                />
             ) : (
                 <FlatList
                     key={locale}
+                    style={{ flex: 1 }}
                     data={items}
+                    extraData={chosen}
                     keyExtractor={(item: LibraryMediaItem) => item.assetId}
                     numColumns={3}
-                    contentContainerStyle={{ padding: 13, paddingBottom: 24 }}
+                    keyboardShouldPersistTaps="handled"
+                    contentContainerStyle={{ paddingHorizontal: 13, paddingBottom: 24 }}
                     renderItem={({ item }) => (
                         <MediaCell
                             item={item}
-                            selected={false}
+                            selected={
+                                chosen?.some(({ assetId }) => assetId === item.assetId) ?? false
+                            }
                             selectable={false}
-                            onPress={setSelected}
+                            onPress={choosing ? toggle : setSelected}
+                            onLongPress={toggle}
                         />
                     )}
+                    onEndReachedThreshold={0.6}
+                    onEndReached={() => {
+                        if (nextCursor !== null && !loadingMore && !loadMoreFailed) void loadMore()
+                    }}
                     ListFooterComponent={
-                        nextCursor !== null || loadMoreFailed ? (
-                            <View style={{ paddingTop: 16, gap: 12 }}>
-                                {loadMoreFailed ? (
-                                    <ErrorBanner
-                                        message={t('media_load_failed')}
-                                        onRetry={() => void loadMore()}
-                                    />
-                                ) : null}
-                                {nextCursor !== null ? (
-                                    <ActionButton
-                                        label={
-                                            loadingMore
-                                                ? t('common_loading')
-                                                : t('common_load_more')
-                                        }
-                                        variant="secondary"
-                                        loading={loadingMore}
-                                        disabled={loadingMore}
-                                        onPress={() => void loadMore()}
-                                    />
-                                ) : null}
+                        loadMoreFailed ? (
+                            <View style={{ paddingTop: 16 }}>
+                                <ErrorBanner
+                                    message={t('media_load_failed')}
+                                    onRetry={() => void loadMore()}
+                                />
                             </View>
+                        ) : loadingMore ? (
+                            <LoadingRow label={t('common_loading')} />
                         ) : undefined
                     }
                     refreshControl={
@@ -379,85 +621,279 @@ export function MediaScreen({ onClose }: { readonly onClose: () => void }) {
                 />
             )}
 
-            {selected !== null ? (
-                <BottomSheet visible onClose={() => setSelected(null)} title={selected.fileName}>
-                    <View style={{ gap: 14, paddingBottom: 8 }}>
-                        {detailSource !== null ? (
-                            <Image
-                                source={detailSource}
-                                accessibilityLabel={selected.fileName}
-                                cachePolicy="memory-disk"
-                                contentFit="cover"
-                                style={{
-                                    width: '100%',
-                                    height: 260,
-                                    borderRadius: RADIUS_SM,
-                                    backgroundColor: theme.recessed,
-                                }}
-                            />
-                        ) : (
-                            <View
-                                style={{
-                                    height: 160,
-                                    borderRadius: RADIUS_SM,
-                                    backgroundColor: theme.recessed,
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                }}>
-                                <SolarIcon name="gallery" color={theme.muted} size={40} />
-                            </View>
-                        )}
-                        {isLibraryImage(selected) && canAttachLibraryItem(selected) ? (
-                            <ActionButton
-                                label={say('media_edit_image')}
-                                icon="pen"
-                                variant="secondary"
-                                onPress={() => {
-                                    const { assetId } = selected
-                                    setSelected(null)
-                                    void editImage({ kind: 'asset', assetId })
-                                }}
-                            />
-                        ) : null}
-                        {selected.width !== null && selected.height !== null ? (
-                            <Text
-                                style={{
-                                    color: theme.muted,
-                                    fontFamily: fontFor(400, locale),
-                                    fontSize: 13,
-                                    fontVariant: ['tabular-nums'],
-                                }}>
-                                {`${formatLocaleNumber(locale, selected.width)} × ${formatLocaleNumber(locale, selected.height)}`}
-                            </Text>
-                        ) : null}
-                        {selected.accessibilityText !== null &&
-                        selected.accessibilityText.length > 0 ? (
-                            <View style={{ gap: 4 }}>
-                                <Text
-                                    style={{
-                                        color: theme.muted,
-                                        fontFamily: fontFor(600, locale),
-                                        fontSize: 12,
-                                    }}>
-                                    {t('media_accessibility_text')}
-                                </Text>
-                                <Text
-                                    selectable
-                                    style={{
-                                        color: theme.ink,
-                                        fontFamily: fontFor(400, locale),
-                                        fontSize: 15,
-                                        lineHeight: 21,
-                                        ...contentTextStyle(selected.accessibilityText),
-                                    }}>
-                                    {selected.accessibilityText}
-                                </Text>
-                            </View>
-                        ) : null}
-                    </View>
-                </BottomSheet>
-            ) : null}
+            {chosen === null ? null : (
+                <View
+                    accessibilityRole="toolbar"
+                    accessibilityLabel={say('media_bulk_actions')}
+                    style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 4,
+                        paddingHorizontal: 8,
+                        paddingVertical: 6,
+                        borderTopWidth: 1,
+                        borderTopColor: theme.border,
+                        backgroundColor: theme.surface,
+                    }}>
+                    <IconButton
+                        icon="close"
+                        label={say('media_bulk_clear_selection')}
+                        onPress={() => setChosen(null)}
+                    />
+                    <Text
+                        accessibilityLiveRegion="polite"
+                        style={{
+                            flex: 1,
+                            paddingHorizontal: 8,
+                            color: theme.ink,
+                            fontFamily: fontFor(600, locale),
+                            fontSize: 14,
+                        }}>
+                        {say('media_bulk_selected', { count: chosen.length })}
+                    </Text>
+                    <IconButton
+                        icon="trash"
+                        label={say('common_delete')}
+                        disabled={busy || chosen.length === 0}
+                        onPress={() => askToRemove(chosen)}
+                    />
+                    <ActionButton
+                        label={say('nav_new_publication')}
+                        disabled={
+                            busy || chosen.length === 0 || !chosen.every(canAttachLibraryItem)
+                        }
+                        onPress={() => post(chosen)}
+                        style={{ minHeight: 44 }}
+                    />
+                </View>
+            )}
+
+            {selected === null || panel === 'confirm' ? null : (
+                <MediaSheet
+                    item={selected}
+                    busy={busy}
+                    onClose={() => setSelected(null)}
+                    onPost={() => post([selected])}
+                    onRemove={() => askToRemove([selected])}
+                />
+            )}
+
+            <BottomSheet
+                visible={panel === 'add'}
+                onClose={() => setPanel(null)}
+                title={say('media_upload')}>
+                <View>
+                    <SettingsRow
+                        icon={<SolarIcon name="gallery" color={theme.ink} size={24} />}
+                        label={t('media_add')}
+                        showChevron={false}
+                        onPress={() => void add(chooseFromPhone)}
+                    />
+                    <SettingsRow
+                        icon={<SolarIcon name="camera" color={theme.ink} size={24} />}
+                        label={say('media_webcam_title')}
+                        showChevron={false}
+                        onPress={() => void add(takeWithCamera)}
+                    />
+                </View>
+            </BottomSheet>
+
+            <BottomSheet
+                visible={panel === 'confirm'}
+                onClose={() => setPanel(null)}
+                canDismiss={() => !busy}>
+                <ConfirmSubject
+                    title={say('media_bulk_delete_title', { count: targets.length })}
+                    detail={say('media_delete_immediate')}
+                />
+                <View style={{ gap: 10 }}>
+                    <ActionButton
+                        label={say('common_delete')}
+                        variant="destructive"
+                        loading={busy}
+                        disabled={busy}
+                        onPress={() => void remove(targets)}
+                    />
+                    <ActionButton
+                        label={t('common_cancel')}
+                        variant="ghost"
+                        disabled={busy}
+                        onPress={() => setPanel(null)}
+                    />
+                </View>
+            </BottomSheet>
         </SafeAreaView>
+    )
+}
+
+/** One file, whole, with what it is, where it serves, and what can be done with it. */
+function MediaSheet({
+    item,
+    busy,
+    onClose,
+    onPost,
+    onRemove,
+}: {
+    readonly item: LibraryMediaItem
+    readonly busy: boolean
+    readonly onClose: () => void
+    readonly onPost: () => void
+    readonly onRemove: () => void
+}) {
+    const { say, t, theme, locale, client, connection, projectId } = useApp()
+    const [sharing, setSharing] = useState(false)
+    const [inUse, setInUse] = useState<number | null>(null)
+    const ready = canAttachLibraryItem(item)
+
+    useEffect(() => {
+        if (client === null || projectId === null) return
+        let live = true
+        // Without an answer nothing is said: the server still refuses to delete a used file.
+        void getMediaUsage(client, projectId, item.assetId)
+            .then(({ active }) => {
+                if (live) setInUse(active.length)
+            })
+            .catch(() => undefined)
+        return () => {
+            live = false
+        }
+    }, [client, projectId, item.assetId])
+
+    async function share() {
+        if (client === null || connection === null || projectId === null || sharing) return
+        setSharing(true)
+        try {
+            await shareOut({
+                client,
+                serverUrl: connection.serverUrl,
+                credentials: connection.credentials,
+                projectId,
+                text: '',
+                assetIds: [item.assetId],
+            })
+        } catch {
+            showToast(t('pub_action_failed'))
+        } finally {
+            setSharing(false)
+        }
+    }
+
+    const facts = [
+        item.width === null || item.height === null
+            ? null
+            : `${formatLocaleNumber(locale, item.width)} × ${formatLocaleNumber(locale, item.height)}`,
+        item.byteSize === null ? null : formatFileSize(item.byteSize, locale),
+        inUse === null || inUse === 0 ? null : say('media_usage_active', { count: inUse }),
+    ].flatMap(fact => fact ?? [])
+
+    return (
+        <BottomSheet visible onClose={onClose} title={item.fileName}>
+            <View style={{ gap: 14 }}>
+                {isLibraryImage(item) && connection !== null && projectId !== null ? (
+                    <Image
+                        source={mediaContentSource(
+                            connection.serverUrl,
+                            connection.credentials,
+                            projectId,
+                            item.assetId
+                        )}
+                        placeholder={mediaThumbnailSource(
+                            connection.serverUrl,
+                            connection.credentials,
+                            projectId,
+                            item.assetId
+                        )}
+                        placeholderContentFit="contain"
+                        accessibilityLabel={item.accessibilityText || item.fileName}
+                        cachePolicy="memory-disk"
+                        contentFit="contain"
+                        style={{
+                            width: '100%',
+                            maxHeight: 420,
+                            aspectRatio:
+                                item.width === null || item.height === null
+                                    ? 4 / 3
+                                    : item.width / item.height,
+                            alignSelf: 'center',
+                            borderRadius: RADIUS_SM,
+                        }}
+                    />
+                ) : (
+                    <View
+                        style={{
+                            height: 160,
+                            borderRadius: RADIUS_SM,
+                            backgroundColor: theme.recessed,
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                        }}>
+                        <SolarIcon name="gallery" color={theme.muted} size={40} />
+                    </View>
+                )}
+                {facts.length === 0 ? null : (
+                    <Text
+                        style={{
+                            color: theme.muted,
+                            fontFamily: fontFor(400, locale),
+                            fontSize: 13,
+                            fontVariant: ['tabular-nums'],
+                        }}>
+                        {formatList(locale, facts)}
+                    </Text>
+                )}
+                {item.accessibilityText === null || item.accessibilityText === '' ? null : (
+                    <Text
+                        selectable
+                        style={{
+                            color: theme.ink,
+                            fontFamily: fontFor(400, locale),
+                            fontSize: 15,
+                            lineHeight: 21,
+                            ...contentTextStyle(item.accessibilityText),
+                        }}>
+                        {item.accessibilityText}
+                    </Text>
+                )}
+                <ActionButton
+                    label={say('nav_new_publication')}
+                    icon="pen"
+                    disabled={!ready || busy}
+                    onPress={onPost}
+                />
+                <View style={{ flexDirection: 'row', gap: 8 }}>
+                    {isLibraryImage(item) && ready ? (
+                        <ActionButton
+                            label={say('media_edit_image')}
+                            variant="secondary"
+                            disabled={busy}
+                            onPress={() => {
+                                onClose()
+                                void editImage({ kind: 'asset', assetId: item.assetId })
+                            }}
+                            style={{ flex: 1 }}
+                        />
+                    ) : null}
+                    {canShareOut() && ready ? (
+                        <ActionButton
+                            label={say('manual_kit_share')}
+                            variant="secondary"
+                            loading={sharing}
+                            disabled={busy || sharing}
+                            onPress={() => void share()}
+                            style={{ flex: 1 }}
+                        />
+                    ) : null}
+                </View>
+                <ActionButton
+                    label={say('common_delete')}
+                    icon="trash"
+                    variant="ghost"
+                    loading={busy}
+                    disabled={busy}
+                    onPress={onRemove}
+                />
+            </View>
+        </BottomSheet>
     )
 }
 
@@ -478,7 +914,7 @@ export function MediaLibraryPickerSheet({
     readonly onConfirm: (selection: readonly LibraryAttachment[]) => void
 }) {
     const { t } = useApp()
-    const { library, loadMore, loadingMore, loadMoreFailed } = useMediaLibrary()
+    const { library, loadMore, loadingMore, loadMoreFailed, filter, filtered } = useMediaLibrary()
     const [selection, setSelection] = useState<readonly LibraryAttachment[]>(initialSelection)
 
     useEffect(() => {
@@ -502,17 +938,23 @@ export function MediaLibraryPickerSheet({
     return (
         <BottomSheet visible={visible} onClose={onClose} title={t('media_from_library')}>
             <View style={{ gap: 14, paddingBottom: 8 }}>
+                <LibraryFilter {...filter} />
                 {items === null ? (
                     library.isLoading || library.error === null ? (
                         <LoadingRow label={t('common_loading')} />
                     ) : (
                         <LibraryStates
                             error={library.error}
+                            filtered={filtered}
                             onRetry={() => void library.refresh()}
                         />
                     )
                 ) : items.length === 0 ? (
-                    <LibraryStates error={library.error} onRetry={() => void library.refresh()} />
+                    <LibraryStates
+                        error={library.error}
+                        filtered={filtered}
+                        onRetry={() => void library.refresh()}
+                    />
                 ) : (
                     <>
                         <View
