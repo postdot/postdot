@@ -1,6 +1,6 @@
 import type { Project } from '@postdot/client'
-import { useState } from 'react'
-import { Pressable, Text, View } from 'react-native'
+import { useRef, useState, type ComponentRef } from 'react'
+import { Pressable, Text, type TextInput, View } from 'react-native'
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
@@ -168,6 +168,17 @@ export function ConnectScreen() {
     // any credential is typed or sent on that connection.
     const showInsecureNote = serverUrl !== null && serverUrl.startsWith('http://')
 
+    const passwordInput = useRef<ComponentRef<typeof TextInput>>(null)
+    const filled =
+        method === 'email'
+            ? email.trim().length > 0 && password.length > 0
+            : apiKey.trim().length > 0
+
+    function signIn() {
+        if (signingIn || !filled) return
+        void (method === 'email' ? submitEmail() : submitApiKey())
+    }
+
     return (
         <SafeAreaView
             style={{ flex: 1, backgroundColor: theme.background }}
@@ -257,6 +268,12 @@ export function ConnectScreen() {
                             autoComplete="url"
                             ltr
                             testID="server-url"
+                            submit="go"
+                            onSubmit={() => {
+                                if (!checking && normalizeServerUrl(serverInput) !== null) {
+                                    void checkEnteredServer()
+                                }
+                            }}
                         />
                         <ActionButton
                             label={t('continue_button')}
@@ -371,6 +388,8 @@ export function ConnectScreen() {
                                     autoComplete="email"
                                     ltr
                                     testID="email"
+                                    submit="next"
+                                    onSubmit={() => passwordInput.current?.focus()}
                                 />
                                 <TextField
                                     label={t('password_label')}
@@ -384,6 +403,9 @@ export function ConnectScreen() {
                                     autoComplete="password"
                                     ltr
                                     testID="password"
+                                    inputRef={passwordInput}
+                                    submit="go"
+                                    onSubmit={signIn}
                                 />
                             </View>
                         ) : (
@@ -401,6 +423,8 @@ export function ConnectScreen() {
                                     autoComplete="off"
                                     ltr
                                     testID="api-key"
+                                    submit="go"
+                                    onSubmit={signIn}
                                 />
                                 {cookieNote ? (
                                     <Text
@@ -432,14 +456,8 @@ export function ConnectScreen() {
                         <ActionButton
                             label={t('sign_in_button')}
                             loading={signingIn}
-                            disabled={
-                                method === 'email'
-                                    ? email.trim().length === 0 || password.length === 0
-                                    : apiKey.trim().length === 0
-                            }
-                            onPress={() =>
-                                void (method === 'email' ? submitEmail() : submitApiKey())
-                            }
+                            disabled={!filled}
+                            onPress={signIn}
                         />
                         {isWebTarget ? (
                             <Text

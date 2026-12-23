@@ -3,7 +3,6 @@ import { randomUUID } from 'node:crypto'
 import { expect, test, type Page } from '@playwright/test'
 
 import ar from '../apps/web/messages/ar.json' with { type: 'json' }
-import en from '../apps/web/messages/en.json' with { type: 'json' }
 import fa from '../apps/web/messages/fa.json' with { type: 'json' }
 import { openLanguageMenu } from './locale'
 
