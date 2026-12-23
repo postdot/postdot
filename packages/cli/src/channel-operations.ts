@@ -27,6 +27,59 @@ export function registerChannelOperations(program: Command) {
         const command = useProject(
             commandAt(
                 program,
+                'channels connect-link',
+                'Create a link that connects an account in any browser, without a Postdot session.'
+            )
+        )
+        command.requiredOption('--channel <value>', 'Channel id')
+        command.option('--handle <value>', 'Bluesky account handle')
+        command.option('--instance-url <url>', 'Mastodon server address')
+        command.option('--provider-application <value>', 'Saved provider application id')
+        runOperation<{
+            channel: string
+            handle?: string
+            instanceUrl?: string
+            providerApplication?: string
+        }>(command, 'project', ({ client, projectId, options }) =>
+            client.api
+                .projects({ projectId })
+                .channels({ channelId: options.channel })
+                ['connection-links'].post({
+                    ...(options.handle === undefined ? {} : { handle: options.handle }),
+                    ...(options.instanceUrl === undefined
+                        ? {}
+                        : { instanceUrl: options.instanceUrl }),
+                    ...(options.providerApplication === undefined
+                        ? {}
+                        : { providerApplicationId: options.providerApplication }),
+                })
+        )
+    }
+    {
+        const command = useProject(
+            commandAt(
+                program,
+                'channels connect-link-status',
+                'Read whether a connection link was used.'
+            )
+        )
+        command.requiredOption('--channel <value>', 'Channel id')
+        command.requiredOption('--link <value>', 'Connection link id')
+        runOperation<{ channel: string; link: string }>(
+            command,
+            'project',
+            ({ client, projectId, options }) =>
+                client.api
+                    .projects({ projectId })
+                    .channels({ channelId: options.channel })
+                    ['connection-links']({ linkId: options.link })
+                    .get()
+        )
+    }
+    {
+        const command = useProject(
+            commandAt(
+                program,
                 'channels composer-emoji',
                 "List the custom emoji a channel's server accepts in post text."
             )

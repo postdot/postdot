@@ -17,7 +17,7 @@ or follow what happened.
 | Install, first administrator, first key | `postdot instance bootstrap --issue-api-key` |
 | Default delivery | done: `defaultDeliveryMode` on each channel |
 | Connect with a token or a webhook | API, CLI, MCP |
-| Connect through a provider's page (seven providers) | browser session only |
+| Connect through a provider's page (seven providers) | done: connection links (API, CLI, MCP); mobile to come |
 | Write, schedule, publish, follow | API, CLI, MCP, mobile |
 
 ## Connection links
@@ -38,7 +38,10 @@ Rules:
   one connection.
 - It opens the start and the callback of its own channel and nothing else. It is not a session.
 - The browser that pressed the button must be the one that returns: an HttpOnly cookie binds both.
-- The creator's rights are checked again on every step. Revoking the key or the member ends it.
+- The creator's rights are checked again on every step. Revoking the member or the API key ends it.
+  An agent signed in with OAuth has no API key: its link ends with its fifteen minutes.
+- The callback accepts only the authorization the link began. One begun from the web app stays with
+  its own session.
 - Pressing the button is a POST. Opening the link, or a chat preview fetching it, consumes nothing.
 - The page says who asked and where the account will be connected, because a link can be sent to
   somebody else. No referrer, no index, no framing.

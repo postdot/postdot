@@ -904,6 +904,11 @@ export function requiredApiKeyCapability(
             return normalizedMethod === 'POST' ? 'channel:share' : null
         }
 
+        if (detail[1] === 'connection-links') {
+            if (detail.length === 2 && normalizedMethod === 'POST') return 'channel:manage'
+            return detail.length === 3 && normalizedMethod === 'GET' ? 'channel:manage' : null
+        }
+
         if (detail[1] === 'publisher') {
             if (detail.length === 2 && normalizedMethod === 'GET') return 'project:read'
             if (detail.length === 2 && normalizedMethod === 'DELETE') return 'channel:manage'

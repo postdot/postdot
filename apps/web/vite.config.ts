@@ -176,6 +176,8 @@ export default defineConfig(({ mode }) => {
                 // A share link is the same kind of page: calendar and report
                 // pages the API renders without Studio.
                 '/share': apiOrigin,
+                // The page behind a connection link, for people without an account here.
+                '/connect': apiOrigin,
                 '/oauth': {
                     target: apiOrigin,
                     // Studio consent pages share the prefix with API endpoints.

@@ -78,6 +78,8 @@ export const cliCoveredOperationIds: readonly string[] = [
     'createAccessMember',
     'createAssistantConnection',
     'createCampaign',
+    'createChannelConnectionLink',
+    'getChannelConnectionLink',
     'createChannelSet',
     'createClientShareLink',
     'createCustomHttpPublisherConnection',

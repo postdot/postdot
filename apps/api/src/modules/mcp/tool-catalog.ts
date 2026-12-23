@@ -1110,6 +1110,13 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
     { operationId: 'listPublicationReviewLinks' },
     { operationId: 'listProjectShareLinks' },
     {
+        operationId: 'createChannelConnectionLink',
+        confirm: true,
+        guidance:
+            'Connects an account that is approved on the provider’s own page: Bluesky (needs handle), Facebook, Instagram, LinkedIn, Mastodon (needs instanceUrl), X or YouTube. Create the channel first, then give the returned url to the person who owns the account. They open it in any browser, without a Postdot account, within 15 minutes. Never open or approve it yourself. Then read getChannelConnectionLink until its state is connected.',
+    },
+    { operationId: 'getChannelConnectionLink' },
+    {
         operationId: 'createProjectShareLink',
         confirm: true,
         guidance:

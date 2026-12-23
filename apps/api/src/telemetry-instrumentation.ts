@@ -21,9 +21,10 @@ const tokenPathPrefixes = [
     '/api/auth/reset-password/',
     '/review/',
     '/share/',
+    '/connect/',
 ] as const
 // Fixed segments that share a token prefix but carry no secret.
-const literalTokenSegments = new Set(['accept', 'fonts'])
+const literalTokenSegments = new Set(['accept', 'fonts', 'result'])
 
 /** Replace a bearer token carried in the request path before it reaches logs or spans. */
 export function requestPathForTelemetry(path: string): string {

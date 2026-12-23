@@ -204,6 +204,13 @@ export {
     publisherCredentialEnvelopeVersion,
 } from './publisher-credential-crypto'
 export { createPublisherCredentialStore } from './publisher-credential-store'
+export {
+    channelConnectionLinkTtlMs,
+    createChannelConnectionLinkStore,
+    createConnectionLinkSecret,
+    type ChannelConnectionLink,
+    type ChannelConnectionLinkStore,
+} from './channel-connection-link-store'
 export { createConnectionHealthStore } from './connection-health-store'
 export type {
     ConnectionChannelProject,

@@ -34,6 +34,31 @@ API keys, MCP clients and the CLI use the same two choices: `executionMode: "man
 when creating a channel (`postdot channels create --execution-mode manual`), and
 `profile` on `POST …/profile/upgrade` (`postdot channels upgrade-profile --preset x`).
 
+## Connect an account with a link
+
+Some networks approve an account on their own page: Bluesky, Facebook, Instagram,
+LinkedIn, Mastodon, X and YouTube. The person who owns the account does not need to sign
+in to Postdot for that. An agent, a script or you can ask for a link and send it to them:
+
+```sh
+postdot channels connect-link --project "$PROJECT_ID" --channel "$CHANNEL_ID"
+```
+
+Add `--handle` for Bluesky and `--instance-url` for Mastodon. The MCP tool is
+`create_channel_connection_link`, and the API route is
+`POST /api/projects/{projectId}/channels/{channelId}/connection-links`. An API key needs
+`channel:manage`.
+
+The page says who asked, and which channel and project the account will publish for. The
+person continues to the network, approves, and can close the page. Read the link with
+`postdot channels connect-link-status` or `get_channel_connection_link` to know when its
+state is `connected`.
+
+A link lasts 15 minutes, connects one account to one channel and gives no other access.
+Send it privately: whoever opens it can connect their own account to that channel. It
+stops working if the API key that created it is revoked. The installation still needs an
+[application for the network](/docs/provider-configuration) where one is required.
+
 ## Edit represented requirements
 
 Open **Channels** to create or edit a destination. Each built-in provider sets its
