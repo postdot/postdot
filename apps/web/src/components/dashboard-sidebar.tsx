@@ -26,13 +26,11 @@ import { ClockCircleIcon } from '@solar-icons/react/linear/clock-circle'
 import { GalleryIcon } from '@solar-icons/react/linear/gallery'
 import { GlobalIcon } from '@solar-icons/react/linear/global'
 import { HeartPulseIcon } from '@solar-icons/react/linear/heart-pulse'
-import { HistoryIcon } from '@solar-icons/react/linear/history'
 import { KeyMinimalisticIcon } from '@solar-icons/react/linear/key-minimalistic'
 import { LightbulbIcon } from '@solar-icons/react/linear/lightbulb'
 import { NotebookBookmarkIcon } from '@solar-icons/react/linear/notebook-bookmark'
 import { PlugIcon } from '@solar-icons/react/linear/plug'
 import { SettingsIcon } from '@solar-icons/react/linear/settings'
-import { TagIcon } from '@solar-icons/react/linear/tag'
 import { UserIcon } from '@solar-icons/react/linear/user'
 import { UserPlusRoundedIcon } from '@solar-icons/react/linear/user-plus-rounded'
 import { UsersGroupTwoRoundedIcon } from '@solar-icons/react/linear/users-group-two-rounded'
@@ -499,6 +497,14 @@ export function DashboardSidebar({
                                             workspaceId={selectedWorkspaceId}
                                         />
                                         <WorkspaceMenuItem
+                                            active={activeSection === 'ideas'}
+                                            destination="ideas"
+                                            icon={<LightbulbIcon aria-hidden="true" />}
+                                            label={m.ideas_title()}
+                                            projectId={selectedProjectId}
+                                            workspaceId={selectedWorkspaceId}
+                                        />
+                                        <WorkspaceMenuItem
                                             active={activeSection === 'inbox'}
                                             destination="inbox"
                                             icon={<ChatDotsIcon aria-hidden="true" />}
@@ -511,22 +517,6 @@ export function DashboardSidebar({
                                             destination="performance"
                                             icon={<ChartIcon aria-hidden="true" />}
                                             label={m.nav_performance()}
-                                            projectId={selectedProjectId}
-                                            workspaceId={selectedWorkspaceId}
-                                        />
-                                        <WorkspaceMenuItem
-                                            active={activeSection === 'ideas'}
-                                            destination="ideas"
-                                            icon={<LightbulbIcon aria-hidden="true" />}
-                                            label={m.ideas_title()}
-                                            projectId={selectedProjectId}
-                                            workspaceId={selectedWorkspaceId}
-                                        />
-                                        <WorkspaceMenuItem
-                                            active={activeSection === 'automations'}
-                                            destination="automations"
-                                            icon={<BotIcon aria-hidden="true" />}
-                                            label={m.automations_title()}
                                             projectId={selectedProjectId}
                                             workspaceId={selectedWorkspaceId}
                                         />
@@ -591,36 +581,15 @@ export function DashboardSidebar({
                                                 </SidebarMenuItem>
                                             ) : null}
                                             <WorkspaceMenuItem
-                                                active={activeSection === 'tags'}
-                                                destination="tags"
-                                                icon={<TagIcon aria-hidden="true" />}
-                                                label={m.taxonomy_tags()}
+                                                active={activeSection === 'automations'}
+                                                destination="automations"
+                                                icon={<BotIcon aria-hidden="true" />}
+                                                label={m.automations_title()}
                                                 projectId={selectedProjectId}
                                                 workspaceId={selectedWorkspaceId}
                                             />
                                             <WorkspaceMenuItem
-                                                active={
-                                                    activeSection === 'access' ||
-                                                    activeSection === 'invitations'
-                                                }
-                                                destination="access"
-                                                icon={
-                                                    <UsersGroupTwoRoundedIcon aria-hidden="true" />
-                                                }
-                                                label={m.nav_access()}
-                                                projectId={selectedProjectId}
-                                                workspaceId={selectedWorkspaceId}
-                                            />
-                                            <WorkspaceMenuItem
-                                                active={activeSection === 'activity'}
-                                                destination="activity"
-                                                icon={<HistoryIcon aria-hidden="true" />}
-                                                label={m.activity_feed_title()}
-                                                projectId={selectedProjectId}
-                                                workspaceId={selectedWorkspaceId}
-                                            />
-                                            <WorkspaceMenuItem
-                                                active={activeSection === 'project-settings'}
+                                                active={projectSettingsSections.has(activeSection)}
                                                 destination="project-settings"
                                                 icon={<SettingsIcon aria-hidden="true" />}
                                                 label={m.nav_project_configuration()}
@@ -666,6 +635,15 @@ export function DashboardSidebar({
         </Sidebar>
     )
 }
+
+/** One entry for everything that configures the project; its pages are tabs of each other. */
+const projectSettingsSections: ReadonlySet<DashboardSection> = new Set([
+    'project-settings',
+    'access',
+    'invitations',
+    'tags',
+    'activity',
+])
 
 export function workspaceSection(pathname: string, fromCalendar = false): DashboardSection {
     if (pathname === '/dashboard/preferences/account') return 'preferences-account'

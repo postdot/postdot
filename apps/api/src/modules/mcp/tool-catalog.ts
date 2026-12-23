@@ -688,6 +688,7 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
     { operationId: 'listWorkspaces' },
     { operationId: 'getWorkspace' },
     { operationId: 'createWorkspace', confirm: true },
+    { operationId: 'renameWorkspace', confirm: true },
     { operationId: 'setWorkspaceWebsite', confirm: true, openWorld: true },
     { operationId: 'uploadWorkspaceImage', confirm: true },
     { operationId: 'importWorkspaceImageUrl', confirm: true, openWorld: true },
@@ -743,6 +744,7 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
             'Updates how schedules are entered and displayed without moving existing scheduled publications.',
     },
     { operationId: 'setProjectPrimaryCategory' },
+    { operationId: 'renameProject' },
     { operationId: 'setProjectWebsite', openWorld: true },
     { operationId: 'uploadProjectImage' },
     { operationId: 'importProjectImageUrl', openWorld: true },
@@ -1433,7 +1435,7 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
     {
         operationId: 'listProjectActivity',
         guidance:
-            'The named project activity feed: who did what to which post or channel, newest first, with actor, post and channel names resolved. Filter by personUserId or by kind (post, publication, comment, approval, channel). Prefer this over raw audit events when telling a person what changed.',
+            'The named project activity feed: who did what to which post or channel, newest first, with actor, post and channel names resolved. Filter by personUserId or by kind (post, publication, comment, approval, channel). Pass nextCursor as cursor for older entries. Prefer this over raw audit events when telling a person what changed.',
     },
     {
         operationId: 'listProjectAuditEvents',

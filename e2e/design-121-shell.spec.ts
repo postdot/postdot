@@ -397,11 +397,20 @@ test('keeps navigation entries aligned with their route and context', async ({ p
         name: 'Project navigation',
         exact: true,
     })
-    await projectNavigation.getByRole('link', { name: 'People', exact: true }).click()
+    await projectNavigation.getByRole('link', { name: 'Project settings', exact: true }).click()
+    await expect(page).toHaveURL(new RegExp(`/dashboard/projects/${projectId}/settings$`))
+    const settingsTabs = page
+        .getByRole('main')
+        .getByRole('navigation', { name: 'Project settings', exact: true })
+    await settingsTabs.getByRole('link', { name: 'People', exact: true }).click()
     await expect(page).toHaveURL(new RegExp(`/dashboard/projects/${projectId}/access$`))
     await expect(page.getByRole('heading', { name: 'People', exact: true, level: 1 })).toBeVisible()
+    await expect(settingsTabs.getByRole('link', { name: 'People', exact: true })).toHaveAttribute(
+        'aria-current',
+        'page'
+    )
     await expect(
-        projectNavigation.getByRole('link', { name: 'People', exact: true })
+        projectNavigation.getByRole('link', { name: 'Project settings', exact: true })
     ).toHaveAttribute('aria-current', 'page')
     await expect(page.getByRole('link', { name: 'API keys', exact: true })).toHaveCount(0)
     // Old invitation links land on the People page.

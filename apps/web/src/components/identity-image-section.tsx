@@ -16,6 +16,7 @@ import {
 import { Field, FieldLabel } from '@postdot/ui/components/field'
 import { Input } from '@postdot/ui/components/input'
 import { GlobalIcon } from '@solar-icons/react/linear/global'
+import { PenIcon } from '@solar-icons/react/linear/pen'
 import { useQueryClient } from '@tanstack/react-query'
 import { useRouter } from '@tanstack/react-router'
 import { useEffect, useId, useImperativeHandle, useRef, useState, type Ref } from 'react'
@@ -26,6 +27,7 @@ import { UnsavedChangesBar } from '@/components/unsaved-changes-bar'
 import { ApiError, formatApiError } from '@/lib/api'
 import {
     changeIdentityImage,
+    renameIdentity,
     setIdentityWebsite,
     type IdentityImageChange,
     type IdentityTarget,
@@ -66,6 +68,7 @@ export function IdentityImageSection({
     const queryClient = useQueryClient()
     const fileInput = useRef<HTMLInputElement>(null)
     const [saved, setSaved] = useState(resource)
+    const [name, setName] = useState(resource.name)
     const [website, setWebsite] = useState(resource.websiteUrl ?? '')
     const [change, setChange] = useState<IdentityImageChange | null>(null)
     const [filePreview, setFilePreview] = useState<string | null>(null)
@@ -75,7 +78,9 @@ export function IdentityImageSection({
     const [pending, setPending] = useState(false)
     const [error, setError] = useState<string | null>(null)
     const [warning, setWarning] = useState<string | null>(null)
-    const dirty = website.trim() !== (saved.websiteUrl ?? '') || change !== null
+    // A channel is renamed from its own menu; a project and a workspace are renamed here.
+    const renamed = target.kind !== 'channel' && name.trim() !== saved.name
+    const dirty = renamed || website.trim() !== (saved.websiteUrl ?? '') || change !== null
 
     useEffect(() => {
         if (
@@ -84,11 +89,13 @@ export function IdentityImageSection({
             (resource.revision === undefined ||
                 saved.revision === undefined ||
                 resource.revision >= saved.revision) &&
-            (resource.imageUrl !== saved.imageUrl ||
+            (resource.name !== saved.name ||
+                resource.imageUrl !== saved.imageUrl ||
                 resource.websiteUrl !== saved.websiteUrl ||
                 resource.revision !== saved.revision)
         ) {
             setSaved(resource)
+            setName(resource.name)
             setWebsite(resource.websiteUrl ?? '')
         }
     }, [resource, saved, dirty, pending])
@@ -111,6 +118,7 @@ export function IdentityImageSection({
     async function save(): Promise<IdentityResource> {
         if (disabled || pending) throw new Error('Identity image editing is unavailable')
         if (!dirty) return saved
+        if (renamed && !name.trim()) throw new Error('A name is required')
         setPending(true)
         setError(null)
         setWarning(null)
@@ -118,6 +126,11 @@ export function IdentityImageSection({
         let failingChangeKind: IdentityImageChange['kind'] | undefined
         let websiteAppliedImage = false
         try {
+            if (renamed) {
+                current = await renameIdentity(target, name.trim())
+                setSaved(current)
+                setName(current.name)
+            }
             if (website.trim() !== (current.websiteUrl ?? '')) {
                 current = await setIdentityWebsite(target, website.trim() || null, current.revision)
                 setSaved(current)
@@ -176,7 +189,7 @@ export function IdentityImageSection({
             title={m.identity_image()}>
             <SettingsCard embedded={embedded}>
                 <SettingsRow
-                    title={resource.name}
+                    title={target.kind === 'channel' ? resource.name : name.trim() || saved.name}
                     description={description}
                     media={
                         <>
@@ -290,6 +303,27 @@ export function IdentityImageSection({
                         </div>
                     }
                 />
+                {target.kind === 'channel' ? null : (
+                    <SettingsRow
+                        title={
+                            target.kind === 'project' ? m.nav_new_project() : m.nav_new_workspace()
+                        }
+                        htmlFor={`${id}-name`}
+                        icon={<PenIcon />}
+                        control={
+                            <Input
+                                id={`${id}-name`}
+                                className="w-full page-sm:w-64"
+                                maxLength={200}
+                                required
+                                aria-invalid={!name.trim()}
+                                value={name}
+                                disabled={busy}
+                                onChange={event => setName(event.target.value)}
+                            />
+                        }
+                    />
+                )}
                 <SettingsRow
                     title={m.identity_website()}
                     htmlFor={`${id}-website`}
@@ -371,8 +405,10 @@ export function IdentityImageSection({
                 <UnsavedChangesBar
                     message={m.common_unsaved_changes()}
                     pending={busy}
+                    canSave={!renamed || name.trim() !== ''}
                     onSave={() => void save().catch(() => {})}
                     onDiscard={() => {
+                        setName(saved.name)
                         setWebsite(saved.websiteUrl ?? '')
                         setChange(null)
                         setError(null)

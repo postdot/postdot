@@ -18,6 +18,7 @@ import { ActiveFilters, type FilterGroup, FilterMenu, SortMenu } from '@/compone
 import { PageFrame } from '@/components/page-frame'
 import { PostCsvImportDialog } from '@/components/post-csv-import-dialog'
 import { PostTrashList } from '@/components/post-trash-list'
+import { ProjectZone } from '@/components/project-zone'
 import { PublicationBulkEditDialog } from '@/components/publication-bulk-edit-dialog'
 import { PublicationDraftDeletionDialog } from '@/components/publication-draft-deletion-dialog'
 import { PublicationListSkeleton } from '@/components/publication-list-skeleton'
@@ -811,6 +812,7 @@ export function PublicationQueuePage({
                     </>
                 ) : undefined
             }
+            aside={<ProjectZone timeZone={project.timeZone} />}
             title={m.queue_title()}>
             {canEditProject ? (
                 <Suspense fallback={null}>

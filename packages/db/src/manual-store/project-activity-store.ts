@@ -42,6 +42,14 @@ export interface ListProjectActivityInput {
     readonly personUserId?: string | null
     readonly kind?: ProjectActivityKind | null
     readonly limit?: number
+    /** The last entry of the page already read: the answer starts right after it. */
+    readonly after?: string | null
+}
+
+export interface ProjectActivityPage {
+    readonly entries: readonly ProjectActivityEntry[]
+    /** Pass it as `after` for older entries; null once the first entry was reached. */
+    readonly nextCursor: string | null
 }
 
 export const projectActivityDefaultLimit = 50
@@ -86,54 +94,37 @@ export function createProjectActivityStore(
 ) {
     const sql = database.sql
 
-    const baseList = sql.statement<ActivityRow, [projectId: string, limit: number]>(
-        `select ${activityColumns}
-           from "audit_events" e
-           left join "actors" a on a."project_id" = e."project_id" and a."id" = e."actor_id"
-          where e."project_id" = ?1 and e."workspace_id" is null
-          order by e."sequence" desc
-          limit ?2`
-    )
-    const personList = sql.statement<
-        ActivityRow,
-        [projectId: string, personUserId: string, limit: number]
-    >(
-        `select ${activityColumns}
-           from "audit_events" e
-           left join "actors" a on a."project_id" = e."project_id" and a."id" = e."actor_id"
-          where e."project_id" = ?1 and e."workspace_id" is null
-            and e."actor_id" in (
-                select "id" from "actors" where "project_id" = ?1 and "subject_id" = ?2
-            )
-          order by e."sequence" desc
-          limit ?3`
-    )
-    const kindList = sql.statement<
-        ActivityRow,
-        [projectId: string, pattern: string, limit: number]
-    >(
-        `select ${activityColumns}
-           from "audit_events" e
-           left join "actors" a on a."project_id" = e."project_id" and a."id" = e."actor_id"
-          where e."project_id" = ?1 and e."workspace_id" is null and e."action" like ?2
-          order by e."sequence" desc
-          limit ?3`
-    )
-    const personKindList = sql.statement<
-        ActivityRow,
-        [projectId: string, personUserId: string, pattern: string, limit: number]
-    >(
-        `select ${activityColumns}
-           from "audit_events" e
-           left join "actors" a on a."project_id" = e."project_id" and a."id" = e."actor_id"
-          where e."project_id" = ?1 and e."workspace_id" is null
-            and e."actor_id" in (
-                select "id" from "actors" where "project_id" = ?1 and "subject_id" = ?2
-            )
-            and e."action" like ?3
-          order by e."sequence" desc
-          limit ?4`
-    )
+    // One statement per combination of filters, so each keeps its own plan.
+    function listStatement(filters: { person: boolean; kind: boolean; after: boolean }) {
+        return sql.statement<
+            ActivityRow,
+            [projectId: string, limit: number, personUserId: string, pattern: string, after: string]
+        >(
+            `select ${activityColumns}
+               from "audit_events" e
+               left join "actors" a on a."project_id" = e."project_id" and a."id" = e."actor_id"
+              where e."project_id" = ?1 and e."workspace_id" is null
+                ${
+                    filters.person
+                        ? `and e."actor_id" in (
+                               select "id" from "actors"
+                                where "project_id" = ?1 and "subject_id" = ?3
+                           )`
+                        : 'and cast(?3 as text) is not null'
+                }
+                ${filters.kind ? 'and e."action" like ?4' : 'and cast(?4 as text) is not null'}
+                ${
+                    filters.after
+                        ? `and e."sequence" < (
+                               select "sequence" from "audit_events"
+                                where "project_id" = ?1 and "id" = ?5
+                           )`
+                        : 'and cast(?5 as text) is not null'
+                }
+              order by e."sequence" desc
+              limit ?2`
+        )
+    }
 
     async function loadByIds<T extends { readonly id: string }>(
         table: string,
@@ -177,7 +168,7 @@ export function createProjectActivityStore(
     return {
         async listProjectActivity(
             input: ListProjectActivityInput
-        ): Promise<readonly ProjectActivityEntry[] | null> {
+        ): Promise<ProjectActivityPage | null> {
             const projectId = requireNonBlank(input.projectId, 'projectId')
             const actor = await options.loadActor(
                 projectId,
@@ -195,14 +186,14 @@ export function createProjectActivityStore(
                     : requireNonBlank(input.personUserId, 'personUserId')
             const pattern = input.kind ? kindPatterns[input.kind] : null
 
-            const rows =
-                personUserId !== null && pattern !== null
-                    ? await personKindList.all(projectId, personUserId, pattern, limit)
-                    : personUserId !== null
-                      ? await personList.all(projectId, personUserId, limit)
-                      : pattern !== null
-                        ? await kindList.all(projectId, pattern, limit)
-                        : await baseList.all(projectId, limit)
+            const after = input.after ?? null
+            // One row past the page says whether older entries exist.
+            const found = await listStatement({
+                person: personUserId !== null,
+                kind: pattern !== null,
+                after: after !== null,
+            }).all(projectId, limit + 1, personUserId ?? '', pattern ?? '', after ?? '')
+            const rows = found.slice(0, limit)
 
             const parsed = rows.map(row => ({ row, metadata: parseMetadata(row.metadataJson) }))
 
@@ -242,7 +233,7 @@ export function createProjectActivityStore(
                 channelIds
             )
 
-            return parsed.map(({ row, metadata }) => {
+            const entries = parsed.map(({ row, metadata }) => {
                 const publicationId =
                     row.entityType === 'publication'
                         ? row.entityId
@@ -278,6 +269,10 @@ export function createProjectActivityStore(
                     createdAt: row.createdAt,
                 }
             })
+            return {
+                entries,
+                nextCursor: found.length > limit ? (rows.at(-1)?.id ?? null) : null,
+            }
         },
     }
 }

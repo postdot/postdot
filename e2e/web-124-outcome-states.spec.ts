@@ -550,7 +550,11 @@ test('keeps draft content truthful in destination-specific preview compositions'
             await expectNoAccessibilityViolations(page)
             await captureEvidenceScreenshot(preview, testInfo, `preview-${profileId}-${width}.png`)
         }
-        await page.getByRole('button', { name: en.publication_new_common_tab, exact: true }).click()
+        // The first channel alone has no shared tab: its text is the post's own.
+        if (profileId !== profiles[0])
+            await page
+                .getByRole('button', { name: en.publication_new_common_tab, exact: true })
+                .click()
         await expect(
             page.getByRole('textbox', { name: en.publication_new_source_content, exact: true })
         ).toHaveText(body, { useInnerText: true })

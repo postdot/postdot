@@ -844,6 +844,14 @@ test('uses active execution for custom channel readiness and connection actions'
     await defaults.click()
     await expect(page.getByRole('listbox')).toHaveCount(0)
     const destinationSettings = page.locator('[data-publication-active-channel-settings]')
+    // One channel has nothing to override; a second one makes each channel's settings its own.
+    await expect(destinationSettings).toHaveCount(0)
+    await page
+        .locator(`[data-channel-available][data-channel-id="${ids['custom-webhook']}"]`)
+        .click()
+    await page
+        .locator(`[data-channel-selected-button][data-channel-id="${ids['custom-manual']}"]`)
+        .click()
     if (!(await destinationSettings.evaluate(element => (element as HTMLDetailsElement).open))) {
         await destinationSettings.locator('summary').click()
     }
@@ -855,9 +863,6 @@ test('uses active execution for custom channel readiness and connection actions'
     await expect(delivery).toHaveText(new RegExp(en.publication_new_manual_publication, 'i'))
     await delivery.click()
     await expect(page.getByRole('listbox')).toHaveCount(0)
-    await page
-        .locator(`[data-channel-available][data-channel-id="${ids['custom-webhook']}"]`)
-        .click()
     await page
         .locator(`[data-channel-selected-button][data-channel-id="${ids['custom-webhook']}"]`)
         .click()

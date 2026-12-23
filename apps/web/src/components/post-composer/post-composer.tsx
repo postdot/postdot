@@ -35,7 +35,6 @@ import {
     type ComposerAssistActionRequest,
 } from '@/components/composer-assist'
 import { ContinueInAssistantButton } from '@/components/composer-assistant-actions'
-import { DashboardFormField } from '@/components/dashboard-form-field'
 import { MediaAttachmentPicker } from '@/components/media-attachment-picker'
 import { PublicationComposer } from '@/components/publication-composer'
 import { PublicationDraftPreview } from '@/components/publication-draft-preview'
@@ -302,7 +301,18 @@ export function PostComposer({
     }, [activeChannels, publicationTargets])
     // Custom emoji and mention suggestions come from the selected channels' own
     // connections; the active channel's server answers first when it supports them.
-    const customEmojiSets = useChannelComposerEmoji(project.id, selectedChannels)
+    // A channel with no connected account has no server to ask.
+    const connectedChannels = useMemo(
+        () =>
+            selectedChannels.filter(channel =>
+                connections.some(
+                    connection =>
+                        connection.channelId === channel.id && connection.state === 'active'
+                )
+            ),
+        [connections, selectedChannels]
+    )
+    const customEmojiSets = useChannelComposerEmoji(project.id, connectedChannels)
     const mentionChannel = useMemo(() => {
         const ordered =
             activePreviewChannel !== undefined && isMentionChannel(activePreviewChannel)
@@ -334,6 +344,20 @@ export function PostComposer({
     // A channel's field limits describe that channel's copy. The shared text on "All channels" has
     // no destination of its own, so it carries no single channel's validation (audit).
     const channelSelected = activeContentTarget !== undefined
+    // One channel that reads the shared text: there is nothing to tell apart, so the post is
+    // that channel's. A rich-text channel keeps both, because its own editor writes a document
+    // the other channels could not read.
+    const onlyTarget = selectedPublicationCount === 1 ? publicationTargets[0] : undefined
+    const soleTarget =
+        channelNavigation === undefined &&
+        onlyTarget !== undefined &&
+        activeContentTarget === undefined &&
+        !customizedContentTargetIds.has(onlyTarget.id) &&
+        getNativeEditorProfile(
+            activeChannels.find(channel => channel.id === onlyTarget.channelId)?.execution
+        ) === 'plain'
+            ? onlyTarget
+            : undefined
     const showHeadline =
         headlineVisible ??
         // The post's own title always has a home on "All channels": without it a long
@@ -454,7 +478,7 @@ export function PostComposer({
               manual: formatMessageNumber(manualDeliveryCount),
           })
         : publishesByHand
-          ? m.publication_new_manual_publication()
+          ? m.composer_by_hand_summary()
           : m.publication_new_automatic_publication()
 
     // Composer writing help: proposals only, applied through the same actions as typing.
@@ -878,6 +902,9 @@ export function PostComposer({
         removeTarget(targetId)
     }
 
+    const headlineLabel = textFields?.headline?.field.required
+        ? m.builder_title_required()
+        : m.builder_title_optional()
     return (
         <>
             <PublicationComposer
@@ -908,6 +935,7 @@ export function PostComposer({
                             onActiveTabChange={selectContentScope}
                             onRemoveTarget={requestTargetRemoval}
                             projectId={project.id}
+                            soleTargetId={soleTarget?.id}
                             targets={publicationTargets}
                             timeZone={project.timeZone}
                         />
@@ -922,79 +950,9 @@ export function PostComposer({
                         {readView}
                         {/* The editors stay mounted while reading so the work in them survives. */}
                         <div hidden={readView !== null} data-channel-editing>
-                            {activeContentTarget && channelTitle ? (
-                                channelTitle(activeContentTarget, channelTitleAssist)
-                            ) : showHeadline ? (
-                                <DashboardFormField
-                                    htmlFor="new-post-title"
-                                    label={
-                                        textFields?.headline?.field.required
-                                            ? m.builder_title_required()
-                                            : m.builder_title_optional()
-                                    }>
-                                    <div className="relative">
-                                        <Input
-                                            id="new-post-title"
-                                            className={
-                                                assistAvailable && !contentReadOnly
-                                                    ? 'pe-10'
-                                                    : undefined
-                                            }
-                                            disabled={contentReadOnly || disabled || pending}
-                                            aria-invalid={headlineCount?.invalid || undefined}
-                                            aria-describedby={
-                                                headlineCount ? 'new-post-title-count' : undefined
-                                            }
-                                            value={postTitle}
-                                            onChange={event =>
-                                                onPostTitleChange(event.target.value)
-                                            }
-                                            placeholder={m.publication_new_post_title()}
-                                        />
-                                        {assistAvailable && !contentReadOnly ? (
-                                            <div
-                                                className="absolute top-1/2 end-2 -translate-y-1/2"
-                                                data-testid="composer-assist-title">
-                                                <ComposerAssistMenu
-                                                    {...assistMenuProps}
-                                                    align="end"
-                                                    onAction={request =>
-                                                        void runAssist(request, 'title')
-                                                    }
-                                                />
-                                            </div>
-                                        ) : null}
-                                    </div>
-                                    {textFields?.headline &&
-                                    textFields.headline.field.maxLength !== null &&
-                                    headlineCount &&
-                                    // Like the body: a long limit appears only when it is near.
-                                    (headlineCount.invalid ||
-                                        textFields.headline.field.maxLength <= 500 ||
-                                        headlineCount.characters >=
-                                            textFields.headline.field.maxLength * 0.8) ? (
-                                        <p
-                                            id="new-post-title-count"
-                                            className={cn(
-                                                'text-xs',
-                                                headlineCount.invalid
-                                                    ? 'text-destructive'
-                                                    : 'text-muted-foreground'
-                                            )}>
-                                            {m.composer_character_count({
-                                                count: formatNumber(
-                                                    headlineCount.characters,
-                                                    locale
-                                                ),
-                                                limit: formatNumber(
-                                                    textFields.headline.field.maxLength,
-                                                    locale
-                                                ),
-                                            })}
-                                        </p>
-                                    ) : null}
-                                </DashboardFormField>
-                            ) : null}
+                            {activeContentTarget && channelTitle
+                                ? channelTitle(activeContentTarget, channelTitleAssist)
+                                : null}
                             {activePreviewChannel && activeProfile?.pending ? (
                                 <p role="status" className="mb-2 text-xs text-muted-foreground">
                                     {m.composer_constraints_loading()}
@@ -1050,6 +1008,75 @@ export function PostComposer({
                             <div
                                 data-new-publication-editor="true"
                                 className="overflow-hidden rounded-xl bg-surface-field shadow-surface focus-within:shadow-control">
+                                {showHeadline && !(activeContentTarget && channelTitle) ? (
+                                    <>
+                                        <label className="sr-only" htmlFor="new-post-title">
+                                            {headlineLabel}
+                                        </label>
+                                        <div className="relative">
+                                            <Input
+                                                id="new-post-title"
+                                                className={cn(
+                                                    'h-12 border-0 bg-transparent px-4 font-heading text-lg font-semibold shadow-none page-sm:text-lg md:text-lg placeholder:font-normal focus-visible:ring-0',
+                                                    assistAvailable && !contentReadOnly && 'pe-12'
+                                                )}
+                                                disabled={contentReadOnly || disabled || pending}
+                                                aria-invalid={headlineCount?.invalid || undefined}
+                                                aria-describedby={
+                                                    headlineCount
+                                                        ? 'new-post-title-count'
+                                                        : undefined
+                                                }
+                                                value={postTitle}
+                                                onChange={event =>
+                                                    onPostTitleChange(event.target.value)
+                                                }
+                                                placeholder={headlineLabel}
+                                            />
+                                            {assistAvailable && !contentReadOnly ? (
+                                                <div
+                                                    className="absolute top-1/2 end-2 -translate-y-1/2"
+                                                    data-testid="composer-assist-title">
+                                                    <ComposerAssistMenu
+                                                        {...assistMenuProps}
+                                                        align="end"
+                                                        onAction={request =>
+                                                            void runAssist(request, 'title')
+                                                        }
+                                                    />
+                                                </div>
+                                            ) : null}
+                                        </div>
+                                        {textFields?.headline &&
+                                        textFields.headline.field.maxLength !== null &&
+                                        headlineCount &&
+                                        // Like the body: a long limit appears only when it is near.
+                                        (headlineCount.invalid ||
+                                            textFields.headline.field.maxLength <= 500 ||
+                                            headlineCount.characters >=
+                                                textFields.headline.field.maxLength * 0.8) ? (
+                                            <p
+                                                id="new-post-title-count"
+                                                className={cn(
+                                                    'px-4 text-xs',
+                                                    headlineCount.invalid
+                                                        ? 'text-destructive'
+                                                        : 'text-muted-foreground'
+                                                )}>
+                                                {m.composer_character_count({
+                                                    count: formatNumber(
+                                                        headlineCount.characters,
+                                                        locale
+                                                    ),
+                                                    limit: formatNumber(
+                                                        textFields.headline.field.maxLength,
+                                                        locale
+                                                    ),
+                                                })}
+                                            </p>
+                                        ) : null}
+                                    </>
+                                ) : null}
                                 {channelTextMode &&
                                 activeContentTarget !== undefined &&
                                 !contentReadOnly ? (
@@ -1303,8 +1330,8 @@ export function PostComposer({
                                         </div>
                                     )}
                                 </Suspense>
-                                {activeContentTarget && channelContinuation
-                                    ? channelContinuation(activeContentTarget)
+                                {(activeContentTarget ?? soleTarget) && channelContinuation
+                                    ? channelContinuation((activeContentTarget ?? soleTarget)!)
                                     : null}
                                 {!activeContentTarget ? sharedContinuation : null}
                             </div>
@@ -1463,7 +1490,8 @@ export function PostComposer({
                             summaryClassName="flex min-h-14 cursor-pointer list-none items-center gap-3 py-3 text-sm marker:hidden [&::-webkit-details-marker]:hidden">
                             <div className="pb-4 pt-1">
                                 <PublicationChannelSettings
-                                    activeTargetId={activePublicationTabId}
+                                    activeTargetId={soleTarget?.id ?? activePublicationTabId}
+                                    soleChannel={soleTarget !== undefined}
                                     channels={activeChannels}
                                     connections={connections}
                                     customizedTargetIds={customizedTargetIds}

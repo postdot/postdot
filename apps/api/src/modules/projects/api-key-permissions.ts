@@ -548,7 +548,7 @@ export function requiredApiKeyCapability(
         if (segments.length === 3) {
             return normalizedMethod === 'GET' ? 'project:read' : null
         }
-        if (segments[3] === 'website') {
+        if (segments[3] === 'website' || segments[3] === 'name') {
             return segments.length === 4 && normalizedMethod === 'PUT' ? 'workspace:manage' : null
         }
         if (segments[3] === 'image') {
@@ -755,7 +755,7 @@ export function requiredApiKeyCapability(
         return null
     }
 
-    if (resource === 'website') {
+    if (resource === 'website' || resource === 'name') {
         return detail.length === 0 && normalizedMethod === 'PUT' ? 'project:manage' : null
     }
 

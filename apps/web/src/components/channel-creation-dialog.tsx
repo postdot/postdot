@@ -295,7 +295,7 @@ export function ChannelCreationDialog({
                     type="button"
                     size="sm"
                     variant="ghost"
-                    className="h-8 rounded-full px-2.5 text-xs text-muted-foreground hover:text-foreground"
+                    className="h-9 rounded-full px-2.5 text-xs text-muted-foreground hover:text-foreground"
                     onClick={openDialog}>
                     <AddIcon aria-hidden="true" className="size-3.5" />
                     {m.channel_new_ellipsis()}

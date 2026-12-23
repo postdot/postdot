@@ -4,6 +4,7 @@ import { expect, test } from '@playwright/test'
 
 import en from '../apps/web/messages/en.json' with { type: 'json' }
 import AxeBuilder from './support/accessibility'
+import { createAuthenticatedProject } from './support/session'
 
 // The settings a project owns: the scheduling time zone it starts with and the one it moves
 // to later, focus that returns to Create project when the dialog closes with Escape, and a
@@ -315,4 +316,21 @@ test('adds a webhook, shows its secret once, lists deliveries and deletes it', a
         .getByRole('button', { name: 'Delete', exact: true })
         .click()
     await expect(section).toContainText(en.webhooks_empty)
+})
+
+test('renames a project in its settings, everywhere at once', async ({ page }) => {
+    const { projectId } = await createAuthenticatedProject(page, { name: 'Working title' })
+    await page.goto(`/dashboard/projects/${projectId}/settings`)
+    const name = page.getByRole('textbox', { name: en.nav_new_project, exact: true })
+    const save = page
+        .locator('[data-unsaved-changes-bar]')
+        .getByRole('button', { name: en.common_save, exact: true })
+    await name.fill('   ')
+    await expect(save).toBeDisabled()
+    await name.fill('Harbour stories')
+    await save.click()
+    await expect(page.locator('[data-context-kind="project"]')).toContainText('Harbour stories')
+    await expect(save).toHaveCount(0)
+    await page.reload()
+    await expect(name).toHaveValue('Harbour stories')
 })

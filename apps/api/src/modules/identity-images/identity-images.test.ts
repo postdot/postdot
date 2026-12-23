@@ -683,6 +683,45 @@ describe('website favicon resolution', () => {
 })
 
 describe('identity image and website API routes', () => {
+    it('renames a project and a workspace for those who manage them, and refuses a blank name', async () => {
+        const { app, database } = await createFixture()
+        try {
+            const cookie = await signUp(app)
+            const send = (path: string, name: string, as = cookie) =>
+                jsonRequest(app, path, as, { method: 'PUT', body: JSON.stringify({ name }) })
+            const renamed = async (path: string, name: string) => {
+                const body = (await (await send(path, name)).json()) as Record<
+                    string,
+                    { name: string }
+                >
+                return (body.project ?? body.workspace)?.name
+            }
+            const created = await jsonRequest(app, '/api/projects', cookie, {
+                method: 'POST',
+                body: JSON.stringify({ name: 'Old name' }),
+            })
+            const { project } = (await created.json()) as {
+                project: { id: string; workspaceId: string }
+            }
+            const projectPath = `/api/projects/${project.id}/name`
+            const workspacePath = `/api/workspaces/${project.workspaceId}/name`
+
+            expect(await renamed(projectPath, '  New name ')).toBe('New name')
+            expect(await renamed(workspacePath, 'Studio North')).toBe('Studio North')
+            for (const path of [projectPath, workspacePath])
+                expect((await send(path, '   ')).status).toBeGreaterThanOrEqual(400)
+
+            const read = (await (await jsonRequest(app, '/api/projects', cookie)).json()) as {
+                projects: { id: string; name: string }[]
+            }
+            expect(read.projects.find(({ id }) => id === project.id)?.name).toBe('New name')
+            expect((await send('/api/workspaces/missing/name', 'Nobody')).status).toBe(404)
+            expect((await send(projectPath, 'Taken over', '')).status).toBe(401)
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
     it('uploads, imports from URL, resolves favicons from HTML and /favicon.ico, and serves immutable WebP across projects, workspaces, and channels', async () => {
         const icon16 = await makePngBytes(16, 16, { r: 200, g: 50, b: 50 })
         const icon64 = await makePngBytes(64, 64, { r: 40, g: 180, b: 90 })

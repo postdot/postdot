@@ -5,6 +5,7 @@ import { ProjectFeedsSection } from '@/components/project-feeds-section'
 import { ProjectGuidelinesSection } from '@/components/project-guidelines-section'
 import { ProjectMarketingSection } from '@/components/project-marketing-section'
 import { ProjectPostPolicySection } from '@/components/project-post-policy-section'
+import { ProjectSettingsTabs } from '@/components/project-settings-tabs'
 import { ProjectShareLinksSection } from '@/components/project-share-links-section'
 import { ProjectTimeZoneSection } from '@/components/project-time-zone-section'
 import { ProjectVideoRetentionSection } from '@/components/project-video-retention-section'
@@ -31,7 +32,9 @@ export function ProjectSettingsPage() {
             : undefined)
 
     return (
-        <SettingsPage title={m.nav_project_configuration()}>
+        <SettingsPage
+            tabs={<ProjectSettingsTabs active="settings" />}
+            title={m.nav_project_configuration()}>
             <UnsavedChangesGroup message={m.common_unsaved_changes()}>
                 {/* 1. Identity: image, website, client association */}
                 <IdentityImageSection

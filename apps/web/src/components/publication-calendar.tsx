@@ -1368,7 +1368,7 @@ function EventCalendarToolbar({
                 <PopoverTrigger
                     render={
                         <Button
-                            className="order-first h-auto w-full min-w-0 justify-start px-0 text-start font-heading text-xl font-[580] leading-tight whitespace-normal [overflow-wrap:normal] hover:bg-transparent page-sm:order-none page-sm:w-auto page-sm:min-w-max page-sm:flex-1 page-sm:text-2xl"
+                            className="order-first h-auto min-w-0 flex-1 justify-start px-0 text-start font-heading text-lg font-[580] leading-tight whitespace-normal [overflow-wrap:normal] hover:bg-transparent page-sm:order-none page-sm:min-w-max page-sm:text-2xl"
                             id="calendar-title"
                             size="sm"
                             variant="ghost">
@@ -1432,12 +1432,12 @@ function EventCalendarToolbar({
                         size="sm"
                         variant="ghost">
                         <CheckIcon aria-hidden="true" />
-                        {selectLabel}
+                        <span className="max-page-sm:sr-only">{selectLabel}</span>
                     </Button>
                 ) : null}
                 <div
                     aria-label={settings.i18n.labels.selectView}
-                    className="flex items-center rounded-md bg-muted p-0.5"
+                    className="order-first me-auto flex items-center page-sm:order-none page-sm:me-0 rounded-md bg-muted p-0.5"
                     role="group">
                     {availableViews.map(availableView => (
                         <Button
@@ -1824,7 +1824,9 @@ function PublicationCalendarAgenda({
                                             {occurrence.event.title}
                                         </span>
                                         <span className="ms-auto shrink-0 text-xs">
-                                            {formatProjectTime(taken.at, timeZone, locale)}
+                                            {formatProjectTime(taken.at, timeZone, locale, {
+                                                viewerTimeZone: timeZone,
+                                            })}
                                         </span>
                                     </div>
                                 )
@@ -1832,7 +1834,8 @@ function PublicationCalendarAgenda({
                             const time = formatProjectTime(
                                 publication.scheduledAt as number,
                                 timeZone,
-                                locale
+                                locale,
+                                { viewerTimeZone: timeZone }
                             )
                             const members = occurrence.event.data?.publications ?? [publication]
                             const memberIds = members.map(item => item.id)
@@ -1933,12 +1936,16 @@ function PublicationEventContent({
                     {occurrence.event.title}
                 </span>
                 <span className="hidden shrink-0 @[12rem]:inline">
-                    {formatProjectTime(occurrence.event.data.occupancy.at, timeZone, locale)}
+                    {formatProjectTime(occurrence.event.data.occupancy.at, timeZone, locale, {
+                        viewerTimeZone: timeZone,
+                    })}
                 </span>
             </span>
         )
     }
-    const time = formatProjectTime(publication.scheduledAt as number, timeZone, locale)
+    const time = formatProjectTime(publication.scheduledAt as number, timeZone, locale, {
+        viewerTimeZone: timeZone,
+    })
     const members = occurrence.event.data?.publications ?? [publication]
     const channelNames = members.map(item => item.channelName).join(', ')
     const month = view === 'month'
@@ -2197,7 +2204,8 @@ export function createCalendarI18n(locale: string, timeZone: string) {
             ) => formatCalendarTitle(view, date, activeRange, locale, timeZone),
             formatDayRange: (range: { start: Date; end: Date }) =>
                 formatCalendarTitle('week', range.start, range, locale, timeZone),
-            formatEventTime: (start: Date) => formatProjectTime(start.getTime(), timeZone, locale),
+            formatEventTime: (start: Date) =>
+                formatProjectTime(start.getTime(), timeZone, locale, { viewerTimeZone: timeZone }),
         },
     }
 }

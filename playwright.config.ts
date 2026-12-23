@@ -6,6 +6,8 @@ import { defineConfig, devices } from '@playwright/test'
 import { createE2ERuntimeResources } from './scripts/e2e-runtime'
 
 const rootDirectory = process.cwd()
+// A developer's own opt-out would lock the telemetry switch the specs exercise.
+delete process.env.DO_NOT_TRACK
 const productionWeb = process.env.POSTDOT_E2E_PRODUCTION_WEB === 'true'
 const separateStudio = process.env.POSTDOT_E2E_SEPARATE_STUDIO === 'true'
 const nativeSession = process.env.POSTDOT_E2E_NATIVE_SESSION === 'true'

@@ -981,9 +981,9 @@ test('persists mixed and media-only publications through the dashboard', async (
     const defaultSchedule = await page
         .getByLabel('When to publish by hand', { exact: true })
         .innerText()
+    await page.getByRole('button', { name: `Add ${secondChannelName}`, exact: true }).click()
     await page.getByRole('button', { name: channelName, exact: true }).click()
     await page.getByRole('textbox', { name: 'Channel content', exact: true }).fill(targetText)
-    await page.getByRole('button', { name: `Add ${secondChannelName}`, exact: true }).click()
     await page.getByRole('button', { name: secondChannelName, exact: true }).click()
     await expect(
         page.getByRole('button', { name: secondChannelName, exact: true })

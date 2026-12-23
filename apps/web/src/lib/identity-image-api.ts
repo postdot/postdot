@@ -10,6 +10,16 @@ export type IdentityImageChange =
     | { readonly kind: 'url'; readonly url: string }
     | { readonly kind: 'favicon' | 'remove' }
 
+export async function renameIdentity(
+    target: Exclude<IdentityTarget, { kind: 'channel' }>,
+    name: string
+) {
+    return target.kind === 'project'
+        ? unwrap(await client.api.projects({ projectId: target.id }).name.put({ name })).project
+        : unwrap(await client.api.workspaces({ workspaceId: target.id }).name.put({ name }))
+              .workspace
+}
+
 export async function setIdentityWebsite(
     target: IdentityTarget,
     websiteUrl: string | null,

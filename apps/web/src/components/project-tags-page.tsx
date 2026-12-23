@@ -22,6 +22,7 @@ import { useState } from 'react'
 import { AccessPageHeader } from '@/components/access-page-header'
 import { EmptyState } from '@/components/empty-state'
 import { PageColumn } from '@/components/page-column'
+import { ProjectSettingsTabs } from '@/components/project-settings-tabs'
 import { ProjectTagDialog } from '@/components/project-tag-create-dialog'
 import { QueryErrorState } from '@/components/query-error-state'
 import { formatApiError } from '@/lib/api'
@@ -120,6 +121,7 @@ export function ProjectTagsPage() {
                             </Button>
                         ) : undefined
                     }
+                    tabs={<ProjectSettingsTabs active="tags" />}
                     title={m.project_tags_title()}
                 />
                 <PageColumn variant="management">

@@ -169,11 +169,6 @@ test('a solo project shows no team machinery until an external reviewer comments
     await page.goto(`/dashboard/projects/${projectId}/posts/${postId}`)
     await expect(page.getByRole('heading', { name: 'Discussion' })).toHaveCount(0)
     await expect(page.getByLabel('Your comment')).toHaveCount(0)
-    // Project activity is always available in navigation, even for a solo author.
-    await expect(page.getByRole('link', { name: 'Project activity' })).toHaveAttribute(
-        'href',
-        `/dashboard/projects/${projectId}/activity`
-    )
     await expect(page.getByRole('combobox', { name: 'Assignee' })).toHaveCount(0)
 
     await page.goto(`/dashboard/projects/${projectId}/queue`)

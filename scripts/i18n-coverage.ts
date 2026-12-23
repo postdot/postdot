@@ -191,6 +191,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
     [
         'es',
         new Set([
+            'project_settings_general_tab', // The same word in this locale.
             'image_color_label', // The same word in this locale.
             'csv_import_mapping_date_format_iso_label', // ISO and its example date are the same in this locale.
             'ideas_title', // Ideas is the Spanish noun too.
@@ -1945,6 +1946,10 @@ const hasFailure = reports.some(
         report.unapprovedUnchanged.length > 0
 )
 
+// A key nobody reads is still translated 21 times. Any mention counts, tests included, so a key
+// is reported only when nothing in the products names it.
+const unusedKeys = await findUnusedKeys(baseKeys)
+
 console.log(`i18n coverage (base locale: ${settings.baseLocale})`)
 for (const report of reports) {
     console.log(
@@ -1971,7 +1976,10 @@ for (const report of reports) {
     }
 }
 
-if (hasFailure) {
+if (unusedKeys.length > 0)
+    console.log(`unused messages, remove them from every locale: ${unusedKeys.join(', ')}`)
+
+if (hasFailure || unusedKeys.length > 0) {
     throw new Error('Localization catalogs are incomplete or contain unknown message keys')
 }
 
@@ -2019,6 +2027,32 @@ async function readCatalog(locale: string): Promise<MessageCatalog> {
     }
 
     return value as MessageCatalog
+}
+
+async function findUnusedKeys(keys: readonly string[]) {
+    const unread = new Set(keys)
+    const paths = (
+        await Promise.all(
+            ['apps/web', 'apps/mobile', 'packages/ui/src', 'scripts', 'e2e'].map(folder =>
+                Array.fromAsync(
+                    new Bun.Glob(`${folder}/**/*.{ts,tsx}`).scan({
+                        cwd: rootDirectory,
+                        onlyFiles: true,
+                    })
+                )
+            )
+        )
+    ).flat()
+    await Promise.all(
+        paths
+            // Generated catalogs name every key; dependencies and builds are not ours.
+            .filter(path => !/node_modules|\/(?:dist|locales|paraglide|ios|android)\//.test(path))
+            .map(async path => {
+                const text = await Bun.file(resolve(rootDirectory, path)).text()
+                for (const word of text.match(/\w+/g) ?? []) unread.delete(word)
+            })
+    )
+    return [...unread].toSorted()
 }
 
 function isEmptyMessage(value: unknown) {

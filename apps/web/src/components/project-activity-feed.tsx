@@ -1,3 +1,4 @@
+import { Button } from '@postdot/ui/components/button'
 import {
     Select,
     SelectContent,
@@ -5,13 +6,15 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@postdot/ui/components/select'
-import { useQuery } from '@tanstack/react-query'
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 
 import { publicationActivityEntry } from '@/components/publication-activity-timeline'
-import { api, type AuditEvent, type ProjectActivityEntry } from '@/lib/api'
-import { formatProjectDateTime } from '@/lib/date-time'
+import { QueryErrorState } from '@/components/query-error-state'
+import { groupActivity, mergeActivityLines, type ActivityGroup } from '@/lib/activity-groups'
+import { api } from '@/lib/api'
+import { formatProjectTime } from '@/lib/date-time'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
 
@@ -47,163 +50,208 @@ export function ProjectActivityFeed({
         queryKey: ['project-activity-members', projectId],
         queryFn: () => api.listProjectMembers(projectId),
     })
-    const activityQuery = useQuery({
+    const activityQuery = useInfiniteQuery({
         queryKey: ['project-activity', projectId, person, kind],
-        queryFn: () =>
+        queryFn: ({ pageParam }) =>
             api.listProjectActivity(projectId, {
                 personUserId: person === 'everyone' ? undefined : person,
                 kind: kind === 'all' ? undefined : kind,
                 limit: 100,
+                cursor: pageParam,
             }),
+        initialPageParam: undefined as string | undefined,
+        getNextPageParam: page => page.nextCursor ?? undefined,
     })
 
-    const entries = activityQuery.data?.entries ?? []
+    const days = useMemo(
+        () =>
+            groupActivity(activityQuery.data?.pages.flatMap(page => page.entries) ?? [], timeZone),
+        [activityQuery.data, timeZone]
+    )
+    const dayLabel = new Intl.DateTimeFormat(locale, {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        timeZone: 'UTC',
+    })
 
     return (
         <div>
-            <div className="flex flex-wrap items-end gap-3">
-                <label className="text-sm">
-                    <span className="mb-1 block font-medium">
-                        {m.activity_feed_filter_person_label()}
-                    </span>
-                    <Select
-                        value={person}
-                        onValueChange={value => {
-                            if (value !== null) setPerson(value)
-                        }}>
-                        <SelectTrigger className="w-52">
-                            <SelectValue>
-                                {(value: string | null) =>
-                                    value === null || value === 'everyone'
-                                        ? m.activity_feed_everyone_label()
-                                        : ((membersQuery.data?.members ?? []).find(
-                                              member => member.userId === value
-                                          )?.name ?? value)
-                                }
-                            </SelectValue>
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="everyone">
-                                {m.activity_feed_everyone_label()}
+            <div className="flex flex-wrap items-center gap-2">
+                <Select
+                    value={person}
+                    onValueChange={value => {
+                        if (value !== null) setPerson(value)
+                    }}>
+                    <SelectTrigger
+                        aria-label={m.activity_feed_filter_person_label()}
+                        className="w-48">
+                        <SelectValue>
+                            {(value: string | null) =>
+                                value === null || value === 'everyone'
+                                    ? m.activity_feed_everyone_label()
+                                    : ((membersQuery.data?.members ?? []).find(
+                                          member => member.userId === value
+                                      )?.name ?? value)
+                            }
+                        </SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="everyone">{m.activity_feed_everyone_label()}</SelectItem>
+                        {(membersQuery.data?.members ?? []).map(member => (
+                            <SelectItem key={member.userId} value={member.userId}>
+                                <span dir="auto">{member.name}</span>
                             </SelectItem>
-                            {(membersQuery.data?.members ?? []).map(member => (
-                                <SelectItem key={member.userId} value={member.userId}>
-                                    <span dir="auto">{member.name}</span>
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-                </label>
-                <label className="text-sm">
-                    <span className="mb-1 block font-medium">
-                        {m.activity_feed_filter_kind_label()}
-                    </span>
-                    <Select
-                        value={kind}
-                        onValueChange={value => {
-                            if (value !== null) setKind(value as 'all' | ActivityKind)
-                        }}>
-                        <SelectTrigger className="w-52">
-                            <SelectValue>
-                                {(value: string | null) =>
-                                    value === null || value === 'all'
-                                        ? m.activity_feed_all_kinds_label()
-                                        : (kinds.find(option => option.value === value)?.label() ??
-                                          value)
-                                }
-                            </SelectValue>
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="all">{m.activity_feed_all_kinds_label()}</SelectItem>
-                            {kinds.map(option => (
-                                <SelectItem key={option.value} value={option.value}>
-                                    {option.label()}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-                </label>
+                        ))}
+                    </SelectContent>
+                </Select>
+                <Select
+                    value={kind}
+                    onValueChange={value => {
+                        if (value !== null) setKind(value as 'all' | ActivityKind)
+                    }}>
+                    <SelectTrigger
+                        aria-label={m.activity_feed_filter_kind_label()}
+                        className="w-48">
+                        <SelectValue>
+                            {(value: string | null) =>
+                                value === null || value === 'all'
+                                    ? m.activity_feed_all_kinds_label()
+                                    : (kinds.find(option => option.value === value)?.label() ??
+                                      value)
+                            }
+                        </SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="all">{m.activity_feed_all_kinds_label()}</SelectItem>
+                        {kinds.map(option => (
+                            <SelectItem key={option.value} value={option.value}>
+                                {option.label()}
+                            </SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
             </div>
 
             {activityQuery.isPending ? (
                 <p role="status" className="mt-6 text-sm text-muted-foreground">
                     {m.common_loading()}
                 </p>
-            ) : entries.length === 0 ? (
+            ) : activityQuery.isError && days.length === 0 ? (
+                <QueryErrorState className="mt-6" onRetry={() => void activityQuery.refetch()} />
+            ) : days.length === 0 ? (
                 <p className="mt-6 text-sm text-muted-foreground">{m.activity_feed_empty()}</p>
             ) : (
-                <ol className="mt-6 space-y-4">
-                    {entries.map(entry => (
-                        <ActivityFeedEntry
-                            key={entry.id}
-                            entry={entry}
-                            projectId={projectId}
-                            timeZone={timeZone}
-                            locale={locale}
-                        />
+                <div className="mt-8 grid gap-8">
+                    {days.map(({ day, groups }) => (
+                        <section key={day} aria-labelledby={`activity-${day}`}>
+                            <h2 id={`activity-${day}`} className="mb-2 text-sm font-semibold">
+                                {dayLabel.format(new Date(`${day}T00:00:00Z`))}
+                            </h2>
+                            <ol className="overflow-hidden rounded-lg bg-surface-raised py-1.5">
+                                {groups.map(group => (
+                                    <ActivityFeedGroup
+                                        key={group.id}
+                                        group={group}
+                                        projectId={projectId}
+                                        timeZone={timeZone}
+                                        locale={locale}
+                                    />
+                                ))}
+                            </ol>
+                        </section>
                     ))}
-                </ol>
+                    {activityQuery.hasNextPage ? (
+                        <Button
+                            aria-busy={activityQuery.isFetchingNextPage}
+                            className="justify-self-center"
+                            disabled={activityQuery.isFetchingNextPage}
+                            onClick={() => void activityQuery.fetchNextPage()}
+                            size="sm"
+                            type="button"
+                            variant="outline">
+                            {m.queue_load_more()}
+                        </Button>
+                    ) : null}
+                </div>
             )}
         </div>
     )
 }
 
-function ActivityFeedEntry({
-    entry,
+/** Who worked on what, then each step once with the channels it touched. */
+function ActivityFeedGroup({
+    group,
     projectId,
     timeZone,
     locale,
 }: {
-    readonly entry: ProjectActivityEntry
+    readonly group: ActivityGroup
     readonly projectId: string
     readonly timeZone: string
     readonly locale: string
 }) {
-    const event: AuditEvent = {
-        id: entry.id,
-        projectId,
-        actorId: entry.actorId,
-        action: entry.action,
-        entityType: entry.entityType,
-        entityId: entry.entityId,
-        metadataJson: JSON.stringify(entry.metadata),
-        createdAt: entry.createdAt,
-    }
-    const text = publicationActivityEntry(event, {
-        channelName: entry.channelName,
-        timeZone,
-        locale,
-    })
+    const lead = group.entries[0]!
+    const lines = mergeActivityLines(
+        // Oldest first inside a group: the steps read in the order they were done.
+        [...group.entries].reverse().map(entry => {
+            const { title, details } = publicationActivityEntry(
+                {
+                    id: entry.id,
+                    projectId,
+                    actorId: entry.actorId,
+                    action: entry.action,
+                    entityType: entry.entityType,
+                    entityId: entry.entityId,
+                    metadataJson: JSON.stringify({ ...entry.metadata, channelName: undefined }),
+                    createdAt: entry.createdAt,
+                },
+                { timeZone, locale }
+            )
+            return { text: title, details, channel: entry.channelName }
+        })
+    )
+    const list = new Intl.ListFormat(locale, { style: 'short', type: 'unit' })
     return (
-        <li className="flex min-w-0 gap-3">
+        <li className="flex min-w-0 gap-4 px-4 py-2.5 text-sm">
             <div className="min-w-0 flex-1">
-                <p className="text-sm">
-                    <span className="font-semibold" dir="auto">
-                        {entry.actorName}
-                    </span>{' '}
-                    <span>{text.title}</span>
-                    {entry.postId !== null && entry.postTitle !== null ? (
+                <p className="min-w-0">
+                    {lead.postId !== null && lead.postTitle !== null ? (
                         <>
-                            {' '}
                             <Link
                                 to="/dashboard/projects/$projectId/posts/$postId"
-                                params={{ projectId, postId: entry.postId }}
-                                className="font-medium underline underline-offset-2">
-                                <span dir="auto">{entry.postTitle}</span>
-                            </Link>
+                                params={{ projectId, postId: lead.postId }}
+                                className="rounded-sm font-medium outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">
+                                <span dir="auto">{lead.postTitle}</span>
+                            </Link>{' '}
                         </>
                     ) : null}
+                    <span className="text-muted-foreground" dir="auto">
+                        {lead.actorName}
+                    </span>
                 </p>
-                {text.details.length > 0 ? (
-                    <p className="mt-0.5 text-xs text-muted-foreground" dir="auto">
-                        {text.details.join(' ')}
-                    </p>
-                ) : null}
+                <ul className="mt-0.5 grid gap-0.5 text-muted-foreground">
+                    {lines.map(line => (
+                        <li key={JSON.stringify([line.text, line.details])}>
+                            <span className="text-foreground">{line.text}</span>
+                            {line.channels.length > 0 ? (
+                                <span className="ms-2" dir="auto">
+                                    {list.format(line.channels)}
+                                </span>
+                            ) : null}
+                            {line.details.length > 0 ? (
+                                <span className="block text-xs" dir="auto">
+                                    {line.details.join(' ')}
+                                </span>
+                            ) : null}
+                        </li>
+                    ))}
+                </ul>
             </div>
             <time
-                className="shrink-0 text-xs text-muted-foreground"
-                dateTime={new Date(entry.createdAt).toISOString()}>
-                {formatProjectDateTime(entry.createdAt, timeZone, locale)}
+                className="shrink-0 text-xs leading-5 tabular-nums text-muted-foreground"
+                dateTime={new Date(lead.createdAt).toISOString()}>
+                {formatProjectTime(lead.createdAt, timeZone, locale, { viewerTimeZone: timeZone })}
             </time>
         </li>
     )

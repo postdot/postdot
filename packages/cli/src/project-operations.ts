@@ -711,6 +711,7 @@ export function registerProjectOperations(program: Command) {
             )
         )
         command.option('--limit <n>', 'Entries to return, 1 to 100', positiveInteger, 100)
+        command.option('--cursor <cursor>', 'Read older entries, from the nextCursor of a page')
         command.option('--person <userId>', 'Only entries by this project member')
         command.addOption(
             new Option('--kind <kind>', 'Only this kind of activity').choices([
@@ -725,6 +726,7 @@ export function registerProjectOperations(program: Command) {
             const options = current.optsWithGlobals<
                 Options & {
                     limit: number
+                    cursor?: string
                     person?: string
                     kind?: 'post' | 'publication' | 'comment' | 'approval' | 'channel'
                 }
@@ -736,6 +738,7 @@ export function registerProjectOperations(program: Command) {
                 client.api.projects({ projectId }).activity.get({
                     query: {
                         limit: options.limit,
+                        cursor: options.cursor,
                         personUserId: options.person,
                         kind: options.kind,
                     },

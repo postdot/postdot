@@ -397,6 +397,8 @@ export const cliCoveredOperationIds: readonly string[] = [
     'setProjectMediaRetention',
     'setProjectPrimaryCategory',
     'setProjectVideoRetention',
+    'renameProject',
+    'renameWorkspace',
     'setProjectWebsite',
     'setPostAssignee',
     'setPostCommentResolved',

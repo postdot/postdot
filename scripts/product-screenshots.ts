@@ -468,7 +468,16 @@ async function renderCover(browser: Browser, hue: number, line: string): Promise
     return png
 }
 
-export async function seed(browser: Browser, webOrigin: string): Promise<Seeded> {
+/**
+ * `today` stands for 14 March 2035, the day of the pictures: the demo passes the real date,
+ * so that its plan surrounds the day it is opened.
+ */
+export async function seed(
+    browser: Browser,
+    webOrigin: string,
+    today: number = FROZEN_NOW
+): Promise<Seeded> {
+    const shift = Math.floor(today / 86_400_000) - Math.floor(FROZEN_NOW / 86_400_000)
     const api = await request.newContext({ baseURL: webOrigin })
     const signedUp = await send<{ user?: { id: string } }>(api, 'POST', '/api/auth/sign-up/email', {
         name: 'Avery Morgan',
@@ -572,7 +581,9 @@ export async function seed(browser: Browser, webOrigin: string): Promise<Seeded>
 
     let publishedChannelId: string | undefined
     for (const [postIndex, post] of demoPosts.entries()) {
-        const first = Date.UTC(2035, 2, post.day, post.hour, post.minute ?? 0)
+        const planned = Date.UTC(2035, 2, post.day + shift, post.hour, post.minute ?? 0)
+        // A schedule cannot start in the past; these are recorded as published right away.
+        const first = shift !== 0 && planned <= today ? today + (postIndex + 5) * 60_000 : planned
         const imageId = post.image === undefined ? undefined : assetIds[post.image]
         const created = await send<{ publications: { id: string; channelId: string }[] }>(
             api,

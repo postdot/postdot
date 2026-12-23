@@ -4,6 +4,7 @@ import {
     identityErrorResponses,
     type IdentityImageRoutesOptions,
     workspaceParams,
+    renameBody,
     setWebsiteBody,
     importImageUrlBody,
     workspaceMutationResponse,
@@ -18,6 +19,46 @@ export function registerWorkspaceIdentityRoutes<const Routes extends Record<stri
     const { identityImages, resolver, access } = options
     const { loadWorkspaceResponse, mapIdentityError } = identityRouteContext(options)
     return app
+        .put(
+            '/api/workspaces/:workspaceId/name',
+            {
+                auth: true,
+                params: workspaceParams,
+                body: renameBody,
+                response: { 200: workspaceMutationResponse, ...identityErrorResponses },
+                detail: {
+                    operationId: 'renameWorkspace',
+                    summary: 'Rename a workspace',
+                    tags: ['Access'],
+                },
+            },
+            async ({ body, params, status, user }) => {
+                if ((await identityImages.getWorkspaceIdentity(params.workspaceId)) === null) {
+                    return status(404, {
+                        error: { code: 'not_found', message: 'Workspace not found' },
+                    })
+                }
+                try {
+                    await identityImages.rename({
+                        kind: 'workspace',
+                        id: params.workspaceId,
+                        name: body.name,
+                        authorize: () => access.canManageWorkspace(params.workspaceId, user.id),
+                    })
+                    const workspace = await loadWorkspaceResponse(params.workspaceId)
+                    if (workspace === null) {
+                        return status(404, {
+                            error: { code: 'not_found', message: 'Workspace not found' },
+                        })
+                    }
+                    return { workspace, warning: null }
+                } catch (error) {
+                    const mapped = mapIdentityError(error)
+                    if (mapped) return status(mapped.status, mapped.body)
+                    throw error
+                }
+            }
+        )
         .put(
             '/api/workspaces/:workspaceId/website',
             {

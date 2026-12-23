@@ -12,6 +12,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 
 import { api } from '@/lib/api'
+import { createPageShortcutGuard } from '@/lib/page-shortcut'
 import * as m from '@/paraglide/messages.js'
 
 /**
@@ -20,16 +21,6 @@ import * as m from '@/paraglide/messages.js'
  * destination-less post. The dialog stays out of the way: saving closes it
  * where the person already is.
  */
-
-function isEditableTarget(target: EventTarget | null) {
-    return (
-        target instanceof HTMLElement &&
-        (target.isContentEditable ||
-            target instanceof HTMLInputElement ||
-            target instanceof HTMLTextAreaElement ||
-            target instanceof HTMLSelectElement)
-    )
-}
 
 export function IdeaCaptureDialog({
     projectId,
@@ -44,11 +35,9 @@ export function IdeaCaptureDialog({
 
     useEffect(() => {
         if (projectId === null || !canEdit) return
+        const isShortcut = createPageShortcutGuard()
         function onKeyDown(event: globalThis.KeyboardEvent) {
-            if (event.isComposing) return
-            if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return
-            if (event.key.toLowerCase() !== 'i') return
-            if (isEditableTarget(event.target)) return
+            if (!isShortcut(event, 'i')) return
             event.preventDefault()
             setOpen(true)
         }

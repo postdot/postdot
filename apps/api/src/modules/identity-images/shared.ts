@@ -27,6 +27,10 @@ export const workspaceParams = Type.Object({
     workspaceId: Type.String({ minLength: 1 }),
 })
 
+export const renameBody = Type.Object({
+    name: Type.String({ minLength: 1, maxLength: 200, pattern: '\\S' }),
+})
+
 export const setWebsiteBody = Type.Object({
     websiteUrl: Type.Union([Type.String({ maxLength: 2_048 }), Type.Null()]),
 })

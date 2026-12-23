@@ -38,6 +38,7 @@ import { ResourceAvatar } from '@/components/identity-visuals'
 import { api, type ProjectMemberRole } from '@/lib/api'
 import { useDashboardGlobal } from '@/lib/dashboard-context'
 import { canUseFirstRunChecklist } from '@/lib/first-run-checklist'
+import { createPageShortcutGuard } from '@/lib/page-shortcut'
 import {
     foldSearchText,
     listSettingsPages,
@@ -79,16 +80,6 @@ function scopeLabel(scope: SearchScope): string {
         case 'person':
             return m.access_workspace_title()
     }
-}
-
-function isEditableTarget(target: EventTarget | null): boolean {
-    return (
-        target instanceof HTMLElement &&
-        (target.isContentEditable ||
-            target instanceof HTMLInputElement ||
-            target instanceof HTMLTextAreaElement ||
-            target instanceof HTMLSelectElement)
-    )
 }
 
 function getShortcutIcon(category: ShortcutCategory) {
@@ -198,33 +189,20 @@ export function DashboardSearch({
     const allShortcuts = getAppShortcuts()
 
     useEffect(() => {
-        let previousKeyAt = 0
+        const isShortcut = createPageShortcutGuard()
         const onKeyDown = (event: globalThis.KeyboardEvent) => {
+            // S15: browsers reserve Ctrl/⌘+N for a new window; a plain N starts a post.
+            const startsPost = isShortcut(event, 'n')
             if (event.isComposing) return
-            // A plain N in the middle of typing is text, even if the field it was meant for
-            // just became read-only (an editor frozen during an access check, for example).
-            const typing = event.timeStamp - previousKeyAt < 1000
-            previousKeyAt = event.timeStamp
-            const hasMod = event.metaKey || event.ctrlKey
-            if (hasMod && event.key.toLowerCase() === 'k') {
+            if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
                 event.preventDefault()
                 setOpen(value => !value)
-            } else if (
-                // S15: browsers reserve Ctrl/⌘+N for a new window; a plain N starts a post.
-                !hasMod &&
-                !event.altKey &&
-                !event.shiftKey &&
-                event.key.toLowerCase() === 'n' &&
-                projectId !== null &&
-                !typing
-            ) {
-                if (!isEditableTarget(event.target)) {
-                    event.preventDefault()
-                    setOpen(false)
-                    void navigate({
-                        href: `/dashboard/projects/${encodeURIComponent(projectId)}/publications/new`,
-                    })
-                }
+            } else if (startsPost && projectId !== null) {
+                event.preventDefault()
+                setOpen(false)
+                void navigate({
+                    href: `/dashboard/projects/${encodeURIComponent(projectId)}/publications/new`,
+                })
             }
         }
         document.addEventListener('keydown', onKeyDown)
