@@ -244,13 +244,6 @@ export function PublicationCalendarPreview({
                                             ) : (
                                                 <span>{channelTime(item)}</span>
                                             )}
-                                            {due && item.deliveryMode === 'manual' ? (
-                                                <span
-                                                    className="text-state-attention"
-                                                    data-calendar-preview-confirmation-pending="true">
-                                                    {m.publication_confirmation_pending_past_due()}
-                                                </span>
-                                            ) : null}
                                         </span>
                                         <PublicationStatus
                                             due={due}

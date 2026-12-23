@@ -65,7 +65,10 @@ export function ChannelLifecycleDialog({
     useEffect(() => {
         setAttempted(false)
         if (open && channel !== null) setName(channel.name)
-    }, [channel, open])
+        // Only another channel or a new opening starts over: a refresh, or a refused rename,
+        // leaves the name being typed.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [channel?.id, open])
 
     if (action === null || channel === null) return null
 

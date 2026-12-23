@@ -118,3 +118,67 @@ test('weekly cadence previews next repeats and pause persists', async ({ page })
     // After the resume saves, repetition can be switched off again.
     await expect(panel.getByRole('switch', { name: 'Repeat automatically' })).toBeEnabled()
 })
+
+test('a change made while a save comes back is kept', async ({ page }) => {
+    const { projectId, channelId } = await setupDesk(page)
+    const created = await page.request.post(`/api/projects/${projectId}/posts`, {
+        data: {
+            sourceContent: { body: { format: 'plain_text', text: 'Weekly hello' }, media: [] },
+            publications: [
+                { channelId, deliveryMode: 'manual', scheduledAt: Date.now() + 2 * DAY },
+            ],
+        },
+    })
+    const { publications } = (await created.json()) as {
+        publications: { id: string; postId: string }[]
+    }
+    const { id, postId } = publications[0]!
+    await page.goto(`/dashboard/projects/${projectId}/posts/${postId}`)
+    await page.getByRole('button', { name: 'First hand', exact: true }).click()
+    const panel = page.locator(`[data-publication-recurrence="${id}"]`)
+    await panel.getByRole('switch', { name: 'Repeat automatically' }).click()
+
+    // The save is done, but what it changed takes a moment to be read again.
+    let release = () => {}
+    const held = new Promise<void>(resolve => (release = resolve))
+    await page.route(`**/api/projects/${projectId}/publications/${id}/editor**`, async route => {
+        await held
+        await route.continue()
+    })
+    const saved = page.waitForResponse(`**/publications/${id}/recurrence`)
+    await panel.getByRole('button', { name: 'Save repetition' }).click()
+    await saved
+    await panel.getByRole('switch', { name: 'Paused' }).click()
+    const paused = panel.getByText(/While paused, nothing is scheduled/)
+    await expect(paused).toBeVisible()
+    const read = page.waitForResponse(`**/publications/${id}/editor**`)
+    release()
+    await read
+    // Saved again means the panel compares with what the server now holds.
+    await expect(panel.getByRole('button', { name: 'Save repetition' })).toBeEnabled()
+    await page.waitForTimeout(500)
+    await expect(paused).toBeVisible()
+})
+
+test('a refused rename keeps the name that was typed', async ({ page }) => {
+    const { projectId } = await setupDesk(page)
+    await page.route('**/api/projects/*/channels/*', route =>
+        route.request().method() === 'PATCH'
+            ? route.fulfill({
+                  status: 500,
+                  json: { error: { code: 'internal_error', message: 'No' } },
+              })
+            : route.continue()
+    )
+    await page.goto(`/dashboard/channels?projectId=${projectId}`)
+    await page
+        .getByRole('button', { name: /First hand/ })
+        .last()
+        .click()
+    await page.getByRole('menuitem', { name: 'Rename' }).click()
+    const dialog = page.locator('[data-slot="dialog-content"]')
+    await dialog.getByRole('textbox').first().fill('Harbour radio')
+    await dialog.getByRole('button', { name: 'Save', exact: true }).click()
+    await expect(dialog.getByRole('alert')).toBeVisible()
+    await expect(dialog.getByRole('textbox').first()).toHaveValue('Harbour radio')
+})

@@ -31,6 +31,7 @@ import {
 } from 'react'
 
 import {
+    dueStateLabel,
     publicationStateLabel,
     type PublicationState,
 } from '@/components/dashboard-publication-parts'
@@ -207,9 +208,7 @@ function CalendarMarksLegend({ marks }: { readonly marks: ReadonlySet<EntryMark>
                 <span className="inline-flex items-center gap-1" key={mark.status}>
                     <mark.Icon aria-hidden="true" className={cn('size-3.5', mark.tone)} />
                     {/* The due mark asks for a person: "Scheduled" is what every entry already is. */}
-                    {mark.status === 'due'
-                        ? m.overview_status_confirmation_pending({ count: 1 })
-                        : publicationStateLabel(mark.state)}
+                    {mark.status === 'due' ? dueStateLabel() : publicationStateLabel(mark.state)}
                 </span>
             ))}
         </div>

@@ -19,6 +19,7 @@ import {
     PublicationRecurrenceMark,
     PublicationStatus,
     formatSchedule,
+    dueStateLabel,
     publicationStateLabel,
 } from '@/components/dashboard-publication-parts'
 import { ChannelAvatar } from '@/components/identity-visuals'
@@ -62,9 +63,7 @@ export function calendarEntryPlanned(publications: readonly PublicationSummary[]
 }
 
 function entryStatusLabel(status: EntryStatus, publications: readonly PublicationSummary[]) {
-    // A due entry is a scheduled one whose time has come: the mark keeps the state word and
-    // takes the attention colour, so the calendar never calls a delivery mode a state (audit).
-    if (status === 'due') return publicationStateLabel('scheduled')
+    if (status === 'due') return dueStateLabel()
     if (status === 'published') return publicationStateLabel('published')
     return publications.some(item => item.state === 'failed')
         ? publicationStateLabel('failed')
@@ -178,13 +177,6 @@ export function PublicationHoverCard({
                                             : formatProjectTime(item.scheduledAt, timeZone, locale)}
                                     </span>
                                 )}
-                                {due && item.deliveryMode === 'manual' ? (
-                                    <span
-                                        className="text-state-attention"
-                                        data-calendar-confirmation-pending="true">
-                                        {m.publication_confirmation_pending_past_due()}
-                                    </span>
-                                ) : null}
                             </span>
                             <PublicationStatus due={due} state={item.state} />
                             <PublicationRecurrenceMark publication={item} />
