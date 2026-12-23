@@ -595,6 +595,8 @@ export function PublicationChannelTabs({
 
 export interface PublicationChannelSettingsProps {
     readonly activeTargetId: string
+    /** The post goes to one channel: its settings are the post's, with nothing to override. */
+    readonly soleChannel?: boolean
     readonly channels: readonly ChannelListItem[]
     readonly connections: readonly PublisherConnection[]
     readonly customizedTargetIds: ReadonlySet<string>
@@ -614,6 +616,7 @@ export interface PublicationChannelSettingsProps {
 
 export function PublicationChannelSettings({
     activeTargetId,
+    soleChannel = false,
     channels,
     connections,
     customizedTargetIds,
@@ -952,7 +955,7 @@ export function PublicationChannelSettings({
                 </div>
             ) : null}
 
-            {activeChannel !== undefined && activeTarget !== undefined ? (
+            {activeChannel !== undefined && activeTarget !== undefined && !soleChannel ? (
                 <Disclosure
                     data-publication-active-channel-settings="true"
                     className="mt-3 rounded-lg bg-surface-raised/70 p-3"

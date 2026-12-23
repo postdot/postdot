@@ -1491,6 +1491,7 @@ export function PostComposer({
                             <div className="pb-4 pt-1">
                                 <PublicationChannelSettings
                                     activeTargetId={soleTarget?.id ?? activePublicationTabId}
+                                    soleChannel={soleTarget !== undefined}
                                     channels={activeChannels}
                                     connections={connections}
                                     customizedTargetIds={customizedTargetIds}
