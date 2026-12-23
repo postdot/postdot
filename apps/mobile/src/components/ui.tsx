@@ -3,7 +3,6 @@ import * as Haptics from 'expo-haptics'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
     ActivityIndicator,
-    KeyboardAvoidingView,
     Platform,
     Pressable,
     ScrollView,
@@ -14,6 +13,7 @@ import {
     type TextStyle,
     type ViewStyle,
 } from 'react-native'
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
 import {
@@ -46,9 +46,7 @@ export function Screen({ children }: { readonly children: ReactNode }) {
 export function ScrollScreen({ children }: { readonly children: ReactNode }) {
     return (
         <Screen>
-            <KeyboardAvoidingView
-                style={{ flex: 1 }}
-                behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+            <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
                 <ScrollView
                     contentContainerStyle={{ padding: 16, paddingBottom: 32, gap: 16 }}
                     keyboardShouldPersistTaps="handled">

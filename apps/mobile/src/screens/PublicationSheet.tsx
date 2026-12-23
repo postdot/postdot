@@ -14,8 +14,8 @@ import {
     View,
 } from 'react-native'
 
-import { ProviderLogo } from '../components/brand/ProviderLogo'
 import { showcaseMediaSource } from '../components/brand/showcase-media'
+import { ChannelTabs } from '../components/ChannelTabs'
 import { SolarIcon } from '../components/Icon'
 import { PostAssignee } from '../components/post-assignee'
 import { PostComments } from '../components/post-comments'
@@ -186,85 +186,6 @@ export function PublicationSheet({
                 guard={guard}
             />
         </BottomSheet>
-    )
-}
-
-/** The channels of the post, with a dot on those that wait for a person. */
-function ChannelSwitch({
-    items,
-    shownId,
-    disabled,
-    onShow,
-}: {
-    readonly items: readonly QueuePublication[]
-    readonly shownId: string
-    readonly disabled: boolean
-    readonly onShow: (publicationId: string) => void
-}) {
-    const { t, theme, locale } = useApp()
-    return (
-        <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            accessibilityRole="tablist"
-            style={{ marginHorizontal: -20, flexGrow: 0 }}
-            contentContainerStyle={{ paddingHorizontal: 20, gap: 8 }}>
-            {items.map(item => {
-                const selected = item.id === shownId
-                const waits = needsAttention(item, Date.now())
-                return (
-                    <Pressable
-                        key={item.id}
-                        accessibilityRole="tab"
-                        accessibilityState={{ selected, disabled }}
-                        accessibilityLabel={
-                            waits
-                                ? `${item.channelName}, ${t('queue_attention')}`
-                                : item.channelName
-                        }
-                        disabled={disabled}
-                        onPress={() => {
-                            void Haptics.selectionAsync().catch(() => undefined)
-                            if (!selected) onShow(item.id)
-                        }}
-                        style={({ pressed }) => ({
-                            flexDirection: 'row',
-                            alignItems: 'center',
-                            gap: 8,
-                            minHeight: 44,
-                            paddingHorizontal: 14,
-                            borderRadius: RADIUS_SM,
-                            borderCurve: 'continuous',
-                            backgroundColor: selected ? theme.recessed : 'transparent',
-                            opacity: pressed ? 0.7 : 1,
-                        })}>
-                        <ProviderLogo profileId={item.channelProfileId} size={16} />
-                        <Text
-                            numberOfLines={1}
-                            style={{
-                                maxWidth: 160,
-                                color: selected ? theme.ink : theme.muted,
-                                fontFamily: fontFor(selected ? 600 : 500, locale),
-                                fontSize: 14,
-                                ...contentTextStyle(item.channelName),
-                            }}>
-                            {item.channelName}
-                        </Text>
-                        {waits ? (
-                            <View
-                                style={{
-                                    width: 6,
-                                    height: 6,
-                                    borderRadius: 3,
-                                    backgroundColor:
-                                        item.state === 'failed' ? theme.danger : theme.attention,
-                                }}
-                            />
-                        ) : null}
-                    </Pressable>
-                )
-            })}
-        </ScrollView>
     )
 }
 
@@ -821,11 +742,26 @@ function PublicationDetail({
                 </Pressable>
             </View>
 
-            <ChannelSwitch
-                items={siblings}
-                shownId={item.id}
+            <ChannelTabs
+                tabs={siblings.map(
+                    ({ id, channelName: label, channelProfileId, state }, index) => ({
+                        id,
+                        label,
+                        profileId: channelProfileId,
+                        ...(needsAttention(siblings[index]!, Date.now())
+                            ? {
+                                  note: t('queue_attention'),
+                                  tone:
+                                      state === 'failed'
+                                          ? ('danger' as const)
+                                          : ('attention' as const),
+                              }
+                            : {}),
+                    })
+                )}
+                selected={item.id}
                 disabled={busy !== null}
-                onShow={id => {
+                onSelect={id => {
                     if (hasDiscardableInput(publishedUrl)) setUrlDiscardOpen(true)
                     else onShow(id)
                 }}

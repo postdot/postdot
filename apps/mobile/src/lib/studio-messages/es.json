@@ -1,6 +1,10 @@
 {
+    "automations_updated_message": "Cambios guardados.",
+    "channel_reset_to_post_text": "Volver al texto del post",
     "common_create": "Crear",
+    "common_save": "Guardar",
     "common_view_all": "Ver todo",
+    "composer_channel_own_text": "Este canal tiene su propio texto",
     "home_approvals_label": "Publicaciones por aprobar",
     "home_attention_empty": "Nada te está esperando.",
     "home_attention_title": "Por atender",
@@ -24,7 +28,16 @@
     "planning_list_label": "Lista",
     "planning_title": "Planificación",
     "publication_gif_more": "Más",
+    "publication_new_autosave_saved": "Borrador guardado",
+    "publication_new_shared_content": "Todos los canales",
     "publication_state_failed": "Fallido",
     "publication_state_needs_review": "Requiere atención",
-    "queue_drafts": "Borradores"
+    "publication_state_publishing": "Publicando",
+    "queue_drafts": "Borradores",
+    "thread_add": "Añadir al hilo",
+    "thread_message": "Mensaje {number}",
+    "thread_overflow_action": "Dividir en un hilo",
+    "thread_overflow_hint": "Este texto supera un mensaje aquí.",
+    "thread_placeholder": "Continúa el hilo",
+    "thread_remove": "Eliminar el mensaje {number}"
 }

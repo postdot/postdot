@@ -1975,6 +1975,8 @@ export interface CreateMobilePostInput {
     readonly intent: CreateIntent
     readonly cadenceConfirmation?: string
     readonly mediaAssetIds?: readonly string[]
+    /** What a channel publishes when it does not publish the text above. */
+    readonly contents?: Readonly<Record<string, Readonly<Record<string, unknown>>>>
 }
 
 export async function createPost(
@@ -1992,11 +1994,15 @@ export async function createPost(
                 : { cadenceConfirmation: input.cadenceConfirmation }),
             ...(title !== undefined && title.length > 0 ? { title } : {}),
             sourceContent: {
+                ...(title !== undefined && title.length > 0 ? { headline: title } : {}),
                 body: { text: input.text, format: 'plain_text' as const },
                 media: (input.mediaAssetIds ?? []).map(assetId => ({ assetId })),
             },
             publications: input.channelIds.map(channelId => ({
                 channelId,
+                ...(input.contents?.[channelId] === undefined
+                    ? {}
+                    : { targetContent: input.contents[channelId] }),
                 ...publication,
             })),
         })

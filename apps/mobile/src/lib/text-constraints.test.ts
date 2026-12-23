@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 
-import { countGraphemes, findGraphemeViolation, getBodyTextConstraint } from './text-constraints'
+import { countGraphemes, getBodyTextConstraint } from './text-constraints'
 
 function profileWithBodyLimit(maxGraphemes: unknown) {
     return {
@@ -37,24 +37,5 @@ describe('countGraphemes', () => {
         expect(countGraphemes('👩‍💻a')).toBe(2)
         expect(countGraphemes('')).toBe(0)
         expect(countGraphemes('é')).toBe(1)
-    })
-})
-
-describe('findGraphemeViolation', () => {
-    it('names the first selected channel whose limit the text exceeds', () => {
-        const violation = findGraphemeViolation('👩‍💻👩‍💻', [
-            { channelName: 'Blog', constraint: { maxGraphemes: 5 } },
-            { channelName: 'Social', constraint: { maxGraphemes: 1 } },
-        ])
-        expect(violation).toEqual({ channelName: 'Social', limit: 1, count: 2 })
-    })
-    it('passes when every known limit holds or is unknown', () => {
-        expect(
-            findGraphemeViolation('hello', [
-                { channelName: 'Blog', constraint: { maxGraphemes: 5 } },
-                { channelName: 'Social', constraint: null },
-                { channelName: 'News', constraint: { maxGraphemes: null } },
-            ])
-        ).toBeNull()
     })
 })

@@ -1,6 +1,10 @@
 {
+    "automations_updated_message": "حُفظت التغييرات.",
+    "channel_reset_to_post_text": "إعادة التعيين إلى نص المنشور",
     "common_create": "إنشاء",
+    "common_save": "حفظ",
     "common_view_all": "عرض الكل",
+    "composer_channel_own_text": "لهذه القناة نصها الخاص",
     "home_approvals_label": "منشورات بانتظار الموافقة",
     "home_attention_empty": "لا شيء بانتظارك.",
     "home_attention_title": "بانتظارك",
@@ -24,7 +28,16 @@
     "planning_list_label": "القائمة",
     "planning_title": "التخطيط",
     "publication_gif_more": "المزيد",
+    "publication_new_autosave_saved": "حُفظت المسودة",
+    "publication_new_shared_content": "كل القنوات",
     "publication_state_failed": "فشلت",
     "publication_state_needs_review": "تحتاج إلى انتباه",
-    "queue_drafts": "المسودات"
+    "publication_state_publishing": "جارٍ النشر",
+    "queue_drafts": "المسودات",
+    "thread_add": "إضافة إلى السلسلة",
+    "thread_message": "الرسالة {number}",
+    "thread_overflow_action": "قسّم إلى سلسلة",
+    "thread_overflow_hint": "هذا النص أطول من رسالة واحدة هنا.",
+    "thread_placeholder": "تابع السلسلة",
+    "thread_remove": "إزالة الرسالة {number}"
 }

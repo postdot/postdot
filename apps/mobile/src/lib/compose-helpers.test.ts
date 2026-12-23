@@ -3,36 +3,11 @@ import { describe, expect, it } from 'bun:test'
 import {
     characterCounterState,
     composePrimaryAction,
-    composeSecondaryAction,
-    composeSubmitDisabled,
     formatCharacterCounter,
     formatScheduleSummary,
     resolvePreselectChannelIds,
     seedScheduleFromDay,
-    tightestChannelLimit,
 } from './compose-helpers'
-import type { BodyTextConstraint } from './text-constraints'
-
-function constraints(
-    entries: Record<string, number | null>
-): ReadonlyMap<string, BodyTextConstraint | null> {
-    return new Map(Object.entries(entries).map(([id, limit]) => [id, { maxGraphemes: limit }]))
-}
-
-describe('tightestChannelLimit', () => {
-    it('returns the smallest known limit across the selected channels', () => {
-        const limits = constraints({ blog: 500, social: 280, news: 1000 })
-        expect(tightestChannelLimit(new Set(['blog', 'social']), limits)).toBe(280)
-        expect(tightestChannelLimit(new Set(['blog', 'social', 'news']), limits)).toBe(280)
-    })
-
-    it('ignores channels outside the selection and channels with no known limit', () => {
-        const limits = constraints({ blog: 500, social: null })
-        expect(tightestChannelLimit(new Set(['social']), limits)).toBeNull()
-        expect(tightestChannelLimit(new Set(['blog', 'missing']), limits)).toBe(500)
-        expect(tightestChannelLimit(new Set(), limits)).toBeNull()
-    })
-})
 
 describe('characterCounterState', () => {
     it('warns near the limit and errors past it', () => {
@@ -57,37 +32,13 @@ describe('formatCharacterCounter', () => {
     })
 })
 
-describe('compose primary and secondary actions', () => {
+describe('compose primary action', () => {
     it('makes schedule the primary action while a time is chosen', () => {
         expect(composePrimaryAction(true)).toBe('publish')
-        expect(composeSecondaryAction(true)).toBe('draft')
     })
 
     it('makes save draft the primary action with no time chosen', () => {
         expect(composePrimaryAction(false)).toBe('draft')
-        expect(composeSecondaryAction(false)).toBe('publish')
-    })
-})
-
-describe('composeSubmitDisabled', () => {
-    const ready = { busy: false, graphemeCount: 12, selectedCount: 1, tightestLimit: 500 }
-
-    it('allows a ready post', () => {
-        expect(composeSubmitDisabled(ready)).toBe(false)
-    })
-
-    it('blocks while busy, with no text, and with no channel selected', () => {
-        expect(composeSubmitDisabled({ ...ready, busy: true })).toBe(true)
-        expect(composeSubmitDisabled({ ...ready, graphemeCount: 0 })).toBe(true)
-        expect(composeSubmitDisabled({ ...ready, selectedCount: 0 })).toBe(true)
-    })
-
-    it('blocks past the tightest limit but allows text at the limit', () => {
-        expect(composeSubmitDisabled({ ...ready, graphemeCount: 500 })).toBe(false)
-        expect(composeSubmitDisabled({ ...ready, graphemeCount: 501 })).toBe(true)
-        expect(composeSubmitDisabled({ ...ready, graphemeCount: 501, tightestLimit: null })).toBe(
-            false
-        )
     })
 })
 

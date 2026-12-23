@@ -1,6 +1,10 @@
 {
+    "automations_updated_message": "Perubahan disimpan.",
+    "channel_reset_to_post_text": "Kembalikan ke teks postingan",
     "common_create": "Buat",
+    "common_save": "Simpan",
     "common_view_all": "Lihat semua",
+    "composer_channel_own_text": "Kanal ini punya teks sendiri",
     "home_approvals_label": "Postingan untuk disetujui",
     "home_attention_empty": "Tidak ada yang menunggu Anda.",
     "home_attention_title": "Perlu ditangani",
@@ -24,7 +28,16 @@
     "planning_list_label": "Daftar",
     "planning_title": "Perencanaan",
     "publication_gif_more": "Lainnya",
+    "publication_new_autosave_saved": "Draf tersimpan",
+    "publication_new_shared_content": "Semua kanal",
     "publication_state_failed": "Gagal",
     "publication_state_needs_review": "Perlu perhatian",
-    "queue_drafts": "Draf"
+    "publication_state_publishing": "Sedang dipublikasikan",
+    "queue_drafts": "Draf",
+    "thread_add": "Tambah ke utas",
+    "thread_message": "Pesan {number}",
+    "thread_overflow_action": "Pisahkan menjadi utas",
+    "thread_overflow_hint": "Teks ini lebih panjang dari satu pesan di sini.",
+    "thread_placeholder": "Lanjutkan utas",
+    "thread_remove": "Hapus pesan {number}"
 }

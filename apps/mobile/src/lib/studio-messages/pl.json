@@ -1,6 +1,10 @@
 {
+    "automations_updated_message": "Zmiany zapisane.",
+    "channel_reset_to_post_text": "Przywróć tekst posta",
     "common_create": "Utwórz",
+    "common_save": "Zapisz",
     "common_view_all": "Zobacz wszystkie",
+    "composer_channel_own_text": "Ten kanał ma swój własny tekst",
     "home_approvals_label": "Posty do zatwierdzenia",
     "home_attention_empty": "Nic na Ciebie nie czeka.",
     "home_attention_title": "Czeka na Ciebie",
@@ -24,7 +28,16 @@
     "planning_list_label": "Lista",
     "planning_title": "Plan",
     "publication_gif_more": "Więcej",
+    "publication_new_autosave_saved": "Zapisano szkic",
+    "publication_new_shared_content": "Wszystkie kanały",
     "publication_state_failed": "Niepowodzenie",
     "publication_state_needs_review": "Potrzebuje uwagi",
-    "queue_drafts": "Szkice"
+    "publication_state_publishing": "Publikowanie",
+    "queue_drafts": "Szkice",
+    "thread_add": "Dodaj do wątku",
+    "thread_message": "Wiadomość {number}",
+    "thread_overflow_action": "Podziel na wątek",
+    "thread_overflow_hint": "Ten tekst jest tu dłuższy niż jedna wiadomość.",
+    "thread_placeholder": "Kontynuuj wątek",
+    "thread_remove": "Usuń wiadomość {number}"
 }

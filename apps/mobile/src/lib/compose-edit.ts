@@ -45,6 +45,8 @@ export interface EditablePublicationLike {
 export interface PostEditPublication extends EditablePublicationLike {
     readonly draftRevision: number
     readonly content: Readonly<Record<string, unknown>> | null
+    /** The profile this content was written for, which may not be the channel's latest. */
+    readonly profile?: unknown
 }
 
 export interface PostEditPrefill {
@@ -186,6 +188,11 @@ export function buildCompositionPayload(input: {
     readonly media: readonly SourceMediaRef[]
     readonly scheduledAt: number | null
     readonly initialScheduledAt: number | null
+    /** Writes the messages a channel has of its own in the content about to be saved. */
+    readonly ownContent?: (
+        channelId: string,
+        content: Readonly<Record<string, unknown>>
+    ) => Readonly<Record<string, unknown>>
 }): CompositionPayload {
     const headline = input.title.trim()
     const sourceContent: CompositionPayload['sourceContent'] = {
@@ -201,7 +208,7 @@ export function buildCompositionPayload(input: {
         publications: input.publications
             .filter(publication => isEditablePublicationState(publication.state))
             .map(publication => {
-                const targetContent =
+                const projected =
                     publication.content === null
                         ? null
                         : projectEditedDraftContent(publication.content, {
@@ -211,6 +218,10 @@ export function buildCompositionPayload(input: {
                               newHeadline: headline,
                               media: input.media,
                           })
+                const targetContent =
+                    input.ownContent === undefined || publication.content === null
+                        ? projected
+                        : input.ownContent(publication.channelId, projected ?? publication.content)
                 return {
                     publicationId: publication.id,
                     expectedRevision: publication.draftRevision,

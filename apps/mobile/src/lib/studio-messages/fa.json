@@ -1,6 +1,10 @@
 {
+    "automations_updated_message": "تغییرها ذخیره شدند.",
+    "channel_reset_to_post_text": "بازنشانی به متن پست",
     "common_create": "ایجاد",
+    "common_save": "ذخیره",
     "common_view_all": "نمایش همه",
+    "composer_channel_own_text": "این کانال متن خودش را دارد",
     "home_approvals_label": "پست‌های در انتظار تأیید",
     "home_attention_empty": "چیزی در انتظار شما نیست.",
     "home_attention_title": "در انتظار شما",
@@ -24,7 +28,16 @@
     "planning_list_label": "فهرست",
     "planning_title": "برنامه‌ریزی",
     "publication_gif_more": "بیشتر",
+    "publication_new_autosave_saved": "پیش‌نویس ذخیره شد",
+    "publication_new_shared_content": "همه کانال‌ها",
     "publication_state_failed": "ناموفق",
     "publication_state_needs_review": "نیازمند توجه",
-    "queue_drafts": "پیش‌نویس‌ها"
+    "publication_state_publishing": "در حال انتشار",
+    "queue_drafts": "پیش‌نویس‌ها",
+    "thread_add": "افزودن به رشته",
+    "thread_message": "پیام {number}",
+    "thread_overflow_action": "تقسیم به رشته",
+    "thread_overflow_hint": "این متن اینجا از یک پیام بلندتر است.",
+    "thread_placeholder": "ادامه رشته",
+    "thread_remove": "حذف پیام {number}"
 }

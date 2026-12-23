@@ -1,6 +1,10 @@
 {
+    "automations_updated_message": "बदलाव सहेजे गए।",
+    "channel_reset_to_post_text": "पोस्ट के टेक्स्ट पर वापस",
     "common_create": "बनाएँ",
+    "common_save": "सहेजें",
     "common_view_all": "सभी देखें",
+    "composer_channel_own_text": "इस चैनल का अपना टेक्स्ट है",
     "home_approvals_label": "स्वीकृति के लिए पोस्ट",
     "home_attention_empty": "आपके लिए कुछ लंबित नहीं है।",
     "home_attention_title": "आपके लिए लंबित",
@@ -24,7 +28,16 @@
     "planning_list_label": "सूची",
     "planning_title": "योजना",
     "publication_gif_more": "अधिक",
+    "publication_new_autosave_saved": "ड्राफ़्ट सहेजा गया",
+    "publication_new_shared_content": "सभी चैनल",
     "publication_state_failed": "विफल",
     "publication_state_needs_review": "ध्यान चाहिए",
-    "queue_drafts": "ड्राफ़्ट"
+    "publication_state_publishing": "प्रकाशित हो रहा है",
+    "queue_drafts": "ड्राफ़्ट",
+    "thread_add": "थ्रेड में जोड़ें",
+    "thread_message": "संदेश {number}",
+    "thread_overflow_action": "थ्रेड में बाँटें",
+    "thread_overflow_hint": "यहाँ यह पाठ एक संदेश से लंबा है।",
+    "thread_placeholder": "थ्रेड जारी रखें",
+    "thread_remove": "संदेश {number} हटाएँ"
 }

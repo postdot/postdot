@@ -34,7 +34,9 @@ interface FieldBinding {
     readonly item?: JsonRecord
 }
 
-function profileDefinition(editor: PublicationEditorState): JsonRecord | null {
+export function profileDefinition(
+    editor: Pick<PublicationEditorState, 'profile'>
+): JsonRecord | null {
     if (!isRecord(editor.profile)) return null
     return isRecord(editor.profile.profile) ? editor.profile.profile : editor.profile
 }

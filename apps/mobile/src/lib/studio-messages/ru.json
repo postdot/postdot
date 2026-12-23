@@ -1,6 +1,10 @@
 {
+    "automations_updated_message": "Изменения сохранены.",
+    "channel_reset_to_post_text": "Вернуть текст поста",
     "common_create": "Создать",
+    "common_save": "Сохранить",
     "common_view_all": "Показать все",
+    "composer_channel_own_text": "У этого канала свой текст",
     "home_approvals_label": "Посты на одобрение",
     "home_attention_empty": "Ничего не ждёт вашего внимания.",
     "home_attention_title": "Требует внимания",
@@ -24,7 +28,16 @@
     "planning_list_label": "Список",
     "planning_title": "План",
     "publication_gif_more": "Ещё",
+    "publication_new_autosave_saved": "Черновик сохранён",
+    "publication_new_shared_content": "Все каналы",
     "publication_state_failed": "Ошибка",
     "publication_state_needs_review": "Требует внимания",
-    "queue_drafts": "Черновики"
+    "publication_state_publishing": "Публикуется",
+    "queue_drafts": "Черновики",
+    "thread_add": "Добавить в тему",
+    "thread_message": "Сообщение {number}",
+    "thread_overflow_action": "Разделить на тред",
+    "thread_overflow_hint": "Здесь этот текст длиннее одного сообщения.",
+    "thread_placeholder": "Продолжить тему",
+    "thread_remove": "Удалить сообщение {number}"
 }

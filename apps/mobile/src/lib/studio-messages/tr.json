@@ -1,6 +1,10 @@
 {
+    "automations_updated_message": "Değişiklikler kaydedildi.",
+    "channel_reset_to_post_text": "Gönderi metnine dön",
     "common_create": "Oluştur",
+    "common_save": "Kaydet",
     "common_view_all": "Tümünü gör",
+    "composer_channel_own_text": "Bu kanalın kendi metni var",
     "home_approvals_label": "Onaylanacak gönderiler",
     "home_attention_empty": "Sizi bekleyen bir şey yok.",
     "home_attention_title": "Sizi bekleyenler",
@@ -24,7 +28,16 @@
     "planning_list_label": "Liste",
     "planning_title": "Planlama",
     "publication_gif_more": "Daha fazla",
+    "publication_new_autosave_saved": "Taslak kaydedildi",
+    "publication_new_shared_content": "Tüm kanallar",
     "publication_state_failed": "Başarısız",
     "publication_state_needs_review": "İlgi gerekiyor",
-    "queue_drafts": "Taslaklar"
+    "publication_state_publishing": "Yayınlanıyor",
+    "queue_drafts": "Taslaklar",
+    "thread_add": "Konuya ekle",
+    "thread_message": "Mesaj {number}",
+    "thread_overflow_action": "Bir threade böl",
+    "thread_overflow_hint": "Bu metin burada bir mesajdan uzun.",
+    "thread_placeholder": "Konuyu sürdür",
+    "thread_remove": "{number} numaralı mesajı kaldır"
 }

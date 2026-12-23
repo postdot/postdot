@@ -1,6 +1,10 @@
 {
+    "automations_updated_message": "Alterações salvas.",
+    "channel_reset_to_post_text": "Redefinir para o texto do post",
     "common_create": "Criar",
+    "common_save": "Salvar",
     "common_view_all": "Ver tudo",
+    "composer_channel_own_text": "Este canal tem texto próprio",
     "home_approvals_label": "Posts para aprovar",
     "home_attention_empty": "Nada esperando por você.",
     "home_attention_title": "Precisa de você",
@@ -24,7 +28,16 @@
     "planning_list_label": "Lista",
     "planning_title": "Planejamento",
     "publication_gif_more": "Mais",
+    "publication_new_autosave_saved": "Rascunho salvo",
+    "publication_new_shared_content": "Todos os canais",
     "publication_state_failed": "Falhou",
     "publication_state_needs_review": "Precisa de atenção",
-    "queue_drafts": "Rascunhos"
+    "publication_state_publishing": "Publicando",
+    "queue_drafts": "Rascunhos",
+    "thread_add": "Adicionar ao tópico",
+    "thread_message": "Mensagem {number}",
+    "thread_overflow_action": "Dividir em uma thread",
+    "thread_overflow_hint": "Este texto passa de uma mensagem aqui.",
+    "thread_placeholder": "Continue o tópico",
+    "thread_remove": "Remover mensagem {number}"
 }

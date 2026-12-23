@@ -42,26 +42,3 @@ export function getBodyTextConstraint(profile: unknown): BodyTextConstraint | nu
 export function countGraphemes(text: string): number {
     return countCoreGraphemes(text)
 }
-
-export interface GraphemeViolation {
-    readonly channelName: string
-    readonly limit: number
-    readonly count: number
-}
-
-export function findGraphemeViolation(
-    text: string,
-    channels: readonly {
-        readonly channelName: string
-        readonly constraint: BodyTextConstraint | null
-    }[]
-): GraphemeViolation | null {
-    const count = countGraphemes(text)
-    for (const channel of channels) {
-        const limit = channel.constraint?.maxGraphemes ?? null
-        if (limit !== null && count > limit) {
-            return { channelName: channel.channelName, limit, count }
-        }
-    }
-    return null
-}

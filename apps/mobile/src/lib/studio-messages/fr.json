@@ -1,6 +1,10 @@
 {
+    "automations_updated_message": "Modifications enregistrées.",
+    "channel_reset_to_post_text": "Revenir au texte du post",
     "common_create": "Créer",
+    "common_save": "Enregistrer",
     "common_view_all": "Tout voir",
+    "composer_channel_own_text": "Ce canal a son propre texte",
     "home_approvals_label": "Posts à approuver",
     "home_attention_empty": "Rien ne vous attend.",
     "home_attention_title": "À traiter",
@@ -24,7 +28,16 @@
     "planning_list_label": "Liste",
     "planning_title": "Planning",
     "publication_gif_more": "Plus",
+    "publication_new_autosave_saved": "Brouillon enregistré",
+    "publication_new_shared_content": "Tous les canaux",
     "publication_state_failed": "En échec",
     "publication_state_needs_review": "Action requise",
-    "queue_drafts": "Brouillons"
+    "publication_state_publishing": "Publication en cours",
+    "queue_drafts": "Brouillons",
+    "thread_add": "Ajouter au fil",
+    "thread_message": "Message {number}",
+    "thread_overflow_action": "Découper en fil",
+    "thread_overflow_hint": "Ce texte dépasse un message ici.",
+    "thread_placeholder": "Suite du fil",
+    "thread_remove": "Supprimer le message {number}"
 }

@@ -1,6 +1,10 @@
 {
+    "automations_updated_message": "تبدیلیاں محفوظ کی گئیں۔",
+    "channel_reset_to_post_text": "پوسٹ کے متن پر واپس لائیں",
     "common_create": "بنائیں",
+    "common_save": "محفوظ کریں",
     "common_view_all": "سب دکھائیں",
+    "composer_channel_own_text": "اس چینل کا اپنا متن ہے",
     "home_approvals_label": "منظوری کے لیے پوسٹس",
     "home_attention_empty": "کچھ بھی آپ کا منتظر نہیں۔",
     "home_attention_title": "آپ کے منتظر",
@@ -24,7 +28,16 @@
     "planning_list_label": "فہرست",
     "planning_title": "منصوبہ بندی",
     "publication_gif_more": "مزید",
+    "publication_new_autosave_saved": "مسودہ محفوظ ہو گیا",
+    "publication_new_shared_content": "تمام چینلز",
     "publication_state_failed": "ناکام",
     "publication_state_needs_review": "توجہ درکار",
-    "queue_drafts": "مسودے"
+    "publication_state_publishing": "شائع ہو رہی ہے",
+    "queue_drafts": "مسودے",
+    "thread_add": "تھریڈ میں شامل کریں",
+    "thread_message": "پیغام {number}",
+    "thread_overflow_action": "تھریڈ میں تقسیم کریں",
+    "thread_overflow_hint": "یہ متن یہاں ایک پیغام سے طویل ہے۔",
+    "thread_placeholder": "تھریڈ جاری رکھیں",
+    "thread_remove": "پیغام {number} ہٹائیں"
 }

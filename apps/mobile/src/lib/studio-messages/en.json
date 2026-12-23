@@ -1,6 +1,10 @@
 {
+    "automations_updated_message": "Changes saved.",
+    "channel_reset_to_post_text": "Reset to the post text",
     "common_create": "Create",
+    "common_save": "Save",
     "common_view_all": "View all",
+    "composer_channel_own_text": "This channel has its own text",
     "home_approvals_label": "Posts to approve",
     "home_attention_empty": "Nothing is waiting for you.",
     "home_attention_title": "Needs you",
@@ -24,7 +28,16 @@
     "planning_list_label": "List",
     "planning_title": "Planning",
     "publication_gif_more": "More",
+    "publication_new_autosave_saved": "Draft saved",
+    "publication_new_shared_content": "All channels",
     "publication_state_failed": "Failed",
     "publication_state_needs_review": "Needs attention",
-    "queue_drafts": "Drafts"
+    "publication_state_publishing": "Publishing",
+    "queue_drafts": "Drafts",
+    "thread_add": "Add to thread",
+    "thread_message": "Message {number}",
+    "thread_overflow_action": "Split into a thread",
+    "thread_overflow_hint": "This text is longer than one message here.",
+    "thread_placeholder": "Continue the thread",
+    "thread_remove": "Remove message {number}"
 }

@@ -1,6 +1,10 @@
 {
+    "automations_updated_message": "บันทึกการเปลี่ยนแปลงแล้ว",
+    "channel_reset_to_post_text": "กลับไปที่ข้อความของโพสต์",
     "common_create": "สร้าง",
+    "common_save": "บันทึก",
     "common_view_all": "ดูทั้งหมด",
+    "composer_channel_own_text": "ช่องทางนี้มีข้อความของตัวเอง",
     "home_approvals_label": "โพสต์ที่รออนุมัติ",
     "home_attention_empty": "ไม่มีอะไรรอคุณอยู่",
     "home_attention_title": "รอคุณดำเนินการ",
@@ -24,7 +28,16 @@
     "planning_list_label": "รายการ",
     "planning_title": "วางแผน",
     "publication_gif_more": "เพิ่มเติม",
+    "publication_new_autosave_saved": "บันทึกฉบับร่างแล้ว",
+    "publication_new_shared_content": "ทุกช่องทาง",
     "publication_state_failed": "ล้มเหลว",
     "publication_state_needs_review": "ต้องตรวจสอบ",
-    "queue_drafts": "ฉบับร่าง"
+    "publication_state_publishing": "กำลังเผยแพร่",
+    "queue_drafts": "ฉบับร่าง",
+    "thread_add": "เพิ่มในเธรด",
+    "thread_message": "ข้อความ {number}",
+    "thread_overflow_action": "แยกเป็นเธรด",
+    "thread_overflow_hint": "ข้อความนี้ยาวกว่าหนึ่งข้อความที่นี่",
+    "thread_placeholder": "ทำเธรดต่อ",
+    "thread_remove": "เอา ข้อความ {number} ออก"
 }

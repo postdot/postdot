@@ -1,6 +1,10 @@
 {
+    "automations_updated_message": "Đã lưu thay đổi.",
+    "channel_reset_to_post_text": "Về văn bản của bài đăng",
     "common_create": "Tạo",
+    "common_save": "Lưu",
     "common_view_all": "Xem tất cả",
+    "composer_channel_own_text": "Kênh này có văn bản riêng",
     "home_approvals_label": "Bài viết cần duyệt",
     "home_attention_empty": "Không có gì đang chờ bạn.",
     "home_attention_title": "Cần bạn xử lý",
@@ -24,7 +28,16 @@
     "planning_list_label": "Danh sách",
     "planning_title": "Kế hoạch",
     "publication_gif_more": "Thêm",
+    "publication_new_autosave_saved": "Đã lưu bản nháp",
+    "publication_new_shared_content": "Mọi kênh",
     "publication_state_failed": "Thất bại",
     "publication_state_needs_review": "Cần chú ý",
-    "queue_drafts": "Bản nháp"
+    "publication_state_publishing": "Đang đăng",
+    "queue_drafts": "Bản nháp",
+    "thread_add": "Thêm vào chuỗi",
+    "thread_message": "Tin nhắn {number}",
+    "thread_overflow_action": "Tách thành chuỗi",
+    "thread_overflow_hint": "Ở đây văn bản này dài hơn một tin nhắn.",
+    "thread_placeholder": "Tiếp tục chuỗi",
+    "thread_remove": "Gỡ tin nhắn {number}"
 }

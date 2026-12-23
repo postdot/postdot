@@ -1,6 +1,10 @@
 {
+    "automations_updated_message": "変更を保存しました。",
+    "channel_reset_to_post_text": "投稿のテキストに戻す",
     "common_create": "作成",
+    "common_save": "保存",
     "common_view_all": "すべて表示",
+    "composer_channel_own_text": "このチャンネルは独自のテキストを使用",
     "home_approvals_label": "承認待ちの投稿",
     "home_attention_empty": "対応が必要なものはありません。",
     "home_attention_title": "対応が必要",
@@ -24,7 +28,16 @@
     "planning_list_label": "リスト",
     "planning_title": "予定",
     "publication_gif_more": "さらに表示",
+    "publication_new_autosave_saved": "下書きを保存しました",
+    "publication_new_shared_content": "すべてのチャンネル",
     "publication_state_failed": "失敗",
     "publication_state_needs_review": "要確認",
-    "queue_drafts": "下書き"
+    "publication_state_publishing": "公開中",
+    "queue_drafts": "下書き",
+    "thread_add": "スレッドに追加",
+    "thread_message": "メッセージ{number}",
+    "thread_overflow_action": "スレッドに分割",
+    "thread_overflow_hint": "この文章はここでは 1 メッセージに収まりません。",
+    "thread_placeholder": "スレッドを続ける",
+    "thread_remove": "メッセージ{number}を削除"
 }

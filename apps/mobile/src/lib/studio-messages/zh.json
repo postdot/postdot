@@ -1,6 +1,10 @@
 {
+    "automations_updated_message": "更改已保存。",
+    "channel_reset_to_post_text": "重置为帖子正文",
     "common_create": "创建",
+    "common_save": "保存",
     "common_view_all": "查看全部",
+    "composer_channel_own_text": "此渠道使用自己的正文",
     "home_approvals_label": "待批准的帖子",
     "home_attention_empty": "没有需要处理的内容。",
     "home_attention_title": "待处理",
@@ -24,7 +28,16 @@
     "planning_list_label": "列表",
     "planning_title": "计划",
     "publication_gif_more": "更多",
+    "publication_new_autosave_saved": "草稿已保存",
+    "publication_new_shared_content": "所有渠道",
     "publication_state_failed": "失败",
     "publication_state_needs_review": "需要处理",
-    "queue_drafts": "草稿"
+    "publication_state_publishing": "发布中",
+    "queue_drafts": "草稿",
+    "thread_add": "添加到串",
+    "thread_message": "消息 {number}",
+    "thread_overflow_action": "拆分为话题串",
+    "thread_overflow_hint": "这段文字在这里超过一条消息。",
+    "thread_placeholder": "继续串",
+    "thread_remove": "移除消息 {number}"
 }

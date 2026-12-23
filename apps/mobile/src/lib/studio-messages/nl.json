@@ -1,6 +1,10 @@
 {
+    "automations_updated_message": "Wijzigingen opgeslagen.",
+    "channel_reset_to_post_text": "Terugzetten naar de berichttekst",
     "common_create": "Maken",
+    "common_save": "Opslaan",
     "common_view_all": "Alles bekijken",
+    "composer_channel_own_text": "Dit kanaal heeft eigen tekst",
     "home_approvals_label": "Berichten om goed te keuren",
     "home_attention_empty": "Er wacht niets op je.",
     "home_attention_title": "Wacht op jou",
@@ -24,7 +28,16 @@
     "planning_list_label": "Lijst",
     "planning_title": "Planning",
     "publication_gif_more": "Meer",
+    "publication_new_autosave_saved": "Concept opgeslagen",
+    "publication_new_shared_content": "Alle kanalen",
     "publication_state_failed": "Mislukt",
     "publication_state_needs_review": "Aandacht nodig",
-    "queue_drafts": "Concepten"
+    "publication_state_publishing": "Bezig met publiceren",
+    "queue_drafts": "Concepten",
+    "thread_add": "Toevoegen aan draad",
+    "thread_message": "Bericht {number}",
+    "thread_overflow_action": "Opsplitsen in een thread",
+    "thread_overflow_hint": "Deze tekst is hier langer dan één bericht.",
+    "thread_placeholder": "Ga door met de draad",
+    "thread_remove": "Bericht {number} verwijderen"
 }
