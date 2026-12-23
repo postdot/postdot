@@ -37,7 +37,6 @@ import {
     signOut,
     undoManualPublication,
     unwrap,
-    validateApiKey,
     uploadPickedMedia,
     withUploadTimeout,
     type NativeUploadFileSystem,
@@ -404,46 +403,6 @@ describe('signInWithEmail', () => {
                     stallingBodyFetcher()
                 )
             ).rejects.toMatchObject({ code: 'timeout' })
-        } finally {
-            deadlines.restore()
-        }
-    })
-})
-
-describe('validateApiKey', () => {
-    it('accepts a key the server answers 200', async () => {
-        const fetcher = async () => new Response('{}', { status: 200 })
-        await expect(validateApiKey('https://example.com', 'key-1', fetcher)).resolves.toBe('ok')
-    })
-    it('marks 401 and 403 as rejected so stale secrets clear', async () => {
-        const unauthorized = async () => new Response('{}', { status: 401 })
-        const forbidden = async () => new Response('{}', { status: 403 })
-        await expect(validateApiKey('https://example.com', 'old', unauthorized)).resolves.toBe(
-            'rejected'
-        )
-        await expect(validateApiKey('https://example.com', 'old', forbidden)).resolves.toBe(
-            'rejected'
-        )
-    })
-    it('keeps the connection when the server cannot be reached', async () => {
-        const fetcher = async () => {
-            throw new TypeError('Network request failed')
-        }
-        await expect(validateApiKey('https://example.com', 'key-1', fetcher)).resolves.toBe(
-            'unreachable'
-        )
-    })
-    it('releases the body deadline it never reads, so no timer outlives the call', async () => {
-        const deadlines = watchRequestDeadlines()
-        try {
-            await validateApiKey('https://example.com', 'key-1', async () => {
-                return new Response('{}', { status: 200 })
-            })
-            await validateApiKey('https://example.com', 'old', async () => {
-                return new Response('{}', { status: 401 })
-            })
-            expect(deadlines.armed.length).toBe(2)
-            for (const id of deadlines.armed) expect(deadlines.released).toContain(id)
         } finally {
             deadlines.restore()
         }

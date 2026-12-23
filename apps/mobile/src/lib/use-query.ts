@@ -7,6 +7,7 @@ import {
     type QueryLoader,
     type QueryLoadOptions,
 } from './query-cache'
+import { reachability } from './reachability'
 
 export interface CachedQuery<T> {
     /** The cached value: present immediately on a revisit, absent on a cold key. */
@@ -259,7 +260,10 @@ export function useCachedQuery<T>(
     const current = state.key === key ? state : null
     const data =
         current !== null ? current.data : key === null ? undefined : queryCache.peek<T>(key)
-    const error = current === null ? null : current.error
+    // Without a network the banner says it once for the whole app: a screen that still has
+    // something to show does not say it again.
+    const explained = data !== undefined && reachability.isUnreachable()
+    const error = current === null || explained ? null : current.error
     const isLoading = key !== null && data === undefined && (current === null || current.pending)
     const isRefreshing = data !== undefined && current !== null && current.pending
 

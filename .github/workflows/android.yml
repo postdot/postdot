@@ -76,6 +76,8 @@ jobs:
                   KEYSTORE_BASE64: ${{ github.event_name != 'pull_request' && secrets.ANDROID_KEYSTORE_BASE64 || '' }}
                   POSTDOT_ANDROID_KEYSTORE_PASSWORD: ${{ github.event_name != 'pull_request' && secrets.ANDROID_KEYSTORE_PASSWORD || '' }}
                   POSTDOT_APP_VERSION: ${{ inputs.version }}
+                  # Answers kept on the phone are read back by the same version only.
+                  EXPO_PUBLIC_APP_VERSION: ${{ inputs.version }}
               run: |
                   if [ -n "$KEYSTORE_BASE64" ]; then
                       export POSTDOT_ANDROID_KEYSTORE="$RUNNER_TEMP/postdot.keystore"

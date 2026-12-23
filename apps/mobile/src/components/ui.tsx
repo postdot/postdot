@@ -437,7 +437,12 @@ export function ErrorBanner({
                 </Text>
             </View>
             {onRetry !== undefined ? (
-                <AppButton label={t('retry')} variant="secondary" onPress={onRetry} icon="check" />
+                <AppButton
+                    label={t('retry')}
+                    variant="secondary"
+                    onPress={onRetry}
+                    icon="restart"
+                />
             ) : null}
         </View>
     )

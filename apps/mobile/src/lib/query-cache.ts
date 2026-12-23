@@ -64,6 +64,13 @@ interface InFlight {
     promise: Promise<unknown>
 }
 
+/** An answer as it is kept between two launches. */
+export interface StoredQuery {
+    readonly key: string
+    readonly value: unknown
+    readonly storedAt: number
+}
+
 export type QueryInvalidationListener = (prefix: string) => void
 
 export class QueryCache {
@@ -162,6 +169,18 @@ export class QueryCache {
         this.inFlight.clear()
     }
 
+    /** Every answer held, to keep it for the next launch. */
+    dump(): StoredQuery[] {
+        return [...this.entries].map(([key, { value, storedAt }]) => ({ key, value, storedAt }))
+    }
+
+    /** Answers of an earlier launch: they paint at once and are asked again. */
+    restore(stored: readonly StoredQuery[]): void {
+        for (const { key, value, storedAt } of stored) {
+            if (!this.entries.has(key)) this.entries.set(key, { value, storedAt, stale: true })
+        }
+    }
+
     /**
      * Announce a key. Readers call `load` again, which answers from cache when
      * the entry is still fresh and from the server when it is not.
@@ -229,6 +248,7 @@ export class QueryCache {
  * `project`, which is what a mutation invalidates.
  */
 export const queryKeys = {
+    projects: () => 'user:projects',
     project: (projectId: string) => `project:${projectId}:`,
     approvalRequests: (projectId: string) => `${queryKeys.project(projectId)}approval-requests`,
     publications: (projectId: string) => `${queryKeys.project(projectId)}publications`,
