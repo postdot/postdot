@@ -10083,7 +10083,7 @@ THE SOFTWARE.
 
 
 ========================================================================
-@noble/curves@2.5.1
+@noble/curves@2.5.2
 Declared license: MIT
 
 
@@ -15000,7 +15000,7 @@ SOFTWARE.
 
 
 ========================================================================
-@shikijs/core@4.7.0
+@shikijs/core@4.8.2
 Declared license: MIT
 
 
@@ -15031,7 +15031,7 @@ SOFTWARE.
 
 
 ========================================================================
-@shikijs/engine-javascript@4.7.0
+@shikijs/engine-javascript@4.8.2
 Declared license: MIT
 
 
@@ -15062,7 +15062,7 @@ SOFTWARE.
 
 
 ========================================================================
-@shikijs/engine-oniguruma@4.7.0
+@shikijs/engine-oniguruma@4.8.2
 Declared license: MIT
 
 
@@ -15093,7 +15093,7 @@ SOFTWARE.
 
 
 ========================================================================
-@shikijs/langs@4.7.0
+@shikijs/langs@4.8.2
 Declared license: MIT
 
 
@@ -15124,7 +15124,7 @@ SOFTWARE.
 
 
 ========================================================================
-@shikijs/primitive@4.7.0
+@shikijs/primitive@4.8.2
 Declared license: MIT
 
 
@@ -15155,7 +15155,7 @@ SOFTWARE.
 
 
 ========================================================================
-@shikijs/themes@4.7.0
+@shikijs/themes@4.8.2
 Declared license: MIT
 
 
@@ -15186,7 +15186,7 @@ SOFTWARE.
 
 
 ========================================================================
-@shikijs/types@4.7.0
+@shikijs/types@4.8.2
 Declared license: MIT
 
 
@@ -17082,7 +17082,7 @@ SOFTWARE.
 
 
 ========================================================================
-@tanstack/charts@1.5.1
+@tanstack/charts@1.6.1
 Declared license: MIT
 
 
@@ -17262,7 +17262,7 @@ SOFTWARE.
 
 
 ========================================================================
-@tanstack/react-router@1.171.0
+@tanstack/react-router@1.172.0
 Declared license: MIT
 
 
@@ -17292,7 +17292,7 @@ SOFTWARE.
 
 
 ========================================================================
-@tanstack/react-start-client@1.168.46
+@tanstack/react-start-client@1.168.47
 Declared license: MIT
 
 
@@ -17322,7 +17322,7 @@ SOFTWARE.
 
 
 ========================================================================
-@tanstack/react-start-rsc@0.1.70
+@tanstack/react-start-rsc@0.1.71
 Declared license: MIT
 
 
@@ -17352,7 +17352,7 @@ SOFTWARE.
 
 
 ========================================================================
-@tanstack/react-start-server@1.167.53
+@tanstack/react-start-server@1.167.54
 Declared license: MIT
 
 
@@ -17382,7 +17382,7 @@ SOFTWARE.
 
 
 ========================================================================
-@tanstack/react-start@1.170.1
+@tanstack/react-start@1.170.2
 Declared license: MIT
 
 
@@ -17442,7 +17442,7 @@ SOFTWARE.
 
 
 ========================================================================
-@tanstack/router-core@1.172.0
+@tanstack/router-core@1.173.0
 Declared license: MIT
 
 
@@ -17472,7 +17472,7 @@ SOFTWARE.
 
 
 ========================================================================
-@tanstack/router-generator@1.169.1
+@tanstack/router-generator@1.169.2
 Declared license: MIT
 
 
@@ -17502,7 +17502,7 @@ SOFTWARE.
 
 
 ========================================================================
-@tanstack/router-plugin@1.170.1
+@tanstack/router-plugin@1.170.2
 Declared license: MIT
 
 
@@ -17562,7 +17562,7 @@ SOFTWARE.
 
 
 ========================================================================
-@tanstack/start-client-core@1.170.40
+@tanstack/start-client-core@1.170.41
 Declared license: MIT
 
 
@@ -17622,7 +17622,7 @@ SOFTWARE.
 
 
 ========================================================================
-@tanstack/start-plugin-core@1.173.1
+@tanstack/start-plugin-core@1.173.2
 Declared license: MIT
 
 
@@ -17652,7 +17652,7 @@ SOFTWARE.
 
 
 ========================================================================
-@tanstack/start-server-core@1.169.46
+@tanstack/start-server-core@1.170.0
 Declared license: MIT
 
 
@@ -17682,7 +17682,7 @@ SOFTWARE.
 
 
 ========================================================================
-@tanstack/start-static-server-functions@1.167.45
+@tanstack/start-static-server-functions@1.167.46
 Declared license: MIT
 
 
@@ -17712,7 +17712,7 @@ SOFTWARE.
 
 
 ========================================================================
-@tanstack/start-storage-context@1.167.42
+@tanstack/start-storage-context@1.167.43
 Declared license: MIT
 
 
@@ -30006,7 +30006,7 @@ THE SOFTWARE.
 
 
 ========================================================================
-nodemailer@10.6.10
+nodemailer@10.6.11
 Declared license: MIT-0
 
 
@@ -32699,7 +32699,7 @@ THE SOFTWARE.
 
 
 ========================================================================
-shiki@4.7.0
+shiki@4.8.2
 Declared license: MIT
 
 

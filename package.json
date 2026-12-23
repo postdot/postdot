@@ -82,6 +82,7 @@
     "overrides": {
         "cross-spawn": "^7.1.0",
         "glob": "^14.0.9",
+        "hono": "^4.13.26",
         "image-size": "^2.3.0",
         "js-yaml": "^4.3.3",
         "metro@0.83.3": "0.83.8",
