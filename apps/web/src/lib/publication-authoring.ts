@@ -1,3 +1,5 @@
+import type { ChannelListItem } from '@postdot/client'
+
 import { parseDateTimeLocal, toDateTimeLocal } from '@/lib/date-time'
 import { randomId } from '@/lib/random-id'
 
@@ -42,15 +44,15 @@ export function nextScheduleSlot(timeZone = 'UTC', now = Date.now()): string {
 }
 
 export function createPublicationTarget(
-    channelId = '',
+    channel?: Pick<ChannelListItem, 'id' | 'defaultDeliveryMode'>,
     timeZone = 'UTC',
     calendarDate?: string
 ): PublicationTargetDraft {
     return {
         id: randomId(),
-        channelId,
+        channelId: channel?.id ?? '',
         content: '',
-        deliveryMode: 'manual',
+        deliveryMode: channel?.defaultDeliveryMode ?? 'manual',
         scheduledAt: calendarDateTimeLocal(calendarDate) ?? nextScheduleSlot(timeZone),
     }
 }

@@ -349,6 +349,20 @@ export function usePostComposition(
                 defaultScheduledAt: first.scheduledAt,
                 customizedTargetIds: new Set(),
             }))
+        else {
+            // The shared choice reads "by hand" only while nothing under it leaves by itself.
+            setState(current =>
+                current.defaultDeliveryMode === 'manual' &&
+                current.publicationTargets.some(
+                    target =>
+                        target.deliveryMode === 'automatic' &&
+                        !target.locked &&
+                        !current.customizedTargetIds.has(target.id)
+                )
+                    ? { ...current, defaultDeliveryMode: 'automatic' }
+                    : current
+            )
+        }
         previousTargetIds.current = nextTargetIds
     }, [state.publicationTargets])
     useEffect(() => {

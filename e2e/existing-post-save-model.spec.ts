@@ -5,6 +5,7 @@ import { expect, test } from '@playwright/test'
 import en from '../apps/web/messages/en.json' with { type: 'json' }
 import { composerText, openAllChannels, replaceComposerText } from './support/post-editor'
 import { authenticateAsAdmin } from './support/session'
+import { webhookProfile } from './support/webhook-profile'
 // The viewer reads Europe/Berlin while the project below runs UTC, so scheduled
 // times must carry their project zone label (PUB-05); with both UTC the label
 // would correctly be omitted and the assertion would prove nothing.
@@ -232,35 +233,3 @@ test('keeps scheduled changes visible and saves drafts while editing', async ({
         await colleague.close()
     }
 })
-
-const webhookProfile = {
-    id: 'launch-webhook',
-    version: 1,
-    origin: 'custom',
-    contentSchema: {
-        $schema: 'https://json-schema.org/draft/2020-12/schema',
-        type: 'object',
-        properties: { body: { type: 'string', minLength: 1, maxLength: 4000 } },
-        required: ['body'],
-        additionalProperties: false,
-    },
-    fieldBindings: [{ id: 'body', semantic: 'primary_text', path: '/body' }],
-    capabilities: {
-        revision: 'launch-webhook-v1',
-        textFields: [
-            {
-                bindingId: 'body',
-                acceptedSourceFormats: ['plain_text', 'markdown'],
-                maxLength: 4000,
-            },
-        ],
-        mediaFields: [],
-        relations: [],
-    },
-    execution: {
-        kind: 'declarative_http',
-        contractId: 'launch-webhook',
-        revision: 'v1',
-        mode: 'postdot_webhook',
-    },
-}

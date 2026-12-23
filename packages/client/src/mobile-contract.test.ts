@@ -16,7 +16,7 @@ import type {
     RetryPublicationBody as MobileRetryBody,
 } from '../../../apps/mobile/types/postdot-client'
 import type {
-    Channel,
+    ChannelListItem,
     PostdotClient,
     Project,
     PublicationApprovalRequest,
@@ -62,7 +62,7 @@ type RealCancelBody = NonNullable<
 
 // Server responses fit the mobile contract (mobile fields are a typed subset).
 type _projectFitsMobile = AssertTrue<Project extends MobileProject ? true : false>
-type _channelFitsMobile = AssertTrue<Channel extends MobileChannel ? true : false>
+type _channelFitsMobile = AssertTrue<ChannelListItem extends MobileChannel ? true : false>
 type _summaryFitsMobile = AssertTrue<
     PublicationSummary extends MobilePublicationSummary ? true : false
 >
@@ -83,10 +83,11 @@ type _projectFields = AssertAllTrue<
 >
 type _channelFields = AssertAllTrue<
     [
-        Equals<MobileChannel['id'], Channel['id']>,
-        Equals<MobileChannel['name'], Channel['name']>,
-        Equals<MobileChannel['state'], Channel['state']>,
-        Equals<MobileChannel['profileId'], Channel['profileId']>,
+        Equals<MobileChannel['id'], ChannelListItem['id']>,
+        Equals<MobileChannel['name'], ChannelListItem['name']>,
+        Equals<MobileChannel['state'], ChannelListItem['state']>,
+        Equals<MobileChannel['profileId'], ChannelListItem['profileId']>,
+        Equals<MobileChannel['defaultDeliveryMode'], ChannelListItem['defaultDeliveryMode']>,
     ]
 >
 type _summaryFields = AssertAllTrue<
@@ -184,7 +185,7 @@ describe('mobile client contract', () => {
         const mobileProject: MobileProject = project
         expect(mobileProject.timeZone).toBe('Europe/Paris')
 
-        const channel: Channel = {
+        const channel: ChannelListItem = {
             id: 'channel-1',
             projectId: 'project-1',
             createdAt: 1,
@@ -195,6 +196,10 @@ describe('mobile client contract', () => {
             state: 'active',
             archivedAt: null,
             revision: 1,
+            shared: false,
+            executionMode: 'automatic',
+            defaultDeliveryMode: 'automatic',
+            execution: { kind: 'built_in', contractId: 'example' },
         }
         const mobileChannel: MobileChannel = channel
         expect(mobileChannel.state).toBe('active')

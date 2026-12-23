@@ -106,7 +106,6 @@ For a built-in Bluesky channel, save this as `post.json`, replacing
     "publications": [
         {
             "channelId": "REPLACE_WITH_CHANNEL_ID",
-            "deliveryMode": "automatic",
             "targetContent": {
                 "text": "Our new collection arrives on Friday. Take a look and tell us your favorite.",
                 "media": []
@@ -133,15 +132,16 @@ export PUBLICATION_ID="REPLACE_WITH_PUBLICATION_ID"
 postdot publications show --project "$PROJECT_ID" --publication "$PUBLICATION_ID" --json
 ```
 
-There is deliberately no `scheduledAt` in the input. `automatic` selects the
-channel's eventual delivery method; it does not authorize a send by itself.
+There is deliberately no `scheduledAt` in the input, so nothing is sent. Once it has a
+time, Postdot publishes it by itself if the channel has a connected account. Set
+`deliveryMode` to `manual` to keep the publishing to a person.
 The publication remains an unscheduled draft. Return to **Planning** in Studio, choose
 **List** and review it, following [your first publication](/docs/first-publication#4-review-in-studio).
 
 </Step>
 </Steps>
 
-For a manual message channel, use `deliveryMode: "manual"` and a destination payload
+For a manual message channel, use a destination payload
 with `body` instead of `text`. For other networks, inspect the active profile rather
 than copying Bluesky's field names. Media also has provider-specific requirements.
 

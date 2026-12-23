@@ -102,6 +102,9 @@ export const channelSchema = Type.Unsafe<Channel>(
         }),
     ])
 )
+export const deliveryModeDescription =
+    'automatic: Postdot sends it at its time. manual: a person publishes it and confirms. Omit it to use the channel’s defaultDeliveryMode: automatic once an account is connected, manual otherwise.'
+
 export const channelListItemSchema = Type.Intersect([
     channelSchema,
     Type.Object({
@@ -111,6 +114,10 @@ export const channelListItemSchema = Type.Intersect([
         /** A newer version of this channel's shipped rules exists (GH #48). */
         profileUpgradeAvailable: Type.Optional(Type.Boolean()),
         executionMode: channelExecutionModeSchema,
+        defaultDeliveryMode: Type.Union([Type.Literal('manual'), Type.Literal('automatic')], {
+            description:
+                'How a publication on this channel leaves when deliveryMode is omitted: automatic once an account is connected, manual otherwise.',
+        }),
         execution: Type.Union([
             Type.Object({ kind: Type.Literal('manual') }),
             Type.Object({ kind: Type.Literal('declarative_http') }),
@@ -1461,7 +1468,11 @@ export const createPostBody = Type.Object(
             Type.Object({
                 channelId: Type.String({ minLength: 1 }),
                 targetContent: Type.Optional(Type.Record(Type.String(), Type.Unknown())),
-                deliveryMode: Type.Union([Type.Literal('manual'), Type.Literal('automatic')]),
+                deliveryMode: Type.Optional(
+                    Type.Union([Type.Literal('manual'), Type.Literal('automatic')], {
+                        description: deliveryModeDescription,
+                    })
+                ),
                 scheduledAt: Type.Optional(Type.Union([Type.Integer({ minimum: 0 }), Type.Null()])),
                 planned: Type.Optional(
                     Type.Boolean({
@@ -1486,13 +1497,7 @@ export const createPostBody = Type.Object(
                 body: { text: 'Our new collection arrives on Friday.', format: 'plain_text' },
                 media: [],
             },
-            publications: [
-                {
-                    channelId: 'REPLACE_WITH_MANUAL_CHANNEL_ID',
-                    deliveryMode: 'manual',
-                    targetContent: { body: 'Our new collection arrives on Friday.', media: [] },
-                },
-            ],
+            publications: [{ channelId: 'REPLACE_WITH_CHANNEL_ID' }],
         },
     }
 )

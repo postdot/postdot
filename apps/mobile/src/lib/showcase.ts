@@ -86,12 +86,48 @@ export function buildShowcaseData(now: number = Date.now()): ShowcaseData {
     }
 
     const channels: readonly Channel[] = [
-        { id: 'ch-bluesky', name: '@northwind.builds', state: 'active', profileId: 'bluesky' },
-        { id: 'ch-mastodon', name: 'Northwind Studio', state: 'active', profileId: 'mastodon' },
-        { id: 'ch-linkedin', name: 'Northwind Studio', state: 'active', profileId: 'linkedin' },
-        { id: 'ch-instagram', name: '@northwind.studio', state: 'active', profileId: 'instagram' },
-        { id: 'ch-tiktok', name: '@northwindstudio', state: 'active', profileId: 'tiktok' },
-        { id: 'ch-medium', name: 'Northwind Studio', state: 'active', profileId: 'medium' },
+        {
+            id: 'ch-bluesky',
+            name: '@northwind.builds',
+            state: 'active',
+            profileId: 'bluesky',
+            defaultDeliveryMode: 'automatic',
+        },
+        {
+            id: 'ch-mastodon',
+            name: 'Northwind Studio',
+            state: 'active',
+            profileId: 'mastodon',
+            defaultDeliveryMode: 'automatic',
+        },
+        {
+            id: 'ch-linkedin',
+            name: 'Northwind Studio',
+            state: 'active',
+            profileId: 'linkedin',
+            defaultDeliveryMode: 'automatic',
+        },
+        {
+            id: 'ch-instagram',
+            name: '@northwind.studio',
+            state: 'active',
+            profileId: 'instagram',
+            defaultDeliveryMode: 'automatic',
+        },
+        {
+            id: 'ch-tiktok',
+            name: '@northwindstudio',
+            state: 'active',
+            profileId: 'tiktok',
+            defaultDeliveryMode: 'automatic',
+        },
+        {
+            id: 'ch-medium',
+            name: 'Northwind Studio',
+            state: 'active',
+            profileId: 'medium',
+            defaultDeliveryMode: 'automatic',
+        },
     ]
     const channelById = new Map(channels.map(channel => [channel.id, channel]))
     const named = (

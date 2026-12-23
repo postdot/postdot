@@ -1318,15 +1318,18 @@ test('persists mixed and media-only publications through the dashboard', async (
         .click()
     await expect(page).toHaveURL(/\/dashboard\/projects\/[^/]+\/calendar$/)
     // The post's two channels share one month entry, led by whichever publication sorts first
-    // (same time, then id), so the entry may carry either id.
-    const calendarEditorEvent = page.locator(
-        mixedResult.publications
-            .map(
-                item =>
-                    `[data-calendar-view="month"] [data-slot="event-calendar-event"][data-event-id="${item.id}"]`
-            )
-            .join(', ')
-    )
+    // (same time, then id), so the entry may carry either id. Late in the evening the second
+    // one falls on the next day and gets its own entry: the first is the channel read below.
+    const calendarEditorEvent = page
+        .locator(
+            mixedResult.publications
+                .map(
+                    item =>
+                        `[data-calendar-view="month"] [data-slot="event-calendar-event"][data-event-id="${item.id}"]`
+                )
+                .join(', ')
+        )
+        .first()
     await expect(calendarEditorEvent).toBeVisible()
     const calendarLeadId = await calendarEditorEvent.getAttribute('data-event-id')
     await calendarEditorEvent.click()

@@ -232,7 +232,6 @@ limits apply; scheduling requires the corresponding dispatch permission.
     "publications": [
         {
             "channelId": "YOUR_CHANNEL_ID",
-            "deliveryMode": "manual",
             "targetContent": { "body": "The release is ready.", "media": [] }
         }
     ]
@@ -247,7 +246,9 @@ postdot posts create --project "$PROJECT_ID" --input post.json --json
 Elysia performs authoritative schema and domain validation. Destination content
 must match the channel profile, which can be inspected with `channels list` or the
 existing API. The example is for a manual message channel, not a universal payload
-for every platform. `scheduledAt`, when supplied per destination, is an epoch
+for every platform. Leave `deliveryMode` out: a channel with a connected account is
+published by Postdot, and the others wait for a person. `channels list --json` shows
+the choice as `defaultDeliveryMode`; send `manual` or `automatic` to override it. `scheduledAt`, when supplied per destination, is an epoch
 millisecond timestamp; omission creates an unscheduled publication.
 
 Write a thread as its first message plus `targetContent.thread`, a reply under the post

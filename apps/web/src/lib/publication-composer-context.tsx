@@ -43,9 +43,7 @@ function useComposerSession() {
     const { error, pending, setError, runAction } = useProjectAction()
     const tagActions = useProjectTagActions(project.id)
     const composition = usePostComposition(() => ({
-        publicationTargets: [
-            createPublicationTarget(activeChannels[0]?.id ?? '', project.timeZone),
-        ],
+        publicationTargets: [createPublicationTarget(activeChannels[0], project.timeZone)],
     }))
     const {
         postTitle,
@@ -70,19 +68,29 @@ function useComposerSession() {
     const submissions = useRef(createSubmissionNames(randomId))
     useEffect(() => {
         if (previousChannels.current === channels) return
+        const before = new Map(previousChannels.current.map(channel => [channel.id, channel]))
         previousChannels.current = channels
-        const nextActiveChannelId = channels.find(channel => channel.state === 'active')?.id ?? ''
+        const nextActiveChannel = channels.find(channel => channel.state === 'active')
         setPublicationTargets(current => {
             const repaired = current.map(target => {
                 const channel = channels.find(candidate => candidate.id === target.channelId)
-                if (target.channelId === '' || channel?.state === 'active') return target
+                if (target.channelId === '') return target
+                if (channel?.state === 'active') {
+                    // An account connected while the post is being written takes over its delivery.
+                    return channel.defaultDeliveryMode === 'automatic' &&
+                        before.get(channel.id)?.defaultDeliveryMode !== 'automatic'
+                        ? { ...target, deliveryMode: 'automatic' as const }
+                        : target
+                }
+                if (channel?.state === 'archived') return { ...target, channelId: '' }
                 return {
                     ...target,
-                    channelId: channel?.state === 'archived' ? '' : nextActiveChannelId,
+                    channelId: nextActiveChannel?.id ?? '',
+                    deliveryMode: nextActiveChannel?.defaultDeliveryMode ?? 'manual',
                 }
             })
             return repaired.length === 0
-                ? [createPublicationTarget(nextActiveChannelId, project.timeZone)]
+                ? [createPublicationTarget(nextActiveChannel, project.timeZone)]
                 : repaired
         })
     }, [channels, project.timeZone])
@@ -266,7 +274,7 @@ function useComposerSession() {
                 setSourceMedia([])
                 setPublicationTagIds([])
                 setPublicationTargets([
-                    createPublicationTarget(activeChannels[0]?.id ?? '', project.timeZone),
+                    createPublicationTarget(activeChannels[0], project.timeZone),
                 ])
                 await refreshProject()
                 if (tagAssignmentError !== null) {

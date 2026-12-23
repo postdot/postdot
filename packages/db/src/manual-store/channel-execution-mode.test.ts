@@ -7,6 +7,9 @@ import {
 } from '@postdot/core'
 
 import { createManualStore } from '../manual-store'
+import { createPublisherCredentialCipher } from '../publisher-credential-crypto'
+import { createPublisherCredentialStore } from '../publisher-credential-store'
+import { createPublisherStore } from '../publisher-store'
 import { closeTestDatabase, openTestDatabase, seedTestWorkspace } from '../testing'
 
 /** A built-in platform profile shaped like the provider ones, without naming a provider. */
@@ -297,6 +300,97 @@ test('a platform conversion leaves automatic channels and shared work untouched'
         ).rejects.toMatchObject({ code: 'write_conflict' })
         const state = (await store.getChannelProfileState(project.id, shared.id, 'operator'))!
         expect(state.active.profile.execution.kind).toBe('manual')
+    } finally {
+        await closeTestDatabase(database)
+    }
+})
+
+test('a post leaves by itself wherever an account is connected, unless told otherwise', async () => {
+    const { database, store, project, input } = await setup()
+    try {
+        const credentials = createPublisherCredentialStore(database, {
+            cipher: createPublisherCredentialCipher({ keyId: 'test', key: new Uint8Array(32) }),
+        })
+        const publishers = createPublisherStore(database, {
+            credentialRevoker: credentials,
+            connectionPolicies: {
+                'example-platform': {
+                    defaultDestination: credential => ({
+                        type: 'member',
+                        id: credential.externalAccountId,
+                        name: null,
+                    }),
+                    validateDestination: () => true,
+                },
+            },
+        })
+        const platformChannel = async (name: string) =>
+            (await store.createChannel({ ...input, name, profile: platformProfile }))!
+        const connected = await platformChannel('Connected')
+        const waiting = await platformChannel('Never connected')
+        const byHand = (await store.createChannel({
+            ...input,
+            name: 'By hand',
+            profile: platformProfile,
+            executionMode: 'manual',
+        }))!
+        const { id: actorId } = (await database.sql
+            .statement<{ id: string }, [string]>(
+                "select id from actors where project_id = ?1 and subject_id = 'operator'"
+            )
+            .get(project.id))!
+        const saved = await credentials.createPublisherCredential({
+            projectId: project.id,
+            connectedByActorId: actorId,
+            providerId: 'example-platform',
+            externalAccountId: 'account',
+            externalAccountName: null,
+            scopes: [],
+            accessToken: 'access',
+            refreshToken: null,
+        })
+        if (saved.kind !== 'created') throw new Error(saved.kind)
+        const connection = await publishers.createPublisherConnection({
+            ...input,
+            channelId: connected.id,
+            kind: 'example-platform',
+            credentialId: saved.credential.id,
+        })
+        expect(connection.kind).toBe('created')
+
+        const post = async (channelId: string, deliveryMode?: 'manual' | 'automatic') =>
+            (await store.createPost({
+                ...input,
+                sourceContent: { body: { text: 'Launch day', format: 'plain_text' }, media: [] },
+                publications: [{ channelId, deliveryMode }],
+            }))!.publications[0]!.deliveryMode
+        const defaults = async () =>
+            Object.fromEntries(
+                (await store.listChannels(project.id, 'operator'))!.map(channel => [
+                    channel.name,
+                    channel.defaultDeliveryMode,
+                ])
+            )
+
+        // What the list announces is what a post without a choice gets.
+        expect(await defaults()).toEqual({
+            Connected: 'automatic',
+            'Never connected': 'manual',
+            'By hand': 'manual',
+        })
+        expect(await post(connected.id)).toBe('automatic')
+        expect(await post(waiting.id)).toBe('manual')
+        expect(await post(byHand.id)).toBe('manual')
+        expect(await post(connected.id, 'manual')).toBe('manual')
+
+        // An expired sign-in is temporary: the post still leaves by itself once it is renewed.
+        await database.sql
+            .statement("update publisher_credentials set state = 'reconnect_required'")
+            .run()
+        expect(await post(connected.id)).toBe('automatic')
+        await publishers.disconnectPublisherConnection({ ...input, channelId: connected.id })
+        expect((await defaults()).Connected).toBe('manual')
+        expect(await post(connected.id)).toBe('manual')
     } finally {
         await closeTestDatabase(database)
     }

@@ -108,16 +108,10 @@ it('adds a post to more channels, each published its own way', async () => {
     ])
 })
 
-it('publishes by itself only where a connection works', () => {
+it('publishes by itself where the server says it does', () => {
     const channels = [
-        { id: 'connected', executionMode: 'automatic' as const },
-        { id: 'expired', executionMode: 'automatic' as const },
-        { id: 'by-hand', executionMode: 'manual' as const },
+        { id: 'connected', defaultDeliveryMode: 'automatic' as const },
+        { id: 'by-hand', defaultDeliveryMode: 'manual' as const },
     ]
-    const connections = [
-        { channelId: 'connected', state: 'active' as const },
-        { channelId: 'expired', state: 'revoked' as const },
-        { channelId: 'by-hand', state: 'active' as const },
-    ]
-    expect([...automaticChannels(channels, connections as never)]).toEqual(['connected'])
+    expect([...automaticChannels(channels)]).toEqual(['connected'])
 })

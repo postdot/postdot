@@ -61,7 +61,6 @@ import {
     listChannelSets,
     listChannelHealth,
     listChannels,
-    listPublisherConnections,
     listMediaPage,
     listProjects,
     listSignatures,
@@ -330,10 +329,7 @@ export function ComposeScreen({
                     needsAttention: noAttention,
                 }
             }
-            const [loaded, connections] = await Promise.all([
-                listChannels(client, projectId, signal),
-                listPublisherConnections(client, projectId, signal),
-            ])
+            const loaded = await listChannels(client, projectId, signal)
             const active = loaded.filter(channel => channel.state === 'active')
             // One profile read per channel, all sharing the screen's signal: a
             // tab switch cancels the whole set instead of letting it finish.
@@ -372,7 +368,7 @@ export function ComposeScreen({
             return {
                 channels: active,
                 profiles: new Map(profiles),
-                automatic: automaticChannels(active, connections),
+                automatic: automaticChannels(active),
                 needsAttention: attention,
             }
         },

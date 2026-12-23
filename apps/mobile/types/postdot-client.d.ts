@@ -35,6 +35,8 @@ export interface Channel {
     readonly state: 'active' | 'archived'
     readonly profileId: string
     readonly executionMode?: 'automatic' | 'manual'
+    /** How a publication on this channel leaves unless it says otherwise. */
+    readonly defaultDeliveryMode: 'automatic' | 'manual'
     readonly imageUrl?: string | null
 }
 

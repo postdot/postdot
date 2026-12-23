@@ -25,10 +25,28 @@ test('the mobile sheet follows a drag and dismisses past the threshold', async (
 
     await trigger.click()
     await expect(sheet).toBeVisible()
-    // Wait for the enter spring to settle before measuring rest position.
+    // The panel is at rest once two frames in a row find it whole and in the same place: its
+    // transform alone also reads "none" before the enter spring starts.
     await expect
-        .poll(() => sheet.evaluate(el => getComputedStyle(el).transform))
-        .toMatch(/none|matrix\(1, 0, 0, 1, 0, 0\)/)
+        .poll(() =>
+            sheet.evaluate(
+                element =>
+                    new Promise<boolean>(resolve => {
+                        const before = element.getBoundingClientRect()
+                        requestAnimationFrame(() =>
+                            requestAnimationFrame(() => {
+                                const after = element.getBoundingClientRect()
+                                resolve(
+                                    after.x === before.x &&
+                                        after.left >= 0 &&
+                                        after.right <= window.innerWidth
+                                )
+                            })
+                        )
+                    })
+            )
+        )
+        .toBe(true)
     const openBox = await sheet.boundingBox()
     expect(openBox).not.toBeNull()
     const side = await sheet.getAttribute('data-side')
