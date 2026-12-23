@@ -301,3 +301,5 @@ unscored
 groq
 voxtral
 loadingdone
+fraunces
+pixelates

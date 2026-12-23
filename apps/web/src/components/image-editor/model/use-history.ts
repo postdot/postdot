@@ -1,32 +1,29 @@
 import { useCallback, useMemo, useRef, useState } from 'react'
 
-import type { ImageDocument } from './image-document'
-
 const LIMIT = 100
 const COALESCE_MS = 700
 
-interface History {
-    past: ImageDocument[]
-    present: ImageDocument
-    future: ImageDocument[]
+interface Stack<T> {
+    past: T[]
+    present: T
+    future: T[]
 }
 
-type Change = (current: ImageDocument) => ImageDocument
-
 /**
- * The document and its undo stack. A gesture (drag, scrub, color, typing) opens
+ * A document and its undo stack. A gesture (drag, scrub, color, typing) opens
  * with `begin`, moves the document with `preview`, and becomes one undo step when
  * it ends with `commit`. One-off changes use `update`; repeats sharing a `key`
  * within a moment (arrow keys) join the same step.
  */
-export function useDocumentHistory(initial: ImageDocument) {
-    const [history, setHistory] = useState<History>({ past: [], present: initial, future: [] })
+export function useHistory<T extends object>(initial: T) {
+    type Change = (current: T) => T
+    const [history, setHistory] = useState<Stack<T>>({ past: [], present: initial, future: [] })
     const latest = useRef(history)
     const saved = useRef(initial)
-    const gesture = useRef<ImageDocument | null>(null)
+    const gesture = useRef<T | null>(null)
     const last = useRef<{ key: string; at: number } | null>(null)
 
-    const set = useCallback((next: History) => {
+    const set = useCallback((next: Stack<T>) => {
         latest.current = next
         setHistory(next)
     }, [])
@@ -80,7 +77,7 @@ export function useDocumentHistory(initial: ImageDocument) {
             },
             update,
             /** Goes back to a document of the stack as if nothing had followed it. */
-            rewind: (target: ImageDocument) => {
+            rewind: (target: T) => {
                 gesture.current = null
                 last.current = null
                 const index = latest.current.past.lastIndexOf(target)
@@ -118,4 +115,4 @@ export function useDocumentHistory(initial: ImageDocument) {
     }
 }
 
-export type DocumentHistory = ReturnType<typeof useDocumentHistory>
+export type History<T extends object> = ReturnType<typeof useHistory<T>>

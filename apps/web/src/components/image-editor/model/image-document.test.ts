@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 
+import { openCrop, resizeFrame, straighten } from './crop'
 import {
     basePhoto,
     createBlankDocument,
@@ -7,7 +8,8 @@ import {
     createPhotoDocument,
     createShape,
     createText,
-    cropImage,
+    applyCrop,
+    createBlur,
     moveToIndex,
     parseDocument,
     refitPhoto,
@@ -34,19 +36,13 @@ describe('stored documents', () => {
                 outline: { color: '#000000', width: 4 },
             }),
             createShape('arrow', '#2563eb', { rotation: 30 }),
+            createBlur({ width: 1200, height: 675 }),
             createImage(
                 'sticker',
                 { width: 100, height: 50 },
                 {
-                    crop: {
-                        aspect: 'free',
-                        center: { x: 0.5, y: 0.5 },
-                        size: { width: 0.5, height: 0.5 },
-                        rotation: 0,
-                        quarterTurns: 0,
-                        mirrored: false,
-                        perspective: { horizontal: 0, vertical: 0 },
-                    },
+                    crop: { x: 0.5, y: 0.4, width: 0.5, height: 0.5, angle: -12, flip: true },
+                    adjustments: { brightness: 10, contrast: -5, saturation: 40, warmth: 0 },
                 }
             )
         )
@@ -133,19 +129,53 @@ describe('page size', () => {
         expect(circle.y + circle.height / 2).toBeCloseTo(300, 5)
     })
 
-    it('makes the page follow a crop of the photo, but not of another image', () => {
+    it('makes the page follow a crop of the photo, with objects over the same spot', () => {
+        const image = { width: 1200, height: 600 }
+        const start = withLayers(
+            createPhotoDocument('photo', image),
+            createShape('ellipse', '#000000', { x: 700, y: 200, width: 100, height: 100 })
+        )
+        const photo = start.layers[0]! as Layer & { height: number }
+        const state = resizeFrame(
+            openCrop(photo, null, image),
+            image,
+            'left',
+            { x: 500, y: 300 },
+            false
+        )
+        const next = applyCrop(start, photo.id, state, image, heightOf)
+        expect(next.page).toMatchObject({ width: 700, height: 600 })
+        expect(basePhoto(next)).toMatchObject({ x: 0, y: 0, width: 700, height: 600 })
+        expect(next.layers[1]).toMatchObject({ x: 200, y: 200, width: 100 })
+    })
+
+    it('keeps a photo at its own resolution when it is straightened', () => {
+        const image = { width: 1200, height: 600 }
+        const start = createPhotoDocument('photo', image)
+        const photo = start.layers[0]! as Layer & { height: number }
+        const state = straighten(openCrop(photo, null, image), image, 10)
+        const { page } = applyCrop(start, photo.id, state, image, heightOf)
+        expect(page.width).toBe(Math.round(state.frame.width))
+        expect(page.width).toBeLessThan(1200)
+    })
+
+    it('leaves the page alone when another image is cropped', () => {
+        const image = { width: 400, height: 200 }
         const start = withLayers(
             createPhotoDocument('photo', { width: 1200, height: 600 }),
             createImage('sticker', { width: 200, height: 100 }, { x: 100, y: 100 })
         )
-        const [photo, sticker] = start.layers as [Layer, Layer]
-        const cropped = cropImage(start, photo.id, null, { width: 600, height: 600 })
-        expect(cropped.page).toMatchObject({ width: 600, height: 600 })
-        const other = cropImage(start, sticker.id, null, { width: 50, height: 50 })
-        expect(other.page).toEqual(start.page)
-        const square = other.layers[1] as Layer & { height: number }
-        expect(square.width).toBeCloseTo(square.height, 5)
-        expect(square.x + square.width / 2).toBeCloseTo(200, 5)
+        const sticker = start.layers[1]! as Layer & { height: number }
+        const state = resizeFrame(
+            openCrop(sticker, null, image),
+            image,
+            'right',
+            { x: 200, y: 150 },
+            false
+        )
+        const next = applyCrop(start, sticker.id, state, image, heightOf)
+        expect(next.page).toEqual(start.page)
+        expect(next.layers[1]).toMatchObject({ x: 100, y: 100, width: 100, height: 100 })
     })
 })
 

@@ -147,18 +147,6 @@
             "reason": "The docs theme plugin major changes the generated CSS; apps/web already runs v2, but the docs surface needs an appearance review in both themes before it moves."
         },
         {
-            "name": "@zriz/core",
-            "from": "0.2.1",
-            "to": "0.3.0",
-            "reason": "The vendored image editor blocks are adapted to the 0.2 API, so 0.3 needs a migration in apps/web."
-        },
-        {
-            "name": "@zriz/react",
-            "from": "0.2.1",
-            "to": "0.3.0",
-            "reason": "The React bindings of the same image editor move with @zriz/core."
-        },
-        {
             "name": "babel-preset-expo",
             "from": "54.0.12",
             "to": "58.0.31",

@@ -11,7 +11,6 @@ This inventory is a preparation record, not a certificate of distribution compli
 | Material                                | License / provenance                                    | Existing notice                                                                                                    |
 | --------------------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
 | Adapted shadcn/ui toast code            | MIT                                                     | `packages/ui/LICENSE.shadcn.md`                                                                                    |
-| Adapted zriz crop editor blocks         | MIT                                                     | `apps/web/src/components/LICENSE.zriz.md`                                                                          |
 | Bluesky preview symbols                 | MIT                                                     | `apps/web/src/assets/platform-preview-icons/LICENSE.bluesky.txt`                                                   |
 | Material preview symbols                | Apache-2.0                                              | `apps/web/src/assets/platform-preview-icons/LICENSE.material.txt`                                                  |
 | MP4Box.js                               | BSD-3-Clause                                            | `licenses/MP4Box.LICENSE`; copied into the runtime image                                                           |
@@ -29,7 +28,7 @@ code and definition licenses must be considered separately.
 
 Full available notice texts are retained in [distribution notices](licenses/README.md)
 and copied into the runtime image. The conservative production dependency closure
-contains 714 installed package versions. 691 ship notice files.
+contains 734 installed package versions. 711 ship notice files.
 The distribution notes list packages whose installed archives lack notice files.
 Use the inventory with the release bundle verification.
 
@@ -74,7 +73,35 @@ also cover installed transitive and optional dependencies.
 | `@elysia/eden`                             | 2.0.0-beta.2      | MIT                       |
 | `@elysia/static`                           | 2.0.0-beta.2      | MIT                       |
 | `@elysiajs/openapi`                        | 2.0.0-exp.0       | MIT                       |
+| `@fontsource-variable/archivo`             | 5.3.1             | OFL-1.1                   |
+| `@fontsource-variable/bricolage-grotesque` | 5.3.2             | OFL-1.1                   |
+| `@fontsource-variable/cairo`               | 5.3.1             | OFL-1.1                   |
+| `@fontsource-variable/caveat`              | 5.3.1             | OFL-1.1                   |
+| `@fontsource-variable/dancing-script`      | 5.3.1             | OFL-1.1                   |
+| `@fontsource-variable/dm-sans`             | 5.3.1             | OFL-1.1                   |
+| `@fontsource-variable/fraunces`            | 5.3.2             | OFL-1.1                   |
+| `@fontsource-variable/inter`               | 5.3.2             | OFL-1.1                   |
+| `@fontsource-variable/jetbrains-mono`      | 5.3.1             | OFL-1.1                   |
+| `@fontsource-variable/lora`                | 5.3.1             | OFL-1.1                   |
+| `@fontsource-variable/manrope`             | 5.3.2             | OFL-1.1                   |
+| `@fontsource-variable/montserrat`          | 5.3.1             | OFL-1.1                   |
+| `@fontsource-variable/nunito`              | 5.3.1             | OFL-1.1                   |
+| `@fontsource-variable/oswald`              | 5.3.1             | OFL-1.1                   |
+| `@fontsource-variable/outfit`              | 5.3.1             | OFL-1.1                   |
+| `@fontsource-variable/playfair-display`    | 5.3.1             | OFL-1.1                   |
 | `@fontsource-variable/recursive`           | 5.3.0             | OFL-1.1                   |
+| `@fontsource-variable/reem-kufi`           | 5.3.1             | OFL-1.1                   |
+| `@fontsource-variable/space-grotesk`       | 5.3.1             | OFL-1.1                   |
+| `@fontsource/abril-fatface`                | 5.3.1             | OFL-1.1                   |
+| `@fontsource/amiri`                        | 5.3.1             | OFL-1.1                   |
+| `@fontsource/archivo-black`                | 5.3.1             | OFL-1.1                   |
+| `@fontsource/bangers`                      | 5.3.1             | OFL-1.1                   |
+| `@fontsource/bebas-neue`                   | 5.3.1             | OFL-1.1                   |
+| `@fontsource/dm-serif-display`             | 5.3.1             | OFL-1.1                   |
+| `@fontsource/lalezar`                      | 5.3.1             | OFL-1.1                   |
+| `@fontsource/pacifico`                     | 5.3.1             | OFL-1.1                   |
+| `@fontsource/permanent-marker`             | 5.3.1             | Apache-2.0                |
+| `@fontsource/poppins`                      | 5.3.1             | OFL-1.1                   |
 | `@iconify-icons/flag`                      | 2.0.4             | MIT                       |
 | `@iconify-icons/logos`                     | 2.0.8             | CC0-1.0                   |
 | `@iconify/react`                           | 6.0.4             | MIT                       |
@@ -121,8 +148,6 @@ also cover installed transitive and optional dependencies.
 | `@uppy/react`                              | 6.1.1             | MIT                       |
 | `@wrksz/themes`                            | 1.1.0             | MIT                       |
 | `@wrksz/themes`                            | 2.1.2             | MIT                       |
-| `@zriz/core`                               | 0.2.1             | MIT                       |
-| `@zriz/react`                              | 0.2.1             | MIT                       |
 | `better-auth`                              | 1.7.29            | MIT                       |
 | `class-variance-authority`                 | 0.7.1             | Apache-2.0                |
 | `clsx`                                     | 2.1.1             | MIT                       |

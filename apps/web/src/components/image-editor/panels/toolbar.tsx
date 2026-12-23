@@ -12,8 +12,11 @@ import { cn } from '@postdot/ui/lib/utils'
 import { AltArrowUpIcon } from '@solar-icons/react/linear/alt-arrow-up'
 import { CropMinimalisticIcon } from '@solar-icons/react/linear/crop-minimalistic'
 import { CursorIcon } from '@solar-icons/react/linear/cursor'
+import { FlipHorizontalIcon } from '@solar-icons/react/linear/flip-horizontal'
 import { GalleryAddIcon } from '@solar-icons/react/linear/gallery-add'
 import { HandIcon } from '@solar-icons/react/linear/hand'
+import { RefreshIcon } from '@solar-icons/react/linear/refresh'
+import { RotateAnticlockwiseIcon } from '@solar-icons/react/linear/rotate-anticlockwise'
 import { SmileCircleIcon } from '@solar-icons/react/linear/smile-circle'
 import { UploadMinimalisticIcon } from '@solar-icons/react/linear/upload-minimalistic'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
@@ -22,9 +25,12 @@ import PublicationEmojiPicker from '@/components/publication-emoji-picker'
 import { api, type MediaReference } from '@/lib/api'
 import * as m from '@/paraglide/messages.js'
 
-import { ArrowIcon, EllipseIcon, LineIcon, RectangleIcon, TextIcon } from './editor-icons'
-import type { Tool } from './image-canvas'
-import type { ShapeKind } from './image-document'
+import type { Tool } from '../canvas/image-canvas'
+import { mirror, resetCrop, toCrop, turnLeft, type CropState } from '../model/crop'
+import type { ShapeKind, Size } from '../model/image-document'
+import type { History } from '../model/use-history'
+import { ArrowIcon, BlurIcon, EllipseIcon, LineIcon, RectangleIcon, TextIcon } from './editor-icons'
+import { keepFocus } from './section'
 
 export const TOOL_KEYS: Record<string, Tool> = {
     v: 'select',
@@ -34,6 +40,7 @@ export const TOOL_KEYS: Record<string, Tool> = {
     o: 'ellipse',
     l: 'line',
     a: 'arrow',
+    b: 'blur',
 }
 
 const SHAPES: [ShapeKind, () => string, () => ReactNode, string][] = [
@@ -42,6 +49,9 @@ const SHAPES: [ShapeKind, () => string, () => ReactNode, string][] = [
     ['line', () => m.image_line_label(), LineIcon, 'L'],
     ['arrow', () => m.image_arrow_label(), ArrowIcon, 'A'],
 ]
+
+const floating =
+    'absolute bottom-4 left-1/2 z-10 flex max-w-[calc(100%-1rem)] -translate-x-1/2 items-center gap-0.5 rounded-lg bg-surface-overlay p-1 shadow-overlay sm:gap-1'
 
 interface ToolbarProps {
     readonly tool: Tool
@@ -80,16 +90,14 @@ export function Toolbar({
             aria-pressed={tool === value}
             data-image-tool={value}
             className="aria-pressed:bg-action aria-pressed:text-action-foreground [&_svg]:size-5!"
+            onMouseDown={keepFocus}
             onClick={() => onTool(value)}>
             {icon}
         </IconButton>
     )
 
     return (
-        <div
-            role="toolbar"
-            aria-label={m.image_tools_label()}
-            className="absolute bottom-4 left-1/2 z-10 flex max-w-[calc(100%-1rem)] -translate-x-1/2 items-center gap-0.5 rounded-lg bg-surface-overlay p-1 shadow-overlay sm:gap-1">
+        <div role="toolbar" aria-label={m.image_tools_label()} className={floating}>
             {button('select', m.image_tool_select_label(), <CursorIcon aria-hidden="true" />, 'V')}
             <span className="max-md:hidden">
                 {button('hand', m.image_tool_hand_label(), <HandIcon aria-hidden="true" />, 'H')}
@@ -129,6 +137,7 @@ export function Toolbar({
                     </DropdownMenuContent>
                 </DropdownMenu>
             </div>
+            {button('blur', m.image_blur_label(), <BlurIcon />, 'B')}
             <ImagePicker projectId={projectId} onFiles={onAddFiles} onAsset={onAddAsset} />
             <Popover open={emojiOpen} onOpenChange={setEmojiOpen}>
                 <PopoverTrigger
@@ -163,6 +172,52 @@ export function Toolbar({
                 onClick={onCrop}>
                 <CropMinimalisticIcon aria-hidden="true" />
             </IconButton>
+        </div>
+    )
+}
+
+/** What one press does to a crop; the ratio and the angle are in the panel. */
+export function CropToolbar({
+    history,
+    natural,
+}: {
+    readonly history: History<CropState>
+    readonly natural: Size
+}) {
+    const { frame } = history.document
+    const whole = toCrop(frame, natural) === null
+    const button = (
+        label: string,
+        icon: ReactNode,
+        change: (state: CropState) => CropState,
+        disabled = false
+    ) => (
+        <IconButton
+            type="button"
+            variant="ghost"
+            size="icon-lg"
+            label={label}
+            disabled={disabled}
+            className="[&_svg]:size-5!"
+            onMouseDown={keepFocus}
+            onClick={() => history.update(change)}>
+            {icon}
+        </IconButton>
+    )
+    return (
+        <div role="toolbar" aria-label={m.image_crop_label()} className={floating}>
+            {button(
+                m.media_editor_rotate_left(),
+                <RotateAnticlockwiseIcon aria-hidden="true" />,
+                turnLeft
+            )}
+            {button(m.media_editor_flip(), <FlipHorizontalIcon aria-hidden="true" />, mirror)}
+            {button(
+                m.media_editor_reset(),
+                <RefreshIcon aria-hidden="true" />,
+                state => resetCrop(state, natural),
+                whole
+            )}
         </div>
     )
 }

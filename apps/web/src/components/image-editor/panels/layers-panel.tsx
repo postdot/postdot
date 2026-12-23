@@ -8,17 +8,18 @@ import { useRef, useState, type PointerEvent } from 'react'
 
 import * as m from '@/paraglide/messages.js'
 
-import { ArrowIcon, EllipseIcon, LineIcon, RectangleIcon, TextIcon } from './editor-icons'
-import { patchLayers } from './image-canvas'
-import { basePhoto, moveToIndex, type Layer } from './image-document'
-import type { DocumentHistory } from './use-document-history'
-import type { LayerImages } from './use-layer-images'
+import { patchLayers } from '../canvas/image-canvas'
+import type { LayerImages } from '../canvas/layer-images'
+import { basePhoto, moveToIndex, type ImageDocument, type Layer } from '../model/image-document'
+import type { History } from '../model/use-history'
+import { ArrowIcon, BlurIcon, EllipseIcon, LineIcon, RectangleIcon, TextIcon } from './editor-icons'
 
 const ROW = 36
 
 export function layerName(layer: Layer, isPhoto: boolean): string {
     if (layer.kind === 'text') return layer.text.trim().split('\n')[0] || m.image_text_label()
     if (layer.kind === 'image') return isPhoto ? m.image_photo_label() : m.image_picture_label()
+    if (layer.kind === 'blur') return m.image_blur_label()
     if (layer.shape === 'rect') return m.image_rectangle_label()
     if (layer.shape === 'ellipse') return m.image_circle_label()
     return layer.shape === 'line' ? m.image_line_label() : m.image_arrow_label()
@@ -32,7 +33,7 @@ const SHAPE_ICONS = {
 }
 
 interface LayersPanelProps {
-    readonly history: DocumentHistory
+    readonly history: History<ImageDocument>
     readonly images: LayerImages
     readonly selection: readonly string[]
     readonly onSelect: (ids: string[]) => void
@@ -85,7 +86,12 @@ export function LayersPanel({ history, images, selection, onSelect }: LayersPane
                 const name = layerName(layer, isPhoto)
                 const selected = selection.includes(layer.id)
                 const dragged = drag?.id === layer.id
-                const Icon = layer.kind === 'shape' ? SHAPE_ICONS[layer.shape] : TextIcon
+                const Icon =
+                    layer.kind === 'shape'
+                        ? SHAPE_ICONS[layer.shape]
+                        : layer.kind === 'blur'
+                          ? BlurIcon
+                          : TextIcon
                 let shift = 0
                 if (drag && start.current && !dragged) {
                     const [from, to] = [start.current.index, target(drag.dy)]

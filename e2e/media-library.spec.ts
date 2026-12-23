@@ -232,7 +232,7 @@ test('shows failed uploads in a compact notice outside the media grid and compos
 
 // Folded from media-image-editor.spec.ts.
 
-// UX-690: the crop editor runs on the zriz engine. Saving still creates a new media item, and
+// UX-690: the crop is part of the image editor. Saving still creates a new media item, and
 // the chosen ratio is the ratio of the saved file.
 test('crops a photo to a square, straightens it and saves it as new media', async ({ page }) => {
     test.setTimeout(60_000)
@@ -295,20 +295,17 @@ test('crops a photo to a square, straightens it and saves it as new media', asyn
         .locator('[role="dialog"]:not([data-slot="toast"])')
         .filter({ hasText: 'landscape.jpg' })
     await openCrop(editor)
-    await expect(editor.getByRole('radio', { name: 'Original', exact: true })).toHaveAttribute(
-        'aria-checked',
-        'true'
-    )
+    await expect(ratio(editor, 'Free')).toHaveAttribute('aria-pressed', 'true')
     // Nothing changed yet, so there is nothing to reset.
-    await expect(editor.getByRole('button', { name: 'Reset', exact: true })).toBeHidden()
+    await expect(editor.getByRole('button', { name: 'Reset', exact: true })).toBeDisabled()
 
-    await editor.getByRole('radio', { name: '1:1', exact: true }).click()
+    await ratio(editor, 'Square').click()
     const dial = editor.getByRole('slider', { name: 'Straighten' })
     await dial.focus()
     await page.keyboard.press('ArrowRight')
     await page.keyboard.press('ArrowRight')
     await expect(dial).not.toHaveAttribute('aria-valuenow', '0')
-    await expect(editor.getByRole('button', { name: 'Reset', exact: true })).toBeVisible()
+    await expect(editor.getByRole('button', { name: 'Reset', exact: true })).toBeEnabled()
 
     await editor.getByRole('button', { name: 'Apply', exact: true }).click()
     await editor.getByRole('button', { name: 'Save as new media', exact: true }).click()
@@ -395,9 +392,13 @@ async function openImageEditor(page: Page, projectId: string, filename: string) 
     return editor
 }
 
+function ratio(editor: Locator, name: string) {
+    return editor.getByRole('group', { name: 'Crop ratio' }).getByRole('button', { name })
+}
+
 async function openCrop(editor: Locator) {
     await editor.getByRole('toolbar').getByRole('button', { name: 'Crop', exact: true }).click()
-    await expect(editor.getByRole('radio', { name: '1:1', exact: true })).toBeVisible()
+    await expect(editor.locator('[data-image-crop="true"]')).toBeVisible()
 }
 
 async function surfaceHeight(editor: Locator, selector: string) {
@@ -436,13 +437,13 @@ test('asks before dropping a crop and leaves without creating media', async ({ p
     const editor = await openImageEditor(page, project.id, 'cancel-photo.png')
     await openCrop(editor)
     await expect
-        .poll(() => surfaceHeight(editor, '[data-slot="cropper-viewport"]'))
+        .poll(() => surfaceHeight(editor, '[data-image-crop="true"]'))
         .toBeGreaterThanOrEqual(160)
     await captureEvidenceScreenshot(page, info, 'image-editor-crop-desktop.png')
 
-    const square = editor.getByRole('radio', { name: '1:1', exact: true })
+    const square = ratio(editor, 'Square')
     await square.click()
-    await expect(square).toHaveAttribute('aria-checked', 'true')
+    await expect(square).toHaveAttribute('aria-pressed', 'true')
 
     await editor.getByRole('button', { name: 'Apply', exact: true }).click()
     await expect(editor.locator('[data-image-canvas="true"]')).toBeVisible()
@@ -474,12 +475,12 @@ test('saves a cropped PNG composition and reopens it in the editor', async ({ pa
     const editor = await openImageEditor(page, project.id, 'poster.png')
     await openCrop(editor)
     await expect
-        .poll(() => surfaceHeight(editor, '[data-slot="cropper-viewport"]'))
+        .poll(() => surfaceHeight(editor, '[data-image-crop="true"]'))
         .toBeGreaterThanOrEqual(160)
 
-    const square = editor.getByRole('radio', { name: '1:1', exact: true })
+    const square = ratio(editor, 'Square')
     await square.click()
-    await expect(square).toHaveAttribute('aria-checked', 'true')
+    await expect(square).toHaveAttribute('aria-pressed', 'true')
 
     await editor.getByRole('button', { name: 'Apply', exact: true }).click()
     const canvas = editor.locator('[data-image-canvas="true"]')

@@ -1,7 +1,6 @@
 import {
     useEffect,
     useImperativeHandle,
-    useLayoutEffect,
     useRef,
     useState,
     type CSSProperties,
@@ -33,9 +32,10 @@ import {
     type PlacedBox,
     type Point,
     type ResizeHandle,
-} from './geometry'
+} from '../model/geometry'
 import {
     basePhoto,
+    createBlur,
     createShape,
     createText,
     isOpenShape,
@@ -47,23 +47,24 @@ import {
     type ShapeKind,
     type ShapeLayer,
     type TextLayer,
-} from './image-document'
+} from '../model/image-document'
+import { fitText, fontWeight, layerHeight, layoutText } from '../model/text-layout'
+import type { History } from '../model/use-history'
+import type { LayerImages } from './layer-images'
 import { paintDocument, paintTransparency } from './paint'
-import { fitText, fontWeight, layerHeight, layoutText } from './text-layout'
-import type { CanvasView } from './use-canvas-view'
-import type { DocumentHistory } from './use-document-history'
-import type { LayerImages } from './use-layer-images'
+import { useCanvasPainting, useCanvasSurface, type CanvasView } from './use-canvas-view'
 
-export type Tool = 'select' | 'hand' | 'text' | ShapeKind
+export type Tool = 'select' | 'hand' | 'text' | 'blur' | ShapeKind
 
 export interface ImageCanvasHandle {
     /** Abandons the drag in progress; false when there is none. */
     cancelGesture: () => boolean
+    focus: () => void
 }
 
 interface ImageCanvasProps {
     readonly ref: Ref<ImageCanvasHandle>
-    readonly history: DocumentHistory
+    readonly history: History<ImageDocument>
     readonly images: LayerImages
     /** Changes when pixels or fonts arrive and the page must be drawn again. */
     readonly version: number
@@ -159,7 +160,7 @@ export function ImageCanvas({
     onFinishText,
     onCrop,
 }: ImageCanvasProps) {
-    const { view, area, setArea, setView, zoomTo } = canvasView
+    const { view, setView, zoomTo } = canvasView
     const { document: doc } = history
     const container = useRef<HTMLDivElement>(null)
     const canvas = useRef<HTMLCanvasElement>(null)
@@ -171,64 +172,21 @@ export function ImageCanvas({
     const [hoverId, setHoverId] = useState<string | null>(null)
     const [turning, setTurning] = useState(false)
 
-    useLayoutEffect(() => {
-        const node = container.current!
-        const measure = () => setArea({ width: node.clientWidth, height: node.clientHeight })
-        const observer = new ResizeObserver(measure)
-        observer.observe(node)
-        measure()
-        return () => observer.disconnect()
-    }, [setArea])
-
-    useLayoutEffect(() => {
-        const node = canvas.current!
-        const ratio = window.devicePixelRatio || 1
-        const width = Math.round(area.width * ratio)
-        const height = Math.round(area.height * ratio)
-        // Resizing clears and reallocates the bitmap: only when it really changed.
-        if (node.width !== width) node.width = width
-        if (node.height !== height) node.height = height
-        const frame = requestAnimationFrame(() => {
-            const ctx = node.getContext('2d')!
-            ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
-            ctx.clearRect(0, 0, area.width, area.height)
+    useCanvasSurface(container, canvasView)
+    useCanvasPainting(
+        canvas,
+        canvasView,
+        ctx => {
             if (doc.page.color === null || doc.page.color.length > 7) {
                 ctx.save()
-                ctx.translate(view.x, view.y)
+                ctx.scale(1 / view.scale, 1 / view.scale)
                 paintTransparency(ctx, doc.page.width * view.scale, doc.page.height * view.scale)
                 ctx.restore()
             }
-            ctx.translate(view.x, view.y)
-            ctx.scale(view.scale, view.scale)
-            paintDocument(ctx, doc, layer => images.get(layer))
-        })
-        return () => cancelAnimationFrame(frame)
-    }, [doc, view, area, images, version])
-
-    // React attaches wheel listeners as passive, which could not stop the page zoom.
-    useEffect(() => {
-        const node = container.current!
-        const wheel = (event: WheelEvent) => {
-            event.preventDefault()
-            const rect = node.getBoundingClientRect()
-            if (event.ctrlKey || event.metaKey) {
-                const by = Math.min(50, Math.max(-50, event.deltaY))
-                zoomTo(view.scale * Math.exp(-by * 0.008), {
-                    x: event.clientX - rect.left,
-                    y: event.clientY - rect.top,
-                })
-                return
-            }
-            const unit = event.deltaMode === 1 ? 16 : 1
-            const [dx, dy] =
-                event.shiftKey && event.deltaX === 0
-                    ? [event.deltaY, 0]
-                    : [event.deltaX, event.deltaY]
-            setView({ ...view, x: view.x - dx * unit, y: view.y - dy * unit })
-        }
-        node.addEventListener('wheel', wheel, { passive: false })
-        return () => node.removeEventListener('wheel', wheel)
-    }, [view, setView, zoomTo])
+            paintDocument(ctx, doc, images.preview)
+        },
+        [doc, images, version]
+    )
 
     function stopGesture() {
         gesture.current = null
@@ -243,7 +201,10 @@ export function ImageCanvas({
         stopGesture()
         return true
     }
-    useImperativeHandle(ref, () => ({ cancelGesture }))
+    useImperativeHandle(ref, () => ({
+        cancelGesture,
+        focus: () => container.current?.focus({ preventScroll: true }),
+    }))
 
     const screenPoint = (event: { clientX: number; clientY: number }): Point => {
         const rect = container.current!.getBoundingClientRect()
@@ -348,7 +309,8 @@ export function ImageCanvas({
         return {
             cursor: resizeCursor(handle, layer.rotation),
             move: (point, event) => {
-                const keepRatio = corner && (layer.kind !== 'shape' || event.shiftKey)
+                const keepRatio =
+                    corner && (layer.kind === 'text' || layer.kind === 'image' || event.shiftKey)
                 let to = point
                 if (layer.rotation === 0 && !keepRatio && !event.ctrlKey && !event.metaKey) {
                     const snap = snapBounds({ ...point, width: 0, height: 0 }, others, px(6))
@@ -434,18 +396,25 @@ export function ImageCanvas({
         }
     }
 
-    function drawShape(shape: ShapeKind, start: Point): Gesture {
+    function drawBox(kind: ShapeKind | 'blur', start: Point): Gesture {
         const before = history.read()
-        const layer = createShape(shape, accent, {
-            strokeWidth: Math.max(2, Math.round(before.page.width / 160)),
-        })
-        const place = (box: Partial<ShapeLayer>) =>
-            history.preview(() => ({ ...before, layers: [...before.layers, { ...layer, ...box }] }))
+        const layer =
+            kind === 'blur'
+                ? createBlur(before.page)
+                : createShape(kind, accent, {
+                      strokeWidth: Math.max(2, Math.round(before.page.width / 160)),
+                  })
+        const open = isOpen(layer)
+        const place = (box: LayerPatch) =>
+            history.preview(() => ({
+                ...before,
+                layers: [...before.layers, { ...layer, ...box } as Layer],
+            }))
         history.begin()
         return {
             cursor: 'crosshair',
             move: (point, event) => {
-                if (isOpenShape(shape)) return place(between(start, point, event.shiftKey))
+                if (open) return place(between(start, point, event.shiftKey))
                 let width = Math.abs(point.x - start.x)
                 let height = Math.abs(point.y - start.y)
                 if (event.shiftKey) width = height = Math.max(width, height)
@@ -459,7 +428,7 @@ export function ImageCanvas({
             end: moved => {
                 if (!moved) {
                     const size = Math.round(Math.min(before.page.width, before.page.height) / 4)
-                    const height = isOpenShape(shape) ? 0 : size
+                    const height = open ? 0 : size
                     place({
                         x: Math.round(start.x - size / 2),
                         y: Math.round(start.y - height / 2),
@@ -575,7 +544,7 @@ export function ImageCanvas({
             }
             return layers.length < MAX_LAYERS ? drawText(point) : null
         }
-        if (tool !== 'select') return layers.length < MAX_LAYERS ? drawShape(tool, point) : null
+        if (tool !== 'select') return layers.length < MAX_LAYERS ? drawBox(tool, point) : null
         const grabbed = hitSelection(point, touch)
         if (grabbed?.end !== undefined) return moveEndpoint(grabbed.layer, grabbed.end)
         if (grabbed?.hit)

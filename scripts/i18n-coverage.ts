@@ -38,6 +38,8 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
     [
         'fr',
         new Set([
+            'image_blur_pixels_label', // The same word in this locale.
+            'image_saturation_label', // The same word in this locale.
             'image_page_label', // The same word in this locale.
             'image_photo_label', // The same word in this locale.
             'image_picture_label', // The same word in this locale.
@@ -545,6 +547,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
         'pt',
         // Brand names, URLs, units and words spelled the same in Portuguese.
         new Set([
+            'image_blur_pixels_label', // The same word in this locale.
             'csv_import_mapping_date_format_iso_label', // ISO and its example date are the same in this locale.
             'csv_import_mapping_field_link_label', // Link is the loanword this locale uses too.
             'csv_import_mapping_field_tags_label', // Tags is the loanword this locale uses too.
@@ -656,6 +659,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
         'nl',
         // Brand names, URLs, units and words spelled the same in Dutch.
         new Set([
+            'image_contrast_label', // The same word in this locale.
             'csv_import_mapping_date_format_iso_label', // ISO and its example date are the same in this locale.
             'csv_import_mapping_field_link_label', // Link is the loanword this locale uses too.
             'csv_import_mapping_field_tags_label', // Tags is spelled the same in Dutch.

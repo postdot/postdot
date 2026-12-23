@@ -29,10 +29,9 @@ import type { ReactNode } from 'react'
 import { ActionTooltip } from '@/components/action-tooltip'
 import * as m from '@/paraglide/messages.js'
 
-import { ColorField, type ColorEdits } from './color-picker'
-import { AngleIcon, LineHeightIcon, OpacityIcon, RadiusIcon, ThicknessIcon } from './editor-icons'
-import { boundsOf, rotatePlacedBox } from './geometry'
-import { boxOf, patchLayers } from './image-canvas'
+import { boxOf, patchLayers } from '../canvas/image-canvas'
+import { fontOf, nearestWeight, toggleBold } from '../model/fonts'
+import { boundsOf, rotatePlacedBox } from '../model/geometry'
 import {
     basePhoto,
     clampPage,
@@ -46,7 +45,7 @@ import {
     resizePage,
     scaledType,
     textStyle,
-    type FontId,
+    type BlurLayer,
     type ImageDocument,
     type ImageLayer,
     type Layer,
@@ -56,13 +55,25 @@ import {
     type Size,
     type TextLayer,
     type TextStyle,
-} from './image-document'
+} from '../model/image-document'
+import { fitText, layerHeight, loadFont } from '../model/text-layout'
+import type { History } from '../model/use-history'
+import { AdjustSection } from './adjust-section'
+import { ColorField, type ColorEdits } from './color-picker'
+import {
+    AngleIcon,
+    LineHeightIcon,
+    OpacityIcon,
+    RadiusIcon,
+    ThicknessIcon,
+    BlurIcon,
+} from './editor-icons'
+import { FontPicker } from './font-picker'
 import { NumberField } from './number-field'
-import { fitText, FONT_IDS, FONT_NAMES, layerHeight, loadFont } from './text-layout'
-import type { DocumentHistory } from './use-document-history'
+import { row, Section, ShapeRow } from './section'
 
 interface InspectorProps {
-    readonly history: DocumentHistory
+    readonly history: History<ImageDocument>
     readonly selected: readonly Layer[]
     readonly original: Size | null
     readonly used: readonly string[]
@@ -84,6 +95,8 @@ export function Inspector({ history, selected, original, used, ink, onCrop }: In
                         <TextProperties {...{ history, used, ink }} layer={single} />
                     ) : single.kind === 'shape' ? (
                         <ShapeProperties {...{ history, used }} layer={single} />
+                    ) : single.kind === 'blur' ? (
+                        <BlurProperties history={history} layer={single} />
                     ) : (
                         <ImageProperties history={history} layer={single} onCrop={onCrop} />
                     )}
@@ -97,34 +110,8 @@ export function Inspector({ history, selected, original, used, ink, onCrop }: In
     )
 }
 
-function Section({
-    title,
-    action,
-    className,
-    children,
-}: {
-    readonly className?: string
-    readonly title?: string
-    readonly action?: ReactNode
-    readonly children?: ReactNode
-}) {
-    return (
-        <section className={cn('grid gap-2', className)}>
-            {title ? (
-                <div className="flex h-7 items-center justify-between">
-                    <h3 className="text-xs font-medium">{title}</h3>
-                    {action}
-                </div>
-            ) : null}
-            {children}
-        </section>
-    )
-}
-
-const row = 'grid grid-cols-2 gap-2'
-
 /** Edits one layer; `fitText` keeps automatic text boxes on their text. */
-function edit(history: DocumentHistory, layer: Layer, patch: LayerPatch, key?: string) {
+function edit(history: History<ImageDocument>, layer: Layer, patch: LayerPatch, key?: string) {
     history.apply(
         current =>
             patchLayers(current, [layer.id], now => {
@@ -135,12 +122,12 @@ function edit(history: DocumentHistory, layer: Layer, patch: LayerPatch, key?: s
     )
 }
 
-const scrub = (history: DocumentHistory) => ({
+const scrub = (history: History<ImageDocument>) => ({
     onScrubStart: history.begin,
     onScrubEnd: history.commit,
 })
 
-const colors = (history: DocumentHistory, apply: (color: string) => void): ColorEdits => ({
+const colors = (history: History<ImageDocument>, apply: (color: string) => void): ColorEdits => ({
     onStart: history.begin,
     onChange: apply,
     onEnd: history.commit,
@@ -150,7 +137,7 @@ function Arrange({
     history,
     selected,
 }: {
-    readonly history: DocumentHistory
+    readonly history: History<ImageDocument>
     readonly selected: readonly Layer[]
 }) {
     // One object lines up with the page, several with each other.
@@ -202,7 +189,7 @@ function Opacity({
     history,
     layers,
 }: {
-    readonly history: DocumentHistory
+    readonly history: History<ImageDocument>
     readonly layers: readonly Layer[]
 }) {
     const ids = layers.map(layer => layer.id)
@@ -229,7 +216,7 @@ function Placement({
     history,
     layer,
 }: {
-    readonly history: DocumentHistory
+    readonly history: History<ImageDocument>
     readonly layer: Layer
 }) {
     const open = layer.kind === 'shape' && isOpenShape(layer.shape)
@@ -291,8 +278,10 @@ function Placement({
                     }}
                     {...scrub(history)}
                 />
-                <Opacity history={history} layers={[layer]} />
-                {layer.kind === 'image' || (layer.kind === 'shape' && layer.shape === 'rect') ? (
+                {layer.kind === 'blur' ? null : <Opacity history={history} layers={[layer]} />}
+                {layer.kind === 'image' ||
+                layer.kind === 'blur' ||
+                (layer.kind === 'shape' && layer.shape === 'rect') ? (
                     <NumberField
                         label={m.image_corner_radius_label()}
                         mark={<RadiusIcon />}
@@ -327,11 +316,13 @@ function TextProperties({
     used,
     ink,
 }: {
-    readonly history: DocumentHistory
+    readonly history: History<ImageDocument>
     readonly layer: TextLayer
     readonly used: readonly string[]
     readonly ink: string
 }) {
+    const { weights } = fontOf(layer.typeface)
+
     async function restyle(patch: Partial<TextLayer>) {
         // Measured in a fallback face, an automatic box would keep the wrong width.
         await loadFont({ ...layer, ...patch })
@@ -360,33 +351,46 @@ function TextProperties({
                         </ActionTooltip>
                     ))}
                 </div>
-                <Select
-                    value={layer.typeface}
-                    onValueChange={value => {
-                        if (value) void restyle({ typeface: value as FontId })
-                    }}>
-                    <SelectTrigger
-                        size="sm"
-                        aria-label={m.image_font_label()}
-                        className="border-0 bg-surface-inset text-xs hover:bg-surface-selected pointer-coarse:h-10">
-                        <SelectValue>
-                            {(value: string | null) => FONT_NAMES[value as FontId]}
-                        </SelectValue>
-                    </SelectTrigger>
-                    <SelectContent>
-                        <SelectGroup>
-                            {FONT_IDS.map(font => (
-                                <SelectItem key={font} value={font}>
-                                    <span
-                                        className="text-base"
-                                        style={{ fontFamily: `var(--font-canvas-${font})` }}>
-                                        {FONT_NAMES[font]}
-                                    </span>
-                                </SelectItem>
-                            ))}
-                        </SelectGroup>
-                    </SelectContent>
-                </Select>
+                <div className="grid grid-cols-[minmax(0,1fr)_4.75rem] gap-2">
+                    <FontPicker
+                        value={layer.typeface}
+                        onChange={typeface =>
+                            void restyle({
+                                typeface,
+                                weight: nearestWeight(typeface, layer.weight),
+                            })
+                        }
+                    />
+                    <Select
+                        value={`${layer.weight}`}
+                        disabled={weights.length === 1}
+                        onValueChange={value => {
+                            if (value) void restyle({ weight: Number(value) })
+                        }}>
+                        <SelectTrigger
+                            size="sm"
+                            aria-label={m.image_font_weight_label()}
+                            className="border-0 bg-surface-inset px-2.5 text-xs tabular-nums hover:bg-surface-selected pointer-coarse:data-[size=sm]:h-10">
+                            <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent className="min-w-24">
+                            <SelectGroup>
+                                {weights.map(weight => (
+                                    <SelectItem key={weight} value={`${weight}`}>
+                                        <span
+                                            className="tabular-nums"
+                                            style={{
+                                                fontFamily: `var(--font-canvas-${layer.typeface})`,
+                                                fontWeight: weight,
+                                            }}>
+                                            {weight}
+                                        </span>
+                                    </SelectItem>
+                                ))}
+                            </SelectGroup>
+                        </SelectContent>
+                    </Select>
+                </div>
                 <div className={row}>
                     <NumberField
                         label={m.image_font_size()}
@@ -419,9 +423,10 @@ function TextProperties({
                         value={pressed}
                         onValueChange={value =>
                             void restyle({
-                                weight: value.includes('bold')
-                                    ? Math.max(600, layer.weight)
-                                    : Math.min(400, layer.weight),
+                                weight:
+                                    value.includes('bold') === pressed.includes('bold')
+                                        ? layer.weight
+                                        : toggleBold(layer),
                                 italic: value.includes('italic'),
                                 uppercase: value.includes('uppercase'),
                             })
@@ -430,7 +435,7 @@ function TextProperties({
                             value="bold"
                             aria-label={m.image_bold_label()}
                             className={segment}
-                            disabled={layer.typeface === 'poster'}>
+                            disabled={weights.length === 1}>
                             <TextBoldIcon aria-hidden="true" />
                         </ToggleGroupItem>
                         <ToggleGroupItem
@@ -552,7 +557,7 @@ function OptionalColor({
     onColor,
     children,
 }: {
-    readonly history: DocumentHistory
+    readonly history: History<ImageDocument>
     readonly used: readonly string[]
     readonly title: string
     readonly color: string | null
@@ -628,7 +633,7 @@ function ShapeProperties({
     layer,
     used,
 }: {
-    readonly history: DocumentHistory
+    readonly history: History<ImageDocument>
     readonly layer: ShapeLayer
     readonly used: readonly string[]
 }) {
@@ -679,18 +684,58 @@ function ShapeProperties({
 }
 
 function ImageProperties({
+    history,
     layer,
     onCrop,
 }: {
-    readonly history: DocumentHistory
+    readonly history: History<ImageDocument>
     readonly layer: ImageLayer
     readonly onCrop: (id: string) => void
 }) {
     return (
-        <Button type="button" variant="secondary" onClick={() => onCrop(layer.id)}>
-            <CropMinimalisticIcon aria-hidden="true" />
-            {m.image_crop_label()}
-        </Button>
+        <>
+            <Button type="button" variant="secondary" onClick={() => onCrop(layer.id)}>
+                <CropMinimalisticIcon aria-hidden="true" />
+                {m.image_crop_label()}
+            </Button>
+            <AdjustSection history={history} layer={layer} />
+        </>
+    )
+}
+
+function BlurProperties({
+    history,
+    layer,
+}: {
+    readonly history: History<ImageDocument>
+    readonly layer: BlurLayer
+}) {
+    return (
+        <Section title={m.image_blur_label()}>
+            <ToggleGroup
+                aria-label={m.image_blur_label()}
+                className={segments}
+                value={[layer.effect]}
+                onValueChange={([effect]) => {
+                    if (effect) edit(history, layer, { effect: effect as BlurLayer['effect'] })
+                }}>
+                <ToggleGroupItem value="blur" className={cn(segment, 'text-xs')}>
+                    {m.image_blur_soft_label()}
+                </ToggleGroupItem>
+                <ToggleGroupItem value="pixels" className={cn(segment, 'text-xs')}>
+                    {m.image_blur_pixels_label()}
+                </ToggleGroupItem>
+            </ToggleGroup>
+            <NumberField
+                label={m.image_blur_strength_label()}
+                mark={<BlurIcon />}
+                value={layer.amount}
+                min={2}
+                max={400}
+                onChange={amount => edit(history, layer, { amount }, 'amount')}
+                {...scrub(history)}
+            />
+        </Section>
     )
 }
 
@@ -736,38 +781,21 @@ function PageProperties({
         <>
             <Section title={m.image_page_label()}>
                 <div className="grid gap-0.5" role="group" aria-label={m.image_page_label()}>
-                    {presets.map(([preset, size]) => {
-                        const scale = 16 / Math.max(size.width, size.height)
-                        return (
-                            <button
-                                key={preset}
-                                type="button"
-                                aria-pressed={preset === current}
-                                data-image-preset={preset}
-                                className="-mx-2 flex h-8 items-center gap-2 rounded-md px-2 text-start text-xs outline-none hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-ring aria-pressed:bg-surface-selected pointer-coarse:h-10"
-                                onClick={() => resize(size)}>
-                                <span
-                                    aria-hidden="true"
-                                    className="flex size-5 shrink-0 items-center justify-center">
-                                    <span
-                                        className="rounded-[2px] border-[1.5px] border-current"
-                                        style={{
-                                            width: size.width * scale,
-                                            height: size.height * scale,
-                                        }}
-                                    />
-                                </span>
-                                <span className="min-w-0 flex-1 truncate">
-                                    {presetName(preset)}
-                                </span>
-                                <span dir="ltr" className="text-muted-foreground tabular-nums">
-                                    {preset === 'original'
-                                        ? `${size.width} × ${size.height}`
-                                        : RATIOS[preset]}
-                                </span>
-                            </button>
-                        )
-                    })}
+                    {presets.map(([preset, size]) => (
+                        <ShapeRow
+                            key={preset}
+                            id={preset}
+                            name={presetName(preset)}
+                            detail={
+                                preset === 'original'
+                                    ? `${size.width} × ${size.height}`
+                                    : RATIOS[preset]
+                            }
+                            ratio={size.width / size.height}
+                            pressed={preset === current}
+                            onClick={() => resize(size)}
+                        />
+                    ))}
                 </div>
                 <div className={row}>
                     <NumberField
@@ -791,12 +819,7 @@ function PageProperties({
                 </div>
             </Section>
             {photo ? (
-                <Section title={m.image_photo_label()}>
-                    <Button type="button" variant="secondary" onClick={() => onCrop(photo.id)}>
-                        <CropMinimalisticIcon aria-hidden="true" />
-                        {m.image_crop_label()}
-                    </Button>
-                </Section>
+                <ImageProperties history={history} layer={photo} onCrop={onCrop} />
             ) : (
                 <OptionalColor
                     {...{ history, used }}

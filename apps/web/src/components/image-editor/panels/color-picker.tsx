@@ -6,7 +6,7 @@ import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 
 import * as m from '@/paraglide/messages.js'
 
-import { hexToHsv, hsvToHex, opaque, parseHex, type Hsv } from './color'
+import { hexToHsv, hsvToHex, opaque, parseHex, type Hsv } from '../model/color'
 
 interface EyeDropperWindow {
     EyeDropper?: new () => { open: () => Promise<{ sRGBHex: string }> }
