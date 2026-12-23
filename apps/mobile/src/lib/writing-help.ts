@@ -1,0 +1,83 @@
+import type { ComposerAssistProposal, ComposerAssistRequest } from '@postdot/core'
+
+import { MobileApiError, sharedJson, type SharedConnection } from './api'
+import { studioKey, type StudioMessageKey } from './studio-messages'
+
+/** A model takes its time; past this it is not coming. */
+const PATIENCE_MS = 90_000
+
+/**
+ * Whether the assistant helps this person write. An installation without a
+ * model, or an older one, answers in many ways: they all mean no.
+ */
+export async function writingHelpOffered(connection: SharedConnection): Promise<boolean> {
+    try {
+        const status = (await sharedJson(connection, '/api/assistant/composer-assist/status', {
+            method: 'GET',
+        })) as { readonly available?: unknown; readonly optedOut?: unknown } | null
+        return status?.available === true && status.optedOut !== true
+    } catch (caught) {
+        if (caught instanceof MobileApiError && [401, 403, 404].includes(caught.status))
+            return false
+        throw caught
+    }
+}
+
+/** Asks for another wording. Nothing changes until the person takes it. */
+export async function askForWording(
+    connection: SharedConnection,
+    request: ComposerAssistRequest
+): Promise<ComposerAssistProposal> {
+    return (await sharedJson(
+        connection,
+        '/api/assistant/composer-assist',
+        { method: 'POST', body: request },
+        PATIENCE_MS
+    )) as ComposerAssistProposal
+}
+
+/** A reply to a comment, to be read and changed before it is sent. */
+export async function draftReply(
+    connection: SharedConnection,
+    projectId: string,
+    comment: { readonly id: string; readonly publicationId: string }
+): Promise<string> {
+    const answer = (await sharedJson(
+        connection,
+        `/api/projects/${encodeURIComponent(projectId)}/inbox/assist`,
+        {
+            method: 'POST',
+            body: {
+                commentId: comment.id,
+                publicationId: comment.publicationId,
+                mode: 'draft_reply',
+            },
+        },
+        PATIENCE_MS
+    )) as { readonly reply?: string | null } | null
+    const reply = answer?.reply?.trim() ?? ''
+    if (reply === '') throw new MobileApiError(502, 'empty_reply', '')
+    return reply
+}
+
+/** Why the assistant did not answer, in the words Studio uses. */
+export function helpFailure(error: unknown, fallback: StudioMessageKey): StudioMessageKey {
+    if (error instanceof MobileApiError) {
+        if (error.status === 429 || error.code === 'assistant_budget_exceeded')
+            return studioKey('inbox_assist_budget_message')
+        if (error.code === 'assistant_unavailable')
+            return studioKey('inbox_assist_unavailable_message')
+    }
+    return fallback
+}
+
+/** The text with the proposal in place of the part it was asked for. */
+export function withWording(
+    text: string,
+    selection: { readonly start: number; readonly end: number } | null,
+    wording: string
+): string {
+    return selection === null
+        ? wording
+        : text.slice(0, selection.start) + wording + text.slice(selection.end)
+}

@@ -5,6 +5,7 @@ import { Pressable, RefreshControl, StyleSheet, Text, TextInput, View } from 're
 
 import { channelAvatarSource } from '../components/brand/channel-avatar-source'
 import { ChannelAvatar } from '../components/brand/ChannelAvatar'
+import { useWritingHelp } from '../components/compose/WritingHelpSheet'
 import { SolarIcon } from '../components/Icon'
 import { ActionButton } from '../components/primitives/ActionButton'
 import { BottomSheet } from '../components/primitives/BottomSheet'
@@ -34,9 +35,11 @@ import {
 import { channelVersionText } from '../lib/publication-detail'
 import { queryCache, queryKeys } from '../lib/query-cache'
 import { useApp } from '../lib/state'
+import { studioKey } from '../lib/studio-messages'
 import { contentTextStyle } from '../lib/text-direction'
 import { fontFor, RADIUS_SM } from '../lib/theme'
 import { useCachedQuery } from '../lib/use-query'
+import { draftReply, helpFailure } from '../lib/writing-help'
 
 const PAGE_LIMIT = 50
 const filterOrder: readonly InboxStatusFilter[] = ['all', 'unreplied']
@@ -522,7 +525,11 @@ function CommentDetailSheet({
     readonly comment: ProjectInboxComment
     readonly onClose: () => void
 }) {
-    const { t, client, projectId, theme, locale, projectTimeZone, expireSession } = useApp()
+    const { say, t, client, projectId, theme, locale, projectTimeZone, expireSession, connection } =
+        useApp()
+    const helpOffered = useWritingHelp()
+    const [drafting, setDrafting] = useState(false)
+    const [draftNote, setDraftNote] = useState<string | null>(null)
     const [publicationText, setPublicationText] = useState<string | null>(null)
     const [replyText, setReplyText] = useState('')
     const [composerOpen, setComposerOpen] = useState(false)
@@ -557,6 +564,26 @@ function CommentDetailSheet({
             cancelled = true
         }
     }, [client, projectId, comment.publicationId])
+
+    /** Writes a first reply in the field; sending stays the person's act. */
+    async function suggestReply() {
+        if (connection === null || projectId === null || drafting) return
+        setComposerOpen(true)
+        setDrafting(true)
+        setDraftNote(null)
+        setSendError(null)
+        try {
+            const reply = await draftReply(connection, projectId, comment)
+            // Words typed while it was thinking are the person's: they stay.
+            setReplyText(current => (current.trim() === '' ? reply : current))
+            setDraftNote(say('inbox_assist_draft_ready_message'))
+        } catch (caught) {
+            if (isAuthenticationError(caught)) void expireSession()
+            else setSendError(say(helpFailure(caught, studioKey('inbox_assist_failed_message'))))
+        } finally {
+            setDrafting(false)
+        }
+    }
 
     async function sendReply() {
         if (client === null || projectId === null || sending) return
@@ -689,11 +716,21 @@ function CommentDetailSheet({
                 ) : null}
 
                 {canReply && !composerOpen && !sent ? (
-                    <ActionButton
-                        label={t('inbox_reply')}
-                        variant="secondary"
-                        onPress={() => setComposerOpen(true)}
-                    />
+                    <View style={{ gap: 8 }}>
+                        <ActionButton
+                            label={t('inbox_reply')}
+                            icon="pen"
+                            onPress={() => setComposerOpen(true)}
+                        />
+                        {helpOffered ? (
+                            <ActionButton
+                                label={say('inbox_assist_draft_button')}
+                                icon="spark"
+                                variant="secondary"
+                                onPress={() => void suggestReply()}
+                            />
+                        ) : null}
+                    </View>
                 ) : null}
 
                 {canReply && composerOpen ? (
@@ -716,7 +753,7 @@ function CommentDetailSheet({
                                 editable={!sending}
                                 multiline
                                 maxLength={8000}
-                                autoFocus
+                                autoFocus={!drafting}
                                 style={{
                                     color: theme.ink,
                                     fontFamily: fontFor(400, locale),
@@ -732,6 +769,20 @@ function CommentDetailSheet({
                                 }}
                             />
                         </View>
+                        {drafting ? (
+                            <LoadingRow label={say('composer_assist_working')} />
+                        ) : draftNote !== null && replyText !== '' ? (
+                            <Text
+                                accessibilityLiveRegion="polite"
+                                style={{
+                                    color: theme.muted,
+                                    fontFamily: fontFor(400, locale),
+                                    fontSize: 13,
+                                    lineHeight: 18,
+                                }}>
+                                {draftNote}
+                            </Text>
+                        ) : null}
                         {sendError !== null ? (
                             <Text
                                 accessibilityLiveRegion="polite"

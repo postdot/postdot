@@ -33,6 +33,7 @@ import { ChannelAvatar } from '../components/brand/ChannelAvatar'
 import { ChannelTabs } from '../components/ChannelTabs'
 import { TextAction } from '../components/compose/TextAction'
 import { ThreadMessages } from '../components/compose/ThreadMessages'
+import { useWritingHelp, WritingHelpSheet } from '../components/compose/WritingHelpSheet'
 import { SolarIcon } from '../components/Icon'
 import type { PreviewPicture } from '../components/PostPreview'
 import { assetPicture } from '../components/preview-pictures'
@@ -153,6 +154,7 @@ import { changeSharedPublicationTags, sharedPublicationTags } from '../lib/tags'
 import { contentTextStyle } from '../lib/text-direction'
 import { fontFor, RADIUS_SM } from '../lib/theme'
 import { useCachedQuery } from '../lib/use-query'
+import { withWording } from '../lib/writing-help'
 import { MediaLibraryPickerSheet } from './MediaScreen'
 
 type ScheduleMode = 'now' | 'later'
@@ -244,6 +246,8 @@ export function ComposeScreen({
     const [libraryMedia, setLibraryMedia] = useState<readonly LibraryAttachment[]>([])
     const [libraryOpen, setLibraryOpen] = useState(false)
     const [previewOpen, setPreviewOpen] = useState(false)
+    const [helpOpen, setHelpOpen] = useState(false)
+    const helpOffered = useWritingHelp()
     const [uploadStatus, setUploadStatus] = useState<{
         readonly current: number
         readonly total: number
@@ -799,6 +803,52 @@ export function ComposeScreen({
     const chosenChannels = (channels ?? []).filter(({ id }) => selected.has(id))
     const automaticSelected = chosenChannels.filter(({ id }) => automatic.has(id))
     const handSelected = chosenChannels.filter(({ id }) => !automatic.has(id))
+    // A few words chosen in the text: the help then works on them alone.
+    const helpSelection =
+        bodySelection !== undefined &&
+        bodySelection.end > bodySelection.start &&
+        bodySelection.end <= text.length
+            ? bodySelection
+            : null
+    const activeChannelName = chosenChannels.find(({ id }) => id === channelId)?.name
+    const helpChannels = (
+        channelId === null ? chosenChannels : chosenChannels.filter(({ id }) => id === channelId)
+    ).map(({ id, name }) => {
+        const limit = rules.get(id)?.measure?.limit
+        return {
+            targetId: id,
+            channelId: id,
+            channelName: name,
+            ...(limit === undefined ? {} : { maxLength: limit }),
+        }
+    })
+
+    /** Puts the wording in the text, one tap away from the words it replaced. */
+    function takeWording(wording: string) {
+        const before = text
+        const next = withWording(before, helpSelection, wording)
+        setBodySelection({ start: next.length, end: next.length })
+        setText(next)
+        showToast(say('composer_bridge_applied_message'), {
+            label: say('common_undo'),
+            run: () => setText(before),
+        })
+    }
+
+    function takeVersions(wordings: Readonly<Record<string, string>>) {
+        const before = versions
+        setVersions(current =>
+            Object.entries(wordings).reduce(
+                (all, [id, wording]) =>
+                    withVersion(all, id, { ...versionOf(all, id), text: wording }),
+                current
+            )
+        )
+        showToast(say('composer_bridge_applied_message'), {
+            label: say('common_undo'),
+            run: () => setVersions(before),
+        })
+    }
     const emptyChannels = [...selected].filter(
         id => channelMessages(sharedText, versionOf(versions, id))[0] === ''
     )
@@ -1669,6 +1719,23 @@ export function ComposeScreen({
                     })}>
                     <SolarIcon name="eye" color={theme.ink} size={20} />
                 </Pressable>
+                {helpOffered ? (
+                    <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={say('composer_assist_spark_label')}
+                        accessibilityState={{ disabled: busy || text.trim() === '' }}
+                        disabled={busy || text.trim() === ''}
+                        onPress={() => {
+                            Keyboard.dismiss()
+                            setHelpOpen(true)
+                        }}
+                        style={({ pressed }) => ({
+                            ...toolbarButtonStyle,
+                            opacity: busy || text.trim() === '' ? 0.45 : pressed ? 0.75 : 1,
+                        })}>
+                        <SolarIcon name="spark" color={theme.ink} size={20} />
+                    </Pressable>
+                ) : null}
                 {projectSignatures.length === 0 ? null : (
                     <Pressable
                         accessibilityRole="button"
@@ -2505,6 +2572,28 @@ export function ComposeScreen({
                     />
                 </View>
             </BottomSheet>
+
+            <WritingHelpSheet
+                visible={helpOpen}
+                onClose={() => setHelpOpen(false)}
+                subject={{
+                    scope:
+                        channelId === null || activeChannelName === undefined
+                            ? { kind: 'shared' }
+                            : {
+                                  kind: 'channel',
+                                  targetId: channelId,
+                                  channelId,
+                                  channelName: activeChannelName,
+                              },
+                    text,
+                    ...(helpSelection === null ? {} : { selection: helpSelection }),
+                    ...(helpChannels.length === 0 ? {} : { channels: helpChannels }),
+                }}
+                canAdapt={channelId === null && helpChannels.length > 1 && helpSelection === null}
+                onAccept={takeWording}
+                onAcceptVersions={takeVersions}
+            />
 
             <PreviewSheet
                 visible={previewOpen}

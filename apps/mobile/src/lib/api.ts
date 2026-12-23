@@ -1450,10 +1450,11 @@ export interface SharedConnection {
     readonly credentials: MobileCredentials
 }
 
-async function sharedJson(
+export async function sharedJson(
     connection: SharedConnection,
     path: string,
-    init: { readonly method: 'GET' | 'POST' | 'PATCH' | 'DELETE'; readonly body?: unknown }
+    init: { readonly method: 'GET' | 'POST' | 'PATCH' | 'DELETE'; readonly body?: unknown },
+    timeoutMs: number = REQUEST_TIMEOUT_MS
 ): Promise<unknown> {
     const response = await fetchWithTimeout(
         fetch,
@@ -1468,7 +1469,7 @@ async function sharedJson(
             },
             ...(init.body === undefined ? {} : { body: JSON.stringify(init.body) }),
         },
-        REQUEST_TIMEOUT_MS
+        timeoutMs
     )
     const body = await readJsonBody(response)
     if (!response.ok) {
