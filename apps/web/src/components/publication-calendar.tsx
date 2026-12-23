@@ -1047,10 +1047,10 @@ export function PublicationCalendar({
                     monthHeader: '!border-0 gap-px',
                     monthRow: '!border-0 gap-px',
                     timeGrid: 'overflow-hidden rounded-lg border border-border bg-surface-raised',
-                    // An entry is two lines and its padding, plus the gap under it: the measure the
+                    // An entry is two lines and its padding (one line on a phone), plus the gap under it: the measure the
                     // grid counts its rows with.
                     monthView:
-                        '[--ec-month-bar-h:2.625rem] !border !border-border overflow-hidden rounded-lg bg-border',
+                        '[--ec-month-bar-h:2.625rem] max-sm:[--ec-month-bar-h:1.625rem] !border !border-border overflow-hidden rounded-lg bg-border',
                     moreIndicator: 'px-1.5 max-sm:px-0.5 leading-4 text-foreground',
                 }}>
                 {extractDays === undefined ? (

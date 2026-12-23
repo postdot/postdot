@@ -80,12 +80,29 @@ Found by making the server fail, wait or disappear, and fixed:
   whole of Studio since #683, depended on them.
 - A creation repeated after a lost answer made a second post.
 
+Found by reading every page and dialog in Arabic, in the dark theme, and by failing every write:
+
+- The month counted its rows with the wrong entry height, so "+6 more" was cut off, or not drawn at
+  all at 1920 by 1080 (#693).
+- Switches, keycaps, file names and digits did not follow the direction or the digits of the
+  language (#693).
+- Actions started from the Queue and the calendar could fail without a word, and the message came
+  out in the next dialog (#694). The other pages do tell their failures.
+
+Decided against:
+
+- Hiding old tool results from a conversation once the person has lost access to a project. They
+  have already read them and can still scroll to them; new calls are refused by the server.
+- One queue per conversation in the assistant: the shared one also holds the limit on simultaneous
+  answers, and only delays another person while a conversation opens.
+
 Open:
 
 - **Owner decision.** One Planning page (calendar and list) and an Overview that leads with what
   waits. It answers cause 1, but DESIGN.md records on 2026-09-28 that the owner refused an
   action-first Overview and a separate calendar route. Built and tested, left as a proposal.
-- S5, S7, and dragging a calendar entry on a phone. Month and Week read well there now.
+- S5 and S7. Dragging a calendar entry on a phone was listed here by mistake: a long press moves it
+  in Month and Day, with the new time shown and an Undo.
 - Cancelling publications says what it did but cannot be undone: cancelled is a final state.
 - The assistant sends 71 tool definitions with every message. One sentence repeated sixty times is
   gone (a tenth of their size); choosing fewer tools needs an evaluation with real models first.
