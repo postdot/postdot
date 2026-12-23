@@ -43,6 +43,7 @@ import {
     stripImageMetadataBytes,
     type StrippableImageFormat,
 } from './media-metadata'
+import { reachability } from './reachability'
 import type { SearchResultItem } from './search'
 import type { ProjectPostPolicy, TrashedPost } from './trash'
 
@@ -454,7 +455,7 @@ export function createMobileClient(
         redirect: 'error',
         cookie: credentials.kind === 'cookie' ? credentials.cookie : undefined,
         token: credentials.kind === 'apiKey' ? credentials.token : undefined,
-        fetcher: createTimedFetcher(fetcher, REQUEST_TIMEOUT_MS),
+        fetcher: reachability.watch(createTimedFetcher(fetcher, REQUEST_TIMEOUT_MS)),
     })
 }
 
@@ -997,6 +998,8 @@ export type PublicationSortValue =
 
 export interface ListPublicationsPageOptions extends ListPublicationsOptions {
     readonly cursor?: string
+    /** Only the channels of this post. */
+    readonly postId?: string
 }
 
 /**
@@ -1044,6 +1047,7 @@ export async function listPublicationsPage(
                     ...(options.cursor === undefined ? {} : { cursor: options.cursor }),
                     ...(options.state === undefined ? {} : { state: options.state }),
                     ...(options.channelId === undefined ? {} : { channelId: options.channelId }),
+                    ...(options.postId === undefined ? {} : { postId: options.postId }),
                     ...(options.from === undefined ? {} : { from: options.from }),
                     ...(options.to === undefined ? {} : { to: options.to }),
                     ...(options.includeSummary === undefined

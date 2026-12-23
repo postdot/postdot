@@ -51,7 +51,7 @@ interface TabBarProps {
 /**
  * Native-feeling bottom bar for platforms without NativeTabs: Solar glyphs,
  * a live approvals count, a selection haptic on switch, and the bottom
- * safe-area inset. Three destinations only, because composing is an action
+ * safe-area inset. Composing has no tab, because it is an action
  * reached from the queue, the calendar or its floating control, not a place
  * the tab bar keeps a slot for. Tab switches never animate.
  */

@@ -43,8 +43,8 @@ export function searchResultProjectId(result: SearchResultItem): string {
 
 /**
  * The publication a post result opens: the first publication carrying that
- * post, in the order the queue lists them. Null when the loaded page holds
- * none, and the caller opens the Queue in that project instead.
+ * post, in the order the queue lists them. Null when the post has none,
+ * and the caller opens the Queue in that project instead.
  */
 export function publicationForPost(
     publications: readonly { readonly id: string; readonly postId: string }[],

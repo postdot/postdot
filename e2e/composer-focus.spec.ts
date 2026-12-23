@@ -151,7 +151,7 @@ test('a lost answer does not make a second post', async ({ page }) => {
         if (lost > 0) return route.continue()
         lost++
         await route.fetch()
-        await route.abort('connectionreset')
+        await route.abort('failed')
     })
     const save = page.getByRole('button', { name: en.publication_new_create_draft, exact: true })
     await save.click()

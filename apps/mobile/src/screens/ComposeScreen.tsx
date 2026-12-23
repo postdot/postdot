@@ -1540,9 +1540,9 @@ export function ComposeScreen({
                                 showsHorizontalScrollIndicator={false}
                                 style={{ marginHorizontal: -16 }}
                                 contentContainerStyle={{
-                                    gap: 10,
+                                    gap: 6,
                                     paddingHorizontal: 16,
-                                    alignItems: 'center',
+                                    alignItems: 'flex-start',
                                 }}>
                                 {(channels ?? []).map(channel => {
                                     const isSelected = selected.has(channel.id)
@@ -1554,10 +1554,9 @@ export function ComposeScreen({
                                             accessibilityState={{ checked: isSelected }}
                                             onPress={() => toggleChannel(channel.id)}
                                             style={({ pressed }) => ({
-                                                minWidth: 44,
+                                                width: 76,
                                                 minHeight: 44,
                                                 alignItems: 'center',
-                                                justifyContent: 'center',
                                                 opacity: isSelected
                                                     ? pressed
                                                         ? 0.85
@@ -1591,6 +1590,20 @@ export function ComposeScreen({
                                                     foregroundColor={theme.ink}
                                                 />
                                             </View>
+                                            {/* Channels of one brand share its initials: the name
+                                                tells them apart before the post goes out. */}
+                                            <Text
+                                                numberOfLines={2}
+                                                style={{
+                                                    color: theme.ink,
+                                                    fontFamily: fontFor(500, locale),
+                                                    fontSize: 11,
+                                                    lineHeight: 14,
+                                                    marginTop: 4,
+                                                    textAlign: 'center',
+                                                }}>
+                                                {channel.name}
+                                            </Text>
                                             {needsAttention.has(channel.id) ? (
                                                 <Text
                                                     numberOfLines={1}

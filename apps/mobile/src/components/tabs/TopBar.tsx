@@ -7,6 +7,7 @@ import { useApp } from '../../lib/state'
 import { contentTextStyle } from '../../lib/text-direction'
 import { fontFor, RADIUS_SM } from '../../lib/theme'
 import { SolarIcon } from '../Icon'
+import { OfflineBanner } from '../OfflineBanner'
 import { ProjectOptions } from '../pickers'
 import { BottomSheet } from '../primitives/BottomSheet'
 import { SettingsRow } from '../primitives/SettingsRow'
@@ -116,6 +117,7 @@ export function TopBar() {
                         <SolarIcon name="chat" color={theme.ink} size={22} />
                     </Pressable>
                 </View>
+                <OfflineBanner />
             </View>
             <BottomSheet visible={menuOpen} onClose={() => setMenuOpen(false)} title={projectLabel}>
                 {canSwitch ? (

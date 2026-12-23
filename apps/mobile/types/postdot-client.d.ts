@@ -585,6 +585,7 @@ interface ProjectPublicationsRoute {
                 readonly cursor?: string
                 readonly from?: number
                 readonly to?: number
+                readonly postId?: string
             }
         } & ReadOptions
     ): Promise<
