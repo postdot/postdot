@@ -78,6 +78,18 @@ export function connectionLinkStart(
     return { missing: required.find(key => body[key] === undefined) ?? 'input' }
 }
 
+/** What somebody has to give before the provider's page can open, without the advanced choices. */
+export function connectionLinkFields(providerId: string) {
+    const schema = starts[providerId as keyof typeof starts]
+    const advanced = new Set(['providerApplicationId', 'destination'])
+    return {
+        properties: Object.fromEntries(
+            Object.entries(schema.properties).filter(([name]) => !advanced.has(name))
+        ),
+        required: (schema as { readonly required?: readonly string[] }).required ?? [],
+    }
+}
+
 /** The one provider that asks which Page to publish on once the account is approved. */
 export const pageChoiceProviderId = 'facebook'
 export const pageChoiceParameter = 'facebook_selection'

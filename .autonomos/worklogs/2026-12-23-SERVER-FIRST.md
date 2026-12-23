@@ -25,7 +25,14 @@ publish without opening the web app. Rules and defaults therefore live in the se
   always failed on return, because the attempt did not remember the application. Fixed.
 - Not tried with a real network. The choice of a Facebook Page is tested with a stand-in.
 
+## A channel from the phone
+
+- `GET /api/channel-profile-presets` says how each network is connected: through a link or with a
+  key, which fields it takes, and whether the installation is ready for it. The app builds its
+  form from that answer and knows no network by itself; an agent can do the same.
+- Tried on an emulator: add a channel, open the page in Chrome, an unreachable server told in the
+  app. The last step, connected, was simulated in the disposable database.
+
 ## Next
 
-- The mobile app adds a channel and connects it with these links.
 - The whole path on an empty server, from a terminal and MCP only.

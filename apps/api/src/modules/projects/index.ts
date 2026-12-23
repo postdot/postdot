@@ -790,7 +790,8 @@ export function createProjectModule(input: ProjectModuleOptions) {
         options.access
     )
     const channelProfilePresetRoutes = registerChannelProfilePresetRoutes(
-        widenAuthenticatedElysia(providerApplicationRoutes)
+        widenAuthenticatedElysia(providerApplicationRoutes),
+        options.publisher
     )
     const resourceLifecycleRoutes = registerResourceLifecycleRoutes(
         widenAuthenticatedElysia(channelProfilePresetRoutes),

@@ -8,18 +8,34 @@ import { useApprovalCount } from '../components/tabs/use-approval-count'
 import { Screen } from '../components/ui'
 import { formatLocaleNumber } from '../lib/dates'
 import { useApp } from '../lib/state'
+import type { Destination } from '../lib/theme'
 
 /** Everything Studio keeps in its sidebar and the tab bar has no room for. */
 export function MoreScreen() {
     const { say, t, theme, locale } = useApp()
     const router = useRouter()
     const approvals = useApprovalCount()
-    const row = (icon: IconName, label: string, href: Href, value?: string) => (
+    const row = (
+        icon: IconName,
+        label: string,
+        href: Href,
+        extra: { readonly value?: string; readonly destination?: Destination } = {}
+    ) => (
         <SettingsRow
             key={label}
-            icon={<SolarIcon name={icon} color={theme.muted} size={22} />}
+            icon={
+                <SolarIcon
+                    name={icon}
+                    color={
+                        extra.destination === undefined
+                            ? theme.muted
+                            : theme.destinations[extra.destination]
+                    }
+                    size={22}
+                />
+            }
             label={label}
-            {...(value === undefined ? {} : { value })}
+            {...(extra.value === undefined ? {} : { value: extra.value })}
             onPress={() => router.push(href)}
         />
     )
@@ -32,16 +48,20 @@ export function MoreScreen() {
                             'check',
                             t('approvals_title'),
                             '/approvals',
-                            approvals > 0 ? formatLocaleNumber(locale, approvals) : undefined
+                            approvals > 0 ? { value: formatLocaleNumber(locale, approvals) } : {}
                         )}
-                        {row('lightbulb', say('ideas_title'), '/ideas')}
-                        {row('chart', say('nav_performance'), '/performance')}
-                        {row('chat', t('assistant_title'), '/assistant')}
-                        {row('restart', say('automations_title'), '/automations')}
+                        {row('lightbulb', say('ideas_title'), '/ideas', { destination: 'ideas' })}
+                        {row('chart', say('nav_performance'), '/performance', {
+                            destination: 'performance',
+                        })}
+                        {row('chatRound', t('assistant_title'), '/assistant')}
+                        {row('bot', say('automations_title'), '/automations', {
+                            destination: 'automations',
+                        })}
                     </GroupedSection>
                     <GroupedSection title={say('nav_project')}>
-                        {row('link', say('nav_channels'), '/channels')}
-                        {row('gallery', say('nav_media'), '/media')}
+                        {row('plug', say('nav_channels'), '/channels', { destination: 'channels' })}
+                        {row('gallery', say('nav_media'), '/media', { destination: 'media' })}
                         {row('tag', say('project_tags_title'), '/tags')}
                         {row('user', say('access_members_title'), '/people')}
                         {row('clock', say('activity_feed_title'), '/activity')}

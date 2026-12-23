@@ -28,6 +28,7 @@ import type {
 import { Type, type Static } from 'typebox'
 
 import { oauthReadinessSchema } from '../../providers/application-presentation'
+import { connectionFormSchema } from '../../providers/connection-form-schema'
 import { serverProviders } from '../../providers/registry'
 import {
     resolveBuiltInChannelProfile,
@@ -453,7 +454,12 @@ export const channelProfilePresetSchema = Type.Unsafe<ChannelProfilePreset>(
 )
 
 export const channelProfilePresetsSchema = Type.Object({
-    presets: Type.Array(channelProfilePresetSchema),
+    presets: Type.Array(
+        Type.Intersect([
+            channelProfilePresetSchema,
+            Type.Object({ connection: Type.Optional(connectionFormSchema) }),
+        ])
+    ),
 })
 
 const channelProfileImpactSchema = Type.Object({

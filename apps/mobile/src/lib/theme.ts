@@ -6,6 +6,17 @@
 // gives them, never a decorative tint.
 import type { MobileLocale } from './i18n'
 
+/** The main places of the app that have a colour of their own, the same as in the web app. */
+export type Destination =
+    | 'overview'
+    | 'planning'
+    | 'ideas'
+    | 'inbox'
+    | 'performance'
+    | 'channels'
+    | 'media'
+    | 'automations'
+
 export interface MobileTheme {
     /** Page surface. */
     readonly background: string
@@ -37,6 +48,10 @@ export interface MobileTheme {
     readonly published: string
     /** Unscheduled work. */
     readonly draft: string
+    /** A day with posts: Planning's blue on a raised surface. */
+    readonly plannedDay: string
+    /** Icon colours only; labels stay ink or muted. */
+    readonly destinations: Readonly<Record<Destination, string>>
 }
 
 export const lightTheme: MobileTheme = {
@@ -55,6 +70,17 @@ export const lightTheme: MobileTheme = {
     queued: '#2e6b7a',
     published: '#1e7d46',
     draft: '#6d6d64',
+    plannedDay: '#e2e9fa',
+    destinations: {
+        overview: '#c2570c',
+        planning: '#2457d6',
+        ideas: '#a07400',
+        inbox: '#c0316b',
+        performance: '#0b7d68',
+        channels: '#6c4bc4',
+        media: '#127a9b',
+        automations: '#4f7a12',
+    },
 }
 
 export const darkTheme: MobileTheme = {
@@ -73,6 +99,17 @@ export const darkTheme: MobileTheme = {
     queued: '#8fd0dd',
     published: '#7fd6a4',
     draft: '#b8b8ae',
+    plannedDay: '#343a47',
+    destinations: {
+        overview: '#ff9f5a',
+        planning: '#94b5ff',
+        ideas: '#f0c64a',
+        inbox: '#ff8ab4',
+        performance: '#5fd3b8',
+        channels: '#b89dff',
+        media: '#6cc9e8',
+        automations: '#aed25a',
+    },
 }
 
 /**

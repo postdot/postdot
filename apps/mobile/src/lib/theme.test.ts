@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'bun:test'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 
 import { darkTheme, fontFor, lightTheme, RADIUS_MD, RADIUS_SHEET, RADIUS_SM } from './theme'
 
@@ -60,6 +62,29 @@ describe('palette', () => {
             actionInk: '#1c1c1c',
             accent: '#94b5ff',
         })
+    })
+
+    // One colour per place in both apps, so a person finds their way from one to the other.
+    it('gives each destination the colour the web app gives it', () => {
+        const css = readFileSync(join(import.meta.dir, '../../../web/src/styles.css'), 'utf8')
+        const hues = {
+            overview: 'orange',
+            planning: 'blue',
+            ideas: 'amber',
+            inbox: 'rose',
+            performance: 'teal',
+            channels: 'violet',
+            media: 'cyan',
+            automations: 'green',
+        } as const
+        for (const [destination, hue] of Object.entries(hues)) {
+            const values = [...css.matchAll(new RegExp(`--navigation-${hue}: (#[0-9a-f]{6})`, 'g'))]
+            const name = destination as keyof typeof hues
+            expect(values.map(match => match[1])).toEqual([
+                lightTheme.destinations[name],
+                darkTheme.destinations[name],
+            ])
+        }
     })
 
     it('keeps every token defined in both themes', () => {

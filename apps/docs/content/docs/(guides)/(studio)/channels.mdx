@@ -54,6 +54,10 @@ person continues to the network, approves, and can close the page. Read the link
 `postdot channels connect-link-status` or `get_channel_connection_link` to know when its
 state is `connected`.
 
+In the mobile app, **Channels** adds a channel and connects it: a key is typed there, and
+a network's page opens in the browser or goes to the account's owner. For a client of your
+own, `GET /api/channel-profile-presets` lists what each network needs in `connection`.
+
 A link lasts 15 minutes, connects one account to one channel and gives no other access.
 Send it privately: whoever opens it can connect their own account to that channel. It
 stops working if the API key that created it is revoked. The installation still needs an

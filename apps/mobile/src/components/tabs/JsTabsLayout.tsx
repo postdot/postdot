@@ -5,7 +5,7 @@ import { Pressable, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { useApp } from '../../lib/state'
-import { fontFor, RADIUS_SM } from '../../lib/theme'
+import { fontFor, RADIUS_SM, type Destination } from '../../lib/theme'
 import { SolarIcon, type IconName } from '../Icon'
 import { CreateSheet } from './CreateSheet'
 import { approvalBadgeText } from './tabs-logic'
@@ -13,11 +13,11 @@ import { TopBar } from './TopBar'
 import { useApprovalCount } from './use-approval-count'
 import { useInboxCount } from './use-inbox-count'
 
-const tabIcons: Record<string, IconName> = {
-    index: 'home',
-    planning: 'calendar',
-    inbox: 'inbox',
-    more: 'widget',
+const tabIcons: Record<string, { readonly icon: IconName; readonly destination?: Destination }> = {
+    index: { icon: 'home', destination: 'overview' },
+    planning: { icon: 'calendar', destination: 'planning' },
+    inbox: { icon: 'chatDots', destination: 'inbox' },
+    more: { icon: 'widget' },
 }
 
 type TabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0]
@@ -44,6 +44,7 @@ function NativeFeelingTabBar({ state, descriptors, emitter, navigateToTab }: Tab
             }}>
             {state.routes.map((route, index) => {
                 const focused = state.index === index
+                const place = tabIcons[route.name]
                 const options = descriptors[route.key]?.options
                 const color = focused ? theme.ink : theme.muted
                 const badge = approvalBadgeText(
@@ -85,8 +86,12 @@ function NativeFeelingTabBar({ state, descriptors, emitter, navigateToTab }: Tab
                         })}>
                         <View>
                             <SolarIcon
-                                name={tabIcons[route.name] ?? 'inbox'}
-                                color={color}
+                                name={place?.icon ?? 'widget'}
+                                color={
+                                    place?.destination === undefined
+                                        ? color
+                                        : theme.destinations[place.destination]
+                                }
                                 size={24}
                             />
                             {badge !== undefined ? (

@@ -183,7 +183,7 @@ function Week({
                             paddingTop: 10,
                             paddingBottom: 8,
                             borderRadius: RADIUS_MD,
-                            backgroundColor: day === undefined ? theme.recessed : theme.surface,
+                            backgroundColor: day === undefined ? theme.recessed : theme.plannedDay,
                             opacity: pressed ? 0.7 : 1,
                         })}>
                         <Text
