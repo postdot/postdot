@@ -45,6 +45,7 @@ import {
     notificationContent,
     notificationWebhookPausedCopy,
     notificationOutcomeCopy,
+    notificationPersonalCopy,
 } from '@/lib/notification-content'
 import {
     groupNotifications,
@@ -631,9 +632,12 @@ function NotificationItem({
     const title = context ? publicationIdentityLabel(context) : content.title
     const channels = notificationChannels(group)
     const webhookPausedCopy = notificationWebhookPausedCopy(notification, locale)
+    const personalCopy = context ? notificationPersonalCopy(notification, locale) : null
     const canOpen =
         notification.projectId !== null &&
-        (notification.subject.type === 'publication' ||
+        (context != null ||
+            notification.subject.type === 'publication' ||
+            notification.subject.type === 'channel' ||
             notification.subject.type === 'webhook_subscription')
     const sectionLabels = {
         today: m.notifications_today,
@@ -685,7 +689,9 @@ function NotificationItem({
                         </p>
                     </button>
                     <div className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-xs leading-5 text-muted-foreground">
-                        {channels.length > 0 ? (
+                        {personalCopy !== null ? (
+                            <span className="min-w-0 break-words">{personalCopy}</span>
+                        ) : channels.length > 0 ? (
                             <span className="min-w-0 break-words">
                                 {notificationOutcomeCopy(
                                     notification,
@@ -769,6 +775,15 @@ function NotificationItem({
                                 to="/dashboard/projects/$projectId/settings"
                                 params={{ projectId: notification.projectId! }}
                                 hash="project-webhooks"
+                                onClick={onClose}>
+                                <ArrowRightUpIcon aria-hidden="true" className="size-4" />
+                            </Link>
+                        ) : notification.subject.type === 'channel' ? (
+                            <Link
+                                className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground/70 transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                                aria-label={m.nav_channels()}
+                                to="/dashboard/projects/$projectId/channels"
+                                params={{ projectId: notification.projectId! }}
                                 onClick={onClose}>
                                 <ArrowRightUpIcon aria-hidden="true" className="size-4" />
                             </Link>

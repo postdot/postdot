@@ -231,6 +231,25 @@ export function createNotificationStore(
               where ((kind = 'project' and resource_id = projects.id) or (kind = 'workspace' and resource_id = projects.workspace_id)) and state in ('deleting', 'deleted'))
     `
     )
+    // An assignment is about the post itself: no channel version belongs to it.
+    const postContextStatement = sql.statement<NotificationContextRow, [string, string, string]>(`
+        select notifications.id as notificationId, posts.id as postId, posts.title as postTitle,
+               posts.source_content as sourceContent, '' as channelId, '' as channelName,
+               null as imageUrl, null as profileId,
+               projects.id as projectId, projects.name as projectName,
+               null as scheduledAt, 'draft' as state, 0 as retryable
+        from notifications
+        inner join posts on notifications.subject_type = 'post'
+            and posts.id = notifications.subject_id
+            and posts.project_id = notifications.project_id
+        inner join projects on projects.id = posts.project_id
+        where notifications.recipient_user_id = ?1
+          and posts.deleted_at is null
+          and notifications.id in (select selected.value from ${jsonEachTextFromSql(sql.dialect, '?2', 'selected')})
+          and projects.id in (select allowed.value from ${jsonEachTextFromSql(sql.dialect, '?3', 'allowed')})
+          and not exists (select 1 from resource_lifecycles
+              where ((kind = 'project' and resource_id = projects.id) or (kind = 'workspace' and resource_id = projects.workspace_id)) and state in ('deleting', 'deleted'))
+    `)
     const listProjectIdsStatement = sql.statement<{ readonly id: string }, []>(`
         select id from projects order by created_at, id
     `)
@@ -634,17 +653,15 @@ export function createNotificationStore(
                 const result = new Map<string, NotificationPublicationContext>()
                 if (notificationIds.length === 0) return result
                 const memberships = await access.listProjectMembershipsForUser(userId)
+                const wanted = [
+                    userId,
+                    JSON.stringify(notificationIds),
+                    JSON.stringify(memberships.map(item => item.projectId)),
+                ] as const
                 const rows = [
-                    ...(await contextStatement.all(
-                        userId,
-                        JSON.stringify(notificationIds),
-                        JSON.stringify(memberships.map(item => item.projectId))
-                    )),
-                    ...(await commentContextStatement.all(
-                        userId,
-                        JSON.stringify(notificationIds),
-                        JSON.stringify(memberships.map(item => item.projectId))
-                    )),
+                    ...(await contextStatement.all(...wanted)),
+                    ...(await commentContextStatement.all(...wanted)),
+                    ...(await postContextStatement.all(...wanted)),
                 ]
                 for (const row of rows) {
                     const content = parseSourceContent(row.sourceContent)
