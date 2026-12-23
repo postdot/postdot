@@ -203,3 +203,39 @@ test('a change made while the page opens still arrives', async ({ page }) => {
     connect()
     await expect(page.getByText('Second name', { exact: true }).first()).toBeVisible()
 })
+
+for (const [name, lost] of [
+    ['the first file', /\/assets\/index-[^/]*\.js$/],
+    ['a file of the page', /\/assets\/queue-[^/]*\.js$/],
+] as const) {
+    test(`a page starts again by itself, once, when ${name} cannot arrive`, async ({ page }) => {
+        const { projectId } = await createAuthenticatedProject(page)
+        let cut = 1
+        let opened = 0
+        page.on('request', request => {
+            if (request.isNavigationRequest()) opened += 1
+        })
+        await page.route(lost, route => {
+            if (cut <= 0) return route.continue()
+            cut -= 1
+            return route.abort('failed')
+        })
+        const queue = page.getByRole('heading', { name: en.nav_queue, level: 1 })
+        await page.goto(`/dashboard/projects/${projectId}/queue`)
+        await expect(queue).toBeVisible()
+        expect(opened).toBe(2)
+
+        // Cut for good: one attempt was made a moment ago, so the page waits for the person.
+        cut = 1_000
+        await page.reload()
+        const again = page.getByRole('button', {
+            name: new RegExp(`^(Reload|${en.common_retry})$`),
+        })
+        await expect(again).toBeVisible()
+        await page.waitForTimeout(2_000)
+        expect(opened).toBeLessThanOrEqual(4)
+        cut = 0
+        await again.click()
+        await expect(queue).toBeVisible()
+    })
+}

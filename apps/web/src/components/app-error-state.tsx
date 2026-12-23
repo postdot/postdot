@@ -5,6 +5,7 @@ import { RefreshIcon } from '@solar-icons/react/linear/refresh'
 
 import { SessionExpiredState } from '@/components/session-expired-state'
 import { isAuthenticationRequiredError } from '@/lib/auth-required'
+import { isLostFile, useInterruptedLoadRecovery } from '@/lib/page-recovery'
 import * as m from '@/paraglide/messages.js'
 
 interface AppErrorStateProps {
@@ -16,12 +17,13 @@ interface AppErrorStateProps {
 }
 
 export function AppErrorState({ error, reset, inFrame = false }: AppErrorStateProps) {
+    useInterruptedLoadRecovery(error, !inFrame)
     // A missing session never recovers by itself: reloading or retrying answers 401 again.
     if (isAuthenticationRequiredError(error)) return <SessionExpiredState />
 
     function retry() {
         reset()
-        if (!inFrame) window.location.reload()
+        if (!inFrame || isLostFile(error)) window.location.reload()
     }
 
     return (

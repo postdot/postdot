@@ -17,6 +17,43 @@
                 document.documentElement.style.colorScheme = dark ? 'dark' : 'light'
             } catch {}
         </script>
+        <!-- The connection can be cut while the first files arrive: the network changed, a VPN
+             started. Nothing of Studio runs then, and the page would stay blank. It starts again
+             once by itself, then waits for the network or for the person. Same key and pause as
+             src/lib/page-recovery.ts. -->
+        <script>
+            addEventListener(
+                'error',
+                event => {
+                    const file = event.target
+                    if (!(file instanceof HTMLScriptElement) && !(file instanceof HTMLLinkElement))
+                        return
+                    if (file.type !== 'module' && file.rel !== 'stylesheet') return
+                    const again = () => location.reload()
+                    addEventListener('online', again)
+                    try {
+                        const key = 'postdot-page-recovery'
+                        const last = Number(sessionStorage.getItem(key) ?? 0)
+                        if (navigator.onLine && Date.now() - last >= 60000) {
+                            sessionStorage.setItem(key, String(Date.now()))
+                            setTimeout(again, 1000)
+                            return
+                        }
+                    } catch {}
+                    const root = document.getElementById('root')
+                    if (root === null || root.childElementCount > 0) return
+                    // No translation is loaded yet: a sign everyone reads.
+                    const button = document.createElement('button')
+                    button.textContent = '\u21bb'
+                    button.setAttribute('aria-label', 'Reload')
+                    button.style.cssText =
+                        'position:fixed;inset:0;margin:auto;width:64px;height:64px;border:0;border-radius:12px;font-size:32px;cursor:pointer'
+                    button.onclick = again
+                    root.append(button)
+                },
+                true
+            )
+        </script>
         <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
         <!-- Body font on every route: preload removes the swap-in wait. -->
         <link
