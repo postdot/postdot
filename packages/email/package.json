@@ -39,12 +39,12 @@
         "react-dom": "19.3.1"
     },
     "devDependencies": {
-        "@react-email/ui": "6.11.21",
+        "@react-email/ui": "6.11.22",
         "@tala-tools/tsconfig": "0.2.0",
         "@types/bun": "1.5.0",
         "@types/react": "19.3.4",
         "@types/react-dom": "19.3.0",
-        "react-email": "6.11.21",
+        "react-email": "6.11.22",
         "typescript": "7.1.2"
     },
     "engines": {

@@ -1,11 +1,11 @@
 {
-    "reviewed": "2026-12-21",
+    "reviewed": "2026-12-23",
     "issue": 78,
     "deferred": [
         {
             "name": "@atproto/api",
             "from": "0.22.0",
-            "to": "0.34.2",
+            "to": "0.34.3",
             "reason": "The Bluesky client still ships Zod 3, so the bump does not clear the accepted Zod advisory. The 0.22 to 0.34 range also changes the session and repository code in packages/bluesky."
         },
         {
@@ -23,7 +23,7 @@
         {
             "name": "@atproto/oauth-client",
             "from": "0.8.8",
-            "to": "0.11.1",
+            "to": "0.12.0",
             "reason": "Moves with @atproto/api: the 0.8 to 0.11 range changes the OAuth session storage types used by packages/bluesky."
         },
         {
@@ -83,7 +83,7 @@
         {
             "name": "@expo/config-plugins",
             "from": "54.0.6",
-            "to": "58.0.14",
+            "to": "58.0.15",
             "reason": "Expo SDK major train: the mobile prototype stays on SDK 54 until the Expo Go and native module set moves together."
         },
         {
@@ -107,19 +107,19 @@
         {
             "name": "@storybook/addon-docs",
             "from": "10.6.10",
-            "to": "11.0.7",
+            "to": "11.1.0",
             "reason": "Storybook 11 rewrites addon configuration; Storybook is not on the product path, so it moves in its own change."
         },
         {
             "name": "@storybook/addon-themes",
             "from": "10.6.10",
-            "to": "11.0.7",
+            "to": "11.1.0",
             "reason": "Same Storybook 11 configuration rewrite as the other addons."
         },
         {
             "name": "@storybook/react-vite",
             "from": "10.6.10",
-            "to": "11.0.7",
+            "to": "11.1.0",
             "reason": "The Storybook 11 builder needs the new addon wiring together with the other packages."
         },
         {
@@ -149,7 +149,7 @@
         {
             "name": "babel-preset-expo",
             "from": "54.0.12",
-            "to": "58.0.31",
+            "to": "58.0.32",
             "reason": "Expo SDK major train, development only: moves with the mobile prototype SDK pin."
         },
         {
@@ -161,7 +161,7 @@
         {
             "name": "expo",
             "from": "54.0.38",
-            "to": "58.1.4",
+            "to": "58.1.5",
             "reason": "Expo SDK major train: the mobile prototype stays on SDK 54 until the Expo Go and native module set moves together."
         },
         {
@@ -209,7 +209,7 @@
         {
             "name": "expo-linking",
             "from": "8.0.12",
-            "to": "58.0.17",
+            "to": "58.0.18",
             "reason": "Expo SDK major train: the mobile prototype stays on SDK 54 until the Expo Go and native module set moves together."
         },
         {
@@ -221,7 +221,7 @@
         {
             "name": "expo-router",
             "from": "6.0.24",
-            "to": "58.1.1",
+            "to": "58.1.2",
             "reason": "Expo SDK major train: the mobile prototype stays on SDK 54 until the Expo Go and native module set moves together."
         },
         {
@@ -239,7 +239,7 @@
         {
             "name": "fumadocs-core",
             "from": "16.20.5",
-            "to": "17.0.3",
+            "to": "17.0.4",
             "reason": "The docs stack moves as one major: fumadocs-core 17, fumadocs-ui 17 and fumadocs-openapi 13 rewrite the source pipeline (source.config.ts, the generated MDX tree and the search integration), so they need their own docs review rather than the release baseline refresh."
         },
         {
@@ -251,19 +251,19 @@
         {
             "name": "fumadocs-openapi",
             "from": "12.6.14",
-            "to": "13.0.0",
+            "to": "13.0.2",
             "reason": "Moves with fumadocs-core 17: the OpenAPI page generator tracks the fumadocs-core major and its generated output."
         },
         {
             "name": "fumadocs-ui@npm:@fumadocs/base-ui",
             "from": "16.20.5",
-            "to": "17.0.3",
+            "to": "17.0.4",
             "reason": "Moves with fumadocs-core 17: the layout, navigation and search components of the Base UI entry point change with the same docs review."
         },
         {
             "name": "marked",
             "from": "17.0.6",
-            "to": "18.4.2",
+            "to": "18.4.4",
             "reason": "v18 trims trailing blank lines from block tokens, which changes the editor block structure; review it in the editor lab."
         },
         {
@@ -271,6 +271,12 @@
             "from": "12.43.0",
             "to": "15.0.3",
             "reason": "Motion 15 is three majors past the 12.43 pin; the animation API changes need their own pass over Studio motion instead of riding the release baseline."
+        },
+        {
+            "name": "nodemailer",
+            "from": "10.6.11",
+            "to": "11.1.0",
+            "reason": "A new major of the package that sends every email of an installation: it needs its own check against real SMTP servers, with STARTTLS, implicit TLS and OAuth, before it rides a release."
         },
         {
             "name": "openapi-types",
@@ -305,7 +311,7 @@
         {
             "name": "react-native-gesture-handler",
             "from": "2.28.0",
-            "to": "3.5.1",
+            "to": "3.5.2",
             "reason": "Expo SDK 54 pins ~2.28.0; the gesture-handler 3 major moves with the SDK’s native module set."
         },
         {
@@ -317,7 +323,7 @@
         {
             "name": "react-native-reanimated",
             "from": "4.1.7",
-            "to": "4.8.1",
+            "to": "4.9.0",
             "reason": "Expo SDK 54 pins ~4.1.1; reanimated and worklets must move together with the SDK."
         },
         {
@@ -335,19 +341,19 @@
         {
             "name": "react-native-worklets",
             "from": "0.5.1",
-            "to": "0.14.2",
+            "to": "0.15.0",
             "reason": "Expo SDK 54 pins 0.5.1; worklets must match the reanimated version the SDK ships."
         },
         {
             "name": "storybook",
             "from": "10.6.10",
-            "to": "11.0.7",
+            "to": "11.1.0",
             "reason": "The Storybook 11 CLI moves with its addons and builder."
         },
         {
             "name": "typebox",
             "from": "1.4.10",
-            "to": "1.4.11",
+            "to": "1.4.12",
             "reason": "Published during the 0.11.0 release window; take in the next dependency baseline refresh (#78)."
         },
         {
@@ -359,7 +365,7 @@
         {
             "name": "wrangler",
             "from": "4.176.1",
-            "to": "4.176.2",
+            "to": "4.177.0",
             "reason": "Published during the 0.11.0 release window; take in the next dependency baseline refresh (#78)."
         }
     ],

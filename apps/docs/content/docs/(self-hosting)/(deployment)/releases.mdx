@@ -10,6 +10,32 @@ installation before you upgrade. The [stability page](/docs/stability) explains 
 each version number promises and how we test upgrades. So far, we've shipped about
 one release a week.
 
+## 0.11.1
+
+[GitHub Release and installation files](https://github.com/postdot/postdot/releases/tag/v0.11.1)
+
+- Released: December 22, 2026
+- Image: `ghcr.io/postdot/postdot:0.11.1`
+- Manifest digest: `sha256:34e26468c848f59e9dcf8c90505b17bde33821eb80f5c287d338e0dd4ae4dd1a`
+- Platforms: Linux AMD64 and ARM64, with verified anonymous registry access.
+- Studio archive: `postdot-studio-0.11.1.tar.gz`, listed in `SHA256SUMS`.
+- [Matching source](https://github.com/postdot/postdot/tree/fbab4e045871752a6a08aee0a4bf274e86131bdf).
+- [Publication and native acceptance](https://github.com/postdot/postdot/actions/runs/51054236870).
+- [Source integration CI](https://github.com/postdot/postdot/actions/runs/51051318120).
+
+This is a surgical hotfix for 0.11.0. In the compiled container image, the routes of the
+[demo mode](/docs/demo-mode) were missing, so an installation that turned it on could not open
+a demo session ([#659](https://github.com/postdot/postdot/issues/659)). Nothing else changes.
+
+### Upgrade from 0.11.0
+
+**Before you upgrade:** back up the database and media and preserve your deployment secrets, as
+with any release. This hotfix adds no database migration: `0098` from 0.11.0 remains the latest.
+Update the image pin and restart. Upgrading from an older version follows the 0.11.0 steps below.
+
+This release changes no packages: `@postdot/cli` stays at `0.11.0` and
+`@postdot/n8n-nodes-postdot` stays at `0.1.1`.
+
 ## 0.11.0
 
 [GitHub Release and installation files](https://github.com/postdot/postdot/releases/tag/v0.11.0)
