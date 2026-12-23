@@ -1,4 +1,5 @@
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker'
+import * as Haptics from 'expo-haptics'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
     ActivityIndicator,
@@ -304,19 +305,23 @@ export function Segmented<T extends string>({
                         accessibilityRole="button"
                         accessibilityLabel={option.label}
                         accessibilityState={{ selected }}
-                        onPress={() => onChange(option.value)}
+                        onPress={() => {
+                            void Haptics.selectionAsync().catch(() => undefined)
+                            onChange(option.value)
+                        }}
+                        hitSlop={{ top: 4, bottom: 4 }}
                         style={{
                             flex: 1,
-                            minHeight: 48,
+                            minHeight: 40,
                             alignItems: 'center',
                             justifyContent: 'center',
                             borderRadius: RADIUS_SM,
-                            backgroundColor: selected ? theme.selected : 'transparent',
+                            backgroundColor: selected ? theme.surface : 'transparent',
                         }}>
                         <Text
                             style={{
                                 color: selected ? theme.ink : theme.muted,
-                                fontFamily: fontFor(selected ? 600 : 400, locale),
+                                fontFamily: fontFor(selected ? 600 : 500, locale),
                                 fontSize: 14,
                             }}>
                             {option.label}

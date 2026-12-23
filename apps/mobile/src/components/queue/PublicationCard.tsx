@@ -1,16 +1,13 @@
 import * as Haptics from 'expo-haptics'
 import { Image, type ImageSource } from 'expo-image'
-import { type ComponentRef, memo, useEffect, useMemo, useRef, useState } from 'react'
+import { type ComponentRef, memo, useMemo, useRef, useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import Animated, {
-    Easing,
     useAnimatedStyle,
     useReducedMotion,
     useSharedValue,
     withSpring,
-    withTiming,
 } from 'react-native-reanimated'
-import { scheduleOnRN } from 'react-native-worklets'
 
 import { formatDateTime, formatLocaleNumber, formatTimeOnly } from '../../lib/dates'
 import type { MessageKey } from '../../lib/i18n'
@@ -36,12 +33,6 @@ const AnimatedPressable = Animated.createAnimatedComponent(Pressable)
 const AVATAR_SIZE = 32
 const THUMBNAIL_SIZE = 44
 
-/** Strong ease-out for UI settles: fast start, long soft landing. */
-const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1)
-
-/** How far a handled row travels toward the trailing edge as it fades. */
-const EXIT_TRAVEL = 24
-
 /**
  * One publication in the queue feed, drawn as a full-bleed hairline row on
  * the raised surface rather than a rounded card. The channel and its time
@@ -55,57 +46,20 @@ export const PublicationCard = memo(function PublicationCard({
     item,
     onPress,
     channelImageSource,
-    exiting = false,
-    onExitComplete,
 }: {
     readonly item: QueuePublication
     readonly onPress: (item: QueuePublication, originY: number | null) => void
     /** The channel's real profile image when the API gives one, else null for initials. */
     readonly channelImageSource?: ImageSource | null
-    /**
-     * True while the row plays its handled exit (M10): it settles toward
-     * the trailing edge and fades, and the list drops it once the exit
-     * completes. False restores the row in place, which covers a
-     * recycled slot and a refresh that kept the row.
-     */
-    readonly exiting?: boolean
-    /** Called when the exit finishes, or at once under reduced motion. */
-    readonly onExitComplete?: () => void
 }) {
-    const { t, theme, locale, projectTimeZone, connection, projectId, rtl } = useApp()
+    const { t, theme, locale, projectTimeZone, connection, projectId } = useApp()
     const reducedMotion = useReducedMotion()
     const scale = useSharedValue(1)
-    const exitX = useSharedValue(0)
-    const exitOpacity = useSharedValue(1)
     const cardRef = useRef<ComponentRef<typeof View> | null>(null)
     const animatedStyle = useAnimatedStyle(() => ({
-        // Translate first so the press scale never multiplies the exit travel.
-        transform: [{ translateX: exitX.get() }, { scale: scale.get() }],
-        opacity: exitOpacity.get(),
+        transform: [{ scale: scale.get() }],
     }))
     const [failedThumbnailKey, setFailedThumbnailKey] = useState<string | null>(null)
-
-    // The handled exit: a short settle toward the trailing edge while
-    // fading, never a fling. Reduced motion skips straight to the
-    // completion callback so the list refresh is never delayed.
-    useEffect(() => {
-        if (!exiting) {
-            exitX.set(0)
-            exitOpacity.set(1)
-            return
-        }
-        if (onExitComplete === undefined) return
-        if (reducedMotion) {
-            onExitComplete()
-            return
-        }
-        exitX.set(withTiming(rtl ? -EXIT_TRAVEL : EXIT_TRAVEL, { duration: 120, easing: EASE_OUT }))
-        exitOpacity.set(
-            withTiming(0, { duration: 150, easing: EASE_OUT }, finished => {
-                if (finished) scheduleOnRN(onExitComplete)
-            })
-        )
-    }, [exiting, reducedMotion, rtl, onExitComplete, exitX, exitOpacity])
 
     const attention = publicationAttention(item)
     const { title, excerpt } = publicationCardText(item)

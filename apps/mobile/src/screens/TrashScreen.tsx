@@ -2,9 +2,9 @@ import { useCallback, useEffect, useState } from 'react'
 import { Pressable, ScrollView, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
-import { SolarIcon } from '../components/Icon'
 import { ActionButton } from '../components/primitives/ActionButton'
 import { BottomSheet } from '../components/primitives/BottomSheet'
+import { ScreenHeader } from '../components/ScreenHeader'
 import { ConfirmSubject, ErrorBanner, LoadingRow } from '../components/ui'
 import {
     isInsufficientApiKeyError,
@@ -39,7 +39,7 @@ interface TrashData {
  * is owner-only on the server and confirmed in a sheet, mirroring Studio.
  */
 export function TrashScreen({ onClose }: { readonly onClose: () => void }) {
-    const { t, theme, client, projectId, projectTimeZone, locale, rtl, expireSession } = useApp()
+    const { t, theme, client, projectId, projectTimeZone, locale, expireSession } = useApp()
     const [busyId, setBusyId] = useState<string | null>(null)
     const [actionFailed, setActionFailed] = useState<'failed' | 'capability' | null>(null)
     const [purgeTarget, setPurgeTarget] = useState<TrashedPost | null>(null)
@@ -88,39 +88,7 @@ export function TrashScreen({ onClose }: { readonly onClose: () => void }) {
         <SafeAreaView
             style={{ flex: 1, backgroundColor: theme.background }}
             edges={['top', 'bottom', 'left', 'right']}>
-            <View
-                style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: 8,
-                    paddingHorizontal: 12,
-                    paddingVertical: 6,
-                }}>
-                <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={t('common_close')}
-                    onPress={onClose}
-                    hitSlop={6}
-                    style={({ pressed }) => ({
-                        width: 48,
-                        height: 48,
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        borderRadius: RADIUS_SM,
-                        opacity: pressed ? 0.6 : 1,
-                    })}>
-                    <SolarIcon
-                        name={rtl ? 'chevronRight' : 'chevronLeft'}
-                        color={theme.ink}
-                        size={24}
-                    />
-                </Pressable>
-                <Text
-                    accessibilityRole="header"
-                    style={{ color: theme.ink, fontFamily: fontFor(600, locale), fontSize: 20 }}>
-                    {t('trash_title')}
-                </Text>
-            </View>
+            <ScreenHeader title={t('trash_title')} onBack={onClose} />
 
             {actionFailed !== null ? (
                 <View style={{ paddingHorizontal: 20, paddingBottom: 12 }}>

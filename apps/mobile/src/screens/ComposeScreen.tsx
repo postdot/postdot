@@ -4,7 +4,6 @@ import * as Haptics from 'expo-haptics'
 import { Image } from 'expo-image'
 import * as ImagePicker from 'expo-image-picker'
 import * as Linking from 'expo-linking'
-import { useNavigation } from 'expo-router'
 import { usePreventRemove } from 'expo-router/react-navigation'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
@@ -162,6 +161,7 @@ export function ComposeScreen({
     initialDate = null,
     initialChannelId = null,
     initialPostId = null,
+    startWithCamera = false,
 }: {
     readonly onCreated: () => void
     readonly onClose: () => void
@@ -171,9 +171,11 @@ export function ComposeScreen({
     readonly initialChannelId?: string | null
     /** When set, the composer edits this existing post instead of creating a new one. */
     readonly initialPostId?: string | null
+    /** Opens the camera first: the post starts from what it takes. */
+    readonly startWithCamera?: boolean
 }) {
     const editing = initialPostId !== null
-    const { t, locale, client, projectId, theme, connection, projectTimeZone, expireSession } =
+    const { say, t, locale, client, projectId, theme, connection, projectTimeZone, expireSession } =
         useApp()
     const insets = useSafeAreaInsets()
     const isWeb = Platform.OS === 'web'
@@ -245,9 +247,10 @@ export function ComposeScreen({
     )
     const restoredChannelsRef = useRef<readonly string[] | null>(null)
     const preselectSeedRef = useRef<readonly string[]>([])
-    const allowCloseRef = useRef(false)
+    // The screen leaves once the guard below has let go: a guard still held
+    // would stop the very action that leaves.
+    const [leaving, setLeaving] = useState<'discarded' | 'created' | null>(null)
     const keyboardVisibleRef = useRef(false)
-    const navigation = useNavigation()
 
     // One draft per account and project. The credential itself never enters
     // the key: an email label names the account, and the fingerprint covers
@@ -684,7 +687,7 @@ export function ComposeScreen({
 
     /** Flush the draft, then ask before an exit that would lose edits. */
     function askDiscardIfUnsaved(): boolean {
-        if (done !== null || allowCloseRef.current || !hasUnsaved) return false
+        if (done !== null || leaving !== null || !hasUnsaved) return false
         void draftStore.flush().catch(() => undefined)
         setDiscardOpen(true)
         return true
@@ -698,10 +701,9 @@ export function ComposeScreen({
 
     function confirmDiscard() {
         setDiscardOpen(false)
-        allowCloseRef.current = true
         if (!editing && draftScope !== null)
             void draftStore.clear(draftScope).catch(() => undefined)
-        onClose()
+        setLeaving('discarded')
     }
 
     /** The restored line's Discard: drop the draft and return to a fresh post. */
@@ -767,13 +769,14 @@ export function ComposeScreen({
     }, [scheduleOpen, discardOpen, busy, hasUnsaved, done])
 
     // The stack swipe-back asks the same question: hold the screen, then ask.
-    usePreventRemove(done === null && hasUnsaved, ({ data }) => {
-        if (allowCloseRef.current) {
-            navigation.dispatch(data.action)
-            return
-        }
+    usePreventRemove(done === null && leaving === null && hasUnsaved, () => {
         if (!busy && !submitting.current && !discardOpen) askDiscardIfUnsaved()
     })
+    useEffect(() => {
+        if (leaving === 'created') onCreated()
+        else if (leaving === 'discarded') onClose()
+        // The callbacks are new at each render; leaving happens once.
+    }, [leaving])
 
     function explainPermissionDenied(canAskAgain: boolean) {
         // Shown in place on every platform: an alert-only path would be a
@@ -782,6 +785,34 @@ export function ComposeScreen({
         setError(t(mediaPermissionDeniedKey(canAskAgain)))
         setPermissionSettingsNeeded(!canAskAgain)
     }
+
+    async function takePhoto() {
+        try {
+            const permission = await ImagePicker.requestCameraPermissionsAsync()
+            if (!permission.granted) {
+                setError(say('media_webcam_permission'))
+                setPermissionSettingsNeeded(!permission.canAskAgain)
+                return
+            }
+            const result = await ImagePicker.launchCameraAsync({
+                mediaTypes: ['images', 'videos'],
+                quality: 0.85,
+            })
+            if (result.canceled || result.assets.length === 0) return
+            setError(null)
+            setPermissionSettingsNeeded(false)
+            setMedia(current => appendPickedMedia(current, result.assets))
+        } catch {
+            setError(t('media_pick_failed'))
+        }
+    }
+
+    const cameraStarted = useRef(false)
+    useEffect(() => {
+        if (!startWithCamera || cameraStarted.current) return
+        cameraStarted.current = true
+        void takePhoto()
+    })
 
     async function pickMedia() {
         try {
@@ -973,7 +1004,6 @@ export function ComposeScreen({
             nativeHaptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success))
             // Saved: the autosaved draft has served its purpose, and leaving
             // the done state needs no discard question.
-            allowCloseRef.current = true
             if (draftScope !== null) void draftStore.clear(draftScope).catch(() => undefined)
             setRestored(false)
             setCadence(null)
@@ -1096,8 +1126,7 @@ export function ComposeScreen({
             await savePostComposition(client, projectId, editData.post.id, payload)
             invalidateProjectQueries(projectId)
             nativeHaptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success))
-            allowCloseRef.current = true
-            onCreated()
+            setLeaving('created')
         } catch (caught) {
             if (isAuthenticationError(caught)) {
                 void expireSession()

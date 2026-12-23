@@ -10,17 +10,14 @@ import { SolarIcon } from '../Icon'
 import { OfflineBanner } from '../OfflineBanner'
 import { ProjectOptions } from '../pickers'
 import { BottomSheet } from '../primitives/BottomSheet'
-import { SettingsRow } from '../primitives/SettingsRow'
 import { currentProject } from './tabs-logic'
 
 const HIT = 48
 
 /**
- * The shell header, kept quiet: the project name as one flat text button,
- * then only search and Assistant as icons. The name opens the project menu
- * (switch project when there are several, then Media and Settings), so the
- * row never crowds out the name itself. The name shrinks to fit a narrow
- * phone instead of truncating.
+ * The shell header, kept quiet: the project's name, which opens the choice of
+ * project when there is one to make, then search and the assistant. The name
+ * shrinks to fit a narrow phone instead of truncating.
  */
 export function TopBar() {
     const router = useRouter()
@@ -47,7 +44,7 @@ export function TopBar() {
                 }}>
                 {projectLabel}
             </Text>
-            <SolarIcon name="chevronDown" color={theme.muted} size={16} />
+            {canSwitch ? <SolarIcon name="chevronDown" color={theme.muted} size={16} /> : null}
         </>
     )
 
@@ -71,7 +68,8 @@ export function TopBar() {
                     <Pressable
                         accessibilityRole="button"
                         accessibilityLabel={accessibilityLabel}
-                        accessibilityState={{ expanded: menuOpen }}
+                        accessibilityState={{ expanded: menuOpen, disabled: !canSwitch }}
+                        disabled={!canSwitch}
                         onPress={() => setMenuOpen(true)}
                         style={({ pressed }) => ({
                             flexShrink: 1,
@@ -119,35 +117,18 @@ export function TopBar() {
                 </View>
                 <OfflineBanner />
             </View>
-            <BottomSheet visible={menuOpen} onClose={() => setMenuOpen(false)} title={projectLabel}>
-                {canSwitch ? (
-                    <ProjectOptions
-                        projects={projects}
-                        projectId={projectId}
-                        onSelect={nextProjectId => {
-                            setMenuOpen(false)
-                            void setProjectId(nextProjectId)
-                        }}
-                    />
-                ) : null}
-                <View style={{ marginTop: canSwitch ? 16 : 0 }}>
-                    <SettingsRow
-                        icon={<SolarIcon name="gallery" color={theme.muted} size={20} />}
-                        label={t('media_title')}
-                        onPress={() => {
-                            setMenuOpen(false)
-                            router.push('/media')
-                        }}
-                    />
-                    <SettingsRow
-                        icon={<SolarIcon name="settings" color={theme.muted} size={20} />}
-                        label={t('settings_title')}
-                        onPress={() => {
-                            setMenuOpen(false)
-                            router.push('/settings')
-                        }}
-                    />
-                </View>
+            <BottomSheet
+                visible={menuOpen}
+                onClose={() => setMenuOpen(false)}
+                title={t('project_label')}>
+                <ProjectOptions
+                    projects={projects}
+                    projectId={projectId}
+                    onSelect={nextProjectId => {
+                        setMenuOpen(false)
+                        void setProjectId(nextProjectId)
+                    }}
+                />
             </BottomSheet>
         </>
     )

@@ -108,7 +108,8 @@ export function contentDirection(text: string | null | undefined): ContentDirect
 
 export interface ContentTextStyle {
     readonly writingDirection: ContentDirection
-    readonly textAlign: 'left' | 'right'
+    /** From the start of the direction below: Android mirrors left and right under it. */
+    readonly textAlign: 'auto'
     /**
      * Yoga layout direction for the node itself. Android ignores
      * `writingDirection` and lays text out from Gravity.START, which is
@@ -128,7 +129,7 @@ export function contentTextStyle(text: string | null | undefined): ContentTextSt
     if (direction === null) return undefined
     return {
         writingDirection: direction,
-        textAlign: direction === 'rtl' ? 'right' : 'left',
+        textAlign: 'auto',
         direction,
     }
 }

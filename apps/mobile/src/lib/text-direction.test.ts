@@ -39,12 +39,12 @@ describe('contentTextStyle', () => {
     it('aligns content by its own direction', () => {
         expect(contentTextStyle('Hello')).toEqual({
             writingDirection: 'ltr',
-            textAlign: 'left',
+            textAlign: 'auto',
             direction: 'ltr',
         })
         expect(contentTextStyle('مرحبا')).toEqual({
             writingDirection: 'rtl',
-            textAlign: 'right',
+            textAlign: 'auto',
             direction: 'rtl',
         })
     })

@@ -4,16 +4,17 @@ import { ComposeScreen } from '../screens/ComposeScreen'
 
 /**
  * Compose is an action, not a destination: it opens as its own stack route
- * from the queue, the calendar or the floating control. Calendar passes the
+ * from the create button, the calendar or a post. Calendar passes the
  * day it was showing as `?date=YYYY-MM-DD`, so the schedule starts there; a
  * caller with a channel in hand may pass `?channelId=…` to preselect it.
  */
 export default function Compose() {
     const router = useRouter()
-    const { date, channelId, postId } = useLocalSearchParams<{
+    const { date, channelId, postId, start } = useLocalSearchParams<{
         date?: string
         channelId?: string
         postId?: string
+        start?: string
     }>()
     const initialDate = typeof date === 'string' && date.length > 0 ? date : null
     const initialChannelId =
@@ -24,6 +25,7 @@ export default function Compose() {
             initialDate={initialDate}
             initialChannelId={initialChannelId}
             initialPostId={initialPostId}
+            startWithCamera={start === 'camera'}
             onClose={() => router.back()}
             onCreated={() => router.back()}
         />

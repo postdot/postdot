@@ -3,7 +3,7 @@ import * as Clipboard from 'expo-clipboard'
 import * as Haptics from 'expo-haptics'
 import { Image } from 'expo-image'
 import { useRouter } from 'expo-router'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import {
     AccessibilityInfo,
     ActivityIndicator,
@@ -14,8 +14,7 @@ import {
     View,
 } from 'react-native'
 
-import { channelAvatarSource } from '../components/brand/channel-avatar-source'
-import { ChannelAvatar } from '../components/brand/ChannelAvatar'
+import { ProviderLogo } from '../components/brand/ProviderLogo'
 import { showcaseMediaSource } from '../components/brand/showcase-media'
 import { SolarIcon } from '../components/Icon'
 import { PostAssignee } from '../components/post-assignee'
@@ -35,13 +34,13 @@ import {
 import {
     cancelPublication,
     confirmPlannedPublication,
-    channelImageUrl,
     getPublicationEditor,
     isAuthenticationError,
     isCadenceConflict,
     isTimeoutError,
     lifecycleErrorKind,
     listProjectTags,
+    listPublicationsPage,
     mediaThumbnailSource,
     publishedUrlDecision,
     publishManualPublication,
@@ -70,13 +69,12 @@ import {
     channelTextBlocks,
     channelVersionText,
     editorDraftRevision,
-    platformLabel,
     publicationActionFlags,
     type ChannelTextBlock,
 } from '../lib/publication-detail'
 import { localizedPublicationFailure } from '../lib/publication-failure'
 import { invalidateProjectQueries, isQueryCanceled, queryKeys } from '../lib/query-cache'
-import { deliveredAt, type QueuePublication } from '../lib/queue'
+import { deliveredAt, needsAttention, type QueuePublication } from '../lib/queue'
 import { SHOWCASE_ENABLED } from '../lib/showcase'
 import { useApp } from '../lib/state'
 import { tagNamesFor } from '../lib/tags'
@@ -117,34 +115,180 @@ function initialCivil(timestamp: number | null, timeZone: string): CivilParts {
     }
 }
 
+interface SheetGuard {
+    readonly canDismiss: () => boolean
+    readonly onCloseRequest: () => boolean
+}
+
 /**
- * Bottom sheet for one publication: the full channel text to copy by hand,
- * its media, and the actions its state allows. Parents key it by publication
- * id, so opening another publication starts from a clean sheet.
+ * One post, channel by channel. The sheet stays while the channel changes;
+ * what it shows starts clean for each one.
  */
 export function PublicationSheet({
     item,
     onClose,
     onChanged,
-    onHandled,
     originY,
 }: {
     readonly item: QueuePublication
     readonly onClose: () => void
     readonly onChanged: () => Promise<boolean>
-    /**
-     * Optional handler for an action that removes the publication from
-     * the list behind the sheet (cancel). It runs after the action
-     * commits and before the list refresh, so the parent can close the
-     * sheet and play the row's exit while the row is still in the data
-     * (M10). When absent, cancel closes the sheet as before.
-     */
-    readonly onHandled?: (item: QueuePublication) => Promise<void> | void
-    /**
-     * Window Y of the summoning card's top edge, forwarded to the sheet
-     * so it opens from that card (M11).
-     */
+    /** Window Y of the row that was touched, so the sheet opens from it. */
     readonly originY?: number | null
+}) {
+    const [shownId, setShownId] = useState(item.id)
+    const [asking, setAsking] = useState(false)
+    const guard = useRef<SheetGuard | null>(null)
+    const { client, projectId } = useApp()
+    // A list shows the channels that belong in it; the sheet has them all.
+    const loadChannels = useCallback(
+        async (signal: AbortSignal) => {
+            if (client === null || projectId === null) return []
+            const page = await listPublicationsPage(client, projectId, {
+                signal,
+                includeSummary: false,
+                limit: 100,
+                postId: item.postId,
+            })
+            return page.publications
+        },
+        [client, projectId, item.postId]
+    )
+    const post = useCachedQuery(
+        projectId === null ? null : queryKeys.postPublications(projectId, item.postId),
+        loadChannels
+    )
+    // The channel opened stays first, so nothing moves when the others arrive.
+    const siblings = useMemo(() => {
+        const loaded: readonly QueuePublication[] = post.data ?? []
+        return [
+            loaded.find(({ id }) => id === item.id) ?? item,
+            ...loaded.filter(({ id, state }) => id !== item.id && state !== 'cancelled'),
+        ]
+    }, [post.data, item])
+    const shown = siblings.find(({ id }) => id === shownId) ?? item
+    return (
+        <BottomSheet
+            visible
+            onClose={onClose}
+            originY={originY}
+            canDismiss={() => guard.current?.canDismiss() ?? true}
+            onCloseRequest={() => guard.current?.onCloseRequest() ?? false}
+            scrollToEndOnOpen={asking}>
+            <PublicationDetail
+                key={shown.id}
+                item={shown}
+                siblings={siblings}
+                onShow={setShownId}
+                onClose={onClose}
+                onChanged={onChanged}
+                onAsking={setAsking}
+                guard={guard}
+            />
+        </BottomSheet>
+    )
+}
+
+/** The channels of the post, with a dot on those that wait for a person. */
+function ChannelSwitch({
+    items,
+    shownId,
+    disabled,
+    onShow,
+}: {
+    readonly items: readonly QueuePublication[]
+    readonly shownId: string
+    readonly disabled: boolean
+    readonly onShow: (publicationId: string) => void
+}) {
+    const { t, theme, locale } = useApp()
+    return (
+        <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            accessibilityRole="tablist"
+            style={{ marginHorizontal: -20, flexGrow: 0 }}
+            contentContainerStyle={{ paddingHorizontal: 20, gap: 8 }}>
+            {items.map(item => {
+                const selected = item.id === shownId
+                const waits = needsAttention(item, Date.now())
+                return (
+                    <Pressable
+                        key={item.id}
+                        accessibilityRole="tab"
+                        accessibilityState={{ selected, disabled }}
+                        accessibilityLabel={
+                            waits
+                                ? `${item.channelName}, ${t('queue_attention')}`
+                                : item.channelName
+                        }
+                        disabled={disabled}
+                        onPress={() => {
+                            void Haptics.selectionAsync().catch(() => undefined)
+                            if (!selected) onShow(item.id)
+                        }}
+                        style={({ pressed }) => ({
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            gap: 8,
+                            minHeight: 44,
+                            paddingHorizontal: 14,
+                            borderRadius: RADIUS_SM,
+                            borderCurve: 'continuous',
+                            backgroundColor: selected ? theme.recessed : 'transparent',
+                            opacity: pressed ? 0.7 : 1,
+                        })}>
+                        <ProviderLogo profileId={item.channelProfileId} size={16} />
+                        <Text
+                            numberOfLines={1}
+                            style={{
+                                maxWidth: 160,
+                                color: selected ? theme.ink : theme.muted,
+                                fontFamily: fontFor(selected ? 600 : 500, locale),
+                                fontSize: 14,
+                                ...contentTextStyle(item.channelName),
+                            }}>
+                            {item.channelName}
+                        </Text>
+                        {waits ? (
+                            <View
+                                style={{
+                                    width: 6,
+                                    height: 6,
+                                    borderRadius: 3,
+                                    backgroundColor:
+                                        item.state === 'failed' ? theme.danger : theme.attention,
+                                }}
+                            />
+                        ) : null}
+                    </Pressable>
+                )
+            })}
+        </ScrollView>
+    )
+}
+
+/**
+ * One channel of a post: the full text to copy by hand, its media, and the
+ * actions its state allows.
+ */
+function PublicationDetail({
+    item,
+    siblings,
+    onShow,
+    onClose,
+    onChanged,
+    onAsking,
+    guard,
+}: {
+    readonly item: QueuePublication
+    readonly siblings: readonly QueuePublication[]
+    readonly onShow: (publicationId: string) => void
+    /** A question opened below the content, which has to come into view. */
+    readonly onAsking: (asking: boolean) => void
+    readonly guard: RefObject<SheetGuard | null>
+    readonly onClose: () => void
+    readonly onChanged: () => Promise<boolean>
 }) {
     const { t, theme, client, projectId, connection, locale, rtl, projectTimeZone, expireSession } =
         useApp()
@@ -345,13 +489,6 @@ export function PublicationSheet({
              * invalidation and the list refresh without that wasted round trip.
              */
             readonly reloadEditor?: boolean
-            /**
-             * Runs afterSuccess before the list refresh instead of after it.
-             * A handled action needs this: the parent closes the sheet and
-             * plays the row's exit while the row is still in the list data,
-             * and only the refresh that follows drops the row (M10).
-             */
-            readonly refreshLast?: boolean
         } = {}
     ): Promise<boolean> {
         if (!beginAction(kind)) return false
@@ -360,14 +497,8 @@ export function PublicationSheet({
             notifySuccess()
             setNotice(successKey)
             announce(successKey)
-            const afterSuccess = options.afterSuccess
-            if (options.refreshLast === true && afterSuccess !== undefined) {
-                await afterSuccess()
-            }
             await refreshAfterAction(options.reloadEditor ?? true)
-            if (options.refreshLast !== true && afterSuccess !== undefined) {
-                await afterSuccess()
-            }
+            await options.afterSuccess?.()
             return true
         } catch (caught) {
             failWith(caught)
@@ -538,24 +669,13 @@ export function PublicationSheet({
             'cancel',
             () => cancelPublication(client!, projectId!, item.id),
             'pub_cancelled',
-            onHandled !== undefined
-                ? {
-                      // The parent closes the sheet and plays the row's
-                      // exit before the refresh drops the row (M10).
-                      afterSuccess: () => onHandled(item),
-                      reloadEditor: false,
-                      refreshLast: true,
-                  }
-                : { afterSuccess: onClose, reloadEditor: false }
+            { afterSuccess: onClose, reloadEditor: false }
         )
     }
 
     const stateKey = stateKeys[item.state] ?? 'state_draft'
     const channelName = editor?.channel.name ?? item.channelName
-    const platform = editor === null ? null : platformLabel(editor.channel.profileId)
-    const subtitle =
-        platform ??
-        t(item.deliveryMode === 'manual' ? 'pub_delivery_manual' : 'pub_delivery_automatic')
+    const postTitle = item.postTitle || item.sourceExcerpt || t('search_untitled_post')
     const shownAt = deliveredAt(item)
     const storedLink =
         item.externalUrl !== null && item.externalUrl.length > 0
@@ -611,12 +731,16 @@ export function PublicationSheet({
     // has caught up (a failed list refresh must not strand the change).
     const undoOffered = notice === 'pub_marked_published' && (publishedNow || flags.canUndoPublish)
 
-    return (
-        <BottomSheet
-            visible
-            onClose={handleClose}
-            originY={originY}
-            canDismiss={() => {
+    const asking =
+        publishConfirmOpen ||
+        cancelConfirmOpen ||
+        cadence !== null ||
+        rescheduleOpen ||
+        urlDiscardOpen
+    useEffect(() => onAsking(asking), [asking, onAsking])
+    useEffect(() => {
+        guard.current = {
+            canDismiss: () => {
                 // Drag and backdrop dismissals pass here before animating
                 // away: a typed link holds the sheet back and asks instead.
                 if (busyRef.current) return false
@@ -626,15 +750,8 @@ export function PublicationSheet({
                     return false
                 }
                 return true
-            }}
-            scrollToEndOnOpen={
-                publishConfirmOpen ||
-                cancelConfirmOpen ||
-                cadence !== null ||
-                rescheduleOpen ||
-                urlDiscardOpen
-            }
-            onCloseRequest={() => {
+            },
+            onCloseRequest: () => {
                 // Hardware back steps out of the confirm that is open
                 // first; only a back with nothing open closes the sheet.
                 if (cadence !== null) {
@@ -666,142 +783,93 @@ export function PublicationSheet({
                     return true
                 }
                 return false
-            }}>
-            <>
-                <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
-                    <ChannelAvatar
-                        name={channelName}
-                        imageSource={channelAvatarSource({
-                            channelId: editor?.channel.id ?? item.channelId,
-                            imageUrl: editor === null ? null : channelImageUrl(editor.channel),
-                            serverUrl: connection?.serverUrl ?? null,
-                            credentials: connection?.credentials ?? null,
-                        })}
-                        profileId={editor?.channel.profileId ?? item.channelProfileId}
-                        size={40}
-                        showBadge
-                        backgroundColor={theme.recessed}
-                        foregroundColor={theme.ink}
-                    />
-                    <View style={{ flex: 1, minWidth: 0 }}>
-                        <Text
-                            accessibilityRole="header"
-                            numberOfLines={2}
-                            style={{
-                                color: theme.ink,
-                                fontFamily: fontFor(600, locale),
-                                fontSize: 17,
-                                ...contentTextStyle(channelName),
-                            }}>
-                            {channelName}
-                        </Text>
-                        <Text
-                            style={{
-                                color: theme.muted,
-                                fontFamily: fontFor(400, locale),
-                                fontSize: 13,
-                            }}>
-                            {subtitle}
-                        </Text>
-                    </View>
-                    <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel={t('common_close')}
-                        accessibilityState={{ disabled: busy !== null }}
-                        disabled={busy !== null}
-                        onPress={handleClose}
-                        hitSlop={4}
+            },
+        }
+    })
+
+    return (
+        <>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                <View style={{ flex: 1, minWidth: 0, alignItems: 'flex-start' }}>
+                    <Text
+                        accessibilityRole="header"
+                        numberOfLines={2}
                         style={{
-                            minWidth: 48,
-                            minHeight: 48,
-                            alignItems: 'center',
-                            justifyContent: 'center',
+                            color: theme.ink,
+                            fontFamily: fontFor(600, locale),
+                            fontSize: 18,
+                            lineHeight: 24,
+                            ...contentTextStyle(postTitle),
                         }}>
-                        <SolarIcon name="close" color={theme.ink} size={22} />
-                    </Pressable>
+                        {postTitle}
+                    </Text>
                 </View>
+                <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={t('common_close')}
+                    accessibilityState={{ disabled: busy !== null }}
+                    disabled={busy !== null}
+                    onPress={handleClose}
+                    hitSlop={4}
+                    style={{
+                        minWidth: 48,
+                        minHeight: 48,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                    }}>
+                    <SolarIcon name="close" color={theme.ink} size={22} />
+                </Pressable>
+            </View>
 
-                <View style={{ gap: 2 }}>
-                    {failedReason !== null ? (
-                        <Text
-                            style={{
-                                color: theme.danger,
-                                fontFamily: fontFor(500, locale),
-                                fontSize: 14,
-                            }}>
-                            {failedReason}
-                        </Text>
-                    ) : (
-                        <Text
-                            style={{
-                                color: theme.ink,
-                                fontFamily: fontFor(500, locale),
-                                fontSize: 14,
-                            }}>
-                            {stateLineText}
-                            {needsReviewRow ? (
-                                <Text style={{ color: theme.attention }}>
-                                    {` ${t('review_required')}`}
-                                </Text>
-                            ) : null}
-                        </Text>
-                    )}
-                    {item.deliveryMode === 'manual' && failedReason === null ? (
-                        <Text
-                            style={{
-                                color: theme.muted,
-                                fontFamily: fontFor(400, locale),
-                                fontSize: 13,
-                            }}>
-                            {t('pub_delivery_manual')}
-                        </Text>
-                    ) : null}
-                </View>
+            <ChannelSwitch
+                items={siblings}
+                shownId={item.id}
+                disabled={busy !== null}
+                onShow={id => {
+                    if (hasDiscardableInput(publishedUrl)) setUrlDiscardOpen(true)
+                    else onShow(id)
+                }}
+            />
 
-                {clientReview !== null && clientReviewLine !== null ? (
-                    <View style={{ gap: 4 }}>
-                        <Text
-                            style={{
-                                color: theme.muted,
-                                fontFamily: fontFor(400, locale),
-                                fontSize: 13,
-                                lineHeight: 18,
-                            }}>
-                            {clientReviewLine}
-                        </Text>
-                        {clientReviewCommentIsTruncated(clientReview) && !reviewExpanded ? (
-                            <Pressable
-                                accessibilityRole="button"
-                                accessibilityLabel={t('review_decision_comment_label')}
-                                onPress={() => setReviewExpanded(true)}
-                                style={{ minHeight: 44, justifyContent: 'center' }}>
-                                <Text
-                                    style={{
-                                        color: theme.accent,
-                                        fontFamily: fontFor(400, locale),
-                                        fontSize: 13,
-                                    }}>
-                                    {t('review_decision_comment_label')}
-                                </Text>
-                            </Pressable>
-                        ) : null}
-                        {reviewExpanded && clientReviewFullComment.length > 0 ? (
-                            <Text
-                                selectable
-                                style={{
-                                    color: theme.muted,
-                                    fontFamily: fontFor(400, locale),
-                                    fontSize: 13,
-                                    lineHeight: 18,
-                                    ...contentTextStyle(clientReviewFullComment),
-                                }}>
-                                {clientReviewFullComment}
+            <View style={{ gap: 2 }}>
+                {failedReason !== null ? (
+                    <Text
+                        style={{
+                            color: theme.danger,
+                            fontFamily: fontFor(500, locale),
+                            fontSize: 14,
+                        }}>
+                        {failedReason}
+                    </Text>
+                ) : (
+                    <Text
+                        style={{
+                            color: theme.ink,
+                            fontFamily: fontFor(500, locale),
+                            fontSize: 14,
+                        }}>
+                        {stateLineText}
+                        {needsReviewRow ? (
+                            <Text style={{ color: theme.attention }}>
+                                {` ${t('review_required')}`}
                             </Text>
                         ) : null}
-                    </View>
+                    </Text>
+                )}
+                {item.deliveryMode === 'manual' && failedReason === null ? (
+                    <Text
+                        style={{
+                            color: theme.muted,
+                            fontFamily: fontFor(400, locale),
+                            fontSize: 13,
+                        }}>
+                        {t('pub_delivery_manual')}
+                    </Text>
                 ) : null}
+            </View>
 
-                {tagNames.length > 0 ? (
+            {clientReview !== null && clientReviewLine !== null ? (
+                <View style={{ gap: 4 }}>
                     <Text
                         style={{
                             color: theme.muted,
@@ -809,190 +877,465 @@ export function PublicationSheet({
                             fontSize: 13,
                             lineHeight: 18,
                         }}>
-                        {tagNames.join(', ')}
+                        {clientReviewLine}
                     </Text>
-                ) : null}
-
-                {externalUrl !== null ? (
-                    <Pressable
-                        accessibilityRole="link"
-                        accessibilityLabel={externalUrl}
-                        onPress={() => void openExternalUrl(externalUrl)}
-                        style={{ minHeight: 44, justifyContent: 'center' }}>
+                    {clientReviewCommentIsTruncated(clientReview) && !reviewExpanded ? (
+                        <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel={t('review_decision_comment_label')}
+                            onPress={() => setReviewExpanded(true)}
+                            style={{ minHeight: 44, justifyContent: 'center' }}>
+                            <Text
+                                style={{
+                                    color: theme.accent,
+                                    fontFamily: fontFor(400, locale),
+                                    fontSize: 13,
+                                }}>
+                                {t('review_decision_comment_label')}
+                            </Text>
+                        </Pressable>
+                    ) : null}
+                    {reviewExpanded && clientReviewFullComment.length > 0 ? (
                         <Text
-                            numberOfLines={2}
+                            selectable
                             style={{
-                                color: theme.accent,
+                                color: theme.muted,
                                 fontFamily: fontFor(400, locale),
-                                fontSize: 14,
-                                ...contentTextStyle(item.externalUrl),
+                                fontSize: 13,
+                                lineHeight: 18,
+                                ...contentTextStyle(clientReviewFullComment),
                             }}>
-                            {item.externalUrl}
+                            {clientReviewFullComment}
                         </Text>
-                    </Pressable>
-                ) : item.externalUrl !== null && item.externalUrl.length > 0 ? (
+                    ) : null}
+                </View>
+            ) : null}
+
+            {tagNames.length > 0 ? (
+                <Text
+                    style={{
+                        color: theme.muted,
+                        fontFamily: fontFor(400, locale),
+                        fontSize: 13,
+                        lineHeight: 18,
+                    }}>
+                    {tagNames.join(', ')}
+                </Text>
+            ) : null}
+
+            {externalUrl !== null ? (
+                <Pressable
+                    accessibilityRole="link"
+                    accessibilityLabel={externalUrl}
+                    onPress={() => void openExternalUrl(externalUrl)}
+                    style={{ minHeight: 44, justifyContent: 'center' }}>
                     <Text
                         numberOfLines={2}
                         style={{
-                            color: theme.muted,
+                            color: theme.accent,
                             fontFamily: fontFor(400, locale),
                             fontSize: 14,
                             ...contentTextStyle(item.externalUrl),
                         }}>
                         {item.externalUrl}
                     </Text>
-                ) : null}
+                </Pressable>
+            ) : item.externalUrl !== null && item.externalUrl.length > 0 ? (
+                <Text
+                    numberOfLines={2}
+                    style={{
+                        color: theme.muted,
+                        fontFamily: fontFor(400, locale),
+                        fontSize: 14,
+                        ...contentTextStyle(item.externalUrl),
+                    }}>
+                    {item.externalUrl}
+                </Text>
+            ) : null}
 
-                {actionError !== null ? <ErrorBanner message={t(actionError)} /> : null}
-                {listRefreshFailed ? <ErrorBanner message={t('pub_list_refresh_failed')} /> : null}
-                {editor !== null ? (
-                    <RecurrencePanel
-                        publication={editor.publication}
-                        onSaved={() => void refreshAfterAction(true)}
+            {actionError !== null ? <ErrorBanner message={t(actionError)} /> : null}
+            {listRefreshFailed ? <ErrorBanner message={t('pub_list_refresh_failed')} /> : null}
+            {editor !== null ? (
+                <RecurrencePanel
+                    publication={editor.publication}
+                    onSaved={() => void refreshAfterAction(true)}
+                />
+            ) : null}
+            {editor !== null ? (
+                <PostAssignee postId={item.postId} assigneeUserId={item.assigneeUserId} />
+            ) : null}
+            {editor !== null ? <PostComments postId={item.postId} publicationId={item.id} /> : null}
+            {notice !== null ? (
+                <View style={{ gap: 8 }}>
+                    <Text
+                        accessibilityLiveRegion="polite"
+                        style={{
+                            color: theme.published,
+                            fontFamily: fontFor(400, locale),
+                            fontSize: 14,
+                        }}>
+                        {t(notice)}
+                    </Text>
+                    {undoOffered ? (
+                        <ActionButton
+                            label={t('common_undo')}
+                            variant="secondary"
+                            loading={busy === 'undo'}
+                            disabled={busy !== null}
+                            onPress={() => void doUndo()}
+                        />
+                    ) : null}
+                </View>
+            ) : null}
+
+            {loadState === 'loading' ? <LoadingRow label={t('common_loading')} /> : null}
+            {loadState === 'failed' || loadState === 'timeout' ? (
+                <ErrorBanner
+                    message={
+                        loadState === 'timeout' ? t('request_timeout') : t('pub_detail_load_failed')
+                    }
+                    onRetry={() => void loadEditor()}
+                />
+            ) : null}
+
+            {editor !== null && text !== null ? (
+                <>
+                    {text.body.length > 0 || text.headline.length > 0 ? (
+                        <View style={{ gap: 8 }}>
+                            {text.headline.length > 0 ? (
+                                <Text
+                                    style={{
+                                        color: theme.ink,
+                                        fontFamily: fontFor(600, locale),
+                                        fontSize: 15,
+                                        ...contentTextStyle(text.headline),
+                                    }}>
+                                    {text.headline}
+                                </Text>
+                            ) : null}
+                            {text.body.length > 0 ? (
+                                <Text
+                                    selectable
+                                    style={{
+                                        color: theme.ink,
+                                        fontFamily: fontFor(400, locale),
+                                        fontSize: 15,
+                                        lineHeight: 21,
+                                        ...contentTextStyle(text.body),
+                                    }}>
+                                    {text.body}
+                                </Text>
+                            ) : null}
+                        </View>
+                    ) : null}
+
+                    {mediaIds.length > 0 && connection !== null && projectId !== null ? (
+                        <View style={{ gap: 8 }}>
+                            <ScrollView
+                                horizontal
+                                showsHorizontalScrollIndicator={false}
+                                contentContainerStyle={{ gap: 8, paddingEnd: 4 }}>
+                                {mediaIds.map((assetId, index) => (
+                                    <MediaThumbnail
+                                        key={assetId}
+                                        assetId={assetId}
+                                        index={index}
+                                        serverUrl={connection.serverUrl}
+                                        credentials={connection.credentials}
+                                        projectId={projectId}
+                                    />
+                                ))}
+                            </ScrollView>
+                        </View>
+                    ) : null}
+                </>
+            ) : null}
+
+            {flags.canMarkPublished ? (
+                <TextField
+                    label={t('pub_published_url_label')}
+                    value={publishedUrl}
+                    onChangeText={value => {
+                        setPublishedUrl(value)
+                        setUrlInvalid(false)
+                        if (actionError === 'pub_url_invalid') {
+                            setActionError(null)
+                        }
+                    }}
+                    error={urlInvalid ? t('pub_url_invalid') : undefined}
+                    editable={busy === null}
+                    keyboardType="url"
+                    placeholder="https://…"
+                    autoCapitalize="none"
+                    ltr
+                />
+            ) : null}
+
+            {urlDiscardOpen ? (
+                <View style={{ gap: 8 }}>
+                    <ConfirmSubject
+                        title={t('pub_discard_url_title')}
+                        detail={t('pub_discard_url_detail')}
+                    />
+                    <View style={{ gap: 10 }}>
+                        <ActionButton
+                            label={t('common_keep_editing')}
+                            variant="secondary"
+                            onPress={() => setUrlDiscardOpen(false)}
+                        />
+                        <ActionButton
+                            label={t('common_discard')}
+                            variant="destructive"
+                            onPress={discardUrlAndClose}
+                        />
+                    </View>
+                </View>
+            ) : null}
+
+            {publishConfirmOpen && flags.needsMarkConfirm ? (
+                <View style={{ gap: 8 }}>
+                    <ConfirmSubject
+                        title={channelName}
+                        detail={
+                            item.scheduledAt !== null
+                                ? `${t('pub_scheduled_for')} ${formatScheduledDateTime(locale, item.scheduledAt, projectTimeZone)}`
+                                : undefined
+                        }
+                    />
+                    <Text
+                        style={{
+                            color: theme.ink,
+                            fontFamily: fontFor(400, locale),
+                            fontSize: 14,
+                        }}>
+                        {t('pub_future_consequence')}
+                    </Text>
+                </View>
+            ) : null}
+
+            {!flags.canMarkPublished &&
+            flags.needsReview &&
+            item.deliveryMode === 'manual' &&
+            item.state === 'scheduled' ? (
+                <Text
+                    style={{
+                        color: theme.ink,
+                        fontFamily: fontFor(400, locale),
+                        fontSize: 14,
+                    }}>
+                    {t('pub_review_required_note')}
+                </Text>
+            ) : null}
+
+            {canEdit ? (
+                <ActionButton
+                    label={t('compose_edit')}
+                    icon="pen"
+                    variant="secondary"
+                    disabled={busy !== null}
+                    onPress={() => {
+                        onClose()
+                        router.push(`/compose?postId=${encodeURIComponent(item.postId)}`)
+                    }}
+                />
+            ) : null}
+
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                {flags.canRetry ? (
+                    <ActionButton
+                        label={t('pub_retry_delivery')}
+                        icon="restart"
+                        loading={busy === 'retry'}
+                        disabled={busy !== null}
+                        onPress={() => void doRetry()}
+                        style={{ flex: 1, minHeight: 44 }}
+                    />
+                ) : flags.canMarkPublished ? (
+                    publishConfirmOpen && flags.needsMarkConfirm ? (
+                        <>
+                            <ActionButton
+                                label={t('pub_mark_published')}
+                                icon="check"
+                                loading={busy === 'publish'}
+                                disabled={busy !== null}
+                                onPress={() => void doPublish()}
+                                style={{ flex: 1, minHeight: 44 }}
+                            />
+                            <ActionButton
+                                label={t('common_cancel')}
+                                variant="ghost"
+                                disabled={busy !== null}
+                                onPress={() => setPublishConfirmOpen(false)}
+                                style={{ minHeight: 44 }}
+                            />
+                        </>
+                    ) : (
+                        <ActionButton
+                            label={t('pub_mark_published')}
+                            icon="check"
+                            loading={busy === 'publish'}
+                            disabled={busy !== null}
+                            onPress={() => {
+                                if (flags.needsMarkConfirm) {
+                                    if (!publishedUrlRefused()) setPublishConfirmOpen(true)
+                                } else {
+                                    void doPublish()
+                                }
+                            }}
+                            style={{ flex: 1, minHeight: 44 }}
+                        />
+                    )
+                ) : flags.canConfirmPlanned ? (
+                    <ActionButton
+                        label={t('pub_confirm_schedule')}
+                        icon="check"
+                        loading={busy === 'confirm'}
+                        disabled={busy !== null}
+                        onPress={() => void doConfirmPlanned()}
+                        style={{ flex: 1, minHeight: 44 }}
+                    />
+                ) : flags.canReschedule ? (
+                    <ActionButton
+                        label={t('pub_reschedule')}
+                        icon="calendar"
+                        disabled={busy !== null}
+                        onPress={() => {
+                            if (rescheduleOpen) {
+                                setRescheduleOpen(false)
+                            } else {
+                                openReschedule()
+                            }
+                        }}
+                        style={{ flex: 1, minHeight: 44 }}
+                    />
+                ) : flags.canUndoPublish && !undoOffered ? (
+                    <ActionButton
+                        label={t('pub_undo_publish')}
+                        variant="secondary"
+                        icon="undoLeft"
+                        iconMirrored={rtl}
+                        disabled={busy !== null}
+                        onPress={() => void doUndo()}
+                        style={{ flex: 1, minHeight: 44 }}
                     />
                 ) : null}
-                {editor !== null ? (
-                    <PostAssignee postId={item.postId} assigneeUserId={item.assigneeUserId} />
+                {bodyBlock !== null ? (
+                    <IconButton
+                        icon={copied === 'body' ? 'check' : 'copy'}
+                        label={t('pub_copy_text')}
+                        disabled={busy !== null}
+                        onPress={() => void copyBlock(bodyBlock)}
+                    />
                 ) : null}
-                {editor !== null ? (
-                    <PostComments postId={item.postId} publicationId={item.id} />
+                {headlineBlock !== null ? (
+                    <IconButton
+                        icon="dots"
+                        label={t('pub_more_actions')}
+                        disabled={busy !== null}
+                        onPress={() => setOverflowOpen(open => !open)}
+                    />
                 ) : null}
-                {notice !== null ? (
-                    <View style={{ gap: 8 }}>
+            </View>
+
+            {overflowOpen && headlineBlock !== null ? (
+                <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={t('pub_copy_title')}
+                    accessibilityState={{ disabled: busy !== null }}
+                    disabled={busy !== null}
+                    onPress={() => {
+                        setOverflowOpen(false)
+                        void copyBlock(headlineBlock)
+                    }}
+                    style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 10,
+                        minHeight: 44,
+                        opacity: busy !== null ? 0.5 : 1,
+                    }}>
+                    <SolarIcon
+                        name={copied === 'headline' ? 'check' : 'copy'}
+                        color={theme.ink}
+                        size={18}
+                    />
+                    <Text
+                        style={{
+                            color: theme.ink,
+                            fontFamily: fontFor(500, locale),
+                            fontSize: 15,
+                        }}>
+                        {t('pub_copy_title')}
+                    </Text>
+                </Pressable>
+            ) : null}
+
+            {cadence?.kind === 'retry' ? (
+                <CadenceConfirm
+                    warnings={cadence.conflict.warnings}
+                    busy={busy !== null}
+                    onConfirm={() => void doRetry(cadence.conflict.confirmation)}
+                    onCancel={() => setCadence(null)}
+                />
+            ) : null}
+
+            {flags.canReschedule && rescheduleOpen ? (
+                <View style={{ gap: 10 }}>
+                    <DateTimePickerFields
+                        civil={civil}
+                        onChange={setCivil}
+                        disabled={busy !== null}
+                    />
+                    {scheduleError !== null ? (
                         <Text
                             accessibilityLiveRegion="polite"
                             style={{
-                                color: theme.published,
+                                color: theme.danger,
                                 fontFamily: fontFor(400, locale),
-                                fontSize: 14,
+                                fontSize: 13,
                             }}>
-                            {t(notice)}
+                            {t(scheduleError)}
                         </Text>
-                        {undoOffered ? (
-                            <ActionButton
-                                label={t('common_undo')}
-                                variant="secondary"
-                                loading={busy === 'undo'}
-                                disabled={busy !== null}
-                                onPress={() => void doUndo()}
-                            />
-                        ) : null}
-                    </View>
-                ) : null}
-
-                {loadState === 'loading' ? <LoadingRow label={t('common_loading')} /> : null}
-                {loadState === 'failed' || loadState === 'timeout' ? (
-                    <ErrorBanner
-                        message={
-                            loadState === 'timeout'
-                                ? t('request_timeout')
-                                : t('pub_detail_load_failed')
-                        }
-                        onRetry={() => void loadEditor()}
+                    ) : null}
+                    <ActionButton
+                        label={t('pub_apply_schedule')}
+                        loading={busy === 'reschedule'}
+                        disabled={busy !== null}
+                        onPress={() => void doReschedule()}
                     />
-                ) : null}
+                </View>
+            ) : null}
 
-                {editor !== null && text !== null ? (
-                    <>
-                        {text.body.length > 0 || text.headline.length > 0 ? (
-                            <View style={{ gap: 8 }}>
-                                {text.headline.length > 0 ? (
-                                    <Text
-                                        style={{
-                                            color: theme.ink,
-                                            fontFamily: fontFor(600, locale),
-                                            fontSize: 15,
-                                            ...contentTextStyle(text.headline),
-                                        }}>
-                                        {text.headline}
-                                    </Text>
-                                ) : null}
-                                {text.body.length > 0 ? (
-                                    <Text
-                                        selectable
-                                        style={{
-                                            color: theme.ink,
-                                            fontFamily: fontFor(400, locale),
-                                            fontSize: 15,
-                                            lineHeight: 21,
-                                            ...contentTextStyle(text.body),
-                                        }}>
-                                        {text.body}
-                                    </Text>
-                                ) : null}
-                            </View>
-                        ) : null}
+            {cadence?.kind === 'reschedule' ? (
+                <CadenceConfirm
+                    warnings={cadence.conflict.warnings}
+                    busy={busy !== null}
+                    onConfirm={() => void doReschedule(cadence.conflict.confirmation)}
+                    onCancel={() => setCadence(null)}
+                />
+            ) : null}
 
-                        {mediaIds.length > 0 && connection !== null && projectId !== null ? (
-                            <View style={{ gap: 8 }}>
-                                <ScrollView
-                                    horizontal
-                                    showsHorizontalScrollIndicator={false}
-                                    contentContainerStyle={{ gap: 8, paddingEnd: 4 }}>
-                                    {mediaIds.map((assetId, index) => (
-                                        <MediaThumbnail
-                                            key={assetId}
-                                            assetId={assetId}
-                                            index={index}
-                                            serverUrl={connection.serverUrl}
-                                            credentials={connection.credentials}
-                                            projectId={projectId}
-                                        />
-                                    ))}
-                                </ScrollView>
-                            </View>
-                        ) : null}
-                    </>
-                ) : null}
+            {cadence?.kind === 'confirm' ? (
+                <CadenceConfirm
+                    warnings={cadence.conflict.warnings}
+                    busy={busy !== null}
+                    onConfirm={() => void doConfirmPlanned(cadence.conflict.confirmation)}
+                    onCancel={() => setCadence(null)}
+                />
+            ) : null}
 
-                {flags.canMarkPublished ? (
-                    <TextField
-                        label={t('pub_published_url_label')}
-                        value={publishedUrl}
-                        onChangeText={value => {
-                            setPublishedUrl(value)
-                            setUrlInvalid(false)
-                            if (actionError === 'pub_url_invalid') {
-                                setActionError(null)
-                            }
-                        }}
-                        error={urlInvalid ? t('pub_url_invalid') : undefined}
-                        editable={busy === null}
-                        keyboardType="url"
-                        placeholder="https://…"
-                        autoCapitalize="none"
-                        ltr
-                    />
-                ) : null}
-
-                {urlDiscardOpen ? (
-                    <View style={{ gap: 8 }}>
-                        <ConfirmSubject
-                            title={t('pub_discard_url_title')}
-                            detail={t('pub_discard_url_detail')}
-                        />
-                        <View style={{ gap: 10 }}>
-                            <ActionButton
-                                label={t('common_keep_editing')}
-                                variant="secondary"
-                                onPress={() => setUrlDiscardOpen(false)}
-                            />
-                            <ActionButton
-                                label={t('common_discard')}
-                                variant="destructive"
-                                onPress={discardUrlAndClose}
-                            />
-                        </View>
-                    </View>
-                ) : null}
-
-                {publishConfirmOpen && flags.needsMarkConfirm ? (
+            {flags.canCancel ? (
+                cancelConfirmOpen ? (
                     <View style={{ gap: 8 }}>
                         <ConfirmSubject
                             title={channelName}
                             detail={
                                 item.scheduledAt !== null
-                                    ? `${t('pub_scheduled_for')} ${formatScheduledDateTime(locale, item.scheduledAt, projectTimeZone)}`
+                                    ? formatScheduledDateTime(
+                                          locale,
+                                          item.scheduledAt,
+                                          projectTimeZone
+                                      )
                                     : undefined
                             }
                         />
@@ -1002,324 +1345,86 @@ export function PublicationSheet({
                                 fontFamily: fontFor(400, locale),
                                 fontSize: 14,
                             }}>
-                            {t('pub_future_consequence')}
+                            {t('pub_cancel_confirm')}
                         </Text>
-                    </View>
-                ) : null}
-
-                {!flags.canMarkPublished &&
-                flags.needsReview &&
-                item.deliveryMode === 'manual' &&
-                item.state === 'scheduled' ? (
-                    <Text
-                        style={{
-                            color: theme.ink,
-                            fontFamily: fontFor(400, locale),
-                            fontSize: 14,
-                        }}>
-                        {t('pub_review_required_note')}
-                    </Text>
-                ) : null}
-
-                {canEdit ? (
-                    <ActionButton
-                        label={t('compose_edit')}
-                        icon="pen"
-                        variant="secondary"
-                        disabled={busy !== null}
-                        onPress={() => {
-                            onClose()
-                            router.push(`/compose?postId=${encodeURIComponent(item.postId)}`)
-                        }}
-                    />
-                ) : null}
-
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                    {flags.canRetry ? (
-                        <ActionButton
-                            label={t('pub_retry_delivery')}
-                            icon="restart"
-                            loading={busy === 'retry'}
-                            disabled={busy !== null}
-                            onPress={() => void doRetry()}
-                            style={{ flex: 1, minHeight: 44 }}
-                        />
-                    ) : flags.canMarkPublished ? (
-                        publishConfirmOpen && flags.needsMarkConfirm ? (
-                            <>
-                                <ActionButton
-                                    label={t('pub_mark_published')}
-                                    icon="check"
-                                    loading={busy === 'publish'}
-                                    disabled={busy !== null}
-                                    onPress={() => void doPublish()}
-                                    style={{ flex: 1, minHeight: 44 }}
-                                />
-                                <ActionButton
-                                    label={t('common_cancel')}
-                                    variant="ghost"
-                                    disabled={busy !== null}
-                                    onPress={() => setPublishConfirmOpen(false)}
-                                    style={{ minHeight: 44 }}
-                                />
-                            </>
-                        ) : (
-                            <ActionButton
-                                label={t('pub_mark_published')}
-                                icon="check"
-                                loading={busy === 'publish'}
-                                disabled={busy !== null}
-                                onPress={() => {
-                                    if (flags.needsMarkConfirm) {
-                                        if (!publishedUrlRefused()) setPublishConfirmOpen(true)
-                                    } else {
-                                        void doPublish()
-                                    }
-                                }}
-                                style={{ flex: 1, minHeight: 44 }}
-                            />
-                        )
-                    ) : flags.canConfirmPlanned ? (
-                        <ActionButton
-                            label={t('pub_confirm_schedule')}
-                            icon="check"
-                            loading={busy === 'confirm'}
-                            disabled={busy !== null}
-                            onPress={() => void doConfirmPlanned()}
-                            style={{ flex: 1, minHeight: 44 }}
-                        />
-                    ) : flags.canReschedule ? (
-                        <ActionButton
-                            label={t('pub_reschedule')}
-                            icon="calendar"
-                            disabled={busy !== null}
-                            onPress={() => {
-                                if (rescheduleOpen) {
-                                    setRescheduleOpen(false)
-                                } else {
-                                    openReschedule()
-                                }
-                            }}
-                            style={{ flex: 1, minHeight: 44 }}
-                        />
-                    ) : flags.canUndoPublish && !undoOffered ? (
-                        <ActionButton
-                            label={t('pub_undo_publish')}
-                            variant="secondary"
-                            icon="undoLeft"
-                            iconMirrored={rtl}
-                            disabled={busy !== null}
-                            onPress={() => void doUndo()}
-                            style={{ flex: 1, minHeight: 44 }}
-                        />
-                    ) : null}
-                    {bodyBlock !== null ? (
-                        <IconButton
-                            icon={copied === 'body' ? 'check' : 'copy'}
-                            label={t('pub_copy_text')}
-                            disabled={busy !== null}
-                            onPress={() => void copyBlock(bodyBlock)}
-                        />
-                    ) : null}
-                    {headlineBlock !== null ? (
-                        <IconButton
-                            icon="dots"
-                            label={t('pub_more_actions')}
-                            disabled={busy !== null}
-                            onPress={() => setOverflowOpen(open => !open)}
-                        />
-                    ) : null}
-                </View>
-
-                {overflowOpen && headlineBlock !== null ? (
-                    <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel={t('pub_copy_title')}
-                        accessibilityState={{ disabled: busy !== null }}
-                        disabled={busy !== null}
-                        onPress={() => {
-                            setOverflowOpen(false)
-                            void copyBlock(headlineBlock)
-                        }}
-                        style={{
-                            flexDirection: 'row',
-                            alignItems: 'center',
-                            gap: 10,
-                            minHeight: 44,
-                            opacity: busy !== null ? 0.5 : 1,
-                        }}>
-                        <SolarIcon
-                            name={copied === 'headline' ? 'check' : 'copy'}
-                            color={theme.ink}
-                            size={18}
-                        />
-                        <Text
+                        <View
                             style={{
-                                color: theme.ink,
-                                fontFamily: fontFor(500, locale),
-                                fontSize: 15,
+                                flexDirection: 'row',
+                                alignItems: 'center',
+                                gap: 20,
                             }}>
-                            {t('pub_copy_title')}
-                        </Text>
-                    </Pressable>
-                ) : null}
-
-                {cadence?.kind === 'retry' ? (
-                    <CadenceConfirm
-                        warnings={cadence.conflict.warnings}
-                        busy={busy !== null}
-                        onConfirm={() => void doRetry(cadence.conflict.confirmation)}
-                        onCancel={() => setCadence(null)}
-                    />
-                ) : null}
-
-                {flags.canReschedule && rescheduleOpen ? (
-                    <View style={{ gap: 10 }}>
-                        <DateTimePickerFields
-                            civil={civil}
-                            onChange={setCivil}
-                            disabled={busy !== null}
-                        />
-                        {scheduleError !== null ? (
-                            <Text
-                                accessibilityLiveRegion="polite"
-                                style={{
-                                    color: theme.danger,
-                                    fontFamily: fontFor(400, locale),
-                                    fontSize: 13,
-                                }}>
-                                {t(scheduleError)}
-                            </Text>
-                        ) : null}
-                        <ActionButton
-                            label={t('pub_apply_schedule')}
-                            loading={busy === 'reschedule'}
-                            disabled={busy !== null}
-                            onPress={() => void doReschedule()}
-                        />
-                    </View>
-                ) : null}
-
-                {cadence?.kind === 'reschedule' ? (
-                    <CadenceConfirm
-                        warnings={cadence.conflict.warnings}
-                        busy={busy !== null}
-                        onConfirm={() => void doReschedule(cadence.conflict.confirmation)}
-                        onCancel={() => setCadence(null)}
-                    />
-                ) : null}
-
-                {cadence?.kind === 'confirm' ? (
-                    <CadenceConfirm
-                        warnings={cadence.conflict.warnings}
-                        busy={busy !== null}
-                        onConfirm={() => void doConfirmPlanned(cadence.conflict.confirmation)}
-                        onCancel={() => setCadence(null)}
-                    />
-                ) : null}
-
-                {flags.canCancel ? (
-                    cancelConfirmOpen ? (
-                        <View style={{ gap: 8 }}>
-                            <ConfirmSubject
-                                title={channelName}
-                                detail={
-                                    item.scheduledAt !== null
-                                        ? formatScheduledDateTime(
-                                              locale,
-                                              item.scheduledAt,
-                                              projectTimeZone
-                                          )
-                                        : undefined
-                                }
-                            />
-                            <Text
-                                style={{
-                                    color: theme.ink,
-                                    fontFamily: fontFor(400, locale),
-                                    fontSize: 14,
-                                }}>
-                                {t('pub_cancel_confirm')}
-                            </Text>
-                            <View
+                            <Pressable
+                                accessibilityRole="button"
+                                accessibilityLabel={t('pub_cancel_publication')}
+                                accessibilityState={{ disabled: busy !== null }}
+                                disabled={busy !== null}
+                                onPress={() => void doCancel()}
                                 style={{
                                     flexDirection: 'row',
                                     alignItems: 'center',
-                                    gap: 20,
+                                    gap: 8,
+                                    minHeight: 48,
+                                    justifyContent: 'center',
+                                    opacity: busy !== null && busy !== 'cancel' ? 0.5 : 1,
                                 }}>
-                                <Pressable
-                                    accessibilityRole="button"
-                                    accessibilityLabel={t('pub_cancel_publication')}
-                                    accessibilityState={{ disabled: busy !== null }}
-                                    disabled={busy !== null}
-                                    onPress={() => void doCancel()}
+                                {busy === 'cancel' ? (
+                                    <ActivityIndicator color={theme.danger} size="small" />
+                                ) : null}
+                                <Text
                                     style={{
-                                        flexDirection: 'row',
-                                        alignItems: 'center',
-                                        gap: 8,
-                                        minHeight: 48,
-                                        justifyContent: 'center',
-                                        opacity: busy !== null && busy !== 'cancel' ? 0.5 : 1,
+                                        color: theme.danger,
+                                        fontFamily: fontFor(600, locale),
+                                        fontSize: 15,
                                     }}>
-                                    {busy === 'cancel' ? (
-                                        <ActivityIndicator color={theme.danger} size="small" />
-                                    ) : null}
-                                    <Text
-                                        style={{
-                                            color: theme.danger,
-                                            fontFamily: fontFor(600, locale),
-                                            fontSize: 15,
-                                        }}>
-                                        {t('pub_cancel_publication')}
-                                    </Text>
-                                </Pressable>
-                                <Pressable
-                                    accessibilityRole="button"
-                                    accessibilityLabel={t('pub_keep_publication')}
-                                    accessibilityState={{ disabled: busy !== null }}
-                                    disabled={busy !== null}
-                                    onPress={() => setCancelConfirmOpen(false)}
-                                    style={{
-                                        minHeight: 48,
-                                        justifyContent: 'center',
-                                        opacity: busy !== null ? 0.5 : 1,
-                                    }}>
-                                    <Text
-                                        style={{
-                                            color: theme.ink,
-                                            fontFamily: fontFor(500, locale),
-                                            fontSize: 15,
-                                        }}>
-                                        {t('pub_keep_publication')}
-                                    </Text>
-                                </Pressable>
-                            </View>
-                        </View>
-                    ) : (
-                        <Pressable
-                            accessibilityRole="button"
-                            accessibilityLabel={t('pub_cancel_publication')}
-                            accessibilityState={{ disabled: busy !== null }}
-                            disabled={busy !== null}
-                            onPress={() => setCancelConfirmOpen(true)}
-                            style={{
-                                minHeight: 44,
-                                justifyContent: 'center',
-                                opacity: busy !== null ? 0.5 : 1,
-                            }}>
-                            <Text
+                                    {t('pub_cancel_publication')}
+                                </Text>
+                            </Pressable>
+                            <Pressable
+                                accessibilityRole="button"
+                                accessibilityLabel={t('pub_keep_publication')}
+                                accessibilityState={{ disabled: busy !== null }}
+                                disabled={busy !== null}
+                                onPress={() => setCancelConfirmOpen(false)}
                                 style={{
-                                    color: theme.danger,
-                                    fontFamily: fontFor(500, locale),
-                                    fontSize: 15,
+                                    minHeight: 48,
+                                    justifyContent: 'center',
+                                    opacity: busy !== null ? 0.5 : 1,
                                 }}>
-                                {t('pub_cancel_publication')}
-                            </Text>
-                        </Pressable>
-                    )
-                ) : null}
-            </>
-        </BottomSheet>
+                                <Text
+                                    style={{
+                                        color: theme.ink,
+                                        fontFamily: fontFor(500, locale),
+                                        fontSize: 15,
+                                    }}>
+                                    {t('pub_keep_publication')}
+                                </Text>
+                            </Pressable>
+                        </View>
+                    </View>
+                ) : (
+                    <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={t('pub_cancel_publication')}
+                        accessibilityState={{ disabled: busy !== null }}
+                        disabled={busy !== null}
+                        onPress={() => setCancelConfirmOpen(true)}
+                        style={{
+                            minHeight: 44,
+                            justifyContent: 'center',
+                            opacity: busy !== null ? 0.5 : 1,
+                        }}>
+                        <Text
+                            style={{
+                                color: theme.danger,
+                                fontFamily: fontFor(500, locale),
+                                fontSize: 15,
+                            }}>
+                            {t('pub_cancel_publication')}
+                        </Text>
+                    </Pressable>
+                )
+            ) : null}
+        </>
     )
 }
 

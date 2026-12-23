@@ -1,4 +1,3 @@
-import { useRouter } from 'expo-router'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Pressable, ScrollView, Switch, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -58,7 +57,6 @@ export function SettingsScreen({ onClose }: { readonly onClose: () => void }) {
     const [appearanceOpen, setAppearanceOpen] = useState(false)
     const [projectOpen, setProjectOpen] = useState(false)
     const [signOutOpen, setSignOutOpen] = useState(false)
-    const router = useRouter()
     const current = currentProject(projects, projectId)
 
     // Personal notification toggles for the mobile push channel. The
@@ -268,7 +266,6 @@ export function SettingsScreen({ onClose }: { readonly onClose: () => void }) {
                 </GroupedSection>
 
                 <GroupedSection title={t('settings_section_session')}>
-                    <SettingsRow label={t('trash_title')} onPress={() => router.push('/trash')} />
                     <SettingsRow
                         label={t('sign_out')}
                         destructive

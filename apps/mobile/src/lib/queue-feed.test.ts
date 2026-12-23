@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'bun:test'
 
+import { rowsByPost } from './post-rows'
 import type { QueueGroups, QueuePublication } from './queue'
 import {
     filterGroups,
     flattenQueue,
-    overviewCounts,
     queueFilterCounts,
     queueRowType,
     scheduledCount,
@@ -14,7 +14,7 @@ import {
 function publication(overrides: Partial<QueuePublication> = {}): QueuePublication {
     return {
         id: 'pub-1',
-        postId: 'post-1',
+        postId: `post-${overrides.id ?? 'pub-1'}`,
         channelId: 'channel-1',
         channelName: 'Blog',
         channelProfileId: 'manual-message',
@@ -122,18 +122,18 @@ describe('flattenQueue', () => {
         const rows = flattenQueue(groups, 'all')
         expect(rows.map(row => row.key)).toEqual([
             'header:attention',
-            'publication:failed-1',
+            'post:post-failed-1:failed-1',
             'header:day:2026-12-16',
-            'publication:soon-1',
-            'publication:soon-2',
+            'post:post-soon-1:soon-1',
+            'post:post-soon-2:soon-2',
             'header:day:2026-12-17',
-            'publication:soon-3',
+            'post:post-soon-3:soon-3',
             'header:planned',
-            'publication:planned-1',
+            'post:post-planned-1:planned-1',
             'header:drafts',
-            'publication:draft-1',
+            'post:post-draft-1:draft-1',
             'header:published',
-            'publication:pub-1',
+            'post:post-pub-1:pub-1',
         ])
         expect(rows[2]).toEqual({
             kind: 'header',
@@ -143,9 +143,29 @@ describe('flattenQueue', () => {
         })
     })
 
+    it('shows a post once on its day, and counts it once', () => {
+        const shared: QueueGroups = {
+            ...groups,
+            days: [
+                {
+                    dayKey: '2026-12-16',
+                    items: [
+                        publication({ id: 'x', postId: 'p' }),
+                        publication({ id: 'linkedin', postId: 'p' }),
+                    ],
+                },
+            ],
+        }
+        const posts = flattenQueue(shared, 'scheduled').flatMap(row =>
+            row.kind === 'post' ? [row.post.publications.map(item => item.id)] : []
+        )
+        expect(posts).toEqual([['x', 'linkedin']])
+        expect(queueFilterCounts(shared).scheduled).toBe(1)
+    })
+
     it('emits no header for a section the filter hides', () => {
         const rows = flattenQueue(groups, 'drafts')
-        expect(rows.map(row => row.key)).toEqual(['header:drafts', 'publication:draft-1'])
+        expect(rows.map(row => row.key)).toEqual(['header:drafts', 'post:post-draft-1:draft-1'])
     })
 
     it('emits no rows at all when the filtered view is empty', () => {
@@ -163,23 +183,6 @@ describe('flattenQueue', () => {
     })
 })
 
-describe('overviewCounts', () => {
-    it('counts scheduled, to-confirm and failed work from the groups', () => {
-        expect(overviewCounts(groups)).toEqual({ scheduled: 3, planned: 1, failed: 1 })
-    })
-
-    it('counts only failed work as failed, not every attention row', () => {
-        const mixed: QueueGroups = {
-            ...groups,
-            attention: [
-                publication({ id: 'failed-1', state: 'failed' }),
-                publication({ id: 'due-1', state: 'ready' }),
-            ],
-        }
-        expect(overviewCounts(mixed).failed).toBe(1)
-    })
-})
-
 describe('queueRowType', () => {
     const dayHeader: QueueRow = {
         kind: 'header',
@@ -188,14 +191,18 @@ describe('queueRowType', () => {
         dayKey: '2026-12-16',
     }
     const plain: QueueRow = {
-        kind: 'item',
-        key: 'publication:plain',
-        item: publication({ id: 'plain' }),
+        kind: 'post',
+        key: 'post',
+        section: 'day',
+        post: rowsByPost([publication({ id: 'plain' })])[0]!,
     }
     const withMedia: QueueRow = {
-        kind: 'item',
-        key: 'publication:media',
-        item: publication({ id: 'media', mediaCount: 2, mediaAssetIds: ['a', 'b'] }),
+        kind: 'post',
+        key: 'post',
+        section: 'day',
+        post: rowsByPost([
+            publication({ id: 'media', mediaCount: 2, mediaAssetIds: ['a', 'b'] }),
+        ])[0]!,
     }
     const hasThumbnail = (item: QueuePublication) => item.mediaAssetIds.length > 0
 
@@ -204,7 +211,7 @@ describe('queueRowType', () => {
     })
 
     it('pools media cards separately from plain cards', () => {
-        expect(queueRowType(plain, hasThumbnail)).toBe('item')
-        expect(queueRowType(withMedia, hasThumbnail)).toBe('item-media')
+        expect(queueRowType(plain, hasThumbnail)).toBe('post')
+        expect(queueRowType(withMedia, hasThumbnail)).toBe('post-media')
     })
 })

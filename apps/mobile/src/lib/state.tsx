@@ -25,6 +25,7 @@ import {
     type MobileCredentials,
 } from './api'
 import { resolveProjectTimeZone } from './date-time'
+import { formatLocaleNumber } from './dates'
 import { isRtlLocale, resolveLocale, translate, type MessageKey, type MobileLocale } from './i18n'
 import {
     clearPendingTarget,
@@ -54,6 +55,7 @@ import {
     showcaseUserLabel,
 } from './showcase'
 import { pushSecureStorage, tokenStorage } from './storage'
+import { studioMessage, type StudioMessageKey, type StudioMessageParams } from './studio-messages'
 import { darkTheme, lightTheme, type MobileTheme } from './theme'
 
 export type ThemePreference = 'system' | 'light' | 'dark'
@@ -95,6 +97,8 @@ interface AppState {
     /** Validates an incoming link path/URL and keeps its target for sign-in. */
     readonly captureDeepLink: (url: string) => void
     t(key: MessageKey): string
+    /** A message of Studio, in Studio's own words. */
+    say(key: StudioMessageKey, params?: StudioMessageParams): string
     setLocale(locale: MobileLocale): void
     setThemePreference(preference: ThemePreference): void
     connect(connection: Connection, projectId: string): Promise<void>
@@ -535,6 +539,8 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
             setDeepLinkNotice,
             captureDeepLink,
             t: (key: MessageKey) => translate(locale, key),
+            say: (key, params = {}) =>
+                studioMessage(locale, key, params, value => formatLocaleNumber(locale, value)),
             setLocale,
             setThemePreference,
             connect,

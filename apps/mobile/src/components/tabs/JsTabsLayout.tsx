@@ -1,37 +1,37 @@
 import * as Haptics from 'expo-haptics'
 import { Redirect, Tabs } from 'expo-router'
-import type { ComponentProps } from 'react'
+import { useState, type ComponentProps } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { useApp } from '../../lib/state'
 import { fontFor, RADIUS_SM } from '../../lib/theme'
 import { SolarIcon, type IconName } from '../Icon'
+import { CreateSheet } from './CreateSheet'
 import { approvalBadgeText } from './tabs-logic'
 import { TopBar } from './TopBar'
 import { useApprovalCount } from './use-approval-count'
 import { useInboxCount } from './use-inbox-count'
 
 const tabIcons: Record<string, IconName> = {
-    index: 'inbox',
-    calendar: 'calendar',
-    approvals: 'check',
-    inbox: 'chat',
-    performance: 'chart',
+    index: 'home',
+    planning: 'calendar',
+    inbox: 'inbox',
+    more: 'widget',
 }
 
 type TabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0]
 
 /**
- * Native-feeling bottom bar for platforms without NativeTabs: Solar glyphs,
- * a live approvals count, a selection haptic on switch, and the bottom
- * safe-area inset. Composing has no tab, because it is an action
- * reached from the queue, the calendar or its floating control, not a place
- * the tab bar keeps a slot for. Tab switches never animate.
+ * Bottom bar for platforms without NativeTabs: Studio's glyphs, live counts,
+ * a selection haptic on switch, and what a phone does most in the middle:
+ * making something. Tab switches never animate.
  */
 function NativeFeelingTabBar({ state, descriptors, emitter, navigateToTab }: TabBarProps) {
-    const { theme, locale } = useApp()
+    const { say, theme, locale } = useApp()
     const insets = useSafeAreaInsets()
+    const [creating, setCreating] = useState(false)
+    const middle = state.routes.length / 2
 
     return (
         <View
@@ -66,7 +66,7 @@ function NativeFeelingTabBar({ state, descriptors, emitter, navigateToTab }: Tab
                     }
                 }
 
-                return (
+                const tab = (
                     <Pressable
                         key={route.key}
                         accessibilityRole="tab"
@@ -126,13 +126,47 @@ function NativeFeelingTabBar({ state, descriptors, emitter, navigateToTab }: Tab
                         </Text>
                     </Pressable>
                 )
+                return index === middle
+                    ? [
+                          <Pressable
+                              key="create"
+                              accessibilityRole="button"
+                              accessibilityLabel={say('common_create')}
+                              onPress={() => {
+                                  void Haptics.selectionAsync().catch(() => undefined)
+                                  setCreating(true)
+                              }}
+                              style={({ pressed }) => ({
+                                  flex: 1,
+                                  minHeight: 56,
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  opacity: pressed ? 0.7 : 1,
+                              })}>
+                              <View
+                                  style={{
+                                      width: 48,
+                                      height: 40,
+                                      alignItems: 'center',
+                                      justifyContent: 'center',
+                                      borderRadius: RADIUS_SM,
+                                      borderCurve: 'continuous',
+                                      backgroundColor: theme.ink,
+                                  }}>
+                                  <SolarIcon name="plus" color={theme.background} size={24} />
+                              </View>
+                          </Pressable>,
+                          tab,
+                      ]
+                    : tab
             })}
+            <CreateSheet visible={creating} onClose={() => setCreating(false)} />
         </View>
     )
 }
 
 export function JsTabsLayout() {
-    const { t, connection, projectId } = useApp()
+    const { say, t, connection, projectId } = useApp()
     const approvalCount = useApprovalCount()
     const inboxCount = useInboxCount()
 
@@ -144,8 +178,8 @@ export function JsTabsLayout() {
             screenOptions={{
                 header: () => <TopBar />,
             }}>
-            <Tabs.Screen name="index" options={{ title: t('nav_queue') }} />
-            <Tabs.Screen name="calendar" options={{ title: t('nav_calendar') }} />
+            <Tabs.Screen name="index" options={{ title: say('nav_home') }} />
+            <Tabs.Screen name="planning" options={{ title: say('planning_title') }} />
             <Tabs.Screen
                 name="inbox"
                 options={{
@@ -155,16 +189,15 @@ export function JsTabsLayout() {
                         inboxCount > 0 ? `${t('inbox_title')}: ${inboxCount}` : t('nav_inbox'),
                 }}
             />
-            <Tabs.Screen name="performance" options={{ title: t('nav_performance') }} />
             <Tabs.Screen
-                name="approvals"
+                name="more"
                 options={{
-                    title: t('nav_approvals'),
+                    title: say('publication_gif_more'),
                     tabBarBadge: approvalCount > 0 ? approvalCount : undefined,
                     tabBarAccessibilityLabel:
                         approvalCount > 0
-                            ? `${t('nav_approvals')}: ${approvalCount}`
-                            : t('nav_approvals'),
+                            ? `${say('publication_gif_more')}, ${t('nav_approvals')}: ${approvalCount}`
+                            : say('publication_gif_more'),
                 }}
             />
         </Tabs>

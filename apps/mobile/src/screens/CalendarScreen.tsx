@@ -3,20 +3,14 @@ import * as Haptics from 'expo-haptics'
 import { useRouter } from 'expo-router'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native'
+import { Gesture, GestureDetector } from 'react-native-gesture-handler'
 
-import { channelAvatarSource } from '../components/brand/channel-avatar-source'
 import { SolarIcon } from '../components/Icon'
+import { PostRowItem } from '../components/PostRowItem'
 import { hasCardThumbnail } from '../components/queue/publication-card'
-import { PublicationCard } from '../components/queue/PublicationCard'
-import { ComposerFab, FAB_CLEARANCE } from '../components/tabs/ComposerFab'
+import { LIST_END } from '../components/tabs/list-end'
 import { ErrorBanner, LoadingRow, Screen } from '../components/ui'
-import {
-    isAuthenticationError,
-    isTimeoutError,
-    channelImageUrl,
-    listAllPublications,
-    listChannels,
-} from '../lib/api'
+import { isAuthenticationError, isTimeoutError, listAllPublications } from '../lib/api'
 import {
     buildWeekStrip,
     dayMarksForCells,
@@ -29,20 +23,21 @@ import {
 import { parseDateTimeLocal } from '../lib/date-time'
 import { formatDay, formatLocaleNumber, formatMonth, weekdayLabels } from '../lib/dates'
 import type { MobileLocale } from '../lib/i18n'
+import { rowsByPost, type PostRow } from '../lib/post-rows'
 import { queryKeys } from '../lib/query-cache'
-import { buildMonthGrid, groupByDay, type MonthCell, type QueuePublication } from '../lib/queue'
+import {
+    buildMonthGrid,
+    groupByDay,
+    needsAttention,
+    type MonthCell,
+    type QueuePublication,
+} from '../lib/queue'
 import { useApp } from '../lib/state'
 import { fontFor, RADIUS_SM, type MobileTheme } from '../lib/theme'
 import { useCachedQuery } from '../lib/use-query'
 import { PublicationSheet } from './PublicationSheet'
 
-type CalendarViewMode = 'week' | 'month'
-
-type AgendaRow = {
-    readonly kind: 'publication'
-    readonly key: string
-    readonly item: QueuePublication
-}
+export type CalendarViewMode = 'week' | 'month'
 
 const EMPTY_ITEMS: readonly QueuePublication[] = []
 
@@ -93,10 +88,7 @@ function DateStepper({
             style={{
                 flexDirection: 'row',
                 alignItems: 'stretch',
-                borderRadius: RADIUS_SM,
-                borderWidth: 1,
-                borderColor: theme.border,
-                overflow: 'hidden',
+                marginEnd: -12,
             }}>
             <Pressable
                 accessibilityRole="button"
@@ -130,16 +122,13 @@ function DateStepper({
                         minHeight: STEP_BUTTON,
                         justifyContent: 'center',
                         paddingHorizontal: 10,
-                        borderStartWidth: 1,
-                        borderEndWidth: 1,
-                        borderColor: theme.border,
                         opacity: segmentScale(pressed),
                     })}>
                     <Text
                         style={{
                             color: theme.ink,
                             fontFamily: fontFor(500, locale),
-                            fontSize: 12,
+                            fontSize: 14,
                         }}>
                         {todayLabel}
                     </Text>
@@ -165,71 +154,6 @@ function DateStepper({
                     size={18}
                 />
             </Pressable>
-        </View>
-    )
-}
-
-/** `Week | Month`: something that switches how the same days are read. */
-function ViewModeToggle({
-    value,
-    onChange,
-    label,
-    weekLabel,
-    monthLabel,
-}: {
-    readonly value: CalendarViewMode
-    readonly onChange: (value: CalendarViewMode) => void
-    readonly label: string
-    readonly weekLabel: string
-    readonly monthLabel: string
-}) {
-    const { locale, theme } = useApp()
-    const options: readonly { readonly value: CalendarViewMode; readonly label: string }[] = [
-        { value: 'week', label: weekLabel },
-        { value: 'month', label: monthLabel },
-    ]
-    return (
-        <View
-            accessibilityRole="radiogroup"
-            accessibilityLabel={label}
-            style={{
-                flexDirection: 'row',
-                borderRadius: RADIUS_SM,
-                borderWidth: 1,
-                borderColor: theme.border,
-                overflow: 'hidden',
-            }}>
-            {options.map(option => {
-                const selected = option.value === value
-                return (
-                    <Pressable
-                        key={option.value}
-                        accessibilityRole="radio"
-                        accessibilityLabel={option.label}
-                        accessibilityState={{ selected }}
-                        onPress={() => {
-                            if (selected) return
-                            selectionTick()
-                            onChange(option.value)
-                        }}
-                        style={{
-                            minHeight: 48,
-                            justifyContent: 'center',
-                            paddingHorizontal: 10,
-                            backgroundColor: selected ? theme.selected : 'transparent',
-                        }}>
-                        <Text
-                            numberOfLines={1}
-                            style={{
-                                color: selected ? theme.ink : theme.muted,
-                                fontFamily: fontFor(selected ? 600 : 500, locale),
-                                fontSize: 12,
-                            }}>
-                            {option.label}
-                        </Text>
-                    </Pressable>
-                )
-            })}
         </View>
     )
 }
@@ -321,16 +245,20 @@ function DayCell({
     )
 }
 
-export function CalendarScreen() {
-    const { t, client, projectId, theme, connection, locale, rtl, projectTimeZone, expireSession } =
-        useApp()
+export function CalendarScreen({
+    day,
+    viewMode,
+}: {
+    readonly day?: string | undefined
+    readonly viewMode: CalendarViewMode
+}) {
+    const { t, client, projectId, theme, locale, rtl, projectTimeZone, expireSession } = useApp()
     const router = useRouter()
     // Computed per render, not memoized per zone: a calendar left open
     // across project-zone midnight must move its today highlight.
     const todayKey = todayKeyInTimeZone(Date.now(), projectTimeZone)
     const todayCivil = useMemo(() => parseDayKey(todayKey), [todayKey])
-    const [viewMode, setViewMode] = useState<CalendarViewMode>('week')
-    const [anchorKey, setAnchorKey] = useState<string | null>(null)
+    const [anchorKey, setAnchorKey] = useState<string | null>(day ?? null)
     const selectedKey = anchorKey ?? todayKey
     const [selected, setSelected] = useState<QueuePublication | null>(null)
 
@@ -378,34 +306,6 @@ export function CalendarScreen() {
         projectId === null ? null : queryKeys.calendar(projectId, monthRange.from, monthRange.to),
         loadMonth
     )
-    // Summaries carry no channel image: the agenda rows take the channel's
-    // real profile picture from the shared channels list.
-    const loadChannels = useCallback(
-        async (signal: AbortSignal) => {
-            if (client === null || projectId === null) return []
-            return listChannels(client, projectId, signal)
-        },
-        [client, projectId]
-    )
-    const channelList = useCachedQuery(
-        projectId === null ? null : queryKeys.channels(projectId),
-        loadChannels
-    )
-    const avatarByChannelId = useMemo(
-        () =>
-            new Map(
-                (channelList.data ?? []).map(channel => [
-                    channel.id,
-                    channelAvatarSource({
-                        channelId: channel.id,
-                        imageUrl: channelImageUrl(channel),
-                        serverUrl: connection?.serverUrl ?? null,
-                        credentials: connection?.credentials ?? null,
-                    }),
-                ])
-            ),
-        [channelList.data, connection]
-    )
     const { refresh, revalidate } = calendar
     const items = calendar.data ?? null
     const selectedItem =
@@ -434,13 +334,10 @@ export function CalendarScreen() {
     const labels = useMemo(() => weekdayLabels(locale, projectTimeZone), [locale, projectTimeZone])
     const isViewingToday = selectedKey === todayKey
 
-    const rows = useMemo<readonly AgendaRow[]>(
-        () => selectedItems.map(item => ({ kind: 'publication', key: item.id, item })),
-        [selectedItems]
-    )
+    const rows = useMemo(() => rowsByPost(selectedItems), [selectedItems])
 
-    const openPublication = useCallback((item: QueuePublication) => {
-        setSelected(item)
+    const openPost = useCallback((row: PostRow) => {
+        setSelected(row.lead)
     }, [])
 
     function pickDay(key: string) {
@@ -457,6 +354,17 @@ export function CalendarScreen() {
         })
     }
 
+    // The strip turns like a page; a mostly vertical drag stays with the list.
+    const swipe = Gesture.Pan()
+        .activeOffsetX([-16, 16])
+        .failOffsetY([-12, 12])
+        .runOnJS(true)
+        .onEnd(({ translationX, velocityX }) => {
+            if (Math.abs(translationX) < 48 && Math.abs(velocityX) < 500) return
+            selectionTick()
+            step(translationX < 0 === !rtl ? 1 : -1)
+        })
+
     function composeForDay(key: string) {
         router.push({ pathname: '/compose', params: { date: key } })
     }
@@ -471,14 +379,15 @@ export function CalendarScreen() {
     }
 
     const renderRow = useCallback(
-        ({ item: row }: LegendListRenderItemProps<AgendaRow>) => (
-            <PublicationCard
-                item={row.item}
-                onPress={openPublication}
-                channelImageSource={avatarByChannelId.get(row.item.channelId) ?? null}
+        ({ item: row }: LegendListRenderItemProps<PostRow>) => (
+            <PostRowItem
+                row={row}
+                onPress={openPost}
+                waiting={needsAttention(row.lead, Date.now())}
+                clockOnly
             />
         ),
-        [openPublication, avatarByChannelId]
+        [openPost]
     )
 
     const renderHeader = useCallback(
@@ -596,8 +505,8 @@ export function CalendarScreen() {
                             alignItems: 'center',
                             gap: 6,
                             paddingHorizontal: 16,
-                            paddingTop: 12,
-                            paddingBottom: 8,
+                            paddingTop: 4,
+                            paddingBottom: 4,
                         }}>
                         <Text
                             accessibilityRole="header"
@@ -621,13 +530,6 @@ export function CalendarScreen() {
                             onNext={() => step(1)}
                             onToday={() => setAnchorKey(null)}
                         />
-                        <ViewModeToggle
-                            value={viewMode}
-                            onChange={setViewMode}
-                            label={t('calendar_view_label')}
-                            weekLabel={t('calendar_view_week')}
-                            monthLabel={t('calendar_view_month')}
-                        />
                     </View>
 
                     {viewMode === 'month' ? (
@@ -650,48 +552,52 @@ export function CalendarScreen() {
                         </View>
                     ) : null}
 
-                    <View
-                        style={{
-                            flexDirection: 'row',
-                            flexWrap: viewMode === 'month' ? 'wrap' : 'nowrap',
-                            paddingHorizontal: 4,
-                            paddingBottom: 4,
-                        }}>
-                        {visibleCells.map((cell, index) => {
-                            const isSelected = cell.key === selectedKey
-                            const trueCount = byDay.get(cell.key)?.length ?? 0
-                            return (
-                                <DayCell
-                                    key={`${cell.key}-${index}`}
-                                    cell={cell}
-                                    theme={theme}
-                                    locale={locale}
-                                    selected={isSelected}
-                                    isToday={cell.key === todayKey}
-                                    mark={marks.get(cell.key) ?? null}
-                                    weekday={viewMode === 'week' ? (labels[index] ?? null) : null}
-                                    accessibilityLabel={dayAccessibilityLabel(cell, trueCount)}
-                                    onPress={() => pickDay(cell.key)}
-                                    width="14.2857%"
-                                    square={viewMode === 'week' ? DAY_SQUARE : MONTH_DAY_SQUARE}
-                                />
-                            )
-                        })}
-                    </View>
+                    <GestureDetector gesture={swipe}>
+                        <View
+                            style={{
+                                flexDirection: 'row',
+                                flexWrap: viewMode === 'month' ? 'wrap' : 'nowrap',
+                                paddingHorizontal: 4,
+                                paddingBottom: 4,
+                            }}>
+                            {visibleCells.map((cell, index) => {
+                                const isSelected = cell.key === selectedKey
+                                const trueCount = rowsByPost(
+                                    byDay.get(cell.key) ?? EMPTY_ITEMS
+                                ).length
+                                return (
+                                    <DayCell
+                                        key={`${cell.key}-${index}`}
+                                        cell={cell}
+                                        theme={theme}
+                                        locale={locale}
+                                        selected={isSelected}
+                                        isToday={cell.key === todayKey}
+                                        mark={marks.get(cell.key) ?? null}
+                                        weekday={
+                                            viewMode === 'week' ? (labels[index] ?? null) : null
+                                        }
+                                        accessibilityLabel={dayAccessibilityLabel(cell, trueCount)}
+                                        onPress={() => pickDay(cell.key)}
+                                        width="14.2857%"
+                                        square={viewMode === 'week' ? DAY_SQUARE : MONTH_DAY_SQUARE}
+                                    />
+                                )
+                            })}
+                        </View>
+                    </GestureDetector>
                 </View>
 
                 <LegendList
                     data={rows}
-                    keyExtractor={(row: AgendaRow) => row.key}
-                    getItemType={(row: AgendaRow) =>
-                        hasCardThumbnail(row.item) ? 'media' : 'text'
-                    }
+                    keyExtractor={(row: PostRow) => row.key}
+                    getItemType={(row: PostRow) => (hasCardThumbnail(row.lead) ? 'media' : 'text')}
                     recycleItems
                     estimatedItemSize={68}
                     renderItem={renderRow}
                     ListHeaderComponent={renderHeader}
                     ListEmptyComponent={renderEmpty}
-                    contentContainerStyle={{ paddingBottom: FAB_CLEARANCE }}
+                    contentContainerStyle={{ paddingBottom: LIST_END }}
                     refreshControl={
                         <RefreshControl
                             refreshing={calendar.isRefreshing}
@@ -701,8 +607,6 @@ export function CalendarScreen() {
                     }
                 />
             </View>
-
-            <ComposerFab date={selectedKey} />
 
             {selectedItem !== null ? (
                 <PublicationSheet
