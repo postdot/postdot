@@ -39,7 +39,7 @@ import {
     parseProfile,
 } from './content-codec'
 import { CsvImportReceiptConflictError, type CsvImportReceiptKey } from './csv-import-receipt-store'
-import { toActor, toPost, toPublisher } from './mappers'
+import { toActor, toPost, toPublication, toPublisher } from './mappers'
 import { createMarketingReader } from './marketing-store'
 import type { ProjectMemberApprovalPolicy } from './project-approval-policy'
 import { toChannel, toProject } from './project-channel-mappers'
@@ -48,9 +48,11 @@ import type {
     ProfileRow,
     PostRow,
     PublicationChannelRow,
+    PublicationRow,
     ProjectRow,
     ResolvedTargetMedia,
 } from './rows'
+import { publicationColumns } from './sql-fragments'
 
 interface JobInsert {
     readonly id: string
@@ -165,6 +167,7 @@ export function createPublicationCreationStore(
             sourceRevision: number,
             actorId: string,
             now: number,
+            submissionId: string | null,
         ]
     >(`
         insert into posts (
@@ -175,8 +178,22 @@ export function createPublicationCreationStore(
             source_revision,
             created_by_actor_id,
             created_at,
-            updated_at
-        ) values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7)
+            updated_at,
+            submission_id
+        ) values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7, ?8)
+    `)
+    const loadSubmittedPostStatement = sql.statement<
+        { readonly id: string },
+        [projectId: string, actorId: string, submissionId: string]
+    >(`
+        select id from posts
+        where project_id = ?1 and created_by_actor_id = ?2 and submission_id = ?3
+    `)
+    const loadPostPublicationsStatement = sql.statement<PublicationRow, [string, string]>(`
+        select ${publicationColumns}
+        from publications
+        where publications.project_id = ?1 and publications.post_id = ?2
+        order by publications.created_at, publications.id
     `)
     const insertPublicationStatement = sql.statement<
         void,
@@ -686,7 +703,8 @@ export function createPublicationCreationStore(
                     canonicalJson(post.sourceContent),
                     post.sourceRevision,
                     actor.id,
-                    timestamp
+                    timestamp,
+                    input.submissionId ?? null
                 )
                 await options.insertAuditEvent({
                     id: options.createId(),
@@ -863,6 +881,27 @@ export function createPublicationCreationStore(
         }
     )
 
+    async function loadSubmittedPost(input: CreatePostInput): Promise<CreatedPost | null> {
+        const { submissionId } = input
+        if (submissionId === undefined) return null
+        return database.sql.transaction(async () => {
+            const actor = await options.loadActor(input.projectId, input.subjectId)
+            if (actor === null) return null
+            const submitted = await loadSubmittedPostStatement.get(
+                input.projectId,
+                actor.id,
+                requireNonBlank(submissionId, 'submissionId')
+            )
+            const row =
+                submitted === null
+                    ? null
+                    : await loadPostStatement.get(input.projectId, submitted.id)
+            if (row === null) return null
+            const publications = await loadPostPublicationsStatement.all(input.projectId, row.id)
+            return { post: toPost(row), publications: publications.map(toPublication) }
+        }, 'deferred')
+    }
+
     return {
         async getPost(projectId: string, postId: string, subjectId: string): Promise<Post | null> {
             return database.sql.transaction(async () => {
@@ -992,11 +1031,22 @@ export function createPublicationCreationStore(
             return createPostTransaction.immediate(input, post)
         },
         async createPost(input: CreatePostInput): Promise<CreatedPost | null> {
-            return createPostTransaction.immediate({
+            const request = {
                 ...input,
                 projectId: requireNonBlank(input.projectId, 'projectId'),
                 subjectId: requireNonBlank(input.subjectId, 'subjectId'),
-            })
+            }
+            const already = await loadSubmittedPost(request)
+            if (already !== null) return already
+            try {
+                return await createPostTransaction.immediate(request)
+            } catch (error) {
+                // Both calls may have been on their way at once: the second meets the first one's
+                // row, and its answer is that post.
+                const other = await loadSubmittedPost(request)
+                if (other !== null) return other
+                throw error
+            }
         },
     }
 }

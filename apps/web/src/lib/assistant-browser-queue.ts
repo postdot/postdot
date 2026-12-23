@@ -1,3 +1,5 @@
+import { randomId } from '@/lib/random-id'
+
 export type BrowserControlMode = 'assistant' | 'taken' | 'paused'
 export type BrowserSecurityState = 'https' | 'http' | 'other'
 
@@ -30,13 +32,6 @@ const clientIdStorageKey = 'postdot.assistantBrowser.clientId'
 const leaseTokenStoragePrefix = 'postdot.assistantBrowser.lease.'
 let fallbackClientId: string | undefined
 
-function randomIdentifier(): string {
-    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-        return crypto.randomUUID()
-    }
-    return `tab-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`
-}
-
 export function getBrowserTabClientId(
     storage: Pick<Storage, 'getItem' | 'setItem'> | null | undefined = typeof sessionStorage !==
     'undefined'
@@ -47,14 +42,14 @@ export function getBrowserTabClientId(
         try {
             const existing = storage.getItem(clientIdStorageKey)
             if (existing && /^[A-Za-z0-9_:-]{1,128}$/.test(existing)) return existing
-            const created = randomIdentifier()
+            const created = randomId()
             storage.setItem(clientIdStorageKey, created)
             return created
         } catch {
             // Fall through to in-memory tab identifier if sessionStorage is unavailable.
         }
     }
-    fallbackClientId ??= randomIdentifier()
+    fallbackClientId ??= randomId()
     return fallbackClientId
 }
 

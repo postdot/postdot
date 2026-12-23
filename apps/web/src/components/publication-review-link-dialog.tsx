@@ -21,6 +21,7 @@ import { useState } from 'react'
 import { ChannelAvatar } from '@/components/identity-visuals'
 import { ListErrorNote } from '@/components/query-error-state'
 import { api, type Channel } from '@/lib/api'
+import { copyToClipboard } from '@/lib/clipboard'
 import { formatProjectDateTime } from '@/lib/date-time'
 import { useLanguage } from '@/lib/i18n'
 import { projectQueryKeys } from '@/lib/project-realtime'
@@ -182,8 +183,8 @@ function ReviewLinkForm({
 
     async function copy() {
         if (shareUrl === null) return
-        await navigator.clipboard.writeText(shareUrl).catch(() => undefined)
-        setCopied(true)
+        // The address stays on screen: a refused copy must not claim it was made.
+        setCopied(await copyToClipboard(shareUrl))
     }
 
     return (

@@ -14,6 +14,7 @@ import { useState } from 'react'
 
 import { api, ApiError } from '@/lib/api'
 import { projectQueryKeys } from '@/lib/project-query-keys'
+import { randomId } from '@/lib/random-id'
 import * as m from '@/paraglide/messages.js'
 
 const actions = ['like', 'repost'] as const
@@ -155,7 +156,7 @@ export function usePublicationEngagement(options: {
                     }
                     onClick={() => {
                         setError(undefined)
-                        setConfirmation({ action, details: item, requestId: crypto.randomUUID() })
+                        setConfirmation({ action, details: item, requestId: randomId() })
                     }}>
                     <span>
                         {actionLabel(action, item.active && item.canUndo, platform, options.label)}

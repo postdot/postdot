@@ -49,6 +49,7 @@ import {
     type PublicationEditorState,
     type PublicationSummary,
 } from '@/lib/api'
+import { copyToClipboard } from '@/lib/clipboard'
 import { useProjectDashboard } from '@/lib/dashboard-context'
 import { formatProjectTime, getZonedDateTimeParts } from '@/lib/date-time'
 import { useLanguage } from '@/lib/i18n'
@@ -451,12 +452,11 @@ async function copyPublicationLink(publication: PublicationSummary) {
         `/dashboard/projects/${encodeURIComponent(publication.projectId)}/publications/${encodeURIComponent(publication.id)}`,
         window.location.origin
     ).href
-    try {
-        await navigator.clipboard.writeText(url)
-        toast.add({ title: m.publication_link_copied(), type: 'success' })
-    } catch {
-        toast.add({ title: m.publication_link_manual_copy(), description: url, type: 'info' })
-    }
+    toast.add(
+        (await copyToClipboard(url))
+            ? { title: m.publication_link_copied(), type: 'success' }
+            : { title: m.publication_link_manual_copy(), description: url, type: 'info' }
+    )
 }
 
 /** A viewer may look and share, nothing else. */

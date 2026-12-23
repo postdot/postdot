@@ -1304,6 +1304,7 @@ export function registerPostRoutes<const Routes extends Record<string, unknown>>
                 const created = await manualStore.createPost({
                     projectId: params.projectId,
                     subjectId: user.id,
+                    submissionId: body.submissionId,
                     title: body.title,
                     sourceContent: body.sourceContent,
                     publications: body.publications,

@@ -2,9 +2,10 @@ import { expect, test } from 'bun:test'
 
 import { renderToStaticMarkup } from 'react-dom/server'
 
+import { copyToClipboard } from '@/lib/clipboard'
 import { LanguageProvider } from '@/lib/i18n'
 
-import { CopyButton, CopyableSecretBox, SecretBox, copyToClipboard } from './secret-box'
+import { CopyButton, CopyableSecretBox, SecretBox } from './secret-box'
 
 const longToken = `postdot_pat_${'x'.repeat(120)}`
 

@@ -8,6 +8,7 @@ import {
     type Ref,
 } from 'react'
 
+import { randomId } from '@/lib/random-id'
 import * as m from '@/paraglide/messages.js'
 
 import {
@@ -261,7 +262,7 @@ export function ImageCanvas({
                     if (event.altKey && source.layers.length + ids.length <= MAX_LAYERS) {
                         const copies = source.layers
                             .filter(layer => moving.has(layer.id))
-                            .map(layer => ({ ...layer, id: crypto.randomUUID() }))
+                            .map(layer => ({ ...layer, id: randomId() }))
                         source = { ...source, layers: [...source.layers, ...copies] }
                         moving = new Set(copies.map(copy => copy.id))
                         onSelect([...moving])

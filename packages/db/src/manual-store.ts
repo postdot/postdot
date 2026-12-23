@@ -295,6 +295,11 @@ export interface CreatePostPublicationInput {
 }
 
 export interface CreatePostInput {
+    /**
+     * The client's name for this act of creating. A second call by the same person with the same
+     * name returns the post the first one made: a retry after a lost answer publishes nothing twice.
+     */
+    readonly submissionId?: string
     readonly cadenceConfirmation?: string
     readonly projectId: string
     readonly subjectId: string

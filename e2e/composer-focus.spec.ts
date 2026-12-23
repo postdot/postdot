@@ -141,3 +141,31 @@ test('a thread starts under the text, before it is too long, and is saved with t
     expect(JSON.stringify(body.publications[0]!.targetContent)).toContain('First message')
     expect(body.publications[0]!.targetContent.thread).toEqual([{ text: 'Second message' }])
 })
+
+test('a lost answer does not make a second post', async ({ page }) => {
+    const { projectId } = await openComposer(page, [undefined])
+    await text(page).fill('Sent once')
+    // The server does the work and the connection drops before the answer arrives.
+    let lost = 0
+    await page.route(`**/api/projects/${projectId}/posts`, async route => {
+        if (lost > 0) return route.continue()
+        lost++
+        await route.fetch()
+        await route.abort('connectionreset')
+    })
+    const save = page.getByRole('button', { name: en.publication_new_create_draft, exact: true })
+    await save.click()
+    await expect(page.getByRole('alert').first()).toBeVisible()
+    await expect(text(page)).toContainText('Sent once')
+
+    const again = page.waitForResponse(
+        response =>
+            response.url().endsWith(`/api/projects/${projectId}/posts`) &&
+            response.request().method() === 'POST'
+    )
+    await save.click()
+    expect((await again).status()).toBe(201)
+    const response = await page.request.get(`/api/projects/${projectId}/publications`)
+    const { publications } = (await response.json()) as { publications: unknown[] }
+    expect(publications).toHaveLength(1)
+})

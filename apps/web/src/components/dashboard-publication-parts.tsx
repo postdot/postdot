@@ -34,6 +34,7 @@ import { lazy, Suspense, useRef, useState, type ReactNode } from 'react'
 
 import { StatusText, type StatusTone } from '@/components/status-text'
 import { api, type Channel, type PublicationSummary } from '@/lib/api'
+import { copyToClipboard } from '@/lib/clipboard'
 import { useOptionalProjectDashboard } from '@/lib/dashboard-context'
 import { formatProjectDateTime } from '@/lib/date-time'
 import { useLanguage } from '@/lib/i18n'
@@ -64,16 +65,9 @@ export function useCopyPublicationLink(): [
             `/dashboard/projects/${encodeURIComponent(publication.projectId)}/publications/${encodeURIComponent(publication.id)}`,
             window.location.origin
         ).href
-        try {
-            if (!navigator.clipboard?.writeText) {
-                setFallbackUrl(url)
-                return
-            }
-            await navigator.clipboard.writeText(url)
+        if (await copyToClipboard(url))
             toast.add({ title: m.publication_link_copied(), type: 'success' })
-        } catch {
-            setFallbackUrl(url)
-        }
+        else setFallbackUrl(url)
     }
     const element = (
         <Dialog

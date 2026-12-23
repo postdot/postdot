@@ -1,4 +1,5 @@
 import type { Channel } from '@postdot/client'
+import { createSubmissionNames } from '@postdot/core'
 import * as Haptics from 'expo-haptics'
 import { Image } from 'expo-image'
 import * as ImagePicker from 'expo-image-picker'
@@ -95,6 +96,7 @@ import {
     timestampFromCivil,
     type CivilDateTime,
 } from '../lib/dates'
+import { replyRandomByte, replyRequestId } from '../lib/inbox'
 import {
     appendPickedMedia,
     isVideoPickedMedia,
@@ -372,6 +374,10 @@ export function ComposeScreen({
     const [tagDraftName, setTagDraftName] = useState('')
     const [creatingTag, setCreatingTag] = useState(false)
     const createdPublicationIdsRef = useRef<readonly string[] | null>(null)
+    const submissions = useRef(createSubmissionNames(() => replyRequestId(replyRandomByte)))
+    // Pictures already on the server, by the file they came from: a retry after the fourth of
+    // five failed sends two, not five.
+    const uploadedAssetIds = useRef(new Map<string, string>())
     const loadError =
         catalog.error === null
             ? null
@@ -916,10 +922,22 @@ export function ComposeScreen({
         if (client === null || projectId === null) return false
         try {
             if (createdPublicationIdsRef.current === null) {
+                const channelIds = [...selected]
                 const created = await createPost(client, projectId, {
+                    // Pictures are named by the files picked, not by their uploads: a retry
+                    // after a lost answer is the same post.
+                    submissionId: submissions.current.nameFor({
+                        projectId,
+                        title,
+                        text: text.trim(),
+                        channelIds,
+                        intent,
+                        media: media.map(file => file.uri),
+                        libraryMedia: libraryAttachmentIds(libraryMedia),
+                    }),
                     title,
                     text: text.trim(),
-                    channelIds: [...selected],
+                    channelIds,
                     intent,
                     cadenceConfirmation,
                     mediaAssetIds: assetIds,
@@ -970,6 +988,8 @@ export function ComposeScreen({
             setLibraryMedia([])
             setSelectedTagIds([])
             createdPublicationIdsRef.current = null
+            submissions.current.done()
+            uploadedAssetIds.current.clear()
             return true
         } catch (caught) {
             if (isAuthenticationError(caught)) {
@@ -1139,16 +1159,20 @@ export function ComposeScreen({
         try {
             const assetIds: string[] = []
             for (const [index, file] of media.entries()) {
-                setUploadStatus({ current: index + 1, total: media.length })
-                assetIds.push(
-                    await uploadPickedMedia(
+                const key = `${projectId}:${file.uri}`
+                let assetId = uploadedAssetIds.current.get(key)
+                if (assetId === undefined) {
+                    setUploadStatus({ current: index + 1, total: media.length })
+                    assetId = await uploadPickedMedia(
                         connection.serverUrl,
                         client,
                         connection.credentials,
                         projectId,
                         file
                     )
-                )
+                    uploadedAssetIds.current.set(key, assetId)
+                }
+                assetIds.push(assetId)
             }
             assetIds.push(...libraryAttachmentIds(libraryMedia))
             uploading = false

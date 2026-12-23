@@ -71,6 +71,7 @@ import {
     uploadPostdotMediaFile,
     type PostdotMediaUploadPolicy,
 } from '@/lib/postdot-media-upload'
+import { randomId } from '@/lib/random-id'
 import * as m from '@/paraglide/messages.js'
 
 export interface AssistantComposerHandle {
@@ -1006,7 +1007,7 @@ export function AssistantMentionComposer({
                 )
                 continue
             }
-            const pendingId = `pending-${crypto.randomUUID()}`
+            const pendingId = `pending-${randomId()}`
             const previewUrl = file.type.startsWith('image/') ? URL.createObjectURL(file) : null
             if (previewUrl) objectUrls.current.set(pendingId, previewUrl)
             accepted.push({ file, pendingId, previewUrl })

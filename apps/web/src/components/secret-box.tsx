@@ -4,6 +4,7 @@ import { CheckIcon } from '@solar-icons/react/linear/check'
 import { CopyIcon } from '@solar-icons/react/linear/copy'
 import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react'
 
+import { copyToClipboard } from '@/lib/clipboard'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
 
@@ -31,31 +32,6 @@ export function SecretBox({
             {children}
         </code>
     )
-}
-
-type ClipboardWriter = (text: string) => Promise<void>
-
-function defaultClipboardWriter(): ClipboardWriter | null {
-    if (typeof navigator === 'undefined') return null
-    return navigator.clipboard?.writeText?.bind(navigator.clipboard) ?? null
-}
-
-/**
- * Copies text when the browser allows it. Returns false instead of throwing
- * when the clipboard is missing or refuses, so callers can show the honest
- * failure and keep the text on screen for manual copying.
- */
-export async function copyToClipboard(
-    text: string,
-    writeText: ClipboardWriter | null = defaultClipboardWriter()
-): Promise<boolean> {
-    if (writeText === null) return false
-    try {
-        await writeText(text)
-        return true
-    } catch {
-        return false
-    }
 }
 
 const copiedResetMs = 2_000

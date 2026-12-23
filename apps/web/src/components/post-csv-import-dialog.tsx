@@ -36,6 +36,7 @@ import {
     type CsvImportRowResult,
 } from '@/lib/post-csv-import'
 import { refreshPublicationResources } from '@/lib/project-query-invalidation'
+import { randomId } from '@/lib/random-id'
 import * as m from '@/paraglide/messages.js'
 
 interface ImportChannel {
@@ -114,7 +115,7 @@ export function PostCsvImportDialog({
     // these rows instead of creating them again.
     const [createdRowNumbers, setCreatedRowNumbers] = useState<number[]>([])
     const [importedRows, setImportedRows] = useState<readonly CsvImportRowResult[]>([])
-    const [importId, setImportId] = useState(() => crypto.randomUUID())
+    const [importId, setImportId] = useState(() => randomId())
 
     const previewRun = useRef(0)
 
@@ -136,7 +137,7 @@ export function PostCsvImportDialog({
         setDetecting(false)
         setCreatedRowNumbers([])
         setImportedRows([])
-        setImportId(crypto.randomUUID())
+        setImportId(randomId())
     }, [open])
 
     async function chooseFile(file: File | undefined) {
@@ -150,7 +151,7 @@ export function PostCsvImportDialog({
         setCsv(text)
         // A new file starts a new import session, so importing the same
         // file again on purpose gets a fresh id and creates new posts.
-        setImportId(crypto.randomUUID())
+        setImportId(randomId())
         setDetecting(true)
         setPreviewError(null)
         try {

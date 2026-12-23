@@ -1432,6 +1432,14 @@ export const activateChannelProfileBody = Type.Object({
 export const createPostBody = Type.Object(
     {
         expectedUserId: Type.Optional(Type.String({ minLength: 1 })),
+        submissionId: Type.Optional(
+            Type.String({
+                minLength: 8,
+                maxLength: 100,
+                description:
+                    'A name you choose for this creation, such as a UUID. Repeating the request with the same name returns the post it already created instead of a second one, so a retry after a lost answer is safe.',
+            })
+        ),
         cadenceConfirmation: Type.Optional(Type.String({ minLength: 64, maxLength: 64 })),
         composerDraft: Type.Optional(
             Type.Object(

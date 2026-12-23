@@ -14,6 +14,7 @@ import { useState } from 'react'
 
 import { ListErrorNote } from '@/components/query-error-state'
 import { api, formatApiError } from '@/lib/api'
+import { copyToClipboard } from '@/lib/clipboard'
 import { formatProjectDateTime } from '@/lib/date-time'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
@@ -167,8 +168,8 @@ export function ShareLinksForm({
 
     async function copy() {
         if (shareUrl === null) return
-        await navigator.clipboard.writeText(shareUrl).catch(() => undefined)
-        setCopied(true)
+        // The address stays on screen: a refused copy must not claim it was made.
+        setCopied(await copyToClipboard(shareUrl))
     }
 
     const fieldId =

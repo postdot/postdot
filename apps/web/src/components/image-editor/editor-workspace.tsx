@@ -30,6 +30,7 @@ import { useBlocker } from '@tanstack/react-router'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
 import type { MediaReference } from '@/lib/api'
+import { randomId } from '@/lib/random-id'
 import * as m from '@/paraglide/messages.js'
 
 import { ImageCanvas, patchLayers, type ImageCanvasHandle, type Tool } from './canvas/image-canvas'
@@ -196,7 +197,7 @@ export function EditorWorkspace({
         add(
             layers.map(layer => ({
                 ...layer,
-                id: crypto.randomUUID(),
+                id: randomId(),
                 locked: false,
                 x: layer.x + shift,
                 y: layer.y + shift,

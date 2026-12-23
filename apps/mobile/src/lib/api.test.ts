@@ -503,9 +503,10 @@ describe('withUploadTimeout', () => {
 
 describe('publicationForIntent', () => {
     it('publishes now as automatic with an immediate schedule', () => {
-        expect(publicationForIntent({ kind: 'now' }, 1_700_000_000_000)).toEqual({
+        expect(publicationForIntent({ kind: 'now' })).toEqual({
             deliveryMode: 'automatic',
-            scheduledAt: 1_700_000_000_000,
+            scheduledAt: null,
+            publishNow: true,
         })
     })
     it('keeps scheduled creation manual at the chosen time', () => {

@@ -5,6 +5,7 @@ import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-q
 import { useState } from 'react'
 
 import { api, ApiError } from '@/lib/api'
+import { randomId } from '@/lib/random-id'
 import * as m from '@/paraglide/messages.js'
 import { providerRegistry } from '@/providers/registry'
 
@@ -120,7 +121,7 @@ export function PublicationRepliesPanel({
                             aria-busy={send.isPending}
                             onClick={() => {
                                 const body = {
-                                    requestId: crypto.randomUUID(),
+                                    requestId: randomId(),
                                     parentUri: parent.uri,
                                     text,
                                 }

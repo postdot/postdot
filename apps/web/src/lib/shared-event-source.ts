@@ -1,3 +1,5 @@
+import { randomId } from '@/lib/random-id'
+
 import type { ProjectRealtimeEventSourceLike } from './project-realtime'
 
 /**
@@ -35,7 +37,7 @@ const TIMING: SharedEventSourceTiming = { answer: 150, check: 15_000 }
 type Listener = (event: MessageEvent<string>) => void
 
 export class SharedEventSource implements ProjectRealtimeEventSourceLike {
-    private readonly id = crypto.randomUUID()
+    private readonly id = randomId()
     private readonly channel: BroadcastChannel
     private readonly listeners = new Map<string, Set<Listener>>()
     private readonly checking: ReturnType<typeof setInterval>

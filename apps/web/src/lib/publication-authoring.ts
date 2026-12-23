@@ -1,4 +1,5 @@
 import { parseDateTimeLocal, toDateTimeLocal } from '@/lib/date-time'
+import { randomId } from '@/lib/random-id'
 
 export type DeliveryMode = 'manual' | 'automatic'
 
@@ -46,7 +47,7 @@ export function createPublicationTarget(
     calendarDate?: string
 ): PublicationTargetDraft {
     return {
-        id: crypto.randomUUID(),
+        id: randomId(),
         channelId,
         content: '',
         deliveryMode: 'manual',

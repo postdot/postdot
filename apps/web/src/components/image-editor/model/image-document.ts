@@ -1,3 +1,5 @@
+import { randomId } from '@/lib/random-id'
+
 import { ADJUSTMENTS, NO_ADJUSTMENTS, type Adjustments } from './adjustments'
 import { toCrop, toFrame, type Crop, type CropState } from './crop'
 import { DEFAULT_FONT, isFont } from './fonts'
@@ -111,7 +113,7 @@ const base = { x: 0, y: 0, rotation: 0, opacity: 1, hidden: false, locked: false
 export function createText(overrides: Partial<TextLayer> = {}): TextLayer {
     return {
         ...base,
-        id: crypto.randomUUID(),
+        id: randomId(),
         kind: 'text',
         width: 0,
         text: '',
@@ -138,7 +140,7 @@ export function createShape(
     const open = isOpenShape(shape)
     return {
         ...base,
-        id: crypto.randomUUID(),
+        id: randomId(),
         kind: 'shape',
         shape,
         width: 240,
@@ -154,7 +156,7 @@ export function createShape(
 export function createBlur(page: Size): BlurLayer {
     return {
         ...base,
-        id: crypto.randomUUID(),
+        id: randomId(),
         kind: 'blur',
         width: 240,
         height: 120,
@@ -172,7 +174,7 @@ export function createImage(
 ): ImageLayer {
     return {
         ...base,
-        id: crypto.randomUUID(),
+        id: randomId(),
         kind: 'image',
         assetId,
         ...size,

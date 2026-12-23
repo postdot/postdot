@@ -560,6 +560,7 @@ export type PublicationSort =
     | 'scheduled_asc'
 
 export interface CreatePostBody {
+    readonly submissionId?: string
     readonly cadenceConfirmation?: string
     readonly title?: string
     readonly sourceContent: {
@@ -570,6 +571,7 @@ export interface CreatePostBody {
         readonly channelId: string
         readonly deliveryMode: 'manual' | 'automatic'
         readonly scheduledAt: number | null
+        readonly publishNow?: boolean
     }[]
 }
 

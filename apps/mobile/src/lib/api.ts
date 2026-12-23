@@ -1946,13 +1946,15 @@ export type CreateIntent =
     | { readonly kind: 'later'; readonly scheduledAt: number }
     | { readonly kind: 'draft' }
 
-export function publicationForIntent(
-    intent: CreateIntent,
-    now: number = Date.now()
-): { readonly deliveryMode: 'manual' | 'automatic'; readonly scheduledAt: number | null } {
+export function publicationForIntent(intent: CreateIntent): {
+    readonly deliveryMode: 'manual' | 'automatic'
+    readonly scheduledAt: number | null
+    readonly publishNow?: true
+} {
     switch (intent.kind) {
         case 'now':
-            return { deliveryMode: 'automatic', scheduledAt: now }
+            // The server's clock says when now is: the phone's now is past on arrival.
+            return { deliveryMode: 'automatic', scheduledAt: null, publishNow: true }
         case 'later':
             return { deliveryMode: 'manual', scheduledAt: intent.scheduledAt }
         case 'draft':
@@ -1961,6 +1963,8 @@ export function publicationForIntent(
 }
 
 export interface CreateMobilePostInput {
+    /** Names this act of creating, so a retry after a lost answer returns the same post. */
+    readonly submissionId: string
     readonly title?: string
     readonly text: string
     readonly channelIds: readonly string[]
@@ -1978,6 +1982,7 @@ export async function createPost(
     const publication = publicationForIntent(input.intent)
     return unwrap(
         await client.api.projects({ projectId }).posts.post({
+            submissionId: input.submissionId,
             ...(input.cadenceConfirmation === undefined
                 ? {}
                 : { cadenceConfirmation: input.cadenceConfirmation }),
@@ -1988,8 +1993,7 @@ export async function createPost(
             },
             publications: input.channelIds.map(channelId => ({
                 channelId,
-                deliveryMode: publication.deliveryMode,
-                scheduledAt: publication.scheduledAt,
+                ...publication,
             })),
         })
     )

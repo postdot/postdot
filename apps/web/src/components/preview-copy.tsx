@@ -8,6 +8,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 import { readyRepresentation } from '@/components/media-asset-card'
 import { api, type MediaReference } from '@/lib/api'
+import { copyOrThrow } from '@/lib/clipboard'
 import {
     canCopyImages,
     copyImageToClipboard,
@@ -102,11 +103,7 @@ export function CopyableText({
         <div className={cn('group/copy relative pe-8', className)} data-preview-copyable={action}>
             {children}
             <div className="absolute -top-1 end-0">
-                <CopyControl
-                    action={action}
-                    label={label}
-                    onCopy={() => navigator.clipboard.writeText(text)}
-                />
+                <CopyControl action={action} label={label} onCopy={() => copyOrThrow(text)} />
             </div>
         </div>
     )
@@ -156,7 +153,7 @@ export function MediaCopyTools({
                             {m.media_accessibility_badge()}
                         </span>
                     }
-                    onCopy={() => navigator.clipboard.writeText(description)}
+                    onCopy={() => copyOrThrow(description)}
                 />
             ) : null}
         </div>
