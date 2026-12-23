@@ -78,6 +78,19 @@ test('a new tab is connected at once and joining disturbs nobody', async () => {
     expect([first.log, second.log]).toEqual([['open'], ['open']])
 })
 
+test('a tab that joins says so, because the replay went to the tab already connected', async () => {
+    const api = server()
+    const name = crypto.randomUUID()
+    const joined: string[] = []
+    const first = openTab(name, api.connect)
+    first.source.addEventListener('joined', () => joined.push('first'))
+    await settle()
+    const second = openTab(name, api.connect)
+    second.source.addEventListener('joined', () => joined.push('second'))
+    await settle()
+    expect(joined).toEqual(['second'])
+})
+
 test('another tab takes over when the one connected closes, and tells its page to refresh', async () => {
     const api = server()
     const name = crypto.randomUUID()
