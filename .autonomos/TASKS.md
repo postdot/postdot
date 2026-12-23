@@ -5,7 +5,9 @@
 > **Complexity:** [S] Small (1h), [M] Medium (4h), [L] Large (1-2 days), [XL] Huge (Planning req.)
 > **Status:** [ ] Todo, [/] In Progress, [x] Done, [!] Blocked
 
-- [/] **[EDITOR-2]** Image editor rebuilt around one document model: every element is an object, one painter for screen and export (Konva removed), reversible crop, full color picker, Escape that steps back and never closes, guarded exit, version 1 documents upgraded on open. Evidence: [worklog](worklogs/2026-12-23-EDITOR-2.md) `Priority: 🟠` `Complexity: L`
+- [/] **[EDITOR-3]** Image editor tools: crop rebuilt inside the editor (zriz removed), brightness, contrast, saturation and warmth, blurred or pixelated areas, 35 fonts served by Postdot and loaded on demand; code grouped as model, canvas and panels. Evidence: [worklog](worklogs/2026-12-23-EDITOR-3.md) `Priority: 🟠` `Complexity: L`
+
+- [x] **[EDITOR-2]** Image editor rebuilt around one document model: every element is an object, one painter for screen and export (Konva removed), reversible crop, full color picker, Escape that steps back and never closes, guarded exit, version 1 documents upgraded on open. Evidence: [worklog](worklogs/2026-12-23-EDITOR-2.md) `Priority: 🟠` `Complexity: L`
 
 - [/] **[GENIMG-1]** AI image generation Phase 1: migration 0097 (media provenance, leased `media_generation_jobs` with submission fence, monthly image cap), media generation store, Labs-gated `generate_image` assistant tool on `pi-ai` with approval and automation refusal `Priority: 🟠` `Complexity: L`
 

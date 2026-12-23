@@ -70,3 +70,16 @@ export const TextIcon = () => (
         <path d="M5 7V4.5h14V7M12 4.5v15M9 19.5h6" />
     </Glyph>
 )
+export const BlurIcon = () => (
+    <Glyph stroke="none" fill="currentColor">
+        <circle cx="5" cy="5" r="1" />
+        <circle cx="12" cy="5" r="1.4" />
+        <circle cx="19" cy="5" r="1" />
+        <circle cx="5" cy="12" r="1.4" />
+        <circle cx="12" cy="12" r="2.6" />
+        <circle cx="19" cy="12" r="1.4" />
+        <circle cx="5" cy="19" r="1" />
+        <circle cx="12" cy="19" r="1.4" />
+        <circle cx="19" cy="19" r="1" />
+    </Glyph>
+)

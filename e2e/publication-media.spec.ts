@@ -376,18 +376,12 @@ test('keeps dashboard and composer media journeys reliable', async ({ page, requ
         .getByRole('toolbar')
         .getByRole('button', { name: 'Crop', exact: true })
         .click()
-    // The crop keeps the photo's own shape until a ratio is chosen.
-    await expect(mediaEditor.getByRole('radio', { name: 'Original', exact: true })).toHaveAttribute(
-        'aria-checked',
+    const ratios = mediaEditor.getByRole('group', { name: 'Crop ratio' })
+    await ratios.getByRole('button', { name: 'Square' }).click()
+    await expect(ratios.getByRole('button', { name: 'Square' })).toHaveAttribute(
+        'aria-pressed',
         'true'
     )
-    await mediaEditor.getByRole('radio', { name: '1:1', exact: true }).click()
-    await expect(mediaEditor.getByRole('radio', { name: '1:1', exact: true })).toHaveAttribute(
-        'aria-checked',
-        'true'
-    )
-    // Reset appears once something changed.
-    await expect(mediaEditor.getByRole('button', { name: 'Reset', exact: true })).toBeVisible()
     await mediaEditor.getByRole('button', { name: 'Rotate left', exact: true }).click()
     await expect(mediaEditor.getByRole('slider', { name: 'Straighten' })).toBeVisible()
     await mediaEditor.getByRole('button', { name: 'Apply', exact: true }).click()
@@ -1734,6 +1728,18 @@ test('creates a two-caption image from a blank canvas and attaches it', async ({
     await imageEditor.locator('[data-image-action="undo"]').click()
     await imageEditor.locator('[data-image-action="undo"]').click()
     await expect(angle).toHaveValue('0°')
+
+    // A face is found by name and really arrives: the text is measured again in it.
+    const width = imageEditor.getByRole('spinbutton', { name: en.image_width_label })
+    const widthBefore = await width.inputValue()
+    await imageEditor.getByRole('button', { name: new RegExp(`^${en.image_font_label}, `) }).click()
+    await page.getByRole('searchbox', { name: en.image_font_search_label }).fill('bebas')
+    await page.keyboard.press('Enter')
+    await page.keyboard.press('Escape')
+    await expect(
+        imageEditor.getByRole('button', { name: `${en.image_font_label}, Bebas Neue` })
+    ).toBeVisible()
+    await expect(width).not.toHaveValue(widthBefore)
 
     // Any color, not only the ones on offer.
     await imageEditor

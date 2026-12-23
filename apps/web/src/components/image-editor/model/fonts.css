@@ -1,0 +1,80 @@
+/* The faces of the image editor. Declaring one downloads nothing: the browser fetches a
+   file when a text first needs it, and only the subset its letters are in. */
+@import '@fontsource-variable/inter/index.css';
+@import '@fontsource-variable/montserrat/index.css';
+@import '@fontsource-variable/dm-sans/index.css';
+@import '@fontsource-variable/manrope/index.css';
+@import '@fontsource-variable/outfit/index.css';
+@import '@fontsource-variable/space-grotesk/index.css';
+@import '@fontsource-variable/nunito/index.css';
+@import '@fontsource-variable/bricolage-grotesque/index.css';
+@import '@fontsource-variable/archivo/index.css';
+@import '@fontsource-variable/playfair-display/index.css';
+@import '@fontsource-variable/lora/index.css';
+@import '@fontsource-variable/fraunces/index.css';
+@import '@fontsource-variable/oswald/index.css';
+@import '@fontsource-variable/caveat/index.css';
+@import '@fontsource-variable/dancing-script/index.css';
+@import '@fontsource-variable/jetbrains-mono/index.css';
+@import '@fontsource-variable/cairo/index.css';
+@import '@fontsource-variable/reem-kufi/index.css';
+@import '@fontsource/poppins/400.css';
+@import '@fontsource/poppins/600.css';
+@import '@fontsource/poppins/700.css';
+@import '@fontsource/poppins/800.css';
+@import '@fontsource/dm-serif-display/400.css';
+@import '@fontsource/abril-fatface/400.css';
+@import '@fontsource/bebas-neue/400.css';
+@import '@fontsource/archivo-black/400.css';
+@import '@fontsource/bangers/400.css';
+@import '@fontsource/pacifico/400.css';
+@import '@fontsource/permanent-marker/400.css';
+@import '@fontsource/amiri/400.css';
+@import '@fontsource/amiri/700.css';
+@import '@fontsource/lalezar/400.css';
+
+/* Canvas 2d cannot read var(), so `text-layout.ts` resolves these stacks. Each one ends on
+   an Arabic-script face, so Arabic inside any of them stays readable. */
+:root {
+    --font-canvas-script: 'Noto Sans Arabic';
+    --font-canvas-grotesk: 'Host Grotesk', var(--font-canvas-script), ui-sans-serif, sans-serif;
+    --font-canvas-poster: 'Anton', 'Host Grotesk', var(--font-canvas-script), sans-serif;
+    --font-canvas-system: var(--font-preview-latin), var(--font-canvas-script), sans-serif;
+    --font-canvas-serif: Georgia, 'Times New Roman', var(--font-canvas-script), serif;
+    --font-canvas-mono:
+        ui-monospace, 'SF Mono', Menlo, Consolas, var(--font-canvas-script), monospace;
+    --font-canvas-arabic: 'Noto Sans Arabic', 'Host Grotesk', sans-serif;
+    --font-canvas-persian: 'Vazirmatn', 'Host Grotesk', sans-serif;
+    --font-canvas-inter: 'Inter Variable', var(--font-canvas-script), sans-serif;
+    --font-canvas-montserrat: 'Montserrat Variable', var(--font-canvas-script), sans-serif;
+    --font-canvas-dm-sans: 'DM Sans Variable', var(--font-canvas-script), sans-serif;
+    --font-canvas-manrope: 'Manrope Variable', var(--font-canvas-script), sans-serif;
+    --font-canvas-outfit: 'Outfit Variable', var(--font-canvas-script), sans-serif;
+    --font-canvas-space-grotesk: 'Space Grotesk Variable', var(--font-canvas-script), sans-serif;
+    --font-canvas-nunito: 'Nunito Variable', var(--font-canvas-script), sans-serif;
+    --font-canvas-bricolage: 'Bricolage Grotesque Variable', var(--font-canvas-script), sans-serif;
+    --font-canvas-archivo: 'Archivo Variable', var(--font-canvas-script), sans-serif;
+    --font-canvas-playfair: 'Playfair Display Variable', var(--font-canvas-script), serif;
+    --font-canvas-lora: 'Lora Variable', var(--font-canvas-script), serif;
+    --font-canvas-fraunces: 'Fraunces Variable', var(--font-canvas-script), serif;
+    --font-canvas-oswald: 'Oswald Variable', var(--font-canvas-script), sans-serif;
+    --font-canvas-caveat: 'Caveat Variable', var(--font-canvas-script), sans-serif;
+    --font-canvas-dancing: 'Dancing Script Variable', var(--font-canvas-script), sans-serif;
+    --font-canvas-jetbrains: 'JetBrains Mono Variable', var(--font-canvas-script), monospace;
+    --font-canvas-cairo: 'Cairo Variable', var(--font-canvas-script), sans-serif;
+    --font-canvas-reem: 'Reem Kufi Variable', var(--font-canvas-script), sans-serif;
+    --font-canvas-poppins: 'Poppins', var(--font-canvas-script), sans-serif;
+    --font-canvas-dm-serif: 'DM Serif Display', var(--font-canvas-script), serif;
+    --font-canvas-abril: 'Abril Fatface', var(--font-canvas-script), serif;
+    --font-canvas-bebas: 'Bebas Neue', var(--font-canvas-script), sans-serif;
+    --font-canvas-archivo-black: 'Archivo Black', var(--font-canvas-script), sans-serif;
+    --font-canvas-bangers: 'Bangers', var(--font-canvas-script), sans-serif;
+    --font-canvas-pacifico: 'Pacifico', var(--font-canvas-script), sans-serif;
+    --font-canvas-marker: 'Permanent Marker', var(--font-canvas-script), sans-serif;
+    --font-canvas-amiri: 'Amiri', var(--font-canvas-script), serif;
+    --font-canvas-lalezar: 'Lalezar', var(--font-canvas-script), sans-serif;
+}
+
+:lang(fa) {
+    --font-canvas-script: 'Vazirmatn';
+}

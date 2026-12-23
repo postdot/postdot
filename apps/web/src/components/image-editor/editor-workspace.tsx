@@ -1,0 +1,709 @@
+import { Alert, AlertDescription } from '@postdot/ui/components/alert'
+import { Button } from '@postdot/ui/components/button'
+import { ButtonGroup } from '@postdot/ui/components/button-group'
+import {
+    ContextMenu,
+    ContextMenuContent,
+    ContextMenuTrigger,
+} from '@postdot/ui/components/context-menu'
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@postdot/ui/components/dialog'
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuSeparator,
+    DropdownMenuShortcut,
+    DropdownMenuTrigger,
+} from '@postdot/ui/components/dropdown-menu'
+import { IconButton } from '@postdot/ui/components/icon-button'
+import { cn } from '@postdot/ui/lib/utils'
+import { AltArrowDownIcon } from '@solar-icons/react/linear/alt-arrow-down'
+import { LayersMinimalisticIcon } from '@solar-icons/react/linear/layers-minimalistic'
+import { useBlocker } from '@tanstack/react-router'
+import { useEffect, useMemo, useRef, useState } from 'react'
+
+import type { MediaReference } from '@/lib/api'
+import * as m from '@/paraglide/messages.js'
+
+import { ImageCanvas, patchLayers, type ImageCanvasHandle, type Tool } from './canvas/image-canvas'
+import { useLayerImages, type LayerImages } from './canvas/layer-images'
+import { useCanvasView } from './canvas/use-canvas-view'
+import { CropWorkspace } from './crop-workspace'
+import { EditorHeader, UndoButtons } from './editor-header'
+import { imagePalette } from './model/color'
+import type { CropState } from './model/crop'
+import { toggleBold } from './model/fonts'
+import {
+    applyCrop,
+    basePhoto,
+    createImage,
+    createText,
+    documentColors,
+    MAX_LAYERS,
+    reorder,
+    visibleSize,
+    type ImageDocument,
+    type ImageLayer,
+    type Layer,
+    type LayerMove,
+} from './model/image-document'
+import { fitText, forgetLayouts, layerHeight } from './model/text-layout'
+import { useHistory } from './model/use-history'
+import { Inspector } from './panels/inspector'
+import { LayersPanel } from './panels/layers-panel'
+import { Toolbar, TOOL_KEYS } from './panels/toolbar'
+import { defaultFormat, renderFile, type SaveFormat } from './save-image'
+import { useEditorKeys } from './use-editor-keys'
+
+export interface ImageEditorProps {
+    /** The image to edit, or null for a blank page. */
+    readonly asset: MediaReference | null
+    readonly projectId: string
+    readonly onClose: () => void
+    readonly onSave: (file: File, editorState: string) => Promise<void>
+    readonly onUploadImage: (file: File) => Promise<MediaReference>
+}
+
+/** The page, its tools and its panels. */
+export function EditorWorkspace({
+    asset,
+    projectId,
+    images,
+    opened,
+    requestClose,
+    onClose,
+    onSave,
+    onUploadImage,
+}: ImageEditorProps & {
+    readonly images: LayerImages
+    readonly opened: ImageDocument
+    readonly requestClose: { current: () => void }
+}) {
+    const history = useHistory(opened)
+    const { document: doc } = history
+    const [selection, setSelection] = useState<string[]>([])
+    const [tool, setTool] = useState<Tool>('select')
+    const [editing, setEditing] = useState<{ id: string; before?: ImageDocument } | null>(null)
+    const [cropping, setCropping] = useState<string | null>(null)
+    const [panning, setPanning] = useState(false)
+    const [layersOpen, setLayersOpen] = useState(false)
+    const [saving, setSaving] = useState(false)
+    const [leaving, setLeaving] = useState(false)
+    const [error, setError] = useState<string | null>(null)
+    const [fonts, setFonts] = useState(0)
+    const canvas = useRef<ImageCanvasHandle>(null)
+    const clipboard = useRef<Layer[]>([])
+    const done = useRef(false)
+    const pixels = useLayerImages(images, doc)
+    const canvasView = useCanvasView({
+        x: 0,
+        y: 0,
+        width: doc.page.width,
+        height: doc.page.height,
+    })
+
+    const selected = doc.layers.filter(layer => selection.includes(layer.id))
+    const photo = basePhoto(doc)
+    const photoPixels = photo && images.get(photo.assetId)
+    const original = photo && photoPixels ? visibleSize(photo, photoPixels) : null
+    const croppedLayer = doc.layers.find(
+        (layer): layer is ImageLayer => layer.id === cropping && layer.kind === 'image'
+    )
+    const mainFormat = defaultFormat(asset)
+    const palette = useMemo(() => (photoPixels ? imagePalette(photoPixels) : []), [photoPixels])
+    const used = useMemo(
+        () => [...new Set([...documentColors(doc), ...palette])].slice(0, 16),
+        [doc, palette]
+    )
+    const ink = photo ? '#ffffff' : readableOn(doc.page.color ?? '#ffffff')
+    const cropTarget =
+        selected.length === 1 && selected[0]!.kind === 'image'
+            ? selected[0]!
+            : selected.length === 0
+              ? photo
+              : null
+
+    const blocker = useBlocker({
+        shouldBlockFn: () => history.dirty && !done.current,
+        enableBeforeUnload: () => history.dirty && !done.current,
+        withResolver: true,
+    })
+
+    useEffect(() => {
+        const redraw = () => {
+            forgetLayouts()
+            setFonts(count => count + 1)
+        }
+        document.fonts.addEventListener('loadingdone', redraw)
+        return () => document.fonts.removeEventListener('loadingdone', redraw)
+    }, [])
+
+    useEffect(() => {
+        requestClose.current = () => {
+            if (saving) return
+            if (history.dirty) setLeaving(true)
+            else onClose()
+        }
+    })
+
+    function select(ids: string[]) {
+        if (editing && ids[0] !== editing.id) finishText()
+        setSelection(ids)
+    }
+
+    function editText(id: string, before?: ImageDocument) {
+        setSelection([id])
+        setEditing({ id, before })
+    }
+
+    function finishText() {
+        if (editing === null) return
+        setEditing(null)
+        const layer = history.read().layers.find(item => item.id === editing.id)
+        if (layer?.kind !== 'text' || layer.text.trim() !== '') return
+        // A text left empty is no text: it leaves no trace when it was just added.
+        if (editing.before) history.rewind(editing.before)
+        else remove([editing.id])
+        setSelection([])
+    }
+
+    function remove(ids: readonly string[]) {
+        const gone = new Set(ids)
+        history.update(current => {
+            const layers = current.layers.filter(layer => layer.locked || !gone.has(layer.id))
+            return layers.length === current.layers.length ? current : { ...current, layers }
+        })
+        setSelection([])
+    }
+
+    function add(layers: Layer[]) {
+        const room = MAX_LAYERS - history.read().layers.length
+        const added = layers.slice(0, Math.max(0, room))
+        if (added.length === 0) return
+        history.update(current => ({ ...current, layers: [...current.layers, ...added] }))
+        select(added.map(layer => layer.id))
+        setTool('select')
+    }
+
+    function duplicate(layers: readonly Layer[], shift: number) {
+        add(
+            layers.map(layer => ({
+                ...layer,
+                id: crypto.randomUUID(),
+                locked: false,
+                x: layer.x + shift,
+                y: layer.y + shift,
+            }))
+        )
+    }
+    const nudgeStep = Math.round(doc.page.width / 50)
+
+    async function addAsset(assetId: string) {
+        setError(null)
+        try {
+            const image = await images.load(assetId)
+            const { page, layers } = history.read()
+            // On an empty page an image fills the space it can; over a photo it is an insert.
+            const share = layers.length === 0 ? 1 : 0.5
+            const scale = Math.min(
+                (page.width * share) / image.width,
+                (page.height * share) / image.height,
+                layers.length === 0 ? Infinity : 1
+            )
+            const size = {
+                width: Math.round(image.width * scale),
+                height: Math.round(image.height * scale),
+            }
+            add([
+                createImage(assetId, size, {
+                    x: Math.round((page.width - size.width) / 2),
+                    y: Math.round((page.height - size.height) / 2),
+                }),
+            ])
+        } catch {
+            setError(m.media_editor_unreadable())
+        }
+    }
+
+    async function addFiles(files: File[]) {
+        for (const file of files)
+            if (file.type.startsWith('image/')) await addAsset(images.addFile(file))
+    }
+
+    function addEmoji(emoji: string) {
+        const { page } = history.read()
+        const fontSize = Math.round(Math.min(page.width, page.height) / 5)
+        const layer = fitText(
+            createText({ text: emoji, fontSize, typeface: 'system', weight: 400 })
+        )
+        add([
+            {
+                ...layer,
+                x: Math.round((page.width - layer.width) / 2),
+                y: Math.round((page.height - fontSize) / 2),
+            },
+        ])
+    }
+
+    function finishCrop(state: CropState) {
+        const natural = croppedLayer && images.get(croppedLayer.assetId)
+        setCropping(null)
+        if (!croppedLayer || !natural) return
+        history.update(current => applyCrop(current, croppedLayer.id, state, natural, layerHeight))
+    }
+
+    async function save(format: SaveFormat) {
+        if (saving) return
+        finishText()
+        setError(null)
+        setSaving(true)
+        try {
+            const file = await renderFile(doc, images, asset?.asset.originalFilename, format)
+            const stored = await images.persist(
+                doc,
+                async source => (await onUploadImage(source)).asset.id
+            )
+            done.current = true
+            await onSave(file, JSON.stringify(stored))
+        } catch {
+            done.current = false
+            setError(m.media_editor_failed())
+            setSaving(false)
+        }
+    }
+
+    async function download() {
+        setError(null)
+        try {
+            const file = await renderFile(doc, images, asset?.asset.originalFilename, mainFormat)
+            const link = document.createElement('a')
+            link.href = URL.createObjectURL(file)
+            link.download = file.name
+            link.click()
+            setTimeout(() => URL.revokeObjectURL(link.href), 10_000)
+        } catch {
+            setError(m.media_editor_failed())
+        }
+    }
+
+    const move = (to: LayerMove) =>
+        history.update(current => reorder(current, new Set(selection), to))
+
+    /** One step back: the drag, the typing, the tool, then the selection. */
+    function escape() {
+        if (canvas.current?.cancelGesture()) return
+        if (editing !== null) finishText()
+        else if (tool !== 'select') setTool('select')
+        else setSelection([])
+    }
+
+    /** Ctrl B and Ctrl I, while typing too. */
+    function styleText(key: string): boolean {
+        const layer = selected[0]
+        if (selected.length !== 1 || layer?.kind !== 'text') return false
+        if (key !== 'b' && key !== 'i') return false
+        history.update(current =>
+            patchLayers(current, [layer.id], now =>
+                now.kind !== 'text'
+                    ? now
+                    : fitText(
+                          key === 'i'
+                              ? { ...now, italic: !now.italic }
+                              : { ...now, weight: toggleBold(now) }
+                      )
+            )
+        )
+        return true
+    }
+
+    function shortcut(event: KeyboardEvent): boolean {
+        const key = event.key.toLowerCase()
+        if (event.ctrlKey || event.metaKey) {
+            if (key === 'z') (event.shiftKey ? history.redo : history.undo)()
+            else if (key === 'y') history.redo()
+            else if (key === 'd') duplicate(selected, nudgeStep)
+            else if (key === 'a')
+                setSelection(
+                    doc.layers.filter(layer => !layer.locked && !layer.hidden).map(({ id }) => id)
+                )
+            else if (key === 's') void save(defaultFormat(asset))
+            else if (key === ']') move('forward')
+            else if (key === '[') move('backward')
+            else if (key === '=' || key === '+') canvasView.zoomTo(canvasView.view.scale * 1.25)
+            else if (key === '-') canvasView.zoomTo(canvasView.view.scale / 1.25)
+            else if (key === '0') canvasView.zoomTo(1)
+            else return false
+            return true
+        }
+        if (event.altKey) return false
+        if (key === 'delete' || key === 'backspace') remove(selection)
+        else if (key === ']') move('front')
+        else if (key === '[') move('back')
+        else if (event.code === 'Digit1' && event.shiftKey) canvasView.fit()
+        else if (key === 'enter' && selected.length === 1 && selected[0]!.kind === 'text')
+            editText(selected[0]!.id)
+        else if (key === 'c' && cropTarget) setCropping(cropTarget.id)
+        else if (TOOL_KEYS[key] && !event.shiftKey) setTool(TOOL_KEYS[key])
+        else if (key.startsWith('arrow') && selected.length > 0) {
+            const by = event.shiftKey ? 10 : 1
+            const dx = event.key === 'ArrowLeft' ? -by : event.key === 'ArrowRight' ? by : 0
+            const dy = event.key === 'ArrowUp' ? -by : event.key === 'ArrowDown' ? by : 0
+            history.update(
+                current =>
+                    patchLayers(
+                        current,
+                        selected.filter(layer => !layer.locked).map(layer => layer.id),
+                        layer => ({ x: layer.x + dx, y: layer.y + dy })
+                    ),
+                `nudge ${selection.join()}`
+            )
+        } else return false
+        return true
+    }
+
+    function paste() {
+        duplicate(clipboard.current, nudgeStep)
+        clipboard.current = clipboard.current.map(layer => ({
+            ...layer,
+            x: layer.x + nudgeStep,
+            y: layer.y + nudgeStep,
+        }))
+    }
+
+    useEditorKeys({
+        enabled: !saving && !leaving && cropping === null,
+        escape,
+        shortcut,
+        styleText,
+        setPanning,
+        copy: cutting => {
+            if (selected.length === 0) return false
+            clipboard.current = selected
+            if (cutting) remove(selection)
+            return true
+        },
+        paste,
+        addFiles: files => void addFiles(files),
+    })
+
+    const zoom = Math.round(canvasView.view.scale * 100)
+    const primary = '#2563eb'
+    const layersPanel = (
+        <LayersPanel history={history} images={images} selection={selection} onSelect={select} />
+    )
+
+    const leave = (
+        <Dialog
+            open={leaving || blocker.status === 'blocked'}
+            onOpenChange={open => {
+                if (open) return
+                setLeaving(false)
+                blocker.reset?.()
+            }}>
+            <DialogContent size="confirm" showCloseButton={false} dimParent>
+                <DialogHeader>
+                    <DialogTitle>{m.image_discard_title()}</DialogTitle>
+                    <DialogDescription>{m.image_discard_description()}</DialogDescription>
+                </DialogHeader>
+                <DialogFooter>
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        onClick={() => {
+                            setLeaving(false)
+                            blocker.reset?.()
+                        }}>
+                        {m.image_keep_editing_button()}
+                    </Button>
+                    <Button
+                        type="button"
+                        variant="destructive"
+                        onClick={() => {
+                            done.current = true
+                            if (blocker.status === 'blocked') blocker.proceed()
+                            else onClose()
+                        }}>
+                        {m.editor_discard_changes()}
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    )
+
+    const cropped = croppedLayer && images.get(croppedLayer.assetId)
+    if (croppedLayer && cropped) {
+        return (
+            <>
+                <CropWorkspace
+                    key={croppedLayer.id}
+                    asset={asset}
+                    document={doc}
+                    layer={croppedLayer}
+                    natural={cropped}
+                    images={images}
+                    enabled={!leaving}
+                    layers={layersPanel}
+                    onClose={() => requestClose.current()}
+                    onApply={finishCrop}
+                    onCancel={() => setCropping(null)}
+                />
+                {leave}
+            </>
+        )
+    }
+
+    return (
+        <>
+            <EditorHeader asset={asset} onClose={() => requestClose.current()}>
+                <UndoButtons history={history} disabled={saving} />
+                <div className="ms-auto flex items-center gap-1">
+                    <IconButton
+                        type="button"
+                        variant="ghost"
+                        label={m.image_layers_label()}
+                        aria-pressed={layersOpen}
+                        className="lg:hidden aria-pressed:bg-surface-selected"
+                        onClick={() => setLayersOpen(open => !open)}>
+                        <LayersMinimalisticIcon aria-hidden="true" />
+                    </IconButton>
+                    <DropdownMenu>
+                        <DropdownMenuTrigger
+                            render={
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    className="gap-1 px-2 tabular-nums max-md:hidden"
+                                    aria-label={`${m.image_zoom_label()}, ${zoom}%`}
+                                />
+                            }>
+                            {zoom}%
+                            <AltArrowDownIcon aria-hidden="true" className="size-3" />
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="min-w-48">
+                            <DropdownMenuItem
+                                onClick={() => canvasView.zoomTo(canvasView.view.scale * 1.25)}>
+                                {m.image_zoom_in()}
+                                <DropdownMenuShortcut>Ctrl +</DropdownMenuShortcut>
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                                onClick={() => canvasView.zoomTo(canvasView.view.scale / 1.25)}>
+                                {m.image_zoom_out()}
+                                <DropdownMenuShortcut>Ctrl −</DropdownMenuShortcut>
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={canvasView.fit}>
+                                {m.image_zoom_fit_label()}
+                                <DropdownMenuShortcut>Shift 1</DropdownMenuShortcut>
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => canvasView.zoomTo(1)}>
+                                100%
+                                <DropdownMenuShortcut>Ctrl 0</DropdownMenuShortcut>
+                            </DropdownMenuItem>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+                    <ButtonGroup>
+                        <Button
+                            type="button"
+                            disabled={saving}
+                            aria-label={saving ? undefined : m.media_editor_save()}
+                            data-image-action="save"
+                            className="shadow-none"
+                            onClick={() => void save(mainFormat)}>
+                            {saving ? m.media_editor_saving() : m.common_save()}
+                        </Button>
+                        <DropdownMenu>
+                            <DropdownMenuTrigger
+                                render={
+                                    <Button
+                                        type="button"
+                                        size="icon"
+                                        disabled={saving}
+                                        aria-label={m.image_format()}
+                                        className="border-s-action-foreground/25 shadow-none pointer-coarse:h-11 pointer-coarse:w-9"
+                                    />
+                                }>
+                                <AltArrowDownIcon aria-hidden="true" />
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end" className="min-w-48">
+                                <DropdownMenuItem onClick={() => void save('image/png')}>
+                                    {m.image_save_png_label()}
+                                </DropdownMenuItem>
+                                <DropdownMenuItem onClick={() => void save('image/jpeg')}>
+                                    {m.image_save_jpeg_label()}
+                                </DropdownMenuItem>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem onClick={() => void download()}>
+                                    {m.media_download_action()}
+                                </DropdownMenuItem>
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+                    </ButtonGroup>
+                </div>
+            </EditorHeader>
+            <div
+                inert={saving}
+                className="flex min-h-0 flex-1 bg-surface-canvas max-md:flex-col"
+                onDragOver={event => event.preventDefault()}
+                onDrop={event => {
+                    event.preventDefault()
+                    event.stopPropagation()
+                    void addFiles([...event.dataTransfer.files])
+                }}>
+                <aside
+                    aria-label={m.image_layers_label()}
+                    className="w-56 shrink-0 overflow-y-auto bg-surface-raised p-2 max-lg:hidden">
+                    <h3 className="flex h-8 items-center px-2 text-xs font-medium">
+                        {m.image_layers_label()}
+                    </h3>
+                    {layersPanel}
+                </aside>
+                <div className="relative min-h-0 min-w-0 flex-1">
+                    <ContextMenu>
+                        <ContextMenuTrigger
+                            render={<div className="absolute inset-0" />}
+                            onContextMenu={event => {
+                                if (selection.length > 0 || clipboard.current.length > 0) return
+                                event.preventDefault()
+                                event.preventBaseUIHandler()
+                            }}>
+                            <ImageCanvas
+                                ref={canvas}
+                                history={history}
+                                images={images}
+                                version={pixels + fonts}
+                                canvasView={canvasView}
+                                tool={tool}
+                                panning={panning}
+                                selection={selection}
+                                editingId={editing?.id ?? null}
+                                ink={ink}
+                                accent={primary}
+                                onSelect={select}
+                                onToolDone={() => setTool('select')}
+                                onEditText={editText}
+                                onTextChange={(id, text) =>
+                                    history.update(
+                                        current =>
+                                            patchLayers(current, [id], layer =>
+                                                layer.kind === 'text'
+                                                    ? fitText({ ...layer, text })
+                                                    : layer
+                                            ),
+                                        `text ${id}`
+                                    )
+                                }
+                                onFinishText={finishText}
+                                onCrop={setCropping}
+                            />
+                        </ContextMenuTrigger>
+                        <ContextMenuContent>
+                            {selected.length > 0 ? (
+                                <>
+                                    <DropdownMenuItem
+                                        onClick={() => {
+                                            clipboard.current = selected
+                                        }}>
+                                        {m.common_copy()}
+                                        <DropdownMenuShortcut>Ctrl C</DropdownMenuShortcut>
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem
+                                        onClick={() => duplicate(selected, nudgeStep)}>
+                                        {m.queue_duplicate_draft()}
+                                        <DropdownMenuShortcut>Ctrl D</DropdownMenuShortcut>
+                                    </DropdownMenuItem>
+                                </>
+                            ) : null}
+                            {clipboard.current.length > 0 ? (
+                                <DropdownMenuItem onClick={paste}>
+                                    {m.image_paste_label()}
+                                    <DropdownMenuShortcut>Ctrl V</DropdownMenuShortcut>
+                                </DropdownMenuItem>
+                            ) : null}
+                            {selected.length > 0 ? (
+                                <>
+                                    <DropdownMenuSeparator />
+                                    <DropdownMenuItem onClick={() => move('front')}>
+                                        {m.image_layer_front_label()}
+                                        <DropdownMenuShortcut>]</DropdownMenuShortcut>
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem onClick={() => move('forward')}>
+                                        {m.image_layer_forward_label()}
+                                        <DropdownMenuShortcut>Ctrl ]</DropdownMenuShortcut>
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem onClick={() => move('backward')}>
+                                        {m.image_layer_backward_label()}
+                                        <DropdownMenuShortcut>Ctrl [</DropdownMenuShortcut>
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem onClick={() => move('back')}>
+                                        {m.image_layer_back_label()}
+                                        <DropdownMenuShortcut>[</DropdownMenuShortcut>
+                                    </DropdownMenuItem>
+                                    <DropdownMenuSeparator />
+                                    <DropdownMenuItem
+                                        variant="destructive"
+                                        onClick={() => remove(selection)}>
+                                        {m.common_delete()}
+                                        <DropdownMenuShortcut>Del</DropdownMenuShortcut>
+                                    </DropdownMenuItem>
+                                </>
+                            ) : null}
+                        </ContextMenuContent>
+                    </ContextMenu>
+                    <Toolbar
+                        tool={tool}
+                        projectId={projectId}
+                        canCrop={cropTarget !== null}
+                        onTool={next => {
+                            finishText()
+                            setTool(next)
+                        }}
+                        onCrop={() => cropTarget && setCropping(cropTarget.id)}
+                        onAddFiles={files => void addFiles(files)}
+                        onAddAsset={assetId => void addAsset(assetId)}
+                        onAddEmoji={addEmoji}
+                    />
+                    {error ? (
+                        <Alert
+                            variant="destructive"
+                            className="absolute inset-x-0 top-3 z-20 mx-auto w-max max-w-[calc(100%-1.5rem)]">
+                            <AlertDescription>{error}</AlertDescription>
+                        </Alert>
+                    ) : null}
+                </div>
+                <aside
+                    aria-label={m.image_properties_label()}
+                    data-image-inspector="true"
+                    className={cn(
+                        'grid shrink-0 content-start gap-4 overflow-y-auto bg-surface-raised p-4 md:w-68',
+                        'max-md:max-h-[38dvh] max-md:pb-[max(1rem,env(safe-area-inset-bottom))]',
+                        // On a phone the page keeps the room until something is selected.
+                        selected.length === 0 && !layersOpen && 'max-md:hidden'
+                    )}>
+                    {layersOpen ? <div className="-mx-2 lg:hidden">{layersPanel}</div> : null}
+                    <Inspector
+                        history={history}
+                        selected={selected}
+                        original={original}
+                        used={used}
+                        ink={ink}
+                        onCrop={setCropping}
+                    />
+                </aside>
+            </div>
+            {leave}
+        </>
+    )
+}
+
+function readableOn(background: string): string {
+    const [r = 0, g = 0, b = 0] = [1, 3, 5].map(index =>
+        Number.parseInt(background.slice(index, index + 2), 16)
+    )
+    return r * 0.299 + g * 0.587 + b * 0.114 > 150 ? '#111111' : '#ffffff'
+}

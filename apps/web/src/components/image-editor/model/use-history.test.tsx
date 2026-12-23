@@ -3,12 +3,12 @@ import { expect, test } from 'bun:test'
 import { renderToStaticMarkup } from 'react-dom/server'
 
 import { createBlankDocument, type ImageDocument } from './image-document'
-import { useDocumentHistory, type DocumentHistory } from './use-document-history'
+import { useHistory, type History } from './use-history'
 
-function open(): DocumentHistory {
-    let history: DocumentHistory | undefined
+function open(): History<ImageDocument> {
+    let history: History<ImageDocument> | undefined
     function Host() {
-        history = useDocumentHistory(createBlankDocument())
+        history = useHistory(createBlankDocument())
         return null
     }
     renderToStaticMarkup(<Host />)

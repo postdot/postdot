@@ -1,4 +1,7 @@
-import { parse as parseCrop, type CropValue } from '@zriz/core'
+import { ADJUSTMENTS, NO_ADJUSTMENTS, type Adjustments } from './adjustments'
+import { toCrop, toFrame, type Crop, type CropState } from './crop'
+import { DEFAULT_FONT, isFont } from './fonts'
+import { boxCenter, type Point } from './geometry'
 
 /**
  * The editor document: one page and the objects on it, bottom to top.
@@ -15,7 +18,6 @@ export const MIN_FONT_SIZE = 6
 export const MAX_FONT_SIZE = 1000
 
 export type TextAlign = 'left' | 'center' | 'right'
-export type FontId = 'grotesk' | 'poster' | 'system' | 'serif' | 'mono' | 'arabic' | 'persian'
 export type ShapeKind = 'rect' | 'ellipse' | 'line' | 'arrow'
 export type PagePreset = 'original' | 'square' | 'portrait' | 'wide' | 'story'
 export type TextStyle = 'plain' | 'title' | 'outline' | 'label'
@@ -42,7 +44,7 @@ export interface TextLayer extends LayerBase {
     /** The box follows the text until someone gives it a width. */
     autoWidth: boolean
     fontSize: number
-    typeface: FontId
+    typeface: string
     weight: number
     italic: boolean
     uppercase: boolean
@@ -57,8 +59,9 @@ export interface ImageLayer extends LayerBase {
     kind: 'image'
     assetId: string
     height: number
-    /** Applied when drawing: the original image is never rewritten. */
-    crop: CropValue | null
+    /** Applied when drawing, as the adjustments are: the original is never rewritten. */
+    crop: Crop | null
+    adjustments: Adjustments
     radius: number
 }
 
@@ -72,8 +75,22 @@ export interface ShapeLayer extends LayerBase {
     radius: number
 }
 
-export type Layer = TextLayer | ImageLayer | ShapeLayer
-export type LayerPatch = Partial<TextLayer> | Partial<ImageLayer> | Partial<ShapeLayer>
+/** Hides what is under it, such as a name in a screenshot. */
+export interface BlurLayer extends LayerBase {
+    kind: 'blur'
+    height: number
+    effect: 'blur' | 'pixels'
+    /** Size of the cells, in page pixels. */
+    amount: number
+    radius: number
+}
+
+export type Layer = TextLayer | ImageLayer | ShapeLayer | BlurLayer
+export type LayerPatch =
+    | Partial<TextLayer>
+    | Partial<ImageLayer>
+    | Partial<ShapeLayer>
+    | Partial<BlurLayer>
 
 export interface ImageDocument {
     version: typeof DOCUMENT_VERSION
@@ -134,6 +151,20 @@ export function createShape(
     }
 }
 
+export function createBlur(page: Size): BlurLayer {
+    return {
+        ...base,
+        id: crypto.randomUUID(),
+        kind: 'blur',
+        width: 240,
+        height: 120,
+        effect: 'blur',
+        // Strong enough from the start that no word can be read through it.
+        amount: Math.max(8, Math.round(Math.max(page.width, page.height) / 36)),
+        radius: 0,
+    }
+}
+
 export function createImage(
     assetId: string,
     size: Size,
@@ -146,6 +177,7 @@ export function createImage(
         assetId,
         ...size,
         crop: null,
+        adjustments: NO_ADJUSTMENTS,
         radius: 0,
         ...overrides,
     }
@@ -208,6 +240,10 @@ export function matchPreset(page: Size, original: Size | null): PagePreset | nul
     return null
 }
 
+function middleOf(layer: Layer, height: number): Point {
+    return boxCenter({ ...layer, height })
+}
+
 /** Scales one layer uniformly, keeping its center at `center`. */
 function scaleLayer(layer: Layer, scale: number, height: number, center: Point): Layer {
     const angle = (layer.rotation * Math.PI) / 180
@@ -219,13 +255,13 @@ function scaleLayer(layer: Layer, scale: number, height: number, center: Point):
         width: layer.width * scale,
     }
     if (layer.kind === 'text') return { ...layer, ...placed, ...scaledType(layer, scale) }
-    if (layer.kind === 'image')
-        return { ...layer, ...placed, height: layer.height * scale, radius: layer.radius * scale }
+    const shared = { ...placed, height: layer.height * scale, radius: layer.radius * scale }
+    if (layer.kind === 'image') return { ...layer, ...shared }
+    if (layer.kind === 'blur')
+        return { ...layer, ...shared, amount: Math.max(2, layer.amount * scale) }
     return {
         ...layer,
-        ...placed,
-        height: layer.height * scale,
-        radius: layer.radius * scale,
+        ...shared,
         strokeWidth: layer.strokeWidth * scale,
     }
 }
@@ -235,11 +271,6 @@ export function scaledType(layer: TextLayer, scale: number) {
         fontSize: Math.min(MAX_FONT_SIZE, Math.max(MIN_FONT_SIZE, layer.fontSize * scale)),
         outline: layer.outline && { ...layer.outline, width: layer.outline.width * scale },
     }
-}
-
-interface Point {
-    x: number
-    y: number
 }
 
 /**
@@ -260,62 +291,60 @@ export function resizePage(
         layers: document.layers.map(layer => {
             if (layer === photo) return { ...photo, ...coverRect(photo, next) }
             const height = heightOf(layer)
-            const angle = (layer.rotation * Math.PI) / 180
-            const cx =
-                layer.x + (layer.width / 2) * Math.cos(angle) - (height / 2) * Math.sin(angle)
-            const cy =
-                layer.y + (layer.width / 2) * Math.sin(angle) + (height / 2) * Math.cos(angle)
+            const center = middleOf(layer, height)
             return scaleLayer(layer, scale, height, {
-                x: (cx / page.width) * next.width,
-                y: (cy / page.height) * next.height,
+                x: (center.x / page.width) * next.width,
+                y: (center.y / page.height) * next.height,
             })
         }),
     }
 }
 
-/** Replaces the crop of an image; the page follows when that image is the photo. */
-export function cropImage(
+/**
+ * Applies an edited crop. When the image is the photo, the page becomes its frame, and
+ * the objects stay over the same part of the picture.
+ */
+export function applyCrop(
     document: ImageDocument,
     layerId: string,
-    crop: CropValue | null,
-    size: Size
+    { box, frame }: CropState,
+    natural: Size,
+    heightOf: (layer: Layer) => number
 ): ImageDocument {
+    const crop = toCrop(frame, natural)
     const layer = document.layers.find(item => item.id === layerId)
     if (layer?.kind !== 'image') return document
-    if (layer === basePhoto(document)) {
-        const page = clampPage(size)
-        const offset = {
-            x: (page.width - document.page.width) / 2,
-            y: (page.height - document.page.height) / 2,
-        }
+    if (layer !== basePhoto(document))
         return {
             ...document,
-            page: { ...document.page, ...page },
             layers: document.layers.map(item =>
-                item === layer
-                    ? { ...layer, crop, x: 0, y: 0, ...page }
-                    : { ...item, x: item.x + offset.x, y: item.y + offset.y }
+                item === layer ? { ...layer, ...box, crop } : item
             ),
         }
-    }
-    const scale = Math.sqrt((layer.width * layer.height) / (size.width * size.height))
-    const width = size.width * scale
-    const height = size.height * scale
+    // A page at the resolution of its photo stays there; one given a size keeps its scale.
+    const before = visibleSize(layer, natural)
+    const native = before.width === document.page.width && before.height === document.page.height
+    const page = clampPage(native ? frame : box)
+    const scale = page.width / box.width
     return {
         ...document,
-        layers: document.layers.map(item =>
-            item === layer
-                ? {
-                      ...layer,
-                      crop,
-                      width,
-                      height,
-                      x: layer.x + (layer.width - width) / 2,
-                      y: layer.y + (layer.height - height) / 2,
-                  }
-                : item
-        ),
+        page: { ...document.page, ...page },
+        layers: document.layers.map(item => {
+            if (item === layer) return { ...layer, crop, x: 0, y: 0, ...page }
+            const height = heightOf(item)
+            const center = middleOf(item, height)
+            return scaleLayer(item, scale, height, {
+                x: (center.x - box.x) * scale,
+                y: (center.y - box.y) * scale,
+            })
+        }),
     }
+}
+
+/** The size, in its own pixels, of the part of a picture that shows. */
+export function visibleSize(layer: ImageLayer, natural: Size): Size {
+    const { width, height } = toFrame(layer.crop, natural)
+    return clampPage({ width, height })
 }
 
 /** `ink` is the color that reads on the page. */
@@ -427,7 +456,6 @@ function oneOf<T extends string>(value: unknown, options: readonly T[], fallback
     return options.includes(value as T) ? (value as T) : fallback
 }
 
-const FONT_IDS = ['grotesk', 'poster', 'system', 'serif', 'mono', 'arabic', 'persian'] as const
 const ALIGNS = ['left', 'center', 'right'] as const
 const SHAPES = ['rect', 'ellipse', 'line', 'arrow'] as const
 
@@ -445,6 +473,26 @@ function readBase(value: Fields) {
     }
 }
 
+function readCrop(value: unknown): Crop | null {
+    if (!isRecord(value)) return null
+    const crop = {
+        x: number(value.x, 0.5, 0, 1),
+        y: number(value.y, 0.5, 0, 1),
+        width: number(value.width, 1, 0, 1),
+        height: number(value.height, 1, 0, 1),
+        angle: number(value.angle, 0, -180, 180),
+        flip: value.flip === true,
+    }
+    return crop.width > 0 && crop.height > 0 ? crop : null
+}
+
+function readAdjustments(value: unknown): Adjustments {
+    if (!isRecord(value)) return NO_ADJUSTMENTS
+    const read = { ...NO_ADJUSTMENTS }
+    for (const name of ADJUSTMENTS) read[name] = number(value[name], 0, -100, 100)
+    return read
+}
+
 function readLayer(value: unknown): Layer | null {
     if (!isRecord(value)) return null
     const shared = readBase(value)
@@ -457,7 +505,7 @@ function readLayer(value: unknown): Layer | null {
             text: typeof value.text === 'string' ? value.text : '',
             autoWidth: value.autoWidth === true,
             fontSize: number(value.fontSize, 72, MIN_FONT_SIZE, MAX_FONT_SIZE),
-            typeface: oneOf(value.typeface, FONT_IDS, 'grotesk'),
+            typeface: isFont(value.typeface) ? value.typeface : DEFAULT_FONT.id,
             weight: number(value.weight, 700, 100, 900),
             italic: value.italic === true,
             uppercase: value.uppercase === true,
@@ -478,9 +526,25 @@ function readLayer(value: unknown): Layer | null {
     const radius = number(value.radius, 0, 0)
     if (value.kind === 'image') {
         if (typeof value.assetId !== 'string' || value.assetId === '') return null
-        const crop = value.crop == null ? null : parseCrop(value.crop)
-        return { ...shared, kind: 'image', assetId: value.assetId, height, radius, crop }
+        return {
+            ...shared,
+            kind: 'image',
+            assetId: value.assetId,
+            height,
+            radius,
+            crop: readCrop(value.crop),
+            adjustments: readAdjustments(value.adjustments),
+        }
     }
+    if (value.kind === 'blur')
+        return {
+            ...shared,
+            kind: 'blur',
+            height,
+            radius,
+            effect: oneOf(value.effect, ['blur', 'pixels'] as const, 'blur'),
+            amount: number(value.amount, 20, 1, 400),
+        }
     if (value.kind !== 'shape') return null
     return {
         ...shared,
@@ -498,7 +562,7 @@ function readLayer(value: unknown): Layer | null {
 function upgrade(value: Fields): Fields {
     const page = isRecord(value.canvas) ? value.canvas : {}
     const background = isRecord(value.background) ? value.background : {}
-    const fonts: Record<string, FontId> = {
+    const fonts: Record<string, string> = {
         meme: 'poster',
         display: 'grotesk',
         body: 'system',
