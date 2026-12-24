@@ -321,9 +321,14 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
                 register: async input => unwrap(await client.api.user['push-devices'].post(input)),
             })
         }
-        void sync()
+        // One after the other: two at once would each make a key, register one and keep the other.
+        let last = Promise.resolve<unknown>(undefined)
+        const syncNext = () => {
+            last = last.then(sync, sync)
+        }
+        syncNext()
         const subscription = NativeAppState.addEventListener('change', state => {
-            if (state === 'active') void sync()
+            if (state === 'active') syncNext()
         })
         return () => subscription.remove()
     }, [client, showcaseFetcher, pushBridge])
