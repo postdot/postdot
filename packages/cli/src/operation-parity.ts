@@ -240,6 +240,8 @@ export const cliCoveredOperationIds: readonly string[] = [
     'seeImageDesign',
     'undoImageDesignChange',
     'exportImageDesign',
+    'downloadImageDesignFile',
+    'openImageDesignFile',
     'updateImageDesign',
     'deleteImageDesign',
     'importProjectChannelImageUrl',

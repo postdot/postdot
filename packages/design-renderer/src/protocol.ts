@@ -1,4 +1,5 @@
-export type RenderFormat = 'png' | 'jpeg' | 'webp'
+/** An SVG has its texts as outlines, so that it looks the same without the fonts. */
+export type RenderFormat = 'png' | 'jpeg' | 'webp' | 'svg'
 
 export interface RenderRequest {
     /** The document of a design, as JSON. */

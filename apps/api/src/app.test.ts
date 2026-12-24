@@ -1931,6 +1931,8 @@ describe('Postdot API', () => {
                 '/api/projects/{projectId}/image-designs/{designId}/changes',
                 '/api/projects/{projectId}/image-designs/{designId}/undo',
                 '/api/projects/{projectId}/image-designs/{designId}/picture',
+                '/api/projects/{projectId}/image-designs/{designId}/file',
+                '/api/projects/{projectId}/image-designs/file',
                 '/api/projects/{projectId}/image-designs/{designId}/export',
                 '/api/search',
                 '/api/projects/{projectId}/membership',

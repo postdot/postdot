@@ -52,6 +52,7 @@ export async function guardRequestBody(context: { request: Request }) {
             (request.headers.get('content-type') ?? '')
                 .toLowerCase()
                 .includes('application/zip')) ||
+        (method === 'POST' && /^\/api\/projects\/[^/]+\/image-designs\/file\/?$/.test(path)) ||
         (method === 'PUT' && /^\/api\/projects\/[^/]+\/media\/uploads\/[^/]+\/?$/.test(path)) ||
         (method === 'POST' && /^\/api\/assistant\/transcriptions\/?$/.test(path)) ||
         (method === 'POST' &&

@@ -70,6 +70,14 @@ async function setup(
                     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
                 })
             )
+        const send = (path: string, body: Uint8Array<ArrayBuffer>) =>
+            app.handle(
+                new Request(origin + path, {
+                    method: 'POST',
+                    headers: { origin, 'content-type': 'application/octet-stream', cookie },
+                    body,
+                })
+            )
         const signup = await call('/api/auth/sign-up/email', 'POST', {
             name,
             email: `${name}@postdot.local`,
@@ -77,9 +85,9 @@ async function setup(
         })
         expect(signup.status).toBe(200)
         cookie = signup.headers.get('set-cookie')!.split(';', 1)[0]!
-        return { call, id: ((await signup.json()) as { user: { id: string } }).user.id }
+        return { call, send, id: ((await signup.json()) as { user: { id: string } }).user.id }
     }
-    const { call } = await person('designer')
+    const { call, send } = await person('designer')
     const project = async (name: string) =>
         (
             (await (await call('/api/projects', 'POST', { name })).json()) as {
@@ -88,7 +96,7 @@ async function setup(
         ).project.id
     const root = `/api/projects/${await project('Designs')}`
     const other = `/api/projects/${await project('Elsewhere')}`
-    return { call, person, root, other, access, database }
+    return { call, send, person, root, other, access, database }
 }
 
 const poster = (text: string) =>
@@ -217,7 +225,7 @@ test('a design only uses pictures of its project, and stays in it', async () => 
 test('an agent composes a design, sees it, corrects it and exports it', async () => {
     const rootDirectory = await mkdtemp(join(tmpdir(), 'postdot-designs-'))
     const designRenderer = createDesignRenderer({ command: designRendererCommand(undefined)! })
-    const { call, root, database } = await setup(handle => ({
+    const { call, send, root, other, database } = await setup(handle => ({
         designRenderer,
         media: createMediaAssetStore(
             handle,
@@ -297,12 +305,53 @@ test('an agent composes a design, sees it, corrects it and exports it', async ()
             format: 'jpeg',
         })
         expect(exported.status).toBe(201)
-        expect(await exported.json()).toMatchObject({
+        const exportedBody = (await exported.json()) as { asset: { id: string } }
+        expect(exportedBody).toMatchObject({
             asset: { originalFilename: 'Tide poster.jpg', state: 'ready' },
             representations: expect.arrayContaining([
                 expect.objectContaining({ kind: 'original', width: 1200, height: 600 }),
             ]),
         })
+
+        // As a drawing: whole, with its words as outlines, and never as a page of Studio.
+        const svg = await call(`${root}/image-designs/${design.id}/picture?format=svg`)
+        expect(svg.headers.get('content-security-policy')).toContain('sandbox')
+        expect(svg.headers.get('content-disposition')).toContain('Tide poster.svg')
+        const drawing = await svg.text()
+        expect(drawing).toContain('width="1200"')
+        expect(drawing).not.toContain('<text')
+
+        // Elsewhere: the file brings its picture along, under a new id.
+        const { asset } = exportedBody
+        await call(`${root}/image-designs/${design.id}/changes`, 'POST', {
+            revision: 3,
+            changes: [{ do: 'add', layer: { kind: 'image', assetId: asset.id } }],
+        })
+        const file = await call(`${root}/image-designs/${design.id}/file`)
+        expect(file.headers.get('content-disposition')).toContain('Tide poster.postdot')
+        const carried = await file.bytes()
+        const there = await send(`${other}/image-designs/file`, carried)
+        expect(there.status).toBe(201)
+        const opened = (await there.json()) as Design
+        expect(opened).toMatchObject({ name: 'Tide poster', revision: 1 })
+        const document = JSON.parse(
+            (
+                (await (await call(`${other}/image-designs/${opened.id}`)).json()) as {
+                    document: string
+                }
+            ).document
+        ) as { layers: { kind: string; assetId?: string }[] }
+        const picture = document.layers.at(-1)!
+        expect(picture.assetId).not.toBe(asset.id)
+        expect((await call(`${other}/media/${picture.assetId}`)).status).toBe(200)
+
+        // A damaged file, or something else, adds nothing.
+        const middle = carried.length >> 1
+        const damaged = carried.with(middle, carried[middle]! ^ 1)
+        for (const wrong of [damaged, carried.slice(0, middle), new Uint8Array([1, 2, 3])] as Uint8Array<ArrayBuffer>[])
+            expect((await send(`${other}/image-designs/file`, wrong)).status).toBe(400)
+        const kept = (await (await call(`${other}/image-designs`)).json()) as { designs: unknown[] }
+        expect(kept.designs).toHaveLength(1)
 
         // An administrator spares the memory: what is drawn stops at once, changes go on.
         const settings = (await (await call('/api/settings/media')).json()) as object
@@ -310,7 +359,7 @@ test('an agent composes a design, sees it, corrects it and exports it', async ()
         await call('/api/settings/media', 'PUT', { ...settings, drawDesigns: false })
         expect((await call(`${root}/image-designs/${design.id}/picture`)).status).toBe(503)
         const changed = await call(`${root}/image-designs/${design.id}/changes`, 'POST', {
-            revision: 3,
+            revision: 4,
             changes: [{ do: 'page', color: '#ffffff' }],
         })
         expect(changed.status).toBe(200)

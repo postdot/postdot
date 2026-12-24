@@ -7,19 +7,24 @@ import {
     DropdownMenuTrigger,
 } from '@postdot/ui/components/dropdown-menu'
 import { IconButton } from '@postdot/ui/components/icon-button'
+import { toast } from '@postdot/ui/components/toast'
 import { AltArrowDownIcon } from '@solar-icons/react/linear/alt-arrow-down'
 import { CameraIcon } from '@solar-icons/react/linear/camera'
 import { GalleryEditIcon } from '@solar-icons/react/linear/gallery-edit'
 import { LinkIcon } from '@solar-icons/react/linear/link'
+import { PaletteIcon } from '@solar-icons/react/linear/palette'
 import { UploadIcon } from '@solar-icons/react/linear/upload'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
 import { MediaAttachmentPicker } from '@/components/media-attachment-picker'
 import { PageFrame } from '@/components/page-frame'
+import { formatApiError } from '@/lib/api'
 import { useProjectDashboard } from '@/lib/dashboard-context'
 import { useLanguage } from '@/lib/i18n'
+import { imageDesignsKey, openImageDesignFile } from '@/lib/image-designs'
 import * as m from '@/paraglide/messages.js'
 
 export function MediaLibraryPage() {
@@ -29,11 +34,35 @@ export function MediaLibraryPage() {
     const { project, projectRole, access } = useProjectDashboard()
     const [headerAction, setHeaderAction] = useState<HTMLDivElement | null>(null)
     const readOnly = projectRole === 'viewer' || access.status !== 'confirmed'
+    const queryClient = useQueryClient()
+    const designFile = useRef<HTMLInputElement>(null)
+    const openFile = useMutation({
+        mutationFn: (file: File) => openImageDesignFile(project.id, file),
+        onSuccess: () => {
+            toast.add({ type: 'success', title: m.image_design_opened_message() })
+            void queryClient.invalidateQueries({ queryKey: imageDesignsKey(project.id) })
+        },
+        onError: error => {
+            toast.add({ type: 'error', title: formatApiError(error) })
+        },
+    })
 
     return (
         <PageFrame
             title={m.media_title()}
             action={readOnly ? undefined : <div ref={setHeaderAction} />}>
+            <input
+                ref={designFile}
+                type="file"
+                hidden
+                accept=".postdot"
+                data-design-file="true"
+                onChange={event => {
+                    const file = event.target.files?.[0]
+                    event.target.value = ''
+                    if (file) openFile.mutate(file)
+                }}
+            />
             <section className="w-full">
                 <MediaAttachmentPicker
                     onError={access.reportRefusal}
@@ -125,6 +154,16 @@ export function MediaLibraryPage() {
                                                                   {m.media_import_take_photo()}
                                                               </DropdownMenuItem>
                                                           ) : null}
+                                                          <DropdownMenuItem
+                                                              disabled={
+                                                                  disabled || openFile.isPending
+                                                              }
+                                                              onClick={() =>
+                                                                  designFile.current?.click()
+                                                              }>
+                                                              <PaletteIcon aria-hidden="true" />
+                                                              {m.image_design_open_label()}
+                                                          </DropdownMenuItem>
                                                       </DropdownMenuContent>
                                                   </DropdownMenu>
                                               </ButtonGroup>

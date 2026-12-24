@@ -9,6 +9,10 @@
 export const mcpExcludedOperationIds: Readonly<Record<string, string>> = {
     getImageDesignPreview:
         'studio-only: the thumbnail of a list of designs; seeImageDesign draws the design as it is.',
+    downloadImageDesignFile:
+        'binary: a .postdot file goes from one installation to another through the CLI or Studio, not through a conversation.',
+    openImageDesignFile:
+        'binary: a .postdot file goes from one installation to another through the CLI or Studio, not through a conversation.',
     createImageDesign:
         'studio-only: an open editor keeps its whole document; composeImageDesign begins one from changes.',
     configureChannelGif:

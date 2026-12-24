@@ -1,3 +1,5 @@
+import { openAsBlob } from 'node:fs'
+
 import type { Command } from 'commander'
 
 import { CliError, projectConnection, output, result, type Options } from './context'
@@ -6,6 +8,21 @@ import { nonnegativeInteger, readJsonArray } from './input'
 import { commandAt, runOperation, useProject, requireConfirmation } from './operation-commands'
 
 type ImageFormat = 'png' | 'jpeg' | 'webp'
+
+/** The bytes of a file the server answers with, or its own explanation. */
+async function downloaded(request: Promise<Response>): Promise<Uint8Array> {
+    const response = await request.catch(() => {
+        throw new CliError('Could not reach the server.', 'transport_error')
+    })
+    return result(
+        (async () => ({
+            data: response.ok ? await response.bytes() : null,
+            error: response.ok ? null : { value: await response.json().catch(() => undefined) },
+            status: response.status,
+            response,
+        }))()
+    )
+}
 
 const CHANGES_HELP = `
 The changes are a JSON array, applied in order, all or none:
@@ -94,7 +111,7 @@ export function registerDesignOperations(program: Command) {
         .requiredOption('--design <id>', 'Design id')
         .requiredOption('-o, --output <file>', 'Where to write the picture')
         .option('--edge <pixels>', 'Longest side of the picture (default 512)', nonnegativeInteger)
-        .option('--format <format>', 'png, jpeg or webp', 'png')
+        .option('--format <format>', 'png, jpeg, webp or svg', 'png')
         .option('--force', 'Overwrite the file if it exists')
         .action(async (_local, current: Command) => {
             const options = current.optsWithGlobals<
@@ -102,31 +119,18 @@ export function registerDesignOperations(program: Command) {
                     design: string
                     output: string
                     edge?: number
-                    format: ImageFormat
+                    format: ImageFormat | 'svg'
                     force?: boolean
                 }
             >()
             const { projectId, fetchStream } = projectConnection(options)
             const query = new URLSearchParams({ format: options.format })
             if (options.edge !== undefined) query.set('edge', String(options.edge))
-            const response = await fetchStream(
-                `/api/projects/${encodeURIComponent(projectId)}/image-designs/${encodeURIComponent(options.design)}/picture`,
-                query
-            ).catch(() => {
-                throw new CliError(
-                    'Could not reach the server to draw the design.',
-                    'transport_error'
+            const bytes = await downloaded(
+                fetchStream(
+                    `/api/projects/${encodeURIComponent(projectId)}/image-designs/${encodeURIComponent(options.design)}/picture`,
+                    query
                 )
-            })
-            const bytes = await result(
-                (async () => ({
-                    data: response.ok ? await response.bytes() : null,
-                    error: response.ok
-                        ? null
-                        : { value: await response.json().catch(() => undefined) },
-                    status: response.status,
-                    response,
-                }))()
             )
             await writeDownloadedArchive(options.output, bytes, { force: options.force === true })
             output(
@@ -134,6 +138,53 @@ export function registerDesignOperations(program: Command) {
                 `Wrote ${options.output}, ${bytes.byteLength} bytes.`,
                 options
             )
+        })
+
+    useProject(
+        commandAt(
+            program,
+            'designs download',
+            'Save a design and its pictures as one .postdot file.'
+        )
+    )
+        .requiredOption('--design <id>', 'Design id')
+        .requiredOption('-o, --output <file>', 'Where to write the file')
+        .option('--force', 'Overwrite the file if it exists')
+        .action(async (_local, current: Command) => {
+            const options = current.optsWithGlobals<
+                Options & { design: string; output: string; force?: boolean }
+            >()
+            const { projectId, fetchStream } = projectConnection(options)
+            const bytes = await downloaded(
+                fetchStream(
+                    `/api/projects/${encodeURIComponent(projectId)}/image-designs/${encodeURIComponent(options.design)}/file`
+                )
+            )
+            await writeDownloadedArchive(options.output, bytes, { force: options.force === true })
+            output(
+                { file: options.output, bytes: bytes.byteLength },
+                `Wrote ${options.output}, ${bytes.byteLength} bytes.`,
+                options
+            )
+        })
+
+    useProject(
+        commandAt(program, 'designs open', 'Add the design of a .postdot file to the project.')
+    )
+        .requiredOption('--file <file>', 'The .postdot file')
+        .action(async (_local, current: Command) => {
+            const options = current.optsWithGlobals<Options & { file: string }>()
+            const { projectId, client } = projectConnection(options)
+            const file = await openAsBlob(options.file).catch(() => {
+                throw new CliError(`Cannot read ${options.file}.`, 'invalid_input', 2)
+            })
+            const design = await result(
+                client.api.projects({ projectId })['image-designs'].file.post(undefined, {
+                    headers: { 'content-type': 'application/octet-stream' },
+                    fetch: { body: file },
+                })
+            )
+            output(design, `Added ${design.name}, id ${design.id}.`, options)
         })
 
     const exported = useProject(
