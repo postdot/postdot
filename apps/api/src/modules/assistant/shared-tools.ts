@@ -9,6 +9,7 @@ import {
 import { sharedProjectRuleTopics } from '@postdot/db'
 
 import { assistantAllTools, type AssistantToolSpec } from './assistant-tools'
+import { seeDesignToolName } from './design-tools'
 
 /**
  * Author-bound tools of a shared conversation (SPEC-021).
@@ -68,6 +69,8 @@ export const sharedExcludedToolNames: ReadonlySet<string> = new Set([
     'rename_client',
     'delete_client',
     'assign_client',
+    // Results reach every reader of a shared conversation as text, and a picture is not text.
+    seeDesignToolName,
 ])
 
 /** The shared project-memory tool. The shared runtime executes it; it never parks for a card. */

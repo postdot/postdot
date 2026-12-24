@@ -425,6 +425,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@fontsource-variable/noto-sans-thai": "5.3.1",
+        "@fontsource/noto-sans-kr": "5.3.2",
         "@napi-rs/canvas": "1.2.1",
         "@postdot/image-model": "workspace:*",
         "@postdot/image-paint": "workspace:*",
@@ -1640,6 +1641,8 @@
     "@fontsource/host-grotesk": ["@fontsource/host-grotesk@5.3.1", "", {}, "sha512-xpsRPbm1u2hd6H4vIlJiIutKoQsQh6NbQyhUsFBVc8qgI5k84Ro0lfV33H8JldXHkk4+PD8N62b/SECBFAB2wQ=="],
 
     "@fontsource/lalezar": ["@fontsource/lalezar@5.3.1", "", {}, "sha512-Tlu6oqTWyOfZV4FmSZ28yxSDCv8hHR79liWRIP636Ev95MLHRMiAOXuheL2cN8UAgJfJv2qH8WBVVVPjoXwisA=="],
+
+    "@fontsource/noto-sans-kr": ["@fontsource/noto-sans-kr@5.3.2", "", {}, "sha512-gCoLi2nOiym9pniPK9UQXMHZmRu8ZNJgn72DU7hfOXPtTmiz81cBUWZkxCJtbpU5zPiHXzoLmjRRsrgUXPUtCg=="],
 
     "@fontsource/pacifico": ["@fontsource/pacifico@5.3.1", "", {}, "sha512-t6Eh849ji8bdklgZONk3s2ycykL5cBwzFInPBtAgoEOBZDwzRxj44xw93nP8FfORqc5k3GNIJe/8N1rMNVKPuQ=="],
 

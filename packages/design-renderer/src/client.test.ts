@@ -1,4 +1,3 @@
-// cspell:words napi
 import { afterEach, describe, expect, it } from 'bun:test'
 import { join } from 'node:path'
 
@@ -89,12 +88,12 @@ describe('the renderer', () => {
             ['ع', 'ک'],
             ['न', 'म'],
             ['ส', 'ด'],
+            ['밤', '물'],
             // Installed beside the renderer in the production image, and not on every machine.
             ...(GlobalFonts.has('Droid Sans Fallback')
                 ? [
                       ['夜', '海'],
                       ['ひ', 'カ'],
-                      ['밤', '물'],
                   ]
                 : []),
         ]

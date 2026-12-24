@@ -2,16 +2,22 @@ import type { ImageDesign } from '@postdot/core'
 
 import type { DatabaseHandle } from './client'
 
-type DesignRow = Omit<ImageDesign, 'isTemplate'> & { readonly isTemplate: number }
+type DesignRow = Omit<ImageDesign, 'isTemplate' | 'hasPrevious'> & {
+    readonly isTemplate: number
+    readonly hasPrevious: number
+}
 
-export interface ImageDesignWrite extends Omit<ImageDesign, 'updatedByName'> {
+export interface ImageDesignWrite extends Omit<ImageDesign, 'updatedByName' | 'hasPrevious'> {
     readonly documentJson: string
+    /** The document before its last change. */
+    readonly previousJson: string | null
     readonly preview: string | null
     /** The pictures of the document, all of this project. */
     readonly assetIds: readonly string[]
 }
 
 const columns = `d.id, d.project_id as "projectId", d.name, d.is_template as "isTemplate", d.revision,
+    case when d.previous_json is null then 0 else 1 end as "hasPrevious",
     d.created_by as "createdBy", d.updated_by as "updatedBy", u.name as "updatedByName",
     d.created_at as "createdAt", d.updated_at as "updatedAt"`
 const joined = 'image_designs d left join "user" u on d.updated_by = u.id'
@@ -22,10 +28,15 @@ export function createImageDesignStore({ sql }: DatabaseHandle) {
          order by d.updated_at desc, d.id`
     )
     const get = sql.statement<
-        DesignRow & { readonly documentJson: string; readonly preview: string | null },
+        DesignRow & {
+            readonly documentJson: string
+            readonly previousJson: string | null
+            readonly preview: string | null
+        },
         [string, string]
     >(
-        `select ${columns}, d.document_json as "documentJson", d.preview
+        `select ${columns}, d.document_json as "documentJson",
+            d.previous_json as "previousJson", d.preview
          from ${joined} where d.project_id = ?1 and d.id = ?2`
     )
     const count = sql.statement<{ readonly total: number }, [string]>(
@@ -45,15 +56,17 @@ export function createImageDesignStore({ sql }: DatabaseHandle) {
             string | null,
             number,
             number,
+            string | null,
         ]
     >(
         `insert into image_designs (id, project_id, name, document_json, preview, is_template,
-            revision, created_by, updated_by, created_at, updated_at)
-         values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)
+            revision, created_by, updated_by, created_at, updated_at, previous_json)
+         values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)
          on conflict (id) do update set name = excluded.name,
              document_json = excluded.document_json, preview = excluded.preview,
              is_template = excluded.is_template, revision = excluded.revision,
-             updated_by = excluded.updated_by, updated_at = excluded.updated_at
+             updated_by = excluded.updated_by, updated_at = excluded.updated_at,
+             previous_json = excluded.previous_json
          where image_designs.project_id = excluded.project_id`
     )
     const forget = sql.statement<void, [string]>(
@@ -78,6 +91,7 @@ export function createImageDesignStore({ sql }: DatabaseHandle) {
         projectId: row.projectId,
         name: row.name,
         isTemplate: Number(row.isTemplate) === 1,
+        hasPrevious: Number(row.hasPrevious) === 1,
         revision: Number(row.revision),
         createdBy: row.createdBy,
         updatedBy: row.updatedBy,
@@ -100,7 +114,12 @@ export function createImageDesignStore({ sql }: DatabaseHandle) {
             const row = await get.get(projectId, id)
             return row === null
                 ? null
-                : { design: read(row), documentJson: row.documentJson, preview: row.preview }
+                : {
+                      design: read(row),
+                      documentJson: row.documentJson,
+                      previousJson: row.previousJson,
+                      preview: row.preview,
+                  }
         },
         /** Of these pictures, the ones this project still has. */
         async usableAssets(projectId: string, ids: readonly string[]): Promise<Set<string>> {
@@ -120,7 +139,8 @@ export function createImageDesignStore({ sql }: DatabaseHandle) {
                 entry.createdBy,
                 entry.updatedBy,
                 entry.createdAt,
-                entry.updatedAt
+                entry.updatedAt,
+                entry.previousJson
             )
             await forget.run(entry.id)
             for (const assetId of entry.assetIds)

@@ -40,14 +40,17 @@ export function registerDesignOperations(program: Command) {
     const compose = changesOption(
         useProject(
             commandAt(program, 'designs compose', 'Begin a design from changes to an empty page.')
-        ).requiredOption('--name <name>', 'Name of the design')
+        )
+            .requiredOption('--name <name>', 'Name of the design')
+            .option('--from <id>', 'Begin from this design or template instead')
     )
-    runOperation<{ name: string; changes: string }>(
+    runOperation<{ name: string; from?: string; changes: string }>(
         compose,
         'project',
         async ({ client, projectId, options }) =>
             client.api.projects({ projectId })['image-designs'].compose.post({
                 name: options.name,
+                ...(options.from === undefined ? {} : { from: options.from }),
                 changes: await readJsonArray<never>(options.changes),
             })
     )
@@ -68,6 +71,21 @@ export function registerDesignOperations(program: Command) {
                     revision: options.revision,
                     changes: await readJsonArray<never>(options.changes),
                 })
+    )
+
+    const undo = useProject(
+        commandAt(program, 'designs undo', 'Bring back a design as it was before its last change.')
+    )
+        .requiredOption('--design <id>', 'Design id')
+        .requiredOption('--revision <number>', 'Revision last read', nonnegativeInteger)
+    runOperation<{ design: string; revision: number }>(
+        undo,
+        'project',
+        ({ client, projectId, options }) =>
+            client.api
+                .projects({ projectId })
+                ['image-designs']({ designId: options.design })
+                .undo.post({ revision: options.revision })
     )
 
     useProject(

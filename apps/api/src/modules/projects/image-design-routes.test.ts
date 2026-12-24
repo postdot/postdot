@@ -270,6 +270,29 @@ test('an agent composes a design, sees it, corrects it and exports it', async ()
         })
         expect(await right.json()).toMatchObject({ design: { revision: 2 } })
 
+        const undone = await call(`${root}/image-designs/${design.id}/undo`, 'POST', {
+            revision: 2,
+        })
+        expect(await undone.json()).toMatchObject({ revision: 3, hasPrevious: true })
+        const documentOf = async (id: string) =>
+            ((await (await call(`${root}/image-designs/${id}`)).json()) as { document: string })
+                .document
+        expect(await documentOf(design.id)).toContain('Low tide')
+
+        const copy = await call(`${root}/image-designs/compose`, 'POST', {
+            name: 'From the first',
+            from: design.id,
+            changes: [{ do: 'set', id: text!.id, layer: { text: 'Neap tide' } }],
+        })
+        const copied = (await copy.json()) as { design: Design & { hasPrevious: boolean } }
+        expect(copied.design).toMatchObject({ revision: 1, hasPrevious: false })
+        expect(await documentOf(copied.design.id)).toContain('Neap tide')
+        expect(await documentOf(design.id)).toContain('Low tide')
+        expect(
+            (await call(`${root}/image-designs/${copied.design.id}/undo`, 'POST', { revision: 1 }))
+                .status
+        ).toBe(409)
+
         const exported = await call(`${root}/image-designs/${design.id}/export`, 'POST', {
             format: 'jpeg',
         })

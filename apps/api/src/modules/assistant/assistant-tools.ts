@@ -7,7 +7,6 @@ import {
     parseAssistantLocalTime,
     parseAssistantPublishedUrl,
     parseAssistantReferences,
-    readAssistantBlock,
     signatureMaxLength,
     taxonomyLabelMaximumLength,
     type AssistantApprovalChannel,
@@ -15,7 +14,6 @@ import {
     type AssistantApprovalRecurrence,
     type AssistantApprovalSnapshot,
     type AssistantApprovalTarget,
-    type AssistantBlock,
     type PublicationRecurrence,
     type PublicationRecurrenceCadence,
 } from '@postdot/core'
@@ -25,7 +23,43 @@ import {
     assistantAnalyticsMetricDescription,
     assistantAnalyticsUnavailable,
 } from '../../providers/operation-registry'
+import { designApprovalSnapshot, designTools } from './design-tools'
 import { untrustedData } from './prompt'
+import {
+    AssistantToolError,
+    display,
+    encode,
+    errorMessage,
+    findOrganizerRecord,
+    isRecord,
+    listProjects,
+    newOrganizerTarget,
+    ok,
+    organizerRecords,
+    organizerTarget,
+    pinnedOrganizerRecord,
+    projectParameter,
+    records,
+    requiredText,
+    resolveProject,
+    resolveWriteProject,
+    StructureRefusalError,
+    studioProjectPath,
+    verifyPinnedOrganizerRecords,
+    type AssistantApi,
+    type AssistantToolSpec,
+    type DisplayResult,
+    type Json,
+    type OrganizerRecord,
+    type Project,
+} from './tool-support'
+
+export {
+    AssistantToolError,
+    type AssistantApi,
+    type AssistantProject,
+    type AssistantToolSpec,
+} from './tool-support'
 
 /**
  * The assistant's own tools (SPEC-018 step 2, AI-710). Each one is a short, plain operation
@@ -34,45 +68,6 @@ import { untrustedData } from './prompt'
  * time zone, and short text results instead of full API documents.
  */
 
-export interface AssistantApi {
-    /** Calls the API as the person; resolves with the status and the parsed JSON body. */
-    call(
-        method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE',
-        path: string,
-        body?: unknown,
-        structureAcknowledgement?: string
-    ): Promise<{ readonly status: number; readonly body: unknown }>
-    readonly now: () => number
-}
-
-export interface AssistantToolSpec<TResult = string> {
-    readonly name: string
-    readonly description: string
-    readonly parameters: Record<string, unknown>
-    /** Whether the person must always approve the action before it runs. */
-    readonly approval: boolean
-    /** Whether the action mutates Postdot state (requires approval outside trusted projects). */
-    readonly write?: boolean
-    run(
-        input: Record<string, unknown>,
-        api: AssistantApi,
-        approvalSnapshot?: AssistantApprovalSnapshot
-    ): Promise<TResult>
-}
-
-/** A refusal the model can act on, shown to it as an error result. */
-export class AssistantToolError extends Error {}
-
-type Json = Record<string, unknown>
-const isRecord = (value: unknown): value is Json =>
-    typeof value === 'object' && value !== null && !Array.isArray(value)
-
-// Sixty tools carry this sentence with every message; which project to choose is said once, in
-// the system prompt.
-const projectParameter = {
-    type: 'string',
-    description: 'The project name or id.',
-}
 const publicationsParameter = {
     type: 'array',
     items: { type: 'string' },
@@ -83,46 +78,6 @@ const publicationsParameter = {
 const timeParameter = {
     type: 'string',
     description: 'Date and time in the project time zone, as YYYY-MM-DD HH:MM.',
-}
-
-function errorMessage(body: unknown, status: number): string {
-    if (isRecord(body) && isRecord(body.error) && typeof body.error.message === 'string')
-        return body.error.message
-    return `Postdot answered ${status}`
-}
-
-/** A strict write was refused for structure markers; the value acknowledges that exact body. */
-class StructureRefusalError extends AssistantToolError {
-    constructor(
-        readonly acknowledgement: string,
-        message: string
-    ) {
-        super(message)
-    }
-}
-
-async function ok(
-    api: AssistantApi,
-    method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE',
-    path: string,
-    body?: unknown,
-    structureAcknowledgement?: string
-): Promise<Json> {
-    const response = await api.call(method, path, body, structureAcknowledgement)
-    const error = isRecord(response.body) ? response.body.error : null
-    if (
-        response.status === 422 &&
-        isRecord(error) &&
-        error.code === 'structured_text_required' &&
-        typeof error.structureAcknowledgement === 'string'
-    )
-        throw new StructureRefusalError(
-            error.structureAcknowledgement,
-            `structureAcknowledgement: ${error.structureAcknowledgement}. ${errorMessage(response.body, response.status)}`
-        )
-    if (response.status >= 400)
-        throw new AssistantToolError(errorMessage(response.body, response.status))
-    return isRecord(response.body) ? response.body : {}
 }
 
 /**
@@ -143,23 +98,6 @@ async function okKeepingSavedText(
     }
 }
 
-export interface AssistantProject {
-    readonly id: string
-    readonly name: string
-    readonly timeZone: string
-}
-
-type Project = AssistantProject
-
-async function listProjects(api: AssistantApi): Promise<readonly Project[]> {
-    const body = await ok(api, 'GET', '/api/projects')
-    return (Array.isArray(body.projects) ? body.projects : []).filter(isRecord).map(project => ({
-        id: String(project.id),
-        name: String(project.name),
-        timeZone: String(project.timeZone),
-    }))
-}
-
 export async function resolveAssistantToolProject(
     api: AssistantApi,
     value: unknown,
@@ -167,28 +105,6 @@ export async function resolveAssistantToolProject(
 ): Promise<Project> {
     return resolveProject(api, value, exactId)
 }
-
-async function resolveProject(
-    api: AssistantApi,
-    value: unknown,
-    exactId = false
-): Promise<Project> {
-    const wanted = typeof value === 'string' ? value.trim() : ''
-    const projects = await listProjects(api)
-    const byId = projects.find(project => project.id === wanted)
-    if (byId !== undefined) return byId
-    if (exactId) throw new AssistantToolError('The referenced project is unavailable.')
-    const byName = projects.filter(project => project.name.toLowerCase() === wanted.toLowerCase())
-    if (byName.length === 1) return byName[0]!
-    const names = projects.map(project => project.name).join(', ')
-    throw new AssistantToolError(
-        byName.length > 1
-            ? `Several projects are named ${wanted}; use the id from list_projects.`
-            : `No project ${wanted || '(empty)'}. Projects: ${names || 'none'}.`
-    )
-}
-
-const encode = encodeURIComponent
 
 interface Channel {
     readonly id: string
@@ -210,31 +126,6 @@ async function listChannels(api: AssistantApi, project: Project): Promise<readon
             channel.executionMode === 'manual' ||
             (isRecord(channel.execution) && channel.execution.kind === 'manual'),
         active: channel.state === 'active',
-    }))
-}
-
-/**
- * Organizer records (tags, channel sets, signatures, workspace clients). Each write tool pins
- * the record it touches as an approval target row and verifies it still matches at execution
- * time, the same drift check the publication tools run (ADR-105).
- */
-interface OrganizerRecord {
-    readonly id: string
-    readonly name: string
-    readonly revision: number | null
-    readonly updatedAt: number | null
-    readonly detail: string
-}
-
-const ORGANIZER_CONFLICT_MESSAGE = 'The record changed after approval. Review it and ask again.'
-
-function organizerRecords(value: unknown, detail: (record: Json) => string): OrganizerRecord[] {
-    return records(value).map(record => ({
-        id: requiredText(record.id, 'a record id'),
-        name: requiredText(record.name, 'a record name'),
-        revision: typeof record.revision === 'number' ? record.revision : null,
-        updatedAt: typeof record.updatedAt === 'number' ? record.updatedAt : null,
-        detail: detail(record),
     }))
 }
 
@@ -304,87 +195,6 @@ async function resolveProjectWorkspace(api: AssistantApi, project: Project): Pro
 async function listClients(api: AssistantApi, workspaceId: string): Promise<OrganizerRecord[]> {
     const body = await ok(api, 'GET', `/api/workspaces/${encode(workspaceId)}/clients`)
     return organizerRecords(body.clients, () => '')
-}
-
-/** Finds one record by id or by exact name, and names the candidates when the name is ambiguous. */
-function findOrganizerRecord(
-    items: readonly OrganizerRecord[],
-    wanted: unknown,
-    kind: string
-): OrganizerRecord {
-    const text = requiredText(wanted, `a ${kind}`)
-    const byId = items.find(item => item.id === text)
-    if (byId !== undefined) return byId
-    const byName = items.filter(item => item.name.toLowerCase() === text.toLowerCase())
-    if (byName.length === 1) return byName[0]!
-    const names = items.map(item => item.name).join(', ')
-    throw new AssistantToolError(
-        byName.length > 1
-            ? `Several ${kind}s are named ${text}; use the id from the list tool.`
-            : `No ${kind} ${text}. ${kind}s: ${names || 'none'}.`
-    )
-}
-
-/**
- * The approval card row for one organizer record. Only data reaches the card (names, texts),
- * never English copy: the card around it is translated. Creates pin the intended name as `new`.
- */
-function organizerTarget(record: OrganizerRecord): AssistantApprovalTarget {
-    return {
-        id: record.id,
-        title: record.name,
-        channelName: '',
-        state: '',
-        scheduledAt: null,
-        ...(record.updatedAt === null ? {} : { updatedAt: record.updatedAt }),
-    }
-}
-
-/** The row a create pins before the record exists: the intended name, id `new`. */
-function newOrganizerTarget(name: string): AssistantApprovalTarget {
-    return { id: 'new', title: name, channelName: '', state: '', scheduledAt: null }
-}
-
-/** Re-reads the records and stops when one changed after the person approved the write. */
-function verifyPinnedOrganizerRecords(
-    pinned: readonly AssistantApprovalTarget[],
-    current: readonly OrganizerRecord[]
-): void {
-    const byId = new Map(current.map(record => [record.id, record]))
-    for (const row of pinned) {
-        if (row.id === 'new') continue
-        const record = byId.get(row.id)
-        if (
-            record === undefined ||
-            record.name !== row.title ||
-            (row.updatedAt !== undefined && record.updatedAt !== row.updatedAt)
-        ) {
-            throw new AssistantToolError(ORGANIZER_CONFLICT_MESSAGE)
-        }
-    }
-}
-
-/** The record a parked write pinned, re-read live and verified against the approval. */
-function pinnedOrganizerRecord(
-    snapshot: AssistantApprovalSnapshot,
-    current: readonly OrganizerRecord[]
-): OrganizerRecord {
-    const id = snapshot.targets[0]?.id
-    const record = current.find(item => item.id === id)
-    if (record === undefined) throw new AssistantToolError(ORGANIZER_CONFLICT_MESSAGE)
-    verifyPinnedOrganizerRecords(snapshot.targets, current)
-    return record
-}
-
-/** Resolves the project of a parked write, or of a direct call, the way the action tools do. */
-async function resolveWriteProject(
-    input: Json,
-    api: AssistantApi,
-    snapshot: AssistantApprovalSnapshot | undefined
-): Promise<Project> {
-    return snapshot
-        ? await resolveProject(api, snapshot.project.id, true)
-        : await resolveProject(api, input.project)
 }
 
 /** Maps channel names or ids to ids, refusing unknown, ambiguous or inactive channels. */
@@ -510,10 +320,6 @@ const stateWords: Record<string, string> = {
     failed: 'failed',
     ambiguous: 'could not confirm',
     cancelled: 'cancelled',
-}
-
-function studioProjectPath(projectId: string) {
-    return `/dashboard/projects/${encode(projectId)}`
 }
 
 interface PublicationLine {
@@ -1598,8 +1404,11 @@ export async function captureApprovalSnapshot(
                 ],
             }
         }
-        default:
+        default: {
+            const design = await designApprovalSnapshot(name, input, api, project)
+            if (design !== null) return { project, ...cross, ...design }
             throw new AssistantToolError(`Action ${name} cannot be snapshotted for approval.`)
+        }
     }
 }
 
@@ -4300,6 +4109,7 @@ export const assistantKeyCapabilities = [
     'publication:dispatch',
     'publication:delete',
     'publication:approve',
+    'media:manage',
     'channel:manage',
     'workspace:manage',
     'notifications:read',
@@ -4307,23 +4117,6 @@ export const assistantKeyCapabilities = [
     'memory:read',
     'memory:write',
 ] as const
-
-interface DisplayResult {
-    readonly text: string
-    readonly block: AssistantBlock
-}
-
-function display(text: string, value: AssistantBlock): DisplayResult {
-    const block = readAssistantBlock(value)
-    if (!block) throw new AssistantToolError('Postdot could not prepare this display.')
-    return { text, block }
-}
-
-function requiredText(value: unknown, field: string): string {
-    if (typeof value !== 'string' || !value.trim())
-        throw new AssistantToolError(`Provide ${field}.`)
-    return value.trim()
-}
 
 function recordId(value: unknown, kind: 'publication' | 'post' | 'media'): string {
     const id = requiredText(value, `a ${kind} id`)
@@ -4371,10 +4164,6 @@ const dateParameter = { type: 'string', description: 'A date in the project zone
 const publicationParameter = {
     type: 'string',
     description: 'A publication id from list_publications or read_reference.',
-}
-
-function records(value: unknown): Json[] {
-    return Array.isArray(value) ? value.filter(isRecord) : []
 }
 
 function recordIds(items: readonly Json[]): string[] {
@@ -4767,6 +4556,7 @@ export const assistantDisplayTools: readonly AssistantToolSpec<DisplayResult>[] 
 export const assistantAllTools: readonly AssistantToolSpec<unknown>[] = [
     ...assistantTools,
     ...assistantDisplayTools,
+    ...designTools,
 ]
 
 export const assistantApprovalToolNames: ReadonlySet<string> = new Set(

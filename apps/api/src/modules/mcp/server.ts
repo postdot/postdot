@@ -24,6 +24,7 @@ export const mcpProtocolVersions = [
 
 export const maximumResultCharacters = 100_000
 const discoverCacheTtlMs = 3_600_000
+const listCacheTtlMs = 300_000
 
 const serverInstructions =
     'Postdot publishes to social destinations and administers workspaces, ' +
@@ -228,6 +229,10 @@ export async function handleMcpMessage(
         case 'tools/list':
             return success(id, {
                 tools: listedTools(context),
+                // The 2026-07-28 revision asks for both. What a key may use can change at any
+                // time, so the list is its own and is asked again within minutes.
+                ttlMs: listCacheTtlMs,
+                cacheScope: 'private',
             })
         case 'tools/call':
             return callTool(id, params, context)

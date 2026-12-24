@@ -1,5 +1,3 @@
-<!-- cspell:words napi -->
-
 # SPEC-027: Designs and templates in the image editor
 
 - Status: proposed. The owner asked for the feature on 2026-12-24; the `.postdot` name and the

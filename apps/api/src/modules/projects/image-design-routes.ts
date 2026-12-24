@@ -25,6 +25,7 @@ const designSchema = Type.Object({
     projectId: id,
     name,
     isTemplate: Type.Boolean(),
+    hasPrevious: Type.Boolean({ description: 'Whether its last change can be undone.' }),
     revision: Type.Integer({ minimum: 1 }),
     createdBy: nullableText,
     updatedBy: nullableText,
@@ -133,50 +134,49 @@ const place = Type.Object(
     { description: 'Stands the layer on the page by edges and middles, once its size is known.' }
 )
 const loose = { additionalProperties: true }
-const changesSchema = Type.Array(
-    Type.Union([
-        Type.Object({
-            do: Type.Literal('add'),
-            layer: Type.Object({ kind, ...layerFields }, loose),
-            place: optional(place),
-        }),
-        Type.Object({
-            do: Type.Literal('set'),
-            id: Type.String(),
-            layer: Type.Object(layerFields, loose),
-            place: optional(place),
-        }),
-        Type.Object({ do: Type.Literal('place'), id: Type.String(), place }),
-        Type.Object({ do: Type.Literal('remove'), ids: layerIds }),
-        Type.Object({
-            do: Type.Literal('order'),
-            ids: layerIds,
-            to: Type.Union([
-                Type.Literal('front'),
-                Type.Literal('forward'),
-                Type.Literal('backward'),
-                Type.Literal('back'),
-            ]),
-        }),
-        Type.Object({ do: Type.Literal('group'), ids: layerIds }),
-        Type.Object({ do: Type.Literal('ungroup'), ids: layerIds }),
-        Type.Object({
-            do: Type.Literal('page'),
-            width: optional(Type.Integer()),
-            height: optional(Type.Integer()),
-            color: color('#rrggbb, or null for a transparent page.'),
-            keepSizes: optional(
-                Type.Boolean({ description: 'Moves the edges of the page and scales nothing.' })
-            ),
-        }),
-    ]),
-    {
-        minItems: 1,
+const changeSchema = Type.Union([
+    Type.Object({
+        do: Type.Literal('add'),
+        layer: Type.Object({ kind, ...layerFields }, loose),
+        place: optional(place),
+    }),
+    Type.Object({
+        do: Type.Literal('set'),
+        id: Type.String(),
+        layer: Type.Object(layerFields, loose),
+        place: optional(place),
+    }),
+    Type.Object({ do: Type.Literal('place'), id: Type.String(), place }),
+    Type.Object({ do: Type.Literal('remove'), ids: layerIds }),
+    Type.Object({
+        do: Type.Literal('order'),
+        ids: layerIds,
+        to: Type.Union([
+            Type.Literal('front'),
+            Type.Literal('forward'),
+            Type.Literal('backward'),
+            Type.Literal('back'),
+        ]),
+    }),
+    Type.Object({ do: Type.Literal('group'), ids: layerIds }),
+    Type.Object({ do: Type.Literal('ungroup'), ids: layerIds }),
+    Type.Object({
+        do: Type.Literal('page'),
+        width: optional(Type.Integer()),
+        height: optional(Type.Integer()),
+        color: color('#rrggbb, or null for a transparent page.'),
+        keepSizes: optional(
+            Type.Boolean({ description: 'Moves the edges of the page and scales nothing.' })
+        ),
+    }),
+])
+const changesSchema = (minItems: number) =>
+    Type.Array(changeSchema, {
+        minItems,
         maxItems: 200,
         description:
             'Applied in order, all or none. Layers are drawn in order: the last one is on top. A new page is 1080 × 1080 and white.',
-    }
-)
+    })
 const changedSchema = Type.Object({
     design: designSchema,
     added: Type.Array(Type.String(), { description: 'The ids of the layers added, in order.' }),
@@ -387,11 +387,22 @@ export function registerImageDesignRoutes<const Routes extends Record<string, un
             {
                 auth: true,
                 params: projectParams,
-                body: Type.Object({ name, changes: changesSchema }),
+                body: Type.Object({
+                    name,
+                    from: optional(
+                        Type.String({
+                            ...id,
+                            description:
+                                'A design to begin from, a template for example: its layers keep their ids. Without it, the page is empty.',
+                        })
+                    ),
+                    changes: changesSchema(0),
+                }),
                 response: { 201: changedSchema, ...errors },
                 detail: {
                     operationId: 'composeImageDesign',
-                    summary: 'Begin a design from a list of changes to an empty page',
+                    summary:
+                        'Begin a design from a list of changes to an empty page or to another design',
                     tags: ['Media'],
                 },
             },
@@ -402,6 +413,7 @@ export function registerImageDesignRoutes<const Routes extends Record<string, un
                         asResponse(
                             await service.change(user.id, params.projectId, {
                                 name: body.name,
+                                ...(body.from === undefined ? {} : { from: body.from }),
                                 changes: body.changes as DesignChange[],
                             })
                         )
@@ -418,7 +430,7 @@ export function registerImageDesignRoutes<const Routes extends Record<string, un
                 auth: true,
                 params: designParams,
                 body: Type.Object({
-                    changes: changesSchema,
+                    changes: changesSchema(1),
                     revision: Type.Integer({ minimum: 1 }),
                 }),
                 response: { 200: changedSchema, ...errors },
@@ -437,6 +449,35 @@ export function registerImageDesignRoutes<const Routes extends Record<string, un
                             { changes: body.changes as DesignChange[] },
                             { id: params.designId, revision: body.revision }
                         )
+                    )
+                } catch (error) {
+                    if (!(error instanceof ImageDesignError)) throw error
+                    return status(error.status, responseError(error))
+                }
+            }
+        )
+        .post(
+            `${path}/:designId/undo`,
+            {
+                auth: true,
+                params: designParams,
+                body: Type.Object({ revision: Type.Integer({ minimum: 1 }) }),
+                response: { 200: designSchema, ...errors },
+                detail: {
+                    operationId: 'undoImageDesignChange',
+                    summary: 'Bring back the version of a design before its last change',
+                    description:
+                        'One earlier version is kept. Undoing a second time brings the change back.',
+                    tags: ['Media'],
+                },
+            },
+            async ({ user, params, body, status }) => {
+                try {
+                    return await service.undo(
+                        user.id,
+                        params.projectId,
+                        params.designId,
+                        body.revision
                     )
                 } catch (error) {
                     if (!(error instanceof ImageDesignError)) throw error

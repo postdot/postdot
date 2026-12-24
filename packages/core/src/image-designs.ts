@@ -12,6 +12,8 @@ export interface ImageDesign {
     readonly name: string
     /** Opening a template opens a copy of it. */
     readonly isTemplate: boolean
+    /** Whether its last change can be undone. */
+    readonly hasPrevious: boolean
     readonly revision: number
     readonly createdBy: string | null
     readonly updatedBy: string | null

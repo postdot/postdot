@@ -1338,7 +1338,7 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
     {
         operationId: 'composeImageDesign',
         guidance:
-            'Put everything in one call, then look at the result with see_image_design. Prefer place to guessed numbers for what is centered or stands along an edge.',
+            'To follow a template, give its id as from. Put everything in one call, then look at the result with see_image_design. Prefer place to guessed numbers for what is centered or stands along an edge.',
     },
     {
         operationId: 'changeImageDesign',
@@ -1349,6 +1349,10 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
         operationId: 'seeImageDesign',
         guidance:
             'Returns the picture itself. Look at a small one after changing a design; ask for a larger edge only to check fine text.',
+    },
+    {
+        operationId: 'undoImageDesignChange',
+        guidance: 'For a change nobody wanted. It undoes the last one only.',
     },
     { operationId: 'exportImageDesign' },
     {

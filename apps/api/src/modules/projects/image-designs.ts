@@ -269,14 +269,22 @@ export function createImageDesignService({
         async change(
             userId: string,
             projectId: string,
-            input: { readonly name?: string; readonly changes: readonly DesignChange[] },
+            input: {
+                readonly name?: string
+                /** Another design to begin from, a template for example. */
+                readonly from?: string
+                readonly changes: readonly DesignChange[]
+            },
             previous?: { readonly id: string; readonly revision: number }
         ) {
             await requireManager(userId, projectId)
             const current = previous === undefined ? null : await store.get(projectId, previous.id)
             if (previous !== undefined && current === null) throw missing()
+            const start =
+                input.from === undefined ? current : await store.get(projectId, input.from)
+            if (input.from !== undefined && start === null) throw missing()
             const before =
-                current === null ? createBlankDocument() : checkedDocument(current.documentJson)
+                start === null ? createBlankDocument() : checkedDocument(start.documentJson)
             const next = await changed(before, input.changes)
             const design = await service.save(
                 userId,
@@ -289,6 +297,26 @@ export function createImageDesignService({
             )
             await refreshPreview(userId, projectId, design.id)
             return { design, added: next.added, page: next.document.page, layers: next.boxes }
+        },
+        /** Goes back to the version before the last change. Doing it twice changes nothing. */
+        async undo(userId: string, projectId: string, id: string, revision: number) {
+            await requireManager(userId, projectId)
+            const current = await store.get(projectId, id)
+            if (current === null) throw missing()
+            if (current.previousJson === null)
+                throw new ImageDesignError(
+                    409,
+                    'image_design_nothing_to_undo',
+                    'This design has no earlier version.'
+                )
+            const design = await service.save(
+                userId,
+                projectId,
+                { document: current.previousJson },
+                { id, revision }
+            )
+            await refreshPreview(userId, projectId, id)
+            return design
         },
         /** Adds the design to the media library, as a picture that can be posted. */
         async export(
@@ -373,12 +401,17 @@ export function createImageDesignService({
                         'A picture of the design is not in the library of this project.'
                     )
                 const at = now()
+                const documentJson = JSON.stringify(document)
                 const id = current?.design.id ?? crypto.randomUUID()
                 await store.save({
                     id,
                     projectId,
                     name: checked.name,
-                    documentJson: JSON.stringify(document),
+                    documentJson,
+                    previousJson:
+                        current === null || current.documentJson === documentJson
+                            ? (current?.previousJson ?? null)
+                            : current.documentJson,
                     preview:
                         typeof input.preview === 'string'
                             ? checkedPreview(input.preview)

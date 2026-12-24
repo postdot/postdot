@@ -238,6 +238,7 @@ export const cliCoveredOperationIds: readonly string[] = [
     'composeImageDesign',
     'changeImageDesign',
     'seeImageDesign',
+    'undoImageDesignChange',
     'exportImageDesign',
     'updateImageDesign',
     'deleteImageDesign',

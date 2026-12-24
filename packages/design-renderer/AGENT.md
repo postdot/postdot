@@ -1,5 +1,3 @@
-<!-- cspell:words napi -->
-
 # AGENT: packages/design-renderer
 
 - **Role:** Draws and measures designs where no screen is open. `client.ts` is what the server

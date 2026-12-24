@@ -327,9 +327,10 @@ export function limitHistoryImages<M extends { readonly role: string; readonly c
     const result = [...messages]
     for (let index = result.length - 1; index >= 0; index--) {
         const message = result[index]!
-        if (message.role !== 'user') continue
+        // What a tool showed is as old as the message it answered.
+        if (message.role !== 'user' && message.role !== 'toolResult') continue
         if (remaining > 0) {
-            remaining--
+            if (message.role === 'user') remaining--
             continue
         }
         if (!Array.isArray(message.content)) continue

@@ -121,6 +121,14 @@ export const assistantBlockSchema = Type.Union([
         prompt: Type.String({ minLength: 1, maxLength: 2000 }),
         model: Type.String({ minLength: 1, maxLength: 200 }),
     }),
+    // A design of the image editor the assistant made or changed. Studio draws its latest saved
+    // version and opens it in the editor.
+    Type.Object({
+        kind: Type.Literal('image-design'),
+        projectId: id,
+        designId: id,
+        name: Type.String({ minLength: 1, maxLength: 240 }),
+    }),
     // One long-running generation (a video) the assistant queued and approved. There is
     // no asset yet: Studio shows the job and reads the library again when it completes.
     Type.Object({

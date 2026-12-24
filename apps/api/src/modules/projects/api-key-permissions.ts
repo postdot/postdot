@@ -1335,7 +1335,7 @@ export function requiredApiKeyCapability(
         if (detail.length === 0) return normalizedMethod === 'POST' ? 'media:manage' : null
         if (detail.length === 1 && detail[0] === 'compose')
             return normalizedMethod === 'POST' ? 'media:manage' : null
-        if (detail.length === 2 && ['changes', 'export'].includes(detail[1] ?? ''))
+        if (detail.length === 2 && ['changes', 'undo', 'export'].includes(detail[1] ?? ''))
             return normalizedMethod === 'POST' ? 'media:manage' : null
         return detail.length === 1 && ['PATCH', 'DELETE'].includes(normalizedMethod)
             ? 'media:manage'

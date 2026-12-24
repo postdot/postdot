@@ -153,7 +153,7 @@ COPY --from=build --chown=bun:bun /out/public ./public
 COPY --from=build --chown=bun:bun /out/renderer ./renderer
 COPY --from=build --chown=bun:bun /app/licenses/ ./licenses/
 
-# Emoji, and Chinese, Japanese and Korean, for the designs drawn on the server.
+# Emoji, Chinese and Japanese, for the designs drawn on the server.
 RUN apt-get update && apt-get install -y --no-install-recommends fonts-noto-color-emoji fonts-droid-fallback && rm -rf /var/lib/apt/lists/*
 
 RUN dpkg-query -W -f '${binary:Package}\t${Version}\n' > /app/licenses/base-packages.tsv \

@@ -14,8 +14,20 @@ const INSTEAD: Readonly<Record<string, readonly string[]>> = {
     serif: ['Lora Variable'],
     mono: ['JetBrains Mono Variable'],
 }
+/** Letters Studio leaves to the machine of whoever reads it. */
+const OWN = [
+    '@fontsource-variable/noto-sans-thai/index.css',
+    '@fontsource/noto-sans-kr/korean-400.css',
+    '@fontsource/noto-sans-kr/korean-700.css',
+]
 /** For letters a face does not have. The last ones are installed with the system. */
-const EVERYWHERE = ['Noto Sans Arabic', 'Inter Variable', 'Poppins', 'Noto Sans Thai Variable']
+const EVERYWHERE = [
+    'Noto Sans Arabic',
+    'Inter Variable',
+    'Poppins',
+    'Noto Sans Thai Variable',
+    'Noto Sans KR',
+]
 const INSTALLED = ['Droid Sans Fallback', 'Noto Color Emoji', 'Twemoji']
 
 interface Face {
@@ -60,12 +72,7 @@ export function collectFonts(root: string): FontManifest {
     const faces = [
         ...facesOf(join(root, 'packages/ui/src/styles/globals.css')),
         ...packages.flatMap(facesOf),
-        ...facesOf(
-            join(
-                root,
-                'packages/design-renderer/node_modules/@fontsource-variable/noto-sans-thai/index.css'
-            )
-        ),
+        ...OWN.flatMap(name => facesOf(join(root, 'packages/design-renderer/node_modules', name))),
     ]
     const families = [...new Set(faces.map(({ family }) => family))]
     const withLetters = (names: readonly string[]) => [

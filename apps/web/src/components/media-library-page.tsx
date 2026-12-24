@@ -25,7 +25,7 @@ import * as m from '@/paraglide/messages.js'
 export function MediaLibraryPage() {
     useLanguage()
     const navigate = useNavigate({ from: '/dashboard/projects/$projectId/media' })
-    const { assetId } = useSearch({ from: '/dashboard/projects/$projectId/media' })
+    const { assetId, designId } = useSearch({ from: '/dashboard/projects/$projectId/media' })
     const { project, projectRole, access } = useProjectDashboard()
     const [headerAction, setHeaderAction] = useState<HTMLDivElement | null>(null)
     const readOnly = projectRole === 'viewer' || access.status !== 'confirmed'
@@ -40,8 +40,9 @@ export function MediaLibraryPage() {
                     emptyDescription={m.media_empty_description()}
                     projectId={project.id}
                     inspectAssetId={assetId}
+                    inspectDesignId={designId}
                     onInspectClose={() => {
-                        if (assetId) void navigate({ search: {}, replace: true })
+                        if (assetId || designId) void navigate({ search: {}, replace: true })
                     }}
                     renderHeader={({
                         disabled,

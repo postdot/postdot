@@ -111,6 +111,10 @@ const actionLabels: Record<string, () => string> = {
     rename_client: m.assistant_action_rename_client_label,
     delete_client: m.assistant_action_delete_client_label,
     assign_client: m.assistant_action_assign_client_label,
+    edit_design: m.assistant_action_edit_design_label,
+    export_design: m.assistant_action_export_design_label,
+    read_designs: m.image_designs_title,
+    see_design: m.assistant_action_see_design_label,
     list_notifications: m.assistant_action_notifications_list,
     mark_notifications_read: m.assistant_action_mark_notifications_read,
     list_approval_requests: m.assistant_action_approval_requests_list,
@@ -147,6 +151,8 @@ const readTools = new Set([
     'list_notifications',
     'list_approval_requests',
     'list_review_links',
+    'read_designs',
+    'see_design',
 ])
 
 async function post(path: string, body?: unknown, method: 'POST' | 'DELETE' = 'POST') {
