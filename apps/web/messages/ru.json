@@ -4378,6 +4378,7 @@
     "assistant_approval_truncated": "Показаны только последние публикации.",
     "assistant_new_time": "Новое время: {time}",
     "assistant_failure": "Ассистент остановился без ответа.",
+    "assistant_model_unavailable_error": "Модель сейчас недоступна. Повторите попытку чуть позже или выберите другую.",
     "assistant_send_failed": "Сообщение не отправлено. Попробуйте через минуту.",
     "assistant_action_list_projects": "проекты",
     "assistant_action_search": "поиск",

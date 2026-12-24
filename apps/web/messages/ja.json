@@ -4218,6 +4218,7 @@
     "assistant_approval_truncated": "最新の投稿のみ表示しています。",
     "assistant_new_time": "新しい日時：{time}",
     "assistant_failure": "アシスタントは回答せずに停止しました。",
+    "assistant_model_unavailable_error": "モデルは現在利用できません。しばらくしてからもう一度試すか、別のモデルを選択してください。",
     "assistant_send_failed": "メッセージを送信できませんでした。しばらくしてからもう一度お試しください。",
     "assistant_action_list_projects": "プロジェクト",
     "assistant_action_search": "検索",

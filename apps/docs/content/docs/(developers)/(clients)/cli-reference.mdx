@@ -763,6 +763,25 @@ Use `media project-retention get` to read a project's automatic video retention,
 `media project-retention set --days <days>` (1 to 3650) or `--off` to move its published
 videos to the media trash after that many days. It is off by default.
 
+## Make a design
+
+A [design](/docs/image-editor) is an editable picture. Begin one from a JSON list of changes,
+look at it, correct it, then export it to the media library and attach the asset to a post.
+
+```sh
+postdot designs list --project "$PROJECT_ID" --json
+postdot designs compose --project "$PROJECT_ID" --name "Reading evening" --changes page.json --json
+postdot designs compose --project "$PROJECT_ID" --name "October" --from "$TEMPLATE_ID" --changes date.json --json
+postdot designs see --project "$PROJECT_ID" --design "$DESIGN_ID" --output evening.png
+postdot designs change --project "$PROJECT_ID" --design "$DESIGN_ID" --revision 1 --changes fix.json --json
+postdot designs undo --project "$PROJECT_ID" --design "$DESIGN_ID" --revision 2 --json
+postdot designs export --project "$PROJECT_ID" --design "$DESIGN_ID" --format png --json
+```
+
+Run `postdot designs compose --help` for the changes you can write. A wrong value is explained
+and nothing is changed. `--revision` is the one you last read: the command stops if someone
+saved the design since.
+
 ## Discover a destination contract
 
 Before constructing a destination payload, inspect its channel profile:

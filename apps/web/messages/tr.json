@@ -4224,6 +4224,7 @@
     "assistant_approval_truncated": "Yalnızca en son yayınlar listelenir.",
     "assistant_new_time": "Yeni zaman: {time}",
     "assistant_failure": "Asistan yanıt vermeden durdu.",
+    "assistant_model_unavailable_error": "Model şu anda kullanılamıyor. Birazdan tekrar deneyin veya başka bir model seçin.",
     "assistant_send_failed": "Mesaj gönderilmedi. Birazdan tekrar deneyin.",
     "assistant_action_list_projects": "projeler",
     "assistant_action_search": "arama",

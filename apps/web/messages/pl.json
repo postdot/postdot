@@ -4378,6 +4378,7 @@
     "assistant_approval_truncated": "Wymieniono tylko najnowsze publikacje.",
     "assistant_new_time": "Nowy czas: {time}",
     "assistant_failure": "Asystent zatrzymał się bez odpowiedzi.",
+    "assistant_model_unavailable_error": "Model jest teraz niedostępny. Spróbuj ponownie za chwilę lub wybierz inny.",
     "assistant_send_failed": "Wiadomość nie została wysłana. Spróbuj ponownie za chwilę.",
     "assistant_action_list_projects": "projekty",
     "assistant_action_search": "wyszukiwanie",

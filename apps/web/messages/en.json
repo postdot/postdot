@@ -4224,6 +4224,7 @@
     "assistant_approval_truncated": "Only the most recent publications are listed.",
     "assistant_new_time": "New time: {time}",
     "assistant_failure": "The assistant stopped without an answer.",
+    "assistant_model_unavailable_error": "The model is not available right now. Try again in a moment, or choose another one.",
     "assistant_send_failed": "The message was not sent. Try again in a moment.",
     "assistant_action_list_projects": "projects",
     "assistant_action_search": "search",

@@ -4532,6 +4532,7 @@
     "assistant_approval_truncated": "تُعرض أحدث المنشورات فقط.",
     "assistant_new_time": "الوقت الجديد: {time}",
     "assistant_failure": "توقف المساعد دون إجابة.",
+    "assistant_model_unavailable_error": "النموذج غير متاح حاليًا. أعد المحاولة بعد قليل أو اختر نموذجًا آخر.",
     "assistant_send_failed": "لم تُرسل الرسالة. حاول بعد قليل.",
     "assistant_action_list_projects": "المشاريع",
     "assistant_action_search": "البحث",

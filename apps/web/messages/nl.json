@@ -3989,6 +3989,7 @@
     "assistant_approval_truncated": "Alleen de nieuwste publicaties worden vermeld.",
     "assistant_new_time": "Nieuwe tijd: {time}",
     "assistant_failure": "De assistent stopte zonder antwoord.",
+    "assistant_model_unavailable_error": "Het model is nu niet beschikbaar. Probeer het zo opnieuw of kies een ander.",
     "assistant_send_failed": "Het bericht is niet verzonden. Probeer het zo opnieuw.",
     "assistant_action_list_projects": "projecten",
     "assistant_action_search": "zoeken",

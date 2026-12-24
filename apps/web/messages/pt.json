@@ -4066,6 +4066,7 @@
     "assistant_approval_truncated": "Só as publicações mais recentes são listadas.",
     "assistant_new_time": "Nova hora: {time}",
     "assistant_failure": "O assistente parou sem resposta.",
+    "assistant_model_unavailable_error": "O modelo não está disponível no momento. Tente de novo em instantes ou escolha outro.",
     "assistant_send_failed": "A mensagem não foi enviada. Tente de novo em instantes.",
     "assistant_action_list_projects": "projetos",
     "assistant_action_search": "pesquisa",

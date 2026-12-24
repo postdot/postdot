@@ -4224,6 +4224,7 @@
     "assistant_approval_truncated": "صرف حالیہ اشاعتیں درج ہیں۔",
     "assistant_new_time": "نیا وقت: {time}",
     "assistant_failure": "معاون بغیر جواب کے رک گیا۔",
+    "assistant_model_unavailable_error": "ماڈل اس وقت دستیاب نہیں ہے۔ کچھ دیر بعد دوبارہ کوشش کریں یا کوئی دوسرا منتخب کریں۔",
     "assistant_send_failed": "پیغام نہیں بھیجا گیا۔ تھوڑی دیر بعد کوشش کریں۔",
     "assistant_action_list_projects": "منصوبے",
     "assistant_action_search": "تلاش",

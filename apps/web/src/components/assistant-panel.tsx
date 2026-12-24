@@ -134,6 +134,9 @@ const actionLabels: Record<string, () => string> = {
     list_memories: m.assistant_action_list_memories,
 }
 
+/** The provider refused for a reason that passes, or no longer has the model: say what to do. */
+const modelUnavailable = (failure: string) => /^model_error: (?:404|408|429|5\d\d)\b/u.test(failure)
+
 const actionLabel = (name: string) => actionLabels[name]?.() ?? name
 const emptyMediaSelections: readonly MediaSelection[] = []
 const readTools = new Set([
@@ -751,7 +754,9 @@ export function AssistantConversation({
                             {state.failure === null || state.running ? null : (
                                 <div className="mt-3 flex flex-wrap items-center gap-3">
                                     <p className="text-sm text-destructive">
-                                        {m.assistant_failure()}
+                                        {modelUnavailable(state.failure)
+                                            ? m.assistant_model_unavailable_error()
+                                            : m.assistant_failure()}
                                     </p>
                                     {lastQuestion === undefined ? null : (
                                         <Button

@@ -302,6 +302,7 @@ roles. Project-scoped keys cannot manage workspaces or installation settings.
 | Channels and connections    | Read channels and connections, manage non-OAuth credentials and channel profiles                 |
 | Posts and publications      | Create drafts, edit and schedule work, publish, retry, or resolve an uncertain result            |
 | Tags, media, and analytics  | Manage tags and media, read saved metrics, or request supported refreshes                        |
+| Designs                     | Make and change editable pictures, look at them, and export them to the media library            |
 | Installation                | Manage API keys, members, email, recovery, and provider applications with the required authority |
 | Notifications               | Read the inbox, mark a notice read or archived, and choose which kinds of notices appear         |
 | Comments and inbox          | Read comment snapshots and the project inbox, refresh comments, and queue a public reply         |
@@ -327,6 +328,12 @@ document itself as text, not JSON: hand it to the person as a file and let them 
 the template rows before `import_project_posts_csv`. `list_project_audit_events` is a
 read-only history, newest first, capped at 100 events per call; the same bound applies
 to a key limited to some projects, which reads the history of those projects only.
+
+`compose_image_design` begins a picture from a list of layers and `change_image_design` changes
+one. `see_image_design` returns the picture itself, 512 pixels on its longest side unless the
+agent asks for more, so that a model that reads images can judge its work.
+`export_image_design` adds it to the media library, and `undo_image_design_change` brings back
+the version before the last change. See [Image editor](/docs/image-editor).
 
 The notification inbox is the key owner's own. `list_user_notifications` returns their notices
 with the unread counts, and `mark_user_notification_read` with `archive_user_notification`

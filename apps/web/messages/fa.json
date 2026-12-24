@@ -4224,6 +4224,7 @@
     "assistant_approval_truncated": "فقط تازه‌ترین انتشارها فهرست شده‌اند.",
     "assistant_new_time": "زمان تازه: {time}",
     "assistant_failure": "دستیار بدون پاسخ متوقف شد.",
+    "assistant_model_unavailable_error": "مدل اکنون در دسترس نیست. کمی بعد دوباره تلاش کنید یا مدل دیگری انتخاب کنید.",
     "assistant_send_failed": "پیام فرستاده نشد. لحظه‌ای بعد دوباره تلاش کنید.",
     "assistant_action_list_projects": "پروژه‌ها",
     "assistant_action_search": "جستجو",

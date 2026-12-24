@@ -4218,6 +4218,7 @@
     "assistant_approval_truncated": "가장 최근 게시물만 표시됩니다.",
     "assistant_new_time": "새 시간: {time}",
     "assistant_failure": "어시스턴트가 답변 없이 중단되었습니다.",
+    "assistant_model_unavailable_error": "지금은 모델을 사용할 수 없습니다. 잠시 후 다시 시도하거나 다른 모델을 선택하세요.",
     "assistant_send_failed": "메시지를 보내지 못했습니다. 잠시 후 다시 시도하세요.",
     "assistant_action_list_projects": "프로젝트",
     "assistant_action_search": "검색",

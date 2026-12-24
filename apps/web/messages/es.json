@@ -4301,6 +4301,7 @@
     "assistant_approval_truncated": "Solo se muestran las publicaciones más recientes.",
     "assistant_new_time": "Nueva fecha: {time}",
     "assistant_failure": "El asistente se detuvo sin responder.",
+    "assistant_model_unavailable_error": "El modelo no está disponible en este momento. Inténtalo de nuevo en un momento o elige otro.",
     "assistant_send_failed": "El mensaje no se envió. Vuelve a intentarlo en un momento.",
     "assistant_action_list_projects": "proyectos",
     "assistant_action_search": "búsqueda",

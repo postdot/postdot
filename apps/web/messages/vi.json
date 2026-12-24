@@ -4224,6 +4224,7 @@
     "assistant_approval_truncated": "Chỉ liệt kê các bản đăng mới nhất.",
     "assistant_new_time": "Thời gian mới: {time}",
     "assistant_failure": "Trợ lý dừng mà không trả lời.",
+    "assistant_model_unavailable_error": "Mô hình hiện không khả dụng. Hãy thử lại sau giây lát hoặc chọn mô hình khác.",
     "assistant_send_failed": "Tin nhắn chưa được gửi. Thử lại sau một lát.",
     "assistant_action_list_projects": "dự án",
     "assistant_action_search": "tìm kiếm",

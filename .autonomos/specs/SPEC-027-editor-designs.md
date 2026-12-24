@@ -1,7 +1,7 @@
 # SPEC-027: Designs and templates in the image editor
 
-- Status: proposed. The owner asked for the feature on 2026-12-24; the `.postdot` name and the
-  order of the lots were put to them and are not answered yet.
+- Status: accepted by the owner on 2026-12-24, with every client able to make and export designs.
+  Lots 1 to 4 are built; 5 to 7 are open.
 - Provenance: the owner wants "an editable file format of our own, distinct from pictures, with
   save on one side and export on the other", and templates that can be used again.
 - Related: [SPEC-025](SPEC-025-release-0-13.md), `packages/image-model`
@@ -85,7 +85,8 @@ them. An API key needs `project:read` to open and `media:manage` to save.
    apart from pictures.
 2. Templates on the web (1 and 2 done on 2026-12-24).
 3. The same on the phone (done on 2026-12-24).
-4. The renderer on the server, then the API, the CLI, MCP and the assistant: change, see, export.
+4. The renderer on the server, then the API, the CLI, MCP and the assistant: change, see, export
+   (done on 2026-12-24). One earlier version is kept, so that any change can be undone.
 5. Export to SVG.
 6. Download and open a `.postdot` file.
 7. The assistant beside the open editor: what it changes shows as it happens.

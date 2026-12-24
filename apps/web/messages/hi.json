@@ -4224,6 +4224,7 @@
     "assistant_approval_truncated": "केवल नवीनतम प्रकाशन दिखते हैं।",
     "assistant_new_time": "नया समय: {time}",
     "assistant_failure": "सहायक बिना उत्तर दिए रुक गया।",
+    "assistant_model_unavailable_error": "मॉडल अभी उपलब्ध नहीं है। कुछ देर में फिर कोशिश करें या कोई दूसरा चुनें।",
     "assistant_send_failed": "संदेश नहीं भेजा गया। थोड़ी देर में फिर कोशिश करें।",
     "assistant_action_list_projects": "प्रोजेक्ट",
     "assistant_action_search": "खोज",
