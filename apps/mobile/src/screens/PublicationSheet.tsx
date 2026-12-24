@@ -161,7 +161,11 @@ export function PublicationSheet({
         const loaded: readonly QueuePublication[] = post.data ?? []
         return [
             loaded.find(({ id }) => id === item.id) ?? item,
-            ...loaded.filter(({ id, state }) => id !== item.id && state !== 'cancelled'),
+            // Cancelled channels stay out of the way, unless one of them is what was opened.
+            ...loaded.filter(
+                ({ id, state }) =>
+                    id !== item.id && (state !== 'cancelled' || item.state === 'cancelled')
+            ),
         ]
     }, [post.data, item])
     const shown = siblings.find(({ id }) => id === shownId) ?? item

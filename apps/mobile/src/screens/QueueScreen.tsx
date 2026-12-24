@@ -54,6 +54,7 @@ const sectionTitles: Record<QueueSectionId, MessageKey> = {
     planned: 'state_planned',
     drafts: 'queue_no_date',
     published: 'queue_published',
+    cancelled: 'publication_state_cancelled',
 }
 
 const filterKeys: Record<Exclude<QueueFilter, 'all'>, MessageKey> = {
@@ -61,9 +62,17 @@ const filterKeys: Record<Exclude<QueueFilter, 'all'>, MessageKey> = {
     planned: 'state_planned',
     drafts: 'queue_filter_drafts',
     attention: 'queue_attention',
+    cancelled: 'publication_state_cancelled',
 }
 
-const filterOrder: readonly QueueFilter[] = ['all', 'scheduled', 'planned', 'drafts', 'attention']
+const filterOrder: readonly QueueFilter[] = [
+    'all',
+    'scheduled',
+    'planned',
+    'drafts',
+    'attention',
+    'cancelled',
+]
 
 /**
  * The list closes a removed row's gap over 200 ms (M10). Module scope so
@@ -312,7 +321,7 @@ export function QueueScreen({
     const counts = useMemo(
         () =>
             groups === null
-                ? { all: 0, scheduled: 0, planned: 0, drafts: 0, attention: 0 }
+                ? { all: 0, scheduled: 0, planned: 0, drafts: 0, attention: 0, cancelled: 0 }
                 : queueFilterCounts(groups),
         [groups]
     )
@@ -320,8 +329,13 @@ export function QueueScreen({
         () => (groups === null ? [] : flattenQueue(groups, filter)),
         [groups, filter]
     )
-    const isEmptyAll = groups !== null && counts.all === 0
+    const isEmptyAll = groups !== null && counts.all === 0 && filter !== 'cancelled'
     const isFilterEmpty = groups !== null && !isEmptyAll && rows.length === 0
+
+    // As in Studio, this tab appears only when there is something to find in it.
+    const shownFilters = filterOrder.filter(
+        value => value !== 'cancelled' || counts.cancelled > 0 || filter === 'cancelled'
+    )
 
     const choosing = chosen !== null
     const toggleChosen = useCallback((row: PostRow) => {
@@ -547,7 +561,7 @@ export function QueueScreen({
                         showsHorizontalScrollIndicator={false}
                         style={{ flex: 1 }}
                         contentContainerStyle={{ paddingHorizontal: 2 }}>
-                        {filterOrder.map(value => (
+                        {shownFilters.map(value => (
                             <FilterTab
                                 key={value}
                                 label={filterLabel(value, t)}

@@ -43,6 +43,8 @@ export interface QueueGroups {
     /** Undated drafts and undated scheduled work, shown last as one group. */
     readonly drafts: readonly QueuePublication[]
     readonly published: readonly QueuePublication[]
+    /** Out of the queue, kept so that they can go back to drafts. */
+    readonly cancelled: readonly QueuePublication[]
 }
 
 /** The day after `key` (`YYYY-MM-DD` civil arithmetic, DST-safe). */
@@ -87,10 +89,11 @@ export function groupQueue(
     const planned: QueuePublication[] = []
     const drafts: QueuePublication[] = []
     const published: QueuePublication[] = []
+    const cancelled: QueuePublication[] = []
     const byDay = new Map<string, QueuePublication[]>()
     for (const item of items) {
         if (item.state === 'published') published.push(item)
-        else if (item.state === 'cancelled') continue
+        else if (item.state === 'cancelled') cancelled.push(item)
         else if (item.state === 'planned') planned.push(item)
         else if (needsAttention(item, now)) attention.push(item)
         else if (item.state === 'draft' || item.scheduledAt === null) drafts.push(item)
@@ -113,7 +116,8 @@ export function groupQueue(
             return { dayKey, items: dayItems }
         })
     published.sort((a, b) => (b.publishedAt ?? 0) - (a.publishedAt ?? 0))
-    return { attention, days, planned, drafts, published }
+    cancelled.sort((a, b) => (b.scheduledAt ?? 0) - (a.scheduledAt ?? 0))
+    return { attention, days, planned, drafts, published, cancelled }
 }
 
 export function dayKey(timestamp: number, timeZone?: string): string {
