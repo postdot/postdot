@@ -252,3 +252,25 @@ test('a conversation says where it moves to another project', () => {
     // A conversation that has not started has nowhere to move from.
     expect(assistantProjectChanges([], 'a')).toEqual({ before: new Map() })
 })
+
+test('a call written wrong then right is one quiet step; a refused action still shows', () => {
+    const call = (id: string, name: string) =>
+        ({ id, role: 'assistant', text: '', toolCalls: [{ id, name, arguments: {} }] }) as const
+    const result = (toolCallId: string, text: string, isError = true) =>
+        ({ id: `${toolCallId}-result`, role: 'tool', text, toolCallId, isError }) as const
+    const rows = assistantTranscriptRows([
+        call('a', 'edit_design'),
+        result('a', '<harness>\nValidation failed\n</harness>'),
+        call('b', 'edit_design'),
+        result('b', 'Done', false),
+        call('c', 'create_draft'),
+        result('c', 'Not done: the channel is archived.'),
+        call('d', 'create_draft'),
+        result('d', 'Done', false),
+        call('e', 'edit_design'),
+        result('e', '<harness>\nValidation failed\n</harness>'),
+    ])
+    expect(
+        rows.map(row => ('call' in row ? row.status : 'entry' in row && row.entry.text))
+    ).toEqual(['done', 'failed', 'Not done: the channel is archived.', 'done', 'failed'])
+})

@@ -11,6 +11,7 @@ import {
     sanitizeModelMessages,
     studioContextLine,
     studioContextMessageId,
+    studioContextProjectId,
     truncateForCompaction,
     untrustedData,
 } from './prompt'
@@ -50,6 +51,18 @@ test('assembles a short Postdot prompt with the scope and trust boundary', () =>
     expect(assistantSystemPrompt).toContain('Never cancel or delete without the person asking.')
     expect(assistantSystemPrompt).toContain('use create_draft thread and firstComment')
     expect(assistantSystemPrompt.split(' ').length).toBeLessThan(350)
+})
+
+test('a design open in the image editor leaves the project and the message readable', () => {
+    const line = studioContextLine(
+        Date.UTC(2026, 10, 30, 9, 30),
+        { id: 'p1', name: 'P', timeZone: 'UTC' },
+        'a1b2c3d4e5',
+        'design-7'
+    )
+    expect(line).toContain('design id design-7')
+    expect(studioContextProjectId(line)).toBe('p1')
+    expect(studioContextMessageId(`${line}\nHi`)).toBe('a1b2c3d4e5')
 })
 
 test('keeps editable names on one removable Studio context line', () => {

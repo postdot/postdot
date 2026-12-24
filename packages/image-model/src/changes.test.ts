@@ -1,7 +1,7 @@
-import { describe, expect, it } from 'bun:test'
+import { describe, expect, it, test } from 'bun:test'
 
 import { applyChanges, DesignChangeError, placeLayers, type DesignChange } from './changes'
-import { createBlankDocument, type Layer } from './image-document'
+import { createBlankDocument, createText, type Layer } from './image-document'
 
 const heightOf = (layer: Layer) => (layer.kind === 'text' ? layer.fontSize : layer.height)
 const change = (...changes: DesignChange[]) =>
@@ -87,4 +87,27 @@ it('a text keeps its own height, and is never a column of letters', () => {
         true,
         false,
     ])
+})
+
+test('a centered text stays in the middle when its words change', () => {
+    const title = createText({ id: 'title', text: 'Tide', width: 200, x: 440 })
+    const aside = createText({ id: 'aside', text: 'Tide', width: 200, x: 40 })
+    const document = { ...createBlankDocument(), layers: [title, aside] }
+    const { places } = applyChanges(
+        document,
+        [
+            { do: 'set', id: 'title', layer: { text: 'High tide' } },
+            { do: 'set', id: 'aside', layer: { text: 'High tide' } },
+        ],
+        () => 90
+    )
+    expect(places).toEqual([['title', { x: 'center' }]])
+})
+
+test('an unknown layer is answered with the ones there are', () => {
+    const title = createText({ id: 't1', text: 'Low tide' })
+    const document = { ...createBlankDocument(), layers: [title] }
+    expect(() => applyChanges(document, [{ do: 'remove', ids: ['title'] }], () => 90)).toThrow(
+        'The layers are t1 (text "Low tide")'
+    )
 })

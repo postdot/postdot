@@ -239,6 +239,11 @@ export function createAssistantRoutes(options: AssistantRoutesOptions) {
                     /^[A-Za-z0-9_-]{1,100}$/.test(body.projectId)
                         ? body.projectId
                         : undefined
+                const designId =
+                    typeof body?.designId === 'string' &&
+                    /^[A-Za-z0-9_-]{1,100}$/.test(body.designId)
+                        ? body.designId
+                        : undefined
                 const choiceEntryId = body?.choiceEntryId
                 if (
                     choiceEntryId !== undefined &&
@@ -254,7 +259,10 @@ export function createAssistantRoutes(options: AssistantRoutesOptions) {
                     await conversationId(request, userId, runtime, true),
                     text,
                     projectId,
-                    choiceEntryId
+                    choiceEntryId,
+                    false,
+                    undefined,
+                    designId
                 )
             })
         )

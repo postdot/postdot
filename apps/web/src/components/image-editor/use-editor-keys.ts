@@ -10,6 +10,10 @@ const inField = (target: EventTarget | null) =>
     target instanceof Element &&
     target.closest('input:not([type="range"]), textarea, [contenteditable]') !== null
 
+/** The conversation beside the page has keys and a clipboard of its own. */
+const inAssistant = (target: EventTarget | null) =>
+    target instanceof Element && target.closest('[data-editor-assistant]') !== null
+
 export interface EditorKeys {
     readonly enabled: boolean
     readonly escape: () => void
@@ -50,6 +54,13 @@ export function useEditorKeys(keys: EditorKeys) {
         }
         const onKeyDown = (event: KeyboardEvent) => {
             const now = live.current
+            if (inAssistant(event.target)) {
+                // Neither the editor nor the page behind it takes a letter pressed there.
+                const plain = !event.ctrlKey && !event.metaKey && !event.altKey
+                if (plain && /^\S$/u.test(event.key) && !inField(event.target))
+                    event.stopPropagation()
+                return
+            }
             if (!now.enabled || event.defaultPrevented || document.querySelector(POPUP)) return
             const take = () => {
                 event.preventDefault()
@@ -85,7 +96,7 @@ export function useEditorKeys(keys: EditorKeys) {
         }
         const onCopy = (event: ClipboardEvent) => {
             const now = live.current
-            if (!now.enabled || inField(event.target)) return
+            if (!now.enabled || inField(event.target) || inAssistant(event.target)) return
             // From the browser's own menu there was no key.
             if (!copied && !now.copy?.(event.type === 'cut')) return
             copied = false
@@ -97,7 +108,7 @@ export function useEditorKeys(keys: EditorKeys) {
         const onPaste = (event: ClipboardEvent) => {
             clearTimeout(pasting)
             const now = live.current
-            if (!now.enabled || inField(event.target)) return
+            if (!now.enabled || inField(event.target) || inAssistant(event.target)) return
             const files = [...(event.clipboardData?.files ?? [])]
             const text = event.clipboardData?.getData('text/plain')
             if (files.some(file => file.type.startsWith('image/'))) now.addFiles?.(files)

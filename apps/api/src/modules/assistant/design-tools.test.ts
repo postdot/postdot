@@ -41,7 +41,7 @@ function fakeApi(designs = [poster, frame]) {
         [`POST ${root}/compose`]: { design: { ...poster, id: 'd3' }, layers: [], page: {} },
         [`POST ${root}/d1/changes`]: {
             design: poster,
-            page: {},
+            page: { width: 1080, height: 450 },
             layers: [
                 { id: 'a', kind: 'text', x: 1, y: 0, width: 300, height: 90 },
                 { id: 'b', kind: 'shape', x: 200, y: 50, width: 200, height: 200 },
@@ -113,6 +113,8 @@ test('editing begins, changes and brings back a design, and shows it', async () 
     })
     expect(text).toContain('Check: text a is under b.')
     expect(text).not.toContain('text c is')
+    expect(text).toContain('Check: text c goes past the page.')
+    expect(text).not.toContain('text a goes')
     const undone = await run('edit_design', { design: 'd1', undo: true }, api)
     expect(calls.at(-1)).toMatchObject({ path: expect.stringContaining('/undo') })
     expect(undone.block).toMatchObject({ designId: 'd1' })

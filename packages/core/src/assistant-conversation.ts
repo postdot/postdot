@@ -87,6 +87,28 @@ export interface LiveReasoningRow {
     readonly reasoningDurationMs?: number
 }
 
+/** Written for the model, by what checks its calls: nothing was attempted yet. */
+const isForModel = (text: string) => text.startsWith('<harness>')
+
+/** Calls written wrong, then right, in the same answer: a step, not an outcome. */
+function recoveredCalls(
+    entries: readonly EntryView[],
+    results: ReadonlyMap<string, EntryView>
+): ReadonlySet<string> {
+    const recovered = new Set<string>()
+    const succeeded = new Set<string>()
+    for (const entry of [...entries].reverse()) {
+        if (entry.role === 'user') succeeded.clear()
+        for (const call of [...(entry.toolCalls ?? [])].reverse()) {
+            const result = results.get(call.id)
+            if (result === undefined) continue
+            if (result.isError !== true) succeeded.add(call.name)
+            else if (isForModel(result.text) && succeeded.has(call.name)) recovered.add(call.id)
+        }
+    }
+    return recovered
+}
+
 export function assistantTranscriptRows(
     entries: readonly EntryView[],
     liveTools: readonly LiveToolView[] = [],
@@ -98,6 +120,7 @@ export function assistantTranscriptRows(
     for (const entry of entries) {
         if (entry.role === 'tool' && entry.toolCallId) resultByCallId.set(entry.toolCallId, entry)
     }
+    const recovered = recoveredCalls(entries, resultByCallId)
     const seenCallIds = new Set<string>()
     const pushTool = (call: ToolCallView, status: ToolRowStatus) => {
         if (isDisplayToolName(call.name)) return
@@ -128,16 +151,20 @@ export function assistantTranscriptRows(
                 seenCallIds.add(call.id)
                 const liveSlot = liveById.get(call.id)
                 const result = resultByCallId.get(call.id)
-                const status: ToolRowStatus = liveSlot
-                    ? statusOfLiveTool(liveSlot, result?.isError)
-                    : result?.isError === true
-                      ? 'failed'
-                      : 'done'
+                const status: ToolRowStatus = recovered.has(call.id)
+                    ? 'done'
+                    : liveSlot
+                      ? statusOfLiveTool(liveSlot, result?.isError)
+                      : result?.isError === true
+                        ? 'failed'
+                        : 'done'
                 pushTool(call, status)
             }
             if (entry.text === '') continue
         }
-        if (entry.role === 'tool' && !entry.block && !entry.isError) continue
+        // The step shows as failed already.
+        if (entry.role === 'tool' && !entry.block && (!entry.isError || isForModel(entry.text)))
+            continue
         rows.push({ entry })
     }
 

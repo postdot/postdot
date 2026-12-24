@@ -20,7 +20,7 @@ import { GalleryIcon as GalleryBoldIcon } from '@solar-icons/react/bold/gallery'
 import { HomeIcon as HomeBoldIcon } from '@solar-icons/react/bold/home'
 import { LightbulbIcon as LightbulbBoldIcon } from '@solar-icons/react/bold/lightbulb'
 import { PlugIcon as PlugBoldIcon } from '@solar-icons/react/bold/plug'
-import { RoutingIcon as RoutingBoldIcon } from '@solar-icons/react/bold/routing'
+import { WorkflowIcon as WorkflowBoldIcon } from '@solar-icons/react/bold/workflow'
 import { AddIcon } from '@solar-icons/react/linear/add'
 import { AltArrowLeftIcon } from '@solar-icons/react/linear/alt-arrow-left'
 import { ArchiveIcon } from '@solar-icons/react/linear/archive'
@@ -37,12 +37,12 @@ import { KeyMinimalisticIcon } from '@solar-icons/react/linear/key-minimalistic'
 import { LightbulbIcon } from '@solar-icons/react/linear/lightbulb'
 import { NotebookBookmarkIcon } from '@solar-icons/react/linear/notebook-bookmark'
 import { PlugIcon } from '@solar-icons/react/linear/plug'
-import { RoutingIcon } from '@solar-icons/react/linear/routing'
 import { SettingsIcon } from '@solar-icons/react/linear/settings'
 import { UserIcon } from '@solar-icons/react/linear/user'
 import { UserPlusRoundedIcon } from '@solar-icons/react/linear/user-plus-rounded'
 import { UsersGroupTwoRoundedIcon } from '@solar-icons/react/linear/users-group-two-rounded'
 import { Widget5Icon } from '@solar-icons/react/linear/widget-5'
+import { WorkflowIcon } from '@solar-icons/react/linear/workflow'
 import { Link, useLocation } from '@tanstack/react-router'
 import { useEffect, useRef, type ReactNode } from 'react'
 
@@ -609,8 +609,8 @@ export function DashboardSidebar({
                                             <WorkspaceMenuItem
                                                 active={activeSection === 'automations'}
                                                 destination="automations"
-                                                icon={<RoutingIcon aria-hidden="true" />}
-                                                activeIcon={<RoutingBoldIcon aria-hidden="true" />}
+                                                icon={<WorkflowIcon aria-hidden="true" />}
+                                                activeIcon={<WorkflowBoldIcon aria-hidden="true" />}
                                                 label={m.automations_title()}
                                                 projectId={selectedProjectId}
                                                 workspaceId={selectedWorkspaceId}

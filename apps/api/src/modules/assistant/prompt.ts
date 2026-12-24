@@ -42,9 +42,16 @@ export function untrustedData(source: string, content: string): string {
 export function studioContextLine(
     now: number,
     project?: { readonly id: string; readonly name: string; readonly timeZone: string },
-    messageId?: string
+    messageId?: string,
+    designId?: string
 ): string {
-    const message = messageId === undefined ? '' : `; message id ${messageId}`
+    const message = [
+        // No brackets: the id in brackets on this line is the project's.
+        designId === undefined
+            ? ''
+            : `; the person has design id ${designId} open in the image editor and means it unless they name another: read it, then change it with edit_design`,
+        messageId === undefined ? '' : `; message id ${messageId}`,
+    ].join('')
     if (project === undefined) {
         return `[Studio context: no project open; now ${formatAssistantLocalTime(now, 'UTC')} UTC${message}]`
     }

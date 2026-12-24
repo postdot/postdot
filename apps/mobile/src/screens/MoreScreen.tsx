@@ -55,7 +55,7 @@ export function MoreScreen() {
                             destination: 'performance',
                         })}
                         {row('bot', t('assistant_title'), '/assistant')}
-                        {row('routing', say('automations_title'), '/automations', {
+                        {row('workflow', say('automations_title'), '/automations', {
                             destination: 'automations',
                         })}
                     </GroupedSection>

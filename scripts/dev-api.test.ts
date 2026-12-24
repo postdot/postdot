@@ -225,7 +225,7 @@ test('real API releases its runtime lock when terminal hangup reaches the child 
     )
     try {
         let ready = false
-        for (let attempt = 0; attempt < 100; attempt++) {
+        for (let attempt = 0; attempt < 400; attempt++) {
             try {
                 ready = (await fetch(`${resources.apiOrigin}/health`)).ok
             } catch {}

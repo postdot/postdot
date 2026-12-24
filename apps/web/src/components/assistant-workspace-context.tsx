@@ -6,7 +6,15 @@ import {
 } from '@postdot/core/assistant-conversation'
 import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRouter } from '@tanstack/react-router'
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import {
+    createContext,
+    useCallback,
+    useContext,
+    useEffect,
+    useRef,
+    useState,
+    type ReactNode,
+} from 'react'
 
 import { api } from '@/lib/api'
 import {
@@ -63,6 +71,14 @@ function useWorkspace(userId: string) {
     const statusKey = ['assistant-status', userId] as const
     const [mode, setMode] = useState<'studio' | 'assistant'>('studio')
     const [paneOpen, setPaneOpen] = useState(false)
+    const [lent, setLent] = useState(false)
+    const lendConversation = useCallback(() => {
+        setLent(true)
+        // What a shared conversation is about is not decided from inside the editor.
+        setSharedSelection(undefined)
+        setNewScope({ kind: 'private' })
+        return () => setLent(false)
+    }, [])
     const browserLabsEnabled = useIsLabsFeatureEnabled('assistant-browser')
     const status = useQuery({
         queryKey: statusKey,
@@ -697,6 +713,10 @@ function useWorkspace(userId: string) {
         openBeside,
         closeBeside,
         togglePane,
+        /** The conversation is shown somewhere else, such as beside the image editor. */
+        lent,
+        /** Takes the conversation; what it returns gives it back. */
+        lendConversation,
         updatePreferences(next: PanePreferences) {
             setPreferences(next)
             savePanePreferences(userId, next)

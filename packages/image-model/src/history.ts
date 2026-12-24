@@ -58,6 +58,8 @@ export function createHistory<T extends object>(initial: T) {
         },
         /** The document right now, for event handlers that outlive a render. */
         read: () => state.present,
+        /** Whether a gesture is under way. */
+        busy: () => gesture !== null,
         begin: () => {
             commit()
             gesture = state.present

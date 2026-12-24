@@ -177,6 +177,26 @@ function madeFrom(fields: Fields & { readonly kind: Layer['kind'] }, page: Size)
     }
 }
 
+/** The layers by what they show, for who asked for one that is not there. */
+const layerNames = ({ layers }: ImageDocument) =>
+    layers.length === 0
+        ? 'none'
+        : layers
+              .map(layer => {
+                  const shown = layer.name ?? (layer.kind === 'text' ? layer.text : null)
+                  const words = shown?.replace(/\s+/gu, ' ').trim().slice(0, 40)
+                  return `${layer.id} (${layer.kind}${words ? ` "${words}"` : ''})`
+              })
+              .join(', ')
+
+/** A text in the middle of the page is there on purpose: other words leave it there. */
+const staysCentered = (layer: Layer, fields: Fields, page: Size) =>
+    layer.kind === 'text' &&
+    layer.autoWidth &&
+    fields.x === undefined &&
+    fields.width === undefined &&
+    Math.abs(layer.x + layer.width / 2 - page.width / 2) <= 2
+
 /** Applies changes in order. All of them, or none: the first that is wrong is an error. */
 export function applyChanges(
     document: ImageDocument,
@@ -190,7 +210,10 @@ export function applyChanges(
         const known = (ids: readonly string[]) => {
             const missing = ids.find(id => !now.layers.some(layer => layer.id === id))
             if (missing !== undefined)
-                throw new DesignChangeError(index, `no layer has the id ${missing}`)
+                throw new DesignChangeError(
+                    index,
+                    `no layer has the id ${missing}. The layers are ${layerNames(now)}`
+                )
         }
         switch (change.do) {
             case 'add': {
@@ -205,6 +228,7 @@ export function applyChanges(
             }
             case 'set': {
                 known([change.id])
+                const before = now.layers.find(({ id }) => id === change.id)!
                 now = {
                     ...now,
                     layers: now.layers.map(layer =>
@@ -212,6 +236,8 @@ export function applyChanges(
                     ),
                 }
                 if (change.place) places.push([change.id, change.place])
+                else if (staysCentered(before, change.layer, now.page))
+                    places.push([change.id, { x: 'center' }])
                 return
             }
             case 'place':

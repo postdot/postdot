@@ -2870,7 +2870,8 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
     async function contextLine(
         userId: string,
         projectId: string | undefined,
-        messageId: string
+        messageId: string,
+        designId?: string
     ): Promise<string> {
         if (projectId === undefined) return studioContextLine(now(), undefined, messageId)
         const token = await options.credentials.stored(userId)
@@ -2884,7 +2885,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             projects?: { id: string; name: string; timeZone: string }[]
         } | null
         const project = body?.projects?.find(candidate => candidate.id === projectId)
-        return studioContextLine(now(), project, messageId)
+        return studioContextLine(now(), project, messageId, designId)
     }
 
     async function open(userId: string, id: string): Promise<OpenConversation> {
@@ -3245,7 +3246,8 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
         projectId?: string,
         choiceEntryId?: string,
         background = false,
-        automationGuard?: AutomationPolicyGuard
+        automationGuard?: AutomationPolicyGuard,
+        designId?: string
     ) {
         // Images load before the shared queue, in parallel and each with a timeout, so a slow
         // read never holds up other people's conversations.
@@ -3307,7 +3309,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             }
             // Names this message, so a memory proposal can cite it (ADR-106 §7).
             const messageId = randomUUID().replaceAll('-', '').slice(0, 10)
-            const line = await contextLine(userId, projectId, messageId)
+            const line = await contextLine(userId, projectId, messageId, designId)
             if (await isRunning(assistant, true))
                 throw new AssistantBusyError(
                     'This conversation is already answering. Wait for it to finish.'
@@ -3709,7 +3711,9 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             projectId?: string,
             choiceEntryId?: string,
             background = false,
-            automationGuard?: AutomationPolicyGuard
+            automationGuard?: AutomationPolicyGuard,
+            /** The design the person has open beside the conversation. */
+            designId?: string
         ) {
             const { submissionId } = await submitMessage(
                 userId,
@@ -3718,7 +3722,8 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                 projectId,
                 choiceEntryId,
                 background,
-                automationGuard
+                automationGuard,
+                designId
             )
             return { submissionId }
         },
