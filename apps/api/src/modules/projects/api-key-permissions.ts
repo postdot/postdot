@@ -1324,6 +1324,16 @@ export function requiredApiKeyCapability(
         return null
     }
 
+    if (resource === 'image-designs') {
+        if (detail.length <= 1 && normalizedMethod === 'GET') return 'project:read'
+        if (detail.length === 2 && detail[1] === 'preview' && normalizedMethod === 'GET')
+            return 'project:read'
+        if (detail.length === 0) return normalizedMethod === 'POST' ? 'media:manage' : null
+        return detail.length === 1 && ['PATCH', 'DELETE'].includes(normalizedMethod)
+            ? 'media:manage'
+            : null
+    }
+
     if (resource === 'category') {
         return normalizedMethod === 'PATCH' ? 'publication:manage' : null
     }

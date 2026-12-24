@@ -355,6 +355,7 @@ const mediaUsageSchema = Type.Object({
     assetId: Type.String({ minLength: 1 }),
     active: Type.Array(mediaUsageReferenceSchema),
     history: Type.Array(mediaUsageReferenceSchema),
+    designs: Type.Array(Type.Object({ id: Type.String(), name: Type.String() })),
     auditEventCount: Type.Integer({ minimum: 0 }),
 })
 
@@ -1594,6 +1595,7 @@ function toMediaUsageResponse(usage: MediaAssetUsage): MediaAssetUsageResponse {
             ...reference,
             locations: [...reference.locations],
         })),
+        designs: usage.designs.map(({ id, name }) => ({ id, name })),
         auditEventCount: usage.auditEventCount,
     }
 }

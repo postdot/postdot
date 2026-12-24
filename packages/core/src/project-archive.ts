@@ -32,6 +32,7 @@ export const projectArchiveCollections = [
     'tags',
     'channelSets',
     'signatures',
+    'imageDesigns',
     'channels',
     'posts',
     'postTags',

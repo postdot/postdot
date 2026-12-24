@@ -460,6 +460,7 @@ describe('media HTTP routes', () => {
                 assetId: reservationBody.asset.id,
                 active: [],
                 history: [],
+                designs: [],
                 auditEventCount: 0,
             })
 

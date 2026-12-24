@@ -98,6 +98,26 @@ const collections: Readonly<Record<ProjectArchiveCollection, CollectionPlan | nu
         '"id"',
         '"id"'
     ),
+    // The preview is drawn again by the next save, so the archive leaves it out.
+    imageDesigns: pagePlan(
+        'id',
+        [
+            'id',
+            'project_id',
+            'name',
+            'document_json',
+            'is_template',
+            'revision',
+            'created_by',
+            'updated_by',
+            'created_at',
+            'updated_at',
+        ],
+        '"image_designs"',
+        '"project_id" = ?1',
+        '"id"',
+        '"id"'
+    ),
     // Channels are workspace-scoped and reachable only through what this project
     // published on, which is exactly the set an archive should carry.
     channels: pagePlan(

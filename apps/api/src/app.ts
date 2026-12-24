@@ -29,6 +29,7 @@ import {
     createAssistantMemoryStore,
     createProjectGuidelineStore,
     createProjectChannelSetStore,
+    createImageDesignStore,
     createProjectSignatureStore,
     createResourceLifecycleStore,
     createSharedAssistantApprovalStore,
@@ -239,6 +240,7 @@ import {
     createProjectGuidelineService,
     type ProjectGuidelineService,
 } from './modules/projects/guidelines'
+import { createImageDesignService, type ImageDesignService } from './modules/projects/image-designs'
 import type { PersonalNotificationRoutesOptions } from './modules/projects/notification-routes'
 import {
     createPublicationFirstCommentService,
@@ -672,6 +674,7 @@ function createDomainApp({
     assistantSearch,
     guidelines,
     channelSets,
+    imageDesigns,
     signatures,
     sharedAssistantWake,
     oauthClientMetadata,
@@ -681,6 +684,7 @@ function createDomainApp({
     assistantRelay?: AssistantRelay
     guidelines: ProjectGuidelineService
     channelSets: ProjectChannelSetService
+    imageDesigns: ImageDesignService
     signatures: ProjectSignatureService
     assistantMemory?: AssistantMemoryService
     assistantSearch?: AssistantSearchStore
@@ -1078,6 +1082,7 @@ function createDomainApp({
                 resourceLifecycle: createResourceLifecycleStore(database),
                 guidelines,
                 channelSets,
+                imageDesigns,
                 signatures,
                 auth,
                 emailAlerts,
@@ -1468,6 +1473,12 @@ export function createApp({
         context: memoryStore,
         active: async projectId => (await lifecycle.projectState(projectId)) === 'active',
     })
+    const imageDesigns = createImageDesignService({
+        store: createImageDesignStore(database),
+        access: assistantAccess,
+        context: memoryStore,
+        active: async projectId => (await lifecycle.projectState(projectId)) === 'active',
+    })
     const signatures = createProjectSignatureService({
         store: createProjectSignatureStore(database),
         access: assistantAccess,
@@ -1758,6 +1769,7 @@ export function createApp({
         ...(assistant === undefined ? {} : { assistantSearch }),
         guidelines,
         channelSets,
+        imageDesigns,
         signatures,
         notifications,
         emailAlerts,
