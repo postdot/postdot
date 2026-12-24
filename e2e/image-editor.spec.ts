@@ -130,3 +130,53 @@ test('several objects are resized as one picture', async ({ page }) => {
     await page.mouse.click(...at(-100))
     expect(Number(await width.inputValue()) / before).toBeCloseTo(1.5, 1)
 })
+
+/** The color drawn at a point of the view. */
+const pixel = (page: Page, [x, y]: readonly [number, number]) =>
+    page.locator('[data-image-canvas="true"] > canvas').evaluate(
+        (canvas: HTMLCanvasElement, at) => {
+            const box = canvas.getBoundingClientRect()
+            const ratio = canvas.width / box.width
+            const { data } = canvas
+                .getContext('2d')!
+                .getImageData((at.x - box.x) * ratio, (at.y - box.y) * ratio, 1, 1)
+            return [data[0]!, data[1]!, data[2]!]
+        },
+        { x, y }
+    )
+
+test('an object casts a shadow, goes out of focus and takes grain', async ({ page }) => {
+    const { editor, draw, at } = await openBlankImage(page)
+    await draw('r', 0)
+    const under = at(0, 44)
+    expect(await pixel(page, under)).toEqual([255, 255, 255])
+    await editor.getByRole('button', { name: `${en.common_add}, ${en.image_shadow_label}` }).click()
+    await expect.poll(async () => (await pixel(page, under))[0]).toBeLessThan(235)
+    const shadowed = (await pixel(page, under))[0]!
+
+    // Out of focus, its edge spreads outside: the same place takes some of its color.
+    const blur = field(editor, en.image_blur_soft_label).last()
+    await blur.fill('40')
+    await blur.press('Enter')
+    await expect
+        .poll(async () => {
+            const [red, , blue] = await pixel(page, under)
+            return blue! - red!
+        })
+        .toBeGreaterThan(20)
+    expect(shadowed).toBeGreaterThan(0)
+    await blur.fill('0')
+    await blur.press('Enter')
+
+    // Grain makes neighbors differ inside a plain fill.
+    const inside = async () => {
+        const seen = new Set<string>()
+        for (let step = 0; step < 6; step += 1) seen.add((await pixel(page, at(step * 3))).join())
+        return seen.size
+    }
+    expect(await inside()).toBe(1)
+    const grain = editor.getByRole('slider', { name: en.image_grain_label })
+    await grain.focus()
+    await grain.press('End')
+    await expect.poll(inside).toBeGreaterThan(3)
+})

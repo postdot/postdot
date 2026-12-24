@@ -6194,5 +6194,20 @@
     "image_group_label": "Nhóm",
     "image_group_action": "Nhóm phần đã chọn",
     "image_ungroup_action": "Bỏ nhóm",
-    "image_cut_label": "Cắt"
+    "image_cut_label": "Cắt",
+    "image_effects_label": "Hiệu ứng",
+    "image_shadow_label": "Đổ bóng",
+    "image_grain_label": "Hạt nhiễu",
+    "image_tint_label": "Sắc độ",
+    "image_fade_label": "Phai màu",
+    "image_filters_label": "Bộ lọc",
+    "image_filter_none": "Không",
+    "image_filter_vivid": "Rực rỡ",
+    "image_filter_golden": "Ánh vàng",
+    "image_filter_cool": "Lạnh",
+    "image_filter_soft": "Dịu",
+    "image_filter_faded": "Phai cũ",
+    "image_filter_dramatic": "Kịch tính",
+    "image_filter_mono": "Đơn sắc",
+    "image_filter_noir": "Noir"
 }

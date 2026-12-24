@@ -6196,5 +6196,20 @@
     "image_group_label": "Gruppe",
     "image_group_action": "Auswahl gruppieren",
     "image_ungroup_action": "Gruppierung aufheben",
-    "image_cut_label": "Ausschneiden"
+    "image_cut_label": "Ausschneiden",
+    "image_effects_label": "Effekte",
+    "image_shadow_label": "Schatten",
+    "image_grain_label": "Körnung",
+    "image_tint_label": "Farbstich",
+    "image_fade_label": "Verblassen",
+    "image_filters_label": "Filter",
+    "image_filter_none": "Ohne",
+    "image_filter_vivid": "Lebhaft",
+    "image_filter_golden": "Golden",
+    "image_filter_cool": "Kühl",
+    "image_filter_soft": "Sanft",
+    "image_filter_faded": "Verblichen",
+    "image_filter_dramatic": "Dramatisch",
+    "image_filter_mono": "Mono",
+    "image_filter_noir": "Noir"
 }

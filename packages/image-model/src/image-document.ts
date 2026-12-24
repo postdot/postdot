@@ -1,5 +1,13 @@
-import { ADJUSTMENTS, NO_ADJUSTMENTS, type Adjustments } from './adjustments'
+import { adjustmentMin, ADJUSTMENTS, NO_ADJUSTMENTS, type Adjustments } from './adjustments'
 import { toCrop, toFrame, type Crop, type CropState } from './crop'
+import {
+    MAX_SHADOW,
+    MAX_SOFTEN,
+    NO_EFFECTS,
+    scaleEffects,
+    type Effects,
+    type Shadow,
+} from './effects'
 import { DEFAULT_FONT, isFont } from './fonts'
 import { boxCenter, type Point } from './geometry'
 
@@ -27,7 +35,7 @@ export interface Size {
     height: number
 }
 
-interface LayerBase {
+interface LayerBase extends Effects {
     id: string
     x: number
     y: number
@@ -124,6 +132,7 @@ const base = {
     hidden: false,
     locked: false,
     group: null,
+    ...NO_EFFECTS,
 }
 
 export function createText(overrides: Partial<TextLayer> = {}): TextLayer {
@@ -290,6 +299,7 @@ export function scaleLayer(layer: Layer, scale: number, height: number, center: 
         x: center.x - (halfWidth * Math.cos(angle) - halfHeight * Math.sin(angle)),
         y: center.y - (halfWidth * Math.sin(angle) + halfHeight * Math.cos(angle)),
         width: layer.width * scale,
+        ...scaleEffects(layer, scale),
     }
     if (layer.kind === 'text') return { ...layer, ...placed, ...scaledType(layer, scale) }
     const shared = { ...placed, height: layer.height * scale, radius: layer.radius * scale }
@@ -415,9 +425,13 @@ export function textStyle(style: TextStyle, fontSize: number, ink: string): Part
 /** Colors the document already uses, most recent object first. */
 export function documentColors(document: ImageDocument): string[] {
     const colors = [...document.layers].reverse().flatMap(layer => {
-        if (layer.kind === 'text') return [layer.color, layer.outline?.color, layer.background]
-        if (layer.kind === 'shape') return [layer.fill, layer.stroke]
-        return []
+        const own =
+            layer.kind === 'text'
+                ? [layer.color, layer.outline?.color, layer.background]
+                : layer.kind === 'shape'
+                  ? [layer.fill, layer.stroke]
+                  : []
+        return own
     })
     return [
         ...new Set(
@@ -467,6 +481,21 @@ function readBase(value: Fields) {
         hidden: value.hidden === true,
         locked: value.locked === true,
         group: typeof value.group === 'string' && value.group !== '' ? value.group : null,
+        shadow: readShadow(value.shadow),
+        soften: number(value.soften, 0, 0, MAX_SOFTEN),
+        grain: number(value.grain, 0, 0, 100),
+    }
+}
+
+function readShadow(value: unknown): Shadow | null {
+    const shade = isRecord(value) ? color(value.color) : null
+    if (shade === null) return null
+    const { x, y, blur } = value as Fields
+    return {
+        color: shade,
+        x: number(x, 0, -MAX_SHADOW, MAX_SHADOW),
+        y: number(y, 0, -MAX_SHADOW, MAX_SHADOW),
+        blur: number(blur, 0, 0, MAX_SHADOW),
     }
 }
 
@@ -486,7 +515,7 @@ function readCrop(value: unknown): Crop | null {
 function readAdjustments(value: unknown): Adjustments {
     if (!isRecord(value)) return NO_ADJUSTMENTS
     const read = { ...NO_ADJUSTMENTS }
-    for (const name of ADJUSTMENTS) read[name] = number(value[name], 0, -100, 100)
+    for (const name of ADJUSTMENTS) read[name] = number(value[name], 0, adjustmentMin(name), 100)
     return read
 }
 

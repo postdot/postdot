@@ -39,7 +39,14 @@ describe('stored documents', () => {
                 { width: 100, height: 50 },
                 {
                     crop: { x: 0.5, y: 0.4, width: 0.5, height: 0.5, angle: -12, flip: true },
-                    adjustments: { brightness: 10, contrast: -5, saturation: 40, warmth: 0 },
+                    adjustments: {
+                        brightness: 10,
+                        contrast: -5,
+                        saturation: 40,
+                        warmth: 0,
+                        tint: 0,
+                        fade: 20,
+                    },
                 }
             )
         )

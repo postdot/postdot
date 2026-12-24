@@ -6188,5 +6188,20 @@
     "image_group_label": "กลุ่ม",
     "image_group_action": "จัดกลุ่มรายการที่เลือก",
     "image_ungroup_action": "ยกเลิกกลุ่ม",
-    "image_cut_label": "ตัด"
+    "image_cut_label": "ตัด",
+    "image_effects_label": "เอฟเฟกต์",
+    "image_shadow_label": "เงา",
+    "image_grain_label": "เกรน",
+    "image_tint_label": "โทนสี",
+    "image_fade_label": "ซีดจาง",
+    "image_filters_label": "ฟิลเตอร์",
+    "image_filter_none": "ไม่มี",
+    "image_filter_vivid": "สดใส",
+    "image_filter_golden": "สีทอง",
+    "image_filter_cool": "โทนเย็น",
+    "image_filter_soft": "นุ่มนวล",
+    "image_filter_faded": "ซีดเก่า",
+    "image_filter_dramatic": "ดราม่า",
+    "image_filter_mono": "ขาวดำ",
+    "image_filter_noir": "นัวร์"
 }

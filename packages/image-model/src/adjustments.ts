@@ -1,17 +1,32 @@
-/** Tone settings of an image, from -100 to 100. Zero leaves the picture alone. */
+/** Tone settings of an image, from -100 to 100 (fade: from 0). Zero leaves the picture alone. */
 export interface Adjustments {
     brightness: number
     contrast: number
     saturation: number
     warmth: number
+    /** Green to magenta. */
+    tint: number
+    /** Lifts the blacks, as in an old print. */
+    fade: number
 }
 
-export const ADJUSTMENTS = ['brightness', 'contrast', 'saturation', 'warmth'] as const
+export const ADJUSTMENTS = [
+    'brightness',
+    'contrast',
+    'saturation',
+    'warmth',
+    'tint',
+    'fade',
+] as const
+/** Where each setting starts: a picture is faded or not, never the opposite. */
+export const adjustmentMin = (name: keyof Adjustments) => (name === 'fade' ? 0 : -100)
 export const NO_ADJUSTMENTS: Adjustments = {
     brightness: 0,
     contrast: 0,
     saturation: 0,
     warmth: 0,
+    tint: 0,
+    fade: 0,
 }
 
 export const isAdjusted = (values: Adjustments) => ADJUSTMENTS.some(name => values[name] !== 0)
@@ -75,7 +90,12 @@ export function colorMatrix(values: Adjustments): ColorMatrix {
         B * (1 - s) + s,
         0,
     ]
-    return multiply(saturation, multiply(contrast, multiply(bright, warm)))
+    const tint = values.tint / 100
+    const tinted = scale(1 + tint * 0.08, 1 - tint * 0.14, 1 + tint * 0.08)
+    const fade = Math.max(0, values.fade) / 100
+    const faded = scale(1 - fade * 0.32, 1 - fade * 0.32, 1 - fade * 0.32, fade * 0.24)
+    // The tone comes after the saturation, so that a picture without color can be tinted.
+    return [faded, tinted, saturation, contrast, bright, warm].reduce(multiply)
 }
 
 /** The matrix applied to pixels, where no GPU does it. */

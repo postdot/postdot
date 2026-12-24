@@ -6194,5 +6194,20 @@
     "image_group_label": "گروه",
     "image_group_action": "گروه‌بندی انتخاب",
     "image_ungroup_action": "لغو گروه",
-    "image_cut_label": "برش"
+    "image_cut_label": "برش",
+    "image_effects_label": "جلوه‌ها",
+    "image_shadow_label": "سایه",
+    "image_grain_label": "دانه",
+    "image_tint_label": "ته‌رنگ",
+    "image_fade_label": "محوشدگی",
+    "image_filters_label": "فیلترها",
+    "image_filter_none": "هیچ",
+    "image_filter_vivid": "زنده",
+    "image_filter_golden": "طلایی",
+    "image_filter_cool": "سرد",
+    "image_filter_soft": "ملایم",
+    "image_filter_faded": "رنگ‌پریده",
+    "image_filter_dramatic": "دراماتیک",
+    "image_filter_mono": "تک‌رنگ",
+    "image_filter_noir": "نوآر"
 }

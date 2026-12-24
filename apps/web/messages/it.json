@@ -6292,5 +6292,20 @@
     "image_group_label": "Gruppo",
     "image_group_action": "Raggruppa selezione",
     "image_ungroup_action": "Separa",
-    "image_cut_label": "Taglia"
+    "image_cut_label": "Taglia",
+    "image_effects_label": "Effetti",
+    "image_shadow_label": "Ombra",
+    "image_grain_label": "Grana",
+    "image_tint_label": "Tinta",
+    "image_fade_label": "Dissolvenza",
+    "image_filters_label": "Filtri",
+    "image_filter_none": "Nessuno",
+    "image_filter_vivid": "Vivace",
+    "image_filter_golden": "Dorato",
+    "image_filter_cool": "Freddo",
+    "image_filter_soft": "Morbido",
+    "image_filter_faded": "Sbiadito",
+    "image_filter_dramatic": "Drammatico",
+    "image_filter_mono": "Mono",
+    "image_filter_noir": "Noir"
 }

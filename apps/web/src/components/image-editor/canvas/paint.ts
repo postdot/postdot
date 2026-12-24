@@ -1,4 +1,11 @@
 import {
+    boundsOf,
+    effectsReach,
+    GRAIN_STRENGTH,
+    GRAIN_TILE,
+    grainSize,
+    grainTile,
+    hasEffects,
     type BlurLayer,
     type CropState,
     displayText,
@@ -44,13 +51,137 @@ export function paintDocument(
         // It works on what is already drawn, before its own transform applies.
         if (layer.kind === 'blur') paintBlur(ctx, layer, document.page)
         else {
-            place(ctx, layer)
             ctx.globalAlpha *= layer.opacity
-            paintLayer(ctx, layer, imageFor)
+            if (hasEffects(layer)) paintWithEffects(ctx, layer, document.page, imageFor)
+            else {
+                place(ctx, layer)
+                paintLayer(ctx, layer, imageFor)
+            }
         }
         ctx.restore()
     }
     ctx.restore()
+}
+
+/** What an object draws outside its box: strokes, labels, letters that lean out. */
+function overflow(layer: Exclude<Layer, BlurLayer>): number {
+    if (layer.kind === 'text') return layer.fontSize * 0.5 + (layer.outline?.width ?? 0)
+    return layer.kind === 'shape' ? layer.strokeWidth * 2 : 0
+}
+
+/** Draws an object apart, finishes it, then lays it on the page with its shadow. */
+function paintWithEffects(
+    ctx: CanvasRenderingContext2D,
+    layer: Exclude<Layer, BlurLayer>,
+    page: Size,
+    imageFor: ImageFor
+) {
+    const { a, b, e, f } = ctx.getTransform()
+    const scale = Math.hypot(a, b)
+    const height = layer.kind === 'text' ? layoutText(layer).height : layer.height
+    const bounds = boundsOf([{ ...layer, height }])
+    const around = overflow(layer) + layer.soften * 1.5
+    const reach = effectsReach(layer)
+    // Only the part that can show, or whose shadow can.
+    const left = Math.floor(Math.max(-reach * scale, (bounds.x - around) * scale + e))
+    const top = Math.floor(Math.max(-reach * scale, (bounds.y - around) * scale + f))
+    const right = Math.min(
+        ctx.canvas.width + reach * scale,
+        (bounds.x + bounds.width + around) * scale + e
+    )
+    const bottom = Math.min(
+        ctx.canvas.height + reach * scale,
+        (bounds.y + bounds.height + around) * scale + f
+    )
+    if (right <= left || bottom <= top) return
+    let picture = newCanvas(Math.ceil(right - left), Math.ceil(bottom - top))
+    const apart = picture.getContext('2d')!
+    apart.setTransform(scale, 0, 0, scale, e - left, f - top)
+    apart.imageSmoothingQuality = 'high'
+    place(apart, layer)
+    paintLayer(apart, layer, imageFor)
+    if (layer.soften > 0) picture = softened(picture, (layer.soften * scale) / 2)
+    if (layer.grain > 0) {
+        const grained = picture.getContext('2d')!
+        const size = scale * grainSize(page)
+        grained.setTransform(size, 0, 0, size, e - left, f - top)
+        grained.globalCompositeOperation = 'source-atop'
+        grained.globalAlpha = (layer.grain / 100) * GRAIN_STRENGTH
+        grained.fillStyle = grained.createPattern(grainPicture(), 'repeat')!
+        grained.fillRect(
+            (left - e) / size,
+            (top - f) / size,
+            picture.width / size,
+            picture.height / size
+        )
+    }
+    ctx.setTransform(1, 0, 0, 1, 0, 0)
+    if (layer.shadow) {
+        ctx.shadowColor = layer.shadow.color
+        ctx.shadowOffsetX = layer.shadow.x * scale
+        ctx.shadowOffsetY = layer.shadow.y * scale
+        ctx.shadowBlur = layer.shadow.blur * scale
+    }
+    ctx.drawImage(picture, left, top)
+}
+
+let grain: HTMLCanvasElement | null = null
+
+function grainPicture(): HTMLCanvasElement {
+    if (grain === null) {
+        grain = newCanvas(GRAIN_TILE, GRAIN_TILE)
+        grain
+            .getContext('2d')!
+            .putImageData(new ImageData(grainTile(), GRAIN_TILE, GRAIN_TILE), 0, 0)
+    }
+    return grain
+}
+
+/** A canvas out of focus. Safari has no canvas filters: small and large again comes close. */
+function softened(source: HTMLCanvasElement, sigma: number): HTMLCanvasElement {
+    const target = newCanvas(source.width, source.height)
+    const ctx = target.getContext('2d')!
+    if ('filter' in ctx) {
+        ctx.filter = `blur(${sigma}px)`
+        ctx.drawImage(source, 0, 0)
+        ctx.filter = 'none'
+        return target
+    }
+    const cell = Math.max(1, sigma * 1.8)
+    const goal = { width: Math.ceil(source.width / cell), height: Math.ceil(source.height / cell) }
+    const small = shrunk(source, goal, true)
+    const smooth = target.getContext('2d')!
+    smooth.imageSmoothingQuality = 'high'
+    smooth.drawImage(small, 0, 0, target.width, target.height)
+    return target
+}
+
+/**
+ * A canvas at one pixel per cell. Halving again and again averages every pixel; one large step
+ * would skip most of them. Growing back by the same steps keeps it smooth instead of showing
+ * the cells.
+ */
+function shrunk(source: HTMLCanvasElement, goal: Size, smooth: boolean): HTMLCanvasElement {
+    let small = source
+    const steps: HTMLCanvasElement[] = []
+    while (small.width > goal.width || small.height > goal.height) {
+        const next = newCanvas(
+            Math.max(goal.width, small.width / 2),
+            Math.max(goal.height, small.height / 2)
+        )
+        next.getContext('2d')!.drawImage(small, 0, 0, next.width, next.height)
+        steps.push(small)
+        small = next
+    }
+    if (!smooth) return small
+    for (const step of steps.slice(1).toReversed()) {
+        const next = step.getContext('2d')!
+        next.imageSmoothingQuality = 'high'
+        next.clearRect(0, 0, step.width, step.height)
+        next.drawImage(small, 0, 0, step.width, step.height)
+        small = step
+    }
+    return small
 }
 
 function place(ctx: CanvasRenderingContext2D, box: Pick<PlacedBox, 'x' | 'y' | 'rotation'>) {
@@ -164,30 +295,10 @@ function paintBlur(ctx: CanvasRenderingContext2D, layer: BlurLayer, page: Size) 
     const height = bottom - top
     if (width <= 0 || height <= 0) return
 
-    // Halving again and again averages every pixel; one large step would skip most of them.
-    let small = newCanvas(width * scale, height * scale)
-    small.getContext('2d')!.drawImage(ctx.canvas, -(left * scale + e), -(top * scale + f))
+    const under = newCanvas(width * scale, height * scale)
+    under.getContext('2d')!.drawImage(ctx.canvas, -(left * scale + e), -(top * scale + f))
     const goal = { width: Math.ceil(width / cell), height: Math.ceil(height / cell) }
-    const steps: HTMLCanvasElement[] = []
-    while (small.width > goal.width || small.height > goal.height) {
-        const next = newCanvas(
-            Math.max(goal.width, small.width / 2),
-            Math.max(goal.height, small.height / 2)
-        )
-        next.getContext('2d')!.drawImage(small, 0, 0, next.width, next.height)
-        steps.push(small)
-        small = next
-    }
-    if (layer.effect === 'blur') {
-        // Growing back by the same steps keeps it smooth instead of showing the cells.
-        for (const step of steps.slice(1).toReversed()) {
-            const next = step.getContext('2d')!
-            next.imageSmoothingQuality = 'high'
-            next.clearRect(0, 0, step.width, step.height)
-            next.drawImage(small, 0, 0, step.width, step.height)
-            small = step
-        }
-    }
+    const small = shrunk(under, goal, layer.effect === 'blur')
     ctx.save()
     place(ctx, layer)
     roundedRect(ctx, layer.width, layer.height, layer.radius)

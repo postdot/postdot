@@ -6194,5 +6194,20 @@
     "image_group_label": "Grup",
     "image_group_action": "Seçimi grupla",
     "image_ungroup_action": "Grubu çöz",
-    "image_cut_label": "Kes"
+    "image_cut_label": "Kes",
+    "image_effects_label": "Efektler",
+    "image_shadow_label": "Gölge",
+    "image_grain_label": "Gren",
+    "image_tint_label": "Renk tonu",
+    "image_fade_label": "Soldurma",
+    "image_filters_label": "Filtreler",
+    "image_filter_none": "Yok",
+    "image_filter_vivid": "Canlı",
+    "image_filter_golden": "Altın",
+    "image_filter_cool": "Soğuk",
+    "image_filter_soft": "Yumuşak",
+    "image_filter_faded": "Solgun",
+    "image_filter_dramatic": "Dramatik",
+    "image_filter_mono": "Mono",
+    "image_filter_noir": "Noir"
 }

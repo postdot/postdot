@@ -6586,5 +6586,20 @@
     "image_group_label": "مجموعة",
     "image_group_action": "تجميع التحديد",
     "image_ungroup_action": "فك التجميع",
-    "image_cut_label": "قص"
+    "image_cut_label": "قص",
+    "image_effects_label": "تأثيرات",
+    "image_shadow_label": "ظل",
+    "image_grain_label": "حُبيبات",
+    "image_tint_label": "صبغة",
+    "image_fade_label": "بهتان",
+    "image_filters_label": "مرشحات",
+    "image_filter_none": "بدون",
+    "image_filter_vivid": "زاهٍ",
+    "image_filter_golden": "ذهبي",
+    "image_filter_cool": "بارد",
+    "image_filter_soft": "ناعم",
+    "image_filter_faded": "باهت",
+    "image_filter_dramatic": "درامي",
+    "image_filter_mono": "أحادي",
+    "image_filter_noir": "نوار"
 }
