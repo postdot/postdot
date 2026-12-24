@@ -14,9 +14,9 @@
         {
             "binding": "DB",
             "database_name": "postdot-push-relay",
-            // Replace with the real database id at deploy time
+            // The database of push.postdot.app. For a relay of your own, put yours here
             // (`wrangler d1 create postdot-push-relay`).
-            "database_id": "00000000-0000-0000-0000-000000000000",
+            "database_id": "9e754486-f453-477a-af47-46da97532687",
             "migrations_dir": "migrations",
         },
     ],

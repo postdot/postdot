@@ -85,6 +85,9 @@ interface AppState {
     readonly sessionExpired: boolean
     /** The server address from the expired session, kept to prefill sign-in. */
     readonly expiredServerUrl: string | null
+    /** The server last used, signed in or not: nobody types an address twice. */
+    readonly knownServerUrl: string | null
+    readonly rememberServer: (serverUrl: string) => void
     /** A deep-link publication waiting for the Queue to open it, or null. */
     readonly pendingPublication: {
         readonly projectId: string
@@ -111,8 +114,8 @@ interface AppState {
     keepIdea(text: string): Promise<void>
     /** The ideas of this project still on the phone. */
     waitingIdeas(): Promise<readonly string[]>
-    /** Signs out. The address of the server is kept when it is to sign in again, another way. */
-    disconnect(again?: boolean): Promise<void>
+    /** Signs out. The address of the server stays. */
+    disconnect(): Promise<void>
     expireSession(): Promise<void>
 }
 
@@ -133,6 +136,7 @@ const showcaseConnection: Connection = {
 const keys = {
     connection: 'postdot.connection',
     projectId: 'postdot.projectId',
+    server: 'postdot.server',
     locale: 'postdot.locale',
     theme: 'postdot.theme',
 } as const
@@ -155,6 +159,12 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
     const [themePreference, setThemePreferenceState] = useState<ThemePreference>('system')
     const [sessionExpired, setSessionExpired] = useState(false)
     const [expiredServerUrl, setExpiredServerUrl] = useState<string | null>(null)
+    const [knownServerUrl, setKnownServerUrl] = useState<string | null>(null)
+    const rememberServer = useCallback((serverUrl: string) => {
+        setKnownServerUrl(serverUrl)
+        // Signing out leaves it: it is no secret, and the same person comes back to it.
+        void tokenStorage.setItem(keys.server, serverUrl).catch(() => undefined)
+    }, [])
     // Deep-link target captured from a push tap or an incoming link. It is
     // held in memory here and mirrored in secure storage, so it survives
     // the Connect flow and an app kill, and it expires 15 minutes after
@@ -190,14 +200,16 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
         }
         let cancelled = false
         void (async () => {
-            const [storedConnection, storedProjectId, storedLocale, storedTheme] =
+            const [storedConnection, storedProjectId, storedLocale, storedTheme, storedServer] =
                 await Promise.all([
                     tokenStorage.getItem(keys.connection),
                     tokenStorage.getItem(keys.projectId),
                     tokenStorage.getItem(keys.locale),
                     tokenStorage.getItem(keys.theme),
+                    tokenStorage.getItem(keys.server),
                 ])
             if (cancelled) return
+            setKnownServerUrl(storedServer)
             if (storedLocale !== null) setLocaleState(resolveLocale(storedLocale))
             if (storedTheme === 'light' || storedTheme === 'dark' || storedTheme === 'system') {
                 setThemePreferenceState(storedTheme)
@@ -211,6 +223,8 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
                 if (cancelled) return
                 setProjects(queryCache.peek<readonly Project[]>(queryKeys.projects()) ?? [])
                 setConnection(restored)
+                // Signed in before the address was kept apart.
+                if (storedServer === null) rememberServer(restored.serverUrl)
             } else if (storedConnection !== null) {
                 await Promise.all([
                     tokenStorage.removeItem(keys.connection),
@@ -228,7 +242,7 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
         return () => {
             cancelled = true
         }
-    }, [])
+    }, [rememberServer])
 
     const dark = themePreference === 'system' ? systemScheme === 'dark' : themePreference === 'dark'
     // The system scheme can still be unknown on the first frame. Holding
@@ -307,9 +321,14 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
                 register: async input => unwrap(await client.api.user['push-devices'].post(input)),
             })
         }
-        void sync()
+        // One after the other: two at once would each make a key, register one and keep the other.
+        let last = Promise.resolve<unknown>(undefined)
+        const syncNext = () => {
+            last = last.then(sync, sync)
+        }
+        syncNext()
         const subscription = NativeAppState.addEventListener('change', state => {
-            if (state === 'active') void sync()
+            if (state === 'active') syncNext()
         })
         return () => subscription.remove()
     }, [client, showcaseFetcher, pushBridge])
@@ -491,44 +510,41 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
         await tokenStorage.setItem(keys.projectId, next)
     }, [])
 
-    const disconnect = useCallback(
-        async (again = false) => {
-            const current = connection
-            // Push sign-out cleanup (ADR-115 review Medium 6): delete this
-            // device on the server and erase its keys before the session goes.
-            if (current !== null && !SHOWCASE_ENABLED && client !== null) {
-                await removePushDeviceOnSignOut({
-                    storage: pushSecureStorage,
-                    bridge: pushBridge,
-                    remove: async deviceId =>
-                        unwrap(await client.api.user['push-devices']({ deviceId }).delete()),
-                })
-            }
-            queryCache.clear()
-            await cacheStore.erase()
-            expiry.current.reset()
-            setConnection(null)
-            setProjectIdState(null)
-            setProjects([])
-            setSessionExpired(false)
-            setExpiredServerUrl(again && current !== null ? current.serverUrl : null)
-            // An explicit sign-out drops any captured deep-link target: it was
-            // addressed to the account leaving this device. (A forced expiry
-            // keeps it, so signing back in still opens the publication.)
-            setPendingTarget(null)
-            setPendingPublication(null)
-            setDeepLinkNoticeState(null)
-            await Promise.all([
-                tokenStorage.removeItem(keys.connection),
-                tokenStorage.removeItem(keys.projectId),
-                clearPendingTarget(tokenStorage),
-            ])
-            if (current !== null && !SHOWCASE_ENABLED) {
-                await signOutRequest(current.serverUrl, current.credentials)
-            }
-        },
-        [connection, client, pushBridge]
-    )
+    const disconnect = useCallback(async () => {
+        const current = connection
+        // Push sign-out cleanup (ADR-115 review Medium 6): delete this
+        // device on the server and erase its keys before the session goes.
+        if (current !== null && !SHOWCASE_ENABLED && client !== null) {
+            await removePushDeviceOnSignOut({
+                storage: pushSecureStorage,
+                bridge: pushBridge,
+                remove: async deviceId =>
+                    unwrap(await client.api.user['push-devices']({ deviceId }).delete()),
+            })
+        }
+        queryCache.clear()
+        await cacheStore.erase()
+        expiry.current.reset()
+        setConnection(null)
+        setProjectIdState(null)
+        setProjects([])
+        setSessionExpired(false)
+        setExpiredServerUrl(null)
+        // An explicit sign-out drops any captured deep-link target: it was
+        // addressed to the account leaving this device. (A forced expiry
+        // keeps it, so signing back in still opens the publication.)
+        setPendingTarget(null)
+        setPendingPublication(null)
+        setDeepLinkNoticeState(null)
+        await Promise.all([
+            tokenStorage.removeItem(keys.connection),
+            tokenStorage.removeItem(keys.projectId),
+            clearPendingTarget(tokenStorage),
+        ])
+        if (current !== null && !SHOWCASE_ENABLED) {
+            await signOutRequest(current.serverUrl, current.credentials)
+        }
+    }, [connection, client, pushBridge])
 
     const clearPendingPublication = useCallback(() => {
         setPendingPublication(null)
@@ -596,6 +612,8 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
             dark,
             sessionExpired,
             expiredServerUrl,
+            knownServerUrl,
+            rememberServer,
             pendingPublication,
             deepLinkNotice,
             clearPendingPublication,
@@ -624,6 +642,8 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
             disconnect,
             expireSession,
             expiredServerUrl,
+            knownServerUrl,
+            rememberServer,
             renewProjects,
             keepIdea,
             waitingIdeas,
