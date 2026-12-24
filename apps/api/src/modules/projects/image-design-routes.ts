@@ -137,6 +137,7 @@ export function registerImageDesignRoutes<const Routes extends Record<string, un
             {
                 auth: true,
                 params: designParams,
+                response: errors,
                 detail: {
                     operationId: 'getImageDesignPreview',
                     summary: 'See a small picture of a design',
