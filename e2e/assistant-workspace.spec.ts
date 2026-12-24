@@ -1243,7 +1243,7 @@ test('gives Studio bottom actions priority over the launcher and keeps toasts ab
 
     await page.goto(`${base}/media`)
     await expect(launcher).toBeVisible()
-    await page.locator('input[type=file]').setInputFiles(mediaFile)
+    await page.locator('input[type=file]:not([data-design-file])').setInputFiles(mediaFile)
     await page.getByRole('checkbox', { name: `Select ${mediaFile.name}`, exact: true }).check()
     await expect(page.locator('[data-media-selection-bar]')).toBeVisible()
     await expect(launcher).toBeHidden()
