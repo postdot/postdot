@@ -67,7 +67,15 @@ jobs:
               working-directory: apps/mobile
               env:
                   POSTDOT_APP_VERSION: ${{ inputs.version }}
-              run: CI=1 bunx expo prebuild --platform android --no-install
+                  # Names our Firebase project, for notifications while the app is closed. Every
+                  # APK carries it, so it is no secret; a build of your own needs your own.
+                  GOOGLE_SERVICES: ${{ github.event_name != 'pull_request' && secrets.ANDROID_GOOGLE_SERVICES || '' }}
+              run: |
+                  if [ -n "$GOOGLE_SERVICES" ]; then
+                      export POSTDOT_GOOGLE_SERVICES="$RUNNER_TEMP/google-services.json"
+                      printf '%s' "$GOOGLE_SERVICES" > "$POSTDOT_GOOGLE_SERVICES"
+                  fi
+                  CI=1 bunx expo prebuild --platform android --no-install
 
             - name: Build
               working-directory: apps/mobile/android
