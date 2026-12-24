@@ -63,6 +63,7 @@ export const nonMetricPublicationActions = new Set<string>([
     'publication.draft.rebased',
     'publication.profile_adopted',
     'publication.rescheduled',
+    'publication.restored',
     'publication.recurrence_set',
     'publication.recurrence_spawned',
 ])

@@ -8,6 +8,7 @@ import {
     isCadenceConflict,
     listProjectTags,
     reschedulePublications,
+    restorePublications,
     type CadenceConflictError,
 } from '../../lib/api'
 import { civilFromTimestamp, timestampFromCivil, type CivilDateTime } from '../../lib/dates'
@@ -406,15 +407,21 @@ export function PlanActions({
                         onPress={() =>
                             void change(async () => {
                                 if (client === null || projectId === null) return
-                                await cancelPublications(
-                                    client,
-                                    projectId,
-                                    waiting.map(({ id }) => id)
-                                )
+                                const ids = waiting.map(({ id }) => id)
+                                await cancelPublications(client, projectId, ids)
                                 invalidateProjectQueries(projectId)
                                 setPanel(null)
                                 onDone()
-                                showToast(say('queue_cancelled'))
+                                showToast(say('queue_cancelled'), {
+                                    label: say('publication_restore'),
+                                    run: () =>
+                                        void restorePublications(client, projectId, ids)
+                                            .then(() => {
+                                                invalidateProjectQueries(projectId)
+                                                showToast(say('publication_restored'))
+                                            })
+                                            .catch(() => showToast(t('pub_action_failed'))),
+                                })
                             })
                         }
                     />

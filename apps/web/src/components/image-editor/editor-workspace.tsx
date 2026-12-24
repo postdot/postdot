@@ -55,10 +55,13 @@ import { useBlocker } from '@tanstack/react-router'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
 import type { MediaReference } from '@/lib/api'
+import { formatApiError } from '@/lib/api'
 import { ApiError } from '@/lib/api-transport'
 import {
+    downloadImageDesign,
     imageDesignsKey,
     saveImageDesign,
+    saveToDevice,
     useImageDesigns,
     type ImageDesign,
 } from '@/lib/image-designs'
@@ -341,8 +344,8 @@ export function EditorWorkspace({
     }
 
     /** Keeps the design. Someone else's newer one is never written over. */
-    async function keep(asCopy = false) {
-        if (saving) return
+    async function keep(asCopy = false): Promise<ImageDesign | null> {
+        if (saving) return null
         finishText()
         setError(null)
         setOutdated(false)
@@ -368,10 +371,12 @@ export function EditorWorkspace({
             history.markSaved(shown)
             toast.add({ type: 'success', title: m.image_design_saved_message() })
             void queryClient.invalidateQueries({ queryKey: imageDesignsKey(projectId) })
+            return saved
         } catch (caught) {
             if (caught instanceof ApiError && caught.code === 'image_design_changed')
                 setOutdated(true)
             else setError(m.image_design_save_error())
+            return null
         } finally {
             setSaving(false)
         }
@@ -419,14 +424,20 @@ export function EditorWorkspace({
     async function download() {
         setError(null)
         try {
-            const file = await renderFile(doc, images, source, mainFormat)
-            const link = document.createElement('a')
-            link.href = URL.createObjectURL(file)
-            link.download = file.name
-            link.click()
-            setTimeout(() => URL.revokeObjectURL(link.href), 10_000)
+            saveToDevice(await renderFile(doc, images, source, mainFormat))
         } catch {
             setError(m.media_editor_failed())
+        }
+    }
+
+    /** The server draws and packs what it holds, so what is shown is saved first. */
+    async function downloadDesign(kind: 'svg' | 'postdot') {
+        const kept = design === null || dirty ? await keep() : design
+        if (kept === null) return
+        try {
+            saveToDevice(await downloadImageDesign(kept, kind))
+        } catch (caught) {
+            setError(formatApiError(caught))
         }
     }
 
@@ -772,6 +783,13 @@ export function EditorWorkspace({
                                 </DropdownMenuItem>
                                 <DropdownMenuItem onClick={() => void download()}>
                                     {m.media_download_action()}
+                                </DropdownMenuItem>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem onClick={() => void downloadDesign('svg')}>
+                                    {m.image_design_svg_label()}
+                                </DropdownMenuItem>
+                                <DropdownMenuItem onClick={() => void downloadDesign('postdot')}>
+                                    {m.image_design_file_label()}
                                 </DropdownMenuItem>
                                 {keeps ? null : (
                                     <>

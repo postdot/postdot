@@ -6,8 +6,14 @@ import {
 import { FONTS, MAX_LAYERS, MAX_PAGE_SIZE, type DesignChange } from '@postdot/image-model'
 import { Type } from 'typebox'
 
+import { payloadTooLarge, readBoundedRequestBytes } from '../../request-body'
 import { mediaReferenceSchema, toMediaReferenceResponse } from '../media/routes'
-import { ImageDesignError, previewContentType, type ImageDesignService } from './image-designs'
+import {
+    designFileMaxBytes,
+    ImageDesignError,
+    previewContentType,
+    type ImageDesignService,
+} from './image-designs'
 import { errorResponse } from './models'
 import type { AuthenticatedElysia } from './types'
 
@@ -199,6 +205,12 @@ const edge = Type.Integer({ minimum: 16, maximum: MAX_PAGE_SIZE })
 const path = '/api/projects/:projectId/image-designs'
 const projectParams = Type.Object({ projectId: id })
 const designParams = Type.Object({ projectId: id, designId: id })
+
+/** A name for the file, also in browsers that read only the plain one. */
+const attachment = (name: string, extension: string) => {
+    const plain = name.replaceAll(/[^\w .-]+/gu, '_').trim() || 'design'
+    return `attachment; filename="${plain}.${extension}"; filename*=UTF-8''${encodeURIComponent(name).replaceAll("'", '%27')}.${extension}`
+}
 
 const asResponse = (changed: Awaited<ReturnType<ImageDesignService['change']>>) => ({
     design: changed.design,
@@ -491,13 +503,16 @@ export function registerImageDesignRoutes<const Routes extends Record<string, un
             {
                 auth: true,
                 params: designParams,
-                query: Type.Object({ edge: optional(edge), format: optional(format) }),
+                query: Type.Object({
+                    edge: optional(edge),
+                    format: optional(Type.Union([...format.anyOf, Type.Literal('svg')])),
+                }),
                 response: errors,
                 detail: {
                     operationId: 'seeImageDesign',
                     summary: 'Draw a design and see it',
                     description:
-                        'Drawn on the server from the design as it is now. edge is the longest side in pixels, 512 when left out: a model reads a small picture for a fraction of the cost.',
+                        'Drawn on the server from the design as it is now. edge is the longest side in pixels, 512 when left out: a model reads a small picture for a fraction of the cost. svg has the size of the page and its texts as outlines.',
                     tags: ['Media'],
                 },
             },
@@ -512,10 +527,89 @@ export function registerImageDesignRoutes<const Routes extends Record<string, un
                     return new Response(drawn.bytes as Uint8Array<ArrayBuffer>, {
                         headers: {
                             'cache-control': 'private, no-store',
-                            'content-type': `image/${query.format ?? 'png'}`,
+                            'content-type':
+                                query.format === 'svg'
+                                    ? 'image/svg+xml'
+                                    : `image/${query.format ?? 'png'}`,
+                            'x-content-type-options': 'nosniff',
+                            // Opened in a tab, a drawing could otherwise act as a page of Studio.
+                            ...(query.format === 'svg'
+                                ? {
+                                      'content-disposition': attachment(drawn.design.name, 'svg'),
+                                      'content-security-policy': "default-src 'none'; sandbox",
+                                  }
+                                : {}),
+                        },
+                    })
+                } catch (error) {
+                    if (!(error instanceof ImageDesignError)) throw error
+                    return status(error.status, responseError(error))
+                }
+            }
+        )
+        .get(
+            `${path}/:designId/file`,
+            {
+                auth: true,
+                params: designParams,
+                response: errors,
+                detail: {
+                    operationId: 'downloadImageDesignFile',
+                    summary: 'Download a design and its pictures as one .postdot file',
+                    tags: ['Media'],
+                },
+            },
+            async ({ user, params, status }) => {
+                try {
+                    const file = await service.file(user.id, params.projectId, params.designId)
+                    return new Response(file.bytes, {
+                        headers: {
+                            'cache-control': 'private, no-store',
+                            'content-type': 'application/octet-stream',
+                            'content-disposition': attachment(file.name, 'postdot'),
                             'x-content-type-options': 'nosniff',
                         },
                     })
+                } catch (error) {
+                    if (!(error instanceof ImageDesignError)) throw error
+                    return status(error.status, responseError(error))
+                }
+            }
+        )
+        .post(
+            `${path}/file`,
+            {
+                auth: true,
+                params: projectParams,
+                // Read here, within its own bound: the pictures come with it.
+                parse: 'none',
+                response: { 201: designSchema, 413: errorResponse, ...errors },
+                detail: {
+                    operationId: 'openImageDesignFile',
+                    summary: 'Add the design of a .postdot file to the project',
+                    description:
+                        'Send the file as application/octet-stream. Its pictures join the media library of the project.',
+                    tags: ['Media'],
+                    requestBody: {
+                        required: true,
+                        content: {
+                            'application/octet-stream': {
+                                schema: { type: 'string', format: 'binary' },
+                            },
+                        },
+                    },
+                },
+            },
+            async ({ user, params, request, status }) => {
+                const body = await readBoundedRequestBytes(request, designFileMaxBytes)
+                if (!body.ok)
+                    return body.reason === 'too_large'
+                        ? status(413, payloadTooLarge)
+                        : status(400, {
+                              error: { code: 'invalid_input', message: 'Send a .postdot file.' },
+                          })
+                try {
+                    return status(201, await service.open(user.id, params.projectId, body.bytes))
                 } catch (error) {
                     if (!(error instanceof ImageDesignError)) throw error
                     return status(error.status, responseError(error))

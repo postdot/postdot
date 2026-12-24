@@ -23,6 +23,13 @@ import {
     type Layer,
 } from '@postdot/image-model'
 
+import {
+    DesignFileError,
+    readDesignFile,
+    writeDesignFile,
+    type DesignFilePicture,
+} from './image-design-file'
+
 export class ImageDesignError extends Error {
     constructor(
         readonly status: 400 | 403 | 404 | 409 | 503,
@@ -45,6 +52,8 @@ export interface ImageDesignChanges {
 /** What the pictures of one design may hold together, once decoded and as files. */
 const MAX_PIXELS = 80_000_000
 const MAX_BYTES = 80 * 1024 * 1024
+/** The pictures, the document, and room for what an archive writes around them. */
+export const designFileMaxBytes = MAX_BYTES + 4 * 1024 * 1024
 
 const invalid = (message: string) => new ImageDesignError(400, 'image_design_invalid', message)
 const missing = () => new ImageDesignError(404, 'not_found', 'Design not found.')
@@ -98,7 +107,8 @@ export function createImageDesignService({
     context,
     active,
     media,
-    renderer,
+    renderer: installed,
+    drawing = async () => true,
     now = Date.now,
 }: {
     store: ImageDesignStore
@@ -114,6 +124,8 @@ export function createImageDesignService({
     >
     /** Without it, designs can be kept and changed, but not seen or exported from here. */
     renderer?: DesignRenderer
+    /** An administrator may turn drawing off while the server runs. */
+    drawing?: () => Promise<boolean>
     now?: () => number
 }) {
     async function canManage(userId: string, projectId: string) {
@@ -145,7 +157,7 @@ export function createImageDesignService({
 
     /** The library shows a design changed without a screen as it is now. Not worth an error. */
     async function refreshPreview(userId: string, projectId: string, id: string) {
-        if (renderer === undefined) return
+        if ((await rendererNow()) === undefined) return
         try {
             const { bytes } = await picture(userId, projectId, id, { format: 'webp', edge: 480 })
             const preview = Buffer.from(bytes).toString('base64')
@@ -178,7 +190,11 @@ export function createImageDesignService({
         return images
     }
 
+    const rendererNow = async () =>
+        installed !== undefined && (await drawing()) ? installed : undefined
+
     const asked = async <T>(work: (renderer: DesignRenderer) => Promise<T>): Promise<T> => {
+        const renderer = await rendererNow()
         if (renderer === undefined)
             throw new ImageDesignError(
                 503,
@@ -225,6 +241,39 @@ export function createImageDesignService({
         return { ...drawn, design: found.design }
     }
 
+    /** Adds a picture to the library of the project, ready to be used. */
+    async function addPicture(
+        userId: string,
+        projectId: string,
+        { name, contentType, bytes }: DesignFilePicture
+    ): Promise<MediaAssetReference> {
+        const library = media
+        if (library === undefined)
+            throw new ImageDesignError(503, 'media_unavailable', 'Media storage is not available.')
+        const reservation = await library.reserveUpload({
+            projectId,
+            subjectId: userId,
+            originalFilename: name,
+            contentType,
+            expectedSize: bytes.byteLength,
+        })
+        if (reservation === null) throw missing()
+        const target = { projectId, subjectId: userId, intentId: reservation.intent.id }
+        await library.upload({
+            ...target,
+            source: new Blob([bytes as Uint8Array<ArrayBuffer>]).stream(),
+        })
+        await library.finalizeUpload(target)
+        const stored = await library.getAsset(projectId, reservation.asset.id, userId)
+        if (stored === null || stored.asset.state !== 'ready')
+            throw new ImageDesignError(
+                409,
+                'image_design_not_drawn',
+                `${name} could not be added to the library.`
+            )
+        return stored
+    }
+
     /** Applies changes, fits the texts and settles what is placed by edges and middles. */
     async function changed(document: ImageDocument, changes: readonly DesignChange[]) {
         // Without a renderer, the height of a text is a fair guess and its width stays.
@@ -234,6 +283,7 @@ export function createImageDesignService({
                 : layer.height
         try {
             const next = applyChanges(document, changes, guess)
+            const renderer = await rendererNow()
             const measured =
                 renderer === undefined
                     ? null
@@ -319,38 +369,80 @@ export function createImageDesignService({
             userId: string,
             projectId: string,
             id: string,
-            options: { readonly format: RenderFormat; readonly edge?: number }
+            options: { readonly format: Exclude<RenderFormat, 'svg'>; readonly edge?: number }
         ): Promise<MediaAssetReference> {
             await requireManager(userId, projectId)
-            if (media === undefined)
-                throw new ImageDesignError(
-                    503,
-                    'media_unavailable',
-                    'Media storage is not available.'
-                )
             const drawn = await picture(userId, projectId, id, options)
-            const reservation = await media.reserveUpload({
-                projectId,
-                subjectId: userId,
-                originalFilename: `${drawn.design.name}.${options.format === 'jpeg' ? 'jpg' : options.format}`,
+            return addPicture(userId, projectId, {
+                name: `${drawn.design.name}.${options.format === 'jpeg' ? 'jpg' : options.format}`,
                 contentType: `image/${options.format}`,
-                expectedSize: drawn.bytes.byteLength,
+                bytes: drawn.bytes,
             })
-            if (reservation === null) throw missing()
-            const target = { projectId, subjectId: userId, intentId: reservation.intent.id }
-            await media.upload({
-                ...target,
-                source: new Blob([drawn.bytes as Uint8Array<ArrayBuffer>]).stream(),
-            })
-            await media.finalizeUpload(target)
-            const stored = await media.getAsset(projectId, reservation.asset.id, userId)
-            if (stored === null)
+        },
+        /** The design and its pictures in one file, which `open` reads anywhere. */
+        async file(userId: string, projectId: string, id: string) {
+            await requireReader(userId, projectId)
+            const found = await store.get(projectId, id)
+            if (found === null) throw missing()
+            const document = checkedDocument(found.documentJson)
+            const pictures = new Map<string, DesignFilePicture>()
+            for (const [assetId, bytes] of await picturesFor(userId, projectId, document)) {
+                const reference = await media?.getAsset(projectId, assetId, userId)
+                const original = reference?.representations.find(({ kind }) => kind === 'original')
+                pictures.set(assetId, {
+                    name: reference?.asset.originalFilename ?? 'picture',
+                    contentType:
+                        original?.detectedContentType ?? original?.declaredContentType ?? '',
+                    bytes,
+                })
+            }
+            if (picturesOf(document).some(assetId => !pictures.has(assetId)))
                 throw new ImageDesignError(
                     409,
-                    'image_design_not_drawn',
-                    'The picture could not be stored.'
+                    'image_design_media_missing',
+                    'A picture of the design is no longer in the library.'
                 )
-            return stored
+            const { name, isTemplate } = found.design
+            return {
+                name,
+                bytes: await writeDesignFile({
+                    name,
+                    isTemplate,
+                    document: found.documentJson,
+                    pictures,
+                }),
+            }
+        },
+        /** Adds the design of a file to the project, and its pictures to the library. */
+        async open(userId: string, projectId: string, bytes: Uint8Array) {
+            await requireManager(userId, projectId)
+            const file = await readDesignFile(bytes).catch((error: unknown) => {
+                throw error instanceof DesignFileError ? invalid(error.message) : error
+            })
+            const document = checkedDocument(file.document)
+            const wanted = picturesOf(document)
+            if (wanted.some(assetId => !file.pictures.has(assetId)))
+                throw invalid('A picture of the design is missing from the file.')
+            const added = new Map<string, string>()
+            for (const assetId of wanted)
+                added.set(
+                    assetId,
+                    (await addPicture(userId, projectId, file.pictures.get(assetId)!)).asset.id
+                )
+            const design = await service.save(userId, projectId, {
+                name: file.name,
+                isTemplate: file.isTemplate,
+                document: JSON.stringify({
+                    ...document,
+                    layers: document.layers.map(layer =>
+                        layer.kind === 'image'
+                            ? { ...layer, assetId: added.get(layer.assetId)! }
+                            : layer
+                    ),
+                }),
+            })
+            await refreshPreview(userId, projectId, design.id)
+            return design
         },
         async list(userId: string, projectId: string) {
             await requireReader(userId, projectId)

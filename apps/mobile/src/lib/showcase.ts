@@ -513,6 +513,13 @@ export function createShowcaseFetcher(initial: ShowcaseData = showcaseData): Sho
             }
             return jsonResponse(200, {})
         }
+        if (rest === 'publications/restore' && method === 'PATCH') {
+            const body = (await readJsonBody(init)) as { publicationIds?: string[] }
+            for (const id of body.publicationIds ?? []) {
+                patchPublication(id, { state: 'draft', scheduledAt: null })
+            }
+            return jsonResponse(200, {})
+        }
         const publicationMatch = /^publications\/([^/]+)(?:\/(.*))?$/.exec(rest)
         if (publicationMatch !== null) {
             const publicationId = publicationMatch[1]!

@@ -268,6 +268,18 @@ export function ChannelMenu({
                 {m.publication_undo_publish()}
             </DropdownMenuItem>
         ) : null,
+        state === 'cancelled' && !blocked ? (
+            <DropdownMenuItem
+                key="restore"
+                data-publication-action="restore"
+                disabled={disabled}
+                onClick={() =>
+                    void guarded(() => actions.onRestorePublications([editor.publication.id]))
+                }>
+                <UndoLeftIcon aria-hidden="true" />
+                {m.publication_restore()}
+            </DropdownMenuItem>
+        ) : null,
         state === 'scheduled' && !blocked ? (
             <DropdownMenuItem
                 key="cancel"
@@ -309,11 +321,9 @@ export function ChannelMenu({
                 onOpenChange={setCancelOpen}
                 pending={actions.pending}
                 onCancel={async () => {
-                    const cancelled = await guarded(() =>
-                        actions.onCancelPublications([editor.publication.id])
+                    return await guarded(() =>
+                        actions.onCancelPublications([editor.publication.id], onRefresh)
                     )
-                    if (cancelled) toast.add({ title: m.editor_cancelled(), type: 'success' })
-                    return cancelled
                 }}
             />
             {remoteRemoval.dialog}

@@ -209,6 +209,14 @@ const mediaSettingsSchema = Type.Object({
         maximum: maximumTemporaryVideoRetentionDays,
         description: 'Days a temporary video stays in the library after confirmed delivery.',
     }),
+    drawDesigns: Type.Boolean({
+        description:
+            'Whether the server draws image designs for the assistant, agents, the CLI and the API. The image editor does not need it.',
+    }),
+})
+const mediaSettingsInputSchema = Type.Object({
+    ...mediaSettingsSchema.properties,
+    drawDesigns: Type.Optional(mediaSettingsSchema.properties.drawDesigns),
 })
 
 const adminRequired = {
@@ -861,7 +869,7 @@ export function registerMediaRoutes<const Routes extends Record<string, unknown>
             '/api/settings/media',
             {
                 auth: true,
-                body: mediaSettingsSchema,
+                body: mediaSettingsInputSchema,
                 response: {
                     200: mediaSettingsSchema,
                     401: errorResponse,
@@ -870,7 +878,8 @@ export function registerMediaRoutes<const Routes extends Record<string, unknown>
                 },
                 detail: {
                     operationId: 'saveMediaSettings',
-                    summary: 'Change the media budget and temporary video retention',
+                    summary:
+                        'Change the media budget, temporary video retention and drawing of designs',
                     tags: ['Configuration'],
                     description:
                         'Sets the budget for original media across all projects and how long a video marked temporary stays in the library after confirmed delivery. Changes apply at once; a lower budget refuses new uploads without removing files.',
@@ -1671,8 +1680,10 @@ function toRepresentationResponse(
 function mediaSettingsResponse(settings: {
     readonly maxSourceBytes: number | null
     readonly temporaryVideoRetentionMs: number
+    readonly drawDesigns: boolean
 }): Static<typeof mediaSettingsSchema> {
     return {
+        drawDesigns: settings.drawDesigns,
         maxSourceBytes: settings.maxSourceBytes,
         temporaryVideoRetentionDays: Math.max(
             minimumTemporaryVideoRetentionDays,

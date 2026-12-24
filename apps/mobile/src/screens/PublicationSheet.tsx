@@ -28,6 +28,7 @@ import {
 } from '../components/ui'
 import {
     cancelPublication,
+    restorePublications,
     confirmPlannedPublication,
     getPublicationEditor,
     isAuthenticationError,
@@ -91,7 +92,7 @@ const stateKeys: Record<string, MessageKey> = {
     cancelled: 'state_cancelled',
 }
 
-type ActionKind = 'publish' | 'undo' | 'retry' | 'reschedule' | 'cancel' | 'confirm'
+type ActionKind = 'publish' | 'undo' | 'retry' | 'reschedule' | 'cancel' | 'confirm' | 'restore'
 
 type CivilParts = CivilDateTime
 
@@ -160,7 +161,11 @@ export function PublicationSheet({
         const loaded: readonly QueuePublication[] = post.data ?? []
         return [
             loaded.find(({ id }) => id === item.id) ?? item,
-            ...loaded.filter(({ id, state }) => id !== item.id && state !== 'cancelled'),
+            // Cancelled channels stay out of the way, unless one of them is what was opened.
+            ...loaded.filter(
+                ({ id, state }) =>
+                    id !== item.id && (state !== 'cancelled' || item.state === 'cancelled')
+            ),
         ]
     }, [post.data, item])
     const shown = siblings.find(({ id }) => id === shownId) ?? item
@@ -440,7 +445,8 @@ function PublicationDetail({
     async function runAction(
         kind: ActionKind,
         action: () => Promise<unknown>,
-        successKey: MessageKey,
+        /** Null when the caller says it itself, once the sheet is closed. */
+        successKey: MessageKey | null,
         options: {
             readonly afterSuccess?: () => Promise<void> | void
             /**
@@ -455,8 +461,10 @@ function PublicationDetail({
         try {
             await action()
             notifySuccess()
-            setNotice(successKey)
-            announce(successKey)
+            if (successKey !== null) {
+                setNotice(successKey)
+                announce(successKey)
+            }
             await refreshAfterAction(options.reloadEditor ?? true)
             await options.afterSuccess?.()
             return true
@@ -664,7 +672,42 @@ function PublicationDetail({
             'cancel',
             () => cancelPublication(client!, projectId!, item.id),
             'pub_cancelled',
-            { afterSuccess: onClose, reloadEditor: false }
+            {
+                afterSuccess: () => {
+                    onClose()
+                    offerRestore(projectId!, item.id)
+                },
+                reloadEditor: false,
+            }
+        )
+    }
+
+    /** The sheet is gone by then, so the way back is in the notice at the bottom. */
+    function offerRestore(project: string, publicationId: string) {
+        showToast(t('pub_cancelled'), {
+            label: say('publication_restore'),
+            run: () =>
+                void restorePublications(client!, project, [publicationId])
+                    .then(() => {
+                        invalidateProjectQueries(project)
+                        showToast(say('publication_restored'))
+                    })
+                    .catch(() => showToast(t('pub_action_failed'))),
+        })
+    }
+
+    async function doRestore() {
+        await runAction(
+            'restore',
+            () => restorePublications(client!, projectId!, [item.id]),
+            null,
+            {
+                afterSuccess: () => {
+                    onClose()
+                    showToast(say('publication_restored'))
+                },
+                reloadEditor: false,
+            }
         )
     }
 
@@ -1182,6 +1225,17 @@ function PublicationDetail({
                                 openReschedule()
                             }
                         }}
+                        style={{ flex: 1, minHeight: 44 }}
+                    />
+                ) : item.state === 'cancelled' ? (
+                    <ActionButton
+                        label={say('publication_restore')}
+                        variant="secondary"
+                        icon="undoLeft"
+                        iconMirrored={rtl}
+                        loading={busy === 'restore'}
+                        disabled={busy !== null}
+                        onPress={() => void doRestore()}
                         style={{ flex: 1, minHeight: 44 }}
                     />
                 ) : flags.canUndoPublish && !undoOffered ? (

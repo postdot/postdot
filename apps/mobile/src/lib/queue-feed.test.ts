@@ -51,6 +51,7 @@ const groups: QueueGroups = {
     planned: [publication({ id: 'planned-1', state: 'planned' })],
     drafts: [publication({ id: 'draft-1', state: 'draft' })],
     published: [publication({ id: 'pub-1', state: 'published' })],
+    cancelled: [publication({ id: 'gone-1', state: 'cancelled' })],
 }
 
 describe('queueFilterCounts', () => {
@@ -61,19 +62,28 @@ describe('queueFilterCounts', () => {
             planned: 1,
             drafts: 1,
             attention: 1,
+            cancelled: 1,
         })
         expect(scheduledCount(groups)).toBe(3)
     })
 
     it('reports zero for an empty queue', () => {
         expect(
-            queueFilterCounts({ attention: [], days: [], planned: [], drafts: [], published: [] })
+            queueFilterCounts({
+                attention: [],
+                days: [],
+                planned: [],
+                drafts: [],
+                published: [],
+                cancelled: [],
+            })
         ).toEqual({
             all: 0,
             scheduled: 0,
             planned: 0,
             drafts: 0,
             attention: 0,
+            cancelled: 0,
         })
     })
 })
@@ -112,8 +122,9 @@ describe('filterGroups', () => {
         expect(filtered.days).toHaveLength(0)
     })
 
-    it('returns every section for the all chip', () => {
-        expect(filterGroups(groups, 'all')).toBe(groups)
+    it('keeps cancelled work in its own tab, never in the whole queue', () => {
+        expect(filterGroups(groups, 'all')).toEqual({ ...groups, cancelled: [] })
+        expect(filterGroups(groups, 'cancelled').cancelled.map(item => item.id)).toEqual(['gone-1'])
     })
 })
 
@@ -175,6 +186,7 @@ describe('flattenQueue', () => {
             planned: [],
             drafts: [],
             published: [],
+            cancelled: [],
         }
         expect(flattenQueue(empty, 'all')).toEqual([])
         expect(

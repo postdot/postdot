@@ -975,6 +975,55 @@ export function registerPublicationRoutes<const Routes extends Record<string, un
                 return { publications }
             }
         )
+        .patch(
+            '/api/projects/:projectId/publications/restore',
+            {
+                auth: true,
+                body: cancelPublicationsBody,
+                params: projectParams,
+                response: {
+                    200: Type.Object({ publications: Type.Array(publicationSchema) }),
+                    401: errorResponse,
+                    403: errorResponse,
+                    404: errorResponse,
+                    409: errorResponse,
+                    422: errorResponse,
+                },
+                detail: {
+                    operationId: 'restorePublications',
+                    summary: 'Put cancelled publications back in drafts',
+                    description:
+                        'Each publication returns to draft with its content and without its former time, so nothing is sent until it is scheduled again. All of them are restored or none is. Refused with invalid_transition when a publication is not cancelled, was moved to another channel, is partly on the platform, belongs to a post in the trash, or when its channel is no longer active.',
+                    tags: ['Publications'],
+                },
+            },
+            async ({ authMethod, body, params, status, user }) => {
+                if (
+                    !(await canAccessProjectRole({
+                        access,
+                        authMethod,
+                        minimumRole: 'editor',
+                        projectId: params.projectId,
+                        userId: user.id,
+                    }))
+                ) {
+                    return status(403, forbiddenProjectMutation())
+                }
+
+                const publications = await manualStore.restorePublications({
+                    projectId: params.projectId,
+                    publicationIds: body.publicationIds,
+                    subjectId: user.id,
+                })
+                if (publications === null) {
+                    return status(404, {
+                        error: { code: 'not_found', message: 'Publication not found' },
+                    })
+                }
+
+                return { publications }
+            }
+        )
         .delete(
             '/api/projects/:projectId/publications/:publicationId',
             {

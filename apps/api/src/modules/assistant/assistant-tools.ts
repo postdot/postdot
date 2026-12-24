@@ -1074,7 +1074,8 @@ export async function captureApprovalSnapshot(
                 ...(input.exceedCadence === true ? { exceedCadence: true } : {}),
             }
         }
-        case 'cancel_publications': {
+        case 'cancel_publications':
+        case 'restore_publications': {
             const ids = [
                 ...new Set(
                     stringList(input.publications, 'publications').map(id =>
@@ -3251,6 +3252,38 @@ export const assistantTools: readonly AssistantToolSpec[] = [
                 publicationIds: ids,
             })
             return `Cancelled: ${ids.length}.`
+        },
+    },
+    {
+        name: 'restore_publications',
+        description:
+            'Put cancelled publications back in drafts with their content. The former time is not kept, so schedule them again if the person wants that. The person approves it first.',
+        parameters: {
+            type: 'object',
+            properties: { project: projectParameter, publications: publicationsParameter },
+            required: ['project', 'publications'],
+            additionalProperties: false,
+        },
+        approval: true,
+        write: true,
+        async run(input, api, snapshot) {
+            const project = snapshot
+                ? await resolveProject(api, snapshot.project.id, true)
+                : await resolveProject(api, input.project)
+            const ids = snapshot
+                ? snapshot.targets.map(target => target.id)
+                : [
+                      ...new Set(
+                          stringList(input.publications, 'publications').map(id =>
+                              recordId(id, 'publication')
+                          )
+                      ),
+                  ]
+            if (snapshot) await verifyPinnedTargets(api, project, snapshot.targets)
+            await ok(api, 'PATCH', `/api/projects/${encode(project.id)}/publications/restore`, {
+                publicationIds: ids,
+            })
+            return `Back in drafts, without a time: ${ids.length}.`
         },
     },
     {

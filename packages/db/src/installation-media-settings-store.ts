@@ -10,6 +10,8 @@ export interface InstallationMediaSettings {
     readonly maxSourceBytes: number | null
     /** Time a temporary video stays in the library after its confirmed delivery. */
     readonly temporaryVideoRetentionMs: number
+    /** Whether this server draws image designs for whoever has no editor open. */
+    readonly drawDesigns: boolean
     /** null while the installation still uses the initial value (environment or default). */
     readonly updatedAt: number | null
 }
@@ -17,6 +19,8 @@ export interface InstallationMediaSettings {
 export interface InstallationMediaSettingsWrite {
     readonly maxSourceBytes: number | null
     readonly temporaryVideoRetentionDays: number
+    /** Left out, it stays as it is. */
+    readonly drawDesigns?: boolean
 }
 
 export interface InstallationMediaSettingsStore {
@@ -61,41 +65,51 @@ export function createInstallationMediaSettingsStore(
         {
             readonly maxSourceBytes: number | string | null
             readonly retentionDays: number | string
+            readonly drawDesigns: number | string
             readonly updatedAt: number | string
         },
         []
     >(`
         select max_source_bytes as "maxSourceBytes",
                temporary_video_retention_days as "retentionDays",
+               draw_designs as "drawDesigns",
                updated_at as "updatedAt"
         from installation_media_settings
         where id = 'default'
     `)
     const writeStatement = sql.statement<
         void,
-        [maxSourceBytes: number | null, retentionDays: number, updatedAt: number]
+        [
+            maxSourceBytes: number | null,
+            retentionDays: number,
+            updatedAt: number,
+            drawDesigns: number,
+        ]
     >(`
         insert into installation_media_settings (
-            id, max_source_bytes, temporary_video_retention_days, updated_at
+            id, max_source_bytes, temporary_video_retention_days, updated_at, draw_designs
         )
-        values ('default', ?1, ?2, ?3)
+        values ('default', ?1, ?2, ?3, ?4)
         on conflict (id) do update set
             max_source_bytes = excluded.max_source_bytes,
             temporary_video_retention_days = excluded.temporary_video_retention_days,
-            updated_at = excluded.updated_at
+            updated_at = excluded.updated_at,
+            draw_designs = excluded.draw_designs
     `)
-    return {
+    const store: InstallationMediaSettingsStore = {
         async read() {
             const row = await readStatement.get()
             if (row === null)
                 return {
                     maxSourceBytes: initialMaxSourceBytes,
                     temporaryVideoRetentionMs: initialRetentionMs,
+                    drawDesigns: true,
                     updatedAt: null,
                 }
             return {
                 maxSourceBytes: row.maxSourceBytes === null ? null : Number(row.maxSourceBytes),
                 temporaryVideoRetentionMs: Number(row.retentionDays) * dayMs,
+                drawDesigns: Number(row.drawDesigns) === 1,
                 updatedAt: Number(row.updatedAt),
             }
         },
@@ -107,16 +121,20 @@ export function createInstallationMediaSettingsStore(
                     `The video retention must be between ${minimumTemporaryVideoRetentionDays} and ${maximumTemporaryVideoRetentionDays} days`
                 )
             const updatedAt = now()
+            const drawDesigns = input.drawDesigns ?? (await store.read()).drawDesigns
             await writeStatement.run(
                 input.maxSourceBytes,
                 input.temporaryVideoRetentionDays,
-                updatedAt
+                updatedAt,
+                drawDesigns ? 1 : 0
             )
             return {
                 maxSourceBytes: input.maxSourceBytes,
                 temporaryVideoRetentionMs: input.temporaryVideoRetentionDays * dayMs,
+                drawDesigns,
                 updatedAt,
             }
         },
     }
+    return store
 }

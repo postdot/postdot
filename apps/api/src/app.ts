@@ -1479,7 +1479,9 @@ export function createApp({
     })
     const imageDesigns = createImageDesignService({
         store: createImageDesignStore(database),
-        ...(media === undefined ? {} : { media }),
+        ...(media === undefined
+            ? {}
+            : { media, drawing: async () => (await media.readMediaSettings()).drawDesigns }),
         ...(designRenderer === undefined ? {} : { renderer: designRenderer }),
         access: assistantAccess,
         context: memoryStore,

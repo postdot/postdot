@@ -1,6 +1,13 @@
 import { join } from 'node:path'
 
-import { createCanvas, GlobalFonts, ImageData, loadImage, type Canvas } from '@napi-rs/canvas'
+import {
+    createCanvas,
+    GlobalFonts,
+    ImageData,
+    loadImage,
+    SvgExportFlag,
+    type Canvas,
+} from '@napi-rs/canvas'
 import {
     colorMatrix,
     isAdjusted,
@@ -98,6 +105,18 @@ export async function render(request: RenderRequest): Promise<Rendered> {
         if (!layer.hidden && (layer.kind === 'image' || layer.kind === 'vector'))
             pictures.set(layer.id, await pictureOf(layer))
 
+    const pictureFor = (layer: { readonly id: string }) => pictures.get(layer.id) ?? null
+    if (request.format === 'svg') {
+        const drawing = createCanvas(page.width, page.height, SvgExportFlag.ConvertTextToPaths)
+        const context = drawing.getContext('2d') as unknown as CanvasRenderingContext2D
+        paintDocument(context, document, pictureFor)
+        return {
+            bytes: new Uint8Array(drawing.getContent()),
+            width: page.width,
+            height: page.height,
+            boxes: boxesOf(document),
+        }
+    }
     const scale = Math.min(1, (request.edge ?? Infinity) / Math.max(page.width, page.height))
     const output = newCanvas(page.width * scale, page.height * scale)
     const ctx = output.getContext('2d')!
@@ -106,7 +125,7 @@ export async function render(request: RenderRequest): Promise<Rendered> {
         ctx.fillRect(0, 0, output.width, output.height)
     }
     ctx.scale(output.width / page.width, output.height / page.height)
-    paintDocument(ctx, document, layer => pictures.get(layer.id) ?? null)
+    paintDocument(ctx, document, pictureFor)
     const canvas = output as unknown as Canvas
     const bytes =
         request.format === 'png'

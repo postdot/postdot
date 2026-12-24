@@ -101,6 +101,57 @@ describe('post cancellation and duplication', () => {
         }
     })
 
+    it('puts cancelled channels back in drafts that can be scheduled again', async () => {
+        const database = (await openTestDatabase()).database
+        try {
+            const { store, projectId, post, publications } = await seedPost(database)
+            const [first, second, draft] = publications.map(publication => publication.id)
+            const restore = (ids: readonly string[]) =>
+                store.restorePublications({
+                    projectId,
+                    publicationIds: ids,
+                    subjectId: 'user-1',
+                })
+            await store.cancelPostPublications({ projectId, postId: post.id, subjectId: 'user-1' })
+
+            // One publication that cannot come back leaves the others as they are.
+            await expect(restore([first!, draft!])).rejects.toMatchObject({
+                code: 'invalid_transition',
+            })
+            const restored = await restore([first!])
+            expect(restored).toMatchObject([{ id: first, state: 'draft', scheduledAt: null }])
+
+            const editor = await store.getPublicationEditorState(projectId, first!, 'user-1')
+            expect(editor?.draft.content).toMatchObject({
+                body: 'Version for Product announcements',
+            })
+            const promoted = await store.promotePublicationDraft({
+                projectId,
+                publicationId: first!,
+                subjectId: 'user-1',
+                expectedRevision: editor!.draft.revision,
+                scheduledAt: now + 7_200_000,
+            })
+            expect(promoted).toMatchObject({
+                state: 'scheduled',
+                scheduledAt: now + 7_200_000,
+            })
+            const events = await store.listAuditEvents(projectId, 'user-1')
+            expect(events?.filter(event => event.action === 'publication.restored')).toHaveLength(1)
+
+            await store.deletePost({
+                projectId,
+                postId: post.id,
+                subjectId: 'user-1',
+                actorRole: 'owner',
+            })
+            await expect(restore([second!])).rejects.toMatchObject({ code: 'invalid_transition' })
+            expect(await restore(['missing'])).toBeNull()
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
     it('starts a new draft post from a cancelled one without touching its history', async () => {
         const database = (await openTestDatabase()).database
         try {

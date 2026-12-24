@@ -710,6 +710,7 @@ describe('media HTTP routes', () => {
             expect(await settings.json()).toEqual({
                 maxSourceBytes: uploadLimit * 3 + 1024,
                 temporaryVideoRetentionDays: 7,
+                drawDesigns: true,
             })
             const saved = await jsonRequest(app, '/api/settings/media', cookie, {
                 method: 'PUT',
@@ -721,6 +722,7 @@ describe('media HTTP routes', () => {
             expect(await saved.json()).toEqual({
                 maxSourceBytes: uploadLimit * 6,
                 temporaryVideoRetentionDays: 3,
+                drawDesigns: true,
             })
             expect((await reserveVideo()).status).toBe(201)
 

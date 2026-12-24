@@ -2509,6 +2509,15 @@ export const api = {
         )
     },
 
+    /** Puts cancelled publications back in drafts, without their former time. */
+    async restorePublications(projectId: string, publicationIds: readonly string[]) {
+        return unwrap(
+            await client.api.projects({ projectId }).publications.restore.patch({
+                publicationIds: [...publicationIds],
+            })
+        )
+    },
+
     /** Cancels every scheduled channel of a post; the confirmed set guards against changes. */
     async cancelPost(projectId: string, postId: string, expectedPublicationIds: readonly string[]) {
         return unwrap(
@@ -2715,6 +2724,7 @@ export const api = {
     async saveMediaSettings(input: {
         maxSourceBytes: number | null
         temporaryVideoRetentionDays: number
+        drawDesigns: boolean
     }) {
         return unwrap(await client.api.settings.media.put(input))
     },

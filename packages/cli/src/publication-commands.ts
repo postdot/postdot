@@ -1014,6 +1014,26 @@ export function registerPublicationCommands(program: Command) {
             )
         })
     }
+    scoped('restore', 'Put cancelled publications back in drafts, without their former time.')
+        .requiredOption(
+            '--publications <ids>',
+            'Comma-separated publication identifiers',
+            commaSeparatedIds
+        )
+        .action(async (_options, current: Command) => {
+            const options = current.optsWithGlobals<Options & { publications: string[] }>()
+            const { client, projectId } = projectConnection(options)
+            const body = await result(
+                client.api
+                    .projects({ projectId })
+                    .publications.restore.patch({ publicationIds: options.publications })
+            )
+            output(
+                body,
+                'Publications restored as drafts. Schedule them again to publish.',
+                options
+            )
+        })
     scoped(
         'bulk-edit',
         'Edit tags, channels and times across posts; each post applies or is refused with its reason.'

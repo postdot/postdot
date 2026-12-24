@@ -1152,6 +1152,9 @@ export function requiredApiKeyCapability(
         ) {
             return 'publication:dispatch'
         }
+        // Restoring a cancelled publication only makes a draft again.
+        if (detail.length === 1 && detail[0] === 'restore' && normalizedMethod === 'PATCH')
+            return 'publication:manage'
         if (detail.length === 1 && normalizedMethod === 'DELETE') return 'publication:manage'
         if (detail[1] === 'tags' && detail.length === 2) {
             if (normalizedMethod === 'GET') return 'project:read'
@@ -1328,12 +1331,12 @@ export function requiredApiKeyCapability(
         if (detail.length <= 1 && normalizedMethod === 'GET') return 'project:read'
         if (
             detail.length === 2 &&
-            ['preview', 'picture'].includes(detail[1] ?? '') &&
+            ['preview', 'picture', 'file'].includes(detail[1] ?? '') &&
             normalizedMethod === 'GET'
         )
             return 'project:read'
         if (detail.length === 0) return normalizedMethod === 'POST' ? 'media:manage' : null
-        if (detail.length === 1 && detail[0] === 'compose')
+        if (detail.length === 1 && ['compose', 'file'].includes(detail[0] ?? ''))
             return normalizedMethod === 'POST' ? 'media:manage' : null
         if (detail.length === 2 && ['changes', 'undo', 'export'].includes(detail[1] ?? ''))
             return normalizedMethod === 'POST' ? 'media:manage' : null

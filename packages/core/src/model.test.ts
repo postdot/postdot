@@ -308,6 +308,44 @@ describe('publication lifecycle', () => {
             'invalid_transition'
         )
     })
+
+    test('restores a cancelled publication as a draft that keeps no time', () => {
+        const fixture = createFixture()
+        const scheduled = transitionPublication({
+            publication: createPublication({
+                id: 'publication',
+                ...fixture,
+                createdBy: fixture.actor,
+                targetRevisionId: 'target-revision',
+                now,
+            }),
+            to: 'scheduled',
+            actor: fixture.actor,
+            now: now + 1,
+            scheduledAt: now + 100,
+        })
+        const cancelled = transitionPublication({
+            publication: scheduled,
+            to: 'cancelled',
+            actor: fixture.actor,
+            now: now + 2,
+        })
+        const restore = (publication: typeof cancelled) =>
+            transitionPublication({
+                publication,
+                to: 'draft',
+                actor: fixture.actor,
+                now: now + 3,
+            })
+
+        expect(restore(cancelled)).toMatchObject({
+            state: 'draft',
+            scheduledAt: null,
+            scheduledByActorId: null,
+            targetRevisionId: null,
+        })
+        expectInvariant(() => restore(scheduled), 'invalid_transition')
+    })
 })
 
 describe('job lifecycle', () => {

@@ -1152,8 +1152,9 @@ export function registerAdminCommands(program: Command) {
     const describeMediaSettings = (body: {
         maxSourceBytes: number | null
         temporaryVideoRetentionDays: number
+        drawDesigns: boolean
     }) =>
-        `${body.maxSourceBytes === null ? 'No media budget' : `Media budget: ${body.maxSourceBytes} bytes`}. Temporary videos stay ${body.temporaryVideoRetentionDays} days after delivery.`
+        `${body.maxSourceBytes === null ? 'No media budget' : `Media budget: ${body.maxSourceBytes} bytes`}. Temporary videos stay ${body.temporaryVideoRetentionDays} days after delivery. The server ${body.drawDesigns ? 'draws' : 'does not draw'} image designs.`
     mediaSettings
         .command('get')
         .description('Show the media budget and how long temporary videos stay after delivery.')
@@ -1178,9 +1179,12 @@ export function registerAdminCommands(program: Command) {
             'Days a temporary video stays after confirmed delivery (1 to 3650)',
             nonnegativeInteger
         )
+        .option('--draw-designs', 'Draw image designs on the server, for agents and Assistant')
+        .option('--no-draw-designs', 'Leave drawing to the image editor')
         .action(async (_options, command: Command) => {
             const options = command.optsWithGlobals<
                 Options & {
+                    drawDesigns?: boolean
                     maxSourceBytes?: number
                     budget: boolean
                     videoRetentionDays?: number
@@ -1201,6 +1205,7 @@ export function registerAdminCommands(program: Command) {
                         : (options.maxSourceBytes ?? current.maxSourceBytes),
                     temporaryVideoRetentionDays:
                         options.videoRetentionDays ?? current.temporaryVideoRetentionDays,
+                    drawDesigns: options.drawDesigns ?? current.drawDesigns,
                 })
             )
             output(body, describeMediaSettings(body), options)

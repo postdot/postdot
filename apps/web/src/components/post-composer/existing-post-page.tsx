@@ -18,6 +18,7 @@ import { CopyIcon } from '@solar-icons/react/linear/copy'
 import { ForbiddenIcon } from '@solar-icons/react/linear/forbidden'
 import { ShareIcon } from '@solar-icons/react/linear/share'
 import { TrashBinTrashIcon } from '@solar-icons/react/linear/trash-bin-trash'
+import { UndoLeftIcon } from '@solar-icons/react/linear/undo-left'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useBlocker, useRouterState } from '@tanstack/react-router'
 import { lazy, Suspense, useMemo, useState, useEffect, useRef, type SetStateAction } from 'react'
@@ -401,6 +402,13 @@ function ExistingPostEditor({
             },
         })
     }
+    async function restoreCancelledPost() {
+        const epoch = access.getAccessEpoch()
+        const restored = await postActions.onRestorePublications(
+            data.editors.map(editor => editor.publication.id)
+        )
+        if (restored && epoch === access.getAccessEpoch()) await session.reload()
+    }
     function requestSplit(publicationId: string) {
         setEditingIds(current => new Set(current).add(publicationId))
         setSplitRequest(publicationId)
@@ -684,9 +692,20 @@ function ExistingPostEditor({
                 </DialogContent>
             </Dialog>
             {everyChannelLocked && everyChannelFinished && everyChannelCancelled && !readOnly ? (
-                <p data-post-locked-notice className="mb-3 text-sm text-muted-foreground">
-                    {m.post_all_cancelled_notice()}
-                </p>
+                <div
+                    data-post-locked-notice
+                    className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-muted-foreground">
+                    <p>{m.post_all_cancelled_notice()}</p>
+                    <Button
+                        size="sm"
+                        variant="outline"
+                        data-post-restore-action
+                        disabled={blocked || postActions.pending}
+                        onClick={() => void restoreCancelledPost()}>
+                        <UndoLeftIcon aria-hidden="true" />
+                        {m.publication_restore()}
+                    </Button>
+                </div>
             ) : null}
             {postActions.error && !cancelAllOpen && !deleteOpen ? (
                 <p role="alert" className="mb-3 text-sm text-state-failed">
@@ -727,7 +746,8 @@ function ExistingPostEditor({
                     const epoch = access.getAccessEpoch()
                     const cancelled = await postActions.onCancelPost(
                         data.post.id,
-                        scheduledEditors.map(editor => editor.publication.id)
+                        scheduledEditors.map(editor => editor.publication.id),
+                        () => session.reload()
                     )
                     if (epoch === access.getAccessEpoch()) await session.reload()
                     return cancelled

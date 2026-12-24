@@ -3,6 +3,7 @@ import { Pressable, Text, View } from 'react-native'
 
 import {
     approvalActionKey,
+    approvalStudioKey,
     fillPlaceholders,
     publicationStateKey,
     readSharedApproval,
@@ -33,10 +34,12 @@ export function AssistantApproval({
     readonly failed: boolean
     readonly onDecide: (decision: 'approve' | 'decline') => void
 }) {
-    const { t, theme, locale } = useApp()
+    const { say, t, theme, locale } = useApp()
     const [open, setOpen] = useState(false)
     const detail = readSharedApproval(approval.snapshot)
-    const label = approvalActionKey(approval.tool)
+    const actionKey = approvalActionKey(approval.tool)
+    const studioKey = approvalStudioKey(approval.tool)
+    const label = actionKey !== null ? t(actionKey) : studioKey !== null ? say(studioKey) : null
     const canApprove = detail !== null && label !== null
 
     if (detail === null) {
@@ -63,7 +66,7 @@ export function AssistantApproval({
     return (
         <View style={[cardStyle(theme), { gap: 6 }]}>
             <Text style={{ color: theme.ink, fontFamily: fontFor(500, locale), fontSize: 13 }}>
-                {label !== null ? t(label) : t('assistant_approval_title')}
+                {label ?? t('assistant_approval_title')}
             </Text>
             <Text
                 numberOfLines={2}

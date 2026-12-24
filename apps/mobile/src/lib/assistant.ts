@@ -9,6 +9,7 @@
 import { assistantPersonToken } from '@postdot/core'
 
 import type { MessageKey } from './i18n'
+import { studioKey, type StudioMessageKey } from './studio-messages'
 
 export type SharedConversationScope =
     | { readonly kind: 'project'; readonly projectId: string }
@@ -183,6 +184,15 @@ const approvalActionKeys: Readonly<Record<string, MessageKey>> = {
     create_review_link: 'assistant_action_create_review_link',
     revoke_review_link: 'assistant_action_revoke_review_link',
     propose_guideline: 'guideline_action',
+}
+
+/** The tools named with a word Studio already shows elsewhere. */
+const approvalStudioKeys: Readonly<Record<string, StudioMessageKey>> = {
+    restore_publications: studioKey('publication_restore'),
+}
+
+export function approvalStudioKey(tool: string): StudioMessageKey | null {
+    return approvalStudioKeys[tool] ?? null
 }
 
 export function approvalActionKey(tool: string): MessageKey | null {

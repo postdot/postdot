@@ -114,7 +114,7 @@ test('keeps publication detail actions aligned with the scheduled lifecycle', as
     await expect(page.locator('[data-publication-cancel-confirm="true"]')).toBeVisible()
 
     await page.locator('[data-publication-cancel-confirm="true"]').click()
-    await expect(page.getByText('Publication cancelled.', { exact: true })).toBeVisible()
+    await expect(page.getByText('1 channel cancelled', { exact: false })).toBeVisible()
     await expect(page.locator('[data-publication-action="cancel"]')).toHaveCount(0)
     await expect(page.locator('[data-channel-active]')).toContainText('Cancelled')
     // A cancelled channel is read-only: its tab shows the content without a text box.
@@ -213,6 +213,74 @@ test('keeps publication detail actions aligned with the scheduled lifecycle', as
     ).toBeVisible()
     await expect(page.getByRole('button', { name: 'Review and update', exact: true })).toBeEnabled()
     await captureEvidenceScreenshot(page, testInfo, 'stale-version-mobile.png', { fullPage: true })
+})
+
+test('puts a cancelled post back in drafts, from the notice and from the page', async ({
+    page,
+}) => {
+    const suffix = randomUUID().slice(0, 8)
+    const projectId = await createAccountAndProject(page, suffix)
+    const channelResponse = await page.request.post(`/api/projects/${projectId}/channels`, {
+        data: { name: `E2E restored destination ${suffix}`, profile: 'manual-message' },
+    })
+    expect(channelResponse.status()).toBe(201)
+    const { channel } = (await channelResponse.json()) as { channel: { id: string } }
+    const postResponse = await page.request.post(`/api/projects/${projectId}/posts`, {
+        data: {
+            sourceContent: {
+                body: { format: 'plain_text', text: `E2E restored source ${suffix}` },
+                media: [],
+            },
+            publications: [
+                {
+                    channelId: channel.id,
+                    deliveryMode: 'manual',
+                    scheduledAt: Date.now() + 86_400_000,
+                    targetContent: { body: 'E2E restored text', media: [] },
+                },
+            ],
+        },
+    })
+    expect(postResponse.status()).toBe(201)
+    const { publications } = (await postResponse.json()) as { publications: { id: string }[] }
+    const publicationId = publications[0]!.id
+    const state = async () => {
+        const response = await page.request.get(
+            `/api/projects/${projectId}/publications/${publicationId}/editor`
+        )
+        return (await response.json()).editor.publication.state as string
+    }
+    await page.goto(`/dashboard/projects/${projectId}/publications/${publicationId}`)
+    const active = page.locator('[data-channel-active]')
+
+    await active.locator('[data-publication-row-actions]').click()
+    await page.locator('[data-publication-action="cancel"]').click()
+    await page.locator('[data-publication-cancel-confirm="true"]').click()
+    await expect(active).toContainText('Cancelled')
+    await page
+        .locator('[data-slot="toast"]')
+        .getByRole('button', { name: 'Restore as draft', exact: true })
+        .click()
+    await expect(active).toContainText('Draft')
+    await expect(composerText(page)).toHaveText('E2E restored text')
+    expect(await state()).toBe('draft')
+
+    // Later, once the notice is gone, the page itself offers the same way back.
+    const promoted = await page.request.post(
+        `/api/projects/${projectId}/publications/${publicationId}/draft/promote`,
+        { data: { expectedRevision: 1, scheduledAt: Date.now() + 86_400_000 } }
+    )
+    expect(promoted.ok()).toBe(true)
+    const cancel = await page.request.patch(`/api/projects/${projectId}/publications/cancel`, {
+        data: { publicationIds: [publicationId] },
+    })
+    expect(cancel.ok()).toBe(true)
+    await page.reload()
+    await expect(composerText(page)).toHaveCount(0)
+    await page.locator('[data-post-restore-action]').click()
+    await expect(active).toContainText('Draft')
+    await expect(composerText(page)).toBeVisible()
+    expect(await state()).toBe('draft')
 })
 
 test('shows the active-profile refusal when promotion rejects a superseded draft', async ({

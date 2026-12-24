@@ -139,6 +139,7 @@ describe('user API-key capability policy', () => {
         ],
         ['PATCH', '/api/projects/project-1/publications/schedule', 'publication:dispatch'],
         ['PATCH', '/api/projects/project-1/publications/cancel', 'publication:dispatch'],
+        ['PATCH', '/api/projects/project-1/publications/restore', 'publication:manage'],
         [
             'POST',
             '/api/projects/project-1/publications/publication-1/retry',

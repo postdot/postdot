@@ -84,7 +84,8 @@ cached analytics read from an active provider refresh, which makes a real call.
 ## Designs that are not drawn
 
 `image_design_renderer_unavailable` on looking at or exporting a design (from 0.13): the
-renderer is turned off (`POSTDOT_DESIGN_RENDERER_DIR=off`), busy, or could not start. It takes
+renderer is turned off (`drawDesigns` in `postdot settings media get`, or
+`POSTDOT_DESIGN_RENDERER_DIR=off`), busy, or could not start. It takes
 up to about 300 MB while it draws, so check the memory limit of the container first. It has no
 log of its own and starts again with the next request. `image_design_too_heavy` is about the
 pictures of that design, not about the server. The image editor in Studio does not use it.

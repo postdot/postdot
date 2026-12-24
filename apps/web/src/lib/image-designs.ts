@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 
-import { client, unwrap } from '@/lib/api-transport'
+import { client, errorFrom, unwrap } from '@/lib/api-transport'
 
 export const imageDesignsKey = (projectId: string) => ['image-designs', projectId] as const
 
@@ -67,3 +67,33 @@ export async function deleteImageDesign(projectId: string, designId: string): Pr
 /** Each saved revision has its own address, so that a browser never shows an older picture. */
 export const imageDesignPreviewUrl = ({ projectId, id, revision }: ImageDesign) =>
     `/api/projects/${encodeURIComponent(projectId)}/image-designs/${encodeURIComponent(id)}/preview?revision=${revision}`
+
+/** The design as a drawing, or whole with its pictures, to be opened by another installation. */
+export async function downloadImageDesign(
+    { projectId, id, name }: ImageDesign,
+    kind: 'svg' | 'postdot'
+): Promise<File> {
+    const path = `/api/projects/${encodeURIComponent(projectId)}/image-designs/${encodeURIComponent(id)}`
+    const response = await fetch(kind === 'svg' ? `${path}/picture?format=svg` : `${path}/file`)
+    if (!response.ok) throw errorFrom(response.status, await response.json().catch(() => null))
+    return new File([await response.blob()], `${name}.${kind}`)
+}
+
+/** Adds the design of a file to the project, and its pictures to the library. */
+export async function openImageDesignFile(projectId: string, file: File): Promise<ImageDesign> {
+    const response = await fetch(
+        `/api/projects/${encodeURIComponent(projectId)}/image-designs/file`,
+        { method: 'POST', headers: { 'content-type': 'application/octet-stream' }, body: file }
+    )
+    if (!response.ok) throw errorFrom(response.status, await response.json().catch(() => null))
+    return (await response.json()) as ImageDesign
+}
+
+/** Hands a file to the browser to be saved. */
+export function saveToDevice(file: File) {
+    const link = document.createElement('a')
+    link.href = URL.createObjectURL(file)
+    link.download = file.name
+    link.click()
+    setTimeout(() => URL.revokeObjectURL(link.href), 10_000)
+}

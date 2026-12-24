@@ -2,15 +2,15 @@ import { rowsByPost, type PostRow } from './post-rows'
 import type { QueueGroups, QueuePublication } from './queue'
 
 /**
- * Pure feed shaping for the queue screen: the four underline tabs, their
+ * Pure feed shaping for the queue screen: the underline tabs, their
  * counts, and the flat row list a virtualized list renders. Section order
  * and day grouping stay owned by `groupQueue`; this module only selects
  * and flattens what that grouping produced.
  */
 
-export type QueueFilter = 'all' | 'scheduled' | 'planned' | 'drafts' | 'attention'
+export type QueueFilter = 'all' | 'scheduled' | 'planned' | 'drafts' | 'attention' | 'cancelled'
 
-export type QueueSectionId = 'attention' | 'planned' | 'drafts' | 'published'
+export type QueueSectionId = 'attention' | 'planned' | 'drafts' | 'published' | 'cancelled'
 
 export type QueueRow =
     | { readonly kind: 'header'; readonly key: string; readonly section: QueueSectionId }
@@ -33,6 +33,8 @@ export interface QueueFilterCounts {
     readonly planned: number
     readonly drafts: number
     readonly attention: number
+    /** Never part of `all`: cancelled work left the queue. */
+    readonly cancelled: number
 }
 
 function postCount(items: readonly QueuePublication[]): number {
@@ -57,34 +59,34 @@ export function queueFilterCounts(groups: QueueGroups): QueueFilterCounts {
         planned: postCount(groups.planned),
         drafts: postCount(groups.drafts),
         attention: postCount(groups.attention),
+        cancelled: postCount(groups.cancelled),
     }
 }
 
-/** The groups one filter tab shows. `all` keeps every section in queue order. */
+const noGroups: QueueGroups = {
+    attention: [],
+    days: [],
+    planned: [],
+    drafts: [],
+    published: [],
+    cancelled: [],
+}
+
+/** The groups one filter tab shows. `all` keeps the whole queue, without cancelled work. */
 export function filterGroups(groups: QueueGroups, filter: QueueFilter): QueueGroups {
     switch (filter) {
         case 'scheduled':
-            return { attention: [], days: groups.days, planned: [], drafts: [], published: [] }
+            return { ...noGroups, days: groups.days }
         case 'planned':
-            return {
-                attention: [],
-                days: [],
-                planned: groups.planned,
-                drafts: [],
-                published: [],
-            }
+            return { ...noGroups, planned: groups.planned }
         case 'drafts':
-            return { attention: [], days: [], planned: [], drafts: groups.drafts, published: [] }
+            return { ...noGroups, drafts: groups.drafts }
         case 'attention':
-            return {
-                attention: groups.attention,
-                days: [],
-                planned: [],
-                drafts: [],
-                published: [],
-            }
+            return { ...noGroups, attention: groups.attention }
+        case 'cancelled':
+            return { ...noGroups, cancelled: groups.cancelled }
         case 'all':
-            return groups
+            return { ...groups, cancelled: [] }
     }
 }
 
@@ -120,6 +122,7 @@ export function flattenQueue(groups: QueueGroups, filter: QueueFilter): readonly
     pushSection('planned', visible.planned)
     pushSection('drafts', visible.drafts)
     pushSection('published', visible.published)
+    pushSection('cancelled', visible.cancelled)
     return rows
 }
 
