@@ -20,7 +20,9 @@ import {
     isTimeoutError,
     listProjects,
     MobileApiError,
+    signInWithCode,
     signInWithEmail,
+    type CodeNeeded,
     type MobileCredentials,
 } from '../lib/api'
 import { peekPendingTarget } from '../lib/push'
@@ -33,7 +35,7 @@ type AuthMethod = 'email' | 'apiKey'
 type Step = 'server' | 'auth' | 'project'
 
 export function ConnectScreen() {
-    const { locale, t, theme, connect, sessionExpired, expiredServerUrl } = useApp()
+    const { locale, say, t, theme, connect, sessionExpired, expiredServerUrl } = useApp()
     const [step, setStep] = useState<Step>('server')
     const [prefsOpen, setPrefsOpen] = useState(false)
     const [serverInput, setServerInput] = useState(() => expiredServerUrl ?? '')
@@ -140,7 +142,18 @@ export function ConnectScreen() {
         setRefused(false)
         setCookieNote(false)
         try {
-            const result = await signInWithEmail(serverUrl, email, password)
+            const result =
+                started === null
+                    ? await signInWithEmail(serverUrl, email, password)
+                    : await signInWithCode(serverUrl, started, code, codeKind, email)
+            if ('codeNeeded' in result) {
+                setCode('')
+                setCodeKind('app')
+                setStarted(result)
+                setSigningIn(false)
+                return
+            }
+            setStarted(null)
             await finishSignIn({ kind: 'cookie', cookie: result.cookie }, result.email)
         } catch (error) {
             if (error instanceof MobileApiError && error.code === 'cookie_unavailable') {
@@ -151,7 +164,13 @@ export function ConnectScreen() {
             } else if (error instanceof MobileApiError && error.code === 'timeout') {
                 setAuthError(t('request_timeout'))
             } else {
-                setAuthError(t('sign_in_failed'))
+                setAuthError(
+                    started === null
+                        ? t('sign_in_failed')
+                        : codeKind === 'app'
+                          ? say('two_factor_error_code')
+                          : say('two_factor_error_backup_code')
+                )
                 setRefused(isAuthenticationError(error))
             }
             setSigningIn(false)
@@ -168,11 +187,16 @@ export function ConnectScreen() {
     // any credential is typed or sent on that connection.
     const showInsecureNote = serverUrl !== null && serverUrl.startsWith('http://')
 
+    const [started, setStarted] = useState<CodeNeeded | null>(null)
+    const [code, setCode] = useState('')
+    const [codeKind, setCodeKind] = useState<'app' | 'backup'>('app')
     const passwordInput = useRef<ComponentRef<typeof TextInput>>(null)
     const filled =
-        method === 'email'
-            ? email.trim().length > 0 && password.length > 0
-            : apiKey.trim().length > 0
+        started !== null
+            ? code.trim().length > 0
+            : method === 'email'
+              ? email.trim().length > 0 && password.length > 0
+              : apiKey.trim().length > 0
 
     function signIn() {
         if (signingIn || !filled) return
@@ -317,6 +341,7 @@ export function ConnectScreen() {
                                 accessibilityLabel={t('switch_server')}
                                 onPress={() => {
                                     setStep('server')
+                                    setStarted(null)
                                     clearRefusal()
                                 }}
                                 hitSlop={8}
@@ -346,7 +371,9 @@ export function ConnectScreen() {
                                     fontFamily: fontFor(600, locale),
                                     fontSize: 22,
                                 }}>
-                                {t('auth_sign_in_title')}
+                                {started === null
+                                    ? t('auth_sign_in_title')
+                                    : say('two_factor_challenge_title')}
                             </Text>
                             {showInsecureNote ? (
                                 <Text
@@ -361,20 +388,71 @@ export function ConnectScreen() {
                             ) : null}
                         </View>
 
-                        <SegmentedControl<AuthMethod>
-                            label={t('auth_sign_in_title')}
-                            value={method}
-                            onChange={nextMethod => {
-                                setMethod(nextMethod)
-                                clearRefusal()
-                            }}
-                            options={[
-                                { value: 'email', label: t('auth_method_email') },
-                                { value: 'apiKey', label: t('auth_method_key') },
-                            ]}
-                        />
+                        {started === null ? (
+                            <SegmentedControl<AuthMethod>
+                                label={t('auth_sign_in_title')}
+                                value={method}
+                                onChange={nextMethod => {
+                                    setMethod(nextMethod)
+                                    clearRefusal()
+                                }}
+                                options={[
+                                    { value: 'email', label: t('auth_method_email') },
+                                    { value: 'apiKey', label: t('auth_method_key') },
+                                ]}
+                            />
+                        ) : null}
 
-                        {method === 'email' ? (
+                        {started !== null ? (
+                            <View style={{ gap: 12 }}>
+                                <Text
+                                    style={{
+                                        color: theme.muted,
+                                        fontFamily: fontFor(400, locale),
+                                        fontSize: 14,
+                                        lineHeight: 20,
+                                    }}>
+                                    {codeKind === 'app'
+                                        ? say('two_factor_challenge_app_description')
+                                        : say('two_factor_challenge_backup_description')}
+                                </Text>
+                                <TextField
+                                    key={codeKind}
+                                    label={
+                                        codeKind === 'app'
+                                            ? say('two_factor_code_label')
+                                            : say('two_factor_backup_code_label')
+                                    }
+                                    value={code}
+                                    onChangeText={value => {
+                                        setCode(value)
+                                        if (refused) clearRefusal()
+                                    }}
+                                    error={refused ? (authError ?? undefined) : undefined}
+                                    {...(codeKind === 'app'
+                                        ? { keyboardType: 'number-pad' as const }
+                                        : {})}
+                                    autoComplete={codeKind === 'app' ? 'one-time-code' : 'off'}
+                                    ltr
+                                    testID="two-factor-code"
+                                    submit="go"
+                                    onSubmit={signIn}
+                                />
+                                <ActionButton
+                                    variant="ghost"
+                                    label={
+                                        codeKind === 'app'
+                                            ? say('two_factor_use_backup_code')
+                                            : say('two_factor_use_app')
+                                    }
+                                    onPress={() => {
+                                        setCode('')
+                                        clearRefusal()
+                                        setCodeKind(codeKind === 'app' ? 'backup' : 'app')
+                                    }}
+                                />
+                            </View>
+                        ) : method === 'email' ? (
                             <View style={{ gap: 16 }}>
                                 <TextField
                                     label={t('email_label')}
@@ -454,7 +532,11 @@ export function ConnectScreen() {
                         ) : null}
 
                         <ActionButton
-                            label={t('sign_in_button')}
+                            label={
+                                started === null
+                                    ? t('sign_in_button')
+                                    : say('two_factor_challenge_submit')
+                            }
                             loading={signingIn}
                             disabled={!filled}
                             onPress={signIn}
@@ -497,6 +579,7 @@ export function ConnectScreen() {
                         <ProjectOptions
                             projects={projects}
                             projectId={null}
+                            server={{ serverUrl, credentials }}
                             onSelect={projectId => {
                                 void connect({ serverUrl, credentials, userLabel }, projectId)
                             }}

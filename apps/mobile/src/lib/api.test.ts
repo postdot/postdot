@@ -35,6 +35,7 @@ import {
     REQUEST_TIMEOUT_MS,
     reschedulePublication,
     retryPublication,
+    signInWithCode,
     signInWithEmail,
     signOut,
     undoManualPublication,
@@ -45,6 +46,7 @@ import {
     type UploadPolicy,
 } from './api'
 import { base64ToBytes, bytesToBase64 } from './media-metadata'
+import { queryCache, queryKeys } from './query-cache'
 
 function mediaClient(
     reserved: unknown[],
@@ -373,6 +375,38 @@ describe('checkServer', () => {
     })
 })
 
+describe('a write the server accepted', () => {
+    const answering = (status: number) => async () =>
+        new Response(JSON.stringify({ id: 'x' }), {
+            status,
+            headers: { 'content-type': 'application/json' },
+        })
+    const sent = async (method: string, path: string, status = 200) => {
+        const told: string[] = []
+        const stop = queryCache.subscribe(prefix => told.push(prefix))
+        queryCache.set(queryKeys.ideas('p1'), ['old'])
+        told.length = 0
+        await createTimedFetcher(answering(status))(`https://example.com${path}`, { method })
+        await Bun.sleep(90)
+        stop()
+        return { told, fresh: queryCache.isFresh(queryKeys.ideas('p1')) }
+    }
+
+    it('has the lists of its project read again, whoever asked for it', async () => {
+        expect(await sent('POST', '/api/projects/p1/posts')).toEqual({
+            told: [queryKeys.project('p1')],
+            fresh: false,
+        })
+    })
+
+    it('leaves them alone for a read, a refusal, or another project', async () => {
+        const untouched = { told: [], fresh: true }
+        expect(await sent('GET', '/api/projects/p1/posts')).toEqual(untouched)
+        expect(await sent('POST', '/api/projects/p1/posts', 409)).toEqual(untouched)
+        expect((await sent('POST', '/api/projects/p2/posts')).fresh).toBe(true)
+    })
+})
+
 describe('signInWithEmail', () => {
     it('returns the session cookie when the platform exposes it', async () => {
         const fetcher = async () =>
@@ -385,6 +419,46 @@ describe('signInWithEmail', () => {
         await expect(
             signInWithEmail('https://example.com', 'owner@example.com', 'password-123', fetcher)
         ).resolves.toEqual({ cookie: 'postdot.session_token=tok', email: 'owner@example.com' })
+    })
+    it('asks for the code of an account that has a second factor', async () => {
+        const sent: { url: string; cookie: string | undefined; body: unknown }[] = []
+        const fetcher = async (input: string | URL | Request, init?: RequestInit) => {
+            const url = String(input)
+            const { cookie } = init!.headers as Record<string, string>
+            sent.push({ url, cookie, body: JSON.parse(String(init!.body)) })
+            const first = url.endsWith('/sign-in/email')
+            return {
+                ok: true,
+                status: 200,
+                headers: headersWith([
+                    first
+                        ? '__Secure-better-auth.two_factor=step; Path=/; HttpOnly'
+                        : '__Secure-better-auth.session_token=tok; Path=/; HttpOnly',
+                ]),
+                json: async () =>
+                    first
+                        ? { twoFactorRedirect: true, twoFactorMethods: ['totp'] }
+                        : { user: { email: 'owner@example.com' } },
+            } as unknown as Response
+        }
+        const server = 'https://example.com'
+        const started = await signInWithEmail(server, 'owner@example.com', 'password', fetcher)
+        expect(started).toEqual({
+            codeNeeded: true,
+            cookie: '__Secure-better-auth.two_factor=step',
+        })
+        if (!('codeNeeded' in started)) throw new Error('unreachable')
+        await expect(
+            signInWithCode(server, started, ' 123456 ', 'app', 'owner@example.com', fetcher)
+        ).resolves.toEqual({
+            cookie: '__Secure-better-auth.session_token=tok',
+            email: 'owner@example.com',
+        })
+        expect(sent[1]).toEqual({
+            url: `${server}/api/auth/two-factor/verify-totp`,
+            cookie: started.cookie,
+            body: { code: '123456' },
+        })
     })
     it('fails with cookie_unavailable when no cookie is exposed', async () => {
         const fetcher = async () =>

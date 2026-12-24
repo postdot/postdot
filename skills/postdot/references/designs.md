@@ -59,6 +59,8 @@ prefer a `vector`: a `drawing` is what someone drew by hand. The last layer is o
 
 - Prefer `place` to guessed numbers: only the server knows how wide a text is. The answer says
   where every layer stands. Use those numbers to see what overlaps.
+- Give a `name` to the layers and groups you make (`{ "do": "group", "ids": […], "name": "Header" }`):
+  it is what the person reads in their list of layers. A group can hold other groups.
 - A text finds its own height. Give it a `width` to make it wrap.
 - A wrong value is refused with what is accepted, and nothing is changed.
 

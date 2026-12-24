@@ -8,15 +8,22 @@ import {
     type Layer,
 } from './image-document'
 import {
+    alignLayers,
+    canUngroup,
     copyLayers,
     groupLayers,
     layersBounds,
+    pickBeside,
+    pickInside,
     placeAbove,
+    renameLayers,
     reorder,
     scaleLayers,
+    stackRows,
     turnLayers,
     ungroupLayers,
     wholeGroup,
+    withGroup,
     withGroups,
 } from './stack'
 
@@ -32,7 +39,8 @@ const document: ImageDocument = {
 const order = ({ layers }: ImageDocument) =>
     layers
         .map((layer, index) => {
-            const joined = layer.group !== null && layers[index - 1]?.group === layer.group
+            const joined =
+                layer.groups.length > 0 && layers[index - 1]?.groups[0]?.id === layer.groups[0]!.id
             return `${index === 0 ? '' : joined ? '.' : ' '}${layer.id}`
         })
         .join('')
@@ -54,7 +62,7 @@ describe('the stack', () => {
         const grouped = groupLayers(document, ['a', 'c'])
         expect(order(grouped)).toBe('photo b a.c d')
         expect(withGroups(grouped, ['a', 'b'])).toEqual(['a', 'c', 'b'])
-        expect(wholeGroup(grouped, ['a', 'c'])).toBeString()
+        expect(wholeGroup(grouped, ['a', 'c'])).toMatchObject({ name: null })
         expect(wholeGroup(grouped, ['a'])).toBeNull()
         expect(order(ungroupLayers(grouped, ['c']))).toBe('photo b a c d')
         expect(groupLayers(document, ['photo', 'a'])).toBe(document)
@@ -74,23 +82,93 @@ describe('the stack', () => {
         const grouped = groupLayers(document, ['b', 'c'])
         expect(order(placeAbove(grouped, ['d'], 'b'))).toBe('photo a b.d.c')
         expect(order(placeAbove(grouped, ['b'], 'd'))).toBe('photo a c d b')
-        expect(placeAbove(grouped, ['b'], 'd').layers.at(-1)!.group).toBeNull()
-        // A group dropped inside another lands above it instead.
+        expect(placeAbove(grouped, ['b'], 'd').layers.at(-1)!.groups).toEqual([])
+        // A group dropped among another goes in it whole.
         const both = groupLayers({ ...grouped, layers: [...grouped.layers, shape('e')] }, [
             'd',
             'e',
         ])
-        expect(order(placeAbove(both, ['d', 'e'], 'b'))).toBe('photo a b.c d.e')
+        const nested = placeAbove(both, ['d', 'e'], 'b')
+        expect(order(nested)).toBe('photo a b.d.e.c')
+        expect(withGroup(nested, 'd')).toEqual(['b', 'd', 'e', 'c'])
+        expect(wholeGroup(nested, ['d', 'e'])).not.toBeNull()
+    })
+
+    it('puts groups inside groups, and takes one level apart at a time', () => {
+        const pair = groupLayers(document, ['a', 'b'])
+        const nested = groupLayers(pair, ['a', 'b', 'c'])
+        expect(order(nested)).toBe('photo a.b.c d')
+        expect(withGroup(nested, 'a')).toEqual(['a', 'b', 'c'])
+        const move = (ids: string[], to: Parameters<typeof reorder>[2]) =>
+            order(reorder(nested, new Set(ids), to))
+        expect(move(['a', 'b'], 'front')).toBe('photo c.a.b d')
+        expect(move(['a'], 'front')).toBe('photo b.a.c d')
+        const outer = ungroupLayers(nested, ['a', 'b', 'c'])
+        expect(order(outer)).toBe('photo a.b c d')
+        expect(canUngroup(outer, ['a', 'b'])).toBe(true)
+        expect(canUngroup(ungroupLayers(outer, ['a', 'b']), ['a', 'b'])).toBe(false)
+        // Grouping part of a group with something outside takes that part out of it.
+        const taken = groupLayers(nested, ['a', 'd'])
+        expect(order(taken)).toBe('photo b.c a.d')
+    })
+
+    it('goes one level deeper on each second press, and stays there beside it', () => {
+        const nested = groupLayers(groupLayers(document, ['a', 'b']), ['a', 'b', 'c'])
+        expect(pickBeside(nested, [], 'a')).toEqual(['a', 'b', 'c'])
+        expect(pickInside(nested, ['a', 'b', 'c'], 'a')).toEqual(['a', 'b'])
+        expect(pickInside(nested, ['a', 'b'], 'a')).toEqual(['a'])
+        expect(pickBeside(nested, ['a', 'b'], 'c')).toEqual(['c'])
+        expect(pickBeside(nested, ['c'], 'a')).toEqual(['a', 'b'])
+        expect(pickBeside(nested, ['a'], 'b')).toEqual(['b'])
+        expect(pickBeside(nested, ['a'], 'd')).toEqual(['d'])
+    })
+
+    it('lists the stack as a tree, the top first', () => {
+        const nested = groupLayers(groupLayers(document, ['a', 'b']), ['a', 'b', 'c'])
+        const list = (closed: string[] = []) =>
+            stackRows(nested, new Set(closed)).map(
+                ({ group, layers, path }) =>
+                    '  '.repeat(path.length) + (group ? `(${layers.length})` : layers[0]!.id)
+            )
+        expect(list()).toEqual(['d', '(3)', '  c', '  (2)', '    b', '    a', 'photo'])
+        expect(list([wholeGroup(nested, ['a', 'b'])!.id])).toEqual([
+            'd',
+            '(3)',
+            '  c',
+            '  (2)',
+            'photo',
+        ])
+    })
+
+    it('forgets a group that holds a single thing', () => {
+        const nested = groupLayers(groupLayers(document, ['a', 'b']), ['a', 'b', 'c'])
+        const without = (...ids: string[]) => ({
+            ...nested,
+            layers: nested.layers.filter(({ id }) => !ids.includes(id)),
+        })
+        expect(pickInside(without('c'), ['a', 'b'], 'a')).toEqual(['a'])
+        expect(withGroup(without('b', 'c'), 'a')).toEqual(['a'])
+    })
+
+    it('names a layer or a group, and the name follows a copy', () => {
+        const grouped = groupLayers(document, ['a', 'b'])
+        const named = renameLayers(renameLayers(grouped, ['a', 'b'], ' Header '), ['a'], 'Logo')
+        expect(wholeGroup(named, ['a', 'b'])!.name).toBe('Header')
+        expect(named.layers.map(({ name }) => name)).toEqual([null, 'Logo', null, null, null])
+        expect(parseDocument(JSON.parse(JSON.stringify(named)))).toEqual(named)
+        const [copy] = copyLayers(named.layers.slice(1, 3), () => ({}))
+        expect(copy).toMatchObject({ name: 'Logo', groups: [{ name: 'Header' }] })
+        expect(renameLayers(named, ['a'], '  ').layers[1]!.name).toBeNull()
     })
 
     it('copies a group as a group of its own', () => {
         const grouped = groupLayers(document, ['a', 'b'])
         const [a, b] = copyLayers(
-            grouped.layers.filter(({ group }) => group !== null),
+            grouped.layers.filter(({ groups }) => groups.length > 0),
             layer => ({ x: layer.x + 5 })
         )
-        expect(a!.group).toBe(b!.group)
-        expect(a!.group).not.toBe(grouped.layers.find(({ id }) => id === 'a')!.group)
+        expect(a!.groups).toEqual(b!.groups)
+        expect(a!.groups).not.toEqual(grouped.layers.find(({ id }) => id === 'a')!.groups)
         expect(a).toMatchObject({ x: 5 })
         expect(a!.id).not.toBe('a')
     })
@@ -109,11 +187,32 @@ describe('the stack', () => {
         expect(Math.round(turned.x)).toBe(150)
     })
 
+    it('lines one object up with the page, several with each other, a group as one', () => {
+        const at = (id: string, x: number): Layer => ({ ...shape(id, x), y: x })
+        const loose = { ...document, layers: [at('a', 0), at('b', 300), at('c', 500)] }
+        const xs = ({ layers }: ImageDocument) => layers.map(({ x }) => x)
+        expect(xs(alignLayers(loose, ['a'], 'x', 0.5, heightOf))).toEqual([450, 300, 500])
+        expect(xs(alignLayers(loose, ['a', 'b'], 'x', 1, heightOf))).toEqual([300, 300, 500])
+        const grouped = groupLayers(loose, ['a', 'b'])
+        expect(xs(alignLayers(grouped, ['a', 'b'], 'x', 0.5, heightOf))).toEqual([300, 600, 500])
+        expect(xs(alignLayers(grouped, ['a', 'b', 'c'], 'x', 1, heightOf))).toEqual([200, 500, 500])
+        const locked = { ...loose, layers: loose.layers.map(item => ({ ...item, locked: true })) }
+        expect(xs(alignLayers(locked, ['a'], 'x', 0.5, heightOf))).toEqual([0, 300, 500])
+    })
+
     it('keeps groups in stored documents, and reads older ones without any', () => {
         const grouped = groupLayers(document, ['a', 'b'])
         expect(parseDocument(JSON.parse(JSON.stringify(grouped)))).toEqual(grouped)
-        const old = JSON.parse(JSON.stringify(document)) as { layers: { group?: unknown }[] }
-        for (const layer of old.layers) delete layer.group
+        const old = JSON.parse(JSON.stringify(document)) as {
+            layers: { group?: unknown; groups?: unknown; name?: unknown }[]
+        }
+        for (const layer of old.layers) {
+            delete layer.groups
+            delete layer.name
+        }
         expect(parseDocument(old)).toEqual(document)
+        // A layer used to hold the one group it could be in.
+        for (const layer of old.layers.slice(1, 3)) layer.group = 'pair'
+        expect(withGroup(parseDocument(old)!, 'a')).toEqual(['a', 'b'])
     })
 })

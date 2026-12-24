@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Pressable, ScrollView, Switch, Text, View } from 'react-native'
+import { Linking, Pressable, ScrollView, Switch, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
+import { ProjectMark } from '../components/brand/ProjectMark'
 import { SolarIcon } from '../components/Icon'
 import { AppearanceOptions, LanguageOptions, ProjectOptions } from '../components/pickers'
 import { ActionButton } from '../components/primitives/ActionButton'
@@ -13,8 +14,10 @@ import { ConfirmSubject, ErrorBanner, LoadingRow } from '../components/ui'
 import {
     getPersonalNotificationSettings,
     isAuthenticationError,
+    listAssistantModelChoices,
     setPersonalNotificationPreference,
 } from '../lib/api'
+import { formatList } from '../lib/list-format'
 import {
     mobileChannelPresent,
     mobilePreferences,
@@ -40,6 +43,7 @@ import { useCachedQuery } from '../lib/use-query'
  */
 export function SettingsScreen({ onClose }: { readonly onClose: () => void }) {
     const {
+        say,
         t,
         theme,
         connection,
@@ -58,6 +62,26 @@ export function SettingsScreen({ onClose }: { readonly onClose: () => void }) {
     const [projectOpen, setProjectOpen] = useState(false)
     const [signOutOpen, setSignOutOpen] = useState(false)
     const current = currentProject(projects, projectId)
+
+    // What the assistant runs on. It is set up in Studio, where its keys are typed: the row
+    // says whether it is, and opens that page.
+    const loadAssistant = useCallback(
+        (signal: AbortSignal) =>
+            connection === null
+                ? Promise.resolve(null)
+                : listAssistantModelChoices(connection, signal),
+        [connection]
+    )
+    const assistant = useCachedQuery(queryKeys.assistantModels(), loadAssistant)
+    const assistantState =
+        assistant.data === undefined
+            ? ''
+            : assistant.data === null || assistant.data.length === 0
+              ? t('assistant_not_configured_title')
+              : formatList(
+                    locale,
+                    assistant.data.map(({ label }) => label)
+                )
 
     // Personal notification toggles for the mobile push channel. The
     // section explains itself when push cannot arrive: no native bridge
@@ -167,7 +191,13 @@ export function SettingsScreen({ onClose }: { readonly onClose: () => void }) {
                     <SettingsRow
                         label={t('project_label')}
                         value={current?.name ?? ''}
-                        icon={<SolarIcon name="layers" color={theme.muted} size={20} />}
+                        icon={
+                            current === null ? (
+                                <SolarIcon name="layers" color={theme.muted} size={20} />
+                            ) : (
+                                <ProjectMark project={current} server={connection} size={24} />
+                            )
+                        }
                         onPress={() => setProjectOpen(true)}
                     />
                     <SettingsRow
@@ -187,6 +217,19 @@ export function SettingsScreen({ onClose }: { readonly onClose: () => void }) {
                         label={t('theme_label')}
                         value={t(appearanceLabelKey(themePreference))}
                         onPress={() => setAppearanceOpen(true)}
+                    />
+                </GroupedSection>
+
+                <GroupedSection title={t('assistant_title')}>
+                    <SettingsRow
+                        label={say('assistant_settings_title')}
+                        value={assistantState}
+                        onPress={() => {
+                            if (connection === null) return
+                            void Linking.openURL(
+                                `${connection.serverUrl}/dashboard/settings/assistant`
+                            ).catch(() => undefined)
+                        }}
                     />
                 </GroupedSection>
 
@@ -309,6 +352,7 @@ export function SettingsScreen({ onClose }: { readonly onClose: () => void }) {
                 <ProjectOptions
                     projects={projects}
                     projectId={projectId}
+                    server={connection}
                     onSelect={nextProjectId => {
                         setProjectOpen(false)
                         void setProjectId(nextProjectId)

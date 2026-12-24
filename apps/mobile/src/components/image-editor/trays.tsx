@@ -1,5 +1,13 @@
 import {
     ADJUSTMENTS,
+    alignLayers,
+    groupsAround,
+    MAX_NAME,
+    renameLayers,
+    reorder,
+    stackRows,
+    type LayerMove,
+    type StackRow,
     adjustmentMin,
     createShadow,
     drawingColor,
@@ -10,7 +18,6 @@ import {
     groupLayers,
     MAX_SHADOW,
     MAX_SOFTEN,
-    withGroup,
     type Filter,
     type Shadow,
     basePhoto,
@@ -48,13 +55,18 @@ import { Image } from 'expo-image'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native'
 
+import { formatLocaleNumber } from '../../lib/dates'
 import { useApp } from '../../lib/state'
 import { studioKey, type StudioMessageKey } from '../../lib/studio-messages'
 import { contentTextStyle } from '../../lib/text-direction'
 import { fontFor, RADIUS_SM } from '../../lib/theme'
 import { SolarIcon, type IconName } from '../Icon'
+import { ActionButton } from '../primitives/ActionButton'
+import { BottomSheet } from '../primitives/BottomSheet'
+import { TextField } from '../primitives/TextField'
+import { CheckMark } from '../queue/CheckMark'
 import { ColorRow } from './color-row'
-import { Chip, ChipRow, Slider } from './controls'
+import { Chip, ChipRow, DoneButton, Slider } from './controls'
 import { FacePreview } from './face-preview'
 import { FilterPreview } from './filter-preview'
 import { faceWeights } from './font-files'
@@ -591,52 +603,51 @@ const STROKE_TOOLS: readonly [StrokeTool, IconName, StudioMessageKey][] = [
     ['eraser', 'eraser', studioKey('image_eraser_label')],
 ]
 
-/** What the finger draws next. */
+export type StrokePart = 'color' | 'size'
+
+/**
+ * What the finger draws next, on one line: the page is what matters now. The color and the
+ * width open over it, and leave as soon as something is drawn.
+ */
 export function DrawTray({
     look,
     used,
     page,
+    part,
+    nothingToErase,
+    onPart,
     onTool,
     onColor,
     onSize,
+    onDone,
 }: {
     readonly look: Omit<Stroke, 'points'>
     readonly used: readonly string[]
     readonly page: Size
+    readonly part: StrokePart | null
+    readonly nothingToErase: boolean
+    readonly onPart: (part: StrokePart | null) => void
     readonly onTool: (tool: StrokeTool) => void
     readonly onColor: (color: string) => void
     readonly onSize: (size: number) => void
+    readonly onDone: () => void
 }) {
     const { say, theme, locale } = useApp()
     const nothing = () => undefined
+    const largest = Math.max(40, Math.round(Math.max(page.width, page.height) / 8))
+    const toggle = (next: StrokePart) => onPart(part === next ? null : next)
+    const erasing = look.tool === 'eraser'
+    const square = (selected: boolean) => ({
+        width: 44,
+        height: 44,
+        alignItems: 'center' as const,
+        justifyContent: 'center' as const,
+        borderRadius: RADIUS_SM,
+        backgroundColor: selected ? theme.selected : 'transparent',
+    })
     return (
         <>
-            <ChipRow>
-                {STROKE_TOOLS.map(([tool, icon, name]) => (
-                    <Chip
-                        key={tool}
-                        icon={icon}
-                        label={say(name)}
-                        showLabel
-                        selected={look.tool === tool}
-                        onPress={() => onTool(tool)}
-                    />
-                ))}
-            </ChipRow>
-            {look.tool === 'eraser' ? (
-                // As tall as the colors, so that the page does not move under the finger.
-                <View style={{ minHeight: 36, justifyContent: 'center' }}>
-                    <Text
-                        style={{
-                            color: theme.muted,
-                            fontFamily: fontFor(400, locale),
-                            fontSize: 13,
-                            ...contentTextStyle(say('image_eraser_hint')),
-                        }}>
-                        {say('image_eraser_hint')}
-                    </Text>
-                </View>
-            ) : (
+            {part === 'color' && !erasing ? (
                 <ColorRow
                     value={look.color}
                     used={used}
@@ -644,17 +655,131 @@ export function DrawTray({
                     onEnd={nothing}
                     onChange={color => color !== null && onColor(color)}
                 />
-            )}
-            <Slider
-                key={look.tool}
-                label={say('image_thickness_label')}
-                value={look.size}
-                min={1}
-                max={Math.max(40, Math.round(Math.max(page.width, page.height) / 8))}
-                onStart={nothing}
-                onEnd={nothing}
-                onChange={onSize}
-            />
+            ) : null}
+            {part === 'size' ? (
+                <Slider
+                    key={look.tool}
+                    label={say('image_thickness_label')}
+                    value={look.size}
+                    min={1}
+                    max={largest}
+                    onStart={nothing}
+                    onEnd={nothing}
+                    onChange={onSize}
+                />
+            ) : null}
+            {erasing && nothingToErase ? <Label>{say('image_eraser_hint')}</Label> : null}
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                {STROKE_TOOLS.map(([tool, icon, name]) => (
+                    <Chip
+                        key={tool}
+                        icon={icon}
+                        label={say(name)}
+                        selected={look.tool === tool}
+                        onPress={() => {
+                            onPart(null)
+                            onTool(tool)
+                        }}
+                    />
+                ))}
+                <View style={{ flex: 1 }} />
+                {erasing ? null : (
+                    <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={say('image_color_label')}
+                        accessibilityState={{ expanded: part === 'color' }}
+                        onPress={() => toggle('color')}
+                        style={square(part === 'color')}>
+                        <View
+                            style={{
+                                width: 24,
+                                height: 24,
+                                borderRadius: 12,
+                                borderWidth: 2,
+                                borderColor: theme.muted,
+                                backgroundColor: look.color,
+                            }}
+                        />
+                    </Pressable>
+                )}
+                <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={say('image_thickness_label')}
+                    accessibilityState={{ expanded: part === 'size' }}
+                    onPress={() => toggle('size')}
+                    style={square(part === 'size')}>
+                    <Text
+                        style={{
+                            color: theme.ink,
+                            fontFamily: fontFor(600, locale),
+                            fontSize: 14,
+                            fontVariant: ['tabular-nums'],
+                        }}>
+                        {formatLocaleNumber(locale, Math.round(look.size))}
+                    </Text>
+                </Pressable>
+                <DoneButton onPress={onDone} />
+            </View>
+        </>
+    )
+}
+
+const PLACES: readonly ['x' | 'y', number, IconName, StudioMessageKey][] = [
+    ['x', 0, 'objectLeft', studioKey('image_align_left_label')],
+    ['x', 0.5, 'objectCenter', studioKey('image_align_center_label')],
+    ['x', 1, 'objectRight', studioKey('image_align_right_label')],
+    ['y', 0, 'objectTop', studioKey('image_align_top_label')],
+    ['y', 0.5, 'objectMiddle', studioKey('image_align_middle_label')],
+    ['y', 1, 'objectBottom', studioKey('image_align_bottom_label')],
+]
+
+const MOVES: readonly [LayerMove, StudioMessageKey][] = [
+    ['front', studioKey('image_layer_front_label')],
+    ['forward', studioKey('image_layer_forward_label')],
+    ['backward', studioKey('image_layer_backward_label')],
+    ['back', studioKey('image_layer_back_label')],
+]
+
+/** Where the object stands on the page, and over or under what. */
+export function PositionTray({
+    history,
+    ids,
+}: Pick<TrayProps, 'history'> & { readonly ids: readonly string[] }) {
+    const { say, theme } = useApp()
+    return (
+        <>
+            {/* The page has a left and a right, whatever the language. */}
+            <View style={{ flexDirection: 'row', gap: 6, direction: 'ltr' }}>
+                {PLACES.map(([axis, share, icon, name]) => (
+                    <Pressable
+                        key={name}
+                        accessibilityRole="button"
+                        accessibilityLabel={say(name)}
+                        onPress={() =>
+                            history.update(now => alignLayers(now, ids, axis, share, layerHeight))
+                        }
+                        style={({ pressed }) => ({
+                            flex: 1,
+                            height: 48,
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            borderRadius: RADIUS_SM,
+                            backgroundColor: theme.recessed,
+                            opacity: pressed ? 0.6 : 1,
+                        })}>
+                        <SolarIcon name={icon} color={theme.ink} size={22} />
+                    </Pressable>
+                ))}
+            </View>
+            <ChipRow>
+                {MOVES.map(([move, name]) => (
+                    <Chip
+                        key={move}
+                        label={say(name)}
+                        onPress={() => history.update(now => reorder(now, new Set(ids), move))}
+                    />
+                ))}
+            </ChipRow>
         </>
     )
 }
@@ -809,6 +934,13 @@ const KIND_ICONS: Record<Exclude<Layer['kind'], 'shape'>, IconName> = {
     blur: 'blur',
 }
 
+const SHAPE_ICONS: Record<ShapeLayer['shape'], IconName> = {
+    rect: 'square',
+    ellipse: 'circle',
+    line: 'line',
+    arrow: 'arrow',
+}
+
 const SHAPE_NAMES: Record<ShapeLayer['shape'], StudioMessageKey> = {
     rect: studioKey('image_rectangle_label'),
     ellipse: studioKey('image_circle_label'),
@@ -833,88 +965,145 @@ export function LayersTray({
 }: Pick<TrayProps, 'history'> & {
     readonly images: EditorImages
     readonly picked: readonly string[]
-    readonly onSelect: (id: string) => void
+    /** Picks a layer, or the group it is in at that depth. */
+    readonly onSelect: (id: string, depth: number) => void
 }) {
     const { say, theme, locale } = useApp()
     const { document } = history
     const photo = basePhoto(document)
-    // A long press starts gathering layers, to make a group of them.
-    const [marked, setMarked] = useState<readonly string[]>([])
+    const [closed, setClosed] = useState<ReadonlySet<string>>(new Set())
+    // Layers being ticked, to make a group of them. A long press begins it too.
+    const [marked, setMarked] = useState<readonly string[] | null>(null)
+    const [naming, setNaming] = useState<StackRow | null>(null)
     if (document.layers.length === 0) return <Label>{say('image_empty_hint')}</Label>
-    const mark = (id: string) =>
-        setMarked(now =>
-            now.includes(id)
-                ? now.filter(item => item !== id)
-                : [...now, ...withGroup(document, id)]
-        )
-    const toggle = (layer: Layer, name: 'hidden' | 'locked') =>
-        history.update(now => patchLayers(now, [layer.id], item => ({ [name]: !item[name] })))
+    const nameOf = ({ group, layers }: StackRow): string => {
+        const layer = layers[0]!
+        if (group !== null) return group.name ?? say('image_group_label')
+        if (layer.name !== null) return layer.name
+        if (layer === photo) return say('image_photo_label')
+        if (layer.kind === 'text')
+            return layer.text.trim().replaceAll(/\s+/gu, ' ') || say('image_text_label')
+        return say(layer.kind === 'shape' ? SHAPE_NAMES[layer.shape] : KIND_NAMES[layer.kind])
+    }
+    const rows = stackRows(document, closed)
+    const idsOf = (row: StackRow) => row.layers.map(({ id }) => id)
+    const gathering = marked !== null
+    const chosen = marked ?? picked
+    const loose = rows.filter(({ path, layers }) => path.length === 0 && layers[0] !== photo)
+    const single = rows.find(row => {
+        const ids = idsOf(row)
+        return ids.length === chosen.length && ids.every(id => chosen.includes(id))
+    })
+    const mark = (row: StackRow) => {
+        const ids = idsOf(row)
+        setMarked(now => {
+            const held = now ?? []
+            return ids.every(id => held.includes(id))
+                ? held.filter(id => !ids.includes(id))
+                : [...new Set([...held, ...ids])]
+        })
+    }
+    const toggle = (row: StackRow, name: 'hidden' | 'locked', value: boolean) =>
+        history.update(now => patchLayers(now, idsOf(row), () => ({ [name]: value })))
     return (
         <>
-            {marked.length > 1 ? (
-                <ChipRow>
+            <ChipRow>
+                {loose.length < 2 && !gathering ? null : (
                     <Chip
                         icon="layers"
                         label={say('image_group_action')}
                         showLabel
+                        selected={gathering && marked.length > 1 && single === undefined}
                         onPress={() => {
+                            if (marked === null) return setMarked([])
+                            if (marked.length < 2 || single !== undefined) return setMarked(null)
+                            const depth = groupsAround(document, marked).length
                             history.update(now => groupLayers(now, marked))
-                            setMarked([])
-                            onSelect(marked[0]!)
+                            setMarked(null)
+                            onSelect(marked[0]!, depth)
                         }}
                     />
-                </ChipRow>
-            ) : null}
+                )}
+                {gathering ? (
+                    <Chip label={say('common_cancel')} onPress={() => setMarked(null)} />
+                ) : single === undefined ? null : (
+                    <Chip
+                        icon="pen"
+                        label={say('channel_rename')}
+                        showLabel
+                        onPress={() => setNaming(single)}
+                    />
+                )}
+            </ChipRow>
             <ScrollView style={{ maxHeight: 240, marginHorizontal: -8 }}>
-                {[...document.layers].reverse().map(layer => {
-                    const active =
-                        marked.length > 0 ? marked.includes(layer.id) : picked.includes(layer.id)
-                    const name =
-                        layer === photo
-                            ? say('image_photo_label')
-                            : layer.kind === 'text'
-                              ? layer.text.trim().replaceAll(/\s+/gu, ' ') ||
-                                say('image_text_label')
-                              : say(
-                                    layer.kind === 'shape'
-                                        ? SHAPE_NAMES[layer.shape]
-                                        : KIND_NAMES[layer.kind]
-                                )
+                {rows.map(row => {
+                    const layer = row.layers[0]!
+                    const { group } = row
+                    const ids = idsOf(row)
+                    const active = ids.every(id => chosen.includes(id))
+                    const hidden = row.layers.every(item => item.hidden)
+                    const locked = row.layers.every(item => item.locked)
+                    const shut = group !== null && closed.has(group.id)
                     const icon: IconName =
-                        layer.kind === 'shape' ? 'square' : KIND_ICONS[layer.kind]
+                        layer.kind === 'shape' ? SHAPE_ICONS[layer.shape] : KIND_ICONS[layer.kind]
                     return (
                         <View
-                            key={layer.id}
+                            key={row.key}
                             style={{
                                 flexDirection: 'row',
                                 alignItems: 'center',
                                 minHeight: 48,
                                 borderRadius: RADIUS_SM,
                                 backgroundColor: active ? theme.recessed : 'transparent',
-                                // Members of a group stand in from the edge, under one another.
-                                marginStart: layer.group === null ? 0 : 20,
+                                // What is in a group stands in from the edge, under its row.
+                                paddingStart: Math.min(row.path.length, 5) * 18,
                             }}>
+                            {group === null ? null : (
+                                <Pressable
+                                    accessibilityRole="button"
+                                    accessibilityLabel={nameOf(row)}
+                                    accessibilityState={{ expanded: !shut }}
+                                    onPress={() => {
+                                        const next = new Set(closed)
+                                        if (!next.delete(group.id)) next.add(group.id)
+                                        setClosed(next)
+                                    }}
+                                    style={{
+                                        width: 40,
+                                        height: 48,
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                    }}>
+                                    <SolarIcon
+                                        name={shut ? 'chevronRight' : 'chevronDown'}
+                                        color={theme.muted}
+                                        size={18}
+                                    />
+                                </Pressable>
+                            )}
                             <Pressable
                                 accessibilityRole="button"
                                 accessibilityState={{ selected: active }}
                                 onLongPress={() => {
-                                    if (layer !== photo) mark(layer.id)
+                                    if (layer !== photo) mark(row)
                                 }}
-                                onPress={() =>
-                                    marked.length > 0 && layer !== photo
-                                        ? mark(layer.id)
-                                        : onSelect(layer.id)
-                                }
+                                onPress={() => {
+                                    if (gathering && layer !== photo) mark(row)
+                                    else onSelect(layer.id, row.path.length)
+                                }}
                                 style={{
                                     flex: 1,
                                     flexDirection: 'row',
                                     alignItems: 'center',
                                     gap: 12,
                                     minHeight: 48,
-                                    paddingStart: 8,
-                                    opacity: layer.hidden ? 0.45 : 1,
+                                    paddingStart: group === null ? 8 : 0,
+                                    opacity: hidden ? 0.45 : 1,
                                 }}>
-                                {layer.kind === 'image' ? (
+                                {gathering && layer !== photo ? (
+                                    <CheckMark state={active ? 'all' : 'none'} />
+                                ) : null}
+                                {group !== null ? null : layer.kind === 'image' ? (
                                     <Image
                                         source={images.source(layer.assetId)}
                                         contentFit="cover"
@@ -933,34 +1122,87 @@ export function LayersTray({
                                         fontFamily: fontFor(500, locale),
                                         fontSize: 15,
                                     }}>
-                                    {name}
+                                    {nameOf(row)}
                                 </Text>
                             </Pressable>
                             <RowAction
-                                icon={layer.hidden ? 'eyeOff' : 'eye'}
-                                label={
-                                    layer.hidden ? say('image_show_label') : say('image_hide_label')
-                                }
-                                onPress={() => toggle(layer, 'hidden')}
+                                icon={hidden ? 'eyeOff' : 'eye'}
+                                label={hidden ? say('image_show_label') : say('image_hide_label')}
+                                onPress={() => toggle(row, 'hidden', !hidden)}
                             />
                             {layer === photo ? (
                                 <View style={{ width: 44 }} />
                             ) : (
                                 <RowAction
-                                    icon={layer.locked ? 'lock' : 'unlock'}
+                                    icon={locked ? 'lock' : 'unlock'}
                                     label={
-                                        layer.locked
-                                            ? say('image_unlock_label')
-                                            : say('image_lock_label')
+                                        locked ? say('image_unlock_label') : say('image_lock_label')
                                     }
-                                    onPress={() => toggle(layer, 'locked')}
+                                    onPress={() => toggle(row, 'locked', !locked)}
                                 />
                             )}
                         </View>
                     )
                 })}
             </ScrollView>
+            <NameSheet
+                visible={naming !== null}
+                title={say('channel_rename')}
+                label={say('channel_rename')}
+                name={naming === null ? '' : nameOf(naming)}
+                maxLength={MAX_NAME}
+                onClose={() => setNaming(null)}
+                onSave={typed => {
+                    const row = naming
+                    setNaming(null)
+                    if (row !== null && typed.trim() !== nameOf(row))
+                        history.update(now => renameLayers(now, idsOf(row), typed))
+                }}
+            />
         </>
+    )
+}
+
+/** Asks for a name, with the one it has to begin from. */
+export function NameSheet({
+    visible,
+    title,
+    label,
+    name,
+    placeholder,
+    maxLength,
+    onClose,
+    onSave,
+}: {
+    readonly visible: boolean
+    readonly title: string
+    readonly label: string
+    readonly name: string
+    readonly placeholder?: string
+    readonly maxLength: number
+    readonly onClose: () => void
+    readonly onSave: (name: string) => void
+}) {
+    const { say } = useApp()
+    const [typed, setTyped] = useState(name)
+    useEffect(() => {
+        if (visible) setTyped(name)
+    }, [visible, name])
+    return (
+        <BottomSheet visible={visible} onClose={onClose} title={title}>
+            <View style={{ gap: 12 }}>
+                <TextField
+                    label={label}
+                    value={typed}
+                    onChangeText={text => setTyped(text.slice(0, maxLength))}
+                    {...(placeholder === undefined ? {} : { placeholder })}
+                    autoCapitalize="sentences"
+                    submit="go"
+                    onSubmit={() => onSave(typed)}
+                />
+                <ActionButton label={say('common_save')} onPress={() => onSave(typed)} />
+            </View>
+        </BottomSheet>
     )
 }
 

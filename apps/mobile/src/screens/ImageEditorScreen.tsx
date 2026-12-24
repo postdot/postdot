@@ -9,6 +9,10 @@ import {
     createPhotoDocument,
     createShape,
     createText,
+    depthBeside,
+    groupsAround,
+    pickBeside,
+    pieceAt,
     documentColors,
     drawingColor,
     STROKE_COLOR,
@@ -18,7 +22,6 @@ import {
     openCrop,
     parseDocument,
     refitPhoto,
-    reorder,
     resetCrop,
     setRatio,
     splitAngle,
@@ -27,7 +30,6 @@ import {
     turnLeft,
     ungroupLayers,
     visibleSize,
-    withGroup,
     type CropState,
     type ImageDocument,
     type ImageLayer,
@@ -44,7 +46,15 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import type { IconName } from '../components/Icon'
 import { SolarIcon } from '../components/Icon'
-import { Chip, ChipRow, Slider, ToolButton, ToolRow } from '../components/image-editor/controls'
+import {
+    Chip,
+    ChipRow,
+    Slider,
+    ToolButton,
+    ToolGrid,
+    ToolRow,
+    TrayHeader,
+} from '../components/image-editor/controls'
 import { CropStage, viewOfCrop } from '../components/image-editor/crop-stage'
 import { DesignRow, useDesigns } from '../components/image-editor/designs'
 import { loadFacesOf, onFaces } from '../components/image-editor/fonts'
@@ -63,18 +73,20 @@ import {
     FontTray,
     inkOf,
     LayersTray,
+    NameSheet,
     OpacityTray,
     PageTray,
+    PositionTray,
     RadiusSlider,
     ShapeTray,
     TextColorTray,
     TextStyleTray,
     WordsTray,
+    type StrokePart,
 } from '../components/image-editor/trays'
 import { fitView, type View as StageView } from '../components/image-editor/view'
 import { ActionButton } from '../components/primitives/ActionButton'
 import { BottomSheet } from '../components/primitives/BottomSheet'
-import { TextField } from '../components/primitives/TextField'
 import { showToast } from '../components/Toast'
 import { ConfirmSubject, ErrorBanner } from '../components/ui'
 import {
@@ -89,6 +101,7 @@ import { openDesign, saveDesign, type ImageDesign } from '../lib/image-designs'
 import type { EditingSource } from '../lib/image-editing'
 import type { LibraryAttachment } from '../lib/media-library'
 import { invalidateProjectQueries } from '../lib/query-cache'
+import { canShareOut, shareFile } from '../lib/share'
 import { useApp } from '../lib/state'
 import { studioKey, type StudioMessageKey } from '../lib/studio-messages'
 import { contentTextStyle } from '../lib/text-direction'
@@ -284,7 +297,8 @@ type Tray =
     | 'radius'
     | 'blur'
     | 'opacity'
-    | 'order'
+    | 'position'
+    | 'more'
     | 'page'
     | 'layers'
 
@@ -325,8 +339,8 @@ function Workspace({
     const history = useHistory(opened.document)
     const { document } = history
     const [selectedId, setSelectedId] = useState<string | null>(null)
-    // A second tap goes inside a group, to one of its objects.
-    const [alone, setAlone] = useState(false)
+    // How many groups the selection is in: each second tap goes one deeper.
+    const [depth, setDepth] = useState(0)
     const [tray, setTray] = useState<Tray | null>(null)
     const [cropping, setCropping] = useState<string | null>(null)
     const [stage, setStage] = useState<Size | null>(null)
@@ -344,6 +358,10 @@ function Workspace({
     const empty = design === null && document.layers.length === 0
     const starts = useDesigns(empty)
     const [leaving, setLeaving] = useState(false)
+    const [sending, setSending] = useState(false)
+    // What the library already holds, so that a second press does not add it again.
+    const [exported, setExported] = useState<ImageDocument | null>(null)
+    const [strokePart, setStrokePart] = useState<StrokePart | null>(null)
     const [failed, setFailed] = useState(false)
     const [version, redraw] = useReducer((count: number) => count + 1, 0)
 
@@ -359,8 +377,8 @@ function Workspace({
     }, [document.layers])
 
     const selected = document.layers.find(layer => layer.id === selectedId) ?? null
-    const picksOf = (id: string) => (alone ? [id] : withGroup(document, id))
-    const picked = selected === null ? NONE : picksOf(selected.id)
+    const picked = selected === null ? NONE : pieceAt(document, selected.id, depth)
+    const picksOf = (id: string) => pickBeside(document, picked, id)
     const many = picked.length > 1
     const photo = basePhoto(document)
     const photoPixels = photo && images.get(photo.assetId)
@@ -382,16 +400,15 @@ function Workspace({
 
     function select(id: string | null) {
         if (id === selectedId) {
-            // A tap beside everything brings a page lost from sight back whole.
-            if (id === null) setMoved(null)
+            if (id !== null) return
+            // A tap beside everything closes what is open, then brings a page lost from
+            // sight back whole.
+            if (tray === null) setMoved(null)
+            else show(null)
             return
         }
         leaveWords()
-        // Beside the object it was in, a tap leaves the group.
-        const inside =
-            selected?.group != null &&
-            selected.group === document.layers.find(layer => layer.id === id)?.group
-        if (!inside) setAlone(false)
+        setDepth(id === null ? 0 : depthBeside(document, picked, id))
         setSelectedId(id)
         setTray(null)
     }
@@ -423,6 +440,7 @@ function Workspace({
         leaveWords()
         history.update(now => ({ ...now, layers: [...now.layers, layer] }))
         setSelectedId(layer.id)
+        setDepth(0)
         setTray(next)
     }
 
@@ -480,7 +498,7 @@ function Workspace({
                     strokeWidth: Math.max(2, Math.round(shortSide / 90)),
                 })
             ),
-            'shape'
+            null
         )
     }
 
@@ -565,10 +583,34 @@ function Workspace({
             if (projectId !== null) invalidateProjectQueries(projectId)
             if (!opened.keeps) return onSaved({ assetId, fileName: file.fileName })
             // A design stays open after an export: there may be another size to export.
+            setExported(final)
             showToast(say('image_design_exported_message'))
             setSaving(false)
         } catch {
             setFailed(true)
+            setSaving(false)
+        }
+    }
+
+    async function share() {
+        if (saving) return
+        leaveWords()
+        setSending(false)
+        setFailed(false)
+        setSaving(true)
+        try {
+            const final = history.read()
+            await shareFile(
+                await renderFile(
+                    final,
+                    images,
+                    keeps ? { design: name || 'image' } : { picture: opened.fileName },
+                    savesAsJpeg(final, opened.mimeType)
+                )
+            )
+        } catch {
+            setFailed(true)
+        } finally {
             setSaving(false)
         }
     }
@@ -639,6 +681,7 @@ function Workspace({
     useEffect(() => {
         const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
             if (leaving) setLeaving(false)
+            else if (sending) setSending(false)
             else if (naming) setNaming(false)
             else if (cropping !== null) setCropping(null)
             else if (tray !== null) show(null)
@@ -673,8 +716,8 @@ function Workspace({
                     history={history}
                     images={images}
                     picked={picked}
-                    onSelect={id => {
-                        setAlone(false)
+                    onSelect={(id, inside) => {
+                        setDepth(inside)
                         setSelectedId(id === photo?.id ? null : id)
                     }}
                 />
@@ -686,6 +729,10 @@ function Workspace({
                     look={strokeLook}
                     used={used}
                     page={page}
+                    part={strokePart}
+                    nothingToErase={!document.layers.some(({ kind }) => kind === 'drawing')}
+                    onPart={setStrokePart}
+                    onDone={() => show(null)}
                     onTool={setStrokeTool}
                     onColor={setStrokeColor}
                     onSize={size => setStrokeSizes(sizes => ({ ...sizes, [strokeTool]: size }))}
@@ -695,21 +742,8 @@ function Workspace({
         if (tray === 'page') {
             return <PageTray {...shared} original={original} onResized={() => setMoved(null)} />
         }
-        if (tray === 'shapes') {
-            return (
-                <ChipRow>
-                    {SHAPES.map(([shape, icon, name]) => (
-                        <Chip
-                            key={shape}
-                            icon={icon}
-                            label={say(name)}
-                            showLabel
-                            onPress={() => addShape(shape)}
-                        />
-                    ))}
-                </ChipRow>
-            )
-        }
+        if (tray === 'shapes') return <ToolGrid>{addTools}</ToolGrid>
+        if (tray === 'more') return <ToolGrid>{moreTools}</ToolGrid>
         if (tray === 'adjust' && picture !== null) {
             return <AdjustTray history={history} layer={picture} />
         }
@@ -728,33 +762,7 @@ function Workspace({
         if (selected === null) return null
         if (tray === 'opacity')
             return <OpacityTray history={history} layer={selected} ids={picked} />
-        if (tray === 'order') {
-            const moves = [
-                ['front', 'image_layer_front_label'],
-                ['forward', 'image_layer_forward_label'],
-                ['backward', 'image_layer_backward_label'],
-                ['back', 'image_layer_back_label'],
-            ] as const
-            const names: Record<string, StudioMessageKey> = {
-                image_layer_front_label: studioKey('image_layer_front_label'),
-                image_layer_forward_label: studioKey('image_layer_forward_label'),
-                image_layer_backward_label: studioKey('image_layer_backward_label'),
-                image_layer_back_label: studioKey('image_layer_back_label'),
-            }
-            return (
-                <ChipRow>
-                    {moves.map(([move, name]) => (
-                        <Chip
-                            key={move}
-                            label={say(names[name]!)}
-                            onPress={() =>
-                                history.update(now => reorder(now, new Set(picked), move))
-                            }
-                        />
-                    ))}
-                </ChipRow>
-            )
-        }
+        if (tray === 'position') return <PositionTray history={history} ids={picked} />
         if (selected.kind === 'text') {
             if (tray === 'words') return <WordsTray history={history} layer={selected} />
             if (tray === 'font') return <FontTray history={history} layer={selected} />
@@ -777,118 +785,133 @@ function Workspace({
         return null
     }
 
-    const tool = (id: Tray, icon: IconName, name: StudioMessageKey) => (
-        <ToolButton
-            key={id}
-            icon={icon}
-            label={say(name)}
-            selected={tray === id}
-            onPress={() => show(id)}
-        />
+    const button = (icon: IconName, label: string, onPress: () => void, disabled = false) => (
+        <ToolButton key={label} icon={icon} label={label} disabled={disabled} onPress={onPress} />
     )
-    const cropTool = (layer: ImageLayer) => (
-        <ToolButton
-            key="crop"
-            icon="crop"
-            label={say('image_crop_label')}
-            onPress={() => {
-                leaveWords()
-                setTray(null)
-                setCropping(layer.id)
-            }}
-        />
-    )
-    const tools =
-        selected === null ? (
-            <>
-                {photo === null ? null : cropTool(photo)}
-                {photo === null
-                    ? null
-                    : tool('filters', 'palette', studioKey('image_filters_label'))}
-                {photo === null ? null : tool('adjust', 'sliders', studioKey('image_adjust_label'))}
-                {photo === null ? null : tool('effects', 'blur', studioKey('image_effects_label'))}
-                <ToolButton icon="text" label={say('image_text_label')} onPress={addText} />
-                <ToolButton
-                    icon="galleryAdd"
-                    label={say('image_picture_label')}
-                    onPress={() => void addPicture()}
-                />
-                {tool('shapes', 'square', studioKey('image_shapes_label'))}
-                {tool('draw', 'pencil', studioKey('image_draw_label'))}
-                <ToolButton
-                    icon="blur"
-                    label={say('image_blur_soft_label')}
-                    onPress={() => {
-                        const blur = createBlur(page)
-                        const width = Math.round(shortSide / 2)
-                        add(centered({ ...blur, width, height: Math.round(width / 3) }), 'blur')
-                    }}
-                />
-                {tool('page', 'widget', studioKey('image_page_label'))}
-                {tool('layers', 'layers', studioKey('image_layers_label'))}
-                {keeps ? null : (
-                    <ToolButton
-                        icon="folder"
-                        label={say('image_design_keep_label')}
-                        onPress={() => setNaming(true)}
-                    />
-                )}
-            </>
-        ) : (
-            <>
-                {!many && selected.kind === 'text' ? (
-                    <>
-                        {tool('words', 'pen', studioKey('image_text_label'))}
-                        {tool('font', 'text', studioKey('image_font_label'))}
-                        {tool('style', 'bold', studioKey('image_text_style_label'))}
-                        {tool('color', 'palette', studioKey('image_color_label'))}
-                    </>
-                ) : null}
-                {!many && selected.kind === 'drawing' ? (
-                    <>
-                        {tool('draw', 'pencil', studioKey('image_draw_label'))}
-                        {tool('color', 'palette', studioKey('image_color_label'))}
-                    </>
-                ) : null}
-                {!many && selected.kind === 'shape'
-                    ? tool('shape', 'palette', studioKey('image_color_label'))
-                    : null}
-                {!many && selected.kind === 'blur'
-                    ? tool('blur', 'blur', studioKey('image_blur_strength_label'))
-                    : null}
-                {!many && selected.kind === 'image' ? (
-                    <>
-                        {cropTool(selected)}
-                        {tool('filters', 'palette', studioKey('image_filters_label'))}
-                        {tool('adjust', 'sliders', studioKey('image_adjust_label'))}
-                        {tool('radius', 'square', studioKey('image_corner_radius_label'))}
-                    </>
-                ) : null}
-                {many || selected.kind === 'blur'
-                    ? null
-                    : tool('effects', 'blur', studioKey('image_effects_label'))}
-                {!many && selected.kind === 'blur'
-                    ? null
-                    : tool('opacity', 'opacity', studioKey('image_opacity_label'))}
-                {tool('order', 'layers', studioKey('image_position_label'))}
-                {many ? (
-                    <ToolButton
-                        icon="layers"
-                        label={say('image_ungroup_action')}
-                        onPress={() => {
-                            history.update(now => ungroupLayers(now, picked))
-                            setTray(null)
-                        }}
-                    />
-                ) : null}
-                <ToolButton icon="copy" label={say('queue_duplicate_draft')} onPress={duplicate} />
-                <ToolButton
-                    icon="trash"
-                    label={say('common_delete')}
-                    onPress={() => remove(picked)}
-                />
-            </>
-        )
+    const tool = (id: Tray, icon: IconName, name: StudioMessageKey) =>
+        button(icon, say(name), () => {
+            setStrokePart(null)
+            show(id)
+        })
+    const cropTool = (layer: ImageLayer) =>
+        button('crop', say('image_crop_label'), () => {
+            leaveWords()
+            setTray(null)
+            setCropping(layer.id)
+        })
+
+    const full = document.layers.length >= MAX_LAYERS
+    const addTools = [
+        button('text', say('image_text_label'), addText, full),
+        button('galleryAdd', say('image_picture_label'), () => void addPicture(), full),
+        ...SHAPES.map(([shape, icon, name]) =>
+            button(icon, say(name), () => addShape(shape), full)
+        ),
+        button(
+            'blur',
+            say('image_blur_label'),
+            () => {
+                const blur = createBlur(page)
+                const width = Math.round(shortSide / 2)
+                add(centered({ ...blur, width, height: Math.round(width / 3) }), null)
+            },
+            full
+        ),
+    ]
+    const adding = tool('shapes', 'plus', studioKey('common_add'))
+    const draw = tool('draw', 'pencil', studioKey('image_draw_label'))
+    const pages = tool('page', 'widget', studioKey('image_page_label'))
+    const stack = tool('layers', 'layers', studioKey('image_layers_label'))
+    const filters = tool('filters', 'palette', studioKey('image_filters_label'))
+    const adjust = tool('adjust', 'sliders', studioKey('image_adjust_label'))
+    const effects = tool('effects', 'blur', studioKey('image_effects_label'))
+    const opacity = tool('opacity', 'opacity', studioKey('image_opacity_label'))
+    const position = tool('position', 'objectCenter', studioKey('image_position_label'))
+    const copy = button('copy', say('queue_duplicate_draft'), duplicate)
+    const bin = button('trash', say('common_delete'), () => remove(picked))
+    const ungroup = button('layers', say('image_ungroup_action'), () => {
+        history.update(now => ungroupLayers(now, picked))
+        setTray(null)
+    })
+
+    /** The tools of what is selected: the usual ones in the bar, the others under "More". */
+    function toolsOf(): readonly [bar: ReactNode[], more: ReactNode[]] {
+        if (selected === null) {
+            if (photo === null) return [[adding, draw, pages, stack], []]
+            const keep = keeps
+                ? []
+                : [button('folder', say('image_design_keep_label'), () => setNaming(true))]
+            return [
+                [adding, cropTool(photo), filters, adjust, draw],
+                [effects, pages, stack, ...keep],
+            ]
+        }
+        if (many) return [[position, opacity, copy, ungroup, bin], []]
+        switch (selected.kind) {
+            case 'text':
+                return [
+                    [
+                        tool('words', 'pen', studioKey('image_text_label')),
+                        tool('font', 'text', studioKey('image_font_label')),
+                        tool('style', 'bold', studioKey('image_text_style_label')),
+                        tool('color', 'palette', studioKey('image_color_label')),
+                        position,
+                    ],
+                    [effects, opacity, copy, bin],
+                ]
+            case 'image':
+                return [
+                    [cropTool(selected), filters, adjust, position, bin],
+                    [
+                        tool('radius', 'square', studioKey('image_corner_radius_label')),
+                        effects,
+                        opacity,
+                        copy,
+                    ],
+                ]
+            case 'shape':
+                return [
+                    [tool('shape', 'palette', studioKey('image_color_label')), position, copy, bin],
+                    [effects, opacity],
+                ]
+            case 'drawing':
+                return [
+                    [draw, tool('color', 'palette', studioKey('image_color_label')), position, bin],
+                    [effects, opacity, copy],
+                ]
+            case 'blur':
+                return [
+                    [
+                        tool('blur', 'blur', studioKey('image_blur_strength_label')),
+                        position,
+                        copy,
+                        bin,
+                    ],
+                    [],
+                ]
+            case 'vector':
+                return [[position, opacity, effects, copy, bin], []]
+        }
+    }
+    const [bar, moreTools] = toolsOf()
+    const TITLES: Record<Exclude<Tray, 'draw'>, StudioMessageKey> = {
+        shapes: studioKey('common_add'),
+        more: studioKey('image_more_label'),
+        filters: studioKey('image_filters_label'),
+        adjust: studioKey('image_adjust_label'),
+        effects: studioKey('image_effects_label'),
+        words: studioKey('image_text_label'),
+        font: studioKey('image_font_label'),
+        style: studioKey('image_text_style_label'),
+        color: studioKey('image_color_label'),
+        shape: studioKey('image_color_label'),
+        radius: studioKey('image_corner_radius_label'),
+        blur: studioKey('image_blur_label'),
+        opacity: studioKey('image_opacity_label'),
+        position: studioKey('image_position_label'),
+        page: studioKey('image_page_label'),
+        layers: studioKey('image_layers_label'),
+    }
     const content = tray === null ? null : trayContent()
 
     return (
@@ -930,10 +953,10 @@ function Workspace({
                 />
                 {keeps ? (
                     <HeaderButton
-                        icon="share"
-                        label={say('image_export_label')}
+                        icon="dots"
+                        label={say('image_more_label')}
                         disabled={saving || document.layers.length === 0}
-                        onPress={() => void save()}
+                        onPress={() => setSending(true)}
                     />
                 ) : null}
                 <ActionButton
@@ -972,12 +995,20 @@ function Workspace({
                             picksOf={picksOf}
                             writing={tray === 'words'}
                             stroke={tray === 'draw' && !saving ? strokeLook : null}
-                            onDrawn={setSelectedId}
+                            onDrawn={id => {
+                                setSelectedId(id)
+                                setStrokePart(null)
+                            }}
+                            onMoved={() => {
+                                // The hand is back on the page: it gets its room back too.
+                                if (tray !== null && !['draw', 'words', 'layers'].includes(tray))
+                                    setTray(null)
+                            }}
                             accent={theme.accent}
                             onSelect={select}
                             onOpen={layer => {
                                 if (many) {
-                                    setAlone(true)
+                                    setDepth(groupsAround(document, picked).length + 1)
                                     setSelectedId(layer.id)
                                     setTray(null)
                                     return
@@ -1032,26 +1063,67 @@ function Workspace({
                 <View
                     pointerEvents={saving ? 'none' : 'auto'}
                     style={{ backgroundColor: theme.surface, opacity: saving ? 0.5 : 1 }}>
-                    {content === null ? null : (
-                        <View style={{ padding: 16, paddingBottom: 8, gap: 14 }}>{content}</View>
-                    )}
-                    {keyboardOpen ? (
-                        <View style={{ height: 8 }} />
-                    ) : (
-                        <View style={{ paddingTop: 6, paddingBottom: 6 + insets.bottom }}>
-                            <ToolRow key={many ? 'group' : (selected?.kind ?? 'page')}>
-                                {tools}
+                    {content === null ? (
+                        <View style={{ paddingTop: 4, paddingBottom: 4 + insets.bottom }}>
+                            <ToolRow>
+                                {bar}
+                                {moreTools.length === 0
+                                    ? null
+                                    : tool('more', 'dots', studioKey('image_more_label'))}
                             </ToolRow>
+                        </View>
+                    ) : (
+                        <View
+                            style={{
+                                paddingHorizontal: 16,
+                                paddingTop: 8,
+                                paddingBottom: 8 + (keyboardOpen ? 0 : insets.bottom),
+                                gap: 10,
+                            }}>
+                            {tray === null || tray === 'draw' ? null : (
+                                <TrayHeader title={say(TITLES[tray])} onDone={() => show(null)} />
+                            )}
+                            {content}
                         </View>
                     )}
                 </View>
             </KeyboardAvoidingView>
             <NameSheet
                 visible={naming}
+                title={say('image_design_keep_label')}
+                label={say('image_design_name_label')}
+                placeholder={say('image_design_untitled')}
+                maxLength={imageDesignNameMaxLength}
                 name={name}
                 onClose={() => setNaming(false)}
                 onSave={called => void keep(called)}
             />
+            <BottomSheet visible={sending} onClose={() => setSending(false)}>
+                <View style={{ gap: 10 }}>
+                    <ActionButton
+                        icon="gallery"
+                        variant="secondary"
+                        label={
+                            exported === document
+                                ? say('image_in_library_label')
+                                : say('image_to_library_label')
+                        }
+                        disabled={exported === document}
+                        onPress={() => {
+                            setSending(false)
+                            void save()
+                        }}
+                    />
+                    {canShareOut() ? (
+                        <ActionButton
+                            icon="share"
+                            variant="secondary"
+                            label={say('image_share_label')}
+                            onPress={() => void share()}
+                        />
+                    ) : null}
+                </View>
+            </BottomSheet>
             <BottomSheet visible={leaving} onClose={() => setLeaving(false)}>
                 <ConfirmSubject
                     title={say('image_discard_title')}
@@ -1071,40 +1143,6 @@ function Workspace({
                 </View>
             </BottomSheet>
         </View>
-    )
-}
-
-function NameSheet({
-    visible,
-    name,
-    onClose,
-    onSave,
-}: {
-    readonly visible: boolean
-    readonly name: string
-    readonly onClose: () => void
-    readonly onSave: (name: string) => void
-}) {
-    const { say } = useApp()
-    const [typed, setTyped] = useState(name)
-    useEffect(() => {
-        if (visible) setTyped(name)
-    }, [visible, name])
-    return (
-        <BottomSheet visible={visible} onClose={onClose} title={say('image_design_keep_label')}>
-            <View style={{ gap: 12 }}>
-                <TextField
-                    label={say('image_design_name_label')}
-                    value={typed}
-                    onChangeText={text => setTyped(text.slice(0, imageDesignNameMaxLength))}
-                    placeholder={say('image_design_untitled')}
-                    autoCapitalize="sentences"
-                    submit="go"
-                    onSubmit={() => onSave(typed)}
-                />
-                <ActionButton label={say('common_save')} onPress={() => onSave(typed)} />
-            </View>
-        </BottomSheet>
     )
 }
 

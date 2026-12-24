@@ -28,6 +28,7 @@ import {
     sharedSessionRequired,
     sharedStatusSchema,
     sharedUnavailable,
+    type SharedModelConnection,
 } from './shared-models'
 
 /**
@@ -53,6 +54,8 @@ export type SharedRouteOptions = {
     readonly defaultSelection?: () =>
         | { readonly connectionId: string; readonly model: string }
         | undefined
+    /** What a conversation can be switched to: the connections in use, and their models. */
+    readonly models?: () => Promise<readonly SharedModelConnection[]>
     readonly conversations?: SharedAssistantConversationStore
     readonly turns?: SharedAssistantTurnStore
     readonly approvals?: SharedAssistantApprovalStore

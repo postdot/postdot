@@ -24,6 +24,7 @@ import {
     setSharedConversationState,
     stopSharedTurn,
     updateSharedConversation,
+    type AssistantModelChoices,
 } from '../lib/api'
 import {
     applyMentionTokens,
@@ -34,6 +35,7 @@ import {
     messageAuthorLabel,
     stopPosition,
     turnIsBusy,
+    unanswered,
     waitingApprovals,
     type AssistantBlockKind,
     type SharedApprovalCard,
@@ -44,20 +46,15 @@ import {
 } from '../lib/assistant'
 import { parseAssistantBlocks } from '../lib/assistant-blocks'
 import { streamSharedEvents } from '../lib/assistant-stream'
+import { formatLocaleNumber } from '../lib/dates'
 import { replyRandomByte, replyRequestId } from '../lib/inbox'
-import { queryCache, queryKeys } from '../lib/query-cache'
+import { invalidateProjectQueries, queryCache, queryKeys } from '../lib/query-cache'
 import { useApp } from '../lib/state'
 import { contentTextStyle } from '../lib/text-direction'
 import { fontFor, RADIUS_SM } from '../lib/theme'
 
 const POLL_MS = 2500
 const STREAM_RETRY_MS = 5000
-
-type ModelChoices = readonly {
-    readonly id: string
-    readonly label: string
-    readonly models: readonly { readonly id: string; readonly name?: string }[]
-}[]
 
 /**
  * One shared conversation: committed messages behind a durable cursor, live
@@ -73,8 +70,9 @@ export function ConversationScreen({
     readonly conversationId: string
     readonly onClose: () => void
 }) {
-    const { t, client, connection, projectId, theme, locale, rtl, expireSession, openPublication } =
-        useApp()
+    const app = useApp()
+    const { say, t, client, connection, projectId, theme, locale, rtl } = app
+    const { expireSession, openPublication } = app
     const router = useRouter()
     const [conversation, setConversation] = useState<SharedConversation | null>(null)
     const [messages, setMessages] = useState<readonly SharedMessage[]>([])
@@ -90,7 +88,7 @@ export function ConversationScreen({
     const [approvalFailed, setApprovalFailed] = useState<string | null>(null)
     const [menuOpen, setMenuOpen] = useState(false)
     const [modelOpen, setModelOpen] = useState(false)
-    const [models, setModels] = useState<ModelChoices | null>(null)
+    const [models, setModels] = useState<AssistantModelChoices | 'failed' | 'none' | null>(null)
     const [mentionOpen, setMentionOpen] = useState(false)
     const [people, setPeople] = useState<readonly SharedPersonReference[] | null>(null)
     const [mentionRefs, setMentionRefs] = useState<readonly SharedPersonReference[]>([])
@@ -102,6 +100,10 @@ export function ConversationScreen({
     const listRef = useRef<FlatList<SharedMessage>>(null)
     const stickRef = useRef(true)
     const cursorRef = useRef(0)
+    const messagesRef = useRef<readonly SharedMessage[]>([])
+    const silentRef = useRef<string | null>(null)
+    const [silentId, setSilentId] = useState<string | null>(null)
+    const [waited, setWaited] = useState(0)
     const pendingRef = useRef<{ readonly sendId: string; readonly content: string } | null>(null)
     const clientRef = useRef(client)
     clientRef.current = client
@@ -117,13 +119,15 @@ export function ConversationScreen({
                 listSharedMessages(activeClient, conversationId, cursorRef.current),
             ])
             setStatus(nextStatus)
-            if (nextMessages.length > 0) {
-                setMessages(current => mergeSharedMessages(current, nextMessages))
-                cursorRef.current = historyCursor(
-                    mergeSharedMessages([], nextMessages),
-                    cursorRef.current
-                )
-            }
+            const known = mergeSharedMessages(messagesRef.current, nextMessages)
+            messagesRef.current = known
+            setMessages(known)
+            cursorRef.current = historyCursor(known, cursorRef.current)
+            // The two reads can fall on either side of an answer: silence is only
+            // believed when the next poll finds it too.
+            const silent = unanswered(known, nextStatus)?.id ?? null
+            setSilentId(silent !== null && silent === silentRef.current ? silent : null)
+            silentRef.current = silent
         } catch (caught) {
             if (isAuthenticationError(caught)) void expireSession()
             // A failed poll keeps what is on screen; the next one retries.
@@ -140,6 +144,7 @@ export function ConversationScreen({
             ])
             setConversation(detail.conversation)
             setStatus(detail.status)
+            messagesRef.current = history
             setMessages(history)
             cursorRef.current = historyCursor(history, 0)
             setLoaded(true)
@@ -195,6 +200,19 @@ export function ConversationScreen({
 
     const busy = turnIsBusy(status)
     const approvals = waitingApprovals(status)
+
+    // An answer can have made or changed anything in the project.
+    const wasBusy = useRef(false)
+    useEffect(() => {
+        if (wasBusy.current && !busy && projectId !== null) invalidateProjectQueries(projectId)
+        wasBusy.current = busy
+        setWaited(0)
+        if (!busy) return
+        const since = Date.now()
+        const timer = setInterval(() => setWaited(Math.round((Date.now() - since) / 1000)), 1000)
+        return () => clearInterval(timer)
+    }, [busy, projectId])
+    const silent = busy || sending ? undefined : messages.find(({ id }) => id === silentId)
     const canManage = conversation?.permissions.manage === true
     const canDelete = conversation?.permissions.delete === true
     const archived = conversation?.state === 'archived'
@@ -359,14 +377,25 @@ export function ConversationScreen({
         }
     }
 
+    const loadModels = useCallback(() => {
+        if (connection === null) return
+        setModels(null)
+        void listAssistantModelChoices(connection)
+            .then(result => setModels(result === null || result.length === 0 ? 'none' : result))
+            .catch(() => setModels('failed'))
+    }, [connection])
+    useEffect(loadModels, [loadModels])
+
     const openModelSheet = useCallback(() => {
         setMenuOpen(false)
         setModelOpen(true)
-        if (connection === null || models !== null) return
-        void listAssistantModelChoices(connection)
-            .then(result => setModels(result.connections))
-            .catch(() => setModels([]))
-    }, [connection, models])
+        if (models === 'failed') loadModels()
+    }, [models, loadModels])
+    const choices = Array.isArray(models) ? (models as AssistantModelChoices) : []
+    const modelName =
+        choices
+            .find(({ id }) => id === conversation?.connectionId)
+            ?.models.find(({ id }) => id === conversation?.model)?.name ?? conversation?.model
 
     async function chooseModel(connectionId: string, model: string) {
         if (connection === null || conversation === null || manageBusy) return
@@ -481,9 +510,9 @@ export function ConversationScreen({
                                     color: theme.muted,
                                     fontFamily: fontFor(400, locale),
                                     fontSize: 12,
-                                    ...contentTextStyle(conversation.model),
+                                    ...contentTextStyle(modelName ?? ''),
                                 }}>
-                                {conversation.model}
+                                {modelName}
                             </Text>
                         </Pressable>
                     ) : null}
@@ -623,9 +652,30 @@ export function ConversationScreen({
                             <View style={{ gap: 10 }}>
                                 {busy ? (
                                     <View style={{ paddingTop: 4 }}>
-                                        <LoadingRow label={t('assistant_waiting')} />
+                                        <LoadingRow
+                                            label={
+                                                waited < 10
+                                                    ? t('assistant_waiting')
+                                                    : `${t('assistant_waiting')} (${formatLocaleNumber(locale, waited)} s)`
+                                            }
+                                        />
                                     </View>
                                 ) : null}
+                                {silent === undefined ? null : (
+                                    <View style={{ gap: 8 }}>
+                                        <ErrorBanner
+                                            message={say('assistant_model_unavailable_error')}
+                                            onRetry={() => void sendText(silent.content)}
+                                        />
+                                        {canManage ? (
+                                            <ActionButton
+                                                variant="secondary"
+                                                label={t('shared_change_model')}
+                                                onPress={openModelSheet}
+                                            />
+                                        ) : null}
+                                    </View>
+                                )}
                                 {approvals.map(approval => (
                                     <AssistantApproval
                                         key={approval.callId}
@@ -835,7 +885,10 @@ export function ConversationScreen({
                 onClose={() => setModelOpen(false)}
                 title={t('shared_change_model')}>
                 {models === null ? <LoadingRow label={t('common_loading')} /> : null}
-                {models?.length === 0 ? (
+                {models === 'failed' ? (
+                    <ErrorBanner message={t('api_request_failed')} onRetry={loadModels} />
+                ) : null}
+                {models === 'none' ? (
                     <Text
                         style={{
                             color: theme.muted,
@@ -845,7 +898,7 @@ export function ConversationScreen({
                         {t('assistant_not_configured_title')}
                     </Text>
                 ) : null}
-                {(models ?? []).map(choice => (
+                {choices.map(choice => (
                     <View key={choice.id} style={{ gap: 4 }}>
                         <Text
                             style={{

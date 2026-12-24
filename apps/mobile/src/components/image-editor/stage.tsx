@@ -91,6 +91,7 @@ export function Stage({
     accent,
     stroke,
     onDrawn,
+    onMoved,
     onSelect,
     picksOf,
     onOpen,
@@ -109,7 +110,10 @@ export function Stage({
     readonly accent: string
     /** What the finger draws, or null when it holds things. */
     readonly stroke: Omit<Stroke, 'points'> | null
+    /** Each time a stroke ends, with the drawing it is in. */
     readonly onDrawn: (id: string) => void
+    /** Something was moved, resized or turned by hand. */
+    readonly onMoved: () => void
     readonly onSelect: (id: string | null) => void
     /** What a tap on an object holds: itself, or its group. */
     readonly picksOf: (id: string) => readonly string[]
@@ -188,8 +192,9 @@ export function Stage({
 
     const stop = (commit: boolean) => {
         showGuides(NO_GUIDES)
-        if (commit) history.commit()
-        else history.cancel()
+        if (!commit) return history.cancel()
+        history.commit()
+        onMoved()
     }
 
     const change = (move: (to: Point) => void): Drag => {
@@ -381,7 +386,7 @@ export function Stage({
             end: () => {
                 const id = show()
                 stop(true)
-                if (id !== null && id !== into) onDrawn(id)
+                if (id !== null) onDrawn(id)
             },
             // A second finger came to move the page: the first was not drawing.
             cancel: () => stop(false),

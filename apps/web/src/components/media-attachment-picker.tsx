@@ -43,7 +43,7 @@ import {
 } from '@/components/media-source-picker-dialog'
 import { MediaUploadRecoveryNotice } from '@/components/media-upload-recovery-notice'
 import { MediaWebcamDialog } from '@/components/media-webcam-dialog'
-import { ImageDesignsSection } from '@/components/media/image-designs-section'
+import { ImageDesignsLibrary } from '@/components/media/image-designs-library'
 import { MediaLibrarySkeleton } from '@/components/media/media-library-skeleton'
 import { GenerateAltTextButton } from '@/components/post-composer/generate-alt-text-button'
 import {
@@ -118,6 +118,10 @@ export interface MediaAttachmentPickerProps {
     readonly inspectAssetId?: string
     /** A design to continue in the editor as soon as the library shows. */
     readonly inspectDesignId?: string
+    /** The library shows the designs of the project instead of its files. */
+    readonly showDesigns?: boolean
+    /** The editor closed after a design was saved for the first time. */
+    readonly onDesignCreated?: () => void
     readonly onInspectClose?: () => void
     readonly scopeId?: string
     readonly value: readonly MediaSelection[]
@@ -187,6 +191,8 @@ function MediaAttachmentPickerView({
     projectId,
     inspectAssetId,
     inspectDesignId,
+    showDesigns = false,
+    onDesignCreated,
     onInspectClose,
     value,
     onChange,
@@ -256,6 +262,7 @@ function MediaAttachmentPickerView({
         null
     )
     const [savingEditor, setSavingEditor] = useState(false)
+    const designCreated = useRef(false)
     const [informationAsset, setInformationAsset] = useState<MediaReference | null>(null)
     useEffect(() => {
         if (!inspectAssetId) return
@@ -1868,10 +1875,9 @@ function MediaAttachmentPickerView({
                     tabIndex={-1}
                     aria-hidden="true"
                 />
-                {manageOnly && !readOnly && mediaView === 'library' && searchQuery === '' ? (
-                    <ImageDesignsSection projectId={projectId} onOpen={openImageDesign} />
-                ) : null}
-                {manageOnly ? (
+                {showDesigns ? (
+                    <ImageDesignsLibrary projectId={projectId} onOpen={openImageDesign} />
+                ) : manageOnly ? (
                     <MediaLibraryManagementSurface
                         allVisibleBulkSelected={allVisibleBulkSelected}
                         assets={usableAssets}
@@ -2293,11 +2299,16 @@ function MediaAttachmentPickerView({
                         asset={editorAsset}
                         start={editorStart}
                         forPost={!manageOnly}
+                        onDesignCreated={() => {
+                            designCreated.current = true
+                        }}
                         projectId={projectId}
                         onClose={() => {
                             setEditorAsset(null)
                             setEditorBlank(false)
                             if (inspectDesignId !== undefined) onInspectClose?.()
+                            if (designCreated.current) onDesignCreated?.()
+                            designCreated.current = false
                         }}
                         onSave={saveEditorImage}
                         onUploadImage={uploadImageForEditor}

@@ -116,6 +116,7 @@ import {
 import { registerProjectInboxAssistRoutes } from '../assistant/inbox-assist-routes'
 import type { AssistantMemoryService } from '../assistant/memory'
 import { registerAssistantMemoryRoutes } from '../assistant/memory-routes'
+import { getCatalogModelInfo } from '../assistant/provider'
 import { registerAssistantSearchRoutes } from '../assistant/search-routes'
 import type { AssistantSettingsService } from '../assistant/settings'
 import { registerAssistantSettingsRoutes } from '../assistant/settings-routes'
@@ -644,24 +645,39 @@ export function createProjectModule(input: ProjectModuleOptions) {
         widenAuthenticatedElysia(securitySettingsRoutes),
         options.assistantSearch
     )
+    const defaultSelection = () => {
+        const active = options.assistantSettings?.current()
+        if (active === undefined || active.defaultConnectionId === '' || active.defaultModel === '')
+            return undefined
+        return {
+            connectionId: active.defaultConnectionId,
+            model: active.defaultModel,
+        }
+    }
+    const sharedModels = async () =>
+        Promise.all(
+            (options.assistantSettings?.current()?.connections ?? []).map(
+                async ({ id, label, provider, models }) => ({
+                    id,
+                    label,
+                    models: await Promise.all(
+                        models.map(async model => {
+                            const name = (await getCatalogModelInfo(provider, model.id))?.name
+                            return {
+                                id: model.id,
+                                ...(name === undefined || name === model.id ? {} : { name }),
+                            }
+                        })
+                    ),
+                })
+            )
+        )
     const sharedAssistantRoutesInner = registerSharedAssistantRoutes(
         widenAuthenticatedElysia(assistantSearchRoutes),
         {
             labsSettings: options.labsSettings,
             configured: () => options.assistantSettings?.current() !== undefined,
-            defaultSelection: () => {
-                const active = options.assistantSettings?.current()
-                if (
-                    active === undefined ||
-                    active.defaultConnectionId === '' ||
-                    active.defaultModel === ''
-                )
-                    return undefined
-                return {
-                    connectionId: active.defaultConnectionId,
-                    model: active.defaultModel,
-                }
-            },
+            defaultSelection,
             ...(options.sharedAssistant === undefined ? {} : options.sharedAssistant),
         }
     )
@@ -669,6 +685,8 @@ export function createProjectModule(input: ProjectModuleOptions) {
         widenAuthenticatedElysia(sharedAssistantRoutesInner),
         {
             labsSettings: options.labsSettings,
+            defaultSelection,
+            models: sharedModels,
             ...(options.sharedAssistant === undefined ? {} : options.sharedAssistant),
         }
     )

@@ -89,6 +89,70 @@ test('objects are grouped, moved together, hidden and copied as one', async ({ p
     ).toHaveCount(3)
 })
 
+test('groups go inside groups, and are named', async ({ page }) => {
+    const { editor, rows, draw, at } = await openBlankImage(page)
+    await draw('r', -200)
+    await draw('o', -60)
+    await draw('r', 100)
+    const press = async (dx: number, extend = false) => {
+        if (extend) await page.keyboard.down('Shift')
+        await page.mouse.click(...at(dx))
+        if (extend) await page.keyboard.up('Shift')
+    }
+    await press(-200)
+    await press(-60, true)
+    await page.keyboard.press('Control+g')
+    await page.keyboard.press('F2')
+    const name = editor.getByRole('textbox', { name: en.channel_rename }).locator('visible=true')
+    await expect(name).toBeFocused()
+    await name.fill('Header')
+    await name.press('Enter')
+    await press(100, true)
+    await page.keyboard.press('Control+g')
+
+    // The group in the group, its two members, and the third object beside it.
+    await expect(rows).toHaveCount(5)
+    const inner = rows.filter({ hasText: 'Header' })
+    await expect(inner).toHaveAttribute('data-layer-row', 'group')
+
+    // Each double click goes one level deeper.
+    const pressed = editor.locator('[data-layer-row] button[aria-pressed="true"]')
+    await page.keyboard.press('Escape')
+    await press(-200)
+    await expect(pressed).toHaveCount(5)
+    await page.mouse.dblclick(...at(-200))
+    await expect(pressed).toHaveCount(3)
+    await page.waitForTimeout(600)
+    await page.mouse.dblclick(...at(-200))
+    await expect(pressed).toHaveCount(1)
+
+    // Its own name, given from the list.
+    await rows.last().getByRole('button').first().dblclick()
+    await page.keyboard.type('Logo')
+    await page.keyboard.press('Enter')
+    await expect(rows.last()).toContainText('Logo')
+
+    // One level is taken apart at a time.
+    await rows.first().click()
+    await page.keyboard.press('Control+Shift+g')
+    await expect(rows).toHaveCount(4)
+    await expect(inner).toHaveCount(1)
+
+    // The tool in hand stays readable under the pointer.
+    const select = editor.locator('[data-image-tool="select"]')
+    const colors = () =>
+        select.evaluate(item => {
+            const { color, backgroundColor } = getComputedStyle(item)
+            return [color, backgroundColor]
+        })
+    await page.mouse.move(...at(0, 200))
+    await expect(select).toHaveAttribute('aria-pressed', 'true')
+    const atRest = await colors()
+    await select.hover()
+    await page.waitForTimeout(300)
+    expect(await colors()).toEqual(atRest)
+})
+
 test('a color is typed in place, or taken from the image', async ({ page }) => {
     const { editor, draw, at } = await openBlankImage(page)
     await draw('r', -100)
@@ -286,9 +350,13 @@ test('a design is saved in place, exported apart, and starts others as a templat
     await action('close').click()
     await expect(editor).toBeHidden()
 
-    // One design, whatever the number of saves, and no picture.
+    // One design, whatever the number of saves, in a place of its own: no picture beside it.
+    const tab = (label: string) => page.getByRole('tab', { name: label, exact: true })
     await expect(designs.getByRole('listitem')).toHaveCount(1)
+    await tab(en.media_files_tab).click()
+    await expect(designs).toHaveCount(0)
     await expect(pictures).toHaveCount(0)
+    await tab(en.image_designs_title).click()
     await expect(designs.locator('img')).toHaveJSProperty('complete', true)
     expect(
         await designs.locator('img').evaluate((image: HTMLImageElement) => image.naturalWidth)
@@ -300,6 +368,9 @@ test('a design is saved in place, exported apart, and starts others as a templat
     await expect(page.getByText(en.image_design_exported_message)).toBeVisible()
     await action('close').click()
     await expect(editor).toBeHidden()
+    await tab(en.media_files_tab).click()
+    await expect(pictures).toHaveCount(1)
+    await tab(en.image_designs_title).click()
 
     // As a template, it opens as a copy that is not saved yet.
     await designs.getByRole('button', { name: /^Design actions/ }).click()
@@ -313,6 +384,12 @@ test('a design is saved in place, exported apart, and starts others as a templat
     await expect(action('save')).toBeDisabled()
     await action('close').click()
     await expect(designs.getByRole('listitem')).toHaveCount(2)
+    const search = page.getByRole('searchbox', { name: en.image_designs_search_label })
+    await search.fill('moon')
+    await expect(designs.getByRole('listitem')).toHaveCount(1)
+    await search.fill('sun')
+    await expect(designs.getByText(en.image_designs_no_results)).toBeVisible()
+    await search.fill('')
 
     await designs.getByRole('button', { name: 'Design actions, Tide poster' }).click()
     await page.getByRole('menuitem', { name: 'Delete', exact: true }).click()

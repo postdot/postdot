@@ -59,6 +59,7 @@ const changesParameter = {
             ids: { type: 'array', items: { type: 'string' } },
             layer: { type: 'object' },
             place: { type: 'object' },
+            name: { type: 'string' },
         },
         required: ['do'],
     },
@@ -66,8 +67,8 @@ const changesParameter = {
         'Applied in order, all or none.',
         'page: width, height, color.',
         'add: layer, place. set: id, layer with only the fields to change, place. place: id, place.',
-        'remove, group, ungroup: ids. order: ids, to front, forward, backward or back.',
-        'layer.kind is text, image, shape, vector or blur. Every layer has x, y, width, height (a text finds its own), rotation, opacity, as numbers in page pixels.',
+        'remove, ungroup: ids. group: ids, name; groups can hold groups. order: ids, to front, forward, backward or back.',
+        'layer.kind is text, image, shape, vector or blur. Every layer has name, x, y, width, height (a text finds its own), rotation, opacity, as numbers in page pixels.',
         `text: text, fontSize, typeface (${FONTS.map(({ id }) => id).join(', ')}), weight (100 to 900), italic, align, color, background. image: assetId, radius.`,
         'shape: shape (rect, ellipse, line, arrow), fill, stroke, strokeWidth, radius. vector: svg.',
         'place: {x: left, center or right, y: top, middle or bottom, margin}; prefer it to guessed numbers.',
@@ -96,6 +97,7 @@ function layerSummary(layer: Json): Json {
                 const inner = layerSummary(value)
                 return Object.keys(inner).length === 0 ? [] : [[name, inner]]
             }
+            if (Array.isArray(value) && value.length === 0) return []
             if (name === 'svg') return [[name, `(${String(value).length} characters)`]]
             if (typeof value === 'number') return [[name, Math.round(value * 100) / 100]]
             if (typeof value === 'string' && value.length > 300)

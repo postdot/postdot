@@ -7,6 +7,7 @@ import {
     DropdownMenuTrigger,
 } from '@postdot/ui/components/dropdown-menu'
 import { IconButton } from '@postdot/ui/components/icon-button'
+import { Tabs, TabsList, TabsTrigger } from '@postdot/ui/components/tabs'
 import { toast } from '@postdot/ui/components/toast'
 import { AltArrowDownIcon } from '@solar-icons/react/linear/alt-arrow-down'
 import { CameraIcon } from '@solar-icons/react/linear/camera'
@@ -30,17 +31,22 @@ import * as m from '@/paraglide/messages.js'
 export function MediaLibraryPage() {
     useLanguage()
     const navigate = useNavigate({ from: '/dashboard/projects/$projectId/media' })
-    const { assetId, designId } = useSearch({ from: '/dashboard/projects/$projectId/media' })
+    const { assetId, designId, view } = useSearch({ from: '/dashboard/projects/$projectId/media' })
     const { project, projectRole, access } = useProjectDashboard()
     const [headerAction, setHeaderAction] = useState<HTMLDivElement | null>(null)
     const readOnly = projectRole === 'viewer' || access.status !== 'confirmed'
     const queryClient = useQueryClient()
+    // A link to a design opens it over the place it is kept in.
+    const showDesigns = !readOnly && (view === 'designs' || designId !== undefined)
+    const show = (next: 'files' | 'designs') =>
+        void navigate({ search: next === 'designs' ? { view: 'designs' } : {}, replace: true })
     const designFile = useRef<HTMLInputElement>(null)
     const openFile = useMutation({
         mutationFn: (file: File) => openImageDesignFile(project.id, file),
         onSuccess: () => {
             toast.add({ type: 'success', title: m.image_design_opened_message() })
             void queryClient.invalidateQueries({ queryKey: imageDesignsKey(project.id) })
+            show('designs')
         },
         onError: error => {
             toast.add({ type: 'error', title: formatApiError(error) })
@@ -64,14 +70,27 @@ export function MediaLibraryPage() {
                 }}
             />
             <section className="w-full">
+                {readOnly ? null : (
+                    <Tabs
+                        className="mb-4 max-w-full"
+                        value={showDesigns ? 'designs' : 'files'}
+                        onValueChange={value => show(value === 'designs' ? 'designs' : 'files')}>
+                        <TabsList aria-label={m.media_title()} variant="line">
+                            <TabsTrigger value="files">{m.media_files_tab()}</TabsTrigger>
+                            <TabsTrigger value="designs">{m.image_designs_title()}</TabsTrigger>
+                        </TabsList>
+                    </Tabs>
+                )}
                 <MediaAttachmentPicker
                     onError={access.reportRefusal}
                     emptyDescription={m.media_empty_description()}
                     projectId={project.id}
                     inspectAssetId={assetId}
                     inspectDesignId={designId}
+                    showDesigns={showDesigns}
+                    onDesignCreated={() => show('designs')}
                     onInspectClose={() => {
-                        if (assetId || designId) void navigate({ search: {}, replace: true })
+                        if (assetId || designId) show(designId ? 'designs' : 'files')
                     }}
                     renderHeader={({
                         disabled,
@@ -89,7 +108,7 @@ export function MediaLibraryPage() {
                                           {onCreateImage ? (
                                               <Button
                                                   type="button"
-                                                  variant="secondary"
+                                                  variant={showDesigns ? 'default' : 'secondary'}
                                                   disabled={disabled}
                                                   aria-label={m.media_source_blank_image_label()}
                                                   data-media-image-editor-create="true"
@@ -101,7 +120,17 @@ export function MediaLibraryPage() {
                                                   </span>
                                               </Button>
                                           ) : null}
-                                          {onImportFromUrl || onTakePhoto ? (
+                                          {showDesigns ? (
+                                              <Button
+                                                  type="button"
+                                                  variant="secondary"
+                                                  disabled={disabled || openFile.isPending}
+                                                  className="order-first shadow-none"
+                                                  onClick={() => designFile.current?.click()}>
+                                                  <PaletteIcon aria-hidden="true" />
+                                                  {m.image_design_open_label()}
+                                              </Button>
+                                          ) : onImportFromUrl || onTakePhoto ? (
                                               <ButtonGroup>
                                                   <Button
                                                       type="button"

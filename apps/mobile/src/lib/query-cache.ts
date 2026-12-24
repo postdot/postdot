@@ -283,6 +283,7 @@ export const queryKeys = {
     assistantConversations: (projectId: string) =>
         `${queryKeys.project(projectId)}assistant-conversations`,
     writingHelp: () => 'user:writing-help',
+    assistantModels: () => 'user:assistant-models',
     notices: () => 'user:notices',
     userNotifications: () => 'user:notification-settings',
     projectTags: (projectId: string) => `${queryKeys.project(projectId)}tags`,
@@ -312,11 +313,32 @@ export const queryKeys = {
 /** One cache for the app: screens share entries, and sign-out clears it. */
 export const queryCache = new QueryCache()
 
+const due = new Map<string, ReturnType<typeof setTimeout>>()
+
 /**
  * A write changed what the server returns for this project, so every screen
- * that reads it has to ask again. This covers approve, reject, publish, undo,
- * reschedule, cancel, retry and compose.
+ * that reads it has to ask again.
  */
 export function invalidateProjectQueries(projectId: string): void {
+    clearTimeout(due.get(projectId))
+    due.delete(projectId)
     queryCache.invalidate(queryKeys.project(projectId))
+}
+
+/** Long enough for the writes of one action, too short to be seen. */
+const SETTLE_MS = 60
+
+/**
+ * Every write the server accepted ends here, whoever asked for it, so that no
+ * screen has to remember it: what was just made is in the lists without a pull.
+ * An upload is several writes in a row, and the lists are read once for them.
+ */
+export function noteWrite(method: string, url: string): void {
+    if (method === 'GET' || method === 'HEAD') return
+    const projectId = /\/api\/projects\/([^/?#]+)/.exec(url)?.[1]
+    if (projectId === undefined || due.has(projectId)) return
+    due.set(
+        projectId,
+        setTimeout(() => invalidateProjectQueries(decodeURIComponent(projectId)), SETTLE_MS)
+    )
 }

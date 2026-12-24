@@ -181,7 +181,11 @@ const changeSchema = Type.Union([
             Type.Literal('back'),
         ]),
     }),
-    Type.Object({ do: Type.Literal('group'), ids: layerIds }),
+    Type.Object({
+        do: Type.Literal('group'),
+        ids: layerIds,
+        name: Type.Optional(Type.String({ maxLength: 80 })),
+    }),
     Type.Object({ do: Type.Literal('ungroup'), ids: layerIds }),
     Type.Object({
         do: Type.Literal('page'),

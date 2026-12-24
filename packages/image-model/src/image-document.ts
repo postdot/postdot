@@ -23,6 +23,8 @@ export const DOCUMENT_VERSION = 2
 export const MAX_PAGE_SIZE = 4096
 export const MIN_PAGE_SIZE = 16
 export const MAX_LAYERS = 64
+export const MAX_NAME = 80
+export const MAX_GROUP_DEPTH = 8
 export const MIN_FONT_SIZE = 6
 export const MAX_FONT_SIZE = 1000
 export const MAX_STROKES = 400
@@ -39,8 +41,16 @@ export interface Size {
     height: number
 }
 
+export interface LayerGroup {
+    id: string
+    /** Null until someone names it. */
+    name: string | null
+}
+
 interface LayerBase extends Effects {
     id: string
+    /** Null until someone names it: it is then called after what it shows. */
+    name: string | null
     x: number
     y: number
     width: number
@@ -48,8 +58,11 @@ interface LayerBase extends Effects {
     opacity: number
     hidden: boolean
     locked: boolean
-    /** Layers sharing it are neighbors in the stack, and are picked and moved as one. */
-    group: string | null
+    /**
+     * The groups it is in, the widest first. Layers sharing one are neighbors in the stack, and
+     * are picked and moved as one.
+     */
+    groups: readonly LayerGroup[]
 }
 
 export interface TextLayer extends LayerBase {
@@ -165,7 +178,8 @@ const base = {
     opacity: 1,
     hidden: false,
     locked: false,
-    group: null,
+    name: null,
+    groups: [],
     ...NO_EFFECTS,
 }
 
@@ -559,11 +573,31 @@ function readBase(value: Fields) {
         opacity: number(value.opacity, 1, 0, 1),
         hidden: value.hidden === true,
         locked: value.locked === true,
-        group: typeof value.group === 'string' && value.group !== '' ? value.group : null,
+        name: readName(value.name),
+        groups: readGroups(value),
         shadow: readShadow(value.shadow),
         soften: number(value.soften, 0, 0, MAX_SOFTEN),
         grain: number(value.grain, 0, 0, 100),
     }
+}
+
+function readName(value: unknown): string | null {
+    return typeof value === 'string' && value.trim() !== ''
+        ? value.trim().slice(0, MAX_NAME).trim()
+        : null
+}
+
+function readGroups(value: Fields): LayerGroup[] {
+    // Before groups went inside one another, a layer only held the name of its own.
+    if (typeof value.group === 'string' && value.group !== '')
+        return [{ id: value.group, name: null }]
+    const groups: LayerGroup[] = []
+    for (const item of Array.isArray(value.groups) ? value.groups : []) {
+        if (!isRecord(item) || typeof item.id !== 'string' || item.id === '') continue
+        if (groups.some(({ id }) => id === item.id)) continue
+        groups.push({ id: item.id, name: readName(item.name) })
+    }
+    return groups.slice(0, MAX_GROUP_DEPTH)
 }
 
 function readShadow(value: unknown): Shadow | null {

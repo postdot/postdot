@@ -6,10 +6,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useApp } from '../../lib/state'
 import { contentTextStyle } from '../../lib/text-direction'
 import { fontFor, RADIUS_SM } from '../../lib/theme'
+import { ProjectMark } from '../brand/ProjectMark'
 import { SolarIcon } from '../Icon'
 import { OfflineBanner } from '../OfflineBanner'
 import { ProjectOptions } from '../pickers'
 import { BottomSheet } from '../primitives/BottomSheet'
+import { Edge } from './Edge'
 import { currentProject } from './tabs-logic'
 import { useNotices } from './use-notices'
 
@@ -22,7 +24,7 @@ const HIT = 48
  */
 export function TopBar() {
     const router = useRouter()
-    const { locale, say, t, theme, projects, projectId, setProjectId } = useApp()
+    const { locale, say, t, theme, projects, projectId, connection, setProjectId } = useApp()
     const insets = useSafeAreaInsets()
     const unread = useNotices().data?.unreadCount ?? 0
     const [menuOpen, setMenuOpen] = useState(false)
@@ -33,6 +35,9 @@ export function TopBar() {
 
     const identity = (
         <>
+            {current === null ? null : (
+                <ProjectMark project={current} server={connection} size={26} />
+            )}
             <Text
                 numberOfLines={1}
                 adjustsFontSizeToFit
@@ -55,8 +60,6 @@ export function TopBar() {
             <View
                 style={{
                     backgroundColor: theme.background,
-                    borderBottomWidth: 1,
-                    borderBottomColor: theme.border,
                     paddingTop: insets.top,
                 }}>
                 <View
@@ -152,6 +155,7 @@ export function TopBar() {
                     </Pressable>
                 </View>
                 <OfflineBanner />
+                <Edge side="bottom" />
             </View>
             <BottomSheet
                 visible={menuOpen}
@@ -160,6 +164,7 @@ export function TopBar() {
                 <ProjectOptions
                     projects={projects}
                     projectId={projectId}
+                    server={connection}
                     onSelect={nextProjectId => {
                         setMenuOpen(false)
                         void setProjectId(nextProjectId)

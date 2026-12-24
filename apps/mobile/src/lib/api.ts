@@ -45,6 +45,7 @@ import {
     stripImageMetadataBytes,
     type StrippableImageFormat,
 } from './media-metadata'
+import { noteWrite } from './query-cache'
 import { reachability } from './reachability'
 import type { SearchResultItem } from './search'
 import type { ProjectPostPolicy, TrashedPost } from './trash'
@@ -345,6 +346,13 @@ export async function fetchWithTimeout(
         if (timedOut) throw new MobileApiError(0, 'timeout', '')
         throw error
     }
+    if (response.ok) {
+        const request = typeof input === 'object' && 'url' in input ? input : null
+        noteWrite(
+            (init?.method ?? request?.method ?? 'GET').toUpperCase(),
+            request?.url ?? String(input)
+        )
+    }
     return withBodyDeadline(response, () => timedOut, settle)
 }
 
@@ -539,20 +547,26 @@ interface HeaderLike {
     getSetCookie?: () => string[]
 }
 
-/** Read the Better Auth session cookie pair from a sign-in response, when exposed. */
-export function extractSessionCookie(headers: HeaderLike): string | null {
+/** The cookie pairs a sign-in response sets, when the platform shows them. */
+function cookiePairs(headers: HeaderLike): string[] {
     const candidates: string[] = []
     if (typeof headers.getSetCookie === 'function') candidates.push(...headers.getSetCookie())
     const combined = headers.get('set-cookie')
     if (combined !== null) candidates.push(combined)
-    for (const candidate of candidates) {
-        for (const part of candidate.split(/,(?=\s*[^;,=]+=)/)) {
-            const pair = part.split(';', 1)[0]?.trim() ?? ''
-            const name = pair.split('=', 1)[0] ?? ''
-            if (name.endsWith('.session_token') && pair.length > name.length + 1) return pair
-        }
-    }
-    return null
+    return candidates.flatMap(candidate =>
+        candidate
+            .split(/,(?=\s*[^;,=]+=)/)
+            .map(part => part.split(';', 1)[0]?.trim() ?? '')
+            .filter(pair => /^[^=]+=./.test(pair))
+    )
+}
+
+const cookieNamed = (headers: HeaderLike, end: string): string | null =>
+    cookiePairs(headers).find(pair => pair.split('=', 1)[0]!.endsWith(end)) ?? null
+
+/** Read the Better Auth session cookie pair from a sign-in response, when exposed. */
+export function extractSessionCookie(headers: HeaderLike): string | null {
+    return cookieNamed(headers, '.session_token')
 }
 
 export interface EmailSignInResult {
@@ -560,23 +574,34 @@ export interface EmailSignInResult {
     readonly email: string
 }
 
-export async function signInWithEmail(
+/** The password was right, and the account also asks for a code. */
+export interface CodeNeeded {
+    readonly codeNeeded: true
+    /** Ties the code to this sign-in. It opens nothing by itself. */
+    readonly cookie: string
+}
+
+async function postSignIn(
     serverUrl: string,
-    email: string,
-    password: string,
-    fetcher: Fetcher = fetch
-): Promise<EmailSignInResult> {
+    path: string,
+    body: Readonly<Record<string, unknown>>,
+    cookie: string | null,
+    fetcher: Fetcher
+): Promise<{ readonly headers: HeaderLike; readonly body: unknown }> {
     let response: Response
     try {
         response = await fetchWithTimeout(
             fetcher,
-            `${serverUrl}/api/auth/sign-in/email`,
+            `${serverUrl}/api/auth/${path}`,
             {
                 method: 'POST',
                 credentials: 'omit',
                 redirect: 'error',
-                headers: { 'content-type': 'application/json' },
-                body: JSON.stringify({ email: email.trim(), password }),
+                headers: {
+                    'content-type': 'application/json',
+                    ...(cookie === null ? {} : { cookie }),
+                },
+                body: JSON.stringify(body),
             },
             REQUEST_TIMEOUT_MS
         )
@@ -591,15 +616,57 @@ export async function signInWithEmail(
     if (!response.ok) {
         throw parseApiError(response.status, await response.json().catch(() => null))
     }
-    const body = (await readJsonBody(response)) as {
-        user?: { email?: unknown }
-    } | null
-    const cookie = extractSessionCookie(response.headers)
+    return { headers: response.headers, body: await readJsonBody(response) }
+}
+
+function signedIn(answer: { readonly headers: HeaderLike; readonly body: unknown }, email: string) {
+    const body = answer.body as { user?: { email?: unknown } } | null
+    const cookie = extractSessionCookie(answer.headers)
     if (cookie === null) throw new MobileApiError(200, 'cookie_unavailable', '')
     return {
         cookie,
         email: typeof body?.user?.email === 'string' ? body.user.email : email.trim(),
     }
+}
+
+export async function signInWithEmail(
+    serverUrl: string,
+    email: string,
+    password: string,
+    fetcher: Fetcher = fetch
+): Promise<EmailSignInResult | CodeNeeded> {
+    const answer = await postSignIn(
+        serverUrl,
+        'sign-in/email',
+        { email: email.trim(), password },
+        null,
+        fetcher
+    )
+    if ((answer.body as { twoFactorRedirect?: unknown } | null)?.twoFactorRedirect === true) {
+        const cookie = cookieNamed(answer.headers, '.two_factor')
+        if (cookie === null) throw new MobileApiError(200, 'cookie_unavailable', '')
+        return { codeNeeded: true, cookie }
+    }
+    return signedIn(answer, email)
+}
+
+/** The second step: a code from an authenticator app, or one of the backup codes. */
+export async function signInWithCode(
+    serverUrl: string,
+    started: CodeNeeded,
+    code: string,
+    kind: 'app' | 'backup',
+    email: string,
+    fetcher: Fetcher = fetch
+): Promise<EmailSignInResult> {
+    const answer = await postSignIn(
+        serverUrl,
+        kind === 'app' ? 'two-factor/verify-totp' : 'two-factor/verify-backup-code',
+        { code: code.trim() },
+        started.cookie,
+        fetcher
+    )
+    return signedIn(answer, email)
 }
 
 export async function signOut(
@@ -1581,31 +1648,34 @@ export async function listSharedMentionCandidates(
     return body.people
 }
 
-/** Enabled assistant connections and their models, for the model sheet. */
+/** The models a conversation can use, or null when the installation has none. */
 export async function listAssistantModelChoices(
     connection: SharedConnection,
     signal?: AbortSignal
-): Promise<{
-    readonly connections: readonly {
-        readonly id: string
-        readonly label: string
-        readonly models: readonly { readonly id: string; readonly name?: string }[]
-    }[]
-    readonly model: string | null
-}> {
-    const body = (await withReadSignal(signal, () =>
-        sharedJson(connection, '/api/assistant', { method: 'GET' })
-    )) as {
-        readonly enabled?: boolean
-        readonly model?: string
-        readonly connections?: readonly {
-            readonly id: string
-            readonly label: string
-            readonly models: readonly { readonly id: string; readonly name?: string }[]
-        }[]
+): Promise<AssistantModelChoices | null> {
+    const read = (path: string) =>
+        withReadSignal(signal, () => sharedJson(connection, path, { method: 'GET' })) as Promise<{
+            readonly enabled?: boolean
+            readonly connections?: AssistantModelChoices
+        }>
+    try {
+        return (await read('/api/assistant/shared/models')).connections ?? null
+    } catch (caught) {
+        const status = caught instanceof MobileApiError ? caught.status : 0
+        if (status === 503) return null
+        // Before 0.13 only a signed-in session could read them, and from another place. An API
+        // key is refused there: that says nothing about whether a model is set up.
+        if (status !== 404 && status !== 403) throw caught
     }
-    return { connections: body.connections ?? [], model: body.model ?? null }
+    const body = await read('/api/assistant')
+    return body.enabled === false ? null : (body.connections ?? null)
 }
+
+export type AssistantModelChoices = readonly {
+    readonly id: string
+    readonly label: string
+    readonly models: readonly { readonly id: string; readonly name?: string }[]
+}[]
 
 /**
  * Content search across the caller's projects, publications included

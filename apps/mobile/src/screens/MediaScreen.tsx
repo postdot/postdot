@@ -9,16 +9,16 @@ import {
     Pressable,
     RefreshControl,
     Text,
-    TextInput,
     useWindowDimensions,
     View,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
 import { SolarIcon } from '../components/Icon'
-import { LibraryDesigns } from '../components/image-editor/designs'
+import { DesignsLibrary } from '../components/image-editor/designs'
 import { ActionButton } from '../components/primitives/ActionButton'
 import { BottomSheet } from '../components/primitives/BottomSheet'
+import { SearchField } from '../components/primitives/SearchField'
 import { SettingsRow } from '../components/primitives/SettingsRow'
 import { ScreenHeader } from '../components/ScreenHeader'
 import { showToast } from '../components/Toast'
@@ -167,7 +167,7 @@ function LibraryFilter({
     typed,
     setTyped,
 }: ReturnType<typeof useMediaLibrary>['filter']) {
-    const { say, theme, locale } = useApp()
+    const { say } = useApp()
     const families: readonly (readonly [Family, string])[] = [
         ['all', say('media_filter_all_types')],
         ['image', say('media_filter_images')],
@@ -175,24 +175,10 @@ function LibraryFilter({
     ]
     return (
         <View style={{ gap: 8 }}>
-            <TextInput
-                accessibilityLabel={say('media_search_label')}
+            <SearchField
+                label={say('media_search_placeholder')}
                 value={typed}
                 onChangeText={setTyped}
-                placeholder={say('media_search_placeholder')}
-                placeholderTextColor={theme.muted}
-                autoCorrect={false}
-                returnKeyType="search"
-                style={{
-                    minHeight: 48,
-                    paddingHorizontal: 14,
-                    borderRadius: RADIUS_SM,
-                    backgroundColor: theme.recessed,
-                    color: theme.ink,
-                    fontFamily: fontFor(400, locale),
-                    fontSize: 16,
-                    ...contentTextStyle(typed || say('media_search_placeholder')),
-                }}
             />
             <Segmented<Family>
                 label={say('media_filter_type')}
@@ -384,6 +370,7 @@ export function MediaScreen({ onClose }: { readonly onClose: () => void }) {
     const [selected, setSelected] = useState<LibraryMediaItem | null>(null)
     const [chosen, setChosen] = useState<readonly LibraryMediaItem[] | null>(null)
     const [panel, setPanel] = useState<Panel>(null)
+    const [place, setPlace] = useState<'files' | 'designs'>('files')
     const [busy, setBusy] = useState(false)
     const [adding, setAdding] = useState<{ readonly at: number; readonly of: number } | null>(null)
     const [problem, setProblem] = useState<{
@@ -534,7 +521,18 @@ export function MediaScreen({ onClose }: { readonly onClose: () => void }) {
                 }}
             />
             <View style={{ paddingHorizontal: 16, paddingBottom: 12, gap: 12 }}>
-                <LibraryFilter {...filter} />
+                {choosing ? null : (
+                    <Segmented<'files' | 'designs'>
+                        label={t('media_title')}
+                        value={place}
+                        onChange={setPlace}
+                        options={[
+                            { value: 'files', label: say('media_files_tab') },
+                            { value: 'designs', label: say('image_designs_title') },
+                        ]}
+                    />
+                )}
+                {place === 'files' ? <LibraryFilter {...filter} /> : null}
                 {adding === null ? null : (
                     <LoadingRow
                         label={`${t('compose_uploading')} ${formatLocaleNumber(locale, adding.at)}/${formatLocaleNumber(locale, adding.of)}`}
@@ -557,7 +555,9 @@ export function MediaScreen({ onClose }: { readonly onClose: () => void }) {
                 ) : null}
             </View>
 
-            {items === null ? (
+            {place === 'designs' ? (
+                <DesignsLibrary />
+            ) : items === null ? (
                 <View style={{ paddingHorizontal: 16, paddingTop: 12 }}>
                     {library.isLoading || library.error === null ? (
                         <LoadingRow label={t('common_loading')} />
@@ -570,18 +570,13 @@ export function MediaScreen({ onClose }: { readonly onClose: () => void }) {
                     )}
                 </View>
             ) : items.length === 0 ? (
-                <>
-                    {filtered ? null : <LibraryDesigns />}
-                    <LibraryStates
-                        error={library.error}
-                        filtered={filtered}
-                        onRetry={() => void library.refresh()}
-                    />
-                </>
+                <LibraryStates
+                    error={library.error}
+                    filtered={filtered}
+                    onRetry={() => void library.refresh()}
+                />
             ) : (
                 <FlatList
-                    ListHeaderComponent={filtered || choosing ? undefined : <LibraryDesigns />}
-                    ListHeaderComponentStyle={{ marginHorizontal: -13 }}
                     key={locale}
                     style={{ flex: 1 }}
                     data={items}

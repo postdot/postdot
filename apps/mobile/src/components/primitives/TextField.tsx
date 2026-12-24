@@ -44,9 +44,9 @@ export function TextField({
     readonly placeholder?: string
     readonly secureTextEntry?: boolean
     readonly editable?: boolean
-    readonly keyboardType?: 'default' | 'email-address' | 'url'
+    readonly keyboardType?: 'default' | 'email-address' | 'url' | 'number-pad'
     readonly autoCapitalize?: 'none' | 'sentences'
-    readonly autoComplete?: 'email' | 'password' | 'off' | 'url'
+    readonly autoComplete?: 'email' | 'password' | 'off' | 'url' | 'one-time-code'
     /** Addresses, keys and other code stay left to right inside a right-to-left interface. */
     readonly ltr?: boolean
     readonly testID?: string

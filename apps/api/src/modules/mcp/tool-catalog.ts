@@ -276,6 +276,11 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
         guidance: 'The project-qualified search a project-restricted key uses.',
     },
     {
+        operationId: 'listSharedAssistantModels',
+        guidance:
+            'Lists the models a conversation can use, with the one a new conversation starts on. Read it before naming connectionId and model.',
+    },
+    {
         operationId: 'listSharedAssistantMentionCandidates',
         guidance:
             'Lists the people you may mention. Only a server reference resolves to a person; a name in text carries no identity.',
@@ -1559,6 +1564,7 @@ export const sharedAssistantMcpOperationIds: ReadonlySet<string> = new Set([
     'searchSharedAssistantConversations',
     'listProjectSharedAssistantConversations',
     'searchProjectSharedAssistantConversations',
+    'listSharedAssistantModels',
     'listSharedAssistantMentionCandidates',
     'listSharedAssistantMentions',
     'readSharedAssistantMentions',

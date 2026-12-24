@@ -92,6 +92,18 @@ export async function shareOut({
     )
 }
 
+/** Opens the phone's share sheet with a file the app just made, before it goes anywhere else. */
+export async function shareFile({ uri, fileName, mimeType }: PickedMediaFile): Promise<void> {
+    const module = native()
+    if (module === null) throw new Error('This build cannot share')
+    const folder = new Directory(Paths.cache, 'outgoing')
+    if (folder.exists) folder.delete()
+    folder.create()
+    const target = new File(folder, fileName.replaceAll(/[^\w.-]+/gu, '-'))
+    new File(uri).copy(target)
+    await module.send(null, [target.uri], mimeType ?? 'image/*')
+}
+
 /**
  * A page shared by a browser comes as its title and its address apart: the
  * title says something only when the text does not already hold it.

@@ -48,8 +48,9 @@ import {
     patchLayers,
     scaleLayers,
     turnLayers,
+    pickBeside,
+    pickInside,
     wholeGroup,
-    withGroup,
     withGroups,
 } from '@postdot/image-model'
 import { paintDocument, paintTransparency } from '@postdot/image-paint'
@@ -258,15 +259,9 @@ export function ImageCanvas({
     })
     const px = (screenPixels: number) => screenPixels / view.scale
 
-    /** What a press on a layer picks: its group, unless one of the group was already picked alone. */
-    function picksOf(layer: Layer, alone = false): string[] {
-        const group = withGroup(history.read(), layer.id)
-        const inside =
-            selection.length > 0 &&
-            selection.length < group.length &&
-            selection.every(id => group.includes(id))
-        return alone || inside ? [layer.id] : group
-    }
+    /** What a press on a layer picks: the widest group beside what was already picked. */
+    const picksOf = (layer: Layer, alone = false): string[] =>
+        alone ? [layer.id] : pickBeside(history.read(), selection, layer.id)
 
     /** Several objects are resized and turned as one picture. */
     function severalPicked(): { layers: Layer[]; box: PlacedBox } | null {
@@ -928,8 +923,9 @@ export function ImageCanvas({
         if (event.target instanceof HTMLTextAreaElement || tool !== 'select') return
         if (onPickColor) return
         const inside = hitLayer(toPage(screenPoint(event)))
-        // The first double click goes inside a group, the next one inside the object.
-        if (inside && wholeGroup(history.read(), selection)) return onSelect([inside.id])
+        // Each double click goes one group deeper, then inside the object.
+        if (inside && wholeGroup(history.read(), selection))
+            return onSelect(pickInside(history.read(), selection, inside.id))
         const layer = hitLayer(toPage(screenPoint(event))) ?? basePhoto(history.read())
         if (layer?.kind === 'text') onEditText(layer.id)
         else if (layer?.kind === 'image') onCrop(layer.id)

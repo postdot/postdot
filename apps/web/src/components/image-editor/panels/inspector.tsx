@@ -1,7 +1,7 @@
 import {
+    alignLayers,
     basePhoto,
     type BlurLayer,
-    boundsOf,
     clampPage,
     drawingColor,
     fontOf,
@@ -166,26 +166,16 @@ function Arrange({
     readonly history: History<ImageDocument>
     readonly selected: readonly Layer[]
 }) {
-    // One object lines up with the page, several with each other.
-    function align(axis: 'x' | 'y', share: number) {
-        const { page } = history.document
-        const frame =
-            selected.length === 1
-                ? { x: 0, y: 0, width: page.width, height: page.height }
-                : boundsOf(selected.map(boxOf))
-        const side = axis === 'x' ? 'width' : 'height'
+    const align = (axis: 'x' | 'y', share: number) =>
         history.update(current =>
-            patchLayers(
+            alignLayers(
                 current,
-                selected.filter(layer => !layer.locked).map(layer => layer.id),
-                layer => {
-                    const bounds = boundsOf([boxOf(layer)])
-                    const to = frame[axis] + (frame[side] - bounds[side]) * share
-                    return { [axis]: layer[axis] + to - bounds[axis] }
-                }
+                selected.map(layer => layer.id),
+                axis,
+                share,
+                layerHeight
             )
         )
-    }
     const buttons = [
         ['x', 0, m.image_align_left_label(), AlignLeftIcon],
         ['x', 0.5, m.image_align_center_label(), AlignHorizontalCenterIcon],
