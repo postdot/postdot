@@ -70,12 +70,12 @@ async function setup(
                     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
                 })
             )
-        const send = (path: string, body: Uint8Array<ArrayBuffer>) =>
+        const send = (path: string, body: Uint8Array) =>
             app.handle(
                 new Request(origin + path, {
                     method: 'POST',
                     headers: { origin, 'content-type': 'application/octet-stream', cookie },
-                    body,
+                    body: new Blob([body as Uint8Array<ArrayBuffer>]),
                 })
             )
         const signup = await call('/api/auth/sign-up/email', 'POST', {
@@ -348,7 +348,7 @@ test('an agent composes a design, sees it, corrects it and exports it', async ()
         // A damaged file, or something else, adds nothing.
         const middle = carried.length >> 1
         const damaged = carried.with(middle, carried[middle]! ^ 1)
-        for (const wrong of [damaged, carried.slice(0, middle), new Uint8Array([1, 2, 3])] as Uint8Array<ArrayBuffer>[])
+        for (const wrong of [damaged, carried.slice(0, middle), new Uint8Array([1, 2, 3])])
             expect((await send(`${other}/image-designs/file`, wrong)).status).toBe(400)
         const kept = (await (await call(`${other}/image-designs`)).json()) as { designs: unknown[] }
         expect(kept.designs).toHaveLength(1)
