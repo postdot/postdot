@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react'
 import Svg, { Circle, Ellipse, Path, Rect } from 'react-native-svg'
 
+import { useApp } from '../../lib/state'
 import { providerBrandMark, providerLabel, type ProviderBrandElement } from './provider-brand-marks'
 
 function elementFill(element: ProviderBrandElement, monochrome: string): string {
@@ -70,18 +71,19 @@ function renderElement(
  * The real brand mark for a built-in publishing provider, drawn from the
  * vendored vector data in provider-brand-marks.ts (the same marks the web
  * app renders). Full-color marks keep their brand fills; monochrome marks
- * (currentColor in the source sets) take `color`. Hand-set channels with no
+ * (currentColor in the source sets) take `color`, which is the ink of the theme. Hand-set channels with no
  * built-in profile render nothing, so callers can fall back to a monogram.
  */
 export function ProviderLogo({
     profileId,
     size = 24,
-    color = '#1c1c1c',
+    color,
 }: {
     readonly profileId: string
     readonly size?: number
     readonly color?: string
 }): ReactElement | null {
+    const { theme } = useApp()
     const mark = providerBrandMark(profileId)
     if (mark === null) return null
     const label = providerLabel(profileId)
@@ -93,7 +95,9 @@ export function ProviderLogo({
             accessibilityLabel={label ?? undefined}
             accessible={label !== null}
             accessibilityRole={label !== null ? 'image' : undefined}>
-            {mark.elements.map((element, index) => renderElement(element, index, color))}
+            {mark.elements.map((element, index) =>
+                renderElement(element, index, color ?? theme.ink)
+            )}
         </Svg>
     )
 }

@@ -1,6 +1,8 @@
 package app.postdot.mobile.push
 
+import android.Manifest
 import android.content.Context
+import android.content.pm.PackageManager
 import android.os.Build
 import android.util.Base64
 import com.google.firebase.FirebaseApp
@@ -70,9 +72,14 @@ class PostdotPushModule : Module() {
         // later pushes simply display once the user grants it.
         AsyncFunction("requestPushRegistration") {
             val activity = appContext.currentActivity
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && activity != null) {
+            // Android opens a window even for what is granted already, and closes it at once.
+            if (
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && activity != null &&
+                activity.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) !=
+                PackageManager.PERMISSION_GRANTED
+            ) {
                 activity.requestPermissions(
-                    arrayOf("android.permission.POST_NOTIFICATIONS"),
+                    arrayOf(Manifest.permission.POST_NOTIFICATIONS),
                     POST_NOTIFICATIONS_REQUEST_CODE
                 )
             }

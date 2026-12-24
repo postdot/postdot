@@ -53,6 +53,25 @@ describe('provider brand marks', () => {
         }
     })
 
+    it('has no fixed color that disappears on a dark screen', () => {
+        const light = (hex: string) =>
+            [1, 3, 5]
+                .map(at => Number.parseInt(hex.slice(at, at + 2), 16) / 255)
+                .map(value => (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4))
+                .reduce((sum, value, index) => sum + value * [0.2126, 0.7152, 0.0722][index]!, 0)
+        const dark = light('#202020')
+        const faded = expectedIds.flatMap(id =>
+            providerBrandMark(id)!.elements.flatMap(({ fill }) =>
+                fill?.startsWith('#') &&
+                fill.length === 7 &&
+                (light(fill) + 0.05) / (dark + 0.05) < 2.2
+                    ? [`${id} ${fill}`]
+                    : []
+            )
+        )
+        expect(faded).toEqual([])
+    })
+
     it('gives every provider a real, distinct path drawing', () => {
         const signatures = new Set<string>()
         for (const id of expectedIds) {

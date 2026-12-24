@@ -104,14 +104,6 @@ export async function registerPushDeviceWithServer(input: {
     readonly bridge?: NativePushBridge | null
 }): Promise<PushRegistrationResult> {
     const keys = await ensurePushDeviceKeys(input.storage, input.bridge ?? null)
-    // Ask for the platform notification grant now (iOS authorization,
-    // Android 13+ POST_NOTIFICATIONS): this runs after sign-in, the moment
-    // the user opted into push by enabling it, never at cold launch.
-    try {
-        await input.bridge?.requestPushRegistration?.()
-    } catch {
-        // Registration still proceeds; the grant can be asked again later.
-    }
     const token = await input.getToken()
     if (token === null || token.token.trim().length === 0) return { status: 'skipped' }
     const registered = await input.register({
@@ -219,6 +211,27 @@ export async function flushPendingPushDeregistration(input: {
     await input.remove(deviceId)
     await input.storage.removeItem(pendingPushDeregistrationKey)
     return true
+}
+
+/**
+ * Registers this phone now and each time the app comes back to the front, one registration
+ * after the other: two at once would each make a key, register one and keep the other.
+ *
+ * The permission is asked once. Its window leaves the app and comes back to it, so asking on
+ * every return asks forever, until the system closes the app (0.12.92).
+ */
+export function keepPushRegistered(input: {
+    readonly ask: () => Promise<unknown>
+    readonly register: () => Promise<unknown>
+    /** Calls back on every return to the front, and answers how to stop. */
+    readonly onForeground: (listener: () => void) => () => void
+}): () => void {
+    let last: Promise<unknown> = input.ask().catch(() => undefined)
+    const register = () => {
+        last = last.then(input.register, input.register)
+    }
+    register()
+    return input.onForeground(register)
 }
 
 /**

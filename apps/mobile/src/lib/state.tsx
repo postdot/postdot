@@ -32,6 +32,7 @@ import { createIdeaOutbox } from './idea-outbox'
 import { followProject } from './project-events'
 import {
     clearPendingTarget,
+    keepPushRegistered,
     erasePushDeviceAfterSessionExpiry,
     parsePushDeepLink,
     peekPendingTargetEntry,
@@ -309,28 +310,26 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
     // this sync — on sign-in and on every foreground — registers it.
     useEffect(() => {
         if (client === null || showcaseFetcher !== null) return
-        const sync = async () => {
-            await pushBridge?.requestPushRegistration?.().catch(() => undefined)
-            return syncPushRegistrationAfterSignIn({
-                storage: pushSecureStorage,
-                bridge: pushBridge,
-                getToken: createNativePushTokenProvider(
-                    pushBridge,
-                    Platform.OS === 'ios' ? 'ios' : 'android'
-                ),
-                register: async input => unwrap(await client.api.user['push-devices'].post(input)),
-            })
-        }
-        // One after the other: two at once would each make a key, register one and keep the other.
-        let last = Promise.resolve<unknown>(undefined)
-        const syncNext = () => {
-            last = last.then(sync, sync)
-        }
-        syncNext()
-        const subscription = NativeAppState.addEventListener('change', state => {
-            if (state === 'active') syncNext()
+        return keepPushRegistered({
+            ask: async () => pushBridge?.requestPushRegistration?.(),
+            register: () =>
+                syncPushRegistrationAfterSignIn({
+                    storage: pushSecureStorage,
+                    bridge: pushBridge,
+                    getToken: createNativePushTokenProvider(
+                        pushBridge,
+                        Platform.OS === 'ios' ? 'ios' : 'android'
+                    ),
+                    register: async input =>
+                        unwrap(await client.api.user['push-devices'].post(input)),
+                }),
+            onForeground: listener => {
+                const subscription = NativeAppState.addEventListener('change', state => {
+                    if (state === 'active') listener()
+                })
+                return () => subscription.remove()
+            },
         })
-        return () => subscription.remove()
     }, [client, showcaseFetcher, pushBridge])
 
     useEffect(() => {

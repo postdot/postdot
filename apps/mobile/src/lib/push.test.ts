@@ -8,6 +8,7 @@ import {
     handlePushNotification,
     handlePushTokenRefresh,
     isPushRegistrationEnabled,
+    keepPushRegistered,
     parsePushDeepLink,
     peekPendingTarget,
     pendingTargetStorageKey,
@@ -525,3 +526,31 @@ async function encryptForTest(
     )
     return ['v1', encode(ephemeralPublic), encode(iv), encode(new Uint8Array(ciphertext))].join('.')
 }
+
+it('the permission is asked once, though its window brings the app back to the front', async () => {
+    let asked = 0
+    let registered = 0
+    let comeBack = () => {}
+    const stop = keepPushRegistered({
+        ask: async () => {
+            asked += 1
+            comeBack()
+        },
+        register: async () => {
+            registered += 1
+        },
+        onForeground: listener => {
+            comeBack = listener
+            return () => {
+                comeBack = () => {}
+            }
+        },
+    })
+    for (let visit = 0; visit < 3; visit += 1) comeBack()
+    await Bun.sleep(5)
+    expect([asked, registered]).toEqual([1, 4])
+    stop()
+    comeBack()
+    await Bun.sleep(5)
+    expect(registered).toBe(4)
+})
