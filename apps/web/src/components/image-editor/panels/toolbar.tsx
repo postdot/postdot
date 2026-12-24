@@ -3,6 +3,7 @@ import {
     mirror,
     resetCrop,
     type ShapeKind,
+    type StrokeTool,
     type Size,
     toCrop,
     turnLeft,
@@ -36,6 +37,7 @@ import * as m from '@/paraglide/messages.js'
 
 import type { Tool } from '../canvas/image-canvas'
 import type { History } from '../model/use-history'
+import { STROKE_TOOLS } from './draw-panel'
 import { ArrowIcon, BlurIcon, EllipseIcon, LineIcon, RectangleIcon, TextIcon } from './editor-icons'
 import { keepFocus } from './section'
 
@@ -48,6 +50,9 @@ export const TOOL_KEYS: Record<string, Tool> = {
     l: 'line',
     a: 'arrow',
     b: 'blur',
+    p: 'pencil',
+    d: 'brush',
+    e: 'eraser',
 }
 
 const SHAPES: [ShapeKind, () => string, () => ReactNode, string][] = [
@@ -85,6 +90,9 @@ export function Toolbar({
     const [shape, setShape] = useState<ShapeKind>('rect')
     const active = SHAPES.find(([kind]) => kind === tool)?.[0] ?? shape
     const [, name, ShapeIcon, key] = SHAPES.find(([kind]) => kind === active)!
+    const [lastStroke, setLastStroke] = useState<StrokeTool>('pencil')
+    const stroke = STROKE_TOOLS.find(([kind]) => kind === tool)?.[0] ?? lastStroke
+    const [, strokeName, strokeIcon, strokeKey] = STROKE_TOOLS.find(([kind]) => kind === stroke)!
     const [emojiOpen, setEmojiOpen] = useState(false)
 
     const button = (value: Tool, label: string, icon: ReactNode, shortcut: string) => (
@@ -110,40 +118,36 @@ export function Toolbar({
                 {button('hand', m.image_tool_hand_label(), <HandIcon aria-hidden="true" />, 'H')}
             </span>
             {button('text', m.image_text_label(), <TextIcon />, 'T')}
-            <div className="flex items-center">
-                {button(active, name(), <ShapeIcon />, key)}
-                <DropdownMenu>
-                    <DropdownMenuTrigger
-                        render={
-                            <Button
-                                type="button"
-                                variant="ghost"
-                                size="icon-lg"
-                                aria-label={m.image_shapes_label()}
-                                data-image-shapes="true"
-                                className="w-5"
-                            />
-                        }>
-                        <AltArrowUpIcon aria-hidden="true" className="size-3" />
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent side="top" align="center" className="min-w-40">
-                        {SHAPES.map(([kind, label, Icon, shortcut]) => (
-                            <DropdownMenuItem
-                                key={kind}
-                                onClick={() => {
-                                    setShape(kind)
-                                    onTool(kind)
-                                }}>
-                                <Icon />
-                                {label()}
-                                <DropdownMenuShortcut className="max-md:hidden">
-                                    {shortcut}
-                                </DropdownMenuShortcut>
-                            </DropdownMenuItem>
-                        ))}
-                    </DropdownMenuContent>
-                </DropdownMenu>
-            </div>
+            {button(active, name(), <ShapeIcon />, key)}
+            <ToolMenu
+                label={m.image_shapes_label()}
+                name="shapes"
+                tools={SHAPES.map(([kind, label, Icon, shortcut]) => [
+                    kind,
+                    label(),
+                    <Icon key={kind} />,
+                    shortcut,
+                ])}
+                onTool={kind => {
+                    setShape(kind)
+                    onTool(kind)
+                }}
+            />
+            {button(stroke, strokeName(), strokeIcon, strokeKey)}
+            <ToolMenu
+                label={m.image_draw_label()}
+                name="strokes"
+                tools={STROKE_TOOLS.map(([kind, label, icon, shortcut]) => [
+                    kind,
+                    label(),
+                    icon,
+                    shortcut,
+                ])}
+                onTool={kind => {
+                    setLastStroke(kind)
+                    onTool(kind)
+                }}
+            />
             {button('blur', m.image_blur_label(), <BlurIcon />, 'B')}
             <ImagePicker projectId={projectId} onFiles={onAddFiles} onAsset={onAddAsset} />
             <Popover open={emojiOpen} onOpenChange={setEmojiOpen}>
@@ -180,6 +184,48 @@ export function Toolbar({
                 <CropMinimalisticIcon aria-hidden="true" />
             </IconButton>
         </div>
+    )
+}
+
+/** The other tools of a kind, from the small arrow beside the last one used. */
+function ToolMenu<Kind extends Tool>({
+    label,
+    name,
+    tools,
+    onTool,
+}: {
+    readonly label: string
+    readonly name: string
+    readonly tools: readonly (readonly [Kind, string, ReactNode, string])[]
+    readonly onTool: (tool: Kind) => void
+}) {
+    return (
+        <DropdownMenu>
+            <DropdownMenuTrigger
+                render={
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-lg"
+                        aria-label={label}
+                        data-image-tools={name}
+                        className="-ms-1 w-5"
+                    />
+                }>
+                <AltArrowUpIcon aria-hidden="true" className="size-3" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent side="top" align="center" className="min-w-40">
+                {tools.map(([kind, toolName, icon, shortcut]) => (
+                    <DropdownMenuItem key={kind} onClick={() => onTool(kind)}>
+                        {icon}
+                        {toolName}
+                        <DropdownMenuShortcut className="max-md:hidden">
+                            {shortcut}
+                        </DropdownMenuShortcut>
+                    </DropdownMenuItem>
+                ))}
+            </DropdownMenuContent>
+        </DropdownMenu>
     )
 }
 

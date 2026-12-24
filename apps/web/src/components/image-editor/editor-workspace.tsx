@@ -6,6 +6,12 @@ import {
     createVector,
     type CropState,
     documentColors,
+    drawingColor,
+    isStrokeTool,
+    recolored,
+    STROKE_COLOR,
+    strokeSize,
+    type StrokeTool,
     type ImageDocument,
     type ImageLayer,
     type Layer,
@@ -77,6 +83,7 @@ import { fitText, forgetLayouts, layerHeight } from './model/text-layout'
 import { useHistory } from './model/use-history'
 import { PickFromImage } from './panels/color-picker'
 import { DesignStarts } from './panels/design-starts'
+import { DrawPanel } from './panels/draw-panel'
 import { Inspector } from './panels/inspector'
 import { LayerMenu, type LayerActions } from './panels/layer-menu'
 import { LayersPanel } from './panels/layers-panel'
@@ -127,6 +134,8 @@ export function EditorWorkspace({
     const { document: doc } = history
     const [selection, setSelection] = useState<string[]>([])
     const [tool, setTool] = useState<Tool>('select')
+    const [strokeColor, setStrokeColor] = useState<string | null>(null)
+    const [strokeSizes, setStrokeSizes] = useState<Partial<Record<StrokeTool, number>>>({})
     const [editing, setEditing] = useState<{ id: string; before?: ImageDocument } | null>(null)
     const [cropping, setCropping] = useState<string | null>(null)
     const [picking, setPicking] = useState<{ use: (color: string) => void } | null>(null)
@@ -476,6 +485,7 @@ export function EditorWorkspace({
         const layer = selected[0]
         const patch = (color: string): LayerPatch | null => {
             if (layer?.kind === 'text') return { color }
+            if (layer?.kind === 'drawing') return recolored(layer, color)
             if (layer?.kind !== 'shape') return null
             return layer.fill === null ? { stroke: color } : { fill: color }
         }
@@ -588,6 +598,15 @@ export function EditorWorkspace({
     const takeFromImage = (use: (color: string) => void) => setPicking({ use })
     const zoom = Math.round(canvasView.view.scale * 100)
     const primary = '#2563eb'
+    const strokeTool = isStrokeTool(tool) ? tool : null
+    const strokeLook = {
+        color:
+            strokeColor ??
+            (selected.length === 1 && selected[0]!.kind === 'drawing'
+                ? drawingColor(selected[0]!)
+                : STROKE_COLOR),
+        size: strokeTool ? (strokeSizes[strokeTool] ?? strokeSize(strokeTool, doc.page)) : 1,
+    }
     const actions: LayerActions = {
         picked: selected.length > 0,
         canPaste: clipboard.current.length > 0,
@@ -842,6 +861,7 @@ export function EditorWorkspace({
                                 editingId={editing?.id ?? null}
                                 ink={ink}
                                 accent={primary}
+                                strokeLook={strokeLook}
                                 onSelect={select}
                                 onToolDone={() => setTool('select')}
                                 onEditText={editText}
@@ -911,23 +931,37 @@ export function EditorWorkspace({
                         'max-md:max-h-[38dvh] max-md:pb-[max(1rem,env(safe-area-inset-bottom))]',
                         // On a phone the page keeps the room until something is selected.
                         selected.length === 0 &&
+                            strokeTool === null &&
                             !layersOpen &&
                             !(empty && designs.length > 0) &&
                             'max-md:hidden'
                     )}>
                     {layersOpen ? <div className="-mx-2 lg:hidden">{layersPanel}</div> : null}
-                    {empty ? (
+                    {empty && strokeTool === null ? (
                         <DesignStarts designs={designs} onStart={from => void begin(from)} />
                     ) : null}
-                    <Inspector
-                        history={history}
-                        images={images}
-                        selected={selected}
-                        original={original}
-                        used={used}
-                        ink={ink}
-                        onCrop={setCropping}
-                    />
+                    {strokeTool ? (
+                        <DrawPanel
+                            tool={strokeTool}
+                            look={strokeLook}
+                            used={used}
+                            onTool={setTool}
+                            onColor={setStrokeColor}
+                            onSize={size =>
+                                setStrokeSizes(sizes => ({ ...sizes, [strokeTool]: size }))
+                            }
+                        />
+                    ) : (
+                        <Inspector
+                            history={history}
+                            images={images}
+                            selected={selected}
+                            original={original}
+                            used={used}
+                            ink={ink}
+                            onCrop={setCropping}
+                        />
+                    )}
                 </aside>
             </div>
             {leave}

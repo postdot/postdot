@@ -25,6 +25,9 @@ export const MIN_PAGE_SIZE = 16
 export const MAX_LAYERS = 64
 export const MIN_FONT_SIZE = 6
 export const MAX_FONT_SIZE = 1000
+export const MAX_STROKES = 400
+export const MAX_STROKE_POINTS = 1200
+export const MAX_STROKE_SIZE = 400
 
 export type TextAlign = 'left' | 'center' | 'right'
 export type ShapeKind = 'rect' | 'ellipse' | 'line' | 'arrow'
@@ -104,13 +107,34 @@ export interface BlurLayer extends LayerBase {
     radius: number
 }
 
-export type Layer = TextLayer | ImageLayer | VectorLayer | ShapeLayer | BlurLayer
+export type StrokeTool = 'pencil' | 'brush' | 'eraser'
+
+export interface Stroke {
+    tool: StrokeTool
+    color: string
+    /** Its width, in the units of the drawing. */
+    size: number
+    /** One after the other: x, y, and the share of the width there, from 0 to 1. */
+    points: number[]
+}
+
+/** Drawn by hand. */
+export interface DrawingLayer extends LayerBase {
+    kind: 'drawing'
+    height: number
+    /** The part of the drawing its box shows, in the units its strokes are written in. */
+    view: Bounds
+    strokes: Stroke[]
+}
+
+export type Layer = TextLayer | ImageLayer | VectorLayer | ShapeLayer | BlurLayer | DrawingLayer
 export type LayerPatch =
     | Partial<TextLayer>
     | Partial<ImageLayer>
     | Partial<VectorLayer>
     | Partial<ShapeLayer>
     | Partial<BlurLayer>
+    | Partial<DrawingLayer>
 
 export interface ImageDocument {
     version: typeof DOCUMENT_VERSION
@@ -228,6 +252,15 @@ export function createVector(
     return { ...base, id: layerId(), kind: 'vector', svg, ...size, ...overrides }
 }
 
+/** A drawing whose units are page pixels, where it was drawn. */
+export function createDrawing(
+    strokes: Stroke[],
+    view: Bounds,
+    overrides: Partial<DrawingLayer> = {}
+): DrawingLayer {
+    return { ...base, id: layerId(), kind: 'drawing', ...view, view, strokes, ...overrides }
+}
+
 export function createBlankDocument(): ImageDocument {
     return {
         version: DOCUMENT_VERSION,
@@ -320,7 +353,8 @@ export function scaleLayer(layer: Layer, scale: number, height: number, center: 
         ...scaleEffects(layer, scale),
     }
     if (layer.kind === 'text') return { ...layer, ...placed, ...scaledType(layer, scale) }
-    if (layer.kind === 'vector') return { ...layer, ...placed, height: layer.height * scale }
+    if (layer.kind === 'vector' || layer.kind === 'drawing')
+        return { ...layer, ...placed, height: layer.height * scale }
     const shared = { ...placed, height: layer.height * scale, radius: layer.radius * scale }
     if (layer.kind === 'image') return { ...layer, ...shared }
     if (layer.kind === 'blur')
@@ -473,7 +507,9 @@ export function documentColors(document: ImageDocument): string[] {
                 ? [layer.color, layer.outline?.color, layer.background]
                 : layer.kind === 'shape'
                   ? [layer.fill, layer.stroke]
-                  : []
+                  : layer.kind === 'drawing'
+                    ? layer.strokes.map(stroke => (stroke.tool === 'eraser' ? null : stroke.color))
+                    : []
         return own
     })
     return [
@@ -562,6 +598,23 @@ function readAdjustments(value: unknown): Adjustments {
     return read
 }
 
+const STROKES = ['pencil', 'brush', 'eraser'] as const
+
+function readStroke(value: unknown): Stroke | null {
+    if (!isRecord(value) || !Array.isArray(value.points)) return null
+    const points = value.points.slice(0, MAX_STROKE_POINTS * 3).map(part => number(part, 0))
+    points.length -= points.length % 3
+    if (points.length === 0) return null
+    return {
+        tool: oneOf(value.tool, STROKES, 'pencil'),
+        color: color(value.color) ?? '#000000',
+        size: number(value.size, 8, 0.1, MAX_STROKE_SIZE * 10),
+        points: points.map((part, index) =>
+            index % 3 === 2 ? Math.min(1, Math.max(0, part)) : part
+        ),
+    }
+}
+
 function readLayer(value: unknown): Layer | null {
     if (!isRecord(value)) return null
     const shared = readBase(value)
@@ -608,6 +661,25 @@ function readLayer(value: unknown): Layer | null {
     if (value.kind === 'vector') {
         const drawing = typeof value.svg === 'string' ? cleanSvg(value.svg) : null
         return drawing && { ...shared, kind: 'vector', height, svg: drawing.svg }
+    }
+    if (value.kind === 'drawing') {
+        const strokes = (Array.isArray(value.strokes) ? value.strokes : [])
+            .slice(0, MAX_STROKES)
+            .map(readStroke)
+            .filter(stroke => stroke !== null)
+        const view = isRecord(value.view) ? value.view : {}
+        return {
+            ...shared,
+            kind: 'drawing',
+            height,
+            view: {
+                x: number(view.x, 0),
+                y: number(view.y, 0),
+                width: number(view.width, shared.width, 1),
+                height: number(view.height, height, 1),
+            },
+            strokes,
+        }
     }
     if (value.kind === 'blur')
         return {

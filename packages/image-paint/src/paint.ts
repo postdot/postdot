@@ -20,6 +20,10 @@ import {
     type VectorLayer,
     toFrame,
     arrowHead,
+    drawnApart,
+    isFilled,
+    traceStroke,
+    type DrawingLayer,
 } from '@postdot/image-model'
 
 import { newCanvas, paintPlatform } from './platform'
@@ -53,7 +57,8 @@ export function paintDocument(
         if (layer.kind === 'blur') paintBlur(ctx, layer, document.page)
         else {
             ctx.globalAlpha *= layer.opacity
-            if (hasEffects(layer)) paintWithEffects(ctx, layer, document.page, imageFor)
+            if (hasEffects(layer) || (layer.kind === 'drawing' && drawnApart(layer)))
+                paintWithEffects(ctx, layer, document.page, imageFor)
             else {
                 place(ctx, layer)
                 paintLayer(ctx, layer, imageFor)
@@ -202,6 +207,7 @@ function paintLayer(
     if (layer.kind === 'text') paintText(ctx, layer)
     else if (layer.kind === 'shape') paintShape(ctx, layer)
     else if (layer.kind === 'vector') paintVector(ctx, layer, imageFor)
+    else if (layer.kind === 'drawing') paintDrawing(ctx, layer)
     else paintImage(ctx, layer, imageFor)
 }
 
@@ -247,6 +253,28 @@ function paintImage(ctx: CanvasRenderingContext2D, layer: ImageLayer, imageFor: 
 function paintVector(ctx: CanvasRenderingContext2D, layer: VectorLayer, imageFor: ImageFor) {
     const drawing = imageFor(layer)
     if (drawing !== null) ctx.drawImage(drawing, 0, 0, layer.width, layer.height)
+}
+
+function paintDrawing(ctx: CanvasRenderingContext2D, { view, strokes, ...box }: DrawingLayer) {
+    ctx.scale(box.width / view.width, box.height / view.height)
+    ctx.translate(-view.x, -view.y)
+    ctx.lineCap = 'round'
+    ctx.lineJoin = 'round'
+    for (const stroke of strokes) {
+        // An eraser takes away what is under it: `drawnApart` made sure that is only the drawing.
+        ctx.globalCompositeOperation = stroke.tool === 'eraser' ? 'destination-out' : 'source-over'
+        ctx.beginPath()
+        traceStroke(stroke, ctx)
+        if (isFilled(stroke)) {
+            ctx.fillStyle = stroke.color
+            ctx.fill()
+            continue
+        }
+        ctx.strokeStyle = stroke.tool === 'eraser' ? '#000000' : stroke.color
+        ctx.lineWidth = stroke.size
+        ctx.stroke()
+    }
+    ctx.globalCompositeOperation = 'source-over'
 }
 
 /** Shows a crop being edited: the document steps back and the whole picture comes forward. */

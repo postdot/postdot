@@ -57,18 +57,18 @@ Each step is used on an emulator with real data before the next one, in light, d
 
 ## The rest of the release
 
-| Lot           | Done when                                                                                                                                                   |
-| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| First contact | One command installs Postdot; the first page creates the account (#704); Studio makes and restores a backup                                                 |
-| Color         | The owner chose one of two or three rendered directions, and Studio, the app and the site follow it                                                         |
-| Image editor  | Groups, dropper, effects and filters (done: #717, #719); designs and templates ([SPEC-027](SPEC-027-editor-designs.md)); brush, pencil and eraser; pen last |
-| Capture       | Studio installs as an app and receives shared links, texts and pictures                                                                                     |
-| Past posts    | Connected accounts bring their published posts when the network allows it                                                                                   |
-| Undo          | A cancelled publication can be restored                                                                                                                     |
-| Performance   | The most expensive reads are measured before and after                                                                                                      |
-| Links page    | A public page for a bio, fed by the posts                                                                                                                   |
-| WebMCP        | Studio offers its main actions to a browser's agent, behind Labs                                                                                            |
-| Site          | Product pages, comparisons with a table, pictures in the guides, one measured article                                                                       |
+| Lot           | Done when                                                                                                                                                          |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| First contact | One command installs Postdot; the first page creates the account (#704); Studio makes and restores a backup                                                        |
+| Color         | The owner chose one of two or three rendered directions, and Studio, the app and the site follow it                                                                |
+| Image editor  | Groups, dropper, effects and filters (done: #717, #719); designs and templates ([SPEC-027](SPEC-027-editor-designs.md)); brush, pencil and eraser (done); pen last |
+| Capture       | Studio installs as an app and receives shared links, texts and pictures                                                                                            |
+| Past posts    | Connected accounts bring their published posts when the network allows it                                                                                          |
+| Undo          | A cancelled publication can be restored                                                                                                                            |
+| Performance   | The most expensive reads are measured before and after                                                                                                             |
+| Links page    | A public page for a bio, fed by the posts                                                                                                                          |
+| WebMCP        | Studio offers its main actions to a browser's agent, behind Labs                                                                                                   |
+| Site          | Product pages, comparisons with a table, pictures in the guides, one measured article                                                                              |
 
 ## Decisions already taken
 

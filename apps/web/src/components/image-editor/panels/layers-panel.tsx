@@ -13,6 +13,7 @@ import { EyeIcon } from '@solar-icons/react/linear/eye'
 import { EyeOffIcon } from '@solar-icons/react/linear/eye-off'
 import { LockKeyholeMinimalisticIcon } from '@solar-icons/react/linear/lock-keyhole-minimalistic'
 import { LockKeyholeMinimalisticUnlockedIcon } from '@solar-icons/react/linear/lock-keyhole-minimalistic-unlocked'
+import { PenIcon } from '@solar-icons/react/linear/pen'
 import { useRef, useState, type PointerEvent, type ReactNode } from 'react'
 
 import * as m from '@/paraglide/messages.js'
@@ -26,7 +27,7 @@ const ROW = 36
 export function layerName(layer: Layer, isPhoto: boolean): string {
     if (layer.kind === 'text') return layer.text.trim().split('\n')[0] || m.image_text_label()
     if (layer.kind === 'image') return isPhoto ? m.image_photo_label() : m.image_picture_label()
-    if (layer.kind === 'vector') return m.image_drawing_label()
+    if (layer.kind === 'vector' || layer.kind === 'drawing') return m.image_drawing_label()
     if (layer.kind === 'blur') return m.image_blur_label()
     if (layer.shape === 'rect') return m.image_rectangle_label()
     if (layer.shape === 'ellipse') return m.image_circle_label()
@@ -292,6 +293,7 @@ function LayerMark({ layer, images }: { readonly layer: Layer; readonly images: 
                 )}
             />
         )
+    if (layer.kind === 'drawing') return <PenIcon aria-hidden="true" />
     const Icon =
         layer.kind === 'shape'
             ? SHAPE_ICONS[layer.shape]

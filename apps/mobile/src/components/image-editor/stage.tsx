@@ -4,11 +4,15 @@ import {
     boundsOf,
     boxCenter,
     boxContains,
+    drawOn,
+    followHand,
     fromLocal,
     hitHandle,
     isOpenShape,
+    layerId,
     layersBounds,
     NO_GUIDES,
+    onDrawing,
     normalizeDegrees,
     patchLayers,
     pointerAngleDeg,
@@ -28,6 +32,7 @@ import {
     type ResizeHandle,
     type ShapeLayer,
     type Size,
+    type Stroke,
 } from '@postdot/image-model'
 import { Canvas, createPicture, Picture, Skia } from '@shopify/react-native-skia'
 import * as Haptics from 'expo-haptics'
@@ -52,7 +57,7 @@ const isOpen = (layer: Layer): layer is ShapeLayer =>
 /** Text only stretches sideways and images keep their proportions. */
 function edgesOf(layer: Layer): ResizeHandle[] {
     if (layer.kind === 'text') return ['left', 'right']
-    if (layer.kind === 'image' || layer.kind === 'vector') return []
+    if (layer.kind === 'image' || layer.kind === 'vector' || layer.kind === 'drawing') return []
     return ['top', 'right', 'bottom', 'left']
 }
 
@@ -84,6 +89,8 @@ export function Stage({
     picked,
     writing,
     accent,
+    stroke,
+    onDrawn,
     onSelect,
     picksOf,
     onOpen,
@@ -100,6 +107,9 @@ export function Stage({
     /** The selected text is being typed: it is read, not held. */
     readonly writing: boolean
     readonly accent: string
+    /** What the finger draws, or null when it holds things. */
+    readonly stroke: Omit<Stroke, 'points'> | null
+    readonly onDrawn: (id: string) => void
     readonly onSelect: (id: string | null) => void
     /** What a tap on an object holds: itself, or its group. */
     readonly picksOf: (id: string) => readonly string[]
@@ -109,7 +119,10 @@ export function Stage({
     const { document } = history
     const [guides, setGuides] = useState<Guides>(NO_GUIDES)
     const guided = useRef(false)
-    const held = document.layers.filter(layer => picked.includes(layer.id) && !layer.hidden)
+    const held =
+        stroke === null
+            ? document.layers.filter(layer => picked.includes(layer.id) && !layer.hidden)
+            : []
     const selected = held.length === 1 ? held[0]! : null
     const several =
         held.length > 1
@@ -152,7 +165,18 @@ export function Stage({
                 Skia.XYWHRect(0, 0, size.width, size.height)
             ),
         // `version` stands for the pixels and the faces, which are read and not passed.
-        [document, view, images, version, guides, picked.join(), writing, accent, size]
+        [
+            document,
+            view,
+            images,
+            version,
+            guides,
+            picked.join(),
+            stroke === null,
+            writing,
+            accent,
+            size,
+        ]
     )
 
     function showGuides(next: Guides) {
@@ -249,7 +273,7 @@ export function Stage({
         const start = boxOf(layer)
         const corner = handle.includes('-')
         const others = othersOf(history.read(), [layer.id])
-        const keepRatio = corner && ['text', 'image', 'vector'].includes(layer.kind)
+        const keepRatio = corner && ['text', 'image', 'vector', 'drawing'].includes(layer.kind)
         return change(to => {
             let point = toPage(view, to)
             if (layer.rotation === 0 && !keepRatio) {
@@ -336,8 +360,37 @@ export function Stage({
         }
     }
 
+    function drawing(look: Omit<Stroke, 'points'>, from: Point): Drag {
+        const before = history.read()
+        const into = picked.length === 1 ? picked[0]! : null
+        const fresh = layerId()
+        const hand = followHand(look, px(1))
+        const show = () => {
+            const drawn = drawOn(before, hand.read(), into, fresh)
+            history.preview(() => drawn.document)
+            return drawn.id
+        }
+        hand.add(from, null)
+        history.begin()
+        show()
+        return {
+            move: to => {
+                hand.add(toPage(view, to), null)
+                show()
+            },
+            end: () => {
+                const id = show()
+                stop(true)
+                if (id !== null && id !== into) onDrawn(id)
+            },
+            // A second finger came to move the page: the first was not drawing.
+            cancel: () => stop(false),
+        }
+    }
+
     function drag(at: Point): Drag {
         const point = toPage(view, at)
+        if (stroke !== null) return drawing(stroke, point)
         if (selected !== null && !selected.locked) {
             if (isOpen(selected)) {
                 const end = endsOf(selected).findIndex(
@@ -358,6 +411,8 @@ export function Stage({
         }
         const under = [...history.read().layers].reverse().find(layer => {
             if (layer.hidden || layer.locked) return false
+            // Between its strokes, a drawing lets through to what is under it.
+            if (layer.kind === 'drawing') return onDrawing(layer, point, px(14))
             const slack = isOpen(layer) ? Math.max(layer.strokeWidth / 2, px(14)) : 0
             return boxContains(boxOf(layer), point, slack)
         })

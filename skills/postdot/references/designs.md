@@ -54,7 +54,8 @@ Reading needs `project:read`; everything that writes needs `media:manage`.
 
 `do` is `page`, `add`, `set`, `place`, `remove`, `order`, `group` or `ungroup`. A layer is a
 `text`, `image` (with the `assetId` of a ready image of the project), `shape`, `vector` (with its
-`svg`) or `blur`. The last layer is on top. A new page is 1080 × 1080 and white.
+`svg`), `blur` or `drawing` (with its `strokes`, in page pixels). To make a drawing yourself,
+prefer a `vector`: a `drawing` is what someone drew by hand. The last layer is on top. A new page is 1080 × 1080 and white.
 
 - Prefer `place` to guessed numbers: only the server knows how wide a text is. The answer says
   where every layer stands. Use those numbers to see what overlaps.

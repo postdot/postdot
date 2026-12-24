@@ -8,6 +8,8 @@ import {
     createBlur,
     createShape,
     createText,
+    drawOn,
+    followHand,
     fontWeight,
     framePage,
     fromLocal,
@@ -16,12 +18,15 @@ import {
     type ImageDocument,
     intersects,
     isOpenShape,
+    isStrokeTool,
+    layerId,
     type Layer,
     type LayerPatch,
     MAX_LAYERS,
     MAX_PAGE_SIZE,
     MIN_PAGE_SIZE,
     NO_GUIDES,
+    onDrawing,
     type PlacedBox,
     type Point,
     pointerAngleDeg,
@@ -34,6 +39,7 @@ import {
     scaledType,
     type ShapeKind,
     type ShapeLayer,
+    type StrokeTool,
     snapBounds,
     snapRotationDegrees,
     type TextLayer,
@@ -65,7 +71,13 @@ import type { LayerImages } from './layer-images'
 import { Loupe, type LoupeHandle } from './loupe'
 import { useCanvasPainting, useCanvasSurface, type CanvasView } from './use-canvas-view'
 
-export type Tool = 'select' | 'hand' | 'text' | 'blur' | ShapeKind
+export type Tool = 'select' | 'hand' | 'text' | 'blur' | ShapeKind | StrokeTool
+
+/** What the next stroke looks like, in page pixels. */
+export interface StrokeLook {
+    readonly color: string
+    readonly size: number
+}
 
 export interface ImageCanvasHandle {
     /** Abandons the drag in progress; false when there is none. */
@@ -88,6 +100,7 @@ interface ImageCanvasProps {
     readonly editingId: string | null
     readonly ink: string
     readonly accent: string
+    readonly strokeLook: StrokeLook
     readonly onSelect: (ids: string[]) => void
     readonly onToolDone: () => void
     readonly onEditText: (id: string, before?: ImageDocument) => void
@@ -119,9 +132,13 @@ const EDGES: ResizeHandle[] = ['top', 'right', 'bottom', 'left']
 /** Text only stretches sideways and images keep their proportions. */
 function edgesFor(layer: Layer): ResizeHandle[] {
     if (layer.kind === 'text') return ['left', 'right']
-    if (layer.kind === 'image' || layer.kind === 'vector') return []
+    if (layer.kind === 'image' || layer.kind === 'vector' || layer.kind === 'drawing') return []
     return EDGES
 }
+
+/** Only a pen knows how hard it is pressed: a mouse says one half, whatever the hand does. */
+const pressureOf = (event: { pointerType: string; pressure: number }) =>
+    event.pointerType === 'pen' && event.pressure > 0 ? event.pressure : null
 
 const isOpen = (layer: Layer): layer is ShapeLayer =>
     layer.kind === 'shape' && isOpenShape(layer.shape)
@@ -156,6 +173,7 @@ export function ImageCanvas({
     editingId,
     ink,
     accent,
+    strokeLook,
     onSelect,
     onToolDone,
     onEditText,
@@ -180,6 +198,8 @@ export function ImageCanvas({
     const [frame, setFrame] = useState<Bounds | null>(null)
     const framing = pagePicked && selection.length === 0 && tool === 'select'
     const loupe = useRef<LoupeHandle>(null)
+    const tip = useRef<HTMLDivElement>(null)
+    const drawing = isStrokeTool(tool)
 
     useCanvasSurface(container, canvasView)
     useCanvasPainting(
@@ -253,7 +273,8 @@ export function ImageCanvas({
         const layers = history
             .read()
             .layers.filter(layer => selection.includes(layer.id) && !layer.hidden)
-        if (layers.length < 2 || layers.some(layer => layer.locked) || editingId) return null
+        if (layers.length < 2 || layers.some(layer => layer.locked) || editingId || drawing)
+            return null
         return { layers, box: { ...layersBounds(layers, layerHeight), rotation: 0 } }
     }
 
@@ -330,6 +351,9 @@ export function ImageCanvas({
         return (
             history.read().layers.findLast(layer => {
                 if (layer.hidden || layer.locked) return false
+                // Between its strokes, a drawing lets through to what is under it.
+                if (layer.kind === 'drawing' && !selection.includes(layer.id))
+                    return onDrawing(layer, point, px(8))
                 const slack = isOpen(layer) ? Math.max(layer.strokeWidth / 2, px(8)) : 0
                 return boxContains(boxOf(layer), point, slack)
             }) ?? null
@@ -428,7 +452,8 @@ export function ImageCanvas({
             cursor: resizeCursor(handle, layer.rotation),
             move: (point, event) => {
                 const keepRatio =
-                    corner && (['text', 'image', 'vector'].includes(layer.kind) || event.shiftKey)
+                    corner &&
+                    (['text', 'image', 'vector', 'drawing'].includes(layer.kind) || event.shiftKey)
                 let to = point
                 if (layer.rotation === 0 && !keepRatio && !event.ctrlKey && !event.metaKey) {
                     const snap = snapBounds({ ...point, width: 0, height: 0 }, others, px(6))
@@ -622,6 +647,46 @@ export function ImageCanvas({
         }
     }
 
+    function drawStroke(kind: StrokeTool, start: Point, pressed: PointerEvent): Gesture {
+        const before = history.read()
+        const into = selection.length === 1 ? selection[0]! : null
+        const fresh = layerId()
+        const begin = (event: PointerEvent) => {
+            const next = followHand({ tool: kind, ...strokeLook }, px(1))
+            next.add(start, pressureOf(event))
+            return next
+        }
+        let hand = begin(pressed)
+        const show = () => {
+            const drawn = drawOn(before, hand.read(), into, fresh)
+            history.preview(() => drawn.document)
+            return drawn.id
+        }
+        history.begin()
+        show()
+        return {
+            cursor: 'crosshair',
+            move: (point, event) => {
+                if (event.shiftKey) {
+                    hand = begin(event)
+                    hand.add(point, pressureOf(event))
+                } else {
+                    // The browser gathers the moves of a fast hand into one.
+                    const moves = event.nativeEvent.getCoalescedEvents?.() ?? []
+                    for (const move of moves.length > 0 ? moves : [event])
+                        hand.add(toPage(screenPoint(move)), pressureOf(move))
+                }
+                show()
+            },
+            end: () => {
+                const id = show()
+                history.commit()
+                if (id !== null && id !== into) onSelect([id])
+            },
+            cancel: () => history.cancel(),
+        }
+    }
+
     function drawText(start: Point): Gesture {
         const before = history.read()
         const fontSize = Math.max(16, Math.round(before.page.width / 15))
@@ -720,6 +785,7 @@ export function ImageCanvas({
             }
             return layers.length < MAX_LAYERS ? drawText(point) : null
         }
+        if (isStrokeTool(tool)) return drawStroke(tool, point, event)
         if (tool !== 'select') return layers.length < MAX_LAYERS ? drawBox(tool, point) : null
         const grabbed = hitSelection(point, touch)
         if (grabbed?.end !== undefined) return moveEndpoint(grabbed.layer, grabbed.end)
@@ -812,6 +878,9 @@ export function ImageCanvas({
         const screen = screenPoint(event)
         const point = toPage(screen)
         if (pointers.current.has(event.pointerId)) pointers.current.set(event.pointerId, screen)
+        if (tip.current) tip.current.style.opacity = '1'
+        if (tip.current)
+            tip.current.style.transform = `translate(${screen.x}px, ${screen.y}px) translate(-50%, -50%)`
         if (pinch.current !== null && pointers.current.size === 2) {
             const [a, b] = [...pointers.current.values()] as [Point, Point]
             const from = pinch.current
@@ -872,7 +941,10 @@ export function ImageCanvas({
     const onScreen = (point: Point) =>
         `${view.x + point.x * view.scale},${view.y + point.y * view.scale}`
     const outline = (layer: Layer) => boxCorners(boxOf(layer)).map(onScreen).join(' ')
-    const selected = doc.layers.filter(layer => selection.includes(layer.id) && !layer.hidden)
+    // While drawing, a frame around the drawing would only be in the way.
+    const selected = drawing
+        ? []
+        : doc.layers.filter(layer => selection.includes(layer.id) && !layer.hidden)
     const single = selected.length === 1 ? selected[0]! : null
     const hovered =
         gesture.current === null && !selection.includes(hoverId ?? '')
@@ -897,6 +969,7 @@ export function ImageCanvas({
             onPointerLeave={() => {
                 setHoverId(null)
                 loupe.current?.hide()
+                if (tip.current) tip.current.style.opacity = '0'
             }}
             onDoubleClick={onDoubleClick}>
             <canvas ref={canvas} className="absolute inset-0 size-full" />
@@ -1044,6 +1117,17 @@ export function ImageCanvas({
                             ? `${Math.round(single.width)} × ${Math.round(boxOf(single).height)}`
                             : `${Math.round(badge.width)} × ${Math.round(badge.height)}`}
                 </div>
+            ) : null}
+            {drawing && !panning && !onPickColor ? (
+                <div
+                    ref={tip}
+                    aria-hidden="true"
+                    className="pointer-events-none absolute top-0 left-0 rounded-full border border-white opacity-0 mix-blend-difference pointer-coarse:hidden"
+                    style={{
+                        width: strokeLook.size * view.scale,
+                        height: strokeLook.size * view.scale,
+                    }}
+                />
             ) : null}
             {onPickColor ? <Loupe ref={loupe} /> : null}
             {editing ? (

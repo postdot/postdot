@@ -375,3 +375,69 @@ test('a design saved elsewhere meanwhile is not written over', async ({ page }) 
         [en.image_design_untitled, 'Theirs'].sort()
     )
 })
+
+test('strokes make one drawing, which the eraser reaches and a photo does not mind', async ({
+    page,
+}) => {
+    const { editor, rows, draw, at } = await openBlankImage(page)
+    const canvas = editor.locator('canvas').first()
+    /** The color shown there, from the middle of the view. */
+    const colorAt = (dx: number, dy = 0) => {
+        const [x, y] = at(dx, dy)
+        return canvas.evaluate(
+            (surface: HTMLCanvasElement, point) => {
+                const box = surface.getBoundingClientRect()
+                const ratio = surface.width / box.width
+                const [r, g, b] = surface
+                    .getContext('2d')!
+                    .getImageData((point.x - box.x) * ratio, (point.y - box.y) * ratio, 1, 1).data
+                return `#${[r!, g!, b!].map(part => part.toString(16).padStart(2, '0')).join('')}`
+            },
+            { x, y }
+        )
+    }
+    const line = async (from: readonly [number, number], to: readonly [number, number]) => {
+        await page.mouse.move(...at(...from))
+        await page.mouse.down()
+        await page.mouse.move(...at(...to), { steps: 12 })
+        await page.mouse.up()
+    }
+    await draw('r', 0)
+    const under = await colorAt(-20)
+    await page.keyboard.press('Escape')
+
+    await page.keyboard.press('p')
+    const panel = editor.locator('[data-image-inspector="true"]')
+    await panel.getByRole('textbox', { name: en.image_color_hex_label }).fill('d62839')
+    await page.keyboard.press('Enter')
+    await panel.getByRole('spinbutton', { name: en.image_thickness_label }).fill('30')
+    await page.keyboard.press('Enter')
+    await line([-150, 0], [150, 0])
+    await line([-150, 90], [150, 90])
+    await expect.poll(() => colorAt(-20)).toBe('#d62839')
+    // Two strokes, one drawing over the square.
+    await expect(rows).toHaveCount(2)
+    await page.keyboard.press('Control+z')
+    await expect.poll(() => colorAt(-20, 90)).toBe('#ffffff')
+    await expect.poll(() => colorAt(-20)).toBe('#d62839')
+
+    // Where it was erased, what the drawing covered is there again.
+    await page.keyboard.press('e')
+    await expect(panel).toContainText(en.image_eraser_hint)
+    await line([-20, -60], [-20, 60])
+    await expect.poll(() => colorAt(-20)).toBe(under)
+    await expect.poll(() => colorAt(-90)).toBe('#d62839')
+
+    // Back to holding things: the drawing is one object, and keeps its strokes once saved.
+    await page.keyboard.press('v')
+    await panel.getByRole('textbox', { name: en.image_color_hex_label }).fill('1a7f64')
+    await page.keyboard.press('Enter')
+    await expect.poll(() => colorAt(-90)).toBe('#1a7f64')
+    await editor.locator('[data-image-action="save"]').click()
+    await expect(editor.locator('[data-image-action="save"]')).toBeDisabled()
+    await editor.locator('[data-image-action="close"]').click()
+    await page.locator('[data-image-designs="true"]').getByRole('listitem').first().click()
+    await expect(rows).toHaveCount(2)
+    await expect.poll(() => colorAt(-90)).toBe('#1a7f64')
+    await expect.poll(() => colorAt(-20)).toBe(under)
+})

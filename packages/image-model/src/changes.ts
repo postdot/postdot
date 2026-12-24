@@ -2,6 +2,7 @@ import { FONTS } from './fonts'
 import {
     clampPage,
     createBlankDocument,
+    createDrawing,
     createImage,
     createShape,
     createText,
@@ -104,6 +105,8 @@ const HINTS: Readonly<Record<string, string>> = {
     align: 'left, center or right',
     shape: 'rect, ellipse, line or arrow',
     effect: 'blur or pixels',
+    strokes:
+        'each has a tool (pencil, brush or eraser), a color, a size and points written x, y, share of the size from 0 to 1, one after the other',
 }
 
 /** Puts fields on a layer the way a stored document is read, and refuses what that would change. */
@@ -163,6 +166,9 @@ function madeFrom(fields: Fields & { readonly kind: Layer['kind'] }, page: Size)
             const ratio = drawing === null ? 1 : drawing.height / drawing.width
             return createVector(drawing?.svg ?? '', { width: share, height: share * ratio })
         }
+        case 'drawing':
+            // Its units are page pixels: strokes are written where they show.
+            return createDrawing([], { x: 0, y: 0, width: page.width, height: page.height })
         case 'blur':
             return createBlur(page)
         case 'shape':
