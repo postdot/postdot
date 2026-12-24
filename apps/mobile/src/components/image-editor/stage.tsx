@@ -7,6 +7,7 @@ import {
     fromLocal,
     hitHandle,
     isOpenShape,
+    layersBounds,
     NO_GUIDES,
     normalizeDegrees,
     patchLayers,
@@ -14,9 +15,10 @@ import {
     resizePlacedBox,
     rotatePlacedBox,
     scaledType,
-    scaleLayer,
+    scaleLayers,
     snapBounds,
     snapRotationDegrees,
+    turnLayers,
     type Bounds,
     type Guides,
     type ImageDocument,
@@ -35,7 +37,7 @@ import { GestureDetector } from 'react-native-gesture-handler'
 
 import type { EditorHistory } from './history'
 import type { EditorImages } from './images'
-import { boxOf, fitText } from './measure'
+import { boxOf, fitText, layerHeight } from './measure'
 import { paintGuides, paintSelection, turnHandle } from './overlay'
 import { paintDocument, paintTransparency } from './paint'
 import { useTouches, type Drag, type Pinch } from './touches'
@@ -79,10 +81,11 @@ export function Stage({
     history,
     images,
     version,
-    selectedId,
+    picked,
     writing,
     accent,
     onSelect,
+    picksOf,
     onOpen,
 }: {
     readonly size: Size
@@ -92,18 +95,30 @@ export function Stage({
     readonly images: EditorImages
     /** Changes when pixels or faces arrive and the page must be drawn again. */
     readonly version: number
-    readonly selectedId: string | null
+    /** What is held: one object, or a group. */
+    readonly picked: readonly string[]
     /** The selected text is being typed: it is read, not held. */
     readonly writing: boolean
     readonly accent: string
     readonly onSelect: (id: string | null) => void
+    /** What a tap on an object holds: itself, or its group. */
+    readonly picksOf: (id: string) => readonly string[]
     /** A second tap on what is selected. */
     readonly onOpen: (layer: Layer) => void
 }) {
     const { document } = history
     const [guides, setGuides] = useState<Guides>(NO_GUIDES)
     const guided = useRef(false)
-    const selected = document.layers.find(layer => layer.id === selectedId && !layer.hidden) ?? null
+    const held = document.layers.filter(layer => picked.includes(layer.id) && !layer.hidden)
+    const selected = held.length === 1 ? held[0]! : null
+    const several =
+        held.length > 1
+            ? {
+                  layers: held,
+                  box: { ...layersBounds(held, layerHeight), rotation: 0 },
+                  locked: held.some(layer => layer.locked),
+              }
+            : null
     const px = (value: number) => value / view.scale
 
     const picture = useMemo(
@@ -126,12 +141,18 @@ export function Stage({
                             edges: edgesOf(selected),
                             ends: isOpen(selected) ? endsOf(selected) : null,
                         })
+                    } else if (several !== null) {
+                        paintSelection(canvas, several.box, view, accent, {
+                            handles: !several.locked,
+                            edges: [],
+                            ends: null,
+                        })
                     }
                 },
                 Skia.XYWHRect(0, 0, size.width, size.height)
             ),
         // `version` stands for the pixels and the faces, which are read and not passed.
-        [document, view, images, version, guides, selected, writing, accent, size]
+        [document, view, images, version, guides, picked.join(), writing, accent, size]
     )
 
     function showGuides(next: Guides) {
@@ -152,10 +173,51 @@ export function Stage({
         return { move, end: () => stop(true), cancel: () => stop(false) }
     }
 
-    const othersOf = (source: ImageDocument, id: string): Bounds[] => [
+    /** Puts these layers in the place of the same ones in the document. */
+    const showLayers = (next: readonly Layer[]) => {
+        const byId = new Map(next.map(layer => [layer.id, layer]))
+        history.preview(current => ({
+            ...current,
+            layers: current.layers.map(layer => byId.get(layer.id) ?? layer),
+        }))
+    }
+
+    function turningAll({ layers, box }: NonNullable<typeof several>, from: Point): Drag {
+        const center = boxCenter(box)
+        const angle = pointerAngleDeg(center, from)
+        let last = 0
+        return change(to => {
+            const next = settled(pointerAngleDeg(center, toPage(view, to)) - angle)
+            if (next !== last && next % 90 === 0) tick()
+            last = next
+            showLayers(turnLayers(layers, next, center, layerHeight))
+        })
+    }
+
+    function stretchingAll(
+        { layers, box }: NonNullable<typeof several>,
+        handle: ResizeHandle
+    ): Drag {
+        const fixed = {
+            x: handle.includes('left') ? box.x + box.width : box.x,
+            y: handle.includes('top') ? box.y + box.height : box.y,
+        }
+        return change(to => {
+            const next = resizePlacedBox(box, handle, toPage(view, to), {
+                keepRatio: true,
+                minWidth: 8,
+                minHeight: 8,
+            })
+            showLayers(scaleLayers(layers, next.width / box.width, fixed, layerHeight))
+        })
+    }
+
+    const othersOf = (source: ImageDocument, ids: readonly string[]): Bounds[] => [
         { x: 0, y: 0, width: source.page.width, height: source.page.height },
         ...source.layers
-            .filter(layer => layer.id !== id && !layer.hidden && layer !== basePhoto(source))
+            .filter(
+                layer => !ids.includes(layer.id) && !layer.hidden && layer !== basePhoto(source)
+            )
             .map(layer => boundsOf([boxOf(layer)])),
     ]
 
@@ -186,7 +248,7 @@ export function Stage({
     function stretching(layer: Layer, handle: ResizeHandle): Drag {
         const start = boxOf(layer)
         const corner = handle.includes('-')
-        const others = othersOf(history.read(), layer.id)
+        const others = othersOf(history.read(), [layer.id])
         const keepRatio = corner && (layer.kind === 'text' || layer.kind === 'image')
         return change(to => {
             let point = toPage(view, to)
@@ -234,15 +296,17 @@ export function Stage({
 
     function moving(layer: Layer, from: Point, wasSelected: boolean): Drag {
         const source = history.read()
-        const bounds = boundsOf([boxOf(layer)])
-        const others = othersOf(source, layer.id)
+        const ids = wasSelected ? picked : picksOf(layer.id)
+        const taken = source.layers.filter(item => ids.includes(item.id))
+        const bounds = layersBounds(taken, layerHeight)
+        const others = othersOf(source, ids)
         let begun = false
         return {
             move: to => {
                 if (!begun) {
                     begun = true
                     history.begin()
-                    onSelect(layer.id)
+                    if (!wasSelected) onSelect(layer.id)
                 }
                 const point = toPage(view, to)
                 const dx = Math.round(point.x - from.x)
@@ -254,9 +318,9 @@ export function Stage({
                 )
                 showGuides(snap.guides)
                 history.preview(() =>
-                    patchLayers(source, [layer.id], () => ({
-                        x: layer.x + dx + snap.dx,
-                        y: layer.y + dy + snap.dy,
+                    patchLayers(source, ids, now => ({
+                        x: now.x + dx + snap.dx,
+                        y: now.y + dy + snap.dy,
                     }))
                 )
             },
@@ -297,7 +361,17 @@ export function Stage({
             const slack = isOpen(layer) ? Math.max(layer.strokeWidth / 2, px(14)) : 0
             return boxContains(boxOf(layer), point, slack)
         })
-        if (under !== undefined) return moving(under, point, false)
+        if (several !== null && !several.locked) {
+            const handle = turnHandle(several.box, view)
+            if (Math.hypot(handle.x - at.x, handle.y - at.y) <= 24)
+                return turningAll(several, point)
+            const hit = hitHandle(several.box, point, px(24), [])
+            if (hit?.mode === 'resize') return stretchingAll(several, hit.handle)
+            // Between its members too, a group is held.
+            if (under === undefined && boxContains(several.box, point, 0))
+                return moving(several.layers[0]!, point, true)
+        }
+        if (under !== undefined) return moving(under, point, picked.includes(under.id))
         return {
             move: to => onView({ ...view, x: view.x + to.x - at.x, y: view.y + to.y - at.y }),
             end: moved => {
@@ -308,21 +382,19 @@ export function Stage({
     }
 
     function pinch(center: Point, fingers: readonly [Point, Point]): Pinch {
-        const layer = selected
+        const layers = selected === null ? (several?.layers ?? []) : [selected]
+        const box = several?.box ?? (selected && boxOf(selected))
         // Fingers rarely both fit on a small object: one of them, or their middle, is enough.
         const near =
-            layer !== null &&
-            !layer.locked &&
-            [center, ...fingers].some(finger =>
-                boxContains(boxOf(layer), toPage(view, finger), px(24))
-            )
+            box !== null &&
+            !layers.some(layer => layer.locked) &&
+            [center, ...fingers].some(finger => boxContains(box, toPage(view, finger), px(24)))
         if (!near) {
             return {
                 move: to => onView(pinchView(view, center, to.center, to.factor)),
                 end: () => undefined,
             }
         }
-        const box = boxOf(layer)
         const middle = boxCenter(box)
         const held = toPage(view, center)
         history.begin()
@@ -340,11 +412,17 @@ export function Stage({
                     y: now.y + away.x * Math.sin(angle) + away.y * Math.cos(angle),
                 }
                 const factor = Math.max(to.factor, 8 / Math.max(box.width, box.height))
-                const scaled = scaleLayer({ ...layer, rotation }, factor, box.height, target)
-                history.preview(current =>
-                    patchLayers(current, [layer.id], () =>
-                        scaled.kind === 'text' ? fitText(scaled) : scaled
-                    )
+                const turned = turnLayers(layers, rotation - box.rotation, middle, layerHeight)
+                const sized = scaleLayers(turned, factor, middle, layerHeight)
+                showLayers(
+                    sized.map(layer => {
+                        const moved = {
+                            ...layer,
+                            x: layer.x + target.x - middle.x,
+                            y: layer.y + target.y - middle.y,
+                        }
+                        return moved.kind === 'text' ? fitText(moved) : moved
+                    })
                 )
             },
             end: () => stop(true),

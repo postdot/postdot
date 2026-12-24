@@ -1,5 +1,6 @@
 import type { ImageDocument } from '@postdot/image-model'
 import { IconButton } from '@postdot/ui/components/icon-button'
+import { cn } from '@postdot/ui/lib/utils'
 import { AddIcon } from '@solar-icons/react/linear/add'
 import { MinusIcon } from '@solar-icons/react/linear/minus'
 import type { ReactNode } from 'react'
@@ -27,6 +28,7 @@ export function OptionalColor({
     onAdd,
     onRemove,
     onColor,
+    wide = false,
     children,
 }: {
     readonly history: History<ImageDocument>
@@ -36,6 +38,8 @@ export function OptionalColor({
     readonly onAdd: () => void
     readonly onRemove: () => void
     readonly onColor: (color: string) => void
+    /** The color takes a line of its own. */
+    readonly wide?: boolean
     readonly children?: ReactNode
 }) {
     return (
@@ -63,7 +67,7 @@ export function OptionalColor({
                 )
             }>
             {color === null ? null : (
-                <div className={children ? row : 'flex'}>
+                <div className={cn(children ? row : 'flex', wide && '*:first:col-span-2')}>
                     <ColorField
                         label={title}
                         value={color}

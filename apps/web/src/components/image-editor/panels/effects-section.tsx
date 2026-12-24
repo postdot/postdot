@@ -42,6 +42,7 @@ export function EffectsSection({
         <>
             <OptionalColor
                 {...{ history, used }}
+                wide
                 title={name}
                 color={shadow?.color ?? null}
                 onAdd={() => set({ shadow: createShadow(history.document.page) })}

@@ -50,7 +50,7 @@ export function effectsReach({ shadow, soften }: Effects): number {
 
 export const GRAIN_TILE = 256
 /** The share of the grain that shows at 100. */
-export const GRAIN_STRENGTH = 0.55
+export const GRAIN_STRENGTH = 0.4
 
 let tile: Uint8ClampedArray<ArrayBuffer> | null = null
 

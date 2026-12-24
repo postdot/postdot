@@ -1,5 +1,16 @@
 import {
     ADJUSTMENTS,
+    adjustmentMin,
+    createShadow,
+    FILTER_NAMES,
+    FILTERS,
+    filterOf,
+    groupLayers,
+    MAX_SHADOW,
+    MAX_SOFTEN,
+    withGroup,
+    type Filter,
+    type Shadow,
     basePhoto,
     FONTS,
     isAdjusted,
@@ -27,6 +38,7 @@ import {
     type TextLayer,
     type TextStyle,
 } from '@postdot/image-model'
+import type { SkImage } from '@shopify/react-native-skia'
 import { Image } from 'expo-image'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native'
@@ -39,6 +51,7 @@ import { SolarIcon, type IconName } from '../Icon'
 import { ColorRow } from './color-row'
 import { Chip, ChipRow, Slider } from './controls'
 import { FacePreview } from './face-preview'
+import { FilterPreview } from './filter-preview'
 import { faceWeights } from './font-files'
 import type { EditorHistory } from './history'
 import type { EditorImages } from './images'
@@ -79,6 +92,8 @@ const ADJUSTMENT_NAMES: Record<keyof Adjustments, StudioMessageKey> = {
     contrast: studioKey('image_contrast_label'),
     saturation: studioKey('image_saturation_label'),
     warmth: studioKey('image_warmth_label'),
+    tint: studioKey('image_tint_label'),
+    fade: studioKey('image_fade_label'),
 }
 
 export function AdjustTray({
@@ -94,7 +109,7 @@ export function AdjustTray({
                     key={name}
                     label={say(ADJUSTMENT_NAMES[name])}
                     value={layer.adjustments[name]}
-                    min={-100}
+                    min={adjustmentMin(name)}
                     max={100}
                     {...gestureOf(history)}
                     onChange={value =>
@@ -112,6 +127,160 @@ export function AdjustTray({
                     />
                 </ChipRow>
             ) : null}
+        </>
+    )
+}
+
+const FILTER_LABELS: Record<Filter, StudioMessageKey> = {
+    none: studioKey('image_filter_none'),
+    vivid: studioKey('image_filter_vivid'),
+    golden: studioKey('image_filter_golden'),
+    cool: studioKey('image_filter_cool'),
+    soft: studioKey('image_filter_soft'),
+    faded: studioKey('image_filter_faded'),
+    dramatic: studioKey('image_filter_dramatic'),
+    mono: studioKey('image_filter_mono'),
+    noir: studioKey('image_filter_noir'),
+}
+
+/** The filters, each shown on the picture itself. */
+export function FiltersTray({
+    history,
+    layer,
+    picture,
+}: Pick<TrayProps, 'history'> & { readonly layer: ImageLayer; readonly picture: SkImage | null }) {
+    const { say, theme, locale } = useApp()
+    const change = useLayer(history, layer)
+    const chosen = filterOf(layer.adjustments)
+    return (
+        <ChipRow>
+            {FILTER_NAMES.map(name => (
+                <Pressable
+                    key={name}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: name === chosen }}
+                    accessibilityLabel={say(FILTER_LABELS[name])}
+                    onPress={() => change({ adjustments: FILTERS[name] })}
+                    style={{ alignItems: 'center', gap: 6, width: 76 }}>
+                    <View
+                        style={{
+                            padding: 2,
+                            borderWidth: 2,
+                            borderRadius: RADIUS_SM + 2,
+                            borderColor: name === chosen ? theme.accent : 'transparent',
+                        }}>
+                        <FilterPreview picture={picture} name={name} />
+                    </View>
+                    <Text
+                        numberOfLines={1}
+                        style={{
+                            color: name === chosen ? theme.ink : theme.muted,
+                            fontFamily: fontFor(500, locale),
+                            fontSize: 12,
+                        }}>
+                        {say(FILTER_LABELS[name])}
+                    </Text>
+                </Pressable>
+            ))}
+        </ChipRow>
+    )
+}
+
+type EffectPart = 'shadow' | 'soften' | 'grain'
+
+/** The shadow, the blur and the grain of an object. */
+export function EffectsTray({
+    history,
+    used,
+    layer,
+    page,
+}: TrayProps & { readonly layer: Layer; readonly page: Size }) {
+    const { say } = useApp()
+    const change = useLayer(history, layer)
+    const [part, setPart] = useState<EffectPart>('shadow')
+    const { shadow } = layer
+    const reach = Math.min(MAX_SHADOW, Math.round(Math.max(page.width, page.height) / 12))
+    const cast = (patch: Partial<Shadow>) =>
+        change(now => ({ shadow: now.shadow && { ...now.shadow, ...patch } }))
+    const parts: readonly [EffectPart, string][] = [
+        ['shadow', say('image_shadow_label')],
+        ['soften', say('image_blur_soft_label')],
+        ['grain', say('image_grain_label')],
+    ]
+    return (
+        <>
+            <ChipRow>
+                {parts.map(([id, name]) => (
+                    <Chip
+                        key={id}
+                        label={name}
+                        selected={id === part}
+                        onPress={() => {
+                            setPart(id)
+                        }}
+                    />
+                ))}
+            </ChipRow>
+            {part === 'shadow' ? (
+                <>
+                    <ColorRow
+                        value={shadow?.color ?? null}
+                        used={used}
+                        none={say('common_remove')}
+                        {...gestureOf(history)}
+                        onChange={color =>
+                            change(now => ({
+                                shadow:
+                                    color === null
+                                        ? null
+                                        : { ...(now.shadow ?? createShadow(page)), color },
+                            }))
+                        }
+                    />
+                    {shadow === null ? null : (
+                        <>
+                            <Slider
+                                label={say('image_blur_soft_label')}
+                                value={shadow.blur}
+                                min={0}
+                                max={reach}
+                                {...gestureOf(history)}
+                                onChange={blur => cast({ blur })}
+                            />
+                            <Slider
+                                label="X"
+                                value={shadow.x}
+                                min={-reach}
+                                max={reach}
+                                {...gestureOf(history)}
+                                onChange={x => cast({ x })}
+                            />
+                            <Slider
+                                label="Y"
+                                value={shadow.y}
+                                min={-reach}
+                                max={reach}
+                                {...gestureOf(history)}
+                                onChange={y => cast({ y })}
+                            />
+                        </>
+                    )}
+                </>
+            ) : (
+                <Slider
+                    key={part}
+                    label={say(
+                        part === 'grain'
+                            ? studioKey('image_grain_label')
+                            : studioKey('image_blur_strength_label')
+                    )}
+                    value={layer[part]}
+                    min={0}
+                    max={part === 'grain' ? 100 : Math.min(MAX_SOFTEN, reach)}
+                    {...gestureOf(history)}
+                    onChange={value => change({ [part]: value })}
+                />
+            )}
         </>
     )
 }
@@ -467,9 +636,9 @@ export function BlurTray({
 export function OpacityTray({
     history,
     layer,
-}: Pick<TrayProps, 'history'> & { readonly layer: Layer }) {
+    ids,
+}: Pick<TrayProps, 'history'> & { readonly layer: Layer; readonly ids: readonly string[] }) {
     const { say } = useApp()
-    const change = useLayer(history, layer)
     return (
         <Slider
             label={say('image_opacity_label')}
@@ -477,7 +646,9 @@ export function OpacityTray({
             min={0}
             max={100}
             {...gestureOf(history)}
-            onChange={value => change({ opacity: value / 100 })}
+            onChange={value =>
+                history.apply(now => patchLayers(now, ids, () => ({ opacity: value / 100 })))
+            }
         />
     )
 }
@@ -544,98 +715,135 @@ const KIND_NAMES: Record<Exclude<Layer['kind'], 'text'>, StudioMessageKey> = {
 export function LayersTray({
     history,
     images,
-    selectedId,
+    picked,
     onSelect,
 }: Pick<TrayProps, 'history'> & {
     readonly images: EditorImages
-    readonly selectedId: string | null
+    readonly picked: readonly string[]
     readonly onSelect: (id: string) => void
 }) {
     const { say, theme, locale } = useApp()
     const { document } = history
     const photo = basePhoto(document)
+    // A long press starts gathering layers, to make a group of them.
+    const [marked, setMarked] = useState<readonly string[]>([])
     if (document.layers.length === 0) return <Label>{say('image_empty_hint')}</Label>
+    const mark = (id: string) =>
+        setMarked(now =>
+            now.includes(id)
+                ? now.filter(item => item !== id)
+                : [...now, ...withGroup(document, id)]
+        )
     const toggle = (layer: Layer, name: 'hidden' | 'locked') =>
         history.update(now => patchLayers(now, [layer.id], item => ({ [name]: !item[name] })))
     return (
-        <ScrollView style={{ maxHeight: 240, marginHorizontal: -8 }}>
-            {[...document.layers].reverse().map(layer => {
-                const name =
-                    layer === photo
-                        ? say('image_photo_label')
-                        : layer.kind === 'text'
-                          ? layer.text.trim().replaceAll(/\s+/gu, ' ') || say('image_text_label')
-                          : say(KIND_NAMES[layer.kind])
-                const icon: IconName =
-                    layer.kind === 'text' ? 'text' : layer.kind === 'blur' ? 'blur' : 'square'
-                return (
-                    <View
-                        key={layer.id}
-                        style={{
-                            flexDirection: 'row',
-                            alignItems: 'center',
-                            minHeight: 48,
-                            borderRadius: RADIUS_SM,
-                            backgroundColor:
-                                layer.id === selectedId ? theme.recessed : 'transparent',
-                        }}>
-                        <Pressable
-                            accessibilityRole="button"
-                            accessibilityState={{ selected: layer.id === selectedId }}
-                            onPress={() => onSelect(layer.id)}
+        <>
+            {marked.length > 1 ? (
+                <ChipRow>
+                    <Chip
+                        icon="layers"
+                        label={say('image_group_action')}
+                        showLabel
+                        onPress={() => {
+                            history.update(now => groupLayers(now, marked))
+                            setMarked([])
+                            onSelect(marked[0]!)
+                        }}
+                    />
+                </ChipRow>
+            ) : null}
+            <ScrollView style={{ maxHeight: 240, marginHorizontal: -8 }}>
+                {[...document.layers].reverse().map(layer => {
+                    const active =
+                        marked.length > 0 ? marked.includes(layer.id) : picked.includes(layer.id)
+                    const name =
+                        layer === photo
+                            ? say('image_photo_label')
+                            : layer.kind === 'text'
+                              ? layer.text.trim().replaceAll(/\s+/gu, ' ') ||
+                                say('image_text_label')
+                              : say(KIND_NAMES[layer.kind])
+                    const icon: IconName =
+                        layer.kind === 'text' ? 'text' : layer.kind === 'blur' ? 'blur' : 'square'
+                    return (
+                        <View
+                            key={layer.id}
                             style={{
-                                flex: 1,
                                 flexDirection: 'row',
                                 alignItems: 'center',
-                                gap: 12,
                                 minHeight: 48,
-                                paddingStart: 8,
-                                opacity: layer.hidden ? 0.45 : 1,
+                                borderRadius: RADIUS_SM,
+                                backgroundColor: active ? theme.recessed : 'transparent',
+                                // Members of a group stand in from the edge, under one another.
+                                marginStart: layer.group === null ? 0 : 20,
                             }}>
-                            {layer.kind === 'image' ? (
-                                <Image
-                                    source={images.source(layer.assetId)}
-                                    contentFit="cover"
-                                    style={{ width: 32, height: 32, borderRadius: 4 }}
-                                />
-                            ) : (
-                                <View style={{ width: 32, alignItems: 'center' }}>
-                                    <SolarIcon name={icon} color={theme.muted} size={20} />
-                                </View>
-                            )}
-                            <Text
-                                numberOfLines={1}
+                            <Pressable
+                                accessibilityRole="button"
+                                accessibilityState={{ selected: active }}
+                                onLongPress={() => {
+                                    if (layer !== photo) mark(layer.id)
+                                }}
+                                onPress={() =>
+                                    marked.length > 0 && layer !== photo
+                                        ? mark(layer.id)
+                                        : onSelect(layer.id)
+                                }
                                 style={{
                                     flex: 1,
-                                    color: theme.ink,
-                                    fontFamily: fontFor(500, locale),
-                                    fontSize: 15,
+                                    flexDirection: 'row',
+                                    alignItems: 'center',
+                                    gap: 12,
+                                    minHeight: 48,
+                                    paddingStart: 8,
+                                    opacity: layer.hidden ? 0.45 : 1,
                                 }}>
-                                {name}
-                            </Text>
-                        </Pressable>
-                        <RowAction
-                            icon={layer.hidden ? 'eyeOff' : 'eye'}
-                            label={layer.hidden ? say('image_show_label') : say('image_hide_label')}
-                            onPress={() => toggle(layer, 'hidden')}
-                        />
-                        {layer === photo ? (
-                            <View style={{ width: 44 }} />
-                        ) : (
+                                {layer.kind === 'image' ? (
+                                    <Image
+                                        source={images.source(layer.assetId)}
+                                        contentFit="cover"
+                                        style={{ width: 32, height: 32, borderRadius: 4 }}
+                                    />
+                                ) : (
+                                    <View style={{ width: 32, alignItems: 'center' }}>
+                                        <SolarIcon name={icon} color={theme.muted} size={20} />
+                                    </View>
+                                )}
+                                <Text
+                                    numberOfLines={1}
+                                    style={{
+                                        flex: 1,
+                                        color: theme.ink,
+                                        fontFamily: fontFor(500, locale),
+                                        fontSize: 15,
+                                    }}>
+                                    {name}
+                                </Text>
+                            </Pressable>
                             <RowAction
-                                icon={layer.locked ? 'lock' : 'unlock'}
+                                icon={layer.hidden ? 'eyeOff' : 'eye'}
                                 label={
-                                    layer.locked
-                                        ? say('image_unlock_label')
-                                        : say('image_lock_label')
+                                    layer.hidden ? say('image_show_label') : say('image_hide_label')
                                 }
-                                onPress={() => toggle(layer, 'locked')}
+                                onPress={() => toggle(layer, 'hidden')}
                             />
-                        )}
-                    </View>
-                )
-            })}
-        </ScrollView>
+                            {layer === photo ? (
+                                <View style={{ width: 44 }} />
+                            ) : (
+                                <RowAction
+                                    icon={layer.locked ? 'lock' : 'unlock'}
+                                    label={
+                                        layer.locked
+                                            ? say('image_unlock_label')
+                                            : say('image_lock_label')
+                                    }
+                                    onPress={() => toggle(layer, 'locked')}
+                                />
+                            )}
+                        </View>
+                    )
+                })}
+            </ScrollView>
+        </>
     )
 }
 
