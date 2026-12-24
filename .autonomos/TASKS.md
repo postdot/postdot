@@ -11,7 +11,7 @@
 
 - [ ] **[CAPTURE-013]** Installable Studio, share target, links page, past posts, undo of a cancellation, WebMCP trial ([SPEC-025](specs/SPEC-025-release-0-13.md)) `Priority: 🟠` `Complexity: XL`
 
-- [ ] **[PERF-013]** Measure and lower the cost of the most expensive reads `Priority: 🔵` `Complexity: M`
+- [x] **[PERF-013]** Measure and lower the cost of the most expensive reads ([reads of 24 December](benchmarks/read-timing-2026-12-24.md)) `Priority: 🔵` `Complexity: M`
 
 - [ ] **[ASSIST-EVAL]** After 0.12.0: compare free models on real Studio tasks (tool choice, drafts, languages, speed) and check the shortened instructions; free models only `Priority: 🔵` `Complexity: M`
 

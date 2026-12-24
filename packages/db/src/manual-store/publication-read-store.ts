@@ -925,17 +925,19 @@ export function createPublicationReadStore(
                    publications.review_state,
                    publications.recurrence_paused_at
             from publications
-            inner join posts
-                on posts.project_id = publications.project_id
-               and posts.id = publications.post_id
-            -- No channel join: publications.channel_id references the attachment
-            -- and the attachment references the channel, so the context join
-            -- matched exactly one row per publication under the foreign keys.
-            inner join publication_working_drafts as working_drafts
-                on working_drafts.project_id = publications.project_id
-               and working_drafts.publication_id = publications.id
+            -- No join: every publication has a post, a channel and a working draft, and a join
+            -- would look them all up for each row. The few posts left out are listed instead.
             where publications.project_id = ?1
-              and posts.deleted_at is null
+              and publications.post_id not in (
+                  select posts.id
+                  from posts
+                  where posts.project_id = ?1
+                    and (posts.deleted_at is not null
+                         or (cast(?7 as text) is not null
+                             and coalesce(posts.assignee_user_id, '') <> ?7)
+                         or (cast(?8 as text) is not null
+                             and coalesce(posts.campaign_id, '') <> ?8))
+              )
               and (
                   not exists (select 1 from selected_tag_ids)
                   or exists (
@@ -948,8 +950,6 @@ export function createPublicationReadStore(
               and (cast(?4 as bigint) is null or publications.scheduled_at < ?4)
               and (cast(?5 as text) is null or publications.channel_id = ?5)
               and (cast(?6 as text) is null or publications.post_id = ?6)
-              and (cast(?7 as text) is null or posts.assignee_user_id = ?7)
-              and (cast(?8 as text) is null or posts.campaign_id = ?8)
         ),
         -- One group per post answers both questions, how many publications and how many posts,
         -- in a single pass: a count(distinct) per state sorted the whole set ten times.
