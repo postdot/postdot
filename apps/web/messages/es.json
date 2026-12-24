@@ -4407,6 +4407,8 @@
     "assistant_action_export_design_label": "Añadir un diseño a la biblioteca",
     "assistant_action_see_design_label": "Ver un diseño",
     "assistant_dictate": "Dictar",
+    "assistant_microphone_refused": "Permite el micrófono para Postdot en los ajustes del teléfono.",
+    "assistant_password_needed": "Tus conversaciones de Studio necesitan tu cuenta: cierra la sesión y entra con tu contraseña en lugar de una clave API.",
     "assistant_dictation_recording": "Grabando",
     "assistant_dictation_stop": "Detener la grabación",
     "assistant_dictation_transcribing": "Transcribiendo…",

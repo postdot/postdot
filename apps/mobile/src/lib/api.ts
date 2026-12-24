@@ -454,7 +454,7 @@ export async function withUploadTimeout<T>(pending: Promise<T>, timeoutMs: numbe
     }
 }
 
-function authHeaders(credentials: MobileCredentials): Record<string, string> {
+export function authHeaders(credentials: MobileCredentials): Record<string, string> {
     return credentials.kind === 'cookie'
         ? { cookie: credentials.cookie }
         : { authorization: `Bearer ${credentials.token}` }

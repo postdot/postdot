@@ -4324,6 +4324,8 @@
     "assistant_action_export_design_label": "将设计添加到媒体库",
     "assistant_action_see_design_label": "查看设计",
     "assistant_dictate": "听写",
+    "assistant_microphone_refused": "请在手机设置中允许 Postdot 使用麦克风。",
+    "assistant_password_needed": "Studio 中的对话需要您的账户：请退出，然后用密码而不是 API 密钥登录。",
     "assistant_dictation_recording": "录音中",
     "assistant_dictation_stop": "停止录音",
     "assistant_dictation_transcribing": "正在转写…",

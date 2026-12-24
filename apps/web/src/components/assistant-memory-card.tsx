@@ -8,13 +8,13 @@ import {
     type AssistantMemoryDecision,
     type AssistantMemoryScope,
 } from '@postdot/core'
+import type { PanelState } from '@postdot/core/assistant-conversation'
 import { Button } from '@postdot/ui/components/button'
 import { Checkbox } from '@postdot/ui/components/checkbox'
 import { Textarea } from '@postdot/ui/components/textarea'
 import { useState, type ReactNode } from 'react'
 
 import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
-import type { PanelState } from '@/lib/assistant-conversation'
 import {
     assistantMemoryPreferencesPath,
     memoryScopeLabel,

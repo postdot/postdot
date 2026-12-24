@@ -284,6 +284,8 @@ export const queryKeys = {
         `${queryKeys.project(projectId)}assistant-conversations`,
     writingHelp: () => 'user:writing-help',
     assistantModels: () => 'user:assistant-models',
+    chatStatus: () => 'user:chat-status',
+    chats: () => 'user:chats',
     notices: () => 'user:notices',
     userNotifications: () => 'user:notification-settings',
     projectTags: (projectId: string) => `${queryKeys.project(projectId)}tags`,

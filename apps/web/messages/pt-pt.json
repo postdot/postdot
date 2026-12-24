@@ -4407,6 +4407,8 @@
     "assistant_action_export_design_label": "Adicionar uma criação à biblioteca",
     "assistant_action_see_design_label": "Ver uma criação",
     "assistant_dictate": "Ditar",
+    "assistant_microphone_refused": "Permita o microfone ao Postdot nas definições do telemóvel.",
+    "assistant_password_needed": "As suas conversas do Studio precisam da sua conta: termine a sessão e entre com a palavra-passe em vez de uma chave de API.",
     "assistant_dictation_recording": "A gravar",
     "assistant_dictation_stop": "Parar a gravação",
     "assistant_dictation_transcribing": "A transcrever…",

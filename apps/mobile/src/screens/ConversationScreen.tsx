@@ -7,6 +7,9 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 
 import { AssistantApproval } from '../components/assistant-approval'
 import { AssistantBlocks } from '../components/assistant-blocks'
+import { Composer } from '../components/assistant/Composer'
+import { Markdown } from '../components/assistant/Markdown'
+import { ModelSheet } from '../components/assistant/ModelSheet'
 import { SolarIcon } from '../components/Icon'
 import { ActionButton } from '../components/primitives/ActionButton'
 import { BottomSheet } from '../components/primitives/BottomSheet'
@@ -51,7 +54,7 @@ import { replyRandomByte, replyRequestId } from '../lib/inbox'
 import { invalidateProjectQueries, queryCache, queryKeys } from '../lib/query-cache'
 import { useApp } from '../lib/state'
 import { contentTextStyle } from '../lib/text-direction'
-import { fontFor, RADIUS_SM } from '../lib/theme'
+import { fontFor, RADIUS_SHEET, RADIUS_SM } from '../lib/theme'
 
 const POLL_MS = 2500
 const STREAM_RETRY_MS = 5000
@@ -589,9 +592,9 @@ export function ConversationScreen({
                         renderItem={({ item: message }) => (
                             <View
                                 style={{
-                                    alignSelf: message.role === 'user' ? 'flex-end' : 'flex-start',
-                                    maxWidth: '88%',
-                                    gap: 2,
+                                    alignSelf: message.role === 'user' ? 'flex-end' : 'stretch',
+                                    maxWidth: message.role === 'user' ? '88%' : '100%',
+                                    gap: 4,
                                 }}>
                                 <Text
                                     style={{
@@ -604,27 +607,26 @@ export function ConversationScreen({
                                     }}>
                                     {messageAuthorLabel(message, t('assistant_title'))}
                                 </Text>
-                                <Text
-                                    selectable
-                                    style={{
-                                        color: theme.ink,
-                                        fontFamily: fontFor(400, locale),
-                                        fontSize: 15,
-                                        lineHeight: 21,
-                                        backgroundColor:
-                                            message.role === 'user'
-                                                ? theme.recessed
-                                                : 'transparent',
-                                        borderRadius: RADIUS_SM,
-                                        paddingHorizontal: message.role === 'user' ? 12 : 0,
-                                        paddingVertical: message.role === 'user' ? 8 : 0,
-                                        overflow: 'hidden',
-                                        ...contentTextStyle(message.content),
-                                    }}>
-                                    {message.role === 'user'
-                                        ? displayAssistantReferences(message.content)
-                                        : message.content}
-                                </Text>
+                                {message.role === 'user' ? (
+                                    <Text
+                                        selectable
+                                        style={{
+                                            color: theme.ink,
+                                            fontFamily: fontFor(400, locale),
+                                            fontSize: 16,
+                                            lineHeight: 23,
+                                            backgroundColor: theme.recessed,
+                                            borderRadius: RADIUS_SHEET,
+                                            paddingHorizontal: 14,
+                                            paddingVertical: 10,
+                                            overflow: 'hidden',
+                                            ...contentTextStyle(message.content),
+                                        }}>
+                                        {displayAssistantReferences(message.content)}
+                                    </Text>
+                                ) : (
+                                    <Markdown text={message.content} />
+                                )}
                                 {message.role === 'assistant' ? (
                                     <AssistantBlocks
                                         blocks={parseAssistantBlocks(message.blocks)}
@@ -709,74 +711,19 @@ export function ConversationScreen({
                     ) : null}
 
                     {archived ? null : (
-                        <View
-                            style={{
-                                flexDirection: 'row',
-                                alignItems: 'flex-end',
-                                gap: 10,
-                                paddingHorizontal: 16,
-                                paddingTop: 8,
-                                paddingBottom: 12,
-                                borderTopWidth: 1,
-                                borderTopColor: theme.border,
-                                backgroundColor: theme.background,
-                            }}>
-                            <Pressable
-                                accessibilityRole="button"
-                                accessibilityLabel={t('shared_mention_people')}
-                                onPress={openMentionSheet}
-                                hitSlop={6}
-                                style={({ pressed }) => ({
-                                    width: 40,
-                                    height: 40,
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    borderRadius: RADIUS_SM,
-                                    opacity: pressed ? 0.6 : 1,
-                                })}>
-                                <SolarIcon name="user" color={theme.muted} size={20} />
-                            </Pressable>
-                            <TextInput
-                                accessibilityLabel={t('assistant_title')}
-                                value={draft}
-                                onChangeText={setDraft}
-                                placeholder={t('assistant_message_placeholder')}
-                                placeholderTextColor={theme.muted}
-                                multiline
-                                editable={!sending}
-                                returnKeyType="send"
-                                onSubmitEditing={() => void send()}
-                                style={{
-                                    flex: 1,
-                                    color: theme.ink,
-                                    fontFamily: fontFor(400, locale),
-                                    fontSize: 15,
-                                    backgroundColor: theme.recessed,
-                                    borderRadius: RADIUS_SM,
-                                    paddingHorizontal: 12,
-                                    paddingVertical: 10,
-                                    maxHeight: 120,
-                                    textAlignVertical: 'top',
-                                    ...contentTextStyle(draft.length > 0 ? draft : ''),
-                                }}
-                            />
-                            {busy ? (
-                                <ActionButton
-                                    label={t('assistant_stop')}
-                                    variant="secondary"
-                                    loading={stopping}
-                                    disabled={stopping}
-                                    onPress={() => void stop()}
-                                />
-                            ) : (
-                                <ActionButton
-                                    label={sending ? t('common_loading') : t('assistant_send')}
-                                    loading={sending}
-                                    disabled={sending || draft.trim().length === 0}
-                                    onPress={() => void send()}
-                                />
-                            )}
-                        </View>
+                        <Composer
+                            value={draft}
+                            onChangeText={setDraft}
+                            placeholder={t('assistant_message_placeholder')}
+                            running={busy}
+                            sending={sending}
+                            stopping={stopping}
+                            canSend={draft.trim() !== ''}
+                            attachLabel={t('shared_mention_people')}
+                            onAttach={openMentionSheet}
+                            onSend={() => void send()}
+                            onStop={() => void stop()}
+                        />
                     )}
                 </KeyboardAvoidingView>
             )}
@@ -880,8 +827,19 @@ export function ConversationScreen({
                 />
             </BottomSheet>
 
+            <ModelSheet
+                visible={modelOpen && choices.length > 0}
+                connections={choices}
+                chosen={
+                    conversation === null
+                        ? null
+                        : { connectionId: conversation.connectionId, model: conversation.model }
+                }
+                onClose={() => setModelOpen(false)}
+                onChoose={({ connectionId, model }) => void chooseModel(connectionId, model)}
+            />
             <BottomSheet
-                visible={modelOpen}
+                visible={modelOpen && choices.length === 0}
                 onClose={() => setModelOpen(false)}
                 title={t('shared_change_model')}>
                 {models === null ? <LoadingRow label={t('common_loading')} /> : null}
@@ -898,46 +856,6 @@ export function ConversationScreen({
                         {t('assistant_not_configured_title')}
                     </Text>
                 ) : null}
-                {choices.map(choice => (
-                    <View key={choice.id} style={{ gap: 4 }}>
-                        <Text
-                            style={{
-                                color: theme.muted,
-                                fontFamily: fontFor(500, locale),
-                                fontSize: 12,
-                            }}>
-                            {choice.label}
-                        </Text>
-                        {choice.models.map(model => {
-                            const current =
-                                conversation?.connectionId === choice.id &&
-                                conversation.model === model.id
-                            return (
-                                <Pressable
-                                    key={`${choice.id}-${model.id}`}
-                                    accessibilityRole="button"
-                                    accessibilityLabel={model.name ?? model.id}
-                                    disabled={manageBusy}
-                                    onPress={() => void chooseModel(choice.id, model.id)}
-                                    style={({ pressed }) => ({
-                                        paddingVertical: 10,
-                                        opacity: pressed ? 0.6 : 1,
-                                    })}>
-                                    <Text
-                                        style={{
-                                            color: current ? theme.action : theme.ink,
-                                            fontFamily: fontFor(current ? 600 : 400, locale),
-                                            fontSize: 15,
-                                            ...contentTextStyle(model.name ?? model.id),
-                                        }}>
-                                        {model.name ?? model.id}
-                                    </Text>
-                                </Pressable>
-                            )
-                        })}
-                    </View>
-                ))}
-                {manageFailed ? <ManageFailure /> : null}
             </BottomSheet>
 
             <BottomSheet

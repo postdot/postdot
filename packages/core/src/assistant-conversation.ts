@@ -1,10 +1,12 @@
-import {
-    assistantDisplayToolNames,
-    type AssistantApprovalSnapshot,
-    type AssistantMemorySnapshot,
-    type ProjectGuidelineSnapshot,
-    type AssistantBlock,
-} from '@postdot/core'
+import type { AssistantApprovalSnapshot } from './assistant-approval'
+import { assistantDisplayToolNames, type AssistantBlock } from './assistant-block'
+import type { AssistantMemorySnapshot } from './assistant-memory'
+import type { ProjectGuidelineSnapshot } from './project-guidelines'
+
+/**
+ * A private conversation as a client follows it: the frames of its stream, applied one after the
+ * other. Studio and the phone app both read it through this file.
+ */
 
 export interface ToolCallView {
     readonly id: string
@@ -249,7 +251,7 @@ export function applyFrame(
                       ...new Map(
                           [...state.entries, ...frame.entries].map(entry => [entry.id, entry])
                       ).values(),
-                  ].toSorted((left, right) => Number(left.id) - Number(right.id)),
+                  ].sort((left, right) => Number(left.id) - Number(right.id)),
         partial:
             frame.partial === undefined
                 ? state.partial

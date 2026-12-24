@@ -4330,6 +4330,8 @@
     "assistant_action_export_design_label": "डिज़ाइन को लाइब्रेरी में जोड़ें",
     "assistant_action_see_design_label": "डिज़ाइन देखें",
     "assistant_dictate": "बोलकर लिखें",
+    "assistant_microphone_refused": "फ़ोन की सेटिंग में Postdot को माइक्रोफ़ोन की अनुमति दें।",
+    "assistant_password_needed": "Studio की बातचीत के लिए आपका खाता चाहिए: साइन आउट करें, फिर API कुंजी की जगह पासवर्ड से साइन इन करें।",
     "assistant_dictation_recording": "रिकॉर्डिंग",
     "assistant_dictation_stop": "रिकॉर्डिंग रोकें",
     "assistant_dictation_transcribing": "ट्रांसक्राइब हो रहा है…",
