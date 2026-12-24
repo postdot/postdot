@@ -31,6 +31,7 @@ const messagesDirectory = resolve(webDirectory, 'messages')
  */
 const unchangedInEveryLocale: ReadonlySet<string> = new Set([
     'image_zoom_label', // Zoom is the loanword in most supported locales.
+    'image_filter_noir_label', // Film noir names this look in every supported locale.
     'publication_gif_tab', // GIF is the acronym in every supported locale.
     'inbox_assist_category_spam_label', // Spam is the loanword in every supported locale.
 ])
@@ -45,6 +46,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'image_saturation_label', // The same word in this locale.
             'image_page_label', // The same word in this locale.
             'image_photo_label', // The same word in this locale.
+            'image_grain_label', // Grain is the French word English took.
             'image_picture_label', // The same word in this locale.
             'image_position_label', // The same word in this locale.
             'image_rotation_label', // Rotation is also the French noun.
@@ -664,6 +666,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
         'nl',
         // Brand names, URLs, units and words spelled the same in Dutch.
         new Set([
+            'image_filters_label', // Filters is also the Dutch plural.
             'planning_title', // The same word in this locale.
             'image_contrast_label', // The same word in this locale.
             'csv_import_mapping_date_format_iso_label', // ISO and its example date are the same in this locale.

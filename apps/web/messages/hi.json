@@ -6194,5 +6194,20 @@
     "image_group_label": "समूह",
     "image_group_action": "चुने हुए को समूह बनाएँ",
     "image_ungroup_action": "समूह हटाएँ",
-    "image_cut_label": "काटें"
+    "image_cut_label": "काटें",
+    "image_effects_label": "प्रभाव",
+    "image_shadow_label": "छाया",
+    "image_grain_label": "ग्रेन",
+    "image_tint_label": "रंगत",
+    "image_fade_label": "फीकापन",
+    "image_filters_label": "फ़िल्टर",
+    "image_filter_none": "कोई नहीं",
+    "image_filter_vivid_label": "चटख",
+    "image_filter_golden_label": "सुनहरा",
+    "image_filter_cool_label": "ठंडा",
+    "image_filter_soft_label": "कोमल",
+    "image_filter_faded_label": "फीका",
+    "image_filter_dramatic_label": "नाटकीय",
+    "image_filter_mono_label": "मोनो",
+    "image_filter_noir_label": "नॉयर"
 }

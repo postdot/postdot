@@ -6194,5 +6194,20 @@
     "image_group_label": "Groep",
     "image_group_action": "Selectie groeperen",
     "image_ungroup_action": "Groep opheffen",
-    "image_cut_label": "Knippen"
+    "image_cut_label": "Knippen",
+    "image_effects_label": "Effecten",
+    "image_shadow_label": "Schaduw",
+    "image_grain_label": "Korrel",
+    "image_tint_label": "Kleurzweem",
+    "image_fade_label": "Vervagen",
+    "image_filters_label": "Filters",
+    "image_filter_none": "Geen",
+    "image_filter_vivid_label": "Levendig",
+    "image_filter_golden_label": "Goud",
+    "image_filter_cool_label": "Koel",
+    "image_filter_soft_label": "Zacht",
+    "image_filter_faded_label": "Verbleekt",
+    "image_filter_dramatic_label": "Dramatisch",
+    "image_filter_mono_label": "Zwart-wit",
+    "image_filter_noir_label": "Noir"
 }

@@ -92,6 +92,7 @@ function RootLayout() {
                 <Stack.Screen name="notifications" />
                 <Stack.Screen name="activity" />
                 <Stack.Screen name="tags" />
+                <Stack.Screen name="project-settings" />
                 <Stack.Screen name="people" />
                 <Stack.Screen name="automations" />
                 <Stack.Screen name="performance" />

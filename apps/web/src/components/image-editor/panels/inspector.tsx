@@ -40,7 +40,6 @@ import {
 } from '@postdot/ui/components/select'
 import { ToggleGroup, ToggleGroupItem } from '@postdot/ui/components/toggle-group'
 import { cn } from '@postdot/ui/lib/utils'
-import { AddIcon } from '@solar-icons/react/linear/add'
 import { AlignBottomIcon } from '@solar-icons/react/linear/align-bottom'
 import { AlignHorizontalCenterIcon } from '@solar-icons/react/linear/align-horizontal-center'
 import { AlignLeftIcon } from '@solar-icons/react/linear/align-left'
@@ -48,22 +47,21 @@ import { AlignRightIcon } from '@solar-icons/react/linear/align-right'
 import { AlignTopIcon } from '@solar-icons/react/linear/align-top'
 import { AlignVerticalCenterIcon } from '@solar-icons/react/linear/align-vertical-center'
 import { CropMinimalisticIcon } from '@solar-icons/react/linear/crop-minimalistic'
-import { MinusIcon } from '@solar-icons/react/linear/minus'
 import { TextAlignCenterIcon } from '@solar-icons/react/linear/text-align-center'
 import { TextAlignLeftIcon } from '@solar-icons/react/linear/text-align-left'
 import { TextAlignRightIcon } from '@solar-icons/react/linear/text-align-right'
 import { TextBoldIcon } from '@solar-icons/react/linear/text-bold'
 import { TextItalicIcon } from '@solar-icons/react/linear/text-italic'
-import type { ReactNode } from 'react'
 
 import { ActionTooltip } from '@/components/action-tooltip'
 import * as m from '@/paraglide/messages.js'
 
 import { boxOf } from '../canvas/image-canvas'
+import type { LayerImages } from '../canvas/layer-images'
 import { fitText, layerHeight, loadFont } from '../model/text-layout'
 import type { History } from '../model/use-history'
 import { AdjustSection } from './adjust-section'
-import { ColorField, type ColorEdits } from './color-picker'
+import { ColorField } from './color-picker'
 import {
     AngleIcon,
     LineHeightIcon,
@@ -72,12 +70,15 @@ import {
     ThicknessIcon,
     BlurIcon,
 } from './editor-icons'
+import { EffectsSection } from './effects-section'
 import { FontPicker } from './font-picker'
 import { NumberField } from './number-field'
+import { colors, OptionalColor } from './optional-color'
 import { row, Section, ShapeRow } from './section'
 
 interface InspectorProps {
     readonly history: History<ImageDocument>
+    readonly images: LayerImages
     readonly selected: readonly Layer[]
     readonly original: Size | null
     readonly used: readonly string[]
@@ -86,9 +87,18 @@ interface InspectorProps {
 }
 
 /** The properties of what is selected, or of the page when nothing is. */
-export function Inspector({ history, selected, original, used, ink, onCrop }: InspectorProps) {
+export function Inspector({
+    history,
+    images,
+    selected,
+    original,
+    used,
+    ink,
+    onCrop,
+}: InspectorProps) {
     const single = selected.length === 1 ? selected[0]! : null
-    if (selected.length === 0) return <PageProperties {...{ history, original, used, onCrop }} />
+    if (selected.length === 0)
+        return <PageProperties {...{ history, images, original, used, onCrop }} />
     return (
         <>
             <Arrange history={history} selected={selected} />
@@ -102,7 +112,10 @@ export function Inspector({ history, selected, original, used, ink, onCrop }: In
                     ) : single.kind === 'blur' ? (
                         <BlurProperties history={history} layer={single} />
                     ) : (
-                        <ImageProperties history={history} layer={single} onCrop={onCrop} />
+                        <ImageProperties {...{ history, images }} layer={single} onCrop={onCrop} />
+                    )}
+                    {single.kind === 'blur' ? null : (
+                        <EffectsSection {...{ history, used }} layer={single} />
                     )}
                 </>
             ) : (
@@ -129,12 +142,6 @@ function edit(history: History<ImageDocument>, layer: Layer, patch: LayerPatch, 
 const scrub = (history: History<ImageDocument>) => ({
     onScrubStart: history.begin,
     onScrubEnd: history.commit,
-})
-
-const colors = (history: History<ImageDocument>, apply: (color: string) => void): ColorEdits => ({
-    onStart: history.begin,
-    onChange: apply,
-    onEnd: history.commit,
 })
 
 function Arrange({
@@ -551,64 +558,6 @@ function StylePreview({ style }: { readonly style: TextStyle }) {
     return <span>Aa</span>
 }
 
-function OptionalColor({
-    history,
-    used,
-    title,
-    color,
-    onAdd,
-    onRemove,
-    onColor,
-    children,
-}: {
-    readonly history: History<ImageDocument>
-    readonly used: readonly string[]
-    readonly title: string
-    readonly color: string | null
-    readonly onAdd: () => void
-    readonly onRemove: () => void
-    readonly onColor: (color: string) => void
-    readonly children?: ReactNode
-}) {
-    return (
-        <Section
-            title={title}
-            action={
-                color === null ? (
-                    <IconButton
-                        type="button"
-                        variant="ghost"
-                        size="icon-sm"
-                        label={`${m.common_add()}, ${title}`}
-                        onClick={onAdd}>
-                        <AddIcon aria-hidden="true" />
-                    </IconButton>
-                ) : (
-                    <IconButton
-                        type="button"
-                        variant="ghost"
-                        size="icon-sm"
-                        label={`${m.common_remove()}, ${title}`}
-                        onClick={onRemove}>
-                        <MinusIcon aria-hidden="true" />
-                    </IconButton>
-                )
-            }>
-            {color === null ? null : (
-                <div className={children ? row : 'flex'}>
-                    <ColorField
-                        label={title}
-                        value={color}
-                        used={used}
-                        {...colors(history, onColor)}
-                    />
-                    {children}
-                </div>
-            )}
-        </Section>
-    )
-}
-
 function Outline({
     width,
     onWidth,
@@ -689,10 +638,12 @@ function ShapeProperties({
 
 function ImageProperties({
     history,
+    images,
     layer,
     onCrop,
 }: {
     readonly history: History<ImageDocument>
+    readonly images: LayerImages
     readonly layer: ImageLayer
     readonly onCrop: (id: string) => void
 }) {
@@ -702,7 +653,7 @@ function ImageProperties({
                 <CropMinimalisticIcon aria-hidden="true" />
                 {m.image_crop_label()}
             </Button>
-            <AdjustSection history={history} layer={layer} />
+            <AdjustSection {...{ history, images }} layer={layer} />
         </>
     )
 }
@@ -762,6 +713,7 @@ const RATIOS = { square: '1:1', portrait: '4:5', wide: '16:9', story: '9:16' } a
 
 function PageProperties({
     history,
+    images,
     original,
     used,
     onCrop,
@@ -823,7 +775,7 @@ function PageProperties({
                 </div>
             </Section>
             {photo ? (
-                <ImageProperties history={history} layer={photo} onCrop={onCrop} />
+                <ImageProperties {...{ history, images }} layer={photo} onCrop={onCrop} />
             ) : (
                 <OptionalColor
                     {...{ history, used }}

@@ -719,6 +719,7 @@ export function EditorWorkspace({
                     {layersOpen ? <div className="-mx-2 lg:hidden">{layersPanel}</div> : null}
                     <Inspector
                         history={history}
+                        images={images}
                         selected={selected}
                         original={original}
                         used={used}

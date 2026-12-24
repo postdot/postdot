@@ -6188,5 +6188,20 @@
     "image_group_label": "组",
     "image_group_action": "将所选内容编组",
     "image_ungroup_action": "取消编组",
-    "image_cut_label": "剪切"
+    "image_cut_label": "剪切",
+    "image_effects_label": "效果",
+    "image_shadow_label": "阴影",
+    "image_grain_label": "颗粒",
+    "image_tint_label": "色调",
+    "image_fade_label": "褪色",
+    "image_filters_label": "滤镜",
+    "image_filter_none": "无",
+    "image_filter_vivid_label": "鲜艳",
+    "image_filter_golden_label": "金色",
+    "image_filter_cool_label": "冷色",
+    "image_filter_soft_label": "柔和",
+    "image_filter_faded_label": "复古",
+    "image_filter_dramatic_label": "戏剧",
+    "image_filter_mono_label": "黑白",
+    "image_filter_noir_label": "黑色电影"
 }

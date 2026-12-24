@@ -6390,5 +6390,20 @@
     "image_group_label": "Группа",
     "image_group_action": "Сгруппировать выбранное",
     "image_ungroup_action": "Разгруппировать",
-    "image_cut_label": "Вырезать"
+    "image_cut_label": "Вырезать",
+    "image_effects_label": "Эффекты",
+    "image_shadow_label": "Тень",
+    "image_grain_label": "Зерно",
+    "image_tint_label": "Оттенок",
+    "image_fade_label": "Выцветание",
+    "image_filters_label": "Фильтры",
+    "image_filter_none": "Без фильтра",
+    "image_filter_vivid_label": "Яркий",
+    "image_filter_golden_label": "Золотой",
+    "image_filter_cool_label": "Холодный",
+    "image_filter_soft_label": "Мягкий",
+    "image_filter_faded_label": "Выцветший",
+    "image_filter_dramatic_label": "Драматичный",
+    "image_filter_mono_label": "Чёрно-белый",
+    "image_filter_noir_label": "Нуар"
 }

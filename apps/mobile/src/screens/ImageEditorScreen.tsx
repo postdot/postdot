@@ -1,6 +1,7 @@
 import {
     applyCrop,
     basePhoto,
+    copyLayers,
     createBlankDocument,
     createBlur,
     createImage,
@@ -20,7 +21,9 @@ import {
     straighten,
     toFrame,
     turnLeft,
+    ungroupLayers,
     visibleSize,
+    withGroup,
     type CropState,
     type ImageDocument,
     type ImageLayer,
@@ -45,6 +48,8 @@ import { boxOf, fitText, layerHeight } from '../components/image-editor/measure'
 import { renderFile, savesAsJpeg } from '../components/image-editor/save'
 import { Stage } from '../components/image-editor/stage'
 import {
+    EffectsTray,
+    FiltersTray,
     AdjustTray,
     BlurTray,
     FontTray,
@@ -225,6 +230,8 @@ function HeaderButton({
 
 type Tray =
     | 'adjust'
+    | 'filters'
+    | 'effects'
     | 'words'
     | 'font'
     | 'style'
@@ -237,6 +244,8 @@ type Tray =
     | 'order'
     | 'page'
     | 'layers'
+
+const NONE: readonly string[] = []
 
 function refitTexts(document: ImageDocument): ImageDocument {
     let changed = false
@@ -273,6 +282,8 @@ function Workspace({
     const history = useHistory(opened.document)
     const { document } = history
     const [selectedId, setSelectedId] = useState<string | null>(null)
+    // A second tap goes inside a group, to one of its objects.
+    const [alone, setAlone] = useState(false)
     const [tray, setTray] = useState<Tray | null>(null)
     const [cropping, setCropping] = useState<string | null>(null)
     const [stage, setStage] = useState<Size | null>(null)
@@ -295,6 +306,9 @@ function Workspace({
     }, [document.layers])
 
     const selected = document.layers.find(layer => layer.id === selectedId) ?? null
+    const picksOf = (id: string) => (alone ? [id] : withGroup(document, id))
+    const picked = selected === null ? NONE : picksOf(selected.id)
+    const many = picked.length > 1
     const photo = basePhoto(document)
     const photoPixels = photo && images.get(photo.assetId)
     const original = photo && photoPixels ? visibleSize(photo, sizeOf(photoPixels)) : null
@@ -320,6 +334,11 @@ function Workspace({
             return
         }
         leaveWords()
+        // Beside the object it was in, a tap leaves the group.
+        const inside =
+            selected?.group != null &&
+            selected.group === document.layers.find(layer => layer.id === id)?.group
+        if (!inside) setAlone(false)
         setSelectedId(id)
         setTray(null)
     }
@@ -329,7 +348,7 @@ function Workspace({
         if (tray !== 'words') return
         Keyboard.dismiss()
         const layer = history.read().layers.find(item => item.id === selectedId)
-        if (layer?.kind === 'text' && layer.text.trim() === '') remove(layer.id)
+        if (layer?.kind === 'text' && layer.text.trim() === '') remove([layer.id])
     }
 
     function show(next: Tray | null) {
@@ -337,8 +356,11 @@ function Workspace({
         setTray(tray === next ? null : next)
     }
 
-    function remove(id: string) {
-        history.update(now => ({ ...now, layers: now.layers.filter(layer => layer.id !== id) }))
+    function remove(ids: readonly string[]) {
+        history.update(now => ({
+            ...now,
+            layers: now.layers.filter(layer => !ids.includes(layer.id)),
+        }))
         setSelectedId(null)
         setTray(null)
     }
@@ -439,11 +461,19 @@ function Workspace({
         }
     }
 
-    function duplicate(layer: Layer) {
+    function duplicate() {
         const shift = Math.round(shortSide / 25)
-        // The model names each layer it creates: a copy takes the name of a new one.
-        const { id } = createText()
-        add({ ...layer, id, locked: false, x: layer.x + shift, y: layer.y + shift }, null)
+        const originals = history.read().layers.filter(layer => picked.includes(layer.id))
+        if (history.read().layers.length + originals.length > MAX_LAYERS) return
+        const copies = copyLayers(originals, layer => ({
+            locked: false,
+            x: layer.x + shift,
+            y: layer.y + shift,
+        }))
+        leaveWords()
+        history.update(now => ({ ...now, layers: [...now.layers, ...copies] }))
+        setSelectedId(copies[0]?.id ?? null)
+        setTray(null)
     }
 
     async function upload(file: PickedMediaFile): Promise<string> {
@@ -523,8 +553,11 @@ function Workspace({
                 <LayersTray
                     history={history}
                     images={images}
-                    selectedId={selectedId}
-                    onSelect={id => setSelectedId(id === photo?.id ? null : id)}
+                    picked={picked}
+                    onSelect={id => {
+                        setAlone(false)
+                        setSelectedId(id === photo?.id ? null : id)
+                    }}
                 />
             )
         }
@@ -549,8 +582,21 @@ function Workspace({
         if (tray === 'adjust' && picture !== null) {
             return <AdjustTray history={history} layer={picture} />
         }
+        if (tray === 'filters' && picture !== null) {
+            return (
+                <FiltersTray
+                    history={history}
+                    layer={picture}
+                    picture={images.get(picture.assetId)}
+                />
+            )
+        }
+        const finished = selected ?? photo
+        if (tray === 'effects' && finished !== null)
+            return <EffectsTray {...shared} layer={finished} page={page} />
         if (selected === null) return null
-        if (tray === 'opacity') return <OpacityTray history={history} layer={selected} />
+        if (tray === 'opacity')
+            return <OpacityTray history={history} layer={selected} ids={picked} />
         if (tray === 'order') {
             const moves = [
                 ['front', 'image_layer_front_label'],
@@ -571,7 +617,7 @@ function Workspace({
                             key={move}
                             label={say(names[name]!)}
                             onPress={() =>
-                                history.update(now => reorder(now, new Set([selected.id]), move))
+                                history.update(now => reorder(now, new Set(picked), move))
                             }
                         />
                     ))}
@@ -622,7 +668,11 @@ function Workspace({
         selected === null ? (
             <>
                 {photo === null ? null : cropTool(photo)}
+                {photo === null
+                    ? null
+                    : tool('filters', 'palette', studioKey('image_filters_label'))}
                 {photo === null ? null : tool('adjust', 'sliders', studioKey('image_adjust_label'))}
+                {photo === null ? null : tool('effects', 'blur', studioKey('image_effects_label'))}
                 <ToolButton icon="text" label={say('image_text_label')} onPress={addText} />
                 <ToolButton
                     icon="galleryAdd"
@@ -644,7 +694,7 @@ function Workspace({
             </>
         ) : (
             <>
-                {selected.kind === 'text' ? (
+                {!many && selected.kind === 'text' ? (
                     <>
                         {tool('words', 'pen', studioKey('image_text_label'))}
                         {tool('font', 'text', studioKey('image_font_label'))}
@@ -652,32 +702,42 @@ function Workspace({
                         {tool('color', 'palette', studioKey('image_color_label'))}
                     </>
                 ) : null}
-                {selected.kind === 'shape'
+                {!many && selected.kind === 'shape'
                     ? tool('shape', 'palette', studioKey('image_color_label'))
                     : null}
-                {selected.kind === 'blur'
+                {!many && selected.kind === 'blur'
                     ? tool('blur', 'blur', studioKey('image_blur_strength_label'))
                     : null}
-                {selected.kind === 'image' ? (
+                {!many && selected.kind === 'image' ? (
                     <>
                         {cropTool(selected)}
+                        {tool('filters', 'palette', studioKey('image_filters_label'))}
                         {tool('adjust', 'sliders', studioKey('image_adjust_label'))}
                         {tool('radius', 'square', studioKey('image_corner_radius_label'))}
                     </>
                 ) : null}
-                {selected.kind === 'blur'
+                {many || selected.kind === 'blur'
+                    ? null
+                    : tool('effects', 'blur', studioKey('image_effects_label'))}
+                {!many && selected.kind === 'blur'
                     ? null
                     : tool('opacity', 'opacity', studioKey('image_opacity_label'))}
                 {tool('order', 'layers', studioKey('image_position_label'))}
-                <ToolButton
-                    icon="copy"
-                    label={say('queue_duplicate_draft')}
-                    onPress={() => duplicate(selected)}
-                />
+                {many ? (
+                    <ToolButton
+                        icon="layers"
+                        label={say('image_ungroup_action')}
+                        onPress={() => {
+                            history.update(now => ungroupLayers(now, picked))
+                            setTray(null)
+                        }}
+                    />
+                ) : null}
+                <ToolButton icon="copy" label={say('queue_duplicate_draft')} onPress={duplicate} />
                 <ToolButton
                     icon="trash"
                     label={say('common_delete')}
-                    onPress={() => remove(selected.id)}
+                    onPress={() => remove(picked)}
                 />
             </>
         )
@@ -724,11 +784,18 @@ function Workspace({
                             history={history}
                             images={images}
                             version={version}
-                            selectedId={saving ? null : selectedId}
+                            picked={saving ? NONE : picked}
+                            picksOf={picksOf}
                             writing={tray === 'words'}
                             accent={theme.accent}
                             onSelect={select}
                             onOpen={layer => {
+                                if (many) {
+                                    setAlone(true)
+                                    setSelectedId(layer.id)
+                                    setTray(null)
+                                    return
+                                }
                                 if (layer.kind === 'text') show(tray === 'words' ? null : 'words')
                                 else if (layer.kind === 'image') setCropping(layer.id)
                             }}
@@ -767,7 +834,9 @@ function Workspace({
                         <View style={{ height: 8 }} />
                     ) : (
                         <View style={{ paddingTop: 6, paddingBottom: 6 + insets.bottom }}>
-                            <ToolRow key={selected?.kind ?? 'page'}>{tools}</ToolRow>
+                            <ToolRow key={many ? 'group' : (selected?.kind ?? 'page')}>
+                                {tools}
+                            </ToolRow>
                         </View>
                     )}
                 </View>

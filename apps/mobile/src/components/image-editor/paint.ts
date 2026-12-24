@@ -1,11 +1,17 @@
-// cspell:ignore XYWH Alphaf
+// cspell:ignore XYWH Alphaf Unpremul
 import {
     alignShare,
     arrowHead,
     colorMatrix,
     displayText,
+    GRAIN_STRENGTH,
+    GRAIN_TILE,
+    grainSize,
+    grainTile,
+    hasEffects,
     isAdjusted,
     isOpenShape,
+    layersBounds,
     toFrame,
     type BlurLayer,
     type CropState,
@@ -19,19 +25,24 @@ import {
     type TextLayer,
 } from '@postdot/image-model'
 import {
+    AlphaType,
+    BlendMode,
     ClipOp,
+    ColorType,
     FilterMode,
     MipmapMode,
     PaintStyle,
     Skia,
     StrokeCap,
     StrokeJoin,
+    TileMode,
     type SkCanvas,
     type SkImage,
     type SkPaint,
 } from '@shopify/react-native-skia'
 
 import { drawLine, layoutText } from './fonts'
+import { layerHeight } from './measure'
 
 export type ImageFor = (assetId: string) => SkImage | null
 
@@ -69,18 +80,87 @@ export function paintDocument(canvas: SkCanvas, document: ImageDocument, imageFo
                 imageFor
             )
         } else {
+            const finished = layer.opacity < 1 || hasEffects(layer)
+            if (finished) canvas.saveLayer(finishPaint(layer))
+            if (layer.soften > 0) canvas.saveLayer(softPaint(layer.soften))
+            canvas.save()
             place(canvas, layer)
-            if (layer.opacity < 1) {
-                const veil = Skia.Paint()
-                veil.setAlphaf(layer.opacity)
-                canvas.saveLayer(veil)
-            }
             paintLayer(canvas, layer, imageFor)
-            if (layer.opacity < 1) canvas.restore()
+            canvas.restore()
+            if (layer.soften > 0) canvas.restore()
+            if (layer.grain > 0) {
+                const { x, y, width: across, height: down } = layersBounds([layer], layerHeight)
+                const around = layer.soften * 1.5 + MAX_OVERFLOW
+                canvas.drawRect(
+                    Skia.XYWHRect(x - around, y - around, across + around * 2, down + around * 2),
+                    grainPaint(layer.grain, grainSize(document.page))
+                )
+            }
+            if (finished) canvas.restore()
         }
         canvas.restore()
     })
     canvas.restore()
+}
+
+/** What strokes, labels and leaning letters may draw outside their box. */
+const MAX_OVERFLOW = 1200
+
+/** Lays a finished object on the page, with its opacity and its shadow. */
+function finishPaint({ opacity, shadow }: Layer): SkPaint {
+    const paint = Skia.Paint()
+    paint.setAlphaf(opacity)
+    if (shadow !== null) {
+        const sigma = shadow.blur / 2
+        paint.setImageFilter(
+            Skia.ImageFilter.MakeDropShadow(
+                shadow.x,
+                shadow.y,
+                sigma,
+                sigma,
+                Skia.Color(shadow.color),
+                null
+            )
+        )
+    }
+    return paint
+}
+
+function softPaint(soften: number): SkPaint {
+    const paint = Skia.Paint()
+    paint.setImageFilter(Skia.ImageFilter.MakeBlur(soften / 2, soften / 2, TileMode.Decal, null))
+    return paint
+}
+
+let grain: SkImage | null = null
+
+/** Grain, only where something is already drawn. */
+function grainPaint(amount: number, size: number): SkPaint {
+    grain ??= Skia.Image.MakeImage(
+        {
+            width: GRAIN_TILE,
+            height: GRAIN_TILE,
+            alphaType: AlphaType.Unpremul,
+            colorType: ColorType.RGBA_8888,
+        },
+        Skia.Data.fromBytes(new Uint8Array(grainTile().buffer)),
+        GRAIN_TILE * 4
+    )
+    const paint = Skia.Paint()
+    paint.setAlphaf((amount / 100) * GRAIN_STRENGTH)
+    paint.setBlendMode(BlendMode.SrcATop)
+    if (grain !== null) {
+        paint.setShader(
+            grain.makeShaderOptions(
+                TileMode.Repeat,
+                TileMode.Repeat,
+                FilterMode.Linear,
+                MipmapMode.None,
+                Skia.Matrix().scale(size, size)
+            )
+        )
+    }
+    return paint
 }
 
 function place(canvas: SkCanvas, box: Pick<PlacedBox, 'x' | 'y' | 'rotation'>): void {
@@ -101,11 +181,11 @@ function roundedRect({ width, height }: Size, radius: number) {
 
 const sizeOf = (image: SkImage): Size => ({ width: image.width(), height: image.height() })
 
-function picturePaint(layer: ImageLayer): SkPaint {
+export function picturePaint({ adjustments }: Pick<ImageLayer, 'adjustments'>): SkPaint {
     const paint = Skia.Paint()
     paint.setAntiAlias(true)
-    if (isAdjusted(layer.adjustments)) {
-        const [r, g, b] = [0, 4, 8].map(at => colorMatrix(layer.adjustments).slice(at, at + 4))
+    if (isAdjusted(adjustments)) {
+        const [r, g, b] = [0, 4, 8].map(at => colorMatrix(adjustments).slice(at, at + 4))
         const row = ([red, green, blue, offset]: readonly number[]) => [
             red!,
             green!,

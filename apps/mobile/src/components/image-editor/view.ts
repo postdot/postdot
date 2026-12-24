@@ -8,14 +8,16 @@ export interface View {
 }
 
 const MARGIN = 20
+/** Handles always stand on the edges of a crop: clear of where Android listens for "back". */
+export const CROP_SIDE = 40
 const MIN_SCALE = 0.02
 const MAX_SCALE = 16
 
 /** Shows a part of the page whole, in the middle of the stage. */
-export function fitView(stage: Size, area: Bounds): View {
+export function fitView(stage: Size, area: Bounds, side = MARGIN): View {
     const scale = Math.max(
         MIN_SCALE,
-        Math.min((stage.width - MARGIN * 2) / area.width, (stage.height - MARGIN * 2) / area.height)
+        Math.min((stage.width - side * 2) / area.width, (stage.height - MARGIN * 2) / area.height)
     )
     return {
         scale,

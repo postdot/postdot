@@ -6194,5 +6194,20 @@
     "image_group_label": "گروپ",
     "image_group_action": "منتخب کو گروپ کریں",
     "image_ungroup_action": "گروپ ختم کریں",
-    "image_cut_label": "کاٹیں"
+    "image_cut_label": "کاٹیں",
+    "image_effects_label": "اثرات",
+    "image_shadow_label": "سایہ",
+    "image_grain_label": "دانے",
+    "image_tint_label": "رنگت",
+    "image_fade_label": "مدھم",
+    "image_filters_label": "فلٹرز",
+    "image_filter_none": "کوئی نہیں",
+    "image_filter_vivid_label": "شوخ",
+    "image_filter_golden_label": "سنہرا",
+    "image_filter_cool_label": "ٹھنڈا",
+    "image_filter_soft_label": "نرم",
+    "image_filter_faded_label": "پھیکا",
+    "image_filter_dramatic_label": "ڈرامائی",
+    "image_filter_mono_label": "یک رنگ",
+    "image_filter_noir_label": "نوئر"
 }

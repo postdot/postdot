@@ -6188,5 +6188,20 @@
     "image_group_label": "Grup",
     "image_group_action": "Kelompokkan pilihan",
     "image_ungroup_action": "Pisahkan grup",
-    "image_cut_label": "Potong"
+    "image_cut_label": "Potong",
+    "image_effects_label": "Efek",
+    "image_shadow_label": "Bayangan",
+    "image_grain_label": "Butiran",
+    "image_tint_label": "Rona",
+    "image_fade_label": "Pudar",
+    "image_filters_label": "Filter",
+    "image_filter_none": "Tidak ada",
+    "image_filter_vivid_label": "Cerah",
+    "image_filter_golden_label": "Keemasan",
+    "image_filter_cool_label": "Sejuk",
+    "image_filter_soft_label": "Lembut",
+    "image_filter_faded_label": "Pudar",
+    "image_filter_dramatic_label": "Dramatis",
+    "image_filter_mono_label": "Hitam putih",
+    "image_filter_noir_label": "Noir"
 }

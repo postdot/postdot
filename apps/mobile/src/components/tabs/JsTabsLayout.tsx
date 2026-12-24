@@ -6,14 +6,17 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { useApp } from '../../lib/state'
 import { fontFor, RADIUS_SM, type Destination } from '../../lib/theme'
-import { SolarIcon, type IconName } from '../Icon'
+import { BoldIcon, SolarIcon, type BoldIconName } from '../Icon'
 import { CreateSheet } from './CreateSheet'
 import { approvalBadgeText } from './tabs-logic'
 import { TopBar } from './TopBar'
 import { useApprovalCount } from './use-approval-count'
 import { useInboxCount } from './use-inbox-count'
 
-const tabIcons: Record<string, { readonly icon: IconName; readonly destination?: Destination }> = {
+const tabIcons: Record<
+    string,
+    { readonly icon: BoldIconName; readonly destination?: Destination }
+> = {
     index: { icon: 'home', destination: 'overview' },
     planning: { icon: 'calendar', destination: 'planning' },
     inbox: { icon: 'chatDots', destination: 'inbox' },
@@ -45,6 +48,8 @@ function NativeFeelingTabBar({ state, descriptors, emitter, navigateToTab }: Tab
             {state.routes.map((route, index) => {
                 const focused = state.index === index
                 const place = tabIcons[route.name]
+                // Filled where the person is, as in Studio's navigation.
+                const Glyph = focused ? BoldIcon : SolarIcon
                 const options = descriptors[route.key]?.options
                 const color = focused ? theme.ink : theme.muted
                 const badge = approvalBadgeText(
@@ -85,7 +90,7 @@ function NativeFeelingTabBar({ state, descriptors, emitter, navigateToTab }: Tab
                             opacity: pressed ? 0.65 : 1,
                         })}>
                         <View>
-                            <SolarIcon
+                            <Glyph
                                 name={place?.icon ?? 'widget'}
                                 color={
                                     place?.destination === undefined

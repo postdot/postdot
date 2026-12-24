@@ -105,6 +105,8 @@ interface AppState {
     setThemePreference(preference: ThemePreference): void
     connect(connection: Connection, projectId: string): Promise<void>
     setProjectId(projectId: string): Promise<void>
+    /** Reads the projects again after one of them changed. */
+    renewProjects(): Promise<void>
     /** Keeps an idea on the phone until the server answers. */
     keepIdea(text: string): Promise<void>
     /** The ideas of this project still on the phone. */
@@ -337,6 +339,13 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
             cancelled = true
         }
     }, [client, expireSession])
+
+    const renewProjects = useCallback(async () => {
+        if (client === null) return
+        const loaded = await listProjects(client)
+        queryCache.set(queryKeys.projects(), loaded)
+        setProjects(loaded)
+    }, [client])
 
     // In front, the app hears about changes made elsewhere. Behind, it holds no connection, and
     // what it missed is asked again when it comes back.
@@ -591,6 +600,7 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
             setThemePreference,
             connect,
             setProjectId,
+            renewProjects,
             keepIdea,
             waitingIdeas,
             disconnect,
@@ -605,6 +615,7 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
             disconnect,
             expireSession,
             expiredServerUrl,
+            renewProjects,
             keepIdea,
             waitingIdeas,
             locale,

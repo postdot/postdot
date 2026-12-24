@@ -139,6 +139,8 @@ export function ChipRow({ children }: { readonly children: ReactNode }) {
 }
 
 const THUMB = 26
+/** A thumb at the very start must not stand where Android listens for "back". */
+const EDGE = 20
 
 /**
  * A setting from one end to the other. It starts from where the finger lands,
@@ -245,7 +247,12 @@ export function Slider({
                     }}
                     onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)}
                     // A scale of values, not a sentence: it runs the same way in every language.
-                    style={{ height: 40, justifyContent: 'center', direction: 'ltr' }}>
+                    style={{
+                        height: 40,
+                        marginHorizontal: EDGE,
+                        justifyContent: 'center',
+                        direction: 'ltr',
+                    }}>
                     {track ?? (
                         <View
                             style={{

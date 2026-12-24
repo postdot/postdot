@@ -6188,5 +6188,20 @@
     "image_group_label": "그룹",
     "image_group_action": "선택 항목 그룹화",
     "image_ungroup_action": "그룹 해제",
-    "image_cut_label": "잘라내기"
+    "image_cut_label": "잘라내기",
+    "image_effects_label": "효과",
+    "image_shadow_label": "그림자",
+    "image_grain_label": "그레인",
+    "image_tint_label": "색조",
+    "image_fade_label": "페이드",
+    "image_filters_label": "필터",
+    "image_filter_none": "없음",
+    "image_filter_vivid_label": "선명하게",
+    "image_filter_golden_label": "골든",
+    "image_filter_cool_label": "쿨톤",
+    "image_filter_soft_label": "부드럽게",
+    "image_filter_faded_label": "빛바랜",
+    "image_filter_dramatic_label": "드라마틱",
+    "image_filter_mono_label": "모노",
+    "image_filter_noir_label": "누아르"
 }
