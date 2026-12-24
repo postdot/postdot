@@ -1,36 +1,18 @@
-# Postdot mobile app (Expo prototype, phase 1)
+# Postdot mobile app
 
-An Expo prototype of the Postdot companion app for a self-hosted installation.
-It talks only to a Postdot server you connect to, and it is not submitted to
-any app store. Phase 1 covers the daily driver work: connect, check the queue
-and calendar, compose a post with photos, and decide approvals.
+The companion app of a self-hosted Postdot installation, close to Studio and used every day. It
+talks only to the server you connect to. Android comes first: the signed APK is attached to each
+GitHub release, and stores wait. People read the
+[mobile app guide](<../docs/content/docs/(guides)/(studio)/mobile-app.mdx>).
 
-Expo with React Native is the long-term mobile stack, and mobile stays behind
-Studio in priority. The decision, the alternatives, and the target production
-architecture are recorded in
-[ADR-112](../../.autonomos/decisions/ADR-112-mobile-companion-architecture.md);
-navigation now runs on Expo Router and Android is the first store target
-([ADR-114](../../.autonomos/decisions/ADR-114-expo-router-and-android-first.md)).
-The application id is `app.postdot.mobile` on both platforms.
+The stack, the alternatives and the target architecture are in
+[ADR-112](../../.autonomos/decisions/ADR-112-mobile-companion-architecture.md) and
+[ADR-114](../../.autonomos/decisions/ADR-114-expo-router-and-android-first.md); what the app does
+and leaves to Studio is in [SPEC-025](../../.autonomos/specs/SPEC-025-release-0-13.md). The
+application id is `app.postdot.mobile` on both platforms.
 
-Screens:
-
-- **Connect**: server address check, sign-in, project choice, plus language
-  and theme settings.
-- **Queue**, **Calendar**, **Inbox**, **Performance** and **Approvals** are the
-  five tabs. A row of the first two opens the publication sheet; approvals
-  can be granted at the proposed time, published now, or rejected with a note.
-- **Publication sheet**: the full channel text with copy, media, delivery mode
-  and schedule, comments, assignee, repetition, plus the actions the state
-  allows: mark a manual post as published, undo that record, reschedule,
-  cancel, and retry a failed automatic delivery.
-- **Compose**: a post for the selected channels, with photos or project media,
-  tags and a schedule. A draft stays on the phone until it is sent.
-- **Search**, **Media**, **Trash** and the shared **Assistant** open from the
-  top bar.
-
-When the server does not answer, the app keeps showing what it last loaded and
-says so.
+Home, Planning, Create, Inbox and More are the tabs. Every other page opens from More, from the top
+bar or from a post. When the server does not answer, the app shows what it last loaded and says so.
 
 ## Try it with Expo Go
 
@@ -55,8 +37,7 @@ To stop the dev server, press Ctrl+C in its terminal.
 
 ## Sign-in (interim auth)
 
-There is no OAuth sign-in in this prototype. Two interim options connect the
-app to your installation:
+There is no OAuth sign-in yet. Two options connect the app to your installation:
 
 - **Email and password**: the app signs in to the server session and keeps the
   session cookie in the device secure store (SecureStore on iOS and Android).
@@ -71,7 +52,7 @@ app to your installation:
 
 Some native runtimes do not expose the sign-in cookie to the app. When that
 happens the app says so and offers the API key path instead. Sign-in through
-an identity provider arrives with the server OAuth work, after this prototype.
+an identity provider arrives with the server OAuth work.
 
 ## Web preview (development only)
 

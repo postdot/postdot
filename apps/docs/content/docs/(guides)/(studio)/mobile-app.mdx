@@ -1,0 +1,83 @@
+---
+title: Mobile app
+description: Install Postdot on an Android phone, sign in to your own installation, and publish, plan and answer away from your desk.
+---
+
+The Android app does the daily work of Studio on a phone: write and plan posts, publish by hand,
+approve, answer comments and make pictures. It talks only to your own installation.
+
+## Install it
+
+The app comes with each Postdot release from 0.13, as an APK file on the
+[release page](https://github.com/postdot/postdot/releases). It is not in an app store yet.
+
+<Steps>
+<Step>
+
+### Download the APK
+
+On your phone, open the release that matches your installation and download
+`postdot-android-<version>.apk`.
+
+</Step>
+<Step>
+
+### Allow the installation
+
+Android asks once whether your browser may install apps. Allow it, then open the file.
+
+</Step>
+<Step>
+
+### Connect to your Postdot
+
+Enter the address of your installation, such as `postdot.example.com`, and sign in with your
+email and password, or with a [personal API key](/docs/reference/authentication#use-an-api-key).
+Then choose a project.
+
+</Step>
+</Steps>
+
+To update, install the APK of the next release over the app. You stay signed in, and drafts you
+did not send stay on the phone.
+
+An address with `http://` works only on your own network, and the app tells you that the connection
+is not encrypted. If your server uses a private certificate authority, add it to the phone first.
+
+## Find your way
+
+| Tab          | What it is for                                                                              |
+| ------------ | ------------------------------------------------------------------------------------------- |
+| **Home**     | What waits for you, the next seven days, comments to answer and drafts                      |
+| **Planning** | The calendar and the list. Hold a post to choose several and move, tag or cancel them       |
+| **Create**   | A new post, for one or more channels, with its own text for each when you want              |
+| **Inbox**    | Comments on your posts, with suggested replies when Assistant is set up                     |
+| **More**     | Approvals, ideas, performance, automations, channels, media, tags, members and the settings |
+
+## What a phone does better
+
+- **Publish by hand in two gestures.** Open the post that is due, choose **Share** and pick the
+  network's own app: the text and the pictures go with it. Postdot then asks whether it is
+  published.
+- **Share into Postdot.** From your photos, a browser or a note, share to Postdot to begin a post or
+  keep an idea.
+- **Ideas without a network.** An idea you write offline stays on the phone and leaves when your
+  server answers. Lists show what they last loaded, and say so.
+- **Camera.** Take a picture for a post, then crop it, write on it or add your logo in the
+  [image editor](/docs/image-editor).
+
+The app can also alert you. Your administrator turns that on with a
+[push relay](/docs/push-relay); you choose the events in your
+[notification settings](/docs/notifications).
+
+## What stays in Studio
+
+Use Studio in a browser for the administration of the installation, workspaces, webhooks, feeds and
+exports. Some networks also open Studio's page while you connect an account, because they send you
+back to it.
+
+## Sign out or lose a phone
+
+**More**, then **Settings**, signs you out and forgets the connection. If a phone is lost, open
+**Settings → Personal** in Studio on another device. Change your password, which signs out every
+other device, or delete the API key you gave to the phone.

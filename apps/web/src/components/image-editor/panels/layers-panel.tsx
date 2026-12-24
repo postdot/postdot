@@ -148,7 +148,7 @@ export function LayersPanel({ history, images, selection, menu, onSelect }: Laye
     return (
         <ContextMenu>
             <ContextMenuTrigger
-                render={<ul className="grid" aria-label={m.image_layers_label()} />}>
+                render={<ul className="grid grid-cols-1" aria-label={m.image_layers_label()} />}>
                 {rows.map((row, index) => {
                     const [layer] = row.layers as [Layer]
                     const isGroup = row.kind === 'group'
