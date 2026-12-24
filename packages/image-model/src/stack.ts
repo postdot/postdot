@@ -272,7 +272,7 @@ export function groupLayers(
     }
 }
 
-/** The groups that ungrouping these layers takes apart: those picked, or the one they are in. */
+/** The groups that taking these layers apart undoes: those picked, or the one they are in. */
 function dissolved(document: ImageDocument, ids: readonly string[]): string[] {
     const around = groupsAround(document, ids)
     const all = groupsOf(document)
