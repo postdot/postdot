@@ -67,6 +67,7 @@ import {
     analyzeAppliedMigrationNames,
     type DatabaseHandle,
 } from '@postdot/db'
+import { createDesignRenderer } from '@postdot/design-renderer'
 import { DISCOURSE_MAX_RESPONSE_BYTES } from '@postdot/discourse'
 import { LEMMY_MAX_RESPONSE_BYTES } from '@postdot/lemmy'
 import { createMastodonThreadReader, createMastodonAnalyticsReader } from '@postdot/mastodon'
@@ -86,6 +87,7 @@ import {
     defaultMaxMediaObjectBytes,
     type PostdotConfig,
 } from './config'
+import { designRendererCommand } from './design-renderer'
 import { printMaintenanceHelp, runMaintenanceCommand } from './maintenance'
 import type { AnalyticsCollectionRuntime } from './modules/analytics/collection-runtime'
 import { createAutomationScheduler } from './modules/assistant/automation-runtime'
@@ -694,6 +696,9 @@ export async function assembleProductionApp(
         privateDestinations: config.network.privateDestinations,
     })
     const posterExtractor = createVideoPosterExtractor(objectStorage)
+    const rendererCommand = designRendererCommand(config.designs.rendererDirectory)
+    const designRenderer =
+        rendererCommand === null ? undefined : createDesignRenderer({ command: rendererCommand })
     let analyticsCollectionRuntime: AnalyticsCollectionRuntime | undefined
     let projectExportRuntime: ReturnType<typeof createProjectExportRuntime> | undefined
     let mediaGenerationRuntime: ReturnType<typeof createMediaGenerationRuntime> | undefined
@@ -1413,6 +1418,7 @@ export async function assembleProductionApp(
         access,
         installationProblems,
         mediaStore: objectStorage,
+        ...(designRenderer === undefined ? {} : { designRenderer }),
         mediaDriver: config.media.driver,
         diskPaths: {
             ...(config.database.engine === 'sqlite'

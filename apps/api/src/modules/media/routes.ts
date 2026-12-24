@@ -177,7 +177,7 @@ const mediaIntentSchema = Type.Object({
     updatedAt: Type.Integer({ minimum: 0 }),
 })
 
-const mediaReferenceSchema = Type.Object({
+export const mediaReferenceSchema = Type.Object({
     asset: mediaAssetSchema,
     representations: Type.Array(mediaRepresentationSchema),
 })
@@ -1625,7 +1625,7 @@ function toReservationResponse(reservation: MediaReservation) {
     }
 }
 
-function toMediaReferenceResponse(reservation: MediaReference | MediaReservation) {
+export function toMediaReferenceResponse(reservation: MediaReference | MediaReservation) {
     const representations =
         'representations' in reservation
             ? reservation.representations

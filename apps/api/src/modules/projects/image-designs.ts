@@ -4,12 +4,33 @@ import {
     imageDesignLimit,
     imageDesignPreviewMaxLength,
 } from '@postdot/core'
-import type { AccessStore, AssistantMemoryStore, ImageDesignStore } from '@postdot/db'
-import { parseDocument, type ImageDocument } from '@postdot/image-model'
+import type {
+    AccessStore,
+    AssistantMemoryStore,
+    ImageDesignStore,
+    MediaAssetReference,
+    MediaAssetStore,
+} from '@postdot/db'
+import {
+    RendererError,
+    type DesignRenderer,
+    type LayerBox,
+    type RenderFormat,
+} from '@postdot/design-renderer'
+import {
+    applyChanges,
+    createBlankDocument,
+    DesignChangeError,
+    parseDocument,
+    placeLayers,
+    type DesignChange,
+    type ImageDocument,
+    type Layer,
+} from '@postdot/image-model'
 
 export class ImageDesignError extends Error {
     constructor(
-        readonly status: 400 | 403 | 404 | 409,
+        readonly status: 400 | 403 | 404 | 409 | 503,
         readonly code: string,
         message: string
     ) {
@@ -25,6 +46,10 @@ export interface ImageDesignChanges {
     readonly preview?: string | null
     readonly isTemplate?: boolean
 }
+
+/** What the pictures of one design may hold together, once decoded and as files. */
+const MAX_PIXELS = 80_000_000
+const MAX_BYTES = 80 * 1024 * 1024
 
 const invalid = (message: string) => new ImageDesignError(400, 'image_design_invalid', message)
 const missing = () => new ImageDesignError(404, 'not_found', 'Design not found.')
@@ -77,6 +102,8 @@ export function createImageDesignService({
     access,
     context,
     active,
+    media,
+    renderer,
     now = Date.now,
 }: {
     store: ImageDesignStore
@@ -86,6 +113,12 @@ export function createImageDesignService({
     >
     context: Pick<AssistantMemoryStore, 'projectName'>
     active: (projectId: string) => Promise<boolean>
+    media?: Pick<
+        MediaAssetStore,
+        'getAsset' | 'openAssetContent' | 'reserveUpload' | 'upload' | 'finalizeUpload'
+    >
+    /** Without it, designs can be kept and changed, but not seen or exported from here. */
+    renderer?: DesignRenderer
     now?: () => number
 }) {
     async function canManage(userId: string, projectId: string) {
@@ -115,9 +148,186 @@ export function createImageDesignService({
             throw new ImageDesignError(403, 'forbidden', 'Ask a project editor to save designs.')
     }
 
-    return {
+    /** The library shows a design changed without a screen as it is now. Not worth an error. */
+    async function refreshPreview(userId: string, projectId: string, id: string) {
+        if (renderer === undefined) return
+        try {
+            const { bytes } = await picture(userId, projectId, id, { format: 'webp', edge: 480 })
+            const preview = Buffer.from(bytes).toString('base64')
+            if (preview.length <= imageDesignPreviewMaxLength)
+                await store.setPreview(projectId, id, preview)
+        } catch (error) {
+            if (!(error instanceof ImageDesignError)) throw error
+        }
+    }
+
+    /** The bytes of the pictures of a design, within what a renderer can hold. */
+    async function picturesFor(userId: string, projectId: string, document: ImageDocument) {
+        const images: [string, Uint8Array][] = []
+        let bytes = 0
+        let pixels = 0
+        for (const assetId of picturesOf(document)) {
+            const reference = await media?.getAsset(projectId, assetId, userId)
+            const original = reference?.representations.find(({ kind }) => kind === 'original')
+            pixels += (original?.width ?? 0) * (original?.height ?? 0)
+            bytes += original?.byteSize ?? 0
+            if (pixels > MAX_PIXELS || bytes > MAX_BYTES)
+                throw new ImageDesignError(
+                    409,
+                    'image_design_too_heavy',
+                    'The pictures of this design are too large to draw on the server.'
+                )
+            const content = await media?.openAssetContent(projectId, assetId, userId)
+            if (content) images.push([assetId, await new Response(content.stream).bytes()])
+        }
+        return images
+    }
+
+    const asked = async <T>(work: (renderer: DesignRenderer) => Promise<T>): Promise<T> => {
+        if (renderer === undefined)
+            throw new ImageDesignError(
+                503,
+                'image_design_renderer_unavailable',
+                'This installation does not draw designs on the server.'
+            )
+        try {
+            return await work(renderer)
+        } catch (error) {
+            if (!(error instanceof RendererError)) throw error
+            throw error.reason === 'failed'
+                ? new ImageDesignError(
+                      409,
+                      'image_design_not_drawn',
+                      'The design could not be drawn.'
+                  )
+                : new ImageDesignError(
+                      503,
+                      'image_design_renderer_unavailable',
+                      'The renderer is busy or stopped. Try again in a moment.'
+                  )
+        }
+    }
+
+    async function picture(
+        userId: string,
+        projectId: string,
+        id: string,
+        { format, edge }: { readonly format: RenderFormat; readonly edge?: number }
+    ) {
+        await requireReader(userId, projectId)
+        const found = await store.get(projectId, id)
+        if (found === null) throw missing()
+        const document = checkedDocument(found.documentJson)
+        const images = await picturesFor(userId, projectId, document)
+        const drawn = await asked(draw =>
+            draw.render({
+                document: found.documentJson,
+                images,
+                format,
+                ...(edge === undefined ? {} : { edge }),
+            })
+        )
+        return { ...drawn, design: found.design }
+    }
+
+    /** Applies changes, fits the texts and settles what is placed by edges and middles. */
+    async function changed(document: ImageDocument, changes: readonly DesignChange[]) {
+        // Without a renderer, the height of a text is a fair guess and its width stays.
+        const guess = (layer: Layer) =>
+            layer.kind === 'text'
+                ? layer.text.split('\n').length * layer.fontSize * layer.lineHeight
+                : layer.height
+        try {
+            const next = applyChanges(document, changes, guess)
+            const measured =
+                renderer === undefined
+                    ? null
+                    : await asked(draw => draw.measure({ document: JSON.stringify(next.document) }))
+            const fitted = measured === null ? next.document : checkedDocument(measured.document)
+            const heights = new Map(measured?.boxes.map(box => [box.id, box.height]))
+            const heightOf = (layer: Layer) => heights.get(layer.id) ?? guess(layer)
+            const placed = placeLayers(fitted, next.places, heightOf)
+            const boxes: LayerBox[] = placed.layers.map(layer => ({
+                id: layer.id,
+                x: layer.x,
+                y: layer.y,
+                width: layer.width,
+                height: heightOf(layer),
+            }))
+            return { document: placed, added: next.added, boxes }
+        } catch (error) {
+            if (!(error instanceof DesignChangeError)) throw error
+            throw invalid(`Change ${error.index + 1}: ${error.message}. Nothing was changed.`)
+        }
+    }
+
+    const service = {
         canManage,
         canRead,
+        picture,
+        /** Changes a design, or begins one, by gestures instead of a whole document. */
+        async change(
+            userId: string,
+            projectId: string,
+            input: { readonly name?: string; readonly changes: readonly DesignChange[] },
+            previous?: { readonly id: string; readonly revision: number }
+        ) {
+            await requireManager(userId, projectId)
+            const current = previous === undefined ? null : await store.get(projectId, previous.id)
+            if (previous !== undefined && current === null) throw missing()
+            const before =
+                current === null ? createBlankDocument() : checkedDocument(current.documentJson)
+            const next = await changed(before, input.changes)
+            const design = await service.save(
+                userId,
+                projectId,
+                {
+                    ...(input.name === undefined ? {} : { name: input.name }),
+                    document: JSON.stringify(next.document),
+                },
+                previous
+            )
+            await refreshPreview(userId, projectId, design.id)
+            return { design, added: next.added, page: next.document.page, layers: next.boxes }
+        },
+        /** Adds the design to the media library, as a picture that can be posted. */
+        async export(
+            userId: string,
+            projectId: string,
+            id: string,
+            options: { readonly format: RenderFormat; readonly edge?: number }
+        ): Promise<MediaAssetReference> {
+            await requireManager(userId, projectId)
+            if (media === undefined)
+                throw new ImageDesignError(
+                    503,
+                    'media_unavailable',
+                    'Media storage is not available.'
+                )
+            const drawn = await picture(userId, projectId, id, options)
+            const reservation = await media.reserveUpload({
+                projectId,
+                subjectId: userId,
+                originalFilename: `${drawn.design.name}.${options.format === 'jpeg' ? 'jpg' : options.format}`,
+                contentType: `image/${options.format}`,
+                expectedSize: drawn.bytes.byteLength,
+            })
+            if (reservation === null) throw missing()
+            const target = { projectId, subjectId: userId, intentId: reservation.intent.id }
+            await media.upload({
+                ...target,
+                source: new Blob([drawn.bytes as Uint8Array<ArrayBuffer>]).stream(),
+            })
+            await media.finalizeUpload(target)
+            const stored = await media.getAsset(projectId, reservation.asset.id, userId)
+            if (stored === null)
+                throw new ImageDesignError(
+                    409,
+                    'image_design_not_drawn',
+                    'The picture could not be stored.'
+                )
+            return stored
+        },
         async list(userId: string, projectId: string) {
             await requireReader(userId, projectId)
             return store.list(projectId)
@@ -195,6 +405,7 @@ export function createImageDesignService({
             })
         },
     }
+    return service
 }
 
 export type ImageDesignService = ReturnType<typeof createImageDesignService>

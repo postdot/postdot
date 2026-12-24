@@ -57,7 +57,13 @@ export interface McpServerContext {
     readonly call: (
         tool: McpTool,
         input: Json
-    ) => Promise<{ ok: boolean; status: number; body: string }>
+    ) => Promise<{
+        ok: boolean
+        status: number
+        body: string
+        /** A picture, instead of text. */
+        image?: { readonly data: string; readonly mimeType: string }
+    }>
 }
 
 export type McpReply =
@@ -290,6 +296,8 @@ async function callTool(id: JsonRpcId, params: Json, context: McpServerContext):
         )
 
     const result = await context.call(tool, input)
+    if (result.image !== undefined)
+        return success(id, { content: [{ type: 'image', ...result.image }], isError: false })
     const text =
         result.body.length > maximumResultCharacters
             ? `${result.body.slice(0, maximumResultCharacters)}\n[Response truncated at ${maximumResultCharacters} characters; narrow the request.]`

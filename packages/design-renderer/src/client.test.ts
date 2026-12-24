@@ -1,3 +1,4 @@
+// cspell:words napi
 import { afterEach, describe, expect, it } from 'bun:test'
 import { join } from 'node:path'
 
@@ -65,20 +66,10 @@ describe('the renderer', () => {
         expect(JSON.parse(fitted).layers[1].width).toBeCloseTo(whole.boxes[1]!.width)
     }, 20_000)
 
-    it('writes the scripts of every language Postdot speaks, and emoji', async () => {
+    it('writes the scripts of every language Postdot speaks', async () => {
+        const { GlobalFonts } = await import('@napi-rs/canvas')
         const draw = renderer()
-        const drawn = new Map<string, number>()
-        for (const text of [
-            'Ağ',
-            'Ночь',
-            'Đêm',
-            'مرحبا',
-            'नमस्ते',
-            'สวัสดี',
-            '夜海',
-            '밤',
-            '\u{10FFFD}',
-        ]) {
+        const picture = async (text: string) => {
             const { bytes } = await draw.render({
                 document: design({
                     ...createText({ text, fontSize: 80, color: '#000000', typeface: 'poster' }),
@@ -88,10 +79,27 @@ describe('the renderer', () => {
                 images: [],
                 format: 'png',
             })
-            drawn.set(text, await count(bytes, [0, 0, 0]))
+            return Buffer.from(bytes).toString('base64')
         }
-        for (const [text, pixels] of drawn)
-            if (text !== '\u{10FFFD}') expect([text, pixels > 150]).toEqual([text, true])
+        // Two letters of the same script: a missing one is drawn as the same box as the other.
+        const pairs = [
+            ['ğ', 'ş'],
+            ['Н', 'ж'],
+            ['Đ', 'ể'],
+            ['ع', 'ک'],
+            ['न', 'म'],
+            ['ส', 'ด'],
+            // Installed beside the renderer in the production image, and not on every machine.
+            ...(GlobalFonts.has('Droid Sans Fallback')
+                ? [
+                      ['夜', '海'],
+                      ['ひ', 'カ'],
+                      ['밤', '물'],
+                  ]
+                : []),
+        ]
+        for (const [one, other] of pairs)
+            expect([one, (await picture(one!)) === (await picture(other!))]).toEqual([one, false])
     }, 20_000)
 
     it('writes each weight with its own face', async () => {

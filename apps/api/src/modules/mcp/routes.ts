@@ -65,6 +65,9 @@ function problem(status: number, message: string, headers: Record<string, string
     return Response.json({ error: { code: 'mcp_error', message } }, { status, headers })
 }
 
+/** What models accept of one picture, as a file. */
+const maximumImageBytes = 5 * 1024 * 1024
+
 /**
  * Byte ceiling for a dispatched response before it is read as MCP text. The
  * text result is truncated at {@link maximumResultCharacters} characters, and
@@ -262,6 +265,25 @@ export function createMcpRoutes(options: McpRoutesOptions) {
                             body: body === undefined ? undefined : JSON.stringify(body),
                         })
                     )
+                    const type = response.headers.get('content-type') ?? ''
+                    if (response.ok && /^image\/(?:png|jpeg|webp)$/u.test(type)) {
+                        const bytes = await response.bytes()
+                        if (bytes.byteLength <= maximumImageBytes)
+                            return {
+                                ok: true,
+                                status: response.status,
+                                body: '',
+                                image: {
+                                    data: Buffer.from(bytes).toString('base64'),
+                                    mimeType: type,
+                                },
+                            }
+                        return {
+                            ok: false,
+                            status: 413,
+                            body: 'The picture is too large to be shown. Ask for a smaller edge.',
+                        }
+                    }
                     return {
                         ok: response.ok,
                         status: response.status,

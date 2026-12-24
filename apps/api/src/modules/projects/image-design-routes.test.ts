@@ -1,11 +1,17 @@
 import { expect, test } from 'bun:test'
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 
 import { createAuth } from '@postdot/auth'
-import { createAccessStore } from '@postdot/db'
+import { createAccessStore, createMediaAssetStore, type DatabaseHandle } from '@postdot/db'
 import { closeTestDatabase, openTestDatabase } from '@postdot/db/testing'
+import { createDesignRenderer } from '@postdot/design-renderer'
 import { createBlankDocument, createImage, createText } from '@postdot/image-model'
+import { createLocalMediaStore } from '@postdot/media'
 
 import { createApp } from '../../app'
+import { designRendererCommand } from '../../design-renderer'
 import { createPublisherRuntime } from '../publishers/runtime'
 
 const origin = 'http://localhost:3000'
@@ -29,7 +35,9 @@ async function fixture(run: (f: Awaited<ReturnType<typeof setup>>) => Promise<vo
     }
 }
 
-async function setup() {
+async function setup(
+    options: (database: DatabaseHandle) => Partial<Parameters<typeof createApp>[0]> = () => ({})
+) {
     const database = (await openTestDatabase()).database
     const access = createAccessStore(database, { now: () => now })
     const auth = createAuth(database, {
@@ -50,6 +58,7 @@ async function setup() {
         auth,
         publisher,
         manualStore: { now: () => now },
+        ...options(database),
     })
     const person = async (name: string) => {
         let cookie = ''
@@ -201,6 +210,95 @@ test('a design only uses pictures of its project, and stays in it', async () => 
         expect(await answers()).toEqual([200, 200, 403, 403])
         expect(await (await call(`${root}/image-designs/${design.id}`)).json()).toMatchObject({
             design: { name: 'Mine', revision: 1 },
+        })
+    })
+})
+
+test('an agent composes a design, sees it, corrects it and exports it', async () => {
+    const rootDirectory = await mkdtemp(join(tmpdir(), 'postdot-designs-'))
+    const designRenderer = createDesignRenderer({ command: designRendererCommand(undefined)! })
+    const { call, root, database } = await setup(handle => ({
+        designRenderer,
+        media: createMediaAssetStore(
+            handle,
+            createLocalMediaStore({ storeId: 'local', rootDirectory, maxObjectBytes: 5_000_000 })
+        ),
+    }))
+    try {
+        const composed = await call(`${root}/image-designs/compose`, 'POST', {
+            name: 'Tide poster',
+            changes: [
+                { do: 'page', width: 1200, height: 600, color: '#0b3d3a' },
+                {
+                    do: 'add',
+                    layer: { kind: 'text', text: 'Low tide', fontSize: 90, color: '#ffffff' },
+                    place: { x: 'center', y: 'middle' },
+                },
+            ],
+        })
+        expect(composed.status).toBe(201)
+        const { design, added, layers } = (await composed.json()) as {
+            design: Design
+            added: string[]
+            layers: { id: string; x: number; width: number }[]
+        }
+        // Centered on what the text really measures.
+        const [text] = layers
+        expect(text!.id).toBe(added[0]!)
+        expect(text!.width).toBeGreaterThan(250)
+        expect(Math.abs(text!.x + text!.width / 2 - 600)).toBeLessThan(2)
+
+        const seen = await call(`${root}/image-designs/${design.id}/picture`)
+        expect(seen.headers.get('content-type')).toBe('image/png')
+        const small = new DataView(await seen.arrayBuffer())
+        expect([small.getUint32(16), small.getUint32(20)]).toEqual([512, 256])
+        // The library shows it although no browser drew it.
+        const preview = await call(`${root}/image-designs/${design.id}/preview`)
+        expect(preview.headers.get('content-type')).toBe('image/webp')
+
+        const wrong = await call(`${root}/image-designs/${design.id}/changes`, 'POST', {
+            revision: 1,
+            changes: [{ do: 'set', id: text!.id, layer: { color: 'yellow' } }],
+        })
+        expect(wrong.status).toBe(400)
+        expect(((await wrong.json()) as { error: { message: string } }).error.message).toContain(
+            'color cannot be "yellow"'
+        )
+        const right = await call(`${root}/image-designs/${design.id}/changes`, 'POST', {
+            revision: 1,
+            changes: [{ do: 'set', id: text!.id, layer: { color: '#ffd60a', text: 'High tide' } }],
+        })
+        expect(await right.json()).toMatchObject({ design: { revision: 2 } })
+
+        const exported = await call(`${root}/image-designs/${design.id}/export`, 'POST', {
+            format: 'jpeg',
+        })
+        expect(exported.status).toBe(201)
+        expect(await exported.json()).toMatchObject({
+            asset: { originalFilename: 'Tide poster.jpg', state: 'ready' },
+            representations: expect.arrayContaining([
+                expect.objectContaining({ kind: 'original', width: 1200, height: 600 }),
+            ]),
+        })
+    } finally {
+        designRenderer.stop()
+        await closeTestDatabase(database)
+        await rm(rootDirectory, { recursive: true, force: true })
+    }
+}, 30_000)
+
+test('without a renderer designs can still be changed, and say why they are not drawn', async () => {
+    await fixture(async ({ call, root }) => {
+        const composed = await call(`${root}/image-designs/compose`, 'POST', {
+            name: 'Plain',
+            changes: [{ do: 'add', layer: { kind: 'shape' }, place: { x: 'right', margin: 0 } }],
+        })
+        expect(composed.status).toBe(201)
+        const { design } = (await composed.json()) as { design: Design }
+        const seen = await call(`${root}/image-designs/${design.id}/picture`)
+        expect(seen.status).toBe(503)
+        expect(await seen.json()).toMatchObject({
+            error: { code: 'image_design_renderer_unavailable' },
         })
     })
 })

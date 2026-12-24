@@ -66,6 +66,9 @@ export function createImageDesignStore({ sql }: DatabaseHandle) {
         `select id from media_assets where project_id = ?1 and id = ?2
          and state not in ('deletion_requested', 'deleted')`
     )
+    const setPreview = sql.statement<void, [string, string, string]>(
+        'update image_designs set preview = ?3 where project_id = ?1 and id = ?2'
+    )
     const remove = sql.statement<void, [string, string]>(
         'delete from image_designs where project_id = ?1 and id = ?2'
     )
@@ -122,6 +125,9 @@ export function createImageDesignStore({ sql }: DatabaseHandle) {
             await forget.run(entry.id)
             for (const assetId of entry.assetIds)
                 await remember.run(entry.id, entry.projectId, assetId)
+        },
+        async setPreview(projectId: string, id: string, preview: string): Promise<void> {
+            await setPreview.run(projectId, id, preview)
         },
         async remove(projectId: string, id: string): Promise<void> {
             await remove.run(projectId, id)

@@ -13,9 +13,11 @@ import {
     type AssistantPeopleStore,
 } from '@postdot/db'
 import { closeTestDatabase, openTestDatabase } from '@postdot/db/testing'
+import { createDesignRenderer, type DesignRenderer } from '@postdot/design-renderer'
 import { devtoArticleV1ChannelProfile } from '@postdot/devto'
 
 import { createApp } from '../../app'
+import { designRendererCommand } from '../../design-renderer'
 import { createAssistantSettingsService } from '../assistant/settings'
 import { createPublisherRuntime } from '../publishers/runtime'
 import { buildMcpTools } from './openapi-tools'
@@ -24,7 +26,9 @@ const baseURL = 'http://localhost:3000'
 const secret = 'postdot-test-secret-with-at-least-32-characters'
 const now = 1_800_000_000_000
 
-async function createFixture(options: { mcp?: { enabled: boolean } } = {}) {
+async function createFixture(
+    options: { mcp?: { enabled: boolean }; designRenderer?: DesignRenderer } = {}
+) {
     const database = (await openTestDatabase()).database
     const publisher = createPublisherRuntime(database, {
         apiOrigin: baseURL,
@@ -67,8 +71,8 @@ async function createFixture(options: { mcp?: { enabled: boolean } } = {}) {
 
 type App = ReturnType<typeof createApp>
 
-async function setup() {
-    const fixture = await createFixture()
+async function setup(options: Parameters<typeof createFixture>[0] = {}) {
+    const fixture = await createFixture(options)
     const signUp = await fixture.app.handle(
         new Request(`${baseURL}/api/auth/sign-up/email`, {
             method: 'POST',
@@ -1650,3 +1654,45 @@ it('lists the everyday tools and lets an agent find and run the others with the 
         await closeTestDatabase(f.database)
     }
 })
+
+it('lets an agent make a design from words and look at it', async () => {
+    const designRenderer = createDesignRenderer({ command: designRendererCommand(undefined)! })
+    const f = await setup({ designRenderer })
+    const { client, connected } = await connect(
+        f.app,
+        await f.apiKey({ name: 'Designer', projectIds: null }),
+        '/mcp'
+    )
+    try {
+        await connected
+        const projectId = await f.project('Posters')
+        const composed = await client.callTool({
+            name: 'compose_image_design',
+            arguments: {
+                projectId,
+                name: 'Low tide',
+                changes: [
+                    { do: 'page', color: '#0b3d3a' },
+                    {
+                        do: 'add',
+                        layer: { kind: 'text', text: 'Low tide', color: '#ffffff' },
+                        place: { x: 'center', y: 'middle' },
+                    },
+                ],
+            },
+        })
+        expect(composed.isError).toBe(false)
+        const { design } = JSON.parse(textOf(composed)) as { design: { id: string } }
+        const seen = await client.callTool({
+            name: 'see_image_design',
+            arguments: { projectId, designId: design.id, edge: 256 },
+        })
+        const [picture] = seen.content as { type: string; mimeType: string; data: string }[]
+        expect(picture).toMatchObject({ type: 'image', mimeType: 'image/png' })
+        expect(Buffer.from(picture!.data, 'base64').readUInt32BE(16)).toBe(256)
+    } finally {
+        await client.close()
+        designRenderer.stop()
+        await closeTestDatabase(f.database)
+    }
+}, 20_000)

@@ -1,3 +1,4 @@
+// cspell:words napi
 import { join } from 'node:path'
 
 import { createCanvas, GlobalFonts, ImageData, loadImage, type Canvas } from '@napi-rs/canvas'

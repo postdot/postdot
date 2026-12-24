@@ -1,0 +1,284 @@
+import { FONTS } from './fonts'
+import {
+    clampPage,
+    createBlankDocument,
+    createImage,
+    createShape,
+    createText,
+    createVector,
+    createBlur,
+    layerId,
+    MAX_LAYERS,
+    parseDocument,
+    resizePage,
+    type ImageDocument,
+    type Layer,
+    type Size,
+} from './image-document'
+import { groupLayers, reorder, ungroupLayers, type LayerMove } from './stack'
+import { cleanSvg } from './svg'
+
+/** Where a layer goes on its page, for who cannot see it: edges and middles instead of numbers. */
+export interface Placement {
+    readonly x?: 'left' | 'center' | 'right'
+    readonly y?: 'top' | 'middle' | 'bottom'
+    /** Space kept from the edges, in page pixels. */
+    readonly margin?: number
+}
+
+type Fields = Readonly<Record<string, unknown>>
+
+export type DesignChange =
+    | {
+          readonly do: 'add'
+          readonly layer: Fields & { readonly kind: Layer['kind'] }
+          readonly place?: Placement
+      }
+    | {
+          readonly do: 'set'
+          readonly id: string
+          readonly layer: Fields
+          readonly place?: Placement
+      }
+    | { readonly do: 'place'; readonly id: string; readonly place: Placement }
+    | { readonly do: 'remove'; readonly ids: readonly string[] }
+    | { readonly do: 'order'; readonly ids: readonly string[]; readonly to: LayerMove }
+    | { readonly do: 'group'; readonly ids: readonly string[] }
+    | { readonly do: 'ungroup'; readonly ids: readonly string[] }
+    | {
+          readonly do: 'page'
+          readonly width?: number
+          readonly height?: number
+          /** Null for a transparent page. */
+          readonly color?: string | null
+          /** Moves the edges and leaves everything where it is, instead of scaling it. */
+          readonly keepSizes?: boolean
+      }
+
+/** What is wrong, in words that let whoever asked put it right. */
+export class DesignChangeError extends Error {
+    constructor(
+        /** The place of the change in the list. */
+        readonly index: number,
+        message: string
+    ) {
+        super(message)
+    }
+}
+
+export interface ChangedDesign {
+    readonly document: ImageDocument
+    /** What was added, in order. */
+    readonly added: readonly string[]
+    /** Placements to settle with `placeLayers` once the texts are measured. */
+    readonly places: readonly (readonly [id: string, place: Placement])[]
+}
+
+/** Whether what was read back says what was asked, field by field. */
+function firstLost(asked: unknown, read: unknown, path = ''): string | null {
+    if (typeof asked === 'object' && asked !== null && !Array.isArray(asked)) {
+        if (typeof read !== 'object' || read === null) return path
+        for (const [name, value] of Object.entries(asked)) {
+            const lost = firstLost(
+                value,
+                (read as Fields)[name],
+                path === '' ? name : `${path}.${name}`
+            )
+            if (lost !== null) return lost
+        }
+        return null
+    }
+    const same =
+        typeof asked === 'string' && asked.startsWith('#') && typeof read === 'string'
+            ? asked.toLowerCase() === read
+            : JSON.stringify(asked) === JSON.stringify(read)
+    return same ? null : path
+}
+
+const HINTS: Readonly<Record<string, string>> = {
+    color: 'a color is written #rrggbb or #rrggbbaa',
+    fill: 'a color is written #rrggbb or #rrggbbaa, or null for none',
+    stroke: 'a color is written #rrggbb or #rrggbbaa, or null for none',
+    background: 'a color is written #rrggbb or #rrggbbaa, or null for none',
+    typeface: `one of ${FONTS.map(({ id }) => id).join(', ')}`,
+    align: 'left, center or right',
+    shape: 'rect, ellipse, line or arrow',
+    effect: 'blur or pixels',
+}
+
+/** Puts fields on a layer the way a stored document is read, and refuses what that would change. */
+function written(layer: Layer, fields: Fields, index: number): Layer {
+    const { id: _id, kind: _kind, ...given } = fields
+    const asked: Record<string, unknown> = given
+    if (typeof asked.svg === 'string') {
+        const drawing = cleanSvg(asked.svg)
+        if (drawing === null)
+            throw new DesignChangeError(
+                index,
+                'svg is not a drawing that can be read, or is too large'
+            )
+        asked.svg = drawing.svg
+    }
+    // A text given a width wraps in it.
+    if (layer.kind === 'text' && asked.width !== undefined && asked.autoWidth === undefined)
+        asked.autoWidth = false
+    const read = parseDocument({
+        ...createBlankDocument(),
+        layers: [{ ...layer, ...asked }],
+    })?.layers[0]
+    if (read === undefined) throw new DesignChangeError(index, 'the layer is not readable')
+    const unknown = Object.keys(asked).find(name => !(name in read))
+    if (unknown !== undefined)
+        throw new DesignChangeError(index, `a ${layer.kind} layer has no ${unknown}`)
+    const lost = firstLost(asked, read)
+    if (lost !== null) {
+        const hint = HINTS[lost.split('.').at(-1)!]
+        throw new DesignChangeError(
+            index,
+            `${lost} cannot be ${JSON.stringify(asked[lost.split('.')[0]!])}${hint ? `: ${hint}` : ''}`
+        )
+    }
+    return read
+}
+
+function madeFrom(fields: Fields & { readonly kind: Layer['kind'] }, page: Size): Layer {
+    const share = Math.round(Math.min(page.width, page.height) / 3)
+    switch (fields.kind) {
+        case 'text':
+            return createText({ fontSize: Math.round(page.width / 15), color: '#111111' })
+        case 'image':
+            return createImage(String(fields.assetId ?? ''), { width: share, height: share })
+        case 'vector': {
+            const drawing = typeof fields.svg === 'string' ? cleanSvg(fields.svg) : null
+            const ratio = drawing === null ? 1 : drawing.height / drawing.width
+            return createVector(drawing?.svg ?? '', { width: share, height: share * ratio })
+        }
+        case 'blur':
+            return createBlur(page)
+        case 'shape':
+            return createShape('rect', '#2563eb', { width: share, height: share })
+    }
+}
+
+/** Applies changes in order. All of them, or none: the first that is wrong is an error. */
+export function applyChanges(
+    document: ImageDocument,
+    changes: readonly DesignChange[],
+    heightOf: (layer: Layer) => number
+): ChangedDesign {
+    const added: string[] = []
+    const places: [string, Placement][] = []
+    let now = document
+    changes.forEach((change, index) => {
+        const known = (ids: readonly string[]) => {
+            const missing = ids.find(id => !now.layers.some(layer => layer.id === id))
+            if (missing !== undefined)
+                throw new DesignChangeError(index, `no layer has the id ${missing}`)
+        }
+        switch (change.do) {
+            case 'add': {
+                if (now.layers.length >= MAX_LAYERS)
+                    throw new DesignChangeError(index, `a design has at most ${MAX_LAYERS} layers`)
+                const base = { ...madeFrom(change.layer, now.page), id: layerId() }
+                const layer = written(base, change.layer, index)
+                now = { ...now, layers: [...now.layers, layer] }
+                added.push(layer.id)
+                if (change.place) places.push([layer.id, change.place])
+                return
+            }
+            case 'set': {
+                known([change.id])
+                now = {
+                    ...now,
+                    layers: now.layers.map(layer =>
+                        layer.id === change.id ? written(layer, change.layer, index) : layer
+                    ),
+                }
+                if (change.place) places.push([change.id, change.place])
+                return
+            }
+            case 'place':
+                known([change.id])
+                places.push([change.id, change.place])
+                return
+            case 'remove':
+                known(change.ids)
+                now = {
+                    ...now,
+                    layers: now.layers.filter(layer => !change.ids.includes(layer.id)),
+                }
+                return
+            case 'order':
+                known(change.ids)
+                now = reorder(now, new Set(change.ids), change.to)
+                return
+            case 'group':
+                known(change.ids)
+                now = groupLayers(now, change.ids)
+                return
+            case 'ungroup':
+                known(change.ids)
+                now = ungroupLayers(now, change.ids)
+                return
+            case 'page': {
+                const size = {
+                    width: change.width ?? now.page.width,
+                    height: change.height ?? now.page.height,
+                }
+                const page = clampPage(size)
+                if (page.width !== size.width || page.height !== size.height)
+                    throw new DesignChangeError(
+                        index,
+                        'a page is 16 to 4096 whole pixels on each side'
+                    )
+                if (page.width !== now.page.width || page.height !== now.page.height)
+                    now = change.keepSizes
+                        ? { ...now, page: { ...now.page, ...page } }
+                        : resizePage(now, page, heightOf)
+                if (change.color === undefined) return
+                const read = parseDocument({ ...now, page: { ...now.page, color: change.color } })!
+                if (firstLost(change.color, read.page.color) !== null)
+                    throw new DesignChangeError(
+                        index,
+                        `color cannot be ${JSON.stringify(change.color)}: ${HINTS.color}, or null`
+                    )
+                now = read
+            }
+        }
+    })
+    return { document: now, added, places }
+}
+
+/** Settles placements, now that the size of every layer is known. */
+export function placeLayers(
+    document: ImageDocument,
+    places: ChangedDesign['places'],
+    heightOf: (layer: Layer) => number
+): ImageDocument {
+    const { page } = document
+    const wanted = new Map(places)
+    return {
+        ...document,
+        layers: document.layers.map(layer => {
+            const place = wanted.get(layer.id)
+            if (place === undefined) return layer
+            const margin = place.margin ?? Math.round(Math.min(page.width, page.height) / 15)
+            const height = heightOf(layer)
+            const x = {
+                left: margin,
+                center: (page.width - layer.width) / 2,
+                right: page.width - margin - layer.width,
+            }
+            const y = {
+                top: margin,
+                middle: (page.height - height) / 2,
+                bottom: page.height - margin - height,
+            }
+            return {
+                ...layer,
+                ...(place.x === undefined ? {} : { x: Math.round(x[place.x]) }),
+                ...(place.y === undefined ? {} : { y: Math.round(y[place.y]) }),
+            }
+        }),
+    }
+}

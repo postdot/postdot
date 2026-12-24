@@ -1325,6 +1325,41 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
 
     // Media (file bytes are not transferable over MCP; import from a URL instead)
     { operationId: 'permanentlyDeleteProjectMedia', confirm: true, destructive: true },
+    // Designs of the image editor
+    {
+        operationId: 'listImageDesigns',
+        guidance:
+            'Designs are editable pictures: export one to attach it to a post. A template is a design to begin others from.',
+    },
+    {
+        operationId: 'getImageDesign',
+        guidance: 'document is JSON: its page, and its layers from the bottom to the top.',
+    },
+    {
+        operationId: 'composeImageDesign',
+        guidance:
+            'Put everything in one call, then look at the result with see_image_design. Prefer place to guessed numbers for what is centered or stands along an edge.',
+    },
+    {
+        operationId: 'changeImageDesign',
+        guidance:
+            'Give the revision you last read: a person may have the design open and have saved since. Change what was asked and leave the rest as they made it.',
+    },
+    {
+        operationId: 'seeImageDesign',
+        guidance:
+            'Returns the picture itself. Look at a small one after changing a design; ask for a larger edge only to check fine text.',
+    },
+    { operationId: 'exportImageDesign' },
+    {
+        operationId: 'updateImageDesign',
+        guidance:
+            'For its name, or to make it a template. Use change_image_design for what is drawn.',
+    },
+    {
+        operationId: 'deleteImageDesign',
+        confirm: true,
+    },
     { operationId: 'getProjectMediaUploadPolicy' },
     { operationId: 'getProjectMediaImportSources' },
     { operationId: 'listProjectMedia' },

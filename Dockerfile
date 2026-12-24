@@ -55,6 +55,7 @@ COPY packages/instagram/package.json packages/instagram/package.json
 COPY packages/youtube/package.json packages/youtube/package.json
 COPY packages/tiktok/package.json packages/tiktok/package.json
 COPY packages/email/package.json packages/email/package.json
+COPY packages/design-renderer/package.json packages/design-renderer/package.json
 COPY packages/image-model/package.json packages/image-model/package.json
 COPY packages/image-paint/package.json packages/image-paint/package.json
 COPY packages/bluesky/package.json packages/bluesky/package.json
@@ -128,6 +129,9 @@ RUN cp -R apps/web/dist/. /out/public/
 # binary native to each target platform (amd64 here, arm64 under the CI
 # QEMU leg).
 RUN bun run --cwd apps/api build:aot && cp apps/api/dist-aot/postdot /out/postdot && chmod 0755 /out/postdot
+# The renderer of designs runs in a process of its own, beside the server: a folder with its
+# program, its drawing library and Studio's fonts.
+RUN bun run --cwd packages/design-renderer build && cp -R packages/design-renderer/dist /out/renderer
 # Mobile third-party notices ship with the mobile app, not the server image.
 RUN rm -f licenses/JavaScript-mobile-dependencies.LICENSE
 
@@ -146,7 +150,11 @@ COPY --from=build --chown=bun:bun /app/THIRD_PARTY_NOTICES.md ./THIRD_PARTY_NOTI
 COPY --from=build --chown=bun:bun /out/postdot /usr/local/bin/postdot
 COPY --from=build --chown=bun:bun /out/migrations ./migrations
 COPY --from=build --chown=bun:bun /out/public ./public
+COPY --from=build --chown=bun:bun /out/renderer ./renderer
 COPY --from=build --chown=bun:bun /app/licenses/ ./licenses/
+
+# Emoji, and Chinese, Japanese and Korean, for the designs drawn on the server.
+RUN apt-get update && apt-get install -y --no-install-recommends fonts-noto-color-emoji fonts-droid-fallback && rm -rf /var/lib/apt/lists/*
 
 RUN dpkg-query -W -f '${binary:Package}\t${Version}\n' > /app/licenses/base-packages.tsv \
     && cp /etc/os-release /app/licenses/base-os-release \
@@ -162,6 +170,7 @@ ENV PORT=3000
 ENV DB_FILE_NAME=/data/postdot.sqlite
 ENV POSTDOT_MIGRATIONS_DIR=/app/migrations
 ENV POSTDOT_WEB_ASSETS_DIR=/app/public
+ENV POSTDOT_DESIGN_RENDERER_DIR=/app/renderer
 
 USER bun
 
