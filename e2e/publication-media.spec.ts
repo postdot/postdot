@@ -385,7 +385,7 @@ test('keeps dashboard and composer media journeys reliable', async ({ page, requ
     await mediaEditor.getByRole('button', { name: 'Rotate left', exact: true }).click()
     await expect(mediaEditor.getByRole('slider', { name: 'Straighten' })).toBeVisible()
     await mediaEditor.getByRole('button', { name: 'Apply', exact: true }).click()
-    await mediaEditor.getByRole('button', { name: 'Save as new media', exact: true }).click()
+    await mediaEditor.getByRole('button', { name: 'Export', exact: true }).click()
     await expect(
         page.getByRole('button', { name: new RegExp(`Remove ${editedMediaFilename}`) })
     ).toBeVisible()
@@ -1764,9 +1764,9 @@ test('creates a two-caption image from a blank canvas and attaches it', async ({
         imageEditor.getByRole('button', { name: `${en.image_text_color_label}, #1A7F64` })
     ).toBeVisible()
 
-    await imageEditor.locator('[data-image-action="save"]').click()
+    await imageEditor.locator('[data-image-action="export"]').click()
     await expect(imageEditor).toHaveCount(0)
-    await expect(page.getByRole('button', { name: /Remove image-edited\.png/ })).toBeVisible()
+    await expect(page.getByRole('button', { name: /Remove image\.png/ })).toBeVisible()
     await expect(
         newPublicationEditor.locator('[data-media-picker="true"] img').first()
     ).toBeVisible()

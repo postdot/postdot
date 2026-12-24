@@ -378,7 +378,10 @@ function MediaUsageSection({
 }) {
     const hasUsage =
         usage !== null &&
-        (usage.active.length > 0 || usage.history.length > 0 || usage.auditEventCount > 0)
+        (usage.active.length > 0 ||
+            usage.history.length > 0 ||
+            usage.auditEventCount > 0 ||
+            usage.designs.length > 0)
 
     return (
         <section
@@ -414,6 +417,18 @@ function MediaUsageSection({
                             references={usage.history}
                             title={m.media_info_usage_history()}
                         />
+                    ) : null}
+                    {usage.designs.length > 0 ? (
+                        <div className="grid gap-1 text-sm">
+                            <h3 className="text-xs font-medium text-muted-foreground">
+                                {m.image_designs_title()}
+                            </h3>
+                            {usage.designs.map(design => (
+                                <span key={design.id} dir="auto" className="truncate">
+                                    {design.name}
+                                </span>
+                            ))}
+                        </div>
                     ) : null}
                     {usage.auditEventCount > 0 ? (
                         <p className="text-xs text-muted-foreground">

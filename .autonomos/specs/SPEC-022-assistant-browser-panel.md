@@ -61,17 +61,17 @@ plumbing with no interface worth using.
 
 ## What exists today
 
-| Area | Current behavior |
-| --- | --- |
-| Engine | Debian `chromium` in `containers/postdot-browser`, started with `xvfb-run` on a 1366x900 display at `--window-size=1280,800`, driven by `playwright-core` over `connectOverCDP`. |
-| Streaming | `POST /command` with `action: screenshot` returns one base64 JPEG at quality 65. Studio polls it every second and renders it in an image. |
-| Input | Coordinates as JSON over `POST /api/assistant/browser`: click, type, press, scroll, upload. Studio actions lose `selector`, so a person cannot target a locator. |
-| Control | `take`, `heartbeat`, `release` and `resume` with a 10 minute lease, a 30 second heartbeat, `clientId` and a lease token. States are `assistant`, `taken` and `paused`, plus a conversation lock. |
-| Storage | One persistent context per profile. The data directory is a `tar.gz` streamed through AES-256-GCM into `<archiveId>.aes`, capped at 200 MB, checkpointed every 60 s, closed after 5 idle minutes. |
-| Keys | The archive data key is wrapped by the rotatable secret cipher and keyed by `(user_id, profile_name)`. |
-| Limits | 4 live slots, 2 per user, 16 queued per profile, 32 in total, 60 s per command, 27 s per API call, 10 MB uploads, downloads denied. |
+| Area        | Current behavior                                                                                                                                                                                                                                       |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Engine      | Debian `chromium` in `containers/postdot-browser`, started with `xvfb-run` on a 1366x900 display at `--window-size=1280,800`, driven by `playwright-core` over `connectOverCDP`.                                                                       |
+| Streaming   | `POST /command` with `action: screenshot` returns one base64 JPEG at quality 65. Studio polls it every second and renders it in an image.                                                                                                              |
+| Input       | Coordinates as JSON over `POST /api/assistant/browser`: click, type, press, scroll, upload. Studio actions lose `selector`, so a person cannot target a locator.                                                                                       |
+| Control     | `take`, `heartbeat`, `release` and `resume` with a 10 minute lease, a 30 second heartbeat, `clientId` and a lease token. States are `assistant`, `taken` and `paused`, plus a conversation lock.                                                       |
+| Storage     | One persistent context per profile. The data directory is a `tar.gz` streamed through AES-256-GCM into `<archiveId>.aes`, capped at 200 MB, checkpointed every 60 s, closed after 5 idle minutes.                                                      |
+| Keys        | The archive data key is wrapped by the rotatable secret cipher and keyed by `(user_id, profile_name)`.                                                                                                                                                 |
+| Limits      | 4 live slots, 2 per user, 16 queued per profile, 32 in total, 60 s per command, 27 s per API call, 10 MB uploads, downloads denied.                                                                                                                    |
 | Agent tools | `browser_open`, `browser_read`, `browser_click`, `browser_type`, `browser_press`, `browser_submit`, `browser_upload`, `browser_screenshot`, `browser_wait`, with a confirm-mode submit probe, an idempotency key per effect and a recorded URL anchor. |
-| Entry point | A `Dialog` opened from a browser tool result or a conversation menu: status strip, origin bar, an address form shown only in control, and the image. |
+| Entry point | A `Dialog` opened from a browser tool result or a conversation menu: status strip, origin bar, an address form shown only in control, and the image.                                                                                                   |
 
 The container is the strongest part of the current work and it stays: a non-root browser user
 with its own UID, a user-namespace sandbox by default, an AppArmor profile, seccomp, an
@@ -87,17 +87,17 @@ the transport and the storage scope do not.
 Documented behavior, read on 2026-12-10. Products change; treat the transport column as the
 state of their public documentation, not a permanent property.
 
-| Product | What a person sees | Stream and input | Session model |
-| --- | --- | --- | --- |
-| T3 Code (built-in preview browser) | A right panel in the thread with a `Browser` choice. Tabs open from the thread's server list, agent tabs float over chat by default. `Take control` and release. | On desktop, tabs for a local environment run natively. On web, mobile and remote environments, tabs stream from the host's headless Chromium. Frames travel over a WebSocket with a frame-size cap and a reconnect on panel growth. Read-only viewers cannot control the page. | Separate cookie and storage profiles with a default profile, and a one-time import of the person's Chrome or Safari cookies on desktop. Agent browser access is a setting per environment or project. |
-| OpenCode Desktop | The app opens in a browser beside the agent, each session in its own tab, with tabs restored when the app reopens. | Not documented. The pane attaches to the session's server, and the agent lists browser tools only while a desktop holds that session's pane. | Tabs belong to the session. Closing a project closes its tabs. |
-| Steel (self-hosted, open source) | A live view URL with a viewer token, embeddable in an `iframe` at a fixed size. A person can click and type during a session. | A headful session streams as WebRTC video in H.264 at 20 fps. A headless session falls back to screen captures. `interactive: false` makes every viewer read-only. | Sessions are API objects; viewer tokens are derived from the session and expire with it. |
-| Browserbase live view | A per-tab debugger URL (`debuggerFullscreenUrl`) shown in a tab or embedded in an `iframe`, with real-time watch, click, type and scroll, for human-in-the-loop sign-in, iframe work and uploads. | Hosted viewer. The transport is not documented on the page read. Multitab means one live view URL per page. | Cloud sessions with contexts for cookies, and a separate live view link per tab. |
-| Browser Use (open source) and the Modal example | A noVNC desktop embedded in a web UI to watch the agent drive Chromium, or a Gradio UI from the library. | VNC over WebSocket. | One browser per task; the demo does not persist a person-scoped profile. |
-| Anthropic computer use demo | A Streamlit app showing screenshots, plus a VNC desktop. The model receives screenshots and returns mouse and keyboard actions. | X11 with VNC for the human, screenshots for the model. A step costs a model round trip. | One container per session, no persistence. |
-| neko (open source) | A virtual browser in Docker, embedded in a web app, with rooms and shared control. | WebRTC, documented as under 300 ms latency. | One desktop per room, ephemeral by default. |
-| Kasm Workspaces | Isolated containerized browsers streamed to any browser, used for browser isolation. | KasmVNC, its WebSocket-based VNC fork. Kasm does not stream RDP, VNC or SSH directly to the browser. | Per-user containers. |
-| noVNC (open source) | A VNC client in the browser. | RFB over a WebSocket. | A VNC server decides persistence. |
+| Product                                         | What a person sees                                                                                                                                                                                | Stream and input                                                                                                                                                                                                                                                               | Session model                                                                                                                                                                                         |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| T3 Code (built-in preview browser)              | A right panel in the thread with a `Browser` choice. Tabs open from the thread's server list, agent tabs float over chat by default. `Take control` and release.                                  | On desktop, tabs for a local environment run natively. On web, mobile and remote environments, tabs stream from the host's headless Chromium. Frames travel over a WebSocket with a frame-size cap and a reconnect on panel growth. Read-only viewers cannot control the page. | Separate cookie and storage profiles with a default profile, and a one-time import of the person's Chrome or Safari cookies on desktop. Agent browser access is a setting per environment or project. |
+| OpenCode Desktop                                | The app opens in a browser beside the agent, each session in its own tab, with tabs restored when the app reopens.                                                                                | Not documented. The pane attaches to the session's server, and the agent lists browser tools only while a desktop holds that session's pane.                                                                                                                                   | Tabs belong to the session. Closing a project closes its tabs.                                                                                                                                        |
+| Steel (self-hosted, open source)                | A live view URL with a viewer token, embeddable in an `iframe` at a fixed size. A person can click and type during a session.                                                                     | A headful session streams as WebRTC video in H.264 at 20 fps. A headless session falls back to screen captures. `interactive: false` makes every viewer read-only.                                                                                                             | Sessions are API objects; viewer tokens are derived from the session and expire with it.                                                                                                              |
+| Browserbase live view                           | A per-tab debugger URL (`debuggerFullscreenUrl`) shown in a tab or embedded in an `iframe`, with real-time watch, click, type and scroll, for human-in-the-loop sign-in, iframe work and uploads. | Hosted viewer. The transport is not documented on the page read. Multitab means one live view URL per page.                                                                                                                                                                    | Cloud sessions with contexts for cookies, and a separate live view link per tab.                                                                                                                      |
+| Browser Use (open source) and the Modal example | A noVNC desktop embedded in a web UI to watch the agent drive Chromium, or a Gradio UI from the library.                                                                                          | VNC over WebSocket.                                                                                                                                                                                                                                                            | One browser per task; the demo does not persist a person-scoped profile.                                                                                                                              |
+| Anthropic computer use demo                     | A Streamlit app showing screenshots, plus a VNC desktop. The model receives screenshots and returns mouse and keyboard actions.                                                                   | X11 with VNC for the human, screenshots for the model. A step costs a model round trip.                                                                                                                                                                                        | One container per session, no persistence.                                                                                                                                                            |
+| neko (open source)                              | A virtual browser in Docker, embedded in a web app, with rooms and shared control.                                                                                                                | WebRTC, documented as under 300 ms latency.                                                                                                                                                                                                                                    | One desktop per room, ephemeral by default.                                                                                                                                                           |
+| Kasm Workspaces                                 | Isolated containerized browsers streamed to any browser, used for browser isolation.                                                                                                              | KasmVNC, its WebSocket-based VNC fork. Kasm does not stream RDP, VNC or SSH directly to the browser.                                                                                                                                                                           | Per-user containers.                                                                                                                                                                                  |
+| noVNC (open source)                             | A VNC client in the browser.                                                                                                                                                                      | RFB over a WebSocket.                                                                                                                                                                                                                                                          | A VNC server decides persistence.                                                                                                                                                                     |
 
 What this says about Postdot's case:
 
@@ -143,23 +143,23 @@ Why this technique:
 
 The cost, stated plainly:
 
-| Item | Estimate on a 2 vCPU VPS | How it is controlled |
-| --- | --- | --- |
-| JPEG encode | 8 to 20 ms per panel-sized frame at quality 62, 800 to 1600 px wide, so 0.08 to 0.2 vCPU at 10 fps | Quality 62 while moving, `everyNthFrame` raises under load, one encoder per session |
-| Bandwidth while interacting | 40 to 160 KB per frame, so 0.4 to 1.6 MB/s at 10 fps over a local network, zero when still | Frame size follows the panel, quality adapts, acks drop frames rather than queueing them |
-| Settled frame | One 150 to 250 KB JPEG after 350 ms without a frame, so text is crisp while reading | At most one per settle, never on a static page that already has one |
-| Memory | A frame is under 250 KB, three viewers share one buffer | Fan out one encoded frame, never re-encode per viewer |
-| Chromium | 250 to 450 MB RSS per live session with one page | Existing 4 slots and the 2 GB container cap; measured in phase 1 |
+| Item                        | Estimate on a 2 vCPU VPS                                                                           | How it is controlled                                                                     |
+| --------------------------- | -------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| JPEG encode                 | 8 to 20 ms per panel-sized frame at quality 62, 800 to 1600 px wide, so 0.08 to 0.2 vCPU at 10 fps | Quality 62 while moving, `everyNthFrame` raises under load, one encoder per session      |
+| Bandwidth while interacting | 40 to 160 KB per frame, so 0.4 to 1.6 MB/s at 10 fps over a local network, zero when still         | Frame size follows the panel, quality adapts, acks drop frames rather than queueing them |
+| Settled frame               | One 150 to 250 KB JPEG after 350 ms without a frame, so text is crisp while reading                | At most one per settle, never on a static page that already has one                      |
+| Memory                      | A frame is under 250 KB, three viewers share one buffer                                            | Fan out one encoded frame, never re-encode per viewer                                    |
+| Chromium                    | 250 to 450 MB RSS per live session with one page                                                   | Existing 4 slots and the 2 GB container cap; measured in phase 1                         |
 
 Rejected alternatives, with the reason:
 
-| Alternative | Why not here |
-| --- | --- |
-| Keep screenshot polling, raise it to 8 fps | Sends full frames when nothing changed, still adds a poll interval to every click, and leaves the toy feeling that caused the rejection. Kept only as a degraded mode. |
-| WebRTC video (Steel, neko) | Needs a reachable ICE path or a TURN relay in every self-hosted deployment, adds an encoder per session, and buys smoothness we do not need for forms and text. |
-| VNC or KasmVNC through noVNC | Adds a desktop daemon and a WebSocket bridge, exposes more than the page, and produces text artifacts at bandwidths a small VPS can serve. |
-| CDP in the person's browser (extension or local app) | Would give a perfect browser and a real profile, but Postdot is self-hosted server software and scheduled publishing runs while nobody is at a desk. It can be added later as an alternative host, not as the default. |
-| Server-side `H.264` over WebSocket, muxed in the page | Same NAT and encoder cost as WebRTC with a hand-rolled player. No. |
+| Alternative                                           | Why not here                                                                                                                                                                                                           |
+| ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Keep screenshot polling, raise it to 8 fps            | Sends full frames when nothing changed, still adds a poll interval to every click, and leaves the toy feeling that caused the rejection. Kept only as a degraded mode.                                                 |
+| WebRTC video (Steel, neko)                            | Needs a reachable ICE path or a TURN relay in every self-hosted deployment, adds an encoder per session, and buys smoothness we do not need for forms and text.                                                        |
+| VNC or KasmVNC through noVNC                          | Adds a desktop daemon and a WebSocket bridge, exposes more than the page, and produces text artifacts at bandwidths a small VPS can serve.                                                                             |
+| CDP in the person's browser (extension or local app)  | Would give a perfect browser and a real profile, but Postdot is self-hosted server software and scheduled publishing runs while nobody is at a desk. It can be added later as an alternative host, not as the default. |
+| Server-side `H.264` over WebSocket, muxed in the page | Same NAT and encoder cost as WebRTC with a hand-rolled player. No.                                                                                                                                                     |
 
 `Page.startScreencast` and its siblings are marked experimental in the protocol, and the
 Debian `chromium` package moves with every image rebuild. The sidecar image pins its chromium
@@ -177,14 +177,14 @@ enough, the panel falls back to the existing still-frame command at 1 fps with a
 The sidecar keeps the token, the profile archives and the Chromium process, and grows a
 session-scoped surface:
 
-| Call | Purpose |
-| --- | --- |
-| `POST /session/ensure` | Resolve or start `(project, name)` and return the slot state. |
-| `POST /session/clear` | Delete the archive and restart the session signed out. |
-| `GET /tabs`, `POST /tabs`, `DELETE /tabs/:id`, `POST /tabs/:id/activate` | Tab list and active tab. A tab is materialized on activation. |
-| `POST /stream` (upgrade) | The viewer connection: `attach`, `ack`, `pointer`, `key`, `wheel`, `insert-text`, `navigate`, `history`, `tab`, `take`, `release`, `heartbeat`, `resume`, `resize`. |
-| `POST /frame` | One still JPEG for degraded mode and for tests. |
-| `POST /command` | Unchanged agent command surface: `open`, `read`, `click`, `type`, `press`, `submit`, `upload`, `screenshot`, `wait`, `probeSubmit`, `delete`. |
+| Call                                                                     | Purpose                                                                                                                                                             |
+| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /session/ensure`                                                   | Resolve or start `(project, name)` and return the slot state.                                                                                                       |
+| `POST /session/clear`                                                    | Delete the archive and restart the session signed out.                                                                                                              |
+| `GET /tabs`, `POST /tabs`, `DELETE /tabs/:id`, `POST /tabs/:id/activate` | Tab list and active tab. A tab is materialized on activation.                                                                                                       |
+| `POST /stream` (upgrade)                                                 | The viewer connection: `attach`, `ack`, `pointer`, `key`, `wheel`, `insert-text`, `navigate`, `history`, `tab`, `take`, `release`, `heartbeat`, `resume`, `resize`. |
+| `POST /frame`                                                            | One still JPEG for degraded mode and for tests.                                                                                                                     |
+| `POST /command`                                                          | Unchanged agent command surface: `open`, `read`, `click`, `type`, `press`, `submit`, `upload`, `screenshot`, `wait`, `probeSubmit`, `delete`.                       |
 
 The WebSocket carries text control messages and binary frames. A binary frame is a four byte
 little-endian sequence number followed by one JPEG. The viewer acknowledges every frame on
@@ -341,14 +341,14 @@ CDP overrides only. No third-party stealth code ships.
 
 ### Concurrency and budgets
 
-| Budget | Value | Reason |
-| --- | --- | --- |
-| Live sessions | 4 per installation, 2 per project, 2 per person | The existing container cap of 2 GB and 2 vCPU |
-| Viewers | 3 watchers and 1 controller per session | One encode, one buffer |
-| Waiting sessions | 16, 30 s maximum wait, then a clear `The browser is busy` state | Never leave a person on a spinner |
-| Tabs | 12 per set, 3 live pages per session | Chromium memory, not database size |
-| Frame | Viewport follows the panel from 800 to 1600 px wide on desktop and tablet; on the phone surface it follows the screen with mobile emulation and touch; quality 62 moving, 90 settled | Text legibility at native scale against bandwidth |
-| Idle | 5 minutes without viewers or commands closes the page and keeps the archive | Existing behavior, unchanged |
+| Budget           | Value                                                                                                                                                                                | Reason                                            |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------- |
+| Live sessions    | 4 per installation, 2 per project, 2 per person                                                                                                                                      | The existing container cap of 2 GB and 2 vCPU     |
+| Viewers          | 3 watchers and 1 controller per session                                                                                                                                              | One encode, one buffer                            |
+| Waiting sessions | 16, 30 s maximum wait, then a clear `The browser is busy` state                                                                                                                      | Never leave a person on a spinner                 |
+| Tabs             | 12 per set, 3 live pages per session                                                                                                                                                 | Chromium memory, not database size                |
+| Frame            | Viewport follows the panel from 800 to 1600 px wide on desktop and tablet; on the phone surface it follows the screen with mobile emulation and touch; quality 62 moving, 90 settled | Text legibility at native scale against bandwidth |
+| Idle             | 5 minutes without viewers or commands closes the page and keeps the archive                                                                                                          | Existing behavior, unchanged                      |
 
 A fifth project that asks for a browser waits in the sidecar queue. The API returns `202`
 with the queue position, and the panel shows `Starting the browser, position 2`. The person
@@ -379,15 +379,15 @@ can cancel, which removes the request.
 
 Append to the existing fact journal, metadata only:
 
-| Event | Metadata |
-| --- | --- |
-| `browser.session.opened` | Project, session name, actor |
-| `browser.session.cleared` | Project, session name, actor, reason |
-| `browser.navigation` | Project, conversation, actor, origin, path, result |
-| `browser.action` | Project, conversation, actor, action, origin, result code, idempotency key |
-| `browser.control.taken` | Project, conversation, actor, previous actor |
-| `browser.control.released` | Project, conversation, actor, duration |
-| `browser.archive.purged` | Project, archive id, cause |
+| Event                      | Metadata                                                                   |
+| -------------------------- | -------------------------------------------------------------------------- |
+| `browser.session.opened`   | Project, session name, actor                                               |
+| `browser.session.cleared`  | Project, session name, actor, reason                                       |
+| `browser.navigation`       | Project, conversation, actor, origin, path, result                         |
+| `browser.action`           | Project, conversation, actor, action, origin, result code, idempotency key |
+| `browser.control.taken`    | Project, conversation, actor, previous actor                               |
+| `browser.control.released` | Project, conversation, actor, duration                                     |
+| `browser.archive.purged`   | Project, archive id, cause                                                 |
 
 Never: frame bytes, page text, typed text, field values, selectors that contain page copy,
 or a screenshot. The existing upload audit (file name, origin, time) keeps its shape. A
@@ -424,16 +424,16 @@ the page share the raised surface, and there is no border between them. Controls
 buttons in one 28 px row, with a hover fill and the shared focus ring. Selected state uses
 `#E4E4E4` / `#323232`, never blue.
 
-| Control | Icon role | Accessible name |
-| --- | --- | --- |
-| Back, forward | arrow left, arrow right | Back, Forward |
-| Reload, stop | refresh circle, close circle | Reload, Stop loading |
-| Address | field with the site's lock or globe mark | Address |
-| New tab, close tab | plus, close | New tab, Close <title> |
-| Take control, return control | cursor, hand | Take control, Return control |
-| Maximize, restore | maximize square, minimize square | Maximize browser, Restore browser |
-| Side, close | sidebar, close | Move browser to the left, Close browser |
-| Panel menu | menu dots | Browser options |
+| Control                      | Icon role                                | Accessible name                         |
+| ---------------------------- | ---------------------------------------- | --------------------------------------- |
+| Back, forward                | arrow left, arrow right                  | Back, Forward                           |
+| Reload, stop                 | refresh circle, close circle             | Reload, Stop loading                    |
+| Address                      | field with the site's lock or globe mark | Address                                 |
+| New tab, close tab           | plus, close                              | New tab, Close <title>                  |
+| Take control, return control | cursor, hand                             | Take control, Return control            |
+| Maximize, restore            | maximize square, minimize square         | Maximize browser, Restore browser       |
+| Side, close                  | sidebar, close                           | Move browser to the left, Close browser |
+| Panel menu                   | menu dots                                | Browser options                         |
 
 Icon names come from the Solar Linear catalog, checked there rather than guessed. The panel
 reuses `GlobalIcon`, `LockIcon` and `LockUnlockedIcon` from the current surface.
@@ -585,23 +585,23 @@ records, so a returning person lands where they left.
 
 ### States
 
-| State | Visible text | Control |
-| --- | --- | --- |
-| Loading | `Starting the browser` | Cancel |
-| Queued | `Starting the browser, position 2` | Cancel |
-| Live, agent idle | `Assistant is ready` | Take control |
-| Live, agent acting | `Assistant is browsing` | Take control |
-| User in control | `You have control` | Return control |
-| Paused by takeover | `Assistant paused while you hold control` | Return control |
-| Disconnected | `Reconnecting` | Reconnect now |
-| Server closed the page | `The browser closed after 5 minutes idle` | Start browser |
-| Signed out by a person | `This project is signed out` | Sign in |
-| Signed out for a scheduled run | `The project browser is signed out` | Sign in |
-| Busy project | `Another conversation in this project is using the browser` | Watch instead |
-| Limit reached | `The browser is busy on this server` | Retry |
-| Upgrade refused | `Live view unavailable, still frames active` | Details |
-| Access lost | `You no longer have access to this project` | Close |
-| Labs off | `The Assistant browser is turned off` | Open settings |
+| State                          | Visible text                                                | Control        |
+| ------------------------------ | ----------------------------------------------------------- | -------------- |
+| Loading                        | `Starting the browser`                                      | Cancel         |
+| Queued                         | `Starting the browser, position 2`                          | Cancel         |
+| Live, agent idle               | `Assistant is ready`                                        | Take control   |
+| Live, agent acting             | `Assistant is browsing`                                     | Take control   |
+| User in control                | `You have control`                                          | Return control |
+| Paused by takeover             | `Assistant paused while you hold control`                   | Return control |
+| Disconnected                   | `Reconnecting`                                              | Reconnect now  |
+| Server closed the page         | `The browser closed after 5 minutes idle`                   | Start browser  |
+| Signed out by a person         | `This project is signed out`                                | Sign in        |
+| Signed out for a scheduled run | `The project browser is signed out`                         | Sign in        |
+| Busy project                   | `Another conversation in this project is using the browser` | Watch instead  |
+| Limit reached                  | `The browser is busy on this server`                        | Retry          |
+| Upgrade refused                | `Live view unavailable, still frames active`                | Details        |
+| Access lost                    | `You no longer have access to this project`                 | Close          |
+| Labs off                       | `The Assistant browser is turned off`                       | Open settings  |
 
 Every state keeps an actionable control, names what happened in one sentence, and uses
 `role="status"` for the quiet ones and `role="alert"` only for failures. Captions are polite
@@ -642,19 +642,19 @@ is waiting for your approval`.
 One contract, three surfaces. The browser is a project resource, so the routes are project
 routes, with conversation-scoped tab routes beside them.
 
-| Method and path | Purpose | Access |
-| --- | --- | --- |
-| `GET /api/projects/:projectId/browser` | Readiness, session state, slots, limits | `browser:read` or editor |
-| `POST /api/projects/:projectId/browser/sessions` | Ensure or start the session | `browser:write` or editor |
-| `POST /api/projects/:projectId/browser/sessions/:name/clear` | Sign out and purge | `browser:manage` or project owner, with confirmation |
-| `GET /api/projects/:projectId/browser/tabs` | Project tab set | `browser:read` or editor |
-| `GET /api/assistant/conversations/:id/browser/tabs` | Conversation tab set | `browser:read` or owner of the conversation |
-| `POST .../browser/tabs`, `POST .../tabs/:ordinal/activate`, `DELETE .../tabs/:ordinal` | Open, activate, close | `browser:write` |
-| `POST /api/projects/:projectId/browser/control` | `take`, `release`, `heartbeat`, `resume` | editor, human only |
-| `GET /api/projects/:projectId/browser/stream` | WebSocket upgrade | editor, human only |
-| `POST /api/projects/:projectId/browser/input` | Pointer, keys, wheel, insert-text, navigate, history | `browser:write` or controller |
-| `POST /api/projects/:projectId/browser/actions` | Agent-equivalent actions, `probeSubmit` included | `browser:write` |
-| `GET /api/projects/:projectId/browser/audit` | Metadata entries for the session | project owner |
+| Method and path                                                                        | Purpose                                              | Access                                               |
+| -------------------------------------------------------------------------------------- | ---------------------------------------------------- | ---------------------------------------------------- |
+| `GET /api/projects/:projectId/browser`                                                 | Readiness, session state, slots, limits              | `browser:read` or editor                             |
+| `POST /api/projects/:projectId/browser/sessions`                                       | Ensure or start the session                          | `browser:write` or editor                            |
+| `POST /api/projects/:projectId/browser/sessions/:name/clear`                           | Sign out and purge                                   | `browser:manage` or project owner, with confirmation |
+| `GET /api/projects/:projectId/browser/tabs`                                            | Project tab set                                      | `browser:read` or editor                             |
+| `GET /api/assistant/conversations/:id/browser/tabs`                                    | Conversation tab set                                 | `browser:read` or owner of the conversation          |
+| `POST .../browser/tabs`, `POST .../tabs/:ordinal/activate`, `DELETE .../tabs/:ordinal` | Open, activate, close                                | `browser:write`                                      |
+| `POST /api/projects/:projectId/browser/control`                                        | `take`, `release`, `heartbeat`, `resume`             | editor, human only                                   |
+| `GET /api/projects/:projectId/browser/stream`                                          | WebSocket upgrade                                    | editor, human only                                   |
+| `POST /api/projects/:projectId/browser/input`                                          | Pointer, keys, wheel, insert-text, navigate, history | `browser:write` or controller                        |
+| `POST /api/projects/:projectId/browser/actions`                                        | Agent-equivalent actions, `probeSubmit` included     | `browser:write`                                      |
+| `GET /api/projects/:projectId/browser/audit`                                           | Metadata entries for the session                     | project owner                                        |
 
 MCP gains `browser_status`, `browser_tabs`, `browser_open_tab`, `browser_close_tab`,
 `browser_navigate`, `browser_back`, `browser_forward`, `browser_reload` and
@@ -759,14 +759,14 @@ The owner's seven requirements. This specification implements each one.
 Each step is a separate PR. Keep the Labs feature off throughout. Phase 1 is the smallest set
 that already feels like a real browser; it ships after steps 1 to 4.
 
-| PR | Scope | Risk and dependency | Acceptance proof |
-| --- | --- | --- | --- |
-| 1 | Sidecar screencast and viewer socket: `Page.startScreencast` with `maxFramesInFlight: 1`, ack credit, `sendLastFrame`, a panel-sized viewport through `Emulation.setDeviceMetricsOverride`, size and quality from a debounced `resize`, `Input.*` forwarding, history commands, settled still, still-frame fallback, epoch. | Foundation. A wrong ack loop stalls the session or floods memory, an unclamped viewport melts a small VPS, and a resize that does not bump the epoch lets a click land on a reflowed target. | Screencast at 800, 1280 and 1600 px wide, 3 viewers with one slow link, ack loss, a debounced resize that changes the viewport and bumps the epoch (`STALE_CONTROL` until a re-read), resize mid-scroll, 10 minute soak with a live page and an idle page, measured CPU, RSS and bandwidth on 2 vCPU. |
-| 2 | Project sessions: table, key scope, archive move, cascade delete, purge job, `session/clear`, audit events, channel instruction resolution. | Depends on 1 for the stream only, not for correctness. A wrong key restores the wrong project. | Two projects with two different sign-ins in one run, migration from a 0.4.0 database, project delete with an archive present, interrupted purge, key rotation, restore without the sidecar volume. |
-| 3 | Tab records: conversation and project scopes, active tab, debounced writes, caps, restore, delete with the conversation, `window.open` as a tab. | Depends on 2. Losing a strip is invisible until a person returns. | Twelve tabs restored after a restart, cap eviction, a closed conversation, a deleted project, two conversations with different strips against one session. |
-| 4 | Studio panel: split view, tabs, address, history, resize, maximize, restore, close, auto-open, empty state, states table, pointer and captions, takeover, tablet and phone layouts, i18n, keyboard and screen reader. | Depends on 1 to 3. This is the phase the owner judges. | Rendered review at 1440, 1024, 768 and 390 px in both themes, viewport following a split resize, an auto-open that keeps the composer caret, keyboard only journey, screen reader pass, takeover and hand-back race, panel reopen restoring tabs, reduced motion. |
-| 5 | Access, limits and parity: role gate, `Owners only` setting, capabilities, queue state, OpenAPI, MCP tools, CLI commands, diagnostics, guides. | Depends on 2 and 4. A capability or a queue state that leaks frames or blocks a project is a release blocker. | Editor and viewer journey, an API key refused on the stream, queue position and cancel, MCP and CLI on the same fixtures, guide commands executed as written. |
-| 6 | Polish: second live page, tab discarding, mobile viewport emulation on phone, IME and composition, scroll momentum, audit view, Labs opt-in, release note. | Depends on 4. | Two live pages, a discarded and restored tab, an IME composition in a search field, a published run anchored after a human submit, the release note read against the built image. |
+| PR  | Scope                                                                                                                                                                                                                                                                                                                       | Risk and dependency                                                                                                                                                                          | Acceptance proof                                                                                                                                                                                                                                                                                      |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Sidecar screencast and viewer socket: `Page.startScreencast` with `maxFramesInFlight: 1`, ack credit, `sendLastFrame`, a panel-sized viewport through `Emulation.setDeviceMetricsOverride`, size and quality from a debounced `resize`, `Input.*` forwarding, history commands, settled still, still-frame fallback, epoch. | Foundation. A wrong ack loop stalls the session or floods memory, an unclamped viewport melts a small VPS, and a resize that does not bump the epoch lets a click land on a reflowed target. | Screencast at 800, 1280 and 1600 px wide, 3 viewers with one slow link, ack loss, a debounced resize that changes the viewport and bumps the epoch (`STALE_CONTROL` until a re-read), resize mid-scroll, 10 minute soak with a live page and an idle page, measured CPU, RSS and bandwidth on 2 vCPU. |
+| 2   | Project sessions: table, key scope, archive move, cascade delete, purge job, `session/clear`, audit events, channel instruction resolution.                                                                                                                                                                                 | Depends on 1 for the stream only, not for correctness. A wrong key restores the wrong project.                                                                                               | Two projects with two different sign-ins in one run, migration from a 0.4.0 database, project delete with an archive present, interrupted purge, key rotation, restore without the sidecar volume.                                                                                                    |
+| 3   | Tab records: conversation and project scopes, active tab, debounced writes, caps, restore, delete with the conversation, `window.open` as a tab.                                                                                                                                                                            | Depends on 2. Losing a strip is invisible until a person returns.                                                                                                                            | Twelve tabs restored after a restart, cap eviction, a closed conversation, a deleted project, two conversations with different strips against one session.                                                                                                                                            |
+| 4   | Studio panel: split view, tabs, address, history, resize, maximize, restore, close, auto-open, empty state, states table, pointer and captions, takeover, tablet and phone layouts, i18n, keyboard and screen reader.                                                                                                       | Depends on 1 to 3. This is the phase the owner judges.                                                                                                                                       | Rendered review at 1440, 1024, 768 and 390 px in both themes, viewport following a split resize, an auto-open that keeps the composer caret, keyboard only journey, screen reader pass, takeover and hand-back race, panel reopen restoring tabs, reduced motion.                                     |
+| 5   | Access, limits and parity: role gate, `Owners only` setting, capabilities, queue state, OpenAPI, MCP tools, CLI commands, diagnostics, guides.                                                                                                                                                                              | Depends on 2 and 4. A capability or a queue state that leaks frames or blocks a project is a release blocker.                                                                                | Editor and viewer journey, an API key refused on the stream, queue position and cancel, MCP and CLI on the same fixtures, guide commands executed as written.                                                                                                                                         |
+| 6   | Polish: second live page, tab discarding, mobile viewport emulation on phone, IME and composition, scroll momentum, audit view, Labs opt-in, release note.                                                                                                                                                                  | Depends on 4.                                                                                                                                                                                | Two live pages, a discarded and restored tab, an IME composition in a search field, a published run anchored after a human submit, the release note read against the built image.                                                                                                                     |
 
 Measure before the owner evaluates: idle and active RSS per session, start time to first
 frame, click-to-frame latency on a 50 ms link, and bytes per minute for a text page, a scroll

@@ -83,9 +83,9 @@ them. An API key needs `project:read` to open and `media:manage` to save.
 
 ## Order
 
-1. Table, routes and rights (done); save, open, rename and delete on the web; the library shows designs
+1. Table, routes and rights; save, open, rename and delete on the web; the library shows designs
    apart from pictures.
-2. Templates.
+2. Templates on the web (1 and 2 done on 2026-12-24).
 3. The same on the phone.
 4. The renderer on the server, then the API, the CLI, MCP and the assistant: change, see, export.
 5. Export to SVG.

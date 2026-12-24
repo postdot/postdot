@@ -308,7 +308,7 @@ test('crops a photo to a square, straightens it and saves it as new media', asyn
     await expect(editor.getByRole('button', { name: 'Reset', exact: true })).toBeEnabled()
 
     await editor.getByRole('button', { name: 'Apply', exact: true }).click()
-    await editor.getByRole('button', { name: 'Save as new media', exact: true }).click()
+    await editor.getByRole('button', { name: 'Export', exact: true }).click()
     await expect(editor).toHaveCount(0)
 
     await expect
@@ -485,7 +485,7 @@ test('saves a cropped PNG composition and reopens it in the editor', async ({ pa
     await editor.getByRole('button', { name: 'Apply', exact: true }).click()
     const canvas = editor.locator('[data-image-canvas="true"]')
     await expect(canvas).toBeVisible()
-    const save = editor.getByRole('button', { name: 'Save as new media', exact: true })
+    const save = editor.getByRole('button', { name: 'Export', exact: true })
     await expect(save).toBeEnabled()
     await save.click()
     await expect(editor).toHaveCount(0)
@@ -511,9 +511,7 @@ test('saves a cropped PNG composition and reopens it in the editor', async ({ pa
     const reopened = await openImageEditor(page, project.id, 'poster-edited.png')
     const reopenedCanvas = reopened.locator('[data-image-canvas="true"]')
     await expect(reopenedCanvas).toBeVisible()
-    await expect(
-        reopened.getByRole('button', { name: 'Save as new media', exact: true })
-    ).toBeEnabled()
+    await expect(reopened.getByRole('button', { name: 'Export', exact: true })).toBeEnabled()
     await expect(reopened.getByText('The image could not be edited.')).toHaveCount(0)
     await captureEvidenceScreenshot(page, info, 'image-editor-reopened-desktop.png')
 

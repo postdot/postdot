@@ -45,18 +45,18 @@ to `publication.due` plus `publish_manual_publication` when a person or agent wo
 Public names are a stable contract, separate from internal journal actions, so internal
 actions can change without breaking subscribers.
 
-| Event | When |
-| --- | --- |
-| `post.created` | A post and its first publications were created |
-| `post.updated` | The post text, title or media changed |
-| `publication.scheduled` | A publication got a date, or its date changed |
-| `publication.cancelled` | A scheduled publication was cancelled |
-| `publication.review_requested` | A publication was submitted for approval |
-| `publication.review_decided` | An approval request was approved or rejected (`decision` field) |
-| `publication.due` | A manual publication reached its time and waits for a person or a tool |
-| `publication.published` | A publication went out (automatic) or was recorded as published (manual), with its URL when known |
-| `publication.failed` | An automatic delivery failed for good (no retry left) |
-| `publication.needs_review` | An automatic delivery may or may not have happened (ambiguous) |
+| Event                          | When                                                                                              |
+| ------------------------------ | ------------------------------------------------------------------------------------------------- |
+| `post.created`                 | A post and its first publications were created                                                    |
+| `post.updated`                 | The post text, title or media changed                                                             |
+| `publication.scheduled`        | A publication got a date, or its date changed                                                     |
+| `publication.cancelled`        | A scheduled publication was cancelled                                                             |
+| `publication.review_requested` | A publication was submitted for approval                                                          |
+| `publication.review_decided`   | An approval request was approved or rejected (`decision` field)                                   |
+| `publication.due`              | A manual publication reached its time and waits for a person or a tool                            |
+| `publication.published`        | A publication went out (automatic) or was recorded as published (manual), with its URL when known |
+| `publication.failed`           | An automatic delivery failed for good (no retry left)                                             |
+| `publication.needs_review`     | An automatic delivery may or may not have happened (ambiguous)                                    |
 
 `publication.due` needs one addition: a sweep (the existing scheduler loop) writes a
 `publication.due` journal entry once per manual publication when its time passes, so the
@@ -68,20 +68,20 @@ Channel, media and access events are left out of version 1: no use case asks for
 
 ```json
 {
-  "id": "evt_…",
-  "type": "publication.due",
-  "createdAt": "2026-11-19T10:00:00Z",
-  "projectId": "…",
-  "data": {
-    "postId": "…",
-    "publicationId": "…",
-    "channelId": "…",
-    "state": "ready",
-    "scheduledAt": "…",
-    "deliveryMode": "manual",
-    "externalUrl": null
-  },
-  "links": { "studio": "https://…/publications/…", "api": "/api/projects/…/publications/…" }
+    "id": "evt_…",
+    "type": "publication.due",
+    "createdAt": "2026-11-19T10:00:00Z",
+    "projectId": "…",
+    "data": {
+        "postId": "…",
+        "publicationId": "…",
+        "channelId": "…",
+        "state": "ready",
+        "scheduledAt": "…",
+        "deliveryMode": "manual",
+        "externalUrl": null
+    },
+    "links": { "studio": "https://…/publications/…", "api": "/api/projects/…/publications/…" }
 }
 ```
 

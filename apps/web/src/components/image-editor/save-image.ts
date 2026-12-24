@@ -1,3 +1,4 @@
+import { imageDesignPreviewMaxLength } from '@postdot/core'
 import { type ImageDocument } from '@postdot/image-model'
 
 import type { MediaReference } from '@/lib/api'
@@ -20,7 +21,8 @@ export function defaultFormat(asset: MediaReference | null): SaveFormat {
 export async function renderFile(
     doc: ImageDocument,
     images: LayerImages,
-    source: string | undefined,
+    /** The picture it was made from, or the name of its design. */
+    source: { readonly picture: string } | { readonly design: string },
     format: SaveFormat
 ): Promise<File> {
     await Promise.all([
@@ -42,7 +44,35 @@ export async function renderFile(
         output.toBlob(resolve, format, 0.92)
     })
     if (blob === null) throw new Error('The canvas could not be exported')
-    const name = (source ?? 'image').replace(/\.[^.]+$/u, '').replace(/(?:-edited)+$/u, '')
+    const name =
+        'design' in source
+            ? source.design
+            : `${source.picture.replace(/\.[^.]+$/u, '').replace(/(?:-edited)+$/u, '') || 'image'}-edited`
     const extension = format === 'image/jpeg' ? 'jpg' : 'png'
-    return new File([blob], `${name || 'image'}-edited.${extension}`, { type: format })
+    return new File([blob], `${name}.${extension}`, { type: format })
+}
+
+const PREVIEW_EDGE = 480
+
+/** A small picture of a design, in base64, light enough to be kept beside it. */
+export async function renderPreview(
+    doc: ImageDocument,
+    images: LayerImages
+): Promise<string | null> {
+    const { width, height } = doc.page
+    for (const edge of [PREVIEW_EDGE, PREVIEW_EDGE / 2]) {
+        const scale = Math.min(1, edge / Math.max(width, height))
+        const output = document.createElement('canvas')
+        output.width = Math.max(1, Math.round(width * scale))
+        output.height = Math.max(1, Math.round(height * scale))
+        const ctx = output.getContext('2d')!
+        ctx.scale(output.width / width, output.height / height)
+        paintDocument(ctx, doc, images.full)
+        for (const quality of [0.85, 0.6]) {
+            // Safari writes no WebP: it answers with a PNG, which may be too heavy.
+            const written = output.toDataURL('image/webp', quality).split(',')[1] ?? ''
+            if (written !== '' && written.length <= imageDesignPreviewMaxLength) return written
+        }
+    }
+    return null
 }

@@ -43,6 +43,7 @@ import {
 } from '@/components/media-source-picker-dialog'
 import { MediaUploadRecoveryNotice } from '@/components/media-upload-recovery-notice'
 import { MediaWebcamDialog } from '@/components/media-webcam-dialog'
+import { ImageDesignsSection } from '@/components/media/image-designs-section'
 import { MediaLibrarySkeleton } from '@/components/media/media-library-skeleton'
 import { GenerateAltTextButton } from '@/components/post-composer/generate-alt-text-button'
 import {
@@ -58,6 +59,7 @@ import {
 import { useDashboardUserId } from '@/lib/dashboard-context'
 import { formatBytes } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
+import type { ImageDesign } from '@/lib/image-designs'
 import { MediaVerificationError } from '@/lib/media-errors'
 import {
     readMediaLibraryViewMode,
@@ -247,6 +249,9 @@ function MediaAttachmentPickerView({
     }, [])
     const [editorAsset, setEditorAsset] = useState<MediaReference | null>(null)
     const [editorBlank, setEditorBlank] = useState(false)
+    const [editorStart, setEditorStart] = useState<{ designId: string; asCopy: boolean } | null>(
+        null
+    )
     const [savingEditor, setSavingEditor] = useState(false)
     const [informationAsset, setInformationAsset] = useState<MediaReference | null>(null)
     useEffect(() => {
@@ -1339,6 +1344,7 @@ function MediaAttachmentPickerView({
         if (readOnly) return
         closeViewer()
         setEditorBlank(false)
+        setEditorStart(null)
         setEditorAsset(asset)
     }
 
@@ -1346,6 +1352,14 @@ function MediaAttachmentPickerView({
         if (readOnly) return
         setSourcePickerOpen(false)
         setEditorAsset(null)
+        setEditorStart(null)
+        setEditorBlank(true)
+    }
+
+    function openImageDesign(design: ImageDesign, asCopy: boolean) {
+        if (readOnly) return
+        setEditorAsset(null)
+        setEditorStart({ designId: design.id, asCopy })
         setEditorBlank(true)
     }
 
@@ -1358,7 +1372,7 @@ function MediaAttachmentPickerView({
         })
     }
 
-    async function saveEditorImage(file: File, editorState: string) {
+    async function saveEditorImage(file: File, editorState: string, stay: boolean) {
         if (readOnly) return
         setError(null)
         setSavingEditor(true)
@@ -1376,6 +1390,7 @@ function MediaAttachmentPickerView({
                 currentValueRef.current = nextValue
                 onChangeRef.current(nextValue)
             }
+            if (stay) return
             setEditorAsset(null)
             setEditorBlank(false)
             setViewerAsset(null)
@@ -1844,6 +1859,9 @@ function MediaAttachmentPickerView({
                     tabIndex={-1}
                     aria-hidden="true"
                 />
+                {manageOnly && !readOnly && mediaView === 'library' && searchQuery === '' ? (
+                    <ImageDesignsSection projectId={projectId} onOpen={openImageDesign} />
+                ) : null}
                 {manageOnly ? (
                     <MediaLibraryManagementSurface
                         allVisibleBulkSelected={allVisibleBulkSelected}
@@ -2262,8 +2280,10 @@ function MediaAttachmentPickerView({
                 ) : null}
                 {editorAsset !== null || editorBlank ? (
                     <ImageEditorDialog
-                        key={editorAsset?.asset.id ?? 'blank'}
+                        key={editorAsset?.asset.id ?? editorStart?.designId ?? 'blank'}
                         asset={editorAsset}
+                        start={editorStart}
+                        forPost={!manageOnly}
                         projectId={projectId}
                         onClose={() => {
                             setEditorAsset(null)

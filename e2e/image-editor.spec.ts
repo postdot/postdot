@@ -256,9 +256,92 @@ test('logos stand side by side as drawings, and other formats are kept too', asy
     await files.setInputFiles({ name: 'dots.bmp', mimeType: 'image/bmp', buffer: bitmap })
     await expect(rows).toHaveCount(5)
 
-    await editor.locator('[data-image-action="save"]').click()
-    await expect(editor).toBeHidden()
+    await editor.locator('[data-image-action="export"]').click()
+    await expect(page.getByText(en.image_design_exported_message)).toBeVisible()
+    await editor.locator('[data-image-action="close"]').click()
+    await page.getByRole('button', { name: en.editor_discard_changes, exact: true }).click()
     await page.getByRole('button', { name: 'Edit image', exact: true }).first().click()
     await expect(rows).toHaveCount(5)
     await expect(rows.nth(1)).toContainText(en.image_drawing_label)
+})
+
+test('a design is saved in place, exported apart, and starts others as a template', async ({
+    page,
+}) => {
+    const { editor, rows, draw } = await openBlankImage(page)
+    const designs = page.locator('[data-image-designs="true"]')
+    const pictures = page.locator('[data-media-preview-asset]')
+    const action = (name: string) => editor.locator(`[data-image-action="${name}"]`)
+    const name = editor.locator('[data-image-design-name="true"]')
+    await draw('r', -60)
+    await name.fill('Tide poster')
+    await action('save').click()
+    // Saved, it stays open, and nothing is left to save.
+    await expect(action('save')).toBeDisabled()
+    await draw('o', 60)
+    await page.keyboard.press('Control+s')
+    await expect(action('save')).toBeDisabled()
+    await action('close').click()
+    await expect(editor).toBeHidden()
+
+    // One design, whatever the number of saves, and no picture.
+    await expect(designs.getByRole('listitem')).toHaveCount(1)
+    await expect(pictures).toHaveCount(0)
+    await expect(designs.locator('img')).toHaveJSProperty('complete', true)
+    expect(
+        await designs.locator('img').evaluate((image: HTMLImageElement) => image.naturalWidth)
+    ).toBeGreaterThan(100)
+
+    await designs.getByRole('button', { name: /^Tide poster/ }).click()
+    await expect(rows).toHaveCount(2)
+    await action('export').click()
+    await expect(page.getByText(en.image_design_exported_message)).toBeVisible()
+    await action('close').click()
+    await expect(editor).toBeHidden()
+
+    // As a template, it opens as a copy that is not saved yet.
+    await designs.getByRole('button', { name: /^Design actions/ }).click()
+    await page.getByRole('menuitem', { name: en.image_template_make_label }).click()
+    await expect(designs.getByText(en.image_template_label, { exact: true })).toBeVisible()
+    await page.getByRole('button', { name: 'Create image', exact: true }).first().click()
+    await editor.locator('[data-design-start="template"]').click()
+    await expect(rows).toHaveCount(2)
+    await name.fill('Moon poster')
+    await action('save').click()
+    await expect(action('save')).toBeDisabled()
+    await action('close').click()
+    await expect(designs.getByRole('listitem')).toHaveCount(2)
+
+    await designs.getByRole('button', { name: 'Design actions, Tide poster' }).click()
+    await page.getByRole('menuitem', { name: 'Delete', exact: true }).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Delete', exact: true }).click()
+    await expect(designs.getByRole('listitem')).toHaveCount(1)
+})
+
+test('a design saved elsewhere meanwhile is not written over', async ({ page }) => {
+    const { editor, draw } = await openBlankImage(page)
+    const save = editor.locator('[data-image-action="save"]')
+    await draw('r', 0)
+    await save.click()
+    await expect(save).toBeDisabled()
+    const projectId = /projects\/([^/]+)/.exec(page.url())![1]!
+    const at = `/api/projects/${projectId}/image-designs`
+    const [design] = (
+        (await (await page.request.get(at)).json()) as {
+            designs: { id: string; revision: number }[]
+        }
+    ).designs
+    const theirs = await page.request.patch(`${at}/${design!.id}`, {
+        data: { name: 'Theirs', revision: design!.revision },
+        headers: { origin: new URL(page.url()).origin },
+    })
+    expect(theirs.status()).toBe(200)
+    await draw('o', 90)
+    await save.click()
+    await editor.getByRole('button', { name: en.image_design_copy_label }).click()
+    await expect(save).toBeDisabled()
+    const kept = (await (await page.request.get(at)).json()) as { designs: { name: string }[] }
+    expect(kept.designs.map(({ name }) => name).sort()).toEqual(
+        [en.image_design_untitled, 'Theirs'].sort()
+    )
 })
