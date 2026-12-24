@@ -86,7 +86,7 @@ test('editing begins, changes and brings back a design, and shows it', async () 
     expect(undone.block).toMatchObject({ designId: 'd1' })
 
     for (const wrong of [{ design: 'd1' }, { undo: true }, { design: 'Nothing', changes }])
-        expect(run('edit_design', wrong, api)).rejects.toBeInstanceOf(AssistantToolError)
+        await expect(run('edit_design', wrong, api)).rejects.toBeInstanceOf(AssistantToolError)
 })
 
 test('an exported design gives the media to post', async () => {
@@ -104,7 +104,7 @@ test('an approved change stops when the design changed since', async () => {
     })
     const edit = assistantAllTools.find(({ name }) => name === 'edit_design')!
     const { api, calls } = fakeApi([{ ...poster, revision: 5, updatedAt: 50 }, frame])
-    expect(edit.run(input, api, snapshot)).rejects.toThrow('changed after approval')
+    await expect(edit.run(input, api, snapshot)).rejects.toThrow('changed after approval')
     expect(calls.some(({ method }) => method === 'POST')).toBe(false)
 })
 
