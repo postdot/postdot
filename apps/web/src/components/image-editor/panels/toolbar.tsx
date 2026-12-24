@@ -29,7 +29,7 @@ import { RefreshIcon } from '@solar-icons/react/linear/refresh'
 import { RotateAnticlockwiseIcon } from '@solar-icons/react/linear/rotate-anticlockwise'
 import { SmileCircleIcon } from '@solar-icons/react/linear/smile-circle'
 import { UploadMinimalisticIcon } from '@solar-icons/react/linear/upload-minimalistic'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react'
 
 import PublicationEmojiPicker from '@/components/publication-emoji-picker'
 import { api, type MediaReference } from '@/lib/api'
@@ -55,7 +55,7 @@ export const TOOL_KEYS: Record<string, Tool> = {
     e: 'eraser',
 }
 
-const SHAPES: [ShapeKind, () => string, () => ReactNode, string][] = [
+const SHAPES: [ShapeKind, () => string, ComponentType, string][] = [
     ['rect', () => m.image_rectangle_label(), RectangleIcon, 'R'],
     ['ellipse', () => m.image_circle_label(), EllipseIcon, 'O'],
     ['line', () => m.image_line_label(), LineIcon, 'L'],
