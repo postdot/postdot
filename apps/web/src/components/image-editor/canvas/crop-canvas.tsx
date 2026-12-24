@@ -19,12 +19,12 @@ import {
     splitAngle,
     straighten,
 } from '@postdot/image-model'
+import { paintCrop, paintTransparency } from '@postdot/image-paint'
 import { useImperativeHandle, useRef, useState, type PointerEvent, type Ref } from 'react'
 
 import type { History } from '../model/use-history'
 import type { ImageCanvasHandle } from './image-canvas'
 import type { LayerImages } from './layer-images'
-import { paintCrop, paintTransparency } from './paint'
 import { useCanvasPainting, useCanvasSurface, type CanvasView } from './use-canvas-view'
 
 const EDGES: ResizeHandle[] = ['top', 'right', 'bottom', 'left']

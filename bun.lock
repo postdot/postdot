@@ -250,6 +250,7 @@
         "@postdot/core": "workspace:*",
         "@postdot/discord": "workspace:*",
         "@postdot/image-model": "workspace:*",
+        "@postdot/image-paint": "workspace:*",
         "@postdot/instagram": "workspace:*",
         "@postdot/linkedin": "workspace:*",
         "@postdot/mastodon": "workspace:*",
@@ -524,6 +525,18 @@
     "packages/image-model": {
       "name": "@postdot/image-model",
       "version": "0.0.0",
+      "devDependencies": {
+        "@tala-tools/tsconfig": "0.2.0",
+        "@types/bun": "1.5.0",
+        "typescript": "7.1.2",
+      },
+    },
+    "packages/image-paint": {
+      "name": "@postdot/image-paint",
+      "version": "0.0.0",
+      "dependencies": {
+        "@postdot/image-model": "workspace:*",
+      },
       "devDependencies": {
         "@tala-tools/tsconfig": "0.2.0",
         "@types/bun": "1.5.0",
@@ -2159,6 +2172,8 @@
     "@postdot/hashnode": ["@postdot/hashnode@workspace:packages/hashnode"],
 
     "@postdot/image-model": ["@postdot/image-model@workspace:packages/image-model"],
+
+    "@postdot/image-paint": ["@postdot/image-paint@workspace:packages/image-paint"],
 
     "@postdot/instagram": ["@postdot/instagram@workspace:packages/instagram"],
 

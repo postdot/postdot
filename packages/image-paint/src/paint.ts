@@ -22,8 +22,8 @@ import {
     arrowHead,
 } from '@postdot/image-model'
 
-import { fontCss, layoutText } from '../model/text-layout'
-import { newCanvas } from './adjust-pixels'
+import { newCanvas, paintPlatform } from './platform'
+import { fontCss, layoutText } from './text-layout'
 
 export type ImageFor = (layer: ImageLayer | VectorLayer) => (CanvasImageSource & Size) | null
 
@@ -133,7 +133,11 @@ function grainPicture(): HTMLCanvasElement {
         grain = newCanvas(GRAIN_TILE, GRAIN_TILE)
         grain
             .getContext('2d')!
-            .putImageData(new ImageData(grainTile(), GRAIN_TILE, GRAIN_TILE), 0, 0)
+            .putImageData(
+                paintPlatform().createImageData(grainTile(), GRAIN_TILE, GRAIN_TILE),
+                0,
+                0
+            )
     }
     return grain
 }
@@ -406,9 +410,7 @@ let checker: HTMLCanvasElement | null = null
 /** The usual checkerboard under a transparent page, at a constant screen size. */
 export function paintTransparency(ctx: CanvasRenderingContext2D, width: number, height: number) {
     if (checker === null) {
-        checker = document.createElement('canvas')
-        checker.width = 16
-        checker.height = 16
+        checker = newCanvas(16, 16)
         const tile = checker.getContext('2d')!
         tile.fillStyle = '#ffffff'
         tile.fillRect(0, 0, 16, 16)

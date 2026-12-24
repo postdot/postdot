@@ -1,4 +1,5 @@
-import { applyMatrix, type ColorMatrix } from '@postdot/image-model'
+import type { ColorMatrix } from '@postdot/image-model'
+import { adjustEachPixel } from '@postdot/image-paint'
 
 const VERTEX = `attribute vec2 p; varying vec2 at;
 void main() { at = vec2(p.x, 1.0 - p.y); gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0); }`
@@ -77,28 +78,15 @@ function runShader(source: HTMLCanvasElement, matrix: ColorMatrix): HTMLCanvasEl
     return gl.getError() === gl.NO_ERROR ? surface : null
 }
 
-export function newCanvas(width: number, height: number): HTMLCanvasElement {
-    const canvas = document.createElement('canvas')
-    canvas.width = Math.max(1, Math.round(width))
-    canvas.height = Math.max(1, Math.round(height))
-    return canvas
-}
-
 /** `source` with the matrix applied, drawn into `target`. */
 export function adjustPixels(
     source: HTMLCanvasElement,
     matrix: ColorMatrix,
     target: HTMLCanvasElement
 ) {
+    const shaded = runShader(source, matrix)
+    if (shaded === null) return adjustEachPixel(source, matrix, target)
     const ctx = target.getContext('2d')!
     ctx.clearRect(0, 0, target.width, target.height)
-    const shaded = runShader(source, matrix)
-    if (shaded) {
-        ctx.drawImage(shaded, 0, 0)
-        return
-    }
-    ctx.drawImage(source, 0, 0)
-    const pixels = ctx.getImageData(0, 0, target.width, target.height)
-    applyMatrix(pixels.data, matrix)
-    ctx.putImageData(pixels, 0, 0)
+    ctx.drawImage(shaded, 0, 0)
 }

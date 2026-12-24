@@ -1,10 +1,10 @@
 import { imageDesignPreviewMaxLength } from '@postdot/core'
 import { type ImageDocument } from '@postdot/image-model'
+import { paintDocument } from '@postdot/image-paint'
 
 import type { MediaReference } from '@/lib/api'
 
 import type { LayerImages } from './canvas/layer-images'
-import { paintDocument } from './canvas/paint'
 import { forgetLayouts, loadFont } from './model/text-layout'
 
 export type SaveFormat = 'image/png' | 'image/jpeg'
