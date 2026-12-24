@@ -8,6 +8,7 @@ import { AccessibilityInfo, ActivityIndicator, Linking, Pressable, Text, View } 
 import { ChannelTabs } from '../components/ChannelTabs'
 import { FirstCommentPanel } from '../components/first-comment-panel'
 import { SolarIcon } from '../components/Icon'
+import { PostCampaign } from '../components/marketing'
 import { PostAssignee } from '../components/post-assignee'
 import { PostComments } from '../components/post-comments'
 import { PostPreview } from '../components/PostPreview'
@@ -1437,6 +1438,7 @@ function PublicationDetail({
                 {editor !== null ? (
                     <PostAssignee postId={item.postId} assigneeUserId={item.assigneeUserId} />
                 ) : null}
+                {editor !== null ? <PostCampaign postId={item.postId} /> : null}
                 {editor !== null ? (
                     <PostComments postId={item.postId} publicationId={item.id} />
                 ) : null}

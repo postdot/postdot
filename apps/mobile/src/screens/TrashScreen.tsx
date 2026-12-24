@@ -2,10 +2,11 @@ import { useCallback, useEffect, useState } from 'react'
 import { Pressable, ScrollView, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
+import { MediaTrash } from '../components/media-trash'
 import { ActionButton } from '../components/primitives/ActionButton'
 import { BottomSheet } from '../components/primitives/BottomSheet'
 import { ScreenHeader } from '../components/ScreenHeader'
-import { ConfirmSubject, ErrorBanner, LoadingRow } from '../components/ui'
+import { ConfirmSubject, ErrorBanner, LoadingRow, Segmented } from '../components/ui'
 import {
     isInsufficientApiKeyError,
     getProjectPostPolicy,
@@ -39,7 +40,8 @@ interface TrashData {
  * is owner-only on the server and confirmed in a sheet, mirroring Studio.
  */
 export function TrashScreen({ onClose }: { readonly onClose: () => void }) {
-    const { t, theme, client, projectId, projectTimeZone, locale, expireSession } = useApp()
+    const { t, say, theme, client, projectId, projectTimeZone, locale, expireSession } = useApp()
+    const [kind, setKind] = useState<'posts' | 'media'>('posts')
     const [busyId, setBusyId] = useState<string | null>(null)
     const [actionFailed, setActionFailed] = useState<'failed' | 'capability' | null>(null)
     const [purgeTarget, setPurgeTarget] = useState<TrashedPost | null>(null)
@@ -89,8 +91,19 @@ export function TrashScreen({ onClose }: { readonly onClose: () => void }) {
             style={{ flex: 1, backgroundColor: theme.background }}
             edges={['top', 'bottom', 'left', 'right']}>
             <ScreenHeader title={t('trash_title')} onBack={onClose} />
+            <View style={{ paddingHorizontal: 20, paddingBottom: 12 }}>
+                <Segmented
+                    label={t('trash_title')}
+                    value={kind}
+                    onChange={setKind}
+                    options={[
+                        { value: 'posts', label: say('performance_posts') },
+                        { value: 'media', label: t('media_title') },
+                    ]}
+                />
+            </View>
 
-            {actionFailed !== null ? (
+            {actionFailed !== null && kind === 'posts' ? (
                 <View style={{ paddingHorizontal: 20, paddingBottom: 12 }}>
                     <ErrorBanner
                         message={t(
@@ -102,7 +115,9 @@ export function TrashScreen({ onClose }: { readonly onClose: () => void }) {
                 </View>
             ) : null}
 
-            {data === null ? (
+            {kind === 'media' ? (
+                <MediaTrash />
+            ) : data === null ? (
                 <View style={{ padding: 20 }}>
                     {query.isLoading || query.error === null ? (
                         <LoadingRow label={t('common_loading')} />

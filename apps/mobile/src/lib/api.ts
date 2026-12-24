@@ -1710,6 +1710,7 @@ export async function getBestTimeMatrix(
 }
 
 export interface ListMediaPageOptions {
+    readonly view?: 'library' | 'trash'
     readonly family?: 'all' | 'image' | 'video'
     readonly search?: string
     readonly cursor?: string
@@ -1728,6 +1729,7 @@ export async function listMediaPage(
             await client.api.projects({ projectId }).media.get({
                 query: {
                     sort: 'newest',
+                    ...(options.view === undefined ? {} : { view: options.view }),
                     ...(options.cursor === undefined ? {} : { cursor: options.cursor }),
                     ...(options.limit === undefined ? {} : { limit: options.limit }),
                     ...(options.family === undefined ? {} : { family: options.family }),
@@ -1745,6 +1747,9 @@ export type { MediaListPage, MediaReference }
 interface MediaUpkeep {
     (args: { readonly assetId: string }): {
         readonly restore: { post(): Promise<TreatyLikeResult<unknown>> }
+        readonly permanent: {
+            post(): Promise<TreatyLikeResult<{ readonly status: 'deleted' | 'cleanup_pending' }>>
+        }
         readonly usage: {
             get(): Promise<
                 TreatyLikeResult<{
@@ -1793,6 +1798,11 @@ export async function restoreMedia(
 ): Promise<void> {
     for (const assetId of assetIds)
         unwrap(await mediaUpkeep(client, projectId)({ assetId }).restore.post())
+}
+
+/** Deletes a file of the trash for good, now or once its storage answers. */
+export async function purgeMedia(client: PostdotClient, projectId: string, assetId: string) {
+    return unwrap(await mediaUpkeep(client, projectId)({ assetId }).permanent.post()).status
 }
 
 /** The posts in the making and the past ones that use a file. */

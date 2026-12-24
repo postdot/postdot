@@ -275,6 +275,10 @@ export const queryKeys = {
         channelId: string | null = null
     ) => `${queryKeys.project(projectId)}performance:${part}:${days}:${channelId ?? 'all'}`,
     recentPublished: (projectId: string) => `${queryKeys.project(projectId)}recent-published`,
+    campaigns: (projectId: string) => `${queryKeys.project(projectId)}campaigns`,
+    postMarketing: (projectId: string, postId: string) =>
+        `${queryKeys.project(projectId)}post-marketing:${postId}`,
+    mediaTrash: (projectId: string) => `${queryKeys.project(projectId)}media-trash`,
     media: (projectId: string) => `${queryKeys.project(projectId)}media`,
     assistantConversations: (projectId: string) =>
         `${queryKeys.project(projectId)}assistant-conversations`,

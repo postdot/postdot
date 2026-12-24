@@ -427,6 +427,7 @@ export type MediaAssetState =
     | 'deleted'
 
 export interface MediaAsset {
+    readonly deletionRequestedAt: number | null
     readonly id: string
     readonly projectId: string
     readonly originalFilename: string
@@ -459,8 +460,11 @@ export interface MediaReference {
 
 export interface MediaListPage {
     readonly media: readonly MediaReference[]
+    /** In the trash: the files whose storage still has them. */
+    readonly restorableAssetIds: readonly string[]
     readonly nextCursor: string | null
     readonly total: number
+    readonly retentionMs: number
 }
 
 export interface MediaListOptions {

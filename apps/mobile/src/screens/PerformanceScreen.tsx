@@ -426,7 +426,7 @@ export function PerformanceScreen() {
                         <Panel title={t('delivery_daily')}>
                             <DailyBars days={deliveryDays(report)} />
                         </Panel>
-                        {top.data === undefined || top.data === null ? null : (
+                        {!measured || top.data === undefined || top.data === null ? null : (
                             <TopPosts
                                 top={top.data}
                                 timeZone={projectTimeZone}
