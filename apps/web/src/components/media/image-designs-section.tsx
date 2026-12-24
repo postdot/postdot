@@ -29,6 +29,7 @@ import {
     useImageDesigns,
     type ImageDesign,
 } from '@/lib/image-designs'
+import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 
 /** What fits on one row of a wide page: the rest is one press away. */
@@ -76,7 +77,7 @@ export function ImageDesignsSection({
                         {all
                             ? m.media_failed_uploads_show_less()
                             : m.media_failed_uploads_show_more({
-                                  count: designs.length - SHOWN,
+                                  count: formatMessageNumber(designs.length - SHOWN),
                               })}
                     </Button>
                 ) : null}

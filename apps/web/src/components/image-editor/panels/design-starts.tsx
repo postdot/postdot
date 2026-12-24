@@ -1,6 +1,7 @@
 import { cn } from '@postdot/ui/lib/utils'
 import { useState } from 'react'
 
+import { ActionTooltip } from '@/components/action-tooltip'
 import { imageDesignPreviewUrl, type ImageDesign } from '@/lib/image-designs'
 import * as m from '@/paraglide/messages.js'
 
@@ -45,16 +46,19 @@ export function DesignStarts({
             <Section key={title} title={title}>
                 <div className="grid grid-cols-3 gap-2">
                     {group.slice(0, 12).map(design => (
-                        <button
-                            key={design.id}
-                            type="button"
-                            title={design.name}
-                            aria-label={design.name}
-                            data-design-start={design.isTemplate ? 'template' : 'design'}
-                            className="overflow-hidden rounded-md outline-none hover:opacity-80 focus-visible:ring-2 focus-visible:ring-ring"
-                            onClick={() => onStart(design)}>
-                            <DesignPicture design={design} className="aspect-square w-full p-1.5" />
-                        </button>
+                        <ActionTooltip key={design.id} label={design.name}>
+                            <button
+                                type="button"
+                                aria-label={design.name}
+                                data-design-start={design.isTemplate ? 'template' : 'design'}
+                                className="overflow-hidden rounded-md outline-none hover:opacity-80 focus-visible:ring-2 focus-visible:ring-ring"
+                                onClick={() => onStart(design)}>
+                                <DesignPicture
+                                    design={design}
+                                    className="aspect-square w-full p-1.5"
+                                />
+                            </button>
+                        </ActionTooltip>
                     ))}
                 </div>
             </Section>
