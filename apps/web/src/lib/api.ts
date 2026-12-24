@@ -2715,6 +2715,7 @@ export const api = {
     async saveMediaSettings(input: {
         maxSourceBytes: number | null
         temporaryVideoRetentionDays: number
+        drawDesigns: boolean
     }) {
         return unwrap(await client.api.settings.media.put(input))
     },

@@ -5168,6 +5168,8 @@
     "media_settings_budget_unit": "GB",
     "media_settings_retention": "الاحتفاظ بالفيديوهات المؤقتة",
     "media_settings_retention_description": "مدة بقاء الفيديوهات المعلّمة في المكتبة بعد التسليم.",
+    "media_settings_draw_designs_label": "رسم التصاميم على الخادم",
+    "media_settings_draw_designs_description": "يتيح للمساعد والوكلاء وسطر الأوامر رؤية التصاميم وتصديرها. لا يستخدم الذاكرة إلا أثناء الرسم. ولا يحتاج إليه محرر الصور.",
     "media_settings_saved": "حُفظت إعدادات تخزين الوسائط.",
     "media_settings_load_failed": "تعذّر تحميل إعدادات تخزين الوسائط.",
     "media_settings_invalid_budget": "أدخل حجمًا أكبر من صفر، أو اترك الحصة فارغة.",

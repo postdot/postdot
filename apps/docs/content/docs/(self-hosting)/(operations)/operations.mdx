@@ -365,9 +365,11 @@ Postdot draws [designs](/docs/image-editor) for Assistant, agents, the CLI and t
 process of its own. It starts with the first request, takes up to about 300 MB of memory while
 it draws, and ends after a minute without work. It sees none of your secrets.
 
-Set `POSTDOT_DESIGN_RENDERER_DIR=off` in the environment of the server to turn it off. People
-still use the image editor in Studio and on their phone, and agents can still change designs, but
-nobody can look at or export one without the editor.
+To turn it off, open **Settings → Installation → General** and switch **Draw designs on the
+server** off, or run `postdot settings media set --no-draw-designs`. People still use the image
+editor in Studio and on their phone, and agents can still change designs, but nobody can look at or
+export one without the editor. `POSTDOT_DESIGN_RENDERER_DIR=off` in the environment of the server
+keeps it off whatever the setting says.
 
 ## Plan an update
 

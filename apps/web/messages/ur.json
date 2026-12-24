@@ -4804,6 +4804,8 @@
     "media_settings_budget_unit": "GB",
     "media_settings_retention": "عارضی ویڈیوز رکھیں",
     "media_settings_retention_description": "نشان زدہ ویڈیوز ترسیل کے بعد کتنے عرصے لائبریری میں رہتی ہیں۔",
+    "media_settings_draw_designs_label": "سرور پر ڈیزائن بنائیں",
+    "media_settings_draw_designs_description": "اس سے اسسٹنٹ، ایجنٹ اور کمانڈ لائن ڈیزائن دیکھ اور برآمد کر سکتے ہیں۔ میموری صرف بناتے وقت استعمال ہوتی ہے۔ تصویری ایڈیٹر کو اس کی ضرورت نہیں۔",
     "media_settings_saved": "میڈیا اسٹوریج کی ترتیبات محفوظ ہو گئیں۔",
     "media_settings_load_failed": "میڈیا اسٹوریج کی ترتیبات لوڈ نہیں ہو سکیں۔",
     "media_settings_invalid_budget": "صفر سے بڑا سائز درج کریں، یا بجٹ خالی چھوڑیں۔",

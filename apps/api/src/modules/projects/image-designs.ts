@@ -98,7 +98,8 @@ export function createImageDesignService({
     context,
     active,
     media,
-    renderer,
+    renderer: installed,
+    drawing = async () => true,
     now = Date.now,
 }: {
     store: ImageDesignStore
@@ -114,6 +115,8 @@ export function createImageDesignService({
     >
     /** Without it, designs can be kept and changed, but not seen or exported from here. */
     renderer?: DesignRenderer
+    /** An administrator may turn drawing off while the server runs. */
+    drawing?: () => Promise<boolean>
     now?: () => number
 }) {
     async function canManage(userId: string, projectId: string) {
@@ -145,7 +148,7 @@ export function createImageDesignService({
 
     /** The library shows a design changed without a screen as it is now. Not worth an error. */
     async function refreshPreview(userId: string, projectId: string, id: string) {
-        if (renderer === undefined) return
+        if ((await rendererNow()) === undefined) return
         try {
             const { bytes } = await picture(userId, projectId, id, { format: 'webp', edge: 480 })
             const preview = Buffer.from(bytes).toString('base64')
@@ -178,7 +181,11 @@ export function createImageDesignService({
         return images
     }
 
+    const rendererNow = async () =>
+        installed !== undefined && (await drawing()) ? installed : undefined
+
     const asked = async <T>(work: (renderer: DesignRenderer) => Promise<T>): Promise<T> => {
+        const renderer = await rendererNow()
         if (renderer === undefined)
             throw new ImageDesignError(
                 503,
@@ -234,6 +241,7 @@ export function createImageDesignService({
                 : layer.height
         try {
             const next = applyChanges(document, changes, guess)
+            const renderer = await rendererNow()
             const measured =
                 renderer === undefined
                     ? null

@@ -4660,6 +4660,8 @@
     "media_settings_budget_unit": "GB",
     "media_settings_retention": "Manter vídeos temporários",
     "media_settings_retention_description": "Quanto tempo vídeos marcados ficam na biblioteca após a entrega.",
+    "media_settings_draw_designs_label": "Desenhar as criações no servidor",
+    "media_settings_draw_designs_description": "Permite que o Assistente, os agentes e a linha de comando vejam e exportem criações. Só usa memória enquanto desenha. O editor de imagens não precisa disso.",
     "media_settings_saved": "Configurações de armazenamento de mídia salvas.",
     "media_settings_load_failed": "As configurações de armazenamento de mídia não puderam ser carregadas.",
     "media_settings_invalid_budget": "Indique um tamanho maior que zero, ou deixe o orçamento vazio.",

@@ -4895,6 +4895,8 @@
     "media_settings_budget_unit": "Go",
     "media_settings_retention": "Conserver les vidéos temporaires",
     "media_settings_retention_description": "Durée de présence des vidéos marquées dans la médiathèque après la publication.",
+    "media_settings_draw_designs_label": "Dessiner les créations sur le serveur",
+    "media_settings_draw_designs_description": "L’Assistant, les agents et la ligne de commande peuvent voir et exporter les créations. Mémoire utilisée pendant le dessin seulement.",
     "media_settings_saved": "Réglages de stockage des médias enregistrés.",
     "media_settings_load_failed": "Les réglages de stockage des médias n’ont pas pu être chargés.",
     "media_settings_invalid_budget": "Saisissez une taille supérieure à zéro ou laissez le budget vide.",

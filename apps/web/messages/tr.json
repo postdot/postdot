@@ -4804,6 +4804,8 @@
     "media_settings_budget_unit": "GB",
     "media_settings_retention": "Geçici videoları sakla",
     "media_settings_retention_description": "İşaretlenen videoların teslimattan sonra kitaplıkta ne kadar kaldığı.",
+    "media_settings_draw_designs_label": "Tasarımları sunucuda çiz",
+    "media_settings_draw_designs_description": "Asistan, ajanlar ve komut satırı tasarımları görüp dışa aktarabilir. Yalnızca çizerken bellek kullanır.",
     "media_settings_saved": "Medya depolama ayarları kaydedildi.",
     "media_settings_load_failed": "Medya depolama ayarları yüklenemedi.",
     "media_settings_invalid_budget": "Sıfırdan büyük bir boyut girin veya bütçeyi boş bırakın.",

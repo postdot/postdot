@@ -4804,6 +4804,8 @@
     "media_settings_budget_unit": "GB",
     "media_settings_retention": "Keep temporary videos",
     "media_settings_retention_description": "How long marked videos stay in the library after delivery.",
+    "media_settings_draw_designs_label": "Draw designs on the server",
+    "media_settings_draw_designs_description": "Lets Assistant, agents and the command line see and export designs. Uses memory only while drawing.",
     "media_settings_saved": "Media storage settings saved.",
     "media_settings_load_failed": "The media storage settings could not be loaded.",
     "media_settings_invalid_budget": "Enter a size greater than zero, or leave the budget empty.",

@@ -4798,6 +4798,8 @@
     "media_settings_budget_unit": "GB",
     "media_settings_retention": "一時動画の保持",
     "media_settings_retention_description": "印を付けた動画を公開後どれだけライブラリに残すか。",
+    "media_settings_draw_designs_label": "サーバーでデザインを描画",
+    "media_settings_draw_designs_description": "アシスタント、エージェント、コマンドラインがデザインを確認して書き出せるようにします。メモリを使うのは描画中だけです。画像エディターには必要ありません。",
     "media_settings_saved": "メディアストレージの設定を保存しました。",
     "media_settings_load_failed": "メディアストレージの設定を読み込めませんでした。",
     "media_settings_invalid_budget": "0より大きいサイズを入力するか、上限を空欄にしてください。",

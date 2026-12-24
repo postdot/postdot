@@ -4804,6 +4804,8 @@
     "media_settings_budget_unit": "GB",
     "media_settings_retention": "Giữ video tạm",
     "media_settings_retention_description": "Thời gian video được đánh dấu ở trong thư viện sau khi gửi.",
+    "media_settings_draw_designs_label": "Vẽ thiết kế trên máy chủ",
+    "media_settings_draw_designs_description": "Cho phép Trợ lý, tác nhân và dòng lệnh xem và xuất thiết kế. Chỉ dùng bộ nhớ khi đang vẽ. Trình chỉnh sửa ảnh không cần tính năng này.",
     "media_settings_saved": "Đã lưu cài đặt lưu trữ phương tiện.",
     "media_settings_load_failed": "Không tải được cài đặt lưu trữ phương tiện.",
     "media_settings_invalid_budget": "Nhập kích thước lớn hơn 0, hoặc để trống hạn mức.",

@@ -4804,6 +4804,8 @@
     "media_settings_budget_unit": "GB",
     "media_settings_retention": "نگه داشتن ویدیوهای موقت",
     "media_settings_retention_description": "چه مدت ویدیوهای علامت‌خورده پس از تحویل در کتابخانه می‌مانند.",
+    "media_settings_draw_designs_label": "رسم طرح‌ها روی سرور",
+    "media_settings_draw_designs_description": "به دستیار، عامل‌ها و خط فرمان امکان می‌دهد طرح‌ها را ببینند و خروجی بگیرند. فقط هنگام رسم از حافظه استفاده می‌کند. ویرایشگر تصویر به آن نیاز ندارد.",
     "media_settings_saved": "تنظیمات ذخیره‌سازی رسانه ذخیره شد.",
     "media_settings_load_failed": "تنظیمات ذخیره‌سازی رسانه بارگذاری نشد.",
     "media_settings_invalid_budget": "اندازه‌ای بزرگ‌تر از صفر وارد کنید یا بودجه را خالی بگذارید.",

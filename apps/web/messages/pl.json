@@ -4986,6 +4986,8 @@
     "media_settings_budget_unit": "GB",
     "media_settings_retention": "Zachowaj tymczasowe filmy",
     "media_settings_retention_description": "Jak długo oznaczone filmy pozostają w bibliotece po dostarczeniu.",
+    "media_settings_draw_designs_label": "Rysuj projekty na serwerze",
+    "media_settings_draw_designs_description": "Pozwala Asystentowi, agentom i wierszowi poleceń oglądać i eksportować projekty. Używa pamięci tylko podczas rysowania. Edytor obrazów tego nie potrzebuje.",
     "media_settings_saved": "Zapisano ustawienia pamięci mediów.",
     "media_settings_load_failed": "Nie można załadować ustawień pamięci mediów.",
     "media_settings_invalid_budget": "Wpisz rozmiar większy od zera albo pozostaw budżet pusty.",

@@ -303,6 +303,17 @@ test('an agent composes a design, sees it, corrects it and exports it', async ()
                 expect.objectContaining({ kind: 'original', width: 1200, height: 600 }),
             ]),
         })
+
+        // An administrator spares the memory: what is drawn stops at once, changes go on.
+        const settings = (await (await call('/api/settings/media')).json()) as object
+        expect(settings).toMatchObject({ drawDesigns: true })
+        await call('/api/settings/media', 'PUT', { ...settings, drawDesigns: false })
+        expect((await call(`${root}/image-designs/${design.id}/picture`)).status).toBe(503)
+        const changed = await call(`${root}/image-designs/${design.id}/changes`, 'POST', {
+            revision: 3,
+            changes: [{ do: 'page', color: '#ffffff' }],
+        })
+        expect(changed.status).toBe(200)
     } finally {
         designRenderer.stop()
         await closeTestDatabase(database)

@@ -4569,6 +4569,8 @@
     "media_settings_budget_unit": "GB",
     "media_settings_retention": "Tijdelijke video’s bewaren",
     "media_settings_retention_description": "Hoelang gemarkeerde video’s na levering in de bibliotheek blijven.",
+    "media_settings_draw_designs_label": "Ontwerpen op de server tekenen",
+    "media_settings_draw_designs_description": "Assistent, agents en opdrachtregel kunnen ontwerpen bekijken en exporteren. Gebruikt alleen geheugen tijdens het tekenen.",
     "media_settings_saved": "Instellingen voor mediaopslag opgeslagen.",
     "media_settings_load_failed": "De instellingen voor mediaopslag konden niet worden geladen.",
     "media_settings_invalid_budget": "Voer een grootte groter dan nul in, of laat het budget leeg.",

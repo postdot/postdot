@@ -4806,6 +4806,8 @@
     "media_settings_budget_unit": "GB",
     "media_settings_retention": "Temporäre Videos behalten",
     "media_settings_retention_description": "Wie lange markierte Videos nach der Zustellung in der Mediathek bleiben.",
+    "media_settings_draw_designs_label": "Entwürfe auf dem Server zeichnen",
+    "media_settings_draw_designs_description": "Damit können Assistent, Agenten und die Befehlszeile Entwürfe ansehen und exportieren. Speicher wird nur beim Zeichnen belegt. Der Bildeditor braucht es nicht.",
     "media_settings_saved": "Einstellungen zum Medienspeicher gespeichert.",
     "media_settings_load_failed": "Die Einstellungen zum Medienspeicher konnten nicht geladen werden.",
     "media_settings_invalid_budget": "Geben Sie eine Größe über null ein oder lassen Sie das Budget leer.",

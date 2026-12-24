@@ -4798,6 +4798,8 @@
     "media_settings_budget_unit": "GB",
     "media_settings_retention": "保留临时视频",
     "media_settings_retention_description": "标记的视频在投递后在媒体库中保留的时长。",
+    "media_settings_draw_designs_label": "在服务器上绘制设计",
+    "media_settings_draw_designs_description": "让助手、智能体和命令行可以查看和导出设计。仅在绘制时占用内存。图片编辑器不需要它。",
     "media_settings_saved": "媒体存储设置已保存。",
     "media_settings_load_failed": "无法加载媒体存储设置。",
     "media_settings_invalid_budget": "请输入大于零的大小，或将配额留空。",

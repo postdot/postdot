@@ -4804,6 +4804,8 @@
     "media_settings_budget_unit": "GB",
     "media_settings_retention": "अस्थायी वीडियो रखें",
     "media_settings_retention_description": "चिह्नित वीडियो डिलीवरी के बाद कितने समय लाइब्रेरी में रहते हैं।",
+    "media_settings_draw_designs_label": "सर्वर पर डिज़ाइन बनाएँ",
+    "media_settings_draw_designs_description": "इससे असिस्टेंट, एजेंट और कमांड लाइन डिज़ाइन देख और निर्यात कर सकते हैं। मेमोरी केवल बनाते समय लगती है। इमेज एडिटर को इसकी ज़रूरत नहीं है।",
     "media_settings_saved": "मीडिया संग्रहण सेटिंग्स सहेजी गईं।",
     "media_settings_load_failed": "मीडिया संग्रहण सेटिंग्स लोड नहीं हो सकीं।",
     "media_settings_invalid_budget": "शून्य से बड़ा आकार दर्ज करें, या बजट खाली छोड़ें।",

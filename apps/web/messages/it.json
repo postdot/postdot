@@ -4895,6 +4895,8 @@
     "media_settings_budget_unit": "GB",
     "media_settings_retention": "Conserva i video temporanei",
     "media_settings_retention_description": "Per quanto tempo i video contrassegnati restano nella libreria dopo la consegna.",
+    "media_settings_draw_designs_label": "Disegnare le creazioni sul server",
+    "media_settings_draw_designs_description": "Assistente, agenti e riga di comando possono vedere ed esportare le creazioni. Usa memoria solo mentre disegna.",
     "media_settings_saved": "Impostazioni di archiviazione dei media salvate.",
     "media_settings_load_failed": "Impossibile caricare le impostazioni di archiviazione dei media.",
     "media_settings_invalid_budget": "Inserisci una dimensione maggiore di zero oppure lascia vuoto il budget.",

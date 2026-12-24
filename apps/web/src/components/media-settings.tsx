@@ -1,4 +1,5 @@
 import { Input } from '@postdot/ui/components/input'
+import { Switch } from '@postdot/ui/components/switch'
 import { toast } from '@postdot/ui/components/toast'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
@@ -24,6 +25,7 @@ const maximumDays = 3650
 interface MediaSettingsValue {
     readonly maxSourceBytes: number | null
     readonly temporaryVideoRetentionDays: number
+    readonly drawDesigns: boolean
 }
 
 /**
@@ -59,12 +61,14 @@ function MediaSettingsForm({ initial }: { readonly initial: MediaSettingsValue }
     const [synced, setSynced] = useState(initial)
     const [budget, setBudget] = useState(budgetText(initial.maxSourceBytes))
     const [days, setDays] = useState(String(initial.temporaryVideoRetentionDays))
+    const [drawDesigns, setDrawDesigns] = useState(initial.drawDesigns)
     const [pending, setPending] = useState(false)
     const [error, setError] = useState<string | null>(null)
     if (synced !== initial) {
         setSynced(initial)
         setBudget(budgetText(initial.maxSourceBytes))
         setDays(String(initial.temporaryVideoRetentionDays))
+        setDrawDesigns(initial.drawDesigns)
     }
     const gigabytes = Number(budget.trim().replace(',', '.'))
     const maxSourceBytes = budget.trim() === '' ? null : Math.round(gigabytes * bytesPerGigabyte)
@@ -77,7 +81,8 @@ function MediaSettingsForm({ initial }: { readonly initial: MediaSettingsValue }
         retentionDays <= maximumDays
     const changed =
         maxSourceBytes !== initial.maxSourceBytes ||
-        retentionDays !== initial.temporaryVideoRetentionDays
+        retentionDays !== initial.temporaryVideoRetentionDays ||
+        drawDesigns !== initial.drawDesigns
 
     async function submit(event: FormEvent) {
         event.preventDefault()
@@ -88,6 +93,7 @@ function MediaSettingsForm({ initial }: { readonly initial: MediaSettingsValue }
             const saved = await api.saveMediaSettings({
                 maxSourceBytes,
                 temporaryVideoRetentionDays: retentionDays,
+                drawDesigns,
             })
             client.setQueryData(queryKey, saved)
             toast.add({
@@ -152,6 +158,18 @@ function MediaSettingsForm({ initial }: { readonly initial: MediaSettingsValue }
                     htmlFor="media-video-retention-days"
                     title={m.media_settings_retention()}
                 />
+                <SettingsRow
+                    control={
+                        <Switch
+                            id="media-draw-designs"
+                            checked={drawDesigns}
+                            onCheckedChange={setDrawDesigns}
+                        />
+                    }
+                    description={m.media_settings_draw_designs_description()}
+                    htmlFor="media-draw-designs"
+                    title={m.media_settings_draw_designs_label()}
+                />
             </SettingsCard>
             {!budgetValid ? (
                 <p className="mt-2 text-sm text-state-failed" role="alert">
@@ -175,6 +193,7 @@ function MediaSettingsForm({ initial }: { readonly initial: MediaSettingsValue }
                     onDiscard={() => {
                         setBudget(budgetText(initial.maxSourceBytes))
                         setDays(String(initial.temporaryVideoRetentionDays))
+                        setDrawDesigns(initial.drawDesigns)
                         setError(null)
                     }}
                 />

@@ -4798,6 +4798,8 @@
     "media_settings_budget_unit": "GB",
     "media_settings_retention": "Simpan video sementara",
     "media_settings_retention_description": "Berapa lama video yang ditandai tetap di pustaka setelah pengiriman.",
+    "media_settings_draw_designs_label": "Gambar desain di server",
+    "media_settings_draw_designs_description": "Memungkinkan Asisten, agen, dan baris perintah melihat dan mengekspor desain. Memori hanya dipakai saat menggambar. Editor gambar tidak memerlukannya.",
     "media_settings_saved": "Pengaturan penyimpanan media disimpan.",
     "media_settings_load_failed": "Pengaturan penyimpanan media tidak dapat dimuat.",
     "media_settings_invalid_budget": "Masukkan ukuran lebih dari nol, atau biarkan kuota kosong.",

@@ -4986,6 +4986,8 @@
     "media_settings_budget_unit": "ГБ",
     "media_settings_retention": "Хранить временные видео",
     "media_settings_retention_description": "Сколько помеченные видео остаются в библиотеке после отправки.",
+    "media_settings_draw_designs_label": "Рисовать дизайны на сервере",
+    "media_settings_draw_designs_description": "Позволяет Ассистенту, агентам и командной строке видеть и экспортировать дизайны. Память занята только во время рисования. Редактору изображений это не нужно.",
     "media_settings_saved": "Настройки хранилища медиа сохранены.",
     "media_settings_load_failed": "Не удалось загрузить настройки хранилища медиа.",
     "media_settings_invalid_budget": "Введите размер больше нуля или оставьте бюджет пустым.",
