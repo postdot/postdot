@@ -809,6 +809,12 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                 name: tool.name,
                 description: tool.description,
                 parameters: tool.parameters,
+                ...(tool.prepare === undefined
+                    ? {}
+                    : {
+                          prepareArguments: (args: unknown) =>
+                              tool.prepare!(args) as Record<string, unknown>,
+                      }),
                 async execute(
                     args: Record<string, unknown>,
                     execApi,

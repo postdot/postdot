@@ -80,11 +80,27 @@ test('editing begins, changes and brings back a design, and shows it', async () 
 
     // Some models write the list as text, and numbers too.
     const loose = [
-        { do: 'set', id: 'a', layer: { text: '14', weight: 'bold', x: '20', background: '' } },
+        {
+            do: 'set',
+            id: 'a',
+            layer: {
+                text: '14',
+                weight: 'bold',
+                x: '20',
+                y: 0,
+                background: '',
+                width: 0,
+                opacity: '0',
+            },
+        },
     ]
-    await run('edit_design', { design: 'd1', changes: JSON.stringify(loose) }, api)
+    await run(
+        'edit_design',
+        { design: 'd1', changes: loose.map(item => JSON.stringify(item)) },
+        api
+    )
     expect(calls.at(-1)?.body).toEqual({
-        changes: [{ do: 'set', id: 'a', layer: { text: '14', weight: 700, x: 20 } }],
+        changes: [{ do: 'set', id: 'a', layer: { text: '14', weight: 700, x: 20, y: 0 } }],
         revision: 4,
     })
     const undone = await run('edit_design', { design: 'd1', undo: true }, api)

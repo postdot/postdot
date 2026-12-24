@@ -112,6 +112,14 @@ function written(layer: Layer, fields: Fields, index: number): Layer {
     const asked: Record<string, unknown> = { ...given }
     // A text is as tall as its lines. Whoever gives it a height, often one read here, loses nothing.
     if (layer.kind === 'text') delete asked.height
+    // Narrower than a letter, it would stand as a column of letters.
+    const size = typeof asked.fontSize === 'number' ? asked.fontSize : 0
+    if (
+        layer.kind === 'text' &&
+        typeof asked.width === 'number' &&
+        asked.width < Math.max(size || layer.fontSize, 1)
+    )
+        delete asked.width
     if (typeof asked.svg === 'string') {
         const drawing = cleanSvg(asked.svg)
         if (drawing === null)

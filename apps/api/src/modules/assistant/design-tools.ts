@@ -106,32 +106,50 @@ function layerSummary(layer: Json): Json {
 
 const WEIGHTS: Readonly<Record<string, number>> = { normal: 400, regular: 400, bold: 700 }
 
+/** Nothing would show with one of these at zero: it was filled in, not chosen. */
+const NEVER_ZERO = new Set(['width', 'height', 'opacity', 'fontSize', 'lineHeight', 'weight'])
+
 /** Smaller models write numbers as text, a weight as its name, and nothing as ''. */
 const numbered = (layer: Json): Json =>
     Object.fromEntries(
         Object.entries(layer).flatMap(([name, value]) => {
+            if (value === '' || (Number(value) === 0 && NEVER_ZERO.has(name))) return []
             if (typeof value !== 'string' || name === 'text') return [[name, value]]
-            if (value === '') return []
             if (name === 'weight' && value in WEIGHTS) return [[name, WEIGHTS[value]]]
             return [[name, /^-?\d+(\.\d+)?$/u.test(value) ? Number(value) : value]]
         })
     )
 
-/** Changes as a list, also when a model wrote them as text. */
-function changesOf(value: unknown): Json[] {
-    let list = value
-    if (typeof list === 'string')
-        try {
-            list = JSON.parse(list)
-        } catch {
-            throw new AssistantToolError('changes is not a list.')
-        }
-    if (list === undefined) return []
+const parsed = (value: unknown): unknown => {
+    if (typeof value !== 'string') return value
+    try {
+        return JSON.parse(value) as unknown
+    } catch {
+        return value
+    }
+}
+
+/** The changes as objects, also when a model wrote the list, or each of them, as text. */
+function prepareEdit(input: unknown): unknown {
+    if (!isRecord(input) || input.changes === undefined) return input
+    const list = parsed(input.changes)
+    return {
+        ...input,
+        changes: (Array.isArray(list) ? list : [list]).map(item => {
+            const change = parsed(item)
+            if (!isRecord(change)) return change
+            const layer = parsed(change.layer)
+            return isRecord(layer) ? { ...change, layer: numbered(layer) } : change
+        }),
+    }
+}
+
+function changesOf(input: Json): Json[] {
+    const prepared = prepareEdit(input) as Json
+    const list = prepared.changes ?? []
     if (!Array.isArray(list) || !list.every(isRecord))
         throw new AssistantToolError('changes must be a list of objects.')
-    return list.map(change =>
-        isRecord(change.layer) ? { ...change, layer: numbered(change.layer) } : change
-    )
+    return list
 }
 
 /** The words a change writes: the part of it a person can judge without seeing the page. */
@@ -150,7 +168,7 @@ export async function designApprovalSnapshot(
     project: Project
 ): Promise<Omit<AssistantApprovalSnapshot, 'project'> | null> {
     if (!designWriteToolNames.has(name)) return null
-    const words = name === 'edit_design' ? wordsOf(changesOf(input.changes)) : []
+    const words = name === 'edit_design' ? wordsOf(changesOf(input)) : []
     const target =
         name === 'edit_design' && input.design === undefined
             ? newOrganizerTarget(requiredText(input.name, 'a name for the new design'))
@@ -248,9 +266,10 @@ export const designTools: readonly AssistantToolSpec<DesignResult>[] = [
         },
         approval: false,
         write: true,
+        prepare: prepareEdit,
         async run(input, api, snapshot) {
             const project = await resolveWriteProject(input, api, snapshot)
-            const changes = changesOf(input.changes)
+            const changes = changesOf(input)
             const show = (id: string, name: string) =>
                 ({ kind: 'image-design', projectId: project.id, designId: id, name }) as const
             const shown = (body: Json) => {

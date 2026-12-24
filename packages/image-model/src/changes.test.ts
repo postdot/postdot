@@ -74,3 +74,17 @@ describe('changes to a design', () => {
         }
     })
 })
+
+it('a text keeps its own height, and is never a column of letters', () => {
+    const { document } = change(
+        {
+            do: 'add',
+            layer: { kind: 'text', text: 'Low tide', fontSize: 80, height: 10, width: 4 },
+        },
+        { do: 'add', layer: { kind: 'text', text: 'Low tide', fontSize: 80, width: 300 } }
+    )
+    expect(document.layers.map(layer => layer.kind === 'text' && layer.autoWidth)).toEqual([
+        true,
+        false,
+    ])
+})

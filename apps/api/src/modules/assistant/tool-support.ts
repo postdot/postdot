@@ -26,6 +26,8 @@ export interface AssistantToolSpec<TResult = string> {
     readonly approval: boolean
     /** Whether the action mutates Postdot state (requires approval outside trusted projects). */
     readonly write?: boolean
+    /** Puts right what models often get wrong in the arguments, before they are checked. */
+    prepare?(input: unknown): unknown
     run(
         input: Record<string, unknown>,
         api: AssistantApi,
