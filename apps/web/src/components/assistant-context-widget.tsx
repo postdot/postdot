@@ -1,4 +1,8 @@
-import type { AssistantUsage } from '@postdot/core/assistant-conversation'
+import {
+    computeContextUsageMetrics,
+    type AssistantUsage,
+    type ContextUsageMetrics,
+} from '@postdot/core/assistant-conversation'
 import {
     Popover,
     PopoverContent,
@@ -14,23 +18,6 @@ import * as m from '@/paraglide/messages.js'
 
 const RING_RADIUS = 7.5
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS
-
-export interface ContextUsageMetrics {
-    readonly ratio: number | null
-    readonly percent: number | null
-    readonly tone: 'normal' | 'attention' | 'critical'
-}
-
-export function computeContextUsageMetrics(usage: AssistantUsage): ContextUsageMetrics {
-    const { contextTokens, contextWindow } = usage
-    if (contextWindow === null || contextWindow <= 0 || contextTokens === null) {
-        return { ratio: null, percent: null, tone: 'normal' }
-    }
-    const clamped = Math.max(0, Math.min(1, contextTokens / contextWindow))
-    const percent = Math.round(clamped * 100)
-    const tone = percent >= 90 ? 'critical' : percent >= 75 ? 'attention' : 'normal'
-    return { ratio: clamped, percent, tone }
-}
 
 function toneStrokeClass(tone: ContextUsageMetrics['tone']): string {
     if (tone === 'critical') return 'text-destructive'

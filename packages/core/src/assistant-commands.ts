@@ -1,11 +1,11 @@
 /* cspell:ignore schd */
 /**
  * Assistant slash commands: the catalog behind the composer's `/` palette and the pure matching
- * that decides which commands a draft offers.
+ * that decides which commands a draft offers, in Studio and in the phone app.
  *
  * Prompts are written in English on purpose, as in `agent-connect-prompts`: they are the text the
  * assistant acts on, and every supported model follows English instructions reliably. The palette
- * around them is localized: `descriptionKey` is a Paraglide message key, so the command list reads
+ * around them is localized: `descriptionKey` is a message key of Studio, so the command list reads
  * in the interface language while the prompt it inserts stays one auditable shape in every locale.
  */
 
@@ -24,7 +24,7 @@ export interface AssistantSlashCommand {
     readonly name: string
     /** What the composer holds after choosing: a prefix to finish, or a ready prompt. */
     readonly prompt: string
-    /** Paraglide key for the command's description line in the palette. */
+    /** Message key of the command's description line in the palette. */
     readonly descriptionKey: string
     /** English match words that never appear in the palette. */
     readonly keywords: readonly string[]
@@ -142,7 +142,7 @@ export function filterSlashCommands(
         if (score === null) return
         ranked.push({ command, score: score * 1000 + index })
     })
-    return ranked.toSorted((a, b) => a.score - b.score).map(entry => entry.command)
+    return ranked.sort((a, b) => a.score - b.score).map(entry => entry.command)
 }
 
 /**

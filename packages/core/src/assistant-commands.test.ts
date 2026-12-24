@@ -6,7 +6,7 @@ import {
     detectAssistantSlashQuery,
     filterSlashCommands,
     isAssistantSlashCommandAvailable,
-} from './assistant-slash-commands'
+} from './assistant-commands'
 
 const names = (commands: readonly { readonly name: string }[]) => commands.map(({ name }) => name)
 

@@ -4,6 +4,11 @@ import {
     isAssistantWorking,
     type Frame,
 } from '@postdot/core/assistant-conversation'
+import type {
+    AssistantModel,
+    AssistantPickerConnection,
+    AssistantReasoningLevel,
+} from '@postdot/core/assistant-models'
 import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRouter } from '@tanstack/react-router'
 import {
@@ -21,9 +26,6 @@ import {
     assistantRequest,
     type AssistantHistoryRow,
     type AssistantSearchResult,
-    type AssistantModel,
-    type AssistantPickerConnection,
-    type AssistantReasoningLevel,
 } from '@/lib/assistant-history'
 import {
     readPanePreferences,

@@ -67,7 +67,10 @@ export function SettingsRow({
             <Text
                 numberOfLines={1}
                 style={{
-                    flex: 1,
+                    // A long value never takes the place of what it is the value of.
+                    ...(value === undefined
+                        ? { flex: 1 }
+                        : { flexGrow: 1, flexShrink: 0, maxWidth: '60%' }),
                     color: labelColor,
                     fontFamily: fontFor(destructive ? 500 : 400, locale),
                     fontSize: 15,

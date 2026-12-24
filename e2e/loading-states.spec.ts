@@ -72,6 +72,17 @@ async function rowHeights(page: Page, selector: string): Promise<readonly number
         )
 }
 
+/** The list can be put in place again as its reads settle: a row on its way out measures 0. */
+async function settledQueueRows(page: Page, atLeast: number): Promise<readonly number[]> {
+    let heights: readonly number[] = []
+    await expect(async () => {
+        heights = await rowHeights(page, '[data-queue-row]')
+        expect(heights.length).toBeGreaterThanOrEqual(atLeast)
+        expect(Math.min(...heights)).toBeGreaterThan(0)
+    }).toPass({ timeout: 20_000 })
+    return heights
+}
+
 test('a project page paints its frame while the first read is open', async ({ page }) => {
     test.setTimeout(120_000)
     await page.setViewportSize({ width: 1440, height: 900 })
@@ -110,9 +121,7 @@ test('a project page paints its frame while the first read is open', async ({ pa
         expect(placeholderRows.length).toBeGreaterThanOrEqual(6)
 
         reads.release()
-        await expect(page.locator('[data-queue-row]').first()).toBeVisible({ timeout: 20_000 })
-        const realRows = await rowHeights(page, '[data-queue-row]')
-        expect(realRows.length).toBeGreaterThanOrEqual(6)
+        const realRows = await settledQueueRows(page, 6)
         for (const row of placeholderRows) {
             expect(Math.abs(row - realRows[0]!)).toBeLessThanOrEqual(queueRowTolerance)
         }
@@ -162,9 +171,7 @@ test('a queue read that has no rows yet paints the list rhythm', async ({ page }
         expect(placeholderRows.length).toBeGreaterThanOrEqual(6)
 
         reads.release()
-        await expect(page.locator('[data-queue-row]').first()).toBeVisible({ timeout: 20_000 })
-        const realRows = await rowHeights(page, '[data-queue-row]')
-        expect(realRows.length).toBeGreaterThanOrEqual(6)
+        const realRows = await settledQueueRows(page, 6)
         for (const row of placeholderRows) {
             expect(Math.abs(row - realRows[0]!)).toBeLessThanOrEqual(queueRowTolerance)
         }

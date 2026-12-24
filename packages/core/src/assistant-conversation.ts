@@ -347,3 +347,41 @@ export function assistantProjectChanges(
         ? { before }
         : { before, next: openProjectId }
 }
+
+/**
+ * What the live line says while an answer is on its way, or null when it says nothing. A message
+ * just sent counts before the server has seen it, and steps that show themselves count as thinking.
+ */
+export function assistantLivePhase(
+    { activity, running, partial }: Pick<PanelState, 'activity' | 'running' | 'partial'>,
+    pendingSend: boolean
+): AssistantLivePhase | null {
+    if (activity !== null)
+        return activity.phase === 'tools' &&
+            (activity.tools ?? []).every(tool => isDisplayToolName(tool.name))
+            ? 'thinking'
+            : activity.phase
+    return pendingSend || (running && partial === '') ? 'thinking' : null
+}
+
+export interface ContextUsageMetrics {
+    readonly ratio: number | null
+    readonly percent: number | null
+    readonly tone: 'normal' | 'attention' | 'critical'
+}
+
+/** How full the memory of the model is with this conversation. */
+export function computeContextUsageMetrics(usage: AssistantUsage): ContextUsageMetrics {
+    const { contextTokens, contextWindow } = usage
+    if (contextWindow === null || contextWindow <= 0 || contextTokens === null) {
+        return { ratio: null, percent: null, tone: 'normal' }
+    }
+    const clamped = Math.max(0, Math.min(1, contextTokens / contextWindow))
+    const percent = Math.round(clamped * 100)
+    const tone = percent >= 90 ? 'critical' : percent >= 75 ? 'attention' : 'normal'
+    return { ratio: clamped, percent, tone }
+}
+
+/** The service refused for a reason that passes, or no longer has the model: say what to do. */
+export const assistantModelUnavailable = (failure: string) =>
+    /^model_error: (?:404|408|429|5\d\d)\b/u.test(failure)

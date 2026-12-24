@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
-import { computeContextUsageMetrics } from './assistant-context-widget'
+import { computeContextUsageMetrics } from './assistant-conversation'
 
 describe('computeContextUsageMetrics', () => {
     test('returns null ratio and percent when context window or tokens are unknown', () => {

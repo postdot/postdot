@@ -19,6 +19,7 @@
         "clean": "rimraf node_modules .expo dist"
     },
     "dependencies": {
+        "@iconify-icons/logos": "2.0.8",
         "@legendapp/list": "^3.10.0",
         "@postdot/client": "workspace:*",
         "@postdot/core": "workspace:*",
@@ -44,6 +45,7 @@
         "react": "19.3.0",
         "react-dom": "19.3.0",
         "react-native": "0.88.2",
+        "react-native-drawer-layout": "4.2.14",
         "react-native-gesture-handler": "~3.3.0",
         "react-native-keyboard-controller": "1.22.7",
         "react-native-reanimated": "4.7.1",

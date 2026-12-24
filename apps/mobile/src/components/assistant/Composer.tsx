@@ -1,6 +1,8 @@
-import type { ReactNode } from 'react'
+import type { AssistantReference } from '@postdot/core'
+import type { ComponentRef, ReactNode, Ref } from 'react'
 import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native'
 
+import { mentionParts } from '../../lib/assistant-chat'
 import { useApp } from '../../lib/state'
 import { contentTextStyle } from '../../lib/text-direction'
 import { fontFor, RADIUS_MD, RADIUS_SHEET } from '../../lib/theme'
@@ -57,7 +59,12 @@ function Key({
  * it hears.
  */
 export function Composer({
+    inputRef,
     value,
+    mentions = [],
+    cursor = null,
+    onCursor,
+    usage,
     onChangeText,
     placeholder,
     running,
@@ -71,7 +78,14 @@ export function Composer({
     onStop,
     stopping = false,
 }: {
+    readonly inputRef?: Ref<ComponentRef<typeof TextInput>>
     readonly value: string
+    /** What the words name: shown in the colour of a link. */
+    readonly mentions?: readonly AssistantReference[]
+    /** Where the cursor has to go, after something was written for the person. */
+    readonly cursor?: number | null
+    readonly onCursor?: (at: number) => void
+    readonly usage?: ReactNode
     readonly onChangeText: (text: string) => void
     readonly placeholder: string
     /** An answer is being written: the send key stops it. */
@@ -88,6 +102,8 @@ export function Composer({
     readonly stopping?: boolean
 }) {
     const { say, t, theme, locale } = useApp()
+    const parts = mentionParts(value, mentions)
+    const named = parts.some(({ reference }) => reference !== undefined)
     const listening = dictation && dictation.step !== 'off'
     return (
         <View
@@ -162,8 +178,12 @@ export function Composer({
                 </View>
             ) : (
                 <TextInput
+                    ref={inputRef}
                     accessibilityLabel={placeholder}
-                    value={value}
+                    // Plain words stay a plain value: the keyboard composes them undisturbed.
+                    {...(named ? {} : { value })}
+                    {...(cursor === null ? {} : { selection: { start: cursor, end: cursor } })}
+                    onSelectionChange={({ nativeEvent }) => onCursor?.(nativeEvent.selection.end)}
                     onChangeText={onChangeText}
                     placeholder={placeholder}
                     placeholderTextColor={theme.muted}
@@ -179,8 +199,24 @@ export function Composer({
                         lineHeight: 23,
                         textAlignVertical: 'center',
                         ...contentTextStyle(value || placeholder),
-                    }}
-                />
+                    }}>
+                    {named
+                        ? parts.map(({ text, reference }, index) => (
+                              <Text
+                                  key={index}
+                                  style={
+                                      reference === undefined
+                                          ? undefined
+                                          : {
+                                                color: theme.accent,
+                                                fontFamily: fontFor(500, locale),
+                                            }
+                                  }>
+                                  {text}
+                              </Text>
+                          ))
+                        : null}
+                </TextInput>
             )}
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                 {listening ? (
@@ -194,6 +230,7 @@ export function Composer({
                     <Key icon="plus" label={attachLabel} disabled={sending} onPress={onAttach} />
                 )}
                 <View style={{ flex: 1 }} />
+                {listening ? null : usage}
                 {listening ? (
                     <Key
                         strong
