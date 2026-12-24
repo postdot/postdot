@@ -15,7 +15,6 @@
         "format": "bun fmt --check .",
         "format:fix": "bun fmt --write .",
         "typecheck": "tsc --noEmit",
-        "test": "bun test",
         "clean": "rimraf dist .turbo"
     },
     "dependencies": {

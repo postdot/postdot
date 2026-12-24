@@ -39,7 +39,15 @@ function fakeApi(designs = [poster, frame]) {
         [`GET ${root}`]: { designs },
         [`GET ${root}/d1`]: { design: poster, document: JSON.stringify(document) },
         [`POST ${root}/compose`]: { design: { ...poster, id: 'd3' }, layers: [], page: {} },
-        [`POST ${root}/d1/changes`]: { design: poster, layers: [{ id: 'a', x: 1 }], page: {} },
+        [`POST ${root}/d1/changes`]: {
+            design: poster,
+            page: {},
+            layers: [
+                { id: 'a', kind: 'text', x: 1, y: 0, width: 300, height: 90 },
+                { id: 'b', kind: 'shape', x: 200, y: 50, width: 200, height: 200 },
+                { id: 'c', kind: 'text', x: 0, y: 400, width: 300, height: 90 },
+            ],
+        },
         [`POST ${root}/d1/undo`]: poster,
         [`POST ${root}/d1/export`]: { asset: { id: 'm9', originalFilename: 'Tide poster.png' } },
         [`GET ${root}/d1/picture`]: { image: { data: 'UE5H', mimeType: 'image/webp' } },
@@ -94,7 +102,7 @@ test('editing begins, changes and brings back a design, and shows it', async () 
             },
         },
     ]
-    await run(
+    const { text } = await run(
         'edit_design',
         { design: 'd1', changes: loose.map(item => JSON.stringify(item)) },
         api
@@ -103,6 +111,8 @@ test('editing begins, changes and brings back a design, and shows it', async () 
         changes: [{ do: 'set', id: 'a', layer: { text: '14', weight: 700, x: 20, y: 0 } }],
         revision: 4,
     })
+    expect(text).toContain('Check: text a is under b.')
+    expect(text).not.toContain('text c is')
     const undone = await run('edit_design', { design: 'd1', undo: true }, api)
     expect(calls.at(-1)).toMatchObject({ path: expect.stringContaining('/undo') })
     expect(undone.block).toMatchObject({ designId: 'd1' })

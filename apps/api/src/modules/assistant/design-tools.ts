@@ -1,4 +1,5 @@
 import type { AssistantApprovalSnapshot, AssistantBlock } from '@postdot/core'
+import { FONTS } from '@postdot/image-model'
 
 import {
     AssistantToolError,
@@ -67,7 +68,7 @@ const changesParameter = {
         'add: layer, place. set: id, layer with only the fields to change, place. place: id, place.',
         'remove, group, ungroup: ids. order: ids, to front, forward, backward or back.',
         'layer.kind is text, image, shape, vector or blur. Every layer has x, y, width, height (a text finds its own), rotation, opacity, as numbers in page pixels.',
-        'text: text, fontSize, typeface, weight (100 to 900), italic, align, color, background. image: assetId, radius.',
+        `text: text, fontSize, typeface (${FONTS.map(({ id }) => id).join(', ')}), weight (100 to 900), italic, align, color, background. image: assetId, radius.`,
         'shape: shape (rect, ellipse, line, arrow), fill, stroke, strokeWidth, radius. vector: svg.',
         'place: {x: left, center or right, y: top, middle or bottom, margin}; prefer it to guessed numbers.',
         'Colors are #rrggbb. The last layer is on top. A new page is 1080 × 1080 and white.',
@@ -115,6 +116,8 @@ const numbered = (layer: Json): Json =>
         Object.entries(layer).flatMap(([name, value]) => {
             if (value === '' || (Number(value) === 0 && NEVER_ZERO.has(name))) return []
             if (typeof value !== 'string' || name === 'text') return [[name, value]]
+            if (value === 'none' || value === 'transparent' || value === 'null')
+                return [[name, null]]
             if (name === 'weight' && value in WEIGHTS) return [[name, WEIGHTS[value]]]
             return [[name, /^-?\d+(\.\d+)?$/u.test(value) ? Number(value) : value]]
         })
@@ -150,6 +153,25 @@ function changesOf(input: Json): Json[] {
     if (!Array.isArray(list) || !list.every(isRecord))
         throw new AssistantToolError('changes must be a list of objects.')
     return list
+}
+
+/** What a model without eyes would miss: a text with something drawn over it. */
+function coveredTexts(layers: readonly Json[]): string[] {
+    const side = (layer: Json, name: string) => Number(layer[name] ?? 0)
+    const meet = (one: Json, other: Json, start: string, size: string) =>
+        side(one, start) < side(other, start) + side(other, size) &&
+        side(other, start) < side(one, start) + side(one, size)
+    return layers.flatMap((layer, index) => {
+        if (layer.kind !== 'text') return []
+        const over = layers
+            .slice(index + 1)
+            .filter(other => meet(layer, other, 'x', 'width') && meet(layer, other, 'y', 'height'))
+        return over.length === 0
+            ? []
+            : [
+                  `Check: text ${String(layer.id)} is under ${over.map(({ id }) => String(id)).join(', ')}. Move one, or order the text to front.`,
+              ]
+    })
 }
 
 /** The words a change writes: the part of it a person can judge without seeing the page. */
@@ -283,6 +305,7 @@ export const designTools: readonly AssistantToolSpec<DesignResult>[] = [
                             `${name} (id ${id}) | ${link(project, id)}`,
                             ...(isRecord(body.page) ? [`page ${JSON.stringify(body.page)}`] : []),
                             ...layers.map(layer => JSON.stringify(layerSummary(layer))),
+                            ...coveredTexts(layers),
                         ].join('\n'),
                         show(id, name)
                     ),
@@ -344,7 +367,7 @@ export const designTools: readonly AssistantToolSpec<DesignResult>[] = [
             const { image } = await ok(
                 api,
                 'GET',
-                `${root(project)}/${encode(design.id)}/picture?format=webp&edge=${edge}`
+                `${root(project)}/${encode(design.id)}/picture?format=jpeg&edge=${edge}`
             )
             if (!isRecord(image)) throw new AssistantToolError('The design could not be drawn.')
             return {

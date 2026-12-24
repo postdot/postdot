@@ -11,12 +11,7 @@ import type {
     MediaAssetReference,
     MediaAssetStore,
 } from '@postdot/db'
-import {
-    RendererError,
-    type DesignRenderer,
-    type LayerBox,
-    type RenderFormat,
-} from '@postdot/design-renderer'
+import { RendererError, type DesignRenderer, type RenderFormat } from '@postdot/design-renderer'
 import {
     applyChanges,
     createBlankDocument,
@@ -247,8 +242,9 @@ export function createImageDesignService({
             const heights = new Map(measured?.boxes.map(box => [box.id, box.height]))
             const heightOf = (layer: Layer) => heights.get(layer.id) ?? guess(layer)
             const placed = placeLayers(fitted, next.places, heightOf)
-            const boxes: LayerBox[] = placed.layers.map(layer => ({
+            const boxes = placed.layers.map(layer => ({
                 id: layer.id,
+                kind: layer.kind,
                 x: layer.x,
                 y: layer.y,
                 width: layer.width,

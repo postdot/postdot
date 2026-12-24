@@ -184,6 +184,7 @@ const changedSchema = Type.Object({
     layers: Type.Array(
         Type.Object({
             id: Type.String(),
+            kind,
             x: Type.Number(),
             y: Type.Number(),
             width: Type.Number(),
