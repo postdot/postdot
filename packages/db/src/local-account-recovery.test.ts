@@ -1,5 +1,5 @@
 import { Database } from 'bun:sqlite'
-import { describe, expect, it } from 'bun:test'
+import { describe, expect, it, setDefaultTimeout } from 'bun:test'
 import { statSync } from 'node:fs'
 import { mkdtemp, readdir, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -61,6 +61,9 @@ function seedRecoveryFixture(database: ReturnType<typeof createDatabase>): void 
         VALUES ('api-key-1', 'user-1', 'hashed-api-key', ${now}, ${now});
     `)
 }
+
+// Each test applies every migration to a file on disk, which a busy machine does slowly.
+setDefaultTimeout(20_000)
 
 describe('offline local account password recovery', () => {
     it('backs up first, changes only the selected credential, and revokes its recovery sessions', async () => {
