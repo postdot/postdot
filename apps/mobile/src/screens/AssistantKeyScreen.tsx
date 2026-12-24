@@ -65,7 +65,7 @@ export function AssistantKeyScreen({ onClose }: { readonly onClose: () => void }
                     loading={leaving}
                     onPress={() => {
                         setLeaving(true)
-                        void disconnect(true)
+                        void disconnect()
                     }}
                 />
                 <ActionButton

@@ -1,5 +1,5 @@
 import type { Project } from '@postdot/client'
-import { useRef, useState, type ComponentRef } from 'react'
+import { useEffect, useRef, useState, type ComponentRef } from 'react'
 import { Pressable, Text, type TextInput, View } from 'react-native'
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -25,6 +25,7 @@ import {
     type CodeNeeded,
     type MobileCredentials,
 } from '../lib/api'
+import { connectStart } from '../lib/connection'
 import { peekPendingTarget } from '../lib/push'
 import { isPublicHttpServerUrl, normalizeServerUrl } from '../lib/server-url'
 import { useApp } from '../lib/state'
@@ -35,11 +36,22 @@ type AuthMethod = 'email' | 'apiKey'
 type Step = 'server' | 'auth' | 'project'
 
 export function ConnectScreen() {
-    const { locale, say, t, theme, connect, sessionExpired, expiredServerUrl } = useApp()
-    const [step, setStep] = useState<Step>('server')
+    const {
+        locale,
+        say,
+        t,
+        theme,
+        connect,
+        sessionExpired,
+        expiredServerUrl,
+        knownServerUrl,
+        rememberServer,
+    } = useApp()
+    const [start] = useState(() => connectStart(expiredServerUrl ?? knownServerUrl))
+    const [step, setStep] = useState<Step>(start.step)
     const [prefsOpen, setPrefsOpen] = useState(false)
-    const [serverInput, setServerInput] = useState(() => expiredServerUrl ?? '')
-    const [serverUrl, setServerUrl] = useState<string | null>(null)
+    const [serverInput, setServerInput] = useState(start.input)
+    const [serverUrl, setServerUrl] = useState(start.serverUrl)
     const [serverVersion, setServerVersion] = useState<string | null>(null)
     const [serverError, setServerError] = useState<string | null>(null)
     const [checking, setChecking] = useState(false)
@@ -57,6 +69,18 @@ export function ConnectScreen() {
     const [credentials, setCredentials] = useState<MobileCredentials | null>(null)
     const [userLabel, setUserLabel] = useState('')
     const [projects, setProjects] = useState<readonly Project[]>([])
+
+    useEffect(() => {
+        if (start.serverUrl === null) return
+        let live = true
+        // Only to say which version answers: signing in tells what is wrong with a server.
+        void checkServer(start.serverUrl).then(result => {
+            if (live && result.ok) setServerVersion(result.version)
+        })
+        return () => {
+            live = false
+        }
+    }, [start])
 
     async function checkEnteredServer() {
         const normalized = normalizeServerUrl(serverInput)
@@ -84,6 +108,7 @@ export function ConnectScreen() {
             )
             return
         }
+        rememberServer(normalized)
         setServerUrl(normalized)
         setServerVersion(result.version)
         setStep('auth')
@@ -283,18 +308,18 @@ export function ConnectScreen() {
                     ) : null}
                 </View>
 
+                {sessionExpired && step !== 'project' ? (
+                    <ErrorBanner
+                        message={
+                            expiredServerUrl !== null && isPublicHttpServerUrl(expiredServerUrl)
+                                ? t('server_http_public_error')
+                                : t('session_expired')
+                        }
+                    />
+                ) : null}
+
                 {step === 'server' ? (
                     <View style={{ gap: 16 }}>
-                        {sessionExpired ? (
-                            <ErrorBanner
-                                message={
-                                    expiredServerUrl !== null &&
-                                    isPublicHttpServerUrl(expiredServerUrl)
-                                        ? t('server_http_public_error')
-                                        : t('session_expired')
-                                }
-                            />
-                        ) : null}
                         <TextField
                             label={t('server_url_label')}
                             value={serverInput}

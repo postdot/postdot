@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
-import { accountOf, readConnection, type Connection } from './connection'
+import { accountOf, connectStart, readConnection, type Connection } from './connection'
 
 const signedIn: Connection = {
     serverUrl: 'https://postdot.example.com',
@@ -36,4 +36,18 @@ describe('the connection kept on the device', () => {
         expect(accountOf(key('first-secret'))).not.toContain('first-secret')
         expect(accountOf(signedIn)).not.toContain('session=1')
     })
+})
+
+test('a known server is not typed again, and one no longer accepted is corrected', () => {
+    expect(connectStart('https://postdot.example.com')).toEqual({
+        step: 'auth',
+        serverUrl: 'https://postdot.example.com',
+        input: 'https://postdot.example.com',
+    })
+    expect(connectStart('http://postdot.example.com')).toEqual({
+        step: 'server',
+        serverUrl: null,
+        input: 'http://postdot.example.com',
+    })
+    expect(connectStart(null)).toEqual({ step: 'server', serverUrl: null, input: '' })
 })

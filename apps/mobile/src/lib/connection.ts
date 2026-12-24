@@ -41,3 +41,20 @@ export function readConnection(raw: string | null): {
         ? { connection: null, refusedUrl: serverUrl }
         : { connection: { serverUrl: normalized, credentials, userLabel }, refusedUrl: null }
 }
+
+/**
+ * Where connecting starts. With a server already known it is the sign-in itself, with a way to
+ * change the server; an address the app no longer accepts comes back to be corrected.
+ */
+export function connectStart(knownServerUrl: string | null): {
+    readonly step: 'server' | 'auth'
+    readonly serverUrl: string | null
+    readonly input: string
+} {
+    const serverUrl = knownServerUrl === null ? null : normalizeServerUrl(knownServerUrl)
+    return {
+        step: serverUrl === null ? 'server' : 'auth',
+        serverUrl,
+        input: serverUrl ?? knownServerUrl ?? '',
+    }
+}
