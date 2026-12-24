@@ -6594,12 +6594,12 @@
     "image_fade_label": "بهتان",
     "image_filters_label": "مرشحات",
     "image_filter_none": "بدون",
-    "image_filter_vivid": "زاهٍ",
-    "image_filter_golden": "ذهبي",
-    "image_filter_cool": "بارد",
-    "image_filter_soft": "ناعم",
-    "image_filter_faded": "باهت",
-    "image_filter_dramatic": "درامي",
-    "image_filter_mono": "أحادي",
-    "image_filter_noir": "نوار"
+    "image_filter_vivid_label": "زاهٍ",
+    "image_filter_golden_label": "ذهبي",
+    "image_filter_cool_label": "بارد",
+    "image_filter_soft_label": "ناعم",
+    "image_filter_faded_label": "باهت",
+    "image_filter_dramatic_label": "درامي",
+    "image_filter_mono_label": "أحادي",
+    "image_filter_noir_label": "نوار"
 }

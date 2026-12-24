@@ -6202,12 +6202,12 @@
     "image_fade_label": "Phai màu",
     "image_filters_label": "Bộ lọc",
     "image_filter_none": "Không",
-    "image_filter_vivid": "Rực rỡ",
-    "image_filter_golden": "Ánh vàng",
-    "image_filter_cool": "Lạnh",
-    "image_filter_soft": "Dịu",
-    "image_filter_faded": "Phai cũ",
-    "image_filter_dramatic": "Kịch tính",
-    "image_filter_mono": "Đơn sắc",
-    "image_filter_noir": "Noir"
+    "image_filter_vivid_label": "Rực rỡ",
+    "image_filter_golden_label": "Ánh vàng",
+    "image_filter_cool_label": "Lạnh",
+    "image_filter_soft_label": "Dịu",
+    "image_filter_faded_label": "Phai cũ",
+    "image_filter_dramatic_label": "Kịch tính",
+    "image_filter_mono_label": "Đơn sắc",
+    "image_filter_noir_label": "Noir"
 }

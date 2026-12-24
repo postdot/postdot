@@ -305,6 +305,19 @@ export function planVerification(input: PlanInput): Plan {
     const deferred: string[] = [...LEFT_TO_CI]
     const steps: Step[] = []
 
+    if (paths.some(path => matchesPattern(path, 'apps/web/messages/*.json')))
+        steps.push({
+            title: 'Names and length of the changed messages',
+            command: [
+                'bun',
+                'run',
+                'scripts/i18n-copy-length.ts',
+                '--compare-base',
+                input.diffBase ?? 'HEAD',
+            ],
+            reasons: ['CI refuses a new key without a known role, which only the base reveals'],
+        })
+
     if (broad.length > 0 || unknown.length > 0) {
         const reason =
             broad.length > 0

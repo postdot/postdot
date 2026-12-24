@@ -6202,12 +6202,12 @@
     "image_fade_label": "Fade",
     "image_filters_label": "Filters",
     "image_filter_none": "None",
-    "image_filter_vivid": "Vivid",
-    "image_filter_golden": "Golden",
-    "image_filter_cool": "Cool",
-    "image_filter_soft": "Soft",
-    "image_filter_faded": "Faded",
-    "image_filter_dramatic": "Dramatic",
-    "image_filter_mono": "Mono",
-    "image_filter_noir": "Noir"
+    "image_filter_vivid_label": "Vivid",
+    "image_filter_golden_label": "Golden",
+    "image_filter_cool_label": "Cool",
+    "image_filter_soft_label": "Soft",
+    "image_filter_faded_label": "Faded",
+    "image_filter_dramatic_label": "Dramatic",
+    "image_filter_mono_label": "Mono",
+    "image_filter_noir_label": "Noir"
 }

@@ -33,14 +33,14 @@ const NAMES = {
 
 const FILTER_LABELS: Record<Filter, () => string> = {
     none: () => m.image_filter_none(),
-    vivid: () => m.image_filter_vivid(),
-    golden: () => m.image_filter_golden(),
-    cool: () => m.image_filter_cool(),
-    soft: () => m.image_filter_soft(),
-    faded: () => m.image_filter_faded(),
-    dramatic: () => m.image_filter_dramatic(),
-    mono: () => m.image_filter_mono(),
-    noir: () => m.image_filter_noir(),
+    vivid: () => m.image_filter_vivid_label(),
+    golden: () => m.image_filter_golden_label(),
+    cool: () => m.image_filter_cool_label(),
+    soft: () => m.image_filter_soft_label(),
+    faded: () => m.image_filter_faded_label(),
+    dramatic: () => m.image_filter_dramatic_label(),
+    mono: () => m.image_filter_mono_label(),
+    noir: () => m.image_filter_noir_label(),
 }
 
 /** The filters, each shown on the picture itself, then the settings they are made of. */

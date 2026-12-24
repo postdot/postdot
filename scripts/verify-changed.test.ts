@@ -161,6 +161,16 @@ describe('verify:changed path classification', () => {
         expect(commands(result)).toContain('bunx turbo run typecheck test --filter=...@postdot/web')
     })
 
+    test('changed messages are compared with the base, alone or in a broad change', () => {
+        for (const paths of [
+            ['apps/web/messages/fr.json'],
+            ['apps/web/messages/fr.json', 'cspell.json'],
+        ])
+            expect(commands(plan(paths))[0]).toStartWith(
+                'bun run scripts/i18n-copy-length.ts --compare-base'
+            )
+    })
+
     test('dependency, task graph and gate files run the whole static and unit proof', () => {
         for (const path of [
             'bun.lock',

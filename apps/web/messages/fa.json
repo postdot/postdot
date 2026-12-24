@@ -6202,12 +6202,12 @@
     "image_fade_label": "محوشدگی",
     "image_filters_label": "فیلترها",
     "image_filter_none": "هیچ",
-    "image_filter_vivid": "زنده",
-    "image_filter_golden": "طلایی",
-    "image_filter_cool": "سرد",
-    "image_filter_soft": "ملایم",
-    "image_filter_faded": "رنگ‌پریده",
-    "image_filter_dramatic": "دراماتیک",
-    "image_filter_mono": "تک‌رنگ",
-    "image_filter_noir": "نوآر"
+    "image_filter_vivid_label": "زنده",
+    "image_filter_golden_label": "طلایی",
+    "image_filter_cool_label": "سرد",
+    "image_filter_soft_label": "ملایم",
+    "image_filter_faded_label": "رنگ‌پریده",
+    "image_filter_dramatic_label": "دراماتیک",
+    "image_filter_mono_label": "تک‌رنگ",
+    "image_filter_noir_label": "نوآر"
 }

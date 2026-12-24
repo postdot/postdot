@@ -6196,12 +6196,12 @@
     "image_fade_label": "褪色",
     "image_filters_label": "滤镜",
     "image_filter_none": "无",
-    "image_filter_vivid": "鲜艳",
-    "image_filter_golden": "金色",
-    "image_filter_cool": "冷色",
-    "image_filter_soft": "柔和",
-    "image_filter_faded": "复古",
-    "image_filter_dramatic": "戏剧",
-    "image_filter_mono": "黑白",
-    "image_filter_noir": "黑色电影"
+    "image_filter_vivid_label": "鲜艳",
+    "image_filter_golden_label": "金色",
+    "image_filter_cool_label": "冷色",
+    "image_filter_soft_label": "柔和",
+    "image_filter_faded_label": "复古",
+    "image_filter_dramatic_label": "戏剧",
+    "image_filter_mono_label": "黑白",
+    "image_filter_noir_label": "黑色电影"
 }

@@ -6398,12 +6398,12 @@
     "image_fade_label": "Выцветание",
     "image_filters_label": "Фильтры",
     "image_filter_none": "Без фильтра",
-    "image_filter_vivid": "Яркий",
-    "image_filter_golden": "Золотой",
-    "image_filter_cool": "Холодный",
-    "image_filter_soft": "Мягкий",
-    "image_filter_faded": "Выцветший",
-    "image_filter_dramatic": "Драматичный",
-    "image_filter_mono": "Чёрно-белый",
-    "image_filter_noir": "Нуар"
+    "image_filter_vivid_label": "Яркий",
+    "image_filter_golden_label": "Золотой",
+    "image_filter_cool_label": "Холодный",
+    "image_filter_soft_label": "Мягкий",
+    "image_filter_faded_label": "Выцветший",
+    "image_filter_dramatic_label": "Драматичный",
+    "image_filter_mono_label": "Чёрно-белый",
+    "image_filter_noir_label": "Нуар"
 }

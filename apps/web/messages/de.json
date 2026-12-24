@@ -6204,12 +6204,12 @@
     "image_fade_label": "Verblassen",
     "image_filters_label": "Filter",
     "image_filter_none": "Ohne",
-    "image_filter_vivid": "Lebhaft",
-    "image_filter_golden": "Goldlicht",
-    "image_filter_cool": "Kühl",
-    "image_filter_soft": "Sanft",
-    "image_filter_faded": "Verblichen",
-    "image_filter_dramatic": "Dramatisch",
-    "image_filter_mono": "Schwarzweiß",
-    "image_filter_noir": "Noir"
+    "image_filter_vivid_label": "Lebhaft",
+    "image_filter_golden_label": "Goldlicht",
+    "image_filter_cool_label": "Kühl",
+    "image_filter_soft_label": "Sanft",
+    "image_filter_faded_label": "Verblichen",
+    "image_filter_dramatic_label": "Dramatisch",
+    "image_filter_mono_label": "Schwarzweiß",
+    "image_filter_noir_label": "Noir"
 }

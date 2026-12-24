@@ -6202,12 +6202,12 @@
     "image_fade_label": "फीकापन",
     "image_filters_label": "फ़िल्टर",
     "image_filter_none": "कोई नहीं",
-    "image_filter_vivid": "चटख",
-    "image_filter_golden": "सुनहरा",
-    "image_filter_cool": "ठंडा",
-    "image_filter_soft": "कोमल",
-    "image_filter_faded": "फीका",
-    "image_filter_dramatic": "नाटकीय",
-    "image_filter_mono": "मोनो",
-    "image_filter_noir": "नॉयर"
+    "image_filter_vivid_label": "चटख",
+    "image_filter_golden_label": "सुनहरा",
+    "image_filter_cool_label": "ठंडा",
+    "image_filter_soft_label": "कोमल",
+    "image_filter_faded_label": "फीका",
+    "image_filter_dramatic_label": "नाटकीय",
+    "image_filter_mono_label": "मोनो",
+    "image_filter_noir_label": "नॉयर"
 }

@@ -31,7 +31,7 @@ const messagesDirectory = resolve(webDirectory, 'messages')
  */
 const unchangedInEveryLocale: ReadonlySet<string> = new Set([
     'image_zoom_label', // Zoom is the loanword in most supported locales.
-    'image_filter_noir', // Film noir names this look in every supported locale.
+    'image_filter_noir_label', // Film noir names this look in every supported locale.
     'publication_gif_tab', // GIF is the acronym in every supported locale.
     'inbox_assist_category_spam_label', // Spam is the loanword in every supported locale.
 ])

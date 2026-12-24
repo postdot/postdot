@@ -6300,12 +6300,12 @@
     "image_fade_label": "Desbotado",
     "image_filters_label": "Filtros",
     "image_filter_none": "Nenhum",
-    "image_filter_vivid": "Vívido",
-    "image_filter_golden": "Dourado",
-    "image_filter_cool": "Frio",
-    "image_filter_soft": "Suave",
-    "image_filter_faded": "Desbotado",
-    "image_filter_dramatic": "Dramático",
-    "image_filter_mono": "Preto e branco",
-    "image_filter_noir": "Noir"
+    "image_filter_vivid_label": "Vívido",
+    "image_filter_golden_label": "Dourado",
+    "image_filter_cool_label": "Frio",
+    "image_filter_soft_label": "Suave",
+    "image_filter_faded_label": "Desbotado",
+    "image_filter_dramatic_label": "Dramático",
+    "image_filter_mono_label": "Preto e branco",
+    "image_filter_noir_label": "Noir"
 }

@@ -6196,12 +6196,12 @@
     "image_fade_label": "フェード",
     "image_filters_label": "フィルター",
     "image_filter_none": "なし",
-    "image_filter_vivid": "ビビッド",
-    "image_filter_golden": "ゴールデン",
-    "image_filter_cool": "クール",
-    "image_filter_soft": "ソフト",
-    "image_filter_faded": "色あせ",
-    "image_filter_dramatic": "ドラマチック",
-    "image_filter_mono": "モノクロ",
-    "image_filter_noir": "ノワール"
+    "image_filter_vivid_label": "ビビッド",
+    "image_filter_golden_label": "ゴールデン",
+    "image_filter_cool_label": "クール",
+    "image_filter_soft_label": "ソフト",
+    "image_filter_faded_label": "色あせ",
+    "image_filter_dramatic_label": "ドラマチック",
+    "image_filter_mono_label": "モノクロ",
+    "image_filter_noir_label": "ノワール"
 }

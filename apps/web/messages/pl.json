@@ -6398,12 +6398,12 @@
     "image_fade_label": "Wyblaknięcie",
     "image_filters_label": "Filtry",
     "image_filter_none": "Brak",
-    "image_filter_vivid": "Żywy",
-    "image_filter_golden": "Złoty",
-    "image_filter_cool": "Chłodny",
-    "image_filter_soft": "Miękki",
-    "image_filter_faded": "Wyblakły",
-    "image_filter_dramatic": "Dramatyczny",
-    "image_filter_mono": "Czarno-białe",
-    "image_filter_noir": "Noir"
+    "image_filter_vivid_label": "Żywy",
+    "image_filter_golden_label": "Złoty",
+    "image_filter_cool_label": "Chłodny",
+    "image_filter_soft_label": "Miękki",
+    "image_filter_faded_label": "Wyblakły",
+    "image_filter_dramatic_label": "Dramatyczny",
+    "image_filter_mono_label": "Czarno-białe",
+    "image_filter_noir_label": "Noir"
 }

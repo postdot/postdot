@@ -6202,12 +6202,12 @@
     "image_fade_label": "مدھم",
     "image_filters_label": "فلٹرز",
     "image_filter_none": "کوئی نہیں",
-    "image_filter_vivid": "شوخ",
-    "image_filter_golden": "سنہرا",
-    "image_filter_cool": "ٹھنڈا",
-    "image_filter_soft": "نرم",
-    "image_filter_faded": "پھیکا",
-    "image_filter_dramatic": "ڈرامائی",
-    "image_filter_mono": "یک رنگ",
-    "image_filter_noir": "نوئر"
+    "image_filter_vivid_label": "شوخ",
+    "image_filter_golden_label": "سنہرا",
+    "image_filter_cool_label": "ٹھنڈا",
+    "image_filter_soft_label": "نرم",
+    "image_filter_faded_label": "پھیکا",
+    "image_filter_dramatic_label": "ڈرامائی",
+    "image_filter_mono_label": "یک رنگ",
+    "image_filter_noir_label": "نوئر"
 }

@@ -6202,12 +6202,12 @@
     "image_fade_label": "Vervagen",
     "image_filters_label": "Filters",
     "image_filter_none": "Geen",
-    "image_filter_vivid": "Levendig",
-    "image_filter_golden": "Goud",
-    "image_filter_cool": "Koel",
-    "image_filter_soft": "Zacht",
-    "image_filter_faded": "Verbleekt",
-    "image_filter_dramatic": "Dramatisch",
-    "image_filter_mono": "Zwart-wit",
-    "image_filter_noir": "Noir"
+    "image_filter_vivid_label": "Levendig",
+    "image_filter_golden_label": "Goud",
+    "image_filter_cool_label": "Koel",
+    "image_filter_soft_label": "Zacht",
+    "image_filter_faded_label": "Verbleekt",
+    "image_filter_dramatic_label": "Dramatisch",
+    "image_filter_mono_label": "Zwart-wit",
+    "image_filter_noir_label": "Noir"
 }

@@ -6196,12 +6196,12 @@
     "image_fade_label": "페이드",
     "image_filters_label": "필터",
     "image_filter_none": "없음",
-    "image_filter_vivid": "선명하게",
-    "image_filter_golden": "골든",
-    "image_filter_cool": "쿨톤",
-    "image_filter_soft": "부드럽게",
-    "image_filter_faded": "빛바랜",
-    "image_filter_dramatic": "드라마틱",
-    "image_filter_mono": "모노",
-    "image_filter_noir": "누아르"
+    "image_filter_vivid_label": "선명하게",
+    "image_filter_golden_label": "골든",
+    "image_filter_cool_label": "쿨톤",
+    "image_filter_soft_label": "부드럽게",
+    "image_filter_faded_label": "빛바랜",
+    "image_filter_dramatic_label": "드라마틱",
+    "image_filter_mono_label": "모노",
+    "image_filter_noir_label": "누아르"
 }

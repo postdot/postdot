@@ -133,14 +133,14 @@ export function AdjustTray({
 
 const FILTER_LABELS: Record<Filter, StudioMessageKey> = {
     none: studioKey('image_filter_none'),
-    vivid: studioKey('image_filter_vivid'),
-    golden: studioKey('image_filter_golden'),
-    cool: studioKey('image_filter_cool'),
-    soft: studioKey('image_filter_soft'),
-    faded: studioKey('image_filter_faded'),
-    dramatic: studioKey('image_filter_dramatic'),
-    mono: studioKey('image_filter_mono'),
-    noir: studioKey('image_filter_noir'),
+    vivid: studioKey('image_filter_vivid_label'),
+    golden: studioKey('image_filter_golden_label'),
+    cool: studioKey('image_filter_cool_label'),
+    soft: studioKey('image_filter_soft_label'),
+    faded: studioKey('image_filter_faded_label'),
+    dramatic: studioKey('image_filter_dramatic_label'),
+    mono: studioKey('image_filter_mono_label'),
+    noir: studioKey('image_filter_noir_label'),
 }
 
 /** The filters, each shown on the picture itself. */
