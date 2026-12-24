@@ -174,11 +174,12 @@ for (const images of [true, false])
             port: 0,
             hostname: '127.0.0.1',
             async fetch(request) {
+                // The conversation gets its title from a request of its own, without tools.
                 const { messages, tools } = (await request.json()) as {
                     messages: { role: string }[]
-                    tools: { function: { name: string } }[]
+                    tools?: { function: { name: string } }[]
                 }
-                const offered = tools.map(tool => tool.function.name)
+                const offered = (tools ?? []).map(tool => tool.function.name)
                 const looks = offered.includes('see_design') && messages.at(-1)?.role === 'user'
                 const looked = messages.some(({ role }) => role === 'tool')
                 const call = looks && !looked
