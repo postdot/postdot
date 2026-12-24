@@ -16,7 +16,10 @@ export interface CachedQuery<T> {
     readonly error: unknown
     /** No value yet and a request is running. */
     readonly isLoading: boolean
-    /** A value is on screen and the request behind it is running. */
+    /**
+     * The person asked for news and they are on their way. What the app reads by itself, on
+     * opening a screen or coming back to it, says nothing: the page is there to be used.
+     */
     readonly isRefreshing: boolean
     /** Ignore the freshness window and ask the server again. */
     refresh(): Promise<boolean>
@@ -247,10 +250,15 @@ export function useCachedQuery<T>(
         }
     }, [key, ttlMs])
 
-    const refresh = useCallback(
-        () => subscriptionRef.current?.refresh() ?? Promise.resolve(false),
-        []
-    )
+    const [pulls, setPulls] = useState(0)
+    const refresh = useCallback(async () => {
+        setPulls(count => count + 1)
+        try {
+            return (await subscriptionRef.current?.refresh()) ?? false
+        } finally {
+            setPulls(count => count - 1)
+        }
+    }, [])
     const revalidate = useCallback(
         () => subscriptionRef.current?.revalidate() ?? Promise.resolve(false),
         []
@@ -279,7 +287,7 @@ export function useCachedQuery<T>(
     const explained = data !== undefined && reachability.isUnreachable()
     const error = current === null || explained ? null : current.error
     const isLoading = key !== null && data === undefined && (current === null || current.pending)
-    const isRefreshing = data !== undefined && current !== null && current.pending
+    const isRefreshing = data !== undefined && pulls > 0
 
     return { data, error, isLoading, isRefreshing, refresh, revalidate, mutate }
 }
