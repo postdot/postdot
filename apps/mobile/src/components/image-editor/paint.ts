@@ -236,20 +236,30 @@ function paintPicture(
     canvas.restore()
 }
 
-const drawings = new Map<string, SkSVG | null>()
+const drawings = new Map<string, { readonly dom: SkSVG; readonly size: Size } | null>()
+
+function readDrawing(svg: string) {
+    const known = drawings.get(svg)
+    if (known !== undefined) return known
+    if (drawings.size > 64) drawings.clear()
+    const dom = Skia.SVG.MakeFromString(svg)
+    // `cleanSvg` always writes them. The library's own answer changes once it has drawn.
+    const side = (name: string) =>
+        Number(new RegExp(`^<svg[^>]* ${name}="([^"]+)"`, 'u').exec(svg)?.[1])
+    const size = { width: side('width'), height: side('height') }
+    const read = dom !== null && size.width > 0 && size.height > 0 ? { dom, size } : null
+    drawings.set(svg, read)
+    return read
+}
 
 function paintVector(canvas: SkCanvas, layer: VectorLayer): void {
-    let drawing = drawings.get(layer.svg)
-    if (drawing === undefined) {
-        if (drawings.size > 64) drawings.clear()
-        drawing = Skia.SVG.MakeFromString(layer.svg)
-        drawings.set(layer.svg, drawing)
-    }
-    if (drawing === null || drawing.width() === 0 || drawing.height() === 0) return
+    const drawing = readDrawing(layer.svg)
+    if (drawing === null) return
+    const { width, height } = drawing.size
     // The drawing keeps its own units: the page is scaled around it, so it stays sharp.
     canvas.save()
-    canvas.scale(layer.width / drawing.width(), layer.height / drawing.height())
-    canvas.drawSvg(drawing)
+    canvas.scale(layer.width / width, layer.height / height)
+    canvas.drawSvg(drawing.dom, width, height)
     canvas.restore()
 }
 
