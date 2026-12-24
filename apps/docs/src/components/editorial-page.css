@@ -213,3 +213,26 @@
         margin-top: 40px;
     }
 }
+.editorial-list:has([data-pictured]) {
+    max-width: none;
+}
+.editorial-list article[data-pictured] {
+    display: flow-root;
+    padding-block: 48px;
+}
+.editorial-picture {
+    float: inline-end;
+    width: 54%;
+    margin-inline-start: 56px;
+}
+.editorial-picture .themed-product-image {
+    margin: 0;
+}
+@media (max-width: 800px) {
+    .editorial-picture {
+        display: block;
+        float: none;
+        width: 100%;
+        margin: 0 0 28px;
+    }
+}

@@ -49,6 +49,8 @@ import {
 } from '@playwright/test'
 
 import { createE2ERuntimeResources } from './e2e-runtime'
+import { assistantQuestion, startDemoModel } from './product-assistant'
+import { demoDesigns, posterName } from './product-designs'
 
 const rootDirectory = resolve(import.meta.dirname, '..')
 const outputDirectory = join(rootDirectory, 'apps/docs/public/product')
@@ -558,15 +560,14 @@ export async function seed(
         await renderCover(browser, 'low-tide', 'Tide tables, read slowly'),
         await renderCover(browser, 'boats', 'A morning at the gauge'),
     ]
-    const assetIds: string[] = []
-    for (const [index, bytes] of covers.entries()) {
+    const uploadImage = async (originalFilename: string, contentType: string, bytes: Buffer) => {
         const upload = await send<{ upload: { intentId: string } }>(
             api,
             'POST',
             `/api/projects/${projectId}/media/uploads`,
             {
-                originalFilename: `field-notes-cover-${index + 1}.png`,
-                contentType: 'image/png',
+                originalFilename,
+                contentType,
                 expectedSize: bytes.length,
                 defaultAccessibilityText: 'A Field Notes cover card with the title of the post',
             }
@@ -579,7 +580,30 @@ export async function seed(
             'POST',
             `${path}/finalize`
         )
-        assetIds.push(finalized.media.asset.id)
+        return finalized.media.asset.id
+    }
+    const assetIds: string[] = []
+    for (const [index, bytes] of covers.entries())
+        assetIds.push(await uploadImage(`field-notes-cover-${index + 1}.png`, 'image/png', bytes))
+
+    const photo = await uploadImage(
+        'low-water.webp',
+        'image/webp',
+        Buffer.from(await Bun.file(join(rootDirectory, 'apps/docs/public/photos/bay.webp')).bytes())
+    )
+    const designs = `/api/projects/${projectId}/image-designs`
+    for (const { name, isTemplate, changes } of demoDesigns(photo)) {
+        const { design } = await send<{ design: { id: string; revision: number } }>(
+            api,
+            'POST',
+            `${designs}/compose`,
+            { name, changes }
+        )
+        if (isTemplate)
+            await send(api, 'PATCH', `${designs}/${design.id}`, {
+                isTemplate,
+                revision: design.revision,
+            })
     }
 
     let publishedChannelId: string | undefined
@@ -665,7 +689,15 @@ export async function seed(
 // Capture
 // ---------------------------------------------------------------------------------------
 
-const viewNames = ['calendar', 'queue', 'compose', 'post'] as const
+const viewNames = [
+    'calendar',
+    'queue',
+    'compose',
+    'post',
+    'editor',
+    'designs',
+    'assistant',
+] as const
 type View = (typeof viewNames)[number]
 
 /** Both the full window and, for calendar and queue, the crop the home page shows. */
@@ -751,9 +783,11 @@ async function takeView(
     view: View,
     theme: Theme
 ): Promise<Shot[]> {
-    const { identities } = seeded
+    // A streamed conversation cannot be rewritten, so its page keeps the real ids.
+    const identities = view === 'assistant' ? DEMO_IDENTITIES : seeded.identities
     const page = await context.newPage()
-    await page.clock.setFixedTime(FROZEN_NOW)
+    // A conversation carries the time of the server, which cannot be moved.
+    await page.clock.setFixedTime(view === 'assistant' ? Date.now() : FROZEN_NOW)
     await page.route('**/api/**', async route => {
         const request = route.request()
         const requestUrl = request.url()
@@ -763,6 +797,7 @@ async function takeView(
         // SSE streams and binary media uploads/content never carry JSON ids to rewrite.
         if (
             pathname.endsWith('/events') ||
+            pathname === '/api/assistant/stream' ||
             (request.method() === 'PUT' && pathname.includes('/media/uploads/'))
         ) {
             await route.continue({ url: realUrl }).catch(error => {
@@ -846,7 +881,7 @@ async function takeView(
 }
 
 async function capture(page: Page, seeded: Seeded, view: View, theme: Theme): Promise<Shot[]> {
-    const projectId = DEMO_IDENTITIES.projectId
+    const { projectId } = view === 'assistant' ? seeded.identities : DEMO_IDENTITIES
     const shots: Shot[] = []
     const full = async (name: View | `${View}-mobile`) =>
         shots.push({
@@ -917,6 +952,31 @@ async function capture(page: Page, seeded: Seeded, view: View, theme: Theme): Pr
         await page.setViewportSize(MOBILE)
         await settle(page)
         await full('post-mobile')
+    } else if (view === 'editor') {
+        await openView(page, projectId, 'media')
+        await page.getByRole('button', { name: posterName, exact: true }).click()
+        const layer = page.getByRole('button', { name: /Tide tables/ }).first()
+        await layer.waitFor()
+        await settle(page)
+        await layer.click()
+        await page.waitForTimeout(500)
+        await full('editor')
+    } else if (view === 'designs') {
+        await openView(page, projectId, 'media')
+        await page.locator('[data-image-designs] img').first().waitFor()
+        await settle(page)
+        await full('designs')
+    } else if (view === 'assistant') {
+        await openView(page, projectId, 'overview')
+        await page.getByRole('button', { name: 'Assistant', exact: true }).first().click()
+        await page.getByRole('button', { name: 'New conversation', exact: true }).first().click()
+        const field = page.getByRole('textbox', { name: /message/i }).first()
+        await field.fill(assistantQuestion)
+        await field.press('Enter')
+        await page.locator('[data-assistant-block="image-design"] img').waitFor()
+        await page.getByText('Shall I draft the post').waitFor()
+        await settle(page)
+        await full('assistant')
     } else {
         await openView(page, projectId, 'publications/new?date=2035-03-15&time=10:00')
         const editor = page.locator('[contenteditable="true"]').first()
@@ -1009,6 +1069,34 @@ async function encode(
 
 // ---------------------------------------------------------------------------------------
 
+/** Connects the Assistant to a model that always answers the same. */
+async function giveAssistant(webOrigin: string, { storageState, identities }: Seeded) {
+    const model = startDemoModel(() => identities.projectId)
+    const api = await request.newContext({ baseURL: webOrigin, storageState })
+    const settings = '/api/settings/assistant'
+    const { connection } = await send<{ connection: { id: string } }>(
+        api,
+        'POST',
+        `${settings}/connections`,
+        {
+            provider: 'openai-compatible',
+            label: 'Your model',
+            baseUrl: `${model.url}v1`,
+            models: [{ id: 'your-model' }],
+            defaultModel: 'your-model',
+        }
+    )
+    const { limits } = (await (await api.get(settings)).json()) as { limits: object }
+    await send(api, 'PUT', settings, {
+        enabled: true,
+        defaultConnectionId: connection.id,
+        defaultModel: 'your-model',
+        limits,
+    })
+    await api.dispose()
+    return model
+}
+
 function option(name: string): string | undefined {
     const index = process.argv.indexOf(name)
     return index === -1 ? undefined : process.argv[index + 1]
@@ -1028,11 +1116,14 @@ async function main(): Promise<void> {
     if (keepPng !== undefined) await mkdir(keepPng, { recursive: true })
 
     const installation = await startInstallation()
+    let model: ReturnType<typeof startDemoModel> | undefined
     const browser = await chromium.launch({
         args: ['--disable-gpu', '--num-raster-threads=1', '--font-render-hinting=none'],
     })
     try {
         const seeded = await seed(browser, installation.webOrigin)
+        if (selected.includes('assistant'))
+            model = await giveAssistant(installation.webOrigin, seeded)
         const written: string[] = []
         for (const theme of themes) {
             const context = await newContext(
@@ -1052,6 +1143,7 @@ async function main(): Promise<void> {
         for (const file of written) console.log(`  ${file}`)
     } finally {
         await browser.close()
+        await model?.stop(true)
         await installation.stop()
     }
 }
