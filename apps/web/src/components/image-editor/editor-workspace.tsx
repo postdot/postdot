@@ -6,6 +6,7 @@ import {
     createVector,
     type CropState,
     documentColors,
+    mergeDocuments,
     drawingColor,
     isStrokeTool,
     recolored,
@@ -78,6 +79,12 @@ import { imagePalette } from './canvas/image-palette'
 import { useLayerImages, type LayerImages } from './canvas/layer-images'
 import { useCanvasView } from './canvas/use-canvas-view'
 import { CropWorkspace } from './crop-workspace'
+import {
+    EditorAssistant,
+    EditorAssistantButton,
+    useDesignChanges,
+    useEditorAssistant,
+} from './editor-assistant'
 import { EditorHeader, UndoButtons } from './editor-header'
 import { fitText, forgetLayouts, layerHeight } from './model/text-layout'
 import { useHistory } from './model/use-history'
@@ -145,8 +152,12 @@ export function EditorWorkspace({
     const [layersOpen, setLayersOpen] = useState(false)
     const [renaming, setRenaming] = useState(false)
     const [saving, setSaving] = useState(false)
+    const [wantsAssistant, setAssistantOpen] = useState(false)
+    const assistantOpen = useEditorAssistant() !== null && wantsAssistant
     const [design, setDesign] = useState(openedDesign)
     const [name, setName] = useState(openedName)
+    /** The document as the server has it, in the revision of `design`. */
+    const stored = useRef(opened)
     const [outdated, setOutdated] = useState(false)
     const queryClient = useQueryClient()
     /** Whoever opened a picture wants a picture; a design or an empty page is kept to go on. */
@@ -356,7 +367,7 @@ export function EditorWorkspace({
     }
 
     /** Keeps the design. Someone else's newer one is never written over. */
-    async function keep(asCopy = false): Promise<ImageDesign | null> {
+    async function keep(asCopy = false, quiet = false, over = design): Promise<ImageDesign | null> {
         if (saving) return null
         finishText()
         setError(null)
@@ -365,7 +376,7 @@ export function EditorWorkspace({
         const shown = history.read()
         try {
             await images.loadAll(shown)
-            const stored = await images.persist(
+            const sent = await images.persist(
                 shown,
                 async source => (await onUploadImage(source)).asset.id
             )
@@ -373,22 +384,26 @@ export function EditorWorkspace({
                 projectId,
                 {
                     name: name.trim() || m.image_design_untitled(),
-                    document: JSON.stringify(stored),
+                    document: JSON.stringify(sent),
                     preview: await renderPreview(shown, images),
                 },
-                asCopy ? null : design
+                asCopy ? null : over
             )
             setDesign(saved)
             setName(saved.name)
+            stored.current = shown
             history.markSaved(shown)
             if (design === null) onDesignCreated?.()
-            toast.add({ type: 'success', title: m.image_design_saved_message() })
+            if (!quiet) toast.add({ type: 'success', title: m.image_design_saved_message() })
             void queryClient.invalidateQueries({ queryKey: imageDesignsKey(projectId) })
             return saved
         } catch (caught) {
-            if (caught instanceof ApiError && caught.code === 'image_design_changed')
+            if (caught instanceof ApiError && caught.code === 'image_design_changed') {
+                // The Assistant works on this page too: what it changed is no one else's.
+                const newer = assistantOpen && over === design ? await catchUp() : null
+                if (newer !== null && newer !== design) return await keep(false, quiet, newer)
                 setOutdated(true)
-            else setError(m.image_design_save_error())
+            } else setError(m.image_design_save_error())
             return null
         } finally {
             setSaving(false)
@@ -403,10 +418,67 @@ export function EditorWorkspace({
             setName(from.name)
             if (from.isTemplate) return
             setDesign(read.design)
+            stored.current = history.read()
             history.markSaved(history.read())
         } catch {
             setError(m.media_editor_unreadable())
         }
+    }
+
+    /**
+     * Brings in what was saved meanwhile, beside what was changed here and is not saved yet.
+     * Null when it has to wait: a drag or a save ends before the page changes under it.
+     */
+    async function catchUp(): Promise<ImageDesign | null> {
+        if (design === null) return null
+        try {
+            const read = await readDesign(design)
+            if (history.busy() || saving) return null
+            if (read.design.revision === design.revision) return design
+            const untouched = history.read() === stored.current
+            const merged = mergeDocuments(stored.current, history.read(), read.document)
+            history.update(() => ({
+                ...merged,
+                layers: merged.layers.map(layer =>
+                    layer.kind === 'text' ? fitText(layer) : layer
+                ),
+            }))
+            stored.current = untouched ? history.read() : read.document
+            if (untouched) history.markSaved(history.read())
+            if (name === design.name) setName(read.design.name)
+            setDesign(read.design)
+            setOutdated(false)
+            return read.design
+        } catch {
+            setError(m.media_editor_unreadable())
+            return design
+        }
+    }
+
+    const changes = useDesignChanges(design?.id)
+    const seen = useRef(changes)
+    const latest = useRef(catchUp)
+    latest.current = catchUp
+    useEffect(() => {
+        if (changes === '' || changes === seen.current) return
+        seen.current = changes
+        let retry: ReturnType<typeof setTimeout> | undefined
+        let active = true
+        const attempt = async () => {
+            if ((await latest.current()) === null && active)
+                retry = setTimeout(() => void attempt(), 300)
+        }
+        void attempt()
+        return () => {
+            active = false
+            clearTimeout(retry)
+        }
+    }, [changes])
+
+    const openDesign = {
+        id: design?.id ?? null,
+        keep: async () =>
+            design !== null && !dirty ? design.id : ((await keep(false, true))?.id ?? null),
     }
 
     async function save(format: SaveFormat) {
@@ -717,6 +789,10 @@ export function EditorWorkspace({
                 onClose={() => requestClose.current()}>
                 <UndoButtons history={history} disabled={saving} />
                 <div className="ms-auto flex items-center gap-1">
+                    <EditorAssistantButton
+                        open={assistantOpen}
+                        onToggle={() => setAssistantOpen(open => !open)}
+                    />
                     <IconButton
                         type="button"
                         variant="ghost"
@@ -837,146 +913,157 @@ export function EditorWorkspace({
                     </ButtonGroup>
                 </div>
             </EditorHeader>
-            <div
-                inert={saving}
-                className="flex min-h-0 flex-1 bg-surface-canvas max-md:flex-col"
-                onDragOver={event => event.preventDefault()}
-                onDrop={event => {
-                    event.preventDefault()
-                    event.stopPropagation()
-                    void addFiles([...event.dataTransfer.files])
-                }}>
-                <aside
-                    aria-label={m.image_layers_label()}
-                    className="w-56 shrink-0 overflow-y-auto bg-surface-raised p-2 max-lg:hidden">
-                    <h3 className="flex h-8 items-center px-2 text-xs font-medium">
-                        {m.image_layers_label()}
-                    </h3>
-                    {layersPanel}
-                </aside>
-                <div className="relative min-h-0 min-w-0 flex-1">
-                    <ContextMenu>
-                        <ContextMenuTrigger
-                            render={<div className="absolute inset-0" />}
-                            onContextMenu={event => {
-                                if (selection.length > 0 || clipboard.current.length > 0) return
-                                event.preventDefault()
-                                event.preventBaseUIHandler()
-                            }}>
-                            <ImageCanvas
-                                ref={canvas}
-                                history={history}
-                                images={images}
-                                version={pixels + fonts}
-                                canvasView={canvasView}
-                                tool={tool}
-                                panning={panning}
-                                selection={selection}
-                                editingId={editing?.id ?? null}
-                                ink={ink}
-                                accent={primary}
-                                strokeLook={strokeLook}
-                                onSelect={select}
-                                onToolDone={() => setTool('select')}
-                                onEditText={editText}
-                                onTextChange={(id, text) =>
-                                    history.update(
-                                        current =>
-                                            patchLayers(current, [id], layer =>
-                                                layer.kind === 'text'
-                                                    ? fitText({ ...layer, text })
-                                                    : layer
-                                            ),
-                                        `text ${id}`
-                                    )
-                                }
-                                onFinishText={finishText}
-                                onCrop={setCropping}
-                                onPickColor={
-                                    picking &&
-                                    (color => {
-                                        setPicking(null)
-                                        picking.use(color)
-                                    })
+            <div className="flex min-h-0 flex-1 max-md:flex-col">
+                <div
+                    inert={saving}
+                    className="flex min-h-0 min-w-0 flex-1 bg-surface-canvas max-md:flex-col"
+                    onDragOver={event => event.preventDefault()}
+                    onDrop={event => {
+                        event.preventDefault()
+                        event.stopPropagation()
+                        void addFiles([...event.dataTransfer.files])
+                    }}>
+                    <aside
+                        aria-label={m.image_layers_label()}
+                        className="w-56 shrink-0 overflow-y-auto bg-surface-raised p-2 max-lg:hidden">
+                        <h3 className="flex h-8 items-center px-2 text-xs font-medium">
+                            {m.image_layers_label()}
+                        </h3>
+                        {layersPanel}
+                    </aside>
+                    <div className="relative min-h-0 min-w-0 flex-1">
+                        <ContextMenu>
+                            <ContextMenuTrigger
+                                render={<div className="absolute inset-0" />}
+                                onContextMenu={event => {
+                                    if (selection.length > 0 || clipboard.current.length > 0) return
+                                    event.preventDefault()
+                                    event.preventBaseUIHandler()
+                                }}>
+                                <ImageCanvas
+                                    ref={canvas}
+                                    history={history}
+                                    images={images}
+                                    version={pixels + fonts}
+                                    canvasView={canvasView}
+                                    tool={tool}
+                                    panning={panning}
+                                    selection={selection}
+                                    editingId={editing?.id ?? null}
+                                    ink={ink}
+                                    accent={primary}
+                                    strokeLook={strokeLook}
+                                    onSelect={select}
+                                    onToolDone={() => setTool('select')}
+                                    onEditText={editText}
+                                    onTextChange={(id, text) =>
+                                        history.update(
+                                            current =>
+                                                patchLayers(current, [id], layer =>
+                                                    layer.kind === 'text'
+                                                        ? fitText({ ...layer, text })
+                                                        : layer
+                                                ),
+                                            `text ${id}`
+                                        )
+                                    }
+                                    onFinishText={finishText}
+                                    onCrop={setCropping}
+                                    onPickColor={
+                                        picking &&
+                                        (color => {
+                                            setPicking(null)
+                                            picking.use(color)
+                                        })
+                                    }
+                                />
+                            </ContextMenuTrigger>
+                            <LayerMenu actions={actions} />
+                        </ContextMenu>
+                        <Toolbar
+                            tool={tool}
+                            projectId={projectId}
+                            canCrop={cropTarget !== null}
+                            onTool={next => {
+                                finishText()
+                                setPicking(null)
+                                setTool(next)
+                            }}
+                            onCrop={() => cropTarget && setCropping(cropTarget.id)}
+                            onAddFiles={files => void addFiles(files)}
+                            onAddAsset={assetId => void addAsset(assetId)}
+                            onAddEmoji={addEmoji}
+                        />
+                        {outdated ? (
+                            <Alert
+                                variant="destructive"
+                                className="absolute inset-x-0 top-3 z-20 mx-auto w-max max-w-[calc(100%-1.5rem)]">
+                                <AlertDescription className="flex flex-wrap items-center gap-3">
+                                    {m.image_design_changed_error()}
+                                    <Button type="button" size="sm" onClick={() => void keep(true)}>
+                                        {m.image_design_copy_label()}
+                                    </Button>
+                                </AlertDescription>
+                            </Alert>
+                        ) : null}
+                        {error ? (
+                            <Alert
+                                variant="destructive"
+                                className="absolute inset-x-0 top-3 z-20 mx-auto w-max max-w-[calc(100%-1.5rem)]">
+                                <AlertDescription>{error}</AlertDescription>
+                            </Alert>
+                        ) : null}
+                    </div>
+                    <aside
+                        aria-label={m.image_properties_label()}
+                        data-image-inspector="true"
+                        className={cn(
+                            'grid shrink-0 content-start gap-4 overflow-y-auto bg-surface-raised p-4 md:w-68',
+                            'max-md:max-h-[38dvh] max-md:pb-[max(1rem,env(safe-area-inset-bottom))]',
+                            // On a phone the page keeps the room until something is selected.
+                            selected.length === 0 &&
+                                strokeTool === null &&
+                                !layersOpen &&
+                                !(empty && designs.length > 0) &&
+                                'max-md:hidden',
+                            // The conversation takes its place where both do not fit.
+                            assistantOpen && 'max-xl:hidden'
+                        )}>
+                        {layersOpen ? <div className="-mx-2 lg:hidden">{layersPanel}</div> : null}
+                        {empty && strokeTool === null ? (
+                            <DesignStarts designs={designs} onStart={from => void begin(from)} />
+                        ) : null}
+                        {strokeTool ? (
+                            <DrawPanel
+                                tool={strokeTool}
+                                look={strokeLook}
+                                used={used}
+                                onTool={setTool}
+                                onColor={setStrokeColor}
+                                onSize={size =>
+                                    setStrokeSizes(sizes => ({ ...sizes, [strokeTool]: size }))
                                 }
                             />
-                        </ContextMenuTrigger>
-                        <LayerMenu actions={actions} />
-                    </ContextMenu>
-                    <Toolbar
-                        tool={tool}
-                        projectId={projectId}
-                        canCrop={cropTarget !== null}
-                        onTool={next => {
-                            finishText()
-                            setPicking(null)
-                            setTool(next)
-                        }}
-                        onCrop={() => cropTarget && setCropping(cropTarget.id)}
-                        onAddFiles={files => void addFiles(files)}
-                        onAddAsset={assetId => void addAsset(assetId)}
-                        onAddEmoji={addEmoji}
-                    />
-                    {outdated ? (
-                        <Alert
-                            variant="destructive"
-                            className="absolute inset-x-0 top-3 z-20 mx-auto w-max max-w-[calc(100%-1.5rem)]">
-                            <AlertDescription className="flex flex-wrap items-center gap-3">
-                                {m.image_design_changed_error()}
-                                <Button type="button" size="sm" onClick={() => void keep(true)}>
-                                    {m.image_design_copy_label()}
-                                </Button>
-                            </AlertDescription>
-                        </Alert>
-                    ) : null}
-                    {error ? (
-                        <Alert
-                            variant="destructive"
-                            className="absolute inset-x-0 top-3 z-20 mx-auto w-max max-w-[calc(100%-1.5rem)]">
-                            <AlertDescription>{error}</AlertDescription>
-                        </Alert>
-                    ) : null}
+                        ) : (
+                            <Inspector
+                                history={history}
+                                images={images}
+                                selected={selected}
+                                original={original}
+                                used={used}
+                                ink={ink}
+                                onCrop={setCropping}
+                            />
+                        )}
+                    </aside>
                 </div>
-                <aside
-                    aria-label={m.image_properties_label()}
-                    data-image-inspector="true"
-                    className={cn(
-                        'grid shrink-0 content-start gap-4 overflow-y-auto bg-surface-raised p-4 md:w-68',
-                        'max-md:max-h-[38dvh] max-md:pb-[max(1rem,env(safe-area-inset-bottom))]',
-                        // On a phone the page keeps the room until something is selected.
-                        selected.length === 0 &&
-                            strokeTool === null &&
-                            !layersOpen &&
-                            !(empty && designs.length > 0) &&
-                            'max-md:hidden'
-                    )}>
-                    {layersOpen ? <div className="-mx-2 lg:hidden">{layersPanel}</div> : null}
-                    {empty && strokeTool === null ? (
-                        <DesignStarts designs={designs} onStart={from => void begin(from)} />
-                    ) : null}
-                    {strokeTool ? (
-                        <DrawPanel
-                            tool={strokeTool}
-                            look={strokeLook}
-                            used={used}
-                            onTool={setTool}
-                            onColor={setStrokeColor}
-                            onSize={size =>
-                                setStrokeSizes(sizes => ({ ...sizes, [strokeTool]: size }))
-                            }
-                        />
-                    ) : (
-                        <Inspector
-                            history={history}
-                            images={images}
-                            selected={selected}
-                            original={original}
-                            used={used}
-                            ink={ink}
-                            onCrop={setCropping}
-                        />
-                    )}
-                </aside>
+                {assistantOpen ? (
+                    <EditorAssistant
+                        projectId={projectId}
+                        onClose={() => setAssistantOpen(false)}
+                        openDesign={openDesign}
+                    />
+                ) : null}
             </div>
             {leave}
         </PickFromImage>

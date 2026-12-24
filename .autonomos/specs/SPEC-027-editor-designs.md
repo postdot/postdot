@@ -92,7 +92,9 @@ them. An API key needs `project:read` to open and `media:manage` to save.
    stays a picture inside it.
 6. Download and open a `.postdot` file (done on 2026-12-24): an archive with `design.json` and the
    pictures. Whoever opens it adds the pictures to their library under new ids.
-7. The assistant beside the open editor: what it changes shows as it happens.
+7. The assistant beside the open editor (done on 2026-12-24): a message saves the design first and
+   names it to the model. What the assistant saves is merged, layer by layer and field by field, with
+   what the person changed meanwhile (`mergeDocuments`); on the same field the person wins.
 
 ## Done when
 

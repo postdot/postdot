@@ -478,10 +478,10 @@ export function DashboardShell({
                                 <PaneErrorBoundary
                                     onClose={closeConversationPane}
                                     resetKey={conversationPaneKey}>
-                                    {workspace.sharedSelection ||
-                                    (workspace.sharedEnabled &&
-                                        workspace.newConversation &&
-                                        workspace.newScope.kind !== 'private') ? (
+                                    {workspace.lent ? null : workspace.sharedSelection ||
+                                      (workspace.sharedEnabled &&
+                                          workspace.newConversation &&
+                                          workspace.newScope.kind !== 'private') ? (
                                         <SharedAssistantPanel
                                             visible={showConversationEffective}
                                             projectId={isUserPreferences ? null : selectedProjectId}

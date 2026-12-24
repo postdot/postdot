@@ -176,6 +176,22 @@ function coveredTexts(layers: readonly Json[]): string[] {
     })
 }
 
+/** A text longer than the page is cut, which its place and size alone do not say. */
+const cutTexts = (layers: readonly Json[], page: unknown): string[] =>
+    layers.flatMap(({ id, kind, x, y, width, height }) => {
+        if (kind !== 'text' || !isRecord(page)) return []
+        const past =
+            Number(x) < 0 ||
+            Number(y) < 0 ||
+            Number(x) + Number(width) > Number(page.width) ||
+            Number(y) + Number(height) > Number(page.height)
+        return past
+            ? [
+                  `Check: text ${String(id)} goes past the page. Give it a smaller fontSize, or a width to wrap in.`,
+              ]
+            : []
+    })
+
 /** The words a change writes: the part of it a person can judge without seeing the page. */
 const wordsOf = (changes: readonly Json[]) =>
     changes
@@ -308,6 +324,7 @@ export const designTools: readonly AssistantToolSpec<DesignResult>[] = [
                             ...(isRecord(body.page) ? [`page ${JSON.stringify(body.page)}`] : []),
                             ...layers.map(layer => JSON.stringify(layerSummary(layer))),
                             ...coveredTexts(layers),
+                            ...cutTexts(layers, body.page),
                         ].join('\n'),
                         show(id, name)
                     ),

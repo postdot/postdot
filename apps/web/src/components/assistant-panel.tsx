@@ -66,6 +66,11 @@ import { MediaAttachmentPicker, type MediaSelection } from '@/components/media-a
 import { SharedScopePill } from '@/components/shared-assistant-scope'
 import type { AssistantReasoningLevel } from '@/lib/assistant-history'
 import { linkStudioPaths, studioAnswerLink } from '@/lib/assistant-layout'
+import {
+    InsideAssistantProvider,
+    type OpenDesign,
+    useInsideAssistant,
+} from '@/lib/assistant-surface'
 import { copyToClipboard } from '@/lib/clipboard'
 import { composerBridgeCandidateText } from '@/lib/composer-assistant-bridge'
 import { useDashboardGlobal, useIsLabsFeatureEnabled } from '@/lib/dashboard-context'
@@ -222,10 +227,13 @@ export function AssistantConversation({
     projectId,
     visible,
     controls,
+    openDesign,
 }: {
     readonly projectId: string | null
     readonly visible: boolean
     readonly controls?: React.ReactNode
+    /** Beside the image editor: what a message is about, saved before the message leaves. */
+    readonly openDesign?: OpenDesign
 }) {
     const { locale } = useLanguage()
     const workspace = useAssistantWorkspace()
@@ -359,12 +367,15 @@ export function AssistantConversation({
         readingPosition.current = Infinity
         workspace.beginPendingSend(conversationId)
         try {
+            const designId = await openDesign?.keep()
+            if (designId === null) throw new Error('The open design could not be saved')
             const id = conversationId ?? (await workspace.createConversation())
             workspace.attachPendingSend(id)
             const response = await post(scoped('/api/assistant/messages', id), {
                 text,
                 ...(choice ? { choiceEntryId: choice.entryId } : {}),
                 ...(projectId === null ? {} : { projectId }),
+                ...(designId === undefined ? {} : { designId }),
             })
             if (response.ok) {
                 readingPosition.current = Infinity
@@ -522,405 +533,422 @@ export function AssistantConversation({
         </div>
     )
 
-    const showBrowser = workspace.browserEnabled && browserLabsEnabled
+    // Beside the image editor there is no room for it, and it would open behind.
+    const showBrowser = workspace.browserEnabled && browserLabsEnabled && openDesign === undefined
 
     const reduceMotion = useReducedMotion()
+    const surface = useMemo(() => ({ openDesign }), [openDesign])
     return (
-        <MotionLazy>
-            <MotionConfig
-                transition={{ layout: { duration: reduceMotion ? 0 : 0.18, ease: 'easeOut' } }}>
-                <section
-                    aria-label={m.assistant_title()}
-                    data-assistant-docked={workspace.assistant ? undefined : 'true'}
-                    className={cn(
-                        'group/panel flex h-full min-h-0 min-w-0 flex-col',
-                        paneSurfaceClass
-                    )}>
-                    <header className="flex items-center justify-between gap-2 px-4 py-3">
-                        <h1 className="min-w-0 truncate text-sm font-semibold">
-                            {active?.title || m.assistant_title()}
-                        </h1>
-                        {showBrowser || controls ? (
-                            <div className="flex shrink-0 items-center gap-1">
-                                {showBrowser && visible && projectId !== null ? (
-                                    workspace.tablet && workspace.assistant ? (
-                                        <div
-                                            role="group"
-                                            aria-label={m.browser_tabs_label()}
-                                            className="flex rounded-lg bg-surface-inset p-0.5">
-                                            <Button
-                                                type="button"
-                                                size="sm"
-                                                variant="ghost"
-                                                aria-pressed={
-                                                    !workspace.browserOpen ||
-                                                    workspace.browserSurface === 'conversation'
+        <InsideAssistantProvider value={surface}>
+            <MotionLazy>
+                <MotionConfig
+                    transition={{ layout: { duration: reduceMotion ? 0 : 0.18, ease: 'easeOut' } }}>
+                    <section
+                        aria-label={m.assistant_title()}
+                        data-assistant-docked={
+                            workspace.assistant && openDesign === undefined ? undefined : 'true'
+                        }
+                        className={cn(
+                            'group/panel flex h-full min-h-0 min-w-0 flex-col',
+                            paneSurfaceClass
+                        )}>
+                        <header className="flex items-center justify-between gap-2 px-4 py-3">
+                            <h1 className="min-w-0 truncate text-sm font-semibold">
+                                {active?.title || m.assistant_title()}
+                            </h1>
+                            {showBrowser || controls ? (
+                                <div className="flex shrink-0 items-center gap-1">
+                                    {showBrowser && visible && projectId !== null ? (
+                                        workspace.tablet && workspace.assistant ? (
+                                            <div
+                                                role="group"
+                                                aria-label={m.browser_tabs_label()}
+                                                className="flex rounded-lg bg-surface-inset p-0.5">
+                                                <Button
+                                                    type="button"
+                                                    size="sm"
+                                                    variant="ghost"
+                                                    aria-pressed={
+                                                        !workspace.browserOpen ||
+                                                        workspace.browserSurface === 'conversation'
+                                                    }
+                                                    className="h-7 rounded-md px-2.5 aria-pressed:bg-surface-raised aria-pressed:shadow-sm"
+                                                    onClick={() =>
+                                                        workspace.setBrowserSurface('conversation')
+                                                    }>
+                                                    {m.browser_surface_conversation()}
+                                                </Button>
+                                                <Button
+                                                    type="button"
+                                                    size="sm"
+                                                    variant="ghost"
+                                                    aria-pressed={
+                                                        workspace.browserOpen &&
+                                                        workspace.browserSurface === 'browser'
+                                                    }
+                                                    className="h-7 rounded-md px-2.5 aria-pressed:bg-surface-raised aria-pressed:shadow-sm"
+                                                    onClick={() => {
+                                                        workspace.openBrowser('person')
+                                                        workspace.setBrowserSurface('browser')
+                                                    }}>
+                                                    {m.browser_surface_browser()}
+                                                </Button>
+                                            </div>
+                                        ) : (
+                                            <IconButton
+                                                label={m.assistant_browser_title()}
+                                                variant={
+                                                    workspace.browserOpen ? 'secondary' : 'ghost'
                                                 }
-                                                className="h-7 rounded-md px-2.5 aria-pressed:bg-surface-raised aria-pressed:shadow-sm"
+                                                size="icon-sm"
+                                                aria-pressed={workspace.browserOpen}
+                                                className="relative"
                                                 onClick={() =>
-                                                    workspace.setBrowserSurface('conversation')
+                                                    workspace.browserOpen
+                                                        ? workspace.closeBrowser()
+                                                        : workspace.openBrowser('person')
                                                 }>
-                                                {m.browser_surface_conversation()}
+                                                <GlobalIcon aria-hidden="true" />
+                                                {workspace.agentBrowserActive &&
+                                                !workspace.browserOpen ? (
+                                                    <span
+                                                        aria-hidden="true"
+                                                        className="pointer-events-none absolute top-1 right-1 size-1.5 rounded-full bg-primary"
+                                                    />
+                                                ) : null}
+                                            </IconButton>
+                                        )
+                                    ) : null}
+                                    {controls}
+                                </div>
+                            ) : null}
+                        </header>
+                        <div
+                            ref={transcript}
+                            className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
+                            onScroll={event => {
+                                const element = event.currentTarget
+                                if (visible)
+                                    readingPosition.current =
+                                        element.scrollHeight -
+                                            element.scrollTop -
+                                            element.clientHeight <
+                                        16
+                                            ? Infinity
+                                            : element.scrollTop
+                            }}>
+                            <div className="mx-auto max-w-[46rem] px-4 py-5 sm:px-6" role="log">
+                                {state.entries.length === 0 &&
+                                state.partial === '' &&
+                                !workspace.working ? (
+                                    <AssistantWelcome
+                                        onSuggest={text => {
+                                            setDraft(text)
+                                            composerRef.current?.focus()
+                                        }}
+                                    />
+                                ) : null}
+                                <motion.ol layout className="flex flex-col gap-3">
+                                    {transcriptRows.map((row, index) => {
+                                        if ('kind' in row) {
+                                            return (
+                                                <motion.li layout key={row.id} className="min-w-0">
+                                                    <AssistantReasoningBlock
+                                                        reasoning={row.reasoning}
+                                                        reasoningTruncated={row.reasoningTruncated}
+                                                        reasoningDurationMs={
+                                                            row.reasoningDurationMs
+                                                        }
+                                                    />
+                                                </motion.li>
+                                            )
+                                        }
+                                        if ('call' in row) {
+                                            const { call, count, status } = row
+                                            return (
+                                                <AssistantToolRow
+                                                    // Some model servers number their calls from
+                                                    // zero in every answer.
+                                                    key={`${call.id}:${index}`}
+                                                    label={actionLabel(call.name)}
+                                                    isReadTool={readTools.has(call.name)}
+                                                    count={count}
+                                                    formattedCount={formatNumber(count, locale)}
+                                                    status={status}
+                                                />
+                                            )
+                                        }
+                                        const { entry } = row
+                                        const movedTo = projectChanges.before.get(entry.id)
+                                        return (
+                                            <Fragment key={entry.id}>
+                                                {movedTo === undefined ? null : (
+                                                    <AssistantProjectChange projectId={movedTo} />
+                                                )}
+                                                <EntryRow
+                                                    entry={entry}
+                                                    projectId={projectId}
+                                                    choice={
+                                                        choices.get(entry.id) ??
+                                                        (acceptedChoice &&
+                                                        acceptedChoice.conversationId ===
+                                                            conversationId &&
+                                                        acceptedChoice.entryId === entry.id
+                                                            ? acceptedChoice.option
+                                                            : undefined)
+                                                    }
+                                                    choiceDisabled={
+                                                        state.running ||
+                                                        sending ||
+                                                        disabledModel ||
+                                                        latestReplyOrChoice?.id !== entry.id
+                                                    }
+                                                    onChoose={option =>
+                                                        void send(undefined, {
+                                                            entryId: entry.id,
+                                                            option,
+                                                        })
+                                                    }
+                                                    onUndoMemory={async callId =>
+                                                        (
+                                                            await post(
+                                                                scoped(
+                                                                    '/api/assistant/memory-undo'
+                                                                ),
+                                                                {
+                                                                    callId,
+                                                                }
+                                                            )
+                                                        ).ok
+                                                    }
+                                                />
+                                            </Fragment>
+                                        )
+                                    })}
+                                    <AssistantLiveActivity
+                                        running={state.running}
+                                        pendingSendStartedAt={workspace.pendingSendStartedAt}
+                                        activity={state.activity}
+                                        clockOffsetMs={state.clockOffsetMs}
+                                        reasoningPartial={state.reasoningPartial}
+                                        partial={state.partial}
+                                    />
+                                    {state.partial === '' ? null : (
+                                        <motion.li layout={false}>
+                                            <AssistantMarkdown text={state.partial} />
+                                        </motion.li>
+                                    )}
+                                    {/* Said before the message leaves: it would act in this project. */}
+                                    {projectChanges.next === undefined || state.running ? null : (
+                                        <AssistantProjectChange projectId={projectChanges.next} />
+                                    )}
+                                </motion.ol>
+
+                                {state.approvals.map(approval =>
+                                    isMemoryApproval(approval) ? (
+                                        <MemoryApprovalCard
+                                            key={approval.callId}
+                                            approval={approval}
+                                            preferences={<AssistantMemoryPreferencesButton />}
+                                            onDecide={async (allow, edits) => {
+                                                const response = await post(
+                                                    scoped('/api/assistant/approvals'),
+                                                    { callId: approval.callId, allow, ...edits }
+                                                )
+                                                if (!response.ok) throw new Error('approval failed')
+                                            }}
+                                        />
+                                    ) : (
+                                        <ApprovalCard
+                                            key={approval.callId}
+                                            approval={approval}
+                                            label={actionLabel(approval.name)}
+                                            renderOpen={href => <AssistantOpenButton href={href} />}
+                                            onDecide={allow =>
+                                                void post(scoped('/api/assistant/approvals'), {
+                                                    callId: approval.callId,
+                                                    allow,
+                                                })
+                                            }
+                                        />
+                                    )
+                                )}
+
+                                {state.failure === null || state.running ? null : (
+                                    <div className="mt-3 flex flex-wrap items-center gap-3">
+                                        <p className="text-sm text-destructive">
+                                            {modelUnavailable(state.failure)
+                                                ? m.assistant_model_unavailable_error()
+                                                : m.assistant_failure()}
+                                        </p>
+                                        {lastQuestion === undefined ? null : (
+                                            <Button
+                                                disabled={sending || disabledModel}
+                                                onClick={() =>
+                                                    void send(undefined, undefined, lastQuestion)
+                                                }
+                                                size="sm"
+                                                type="button"
+                                                variant="outline">
+                                                {m.common_retry()}
                                             </Button>
+                                        )}
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+
+                        <div>
+                            {showBrowser &&
+                            workspace.mobile &&
+                            workspace.agentBrowserActive &&
+                            !workspace.browserOpen &&
+                            projectId !== null ? (
+                                <div
+                                    role="status"
+                                    className="mx-auto flex max-w-[46rem] items-center justify-between gap-2 px-4 pb-2 text-sm text-muted-foreground sm:px-6">
+                                    <span className="min-w-0 truncate">
+                                        {m.browser_agent_using()}
+                                    </span>
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="secondary"
+                                        onClick={() => workspace.openBrowser('person')}>
+                                        {m.browser_show()}
+                                    </Button>
+                                </div>
+                            ) : null}
+                            <form
+                                data-assistant-composer
+                                className="relative mx-auto max-w-[46rem] px-3 pt-1 pb-3 sm:px-6 sm:pb-4"
+                                onSubmit={event => void send(event)}>
+                                {disabledModel ? (
+                                    <div className="mb-2 flex flex-wrap items-center gap-2">
+                                        <p className="text-sm">
+                                            {m.assistant_model_disabled({ model: active.model })}{' '}
+                                            {m.assistant_model_disabled_choose()}
+                                        </p>
+                                        {defaultModel ? (
                                             <Button
                                                 type="button"
                                                 size="sm"
-                                                variant="ghost"
-                                                aria-pressed={
-                                                    workspace.browserOpen &&
-                                                    workspace.browserSurface === 'browser'
-                                                }
-                                                className="h-7 rounded-md px-2.5 aria-pressed:bg-surface-raised aria-pressed:shadow-sm"
-                                                onClick={() => {
-                                                    workspace.openBrowser('person')
-                                                    workspace.setBrowserSurface('browser')
-                                                }}>
-                                                {m.browser_surface_browser()}
-                                            </Button>
-                                        </div>
-                                    ) : (
-                                        <IconButton
-                                            label={m.assistant_browser_title()}
-                                            variant={workspace.browserOpen ? 'secondary' : 'ghost'}
-                                            size="icon-sm"
-                                            aria-pressed={workspace.browserOpen}
-                                            className="relative"
-                                            onClick={() =>
-                                                workspace.browserOpen
-                                                    ? workspace.closeBrowser()
-                                                    : workspace.openBrowser('person')
-                                            }>
-                                            <GlobalIcon aria-hidden="true" />
-                                            {workspace.agentBrowserActive &&
-                                            !workspace.browserOpen ? (
-                                                <span
-                                                    aria-hidden="true"
-                                                    className="pointer-events-none absolute top-1 right-1 size-1.5 rounded-full bg-primary"
-                                                />
-                                            ) : null}
-                                        </IconButton>
-                                    )
-                                ) : null}
-                                {controls}
-                            </div>
-                        ) : null}
-                    </header>
-                    <div
-                        ref={transcript}
-                        className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
-                        onScroll={event => {
-                            const element = event.currentTarget
-                            if (visible)
-                                readingPosition.current =
-                                    element.scrollHeight -
-                                        element.scrollTop -
-                                        element.clientHeight <
-                                    16
-                                        ? Infinity
-                                        : element.scrollTop
-                        }}>
-                        <div className="mx-auto max-w-[46rem] px-4 py-5 sm:px-6" role="log">
-                            {state.entries.length === 0 &&
-                            state.partial === '' &&
-                            !workspace.working ? (
-                                <AssistantWelcome
-                                    onSuggest={text => {
-                                        setDraft(text)
-                                        composerRef.current?.focus()
-                                    }}
-                                />
-                            ) : null}
-                            <motion.ol layout className="flex flex-col gap-3">
-                                {transcriptRows.map((row, index) => {
-                                    if ('kind' in row) {
-                                        return (
-                                            <motion.li layout key={row.id} className="min-w-0">
-                                                <AssistantReasoningBlock
-                                                    reasoning={row.reasoning}
-                                                    reasoningTruncated={row.reasoningTruncated}
-                                                    reasoningDurationMs={row.reasoningDurationMs}
-                                                />
-                                            </motion.li>
-                                        )
-                                    }
-                                    if ('call' in row) {
-                                        const { call, count, status } = row
-                                        return (
-                                            <AssistantToolRow
-                                                // Some model servers number their calls from
-                                                // zero in every answer.
-                                                key={`${call.id}:${index}`}
-                                                label={actionLabel(call.name)}
-                                                isReadTool={readTools.has(call.name)}
-                                                count={count}
-                                                formattedCount={formatNumber(count, locale)}
-                                                status={status}
-                                            />
-                                        )
-                                    }
-                                    const { entry } = row
-                                    const movedTo = projectChanges.before.get(entry.id)
-                                    return (
-                                        <Fragment key={entry.id}>
-                                            {movedTo === undefined ? null : (
-                                                <AssistantProjectChange projectId={movedTo} />
-                                            )}
-                                            <EntryRow
-                                                entry={entry}
-                                                projectId={projectId}
-                                                choice={
-                                                    choices.get(entry.id) ??
-                                                    (acceptedChoice &&
-                                                    acceptedChoice.conversationId ===
-                                                        conversationId &&
-                                                    acceptedChoice.entryId === entry.id
-                                                        ? acceptedChoice.option
-                                                        : undefined)
-                                                }
-                                                choiceDisabled={
-                                                    state.running ||
-                                                    sending ||
-                                                    disabledModel ||
-                                                    latestReplyOrChoice?.id !== entry.id
-                                                }
-                                                onChoose={option =>
-                                                    void send(undefined, {
-                                                        entryId: entry.id,
-                                                        option,
+                                                variant="outline"
+                                                disabled={changingModel}
+                                                onClick={() =>
+                                                    void pickModel({
+                                                        connectionId: defaultConnectionId,
+                                                        model: defaultModel,
                                                     })
-                                                }
-                                                onUndoMemory={async callId =>
-                                                    (
-                                                        await post(
-                                                            scoped('/api/assistant/memory-undo'),
-                                                            {
-                                                                callId,
-                                                            }
-                                                        )
-                                                    ).ok
-                                                }
-                                            />
-                                        </Fragment>
-                                    )
-                                })}
-                                <AssistantLiveActivity
-                                    running={state.running}
-                                    pendingSendStartedAt={workspace.pendingSendStartedAt}
-                                    activity={state.activity}
-                                    clockOffsetMs={state.clockOffsetMs}
-                                    reasoningPartial={state.reasoningPartial}
-                                    partial={state.partial}
-                                />
-                                {state.partial === '' ? null : (
-                                    <motion.li layout={false}>
-                                        <AssistantMarkdown text={state.partial} />
-                                    </motion.li>
-                                )}
-                                {/* Said before the message leaves: it would act in this project. */}
-                                {projectChanges.next === undefined || state.running ? null : (
-                                    <AssistantProjectChange projectId={projectChanges.next} />
-                                )}
-                            </motion.ol>
-
-                            {state.approvals.map(approval =>
-                                isMemoryApproval(approval) ? (
-                                    <MemoryApprovalCard
-                                        key={approval.callId}
-                                        approval={approval}
-                                        preferences={<AssistantMemoryPreferencesButton />}
-                                        onDecide={async (allow, edits) => {
-                                            const response = await post(
-                                                scoped('/api/assistant/approvals'),
-                                                { callId: approval.callId, allow, ...edits }
-                                            )
-                                            if (!response.ok) throw new Error('approval failed')
-                                        }}
-                                    />
-                                ) : (
-                                    <ApprovalCard
-                                        key={approval.callId}
-                                        approval={approval}
-                                        label={actionLabel(approval.name)}
-                                        renderOpen={href => <AssistantOpenButton href={href} />}
-                                        onDecide={allow =>
-                                            void post(scoped('/api/assistant/approvals'), {
-                                                callId: approval.callId,
-                                                allow,
-                                            })
-                                        }
-                                    />
-                                )
-                            )}
-
-                            {state.failure === null || state.running ? null : (
-                                <div className="mt-3 flex flex-wrap items-center gap-3">
-                                    <p className="text-sm text-destructive">
-                                        {modelUnavailable(state.failure)
-                                            ? m.assistant_model_unavailable_error()
-                                            : m.assistant_failure()}
-                                    </p>
-                                    {lastQuestion === undefined ? null : (
-                                        <Button
-                                            disabled={sending || disabledModel}
-                                            onClick={() =>
-                                                void send(undefined, undefined, lastQuestion)
-                                            }
-                                            size="sm"
-                                            type="button"
-                                            variant="outline">
-                                            {m.common_retry()}
-                                        </Button>
-                                    )}
-                                </div>
-                            )}
-                        </div>
-                    </div>
-
-                    <div>
-                        {showBrowser &&
-                        workspace.mobile &&
-                        workspace.agentBrowserActive &&
-                        !workspace.browserOpen &&
-                        projectId !== null ? (
-                            <div
-                                role="status"
-                                className="mx-auto flex max-w-[46rem] items-center justify-between gap-2 px-4 pb-2 text-sm text-muted-foreground sm:px-6">
-                                <span className="min-w-0 truncate">{m.browser_agent_using()}</span>
-                                <Button
-                                    type="button"
-                                    size="sm"
-                                    variant="secondary"
-                                    onClick={() => workspace.openBrowser('person')}>
-                                    {m.browser_show()}
-                                </Button>
-                            </div>
-                        ) : null}
-                        <form
-                            data-assistant-composer
-                            className="relative mx-auto max-w-[46rem] px-3 pt-1 pb-3 sm:px-6 sm:pb-4"
-                            onSubmit={event => void send(event)}>
-                            {disabledModel ? (
-                                <div className="mb-2 flex flex-wrap items-center gap-2">
-                                    <p className="text-sm">
-                                        {m.assistant_model_disabled({ model: active.model })}{' '}
-                                        {m.assistant_model_disabled_choose()}
-                                    </p>
-                                    {defaultModel ? (
-                                        <Button
-                                            type="button"
-                                            size="sm"
-                                            variant="outline"
-                                            disabled={changingModel}
-                                            onClick={() =>
-                                                void pickModel({
-                                                    connectionId: defaultConnectionId,
-                                                    model: defaultModel,
-                                                })
-                                            }>
-                                            {m.assistant_use_default({ model: defaultModel })}
-                                        </Button>
-                                    ) : null}
-                                </div>
-                            ) : null}
-                            {projectId === null ? null : (
-                                <>
-                                    <input
-                                        ref={deviceFileInputRef}
-                                        type="file"
-                                        multiple
-                                        tabIndex={-1}
-                                        aria-hidden="true"
-                                        className="sr-only"
-                                        onChange={event => {
-                                            const files = Array.from(
-                                                event.currentTarget.files ?? []
-                                            )
-                                            if (files.length > 0)
-                                                composerRef.current?.uploadFiles(files)
-                                            event.currentTarget.value = ''
-                                        }}
-                                    />
-                                    <div
-                                        data-assistant-attachments
-                                        className="[&_[data-media-picker]]:p-0">
-                                        <MediaAttachmentPicker
-                                            variant="publication-new-inline"
-                                            scopeId={`assistant:${conversationId ?? 'new'}`}
-                                            triggerContainer={mediaToolbar}
-                                            renderTrigger={({
-                                                disabled: pickerDisabled,
-                                                onOpenLibrary,
-                                            }) => (
-                                                <AssistantAttachMenu
-                                                    disabled={
-                                                        pickerDisabled || sending || uploadingMedia
-                                                    }
-                                                    onOpenLibrary={onOpenLibrary}
-                                                    onUploadFromDevice={() =>
-                                                        deviceFileInputRef.current?.click()
-                                                    }
-                                                    onInsertMention={() =>
-                                                        composerRef.current?.insertMentionTrigger()
-                                                    }
-                                                />
-                                            )}
-                                            attachmentShortcut={false}
-                                            projectId={projectId}
-                                            value={emptyMediaSelections}
-                                            onAssetsChange={assets => {
-                                                for (const item of assets)
-                                                    mediaNames.current.set(
-                                                        item.asset.id,
-                                                        item.asset.originalFilename
-                                                    )
-                                            }}
-                                            onChange={selections => {
-                                                if (selections.length === 0) return
-                                                composerRef.current?.insertMedia(
-                                                    selections.map(
-                                                        (selection): AssistantReference => ({
-                                                            kind: 'media',
-                                                            projectId,
-                                                            id: selection.assetId,
-                                                            title:
-                                                                mediaNames.current.get(
-                                                                    selection.assetId
-                                                                ) ?? m.assistant_reference_media(),
-                                                        })
-                                                    )
-                                                )
-                                            }}
-                                            showAccessibilityText={false}
-                                        />
+                                                }>
+                                                {m.assistant_use_default({ model: defaultModel })}
+                                            </Button>
+                                        ) : null}
                                     </div>
-                                </>
-                            )}
-                            <AssistantMentionComposer
-                                value={draft}
-                                projectId={projectId}
-                                imageGenerationEnabled={imageGenerationLabsEnabled}
-                                scopeKey={conversationId ?? ''}
-                                onChange={next => {
-                                    setDraft(next)
-                                    setDictationError(undefined)
-                                    setMediaError(undefined)
-                                }}
-                                onSend={() => void send()}
-                                onMediaError={setMediaError}
-                                onUploadingChange={setUploadingMedia}
-                                composerRef={composerRef}
-                                footer={composerToolbar}
-                            />
-                            {sendError || dictationError || mediaError ? (
-                                <p role="alert" className="mt-2 px-1 text-sm text-destructive">
-                                    {mediaError ?? dictationError ?? sendError}
-                                </p>
-                            ) : null}
-                        </form>
-                    </div>
-                </section>
-            </MotionConfig>
-        </MotionLazy>
+                                ) : null}
+                                {projectId === null ? null : (
+                                    <>
+                                        <input
+                                            ref={deviceFileInputRef}
+                                            type="file"
+                                            multiple
+                                            tabIndex={-1}
+                                            aria-hidden="true"
+                                            className="sr-only"
+                                            onChange={event => {
+                                                const files = Array.from(
+                                                    event.currentTarget.files ?? []
+                                                )
+                                                if (files.length > 0)
+                                                    composerRef.current?.uploadFiles(files)
+                                                event.currentTarget.value = ''
+                                            }}
+                                        />
+                                        <div
+                                            data-assistant-attachments
+                                            className="[&_[data-media-picker]]:p-0">
+                                            <MediaAttachmentPicker
+                                                variant="publication-new-inline"
+                                                scopeId={`assistant:${conversationId ?? 'new'}`}
+                                                triggerContainer={mediaToolbar}
+                                                renderTrigger={({
+                                                    disabled: pickerDisabled,
+                                                    onOpenLibrary,
+                                                }) => (
+                                                    <AssistantAttachMenu
+                                                        disabled={
+                                                            pickerDisabled ||
+                                                            sending ||
+                                                            uploadingMedia
+                                                        }
+                                                        onOpenLibrary={onOpenLibrary}
+                                                        onUploadFromDevice={() =>
+                                                            deviceFileInputRef.current?.click()
+                                                        }
+                                                        onInsertMention={() =>
+                                                            composerRef.current?.insertMentionTrigger()
+                                                        }
+                                                    />
+                                                )}
+                                                attachmentShortcut={false}
+                                                projectId={projectId}
+                                                value={emptyMediaSelections}
+                                                onAssetsChange={assets => {
+                                                    for (const item of assets)
+                                                        mediaNames.current.set(
+                                                            item.asset.id,
+                                                            item.asset.originalFilename
+                                                        )
+                                                }}
+                                                onChange={selections => {
+                                                    if (selections.length === 0) return
+                                                    composerRef.current?.insertMedia(
+                                                        selections.map(
+                                                            (selection): AssistantReference => ({
+                                                                kind: 'media',
+                                                                projectId,
+                                                                id: selection.assetId,
+                                                                title:
+                                                                    mediaNames.current.get(
+                                                                        selection.assetId
+                                                                    ) ??
+                                                                    m.assistant_reference_media(),
+                                                            })
+                                                        )
+                                                    )
+                                                }}
+                                                showAccessibilityText={false}
+                                            />
+                                        </div>
+                                    </>
+                                )}
+                                <AssistantMentionComposer
+                                    value={draft}
+                                    projectId={projectId}
+                                    imageGenerationEnabled={imageGenerationLabsEnabled}
+                                    scopeKey={conversationId ?? ''}
+                                    onChange={next => {
+                                        setDraft(next)
+                                        setDictationError(undefined)
+                                        setMediaError(undefined)
+                                    }}
+                                    onSend={() => void send()}
+                                    onMediaError={setMediaError}
+                                    onUploadingChange={setUploadingMedia}
+                                    composerRef={composerRef}
+                                    footer={composerToolbar}
+                                />
+                                {sendError || dictationError || mediaError ? (
+                                    <p role="alert" className="mt-2 px-1 text-sm text-destructive">
+                                        {mediaError ?? dictationError ?? sendError}
+                                    </p>
+                                ) : null}
+                            </form>
+                        </div>
+                    </section>
+                </MotionConfig>
+            </MotionLazy>
+        </InsideAssistantProvider>
     )
 }
 
@@ -953,6 +981,7 @@ function EntryRow({
     readonly onChoose: (option: string) => void
     readonly onUndoMemory: (callId: string) => Promise<boolean>
 }) {
+    const openDesign = useInsideAssistant()?.openDesign
     if (entry.block?.kind === 'memory-saved' || entry.block?.kind === 'guideline-saved') {
         const callId = entry.toolCallId
         return (
@@ -971,6 +1000,8 @@ function EntryRow({
             </motion.li>
         )
     }
+    // The page beside the conversation shows it already.
+    if (entry.block?.kind === 'image-design' && entry.block.designId === openDesign?.id) return null
     if (entry.block)
         return (
             <motion.li layout className="min-w-0">
