@@ -147,6 +147,26 @@ describe('push registration', () => {
         }
     })
 
+    it('takes its keys from the phone, whose JavaScript cannot make any', async () => {
+        const made = await generatePushDeviceKeys()
+        const bridge: NativePushBridge = {
+            generateDeviceKeys: async () => made,
+            storeDeviceKeys: async () => undefined,
+            getPushToken: async () => null,
+            eraseDeviceKeys: async () => undefined,
+        }
+        const { subtle } = globalThis.crypto
+        Object.defineProperty(globalThis.crypto, 'subtle', { configurable: true, value: undefined })
+        try {
+            expect(await ensurePushDeviceKeys(memoryStorage(), bridge)).toEqual(made)
+        } finally {
+            Object.defineProperty(globalThis.crypto, 'subtle', {
+                configurable: true,
+                value: subtle,
+            })
+        }
+    })
+
     it('sign-out deletes the server device and erases local keys', async () => {
         const storage = memoryStorage()
         let erased = 0

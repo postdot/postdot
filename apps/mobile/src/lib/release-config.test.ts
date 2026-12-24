@@ -21,6 +21,21 @@ describe('release build', () => {
         expect(appConfig({ config })).toBe(config)
     })
 
+    test('a Firebase project is optional', () => {
+        process.env.POSTDOT_GOOGLE_SERVICES = '/tmp/google-services.json'
+        try {
+            const { android } = appConfig({
+                config: { android: { package: 'app.postdot.mobile' } },
+            })
+            expect(android).toEqual({
+                package: 'app.postdot.mobile',
+                googleServicesFile: '/tmp/google-services.json',
+            })
+        } finally {
+            delete process.env.POSTDOT_GOOGLE_SERVICES
+        }
+    })
+
     test('the release is signed with the key given, and a changed template is refused', () => {
         const template = `signingConfigs {
         debug { storeFile file('debug.keystore') }

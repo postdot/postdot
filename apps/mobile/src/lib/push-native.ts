@@ -1,4 +1,5 @@
 import type { PushPlatform, PushToken, PushTokenProvider } from './push'
+import type { StoredPushDeviceKeys } from './push-crypto'
 
 /**
  * Bridge to the local `PostdotPush` native module (ADR-115 review High 1,
@@ -16,6 +17,8 @@ import type { PushPlatform, PushToken, PushTokenProvider } from './push'
  * web preview, tests), so importing this file is always safe.
  */
 export interface NativePushBridge {
+    /** A key pair for this device. A phone gives JavaScript nothing to make one with. */
+    generateDeviceKeys?: () => Promise<StoredPushDeviceKeys>
     storeDeviceKeys(input: {
         readonly privateScalarBase64Url: string
         readonly publicSpkiBase64Url: string
@@ -27,6 +30,7 @@ export interface NativePushBridge {
 }
 
 interface NativeModuleLike {
+    generateDeviceKeys?: () => Promise<StoredPushDeviceKeys>
     storeDeviceKeys(input: {
         readonly privateScalarBase64Url: string
         readonly publicSpkiBase64Url: string
@@ -43,6 +47,10 @@ export function loadNativePushBridge(
         const native = loader()
         if (native === null) return null
         return {
+            generateDeviceKeys:
+                native.generateDeviceKeys === undefined
+                    ? undefined
+                    : () => native.generateDeviceKeys!(),
             storeDeviceKeys: input => native.storeDeviceKeys(input),
             getPushToken: () => native.getPushToken(),
             eraseDeviceKeys: () => native.eraseDeviceKeys(),

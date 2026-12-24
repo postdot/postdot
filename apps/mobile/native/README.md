@@ -32,8 +32,10 @@ id). Without those files the app runs exactly as before:
 `EXPO_PUBLIC_PUSH_ENABLED` stays unset and every push entry point is a
 no-op. To enable:
 
-1. Add the Firebase and Apple files, then make a development build with
-   Expo prebuild (the config plugin and local module apply automatically).
+1. Android: set `POSTDOT_GOOGLE_SERVICES` to the path of your
+   `google-services.json` before Expo prebuild. The release workflow takes
+   it from the `ANDROID_GOOGLE_SERVICES` secret and turns push on. iOS: add
+   the Apple files. The config plugin and local module apply by themselves.
 2. iOS only: create the Notification Service Extension target in Xcode,
    add `ios/PostdotPushNSE/PostdotNotificationService.swift` (copied by
    the plugin) to it, and give the extension the same keychain access
@@ -51,11 +53,12 @@ no-op. To enable:
 The JavaScript foreground path (`src/lib/push.ts` + `push-crypto.ts`) and
 the native handlers share one envelope format; both test suites cover it.
 
-Android proof status: the module is packaged (Gradle dependencies,
-manifest service and permission, iOS podspec) and a debug build compiles
-without `google-services.json`, Firebase gracefully disabled. On the
-emulator, the debug receiver fed a server-produced envelope into the
-shared handler with the app process killed, and the decrypted
-notification appeared. iOS cannot be built in this environment (no
-macOS/Xcode); the extension and entitlement fixes are unit-tested where
-possible, and the extension target still needs its manual Xcode step.
+Android proof status (2026-12-24): a release build on the emulator, signed
+in with two steps, received a test alert with the app closed. It went from
+a server through this relay, run locally with the real service account, and
+through FCM. The device key is made natively: a phone has no WebCrypto. The
+test on a real phone left idle for days is still to do.
+
+iOS cannot be built in this environment (no macOS/Xcode): the module, its
+key generation included, the extension and the entitlements are written and
+unproven, and the extension target still needs its manual Xcode step.

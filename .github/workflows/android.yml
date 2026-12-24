@@ -67,7 +67,15 @@ jobs:
               working-directory: apps/mobile
               env:
                   POSTDOT_APP_VERSION: ${{ inputs.version }}
-              run: CI=1 bunx expo prebuild --platform android --no-install
+                  # Names our Firebase project, for notifications while the app is closed. Every
+                  # APK carries it, so it is no secret; a build of your own needs your own.
+                  GOOGLE_SERVICES: ${{ github.event_name != 'pull_request' && secrets.ANDROID_GOOGLE_SERVICES || '' }}
+              run: |
+                  if [ -n "$GOOGLE_SERVICES" ]; then
+                      export POSTDOT_GOOGLE_SERVICES="$RUNNER_TEMP/google-services.json"
+                      printf '%s' "$GOOGLE_SERVICES" > "$POSTDOT_GOOGLE_SERVICES"
+                  fi
+                  CI=1 bunx expo prebuild --platform android --no-install
 
             - name: Build
               working-directory: apps/mobile/android
@@ -78,6 +86,8 @@ jobs:
                   POSTDOT_APP_VERSION: ${{ inputs.version }}
                   # Answers kept on the phone are read back by the same version only.
                   EXPO_PUBLIC_APP_VERSION: ${{ inputs.version }}
+                  # Registers the phone for notifications, where the build has its Firebase project.
+                  EXPO_PUBLIC_PUSH_ENABLED: ${{ github.event_name != 'pull_request' && secrets.ANDROID_GOOGLE_SERVICES != '' }}
               run: |
                   if [ -n "$KEYSTORE_BASE64" ]; then
                       export POSTDOT_ANDROID_KEYSTORE="$RUNNER_TEMP/postdot.keystore"
@@ -86,8 +96,11 @@ jobs:
                       echo '::error::The signing key is missing: an APK signed with another key could never be updated.'
                       exit 1
                   fi
-                  ./gradlew assembleRelease --no-daemon --console=plain \
-                      -Dorg.gradle.jvmargs="-Xmx6g -XX:MaxMetaspaceSize=1536m" \
+                  # The machine has 16 GB, shared with the bundler and the C++ compilers. Asking
+                  # for more here made GitHub lose it halfway, twice.
+                  ./gradlew assembleRelease --no-daemon --console=plain --max-workers=3 \
+                      -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1536m" \
+                      --project-prop kotlin.compiler.execution.strategy=in-process \
                       -PreactNativeArchitectures=arm64-v8a,armeabi-v7a \
                       -Pandroid.enableMinifyInReleaseBuilds=true \
                       -Pandroid.enableShrinkResourcesInReleaseBuilds=true
