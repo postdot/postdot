@@ -54,8 +54,8 @@ export function MoreScreen() {
                         {row('chart', say('nav_performance'), '/performance', {
                             destination: 'performance',
                         })}
-                        {row('chatRound', t('assistant_title'), '/assistant')}
-                        {row('bot', say('automations_title'), '/automations', {
+                        {row('bot', t('assistant_title'), '/assistant')}
+                        {row('routing', say('automations_title'), '/automations', {
                             destination: 'automations',
                         })}
                     </GroupedSection>

@@ -7,6 +7,7 @@ import { signOut } from './locale'
 import { file, waitForStoredUpload } from './media-upload-fixture'
 import AxeBuilder from './support/accessibility'
 import { captureEvidenceScreenshot } from './support/evidence'
+import { fromStudio } from './support/origin'
 
 // Who the composer believes it is writing for: two authors sharing one project keep separate
 // local recovery, a tab left on a previous account cannot write into the signed-in one, a
@@ -103,7 +104,7 @@ for (const variant of ['saved', 'unsaved'] as const) {
 
             const other = await page.context().newPage()
             await other.goto('/login')
-            await other.request.post('/api/auth/sign-out')
+            await other.request.post('/api/auth/sign-out', { headers: fromStudio })
             await other.goto('/login')
             await login(other, data.memberEmail, data.password)
 
@@ -227,7 +228,7 @@ test('a tab left on the previous account cannot create a publication for the sig
 
         const other = await page.context().newPage()
         await other.goto('/login')
-        await other.request.post('/api/auth/sign-out')
+        await other.request.post('/api/auth/sign-out', { headers: fromStudio })
         await other.goto('/login')
         await login(other, data.memberEmail, data.password)
 
@@ -286,7 +287,7 @@ test('a conflict comparison in a tab on the previous account never shows the sig
 
         const other = await page.context().newPage()
         await other.goto('/login')
-        await other.request.post('/api/auth/sign-out')
+        await other.request.post('/api/auth/sign-out', { headers: fromStudio })
         await other.goto('/login')
         await login(other, data.memberEmail, data.password)
         const secret = 'Second author private draft'
@@ -356,7 +357,7 @@ test('keeps a pending local recovery when discard detects an account change', as
         await expect(startOver).toBeEnabled()
         // Cookie changes are shared with this tab; the pending recovery still belongs to A.
         const other = await page.context().newPage()
-        await other.request.post('/api/auth/sign-out')
+        await other.request.post('/api/auth/sign-out', { headers: fromStudio })
         await other.goto('/login')
         await login(other, data.memberEmail, data.password)
         const refusedDiscard = page.waitForResponse(
@@ -393,7 +394,7 @@ test('keeps a pending local recovery when discard detects an account change', as
             )
             .toEqual([expect.stringContaining(local), expect.stringContaining(local)])
         expect((await (await data.member.request.get(data.endpoint)).json()).draft).toBeNull()
-        await other.request.post('/api/auth/sign-out')
+        await other.request.post('/api/auth/sign-out', { headers: fromStudio })
         await page.goto('/login')
         await login(page, data.ownerEmail, data.password)
         await page.goto(data.url)
@@ -430,6 +431,7 @@ for (const sameAuthor of [false, true]) {
             await saved
             // Renew the same account or switch accounts without unmounting this tab.
             const changed = await page.request.post('/api/auth/sign-in/email', {
+                headers: fromStudio,
                 data: {
                     email: sameAuthor ? data.ownerEmail : data.memberEmail,
                     password: data.password,
@@ -523,7 +525,11 @@ for (const [locale, copy, theme] of [
                         })
                         .click()
                 await mutationStarted.promise
-                expect((await page.request.post('/api/auth/sign-out')).status()).toBe(200)
+                expect(
+                    (
+                        await page.request.post('/api/auth/sign-out', { headers: fromStudio })
+                    ).status()
+                ).toBe(200)
                 mutationGate.resolve()
                 await refused
                 await expect(
@@ -591,7 +597,9 @@ test('a session refusal during an upload keeps the file and text and resumes aft
         await page.unroute(uploads)
 
         // The session ends while the interrupted file is still waiting for a retry.
-        expect((await page.request.post('/api/auth/sign-out')).status()).toBe(200)
+        expect(
+            (await page.request.post('/api/auth/sign-out', { headers: fromStudio })).status()
+        ).toBe(200)
         await retry.click()
 
         const signIn = page.getByRole('button', { name: 'Sign in again', exact: true })
@@ -665,7 +673,9 @@ test('a session that ends mid-upload offers sign-in without losing the held crea
             page.getByRole('button', { name: 'Save as draft', exact: true })
         ).toBeDisabled()
 
-        expect((await page.request.post('/api/auth/sign-out')).status()).toBe(200)
+        expect(
+            (await page.request.post('/api/auth/sign-out', { headers: fromStudio })).status()
+        ).toBe(200)
         const refusedUpload = page.waitForResponse(
             response =>
                 new URL(response.url()).pathname.startsWith(uploadPath) &&
@@ -727,7 +737,9 @@ test('an upload refused by an ended session alone offers sign-in without another
             await route.continue()
         })
         await page.locator('input[type=file]').setInputFiles(file)
-        expect((await page.request.post('/api/auth/sign-out')).status()).toBe(200)
+        expect(
+            (await page.request.post('/api/auth/sign-out', { headers: fromStudio })).status()
+        ).toBe(200)
         release()
 
         await expect(page.getByRole('button', { name: 'Sign in again', exact: true })).toBeVisible()
@@ -762,7 +774,9 @@ test('a library read refused by an ended session offers sign-in from the compose
         const dialog = page.getByRole('dialog')
         await expect(dialog.getByText(file.name)).toBeVisible()
 
-        expect((await page.request.post('/api/auth/sign-out')).status()).toBe(200)
+        expect(
+            (await page.request.post('/api/auth/sign-out', { headers: fromStudio })).status()
+        ).toBe(200)
         await dialog.getByRole('searchbox', { name: 'Search media' }).fill('pixel')
 
         await expect(page.getByRole('button', { name: 'Sign in again', exact: true })).toBeVisible()

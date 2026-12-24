@@ -581,6 +581,12 @@ export interface CodeNeeded {
     readonly cookie: string
 }
 
+/**
+ * The server refuses a cookie sent to its sign-in routes without an origin, as a page of another
+ * site would. A phone has none of its own, so it names the server it talks to, as Studio does.
+ */
+const originOf = (serverUrl: string) => ({ origin: new URL(serverUrl).origin })
+
 async function postSignIn(
     serverUrl: string,
     path: string,
@@ -599,6 +605,7 @@ async function postSignIn(
                 redirect: 'error',
                 headers: {
                     'content-type': 'application/json',
+                    ...originOf(serverUrl),
                     ...(cookie === null ? {} : { cookie }),
                 },
                 body: JSON.stringify(body),
@@ -665,7 +672,12 @@ export async function signInWithCode(
         { code: code.trim() },
         started.cookie,
         fetcher
-    )
+    ).catch(error => {
+        // The first step lasts ten minutes. After that no code is right.
+        if (isAuthenticationError(error) && /two.factor cookie/iu.test((error as Error).message))
+            throw new MobileApiError(401, 'sign_in_expired', '')
+        throw error
+    })
     return signedIn(answer, email)
 }
 
@@ -682,7 +694,11 @@ export async function signOut(
                 method: 'POST',
                 credentials: 'omit',
                 redirect: 'error',
-                headers: { ...authHeaders(credentials), 'content-type': 'application/json' },
+                headers: {
+                    ...authHeaders(credentials),
+                    ...originOf(serverUrl),
+                    'content-type': 'application/json',
+                },
                 body: JSON.stringify({}),
             },
             REQUEST_TIMEOUT_MS

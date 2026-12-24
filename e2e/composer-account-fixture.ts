@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto'
 
 import { expect, type Page } from '@playwright/test'
 
+import { fromStudio } from './support/origin'
+
 export async function accounts(page: Page, editor: 'legacy' | 'default' = 'legacy') {
     const suffix = randomUUID()
     const password = 'account-isolation-password'
@@ -28,6 +30,7 @@ export async function accounts(page: Page, editor: 'legacy' | 'default' = 'legac
             data: { name: 'Manual destination' },
         }),
         admin.request.post('/api/auth/sign-in/email', {
+            headers: fromStudio,
             data: { email: ownerEmail, password },
         }),
         member.request.post('/api/auth/sign-up/email', {

@@ -36,6 +36,8 @@ async function createFixture(
         auth: createAuth(database, {
             baseURL,
             secret,
+            // Studio, when it has an address of its own.
+            trustedOrigins: ['https://app.example.test'],
             access,
             allowAdditionalSignups: options.allowAdditionalSignups,
             organizationInvitationURL: options.organizationInvitationURL,

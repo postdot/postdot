@@ -421,11 +421,11 @@ describe('signInWithEmail', () => {
         ).resolves.toEqual({ cookie: 'postdot.session_token=tok', email: 'owner@example.com' })
     })
     it('asks for the code of an account that has a second factor', async () => {
-        const sent: { url: string; cookie: string | undefined; body: unknown }[] = []
+        const sent: { url: string; cookie?: string; origin?: string; body: unknown }[] = []
         const fetcher = async (input: string | URL | Request, init?: RequestInit) => {
             const url = String(input)
-            const { cookie } = init!.headers as Record<string, string>
-            sent.push({ url, cookie, body: JSON.parse(String(init!.body)) })
+            const { cookie, origin } = init!.headers as Record<string, string>
+            sent.push({ url, cookie, origin, body: JSON.parse(String(init!.body)) })
             const first = url.endsWith('/sign-in/email')
             return {
                 ok: true,
@@ -457,8 +457,18 @@ describe('signInWithEmail', () => {
         expect(sent[1]).toEqual({
             url: `${server}/api/auth/two-factor/verify-totp`,
             cookie: started.cookie,
+            // Without it the server refuses the cookie before it looks at the code.
+            origin: server,
             body: { code: '123456' },
         })
+        const expired = async () =>
+            Response.json(
+                { code: 'INVALID_TWO_FACTOR_COOKIE', message: 'Invalid two factor cookie' },
+                { status: 401 }
+            )
+        await expect(
+            signInWithCode(server, started, '123456', 'app', 'owner@example.com', expired)
+        ).rejects.toMatchObject({ code: 'sign_in_expired' })
     })
     it('fails with cookie_unavailable when no cookie is exposed', async () => {
         const fetcher = async () =>

@@ -111,7 +111,8 @@ interface AppState {
     keepIdea(text: string): Promise<void>
     /** The ideas of this project still on the phone. */
     waitingIdeas(): Promise<readonly string[]>
-    disconnect(): Promise<void>
+    /** Signs out. The address of the server is kept when it is to sign in again, another way. */
+    disconnect(again?: boolean): Promise<void>
     expireSession(): Promise<void>
 }
 
@@ -490,41 +491,44 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
         await tokenStorage.setItem(keys.projectId, next)
     }, [])
 
-    const disconnect = useCallback(async () => {
-        const current = connection
-        // Push sign-out cleanup (ADR-115 review Medium 6): delete this
-        // device on the server and erase its keys before the session goes.
-        if (current !== null && !SHOWCASE_ENABLED && client !== null) {
-            await removePushDeviceOnSignOut({
-                storage: pushSecureStorage,
-                bridge: pushBridge,
-                remove: async deviceId =>
-                    unwrap(await client.api.user['push-devices']({ deviceId }).delete()),
-            })
-        }
-        queryCache.clear()
-        await cacheStore.erase()
-        expiry.current.reset()
-        setConnection(null)
-        setProjectIdState(null)
-        setProjects([])
-        setSessionExpired(false)
-        setExpiredServerUrl(null)
-        // An explicit sign-out drops any captured deep-link target: it was
-        // addressed to the account leaving this device. (A forced expiry
-        // keeps it, so signing back in still opens the publication.)
-        setPendingTarget(null)
-        setPendingPublication(null)
-        setDeepLinkNoticeState(null)
-        await Promise.all([
-            tokenStorage.removeItem(keys.connection),
-            tokenStorage.removeItem(keys.projectId),
-            clearPendingTarget(tokenStorage),
-        ])
-        if (current !== null && !SHOWCASE_ENABLED) {
-            await signOutRequest(current.serverUrl, current.credentials)
-        }
-    }, [connection, client, pushBridge])
+    const disconnect = useCallback(
+        async (again = false) => {
+            const current = connection
+            // Push sign-out cleanup (ADR-115 review Medium 6): delete this
+            // device on the server and erase its keys before the session goes.
+            if (current !== null && !SHOWCASE_ENABLED && client !== null) {
+                await removePushDeviceOnSignOut({
+                    storage: pushSecureStorage,
+                    bridge: pushBridge,
+                    remove: async deviceId =>
+                        unwrap(await client.api.user['push-devices']({ deviceId }).delete()),
+                })
+            }
+            queryCache.clear()
+            await cacheStore.erase()
+            expiry.current.reset()
+            setConnection(null)
+            setProjectIdState(null)
+            setProjects([])
+            setSessionExpired(false)
+            setExpiredServerUrl(again && current !== null ? current.serverUrl : null)
+            // An explicit sign-out drops any captured deep-link target: it was
+            // addressed to the account leaving this device. (A forced expiry
+            // keeps it, so signing back in still opens the publication.)
+            setPendingTarget(null)
+            setPendingPublication(null)
+            setDeepLinkNoticeState(null)
+            await Promise.all([
+                tokenStorage.removeItem(keys.connection),
+                tokenStorage.removeItem(keys.projectId),
+                clearPendingTarget(tokenStorage),
+            ])
+            if (current !== null && !SHOWCASE_ENABLED) {
+                await signOutRequest(current.serverUrl, current.credentials)
+            }
+        },
+        [connection, client, pushBridge]
+    )
 
     const clearPendingPublication = useCallback(() => {
         setPendingPublication(null)

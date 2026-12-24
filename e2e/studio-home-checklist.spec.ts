@@ -6,6 +6,7 @@ import en from '../apps/web/messages/en.json' with { type: 'json' }
 import { switchTheme } from './locale'
 import { renderCatalogMessage } from './support/catalog'
 import { captureEvidencePath } from './support/evidence'
+import { fromStudio } from './support/origin'
 import { authenticateAsAdmin } from './support/session'
 
 // The home above the projects: the first-run checklist that walks a new installation to its
@@ -212,6 +213,7 @@ test('walks all five steps in My workspace without jumping context', async ({
     const context = await adminPage.context().browser()!.newContext()
     const page = await context.newPage()
     const initialSignIn = await page.request.post('/api/auth/sign-in/email', {
+        headers: fromStudio,
         data: { email: account.email, password: account.password },
     })
     expect(initialSignIn.status()).toBe(200)
@@ -337,8 +339,11 @@ test('walks all five steps in My workspace without jumping context', async ({
     await expect(backHome).toBeVisible()
     await expect(backHome).toContainText(/4 of 5/)
 
-    expect((await page.request.post('/api/auth/sign-out')).status()).toBe(200)
+    expect((await page.request.post('/api/auth/sign-out', { headers: fromStudio })).status()).toBe(
+        200
+    )
     const signIn = await page.request.post('/api/auth/sign-in/email', {
+        headers: fromStudio,
         data: { email: account.email, password: account.password },
     })
     expect(signIn.status()).toBe(200)
@@ -703,10 +708,12 @@ async function createIsolatedUserPage(adminPage: Page, suffix: string) {
     const context = await adminPage.context().browser()!.newContext()
     const userPage = await context.newPage()
     const signIn = await userPage.request.post('/api/auth/sign-in/email', {
+        headers: fromStudio,
         data: { email, password },
     })
     expect(signIn.status()).toBe(200)
     const accepted = await userPage.request.post('/api/auth/organization/accept-invitation', {
+        headers: fromStudio,
         data: { invitationId: invitationBody.invitation.id },
     })
     expect(accepted.status()).toBe(200)

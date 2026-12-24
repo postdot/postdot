@@ -2,9 +2,9 @@ import { Redirect, useRouter } from 'expo-router'
 
 import { useApp } from '../../lib/state'
 import { AssistantChatScreen } from '../../screens/AssistantChatScreen'
-import { AssistantScreen } from '../../screens/AssistantScreen'
+import { AssistantKeyScreen } from '../../screens/AssistantKeyScreen'
 
-/** An account has its own conversations. An API key only reaches those shared in a project. */
+/** An account has its own conversations. An API key has none, and is told so first. */
 export default function Assistant() {
     const router = useRouter()
     const { connection, projectId } = useApp()
@@ -13,6 +13,6 @@ export default function Assistant() {
     return connection.credentials.kind === 'cookie' ? (
         <AssistantChatScreen onClose={close} />
     ) : (
-        <AssistantScreen onClose={close} />
+        <AssistantKeyScreen onClose={close} />
     )
 }

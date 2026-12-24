@@ -13,7 +13,6 @@ import {
     SidebarMenuItem,
 } from '@postdot/ui/components/sidebar'
 import { cn } from '@postdot/ui/lib/utils'
-import { BotIcon as BotBoldIcon } from '@solar-icons/react/bold/bot'
 import { CalendarMinimalisticIcon as CalendarMinimalisticBoldIcon } from '@solar-icons/react/bold/calendar-minimalistic'
 import { ChartIcon as ChartBoldIcon } from '@solar-icons/react/bold/chart'
 import { ChatDotsIcon as ChatDotsBoldIcon } from '@solar-icons/react/bold/chat-dots'
@@ -21,12 +20,12 @@ import { GalleryIcon as GalleryBoldIcon } from '@solar-icons/react/bold/gallery'
 import { HomeIcon as HomeBoldIcon } from '@solar-icons/react/bold/home'
 import { LightbulbIcon as LightbulbBoldIcon } from '@solar-icons/react/bold/lightbulb'
 import { PlugIcon as PlugBoldIcon } from '@solar-icons/react/bold/plug'
+import { RoutingIcon as RoutingBoldIcon } from '@solar-icons/react/bold/routing'
 import { AddIcon } from '@solar-icons/react/linear/add'
 import { AltArrowLeftIcon } from '@solar-icons/react/linear/alt-arrow-left'
 import { ArchiveIcon } from '@solar-icons/react/linear/archive'
 import { BellIcon } from '@solar-icons/react/linear/bell'
 import { BookIcon } from '@solar-icons/react/linear/book'
-import { BotIcon } from '@solar-icons/react/linear/bot'
 import { CalendarMinimalisticIcon } from '@solar-icons/react/linear/calendar-minimalistic'
 import { ChartIcon } from '@solar-icons/react/linear/chart'
 import { ChatDotsIcon } from '@solar-icons/react/linear/chat-dots'
@@ -38,6 +37,7 @@ import { KeyMinimalisticIcon } from '@solar-icons/react/linear/key-minimalistic'
 import { LightbulbIcon } from '@solar-icons/react/linear/lightbulb'
 import { NotebookBookmarkIcon } from '@solar-icons/react/linear/notebook-bookmark'
 import { PlugIcon } from '@solar-icons/react/linear/plug'
+import { RoutingIcon } from '@solar-icons/react/linear/routing'
 import { SettingsIcon } from '@solar-icons/react/linear/settings'
 import { UserIcon } from '@solar-icons/react/linear/user'
 import { UserPlusRoundedIcon } from '@solar-icons/react/linear/user-plus-rounded'
@@ -609,8 +609,8 @@ export function DashboardSidebar({
                                             <WorkspaceMenuItem
                                                 active={activeSection === 'automations'}
                                                 destination="automations"
-                                                icon={<BotIcon aria-hidden="true" />}
-                                                activeIcon={<BotBoldIcon aria-hidden="true" />}
+                                                icon={<RoutingIcon aria-hidden="true" />}
+                                                activeIcon={<RoutingBoldIcon aria-hidden="true" />}
                                                 label={m.automations_title()}
                                                 projectId={selectedProjectId}
                                                 workspaceId={selectedWorkspaceId}

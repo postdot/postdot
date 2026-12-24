@@ -2,9 +2,10 @@ import { randomUUID } from 'node:crypto'
 import { createServer, type ServerResponse } from 'node:http'
 import type { AddressInfo } from 'node:net'
 
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 
 import en from '../apps/web/messages/en.json' with { type: 'json' }
+import { resetAssistantSettings } from './support/assistant'
 import { renderCatalogMessage } from './support/catalog'
 import { signUpFreshAccount } from './support/session'
 
@@ -104,33 +105,6 @@ async function fakeModel() {
     return {
         url: `http://127.0.0.1:${port}/v1`,
         close: () => new Promise<void>(resolve => server.close(() => resolve())),
-    }
-}
-
-async function resetAssistantSettings(page: Page) {
-    const response = await page.request.get('/api/settings/assistant')
-    if (!response.ok()) return
-    const current = (await response.json()) as {
-        connections: { id: string }[]
-        limits: {
-            maxRunning: number
-            maxTurns: number
-            answerTimeoutSeconds: number
-            retentionDays: number
-        }
-    }
-    expect(
-        (
-            await page.request.put('/api/settings/assistant', {
-                data: { enabled: false, limits: current.limits },
-            })
-        ).ok()
-    ).toBe(true)
-    for (const connection of current.connections) {
-        const deleted = await page.request.delete(
-            `/api/settings/assistant/connections/${encodeURIComponent(connection.id)}`
-        )
-        expect(deleted.ok()).toBe(true)
     }
 }
 

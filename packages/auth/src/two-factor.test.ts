@@ -211,7 +211,7 @@ describe('Two-factor authentication', () => {
             )
             expect(wrongCodeResponse.status).toBe(401)
 
-            // The phone app is not a browser and sends no origin: its code is read all the same.
+            // A cookie without an origin is refused before its code is read: the phone app names one.
             const phoneResponse = await auth.handler(
                 new Request(`${baseURL}/api/auth/two-factor/verify-totp`, {
                     method: 'POST',
@@ -219,7 +219,7 @@ describe('Two-factor authentication', () => {
                     body: JSON.stringify({ code: '000000' }),
                 })
             )
-            expect(phoneResponse.status).toBe(401)
+            expect(phoneResponse.status).toBe(403)
 
             // Valid code completes sign-in and trusts the device when requested.
             const completeSignIn = await auth.handler(

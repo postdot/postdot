@@ -10,6 +10,7 @@ import { file, waitForStoredUpload } from './media-upload-fixture'
 import AxeBuilder from './support/accessibility'
 import { renderCatalogMessage } from './support/catalog'
 import { captureEvidenceScreenshot } from './support/evidence'
+import { fromStudio } from './support/origin'
 
 // The media library around a chosen file: a failed upload reported outside the grid and the
 // composer picker, a photo cropped to a square with a straightened horizon and saved as new
@@ -715,16 +716,18 @@ test('recovers a failed file across navigation only for its original author', as
         await expect(page.getByRole('heading', { name: 'Channels', exact: true })).toBeVisible()
         await page.getByRole('link', { name: 'New post', exact: true }).click()
         await expect(page.locator('[data-media-upload-recovery]')).toBeVisible()
-        await page.request.post('/api/auth/sign-out')
+        await page.request.post('/api/auth/sign-out', { headers: fromStudio })
         await page.request.post('/api/auth/sign-in/email', {
+            headers: fromStudio,
             data: { email: data.memberEmail, password: data.password },
         })
         await page.goto(data.url)
         await expect(page.locator('[data-new-publication-form]')).not.toHaveAttribute('inert', '')
         await expect(page.locator('[data-media-upload-recovery]')).toHaveCount(0)
         await expect(page.locator('[data-media-upload-queue]')).toHaveCount(0)
-        await page.request.post('/api/auth/sign-out')
+        await page.request.post('/api/auth/sign-out', { headers: fromStudio })
         await page.request.post('/api/auth/sign-in/email', {
+            headers: fromStudio,
             data: { email: data.ownerEmail, password: data.password },
         })
         await page.goto(data.url)

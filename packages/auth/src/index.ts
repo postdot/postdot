@@ -492,7 +492,12 @@ export function createAuth(
                 allowDifferentEmails: false,
             },
         },
-        advanced: { ipAddress: { ipAddressHeaders: [postdotClientIpHeader] } },
+        advanced: {
+            ipAddress: { ipAddressHeaders: [postdotClientIpHeader] },
+            // Said out loud, or Better Auth turns the check off in tests, which then accept what
+            // an installation refuses: a phone could not finish a two-step sign-in (0.12.91).
+            disableOriginCheck: false,
+        },
         database: postdotSqlAdapter(database),
         hooks: {
             before: async context => {
