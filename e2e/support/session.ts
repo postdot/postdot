@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto'
 
 import { expect, type BrowserContext, type Page } from '@playwright/test'
 
+import { fromStudio } from './origin'
+
 export interface E2ESessionAccount {
     readonly email: string
     readonly name: string
@@ -211,6 +213,7 @@ export async function signUpAndAcceptInvitation(
 ): Promise<E2ESessionAccount> {
     const created = await signUpFreshAccount(page, account)
     const accepted = await page.request.post('/api/auth/organization/accept-invitation', {
+        headers: fromStudio,
         data: { invitationId },
     })
     expect(accepted.status()).toBe(200)

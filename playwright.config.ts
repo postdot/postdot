@@ -50,6 +50,7 @@ const cloudflareIngressPort = cloudflareStudio
 if (cloudflareIngressPort !== undefined)
     process.env.POSTDOT_E2E_CLOUDFLARE_INGRESS_PORT = String(cloudflareIngressPort)
 const browserOrigin = tlsProxyPort === undefined ? webOrigin : `https://127.0.0.1:${tlsProxyPort}`
+process.env.POSTDOT_E2E_ORIGIN = browserOrigin
 
 async function allocateTestPort(variable: string, reserved: readonly number[]): Promise<number> {
     const configured = process.env[variable]
