@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 
 import en from '../apps/web/messages/en.json' with { type: 'json' }
+import { resetAssistantSettings } from './support/assistant'
 import { createAuthenticatedProject } from './support/session'
 
 /** A tab behind another one: Playwright shows them all. */
@@ -51,9 +52,6 @@ test('the assistant opens in one tab after the other', async ({ page, context })
             await opened.waitForTimeout(3_300)
         }
     } finally {
-        // The settings are those of the whole installation: other tests expect none.
-        await page.request.delete(`/api/settings/assistant/connections/${connection.id}`, {
-            headers: { origin },
-        })
+        await resetAssistantSettings(page)
     }
 })
