@@ -35,6 +35,9 @@
     text-align: center;
     text-wrap: balance;
 }
+.product-chapter h2:lang(ja) {
+    word-break: auto-phrase;
+}
 .product-chapter h2 a {
     color: inherit;
     text-decoration: none;
@@ -340,7 +343,8 @@
     margin: 0;
     padding: 11px 16px;
     max-width: 34ch;
-    border-radius: 16px 16px 4px;
+    border-radius: 16px;
+    border-end-end-radius: 4px;
     background: var(--home-ink);
     color: var(--home-card);
     font-size: 15px;
