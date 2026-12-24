@@ -1,8 +1,13 @@
 // cspell:ignore mistralai
 import { expect, test } from 'bun:test'
 
-import type { AssistantPickerConnection } from './assistant-history'
-import { modelLabel, modelMarkName, showsFreeBadge } from './assistant-model-display'
+import {
+    filterAssistantModels,
+    modelLabel,
+    modelMarkName,
+    showsFreeBadge,
+    type AssistantPickerConnection,
+} from './assistant-models'
 
 test('uses catalog names and falls back to readable OpenRouter model IDs', () => {
     expect(modelLabel({ id: 'qwen/qwen-3:free', name: 'Qwen: Qwen 3 (free)' }, 'openrouter')).toBe(
@@ -50,4 +55,35 @@ test('maps OpenRouter authors and falls back to the connection mark', () => {
     ).toBe('ollama')
     expect(modelMarkName({ ...router, provider: 'openai-compatible' }, 'local')).toBeUndefined()
     expect(modelMarkName({ ...router, provider: 'google' }, 'mistralai/model')).toBe('google')
+})
+
+test('finds a model by its name, its note or its connection, in one connection or in all', () => {
+    const connections = [
+        {
+            id: 'a',
+            provider: 'openrouter' as const,
+            label: '',
+            displayName: 'OpenRouter',
+            models: [
+                { id: 'qwen/qwen-3:free', name: 'Qwen: Qwen 3 (free)' },
+                { id: 'google/gemma-4:free', name: 'Google: Gemma 4', note: 'Short drafts' },
+            ],
+        },
+        {
+            id: 'b',
+            provider: 'openai' as const,
+            label: 'Work',
+            displayName: 'Work',
+            models: [{ id: 'gpt-6' }],
+        },
+    ]
+    const found = (search: string, only: string | null = null) =>
+        filterAssistantModels(connections, search, only).flatMap(({ models }) =>
+            models.map(({ id }) => id)
+        )
+    expect(found('')).toEqual(['qwen/qwen-3:free', 'google/gemma-4:free', 'gpt-6'])
+    expect(found('drafts')).toEqual(['google/gemma-4:free'])
+    expect(found('WORK')).toEqual(['gpt-6'])
+    expect(found('', 'b')).toEqual(['gpt-6'])
+    expect(found('qwen', 'b')).toEqual([])
 })

@@ -2,13 +2,12 @@ import { useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 
 import {
-    approvalActionKey,
-    approvalStudioKey,
     fillPlaceholders,
     publicationStateKey,
     readSharedApproval,
     type SharedApprovalCard,
 } from '../lib/assistant'
+import { approvalActionKey } from '../lib/assistant-actions'
 import { formatDateTime } from '../lib/dates'
 import { formatList } from '../lib/list-format'
 import { useApp } from '../lib/state'
@@ -38,8 +37,7 @@ export function AssistantApproval({
     const [open, setOpen] = useState(false)
     const detail = readSharedApproval(approval.snapshot)
     const actionKey = approvalActionKey(approval.tool)
-    const studioKey = approvalStudioKey(approval.tool)
-    const label = actionKey !== null ? t(actionKey) : studioKey !== null ? say(studioKey) : null
+    const label = actionKey === null ? null : say(actionKey)
     const canApprove = detail !== null && label !== null
 
     if (detail === null) {

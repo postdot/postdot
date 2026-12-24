@@ -1,4 +1,9 @@
 import type { AssistantReference } from '@postdot/core'
+import {
+    detectAssistantSlashQuery,
+    filterSlashCommands,
+    type AssistantSlashCommand,
+} from '@postdot/core/assistant-commands'
 import { TooltipProvider } from '@postdot/ui/components/tooltip'
 import { useQuery } from '@tanstack/react-query'
 import {
@@ -58,11 +63,6 @@ import {
     validateComposerMediaFile,
     type AssistantPendingUpload,
 } from '@/lib/assistant-composer-doc'
-import {
-    detectAssistantSlashQuery,
-    filterSlashCommands,
-    type AssistantSlashCommand,
-} from '@/lib/assistant-slash-commands'
 import { formatBytes } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import { MediaVerificationError } from '@/lib/media-errors'

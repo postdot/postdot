@@ -30,6 +30,7 @@ import {
     type ProjectMemberSummary,
 } from '@postdot/client'
 import { publishedLinkDecision, type PublishedLinkDecision } from '@postdot/core'
+import type { AssistantPickerConnection } from '@postdot/core/assistant-models'
 
 import type {
     SharedConversation,
@@ -1549,7 +1550,7 @@ export interface SharedConnection {
 export async function sharedJson(
     connection: SharedConnection,
     path: string,
-    init: { readonly method: 'GET' | 'POST' | 'PATCH' | 'DELETE'; readonly body?: unknown },
+    init: { readonly method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; readonly body?: unknown },
     timeoutMs: number = REQUEST_TIMEOUT_MS
 ): Promise<unknown> {
     const response = await fetchWithTimeout(
@@ -1664,34 +1665,40 @@ export async function listSharedMentionCandidates(
     return body.people
 }
 
+/** Whether the account runs this installation, and the Labs features turned on there. */
+export const readInstallationAccess = (connection: SharedConnection, signal?: AbortSignal) =>
+    withReadSignal(signal, () =>
+        sharedJson(connection, '/api/access', { method: 'GET' })
+    ) as Promise<{ readonly isAdmin: boolean; readonly enabledLabsFeatures: readonly string[] }>
+
 /** The models a conversation can use, or null when the installation has none. */
 export async function listAssistantModelChoices(
     connection: SharedConnection,
     signal?: AbortSignal
-): Promise<AssistantModelChoices | null> {
+): Promise<readonly AssistantPickerConnection[] | null> {
     const read = (path: string) =>
         withReadSignal(signal, () => sharedJson(connection, path, { method: 'GET' })) as Promise<{
             readonly enabled?: boolean
-            readonly connections?: AssistantModelChoices
+            readonly connections?: readonly AssistantPickerConnection[]
         }>
-    try {
-        return (await read('/api/assistant/shared/models')).connections ?? null
-    } catch (caught) {
-        const status = caught instanceof MobileApiError ? caught.status : 0
-        if (status === 503) return null
-        // Before 0.13 only a signed-in session could read them, and from another place. An API
-        // key is refused there: that says nothing about whether a model is set up.
-        if (status !== 404 && status !== 403) throw caught
+    if (connection.credentials.kind === 'cookie') {
+        const body = await read('/api/assistant')
+        return body.enabled === false ? null : (body.connections ?? null)
     }
-    const body = await read('/api/assistant')
-    return body.enabled === false ? null : (body.connections ?? null)
+    try {
+        // A key is told the names alone: not who makes each model, nor how it can think.
+        const { connections } = await read('/api/assistant/shared/models')
+        return (
+            connections?.map(item => ({
+                ...item,
+                provider: item.provider ?? 'openai-compatible',
+            })) ?? null
+        )
+    } catch (caught) {
+        if (caught instanceof MobileApiError && caught.status === 503) return null
+        throw caught
+    }
 }
-
-export type AssistantModelChoices = readonly {
-    readonly id: string
-    readonly label: string
-    readonly models: readonly { readonly id: string; readonly name?: string }[]
-}[]
 
 /**
  * Content search across the caller's projects, publications included

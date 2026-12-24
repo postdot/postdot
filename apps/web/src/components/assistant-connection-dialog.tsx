@@ -1,3 +1,18 @@
+import {
+    assistantConnectionInput,
+    assistantConnectionKeepsKey,
+    assistantConnectionStart,
+    assistantLocalServers,
+    assistantProviders,
+    connectionModels,
+    maxConnectionModels,
+    withCatalogModel,
+    type AssistantConnectionForm,
+} from '@postdot/core/assistant-connection-form'
+import {
+    assistantProviderDisplayName,
+    type AssistantProviderKind,
+} from '@postdot/core/assistant-models'
 import { Button } from '@postdot/ui/components/button'
 import { Checkbox } from '@postdot/ui/components/checkbox'
 import {
@@ -21,71 +36,12 @@ import { useQuery } from '@tanstack/react-query'
 import { useEffect, useId, useMemo, useState, type FormEvent } from 'react'
 
 import { api, ApiError } from '@/lib/api'
-import { assistantProviderDisplayName, type AssistantProviderKind } from '@/lib/assistant-history'
 import { useLanguage } from '@/lib/i18n'
 import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 
 export type AssistantSettings = Awaited<ReturnType<typeof api.getAssistantSettings>>
 export type AssistantConnection = AssistantSettings['connections'][number]
-
-const providers: readonly AssistantProviderKind[] = [
-    'openai-compatible',
-    'openai',
-    'anthropic',
-    'google',
-    'openrouter',
-]
-
-/** Local servers people already run, so the address field is one click away. */
-const localServerPresets = [
-    { name: 'Ollama', url: 'http://localhost:11434/v1' },
-    { name: 'LM Studio', url: 'http://localhost:1234/v1' },
-] as const
-
-function sameOrigin(left: string, right: string): boolean {
-    try {
-        return new URL(left.trim()).origin === new URL(right.trim()).origin
-    } catch {
-        return false
-    }
-}
-
-interface ConnectionFormState {
-    provider: AssistantProviderKind
-    label: string
-    baseUrl: string
-    enabled: boolean
-    models: { id: string; note?: string; images?: boolean }[]
-    contextWindow: string
-    apiKey: string | null | undefined
-}
-
-function initialFormState(editing: AssistantConnection | null): ConnectionFormState {
-    if (editing === null) {
-        return {
-            provider: 'openai-compatible',
-            label: '',
-            baseUrl: '',
-            enabled: true,
-            models: [{ id: '', note: '' }],
-            contextWindow: '',
-            apiKey: undefined,
-        }
-    }
-    return {
-        provider: editing.provider,
-        label: editing.label,
-        baseUrl: editing.baseUrl,
-        enabled: editing.enabled,
-        models:
-            editing.models.length > 0
-                ? editing.models.map(item => ({ ...item }))
-                : [{ id: '', note: '' }],
-        contextWindow: editing.contextWindow === null ? '' : String(editing.contextWindow),
-        apiKey: undefined,
-    }
-}
 
 export function AssistantConnectionDialog({
     open,
@@ -100,7 +56,9 @@ export function AssistantConnectionDialog({
 }) {
     useLanguage()
     const idPrefix = useId()
-    const [form, setForm] = useState<ConnectionFormState>(() => initialFormState(editing))
+    const [form, setForm] = useState<AssistantConnectionForm>(() =>
+        assistantConnectionStart(editing)
+    )
     const [catalogSearch, setCatalogSearch] = useState('')
     const [pending, setPending] = useState<'save' | 'test' | null>(null)
     const [error, setError] = useState<string | null>(null)
@@ -108,7 +66,7 @@ export function AssistantConnectionDialog({
 
     useEffect(() => {
         if (!open) return
-        setForm(initialFormState(editing))
+        setForm(assistantConnectionStart(editing))
         setCatalogSearch('')
         setPending(null)
         setError(null)
@@ -126,17 +84,15 @@ export function AssistantConnectionDialog({
     const providerItems = useMemo(
         () =>
             Object.fromEntries(
-                providers.map(kind => [kind, assistantProviderDisplayName(kind, compatibleLabel)])
+                assistantProviders.map(kind => [
+                    kind,
+                    assistantProviderDisplayName(kind, compatibleLabel),
+                ])
             ),
         [compatibleLabel]
     )
 
-    const keyKept =
-        editing !== null &&
-        editing.hasApiKey &&
-        form.apiKey !== null &&
-        form.provider === editing.provider &&
-        (form.provider !== 'openai-compatible' || sameOrigin(form.baseUrl, editing.baseUrl))
+    const keyKept = assistantConnectionKeepsKey(form, editing)
 
     const filteredCatalog = useMemo(() => {
         const list = catalog.data?.models ?? []
@@ -155,44 +111,14 @@ export function AssistantConnectionDialog({
         [form.models]
     )
 
-    function update(patch: Partial<ConnectionFormState>) {
+    function update(patch: Partial<AssistantConnectionForm>) {
         setForm(previous => ({ ...previous, ...patch }))
         setError(null)
         setNotice(null)
     }
 
-    function addCatalogModel(modelId: string) {
-        if (existingModelIds.has(modelId) || form.models.length >= 50) return
-        const emptySlotIndex = form.models.findIndex(item => item.id.trim() === '')
-        if (emptySlotIndex >= 0) {
-            update({
-                models: form.models.map((item, position) =>
-                    position === emptySlotIndex ? { ...item, id: modelId } : item
-                ),
-            })
-        } else {
-            update({ models: [...form.models, { id: modelId, note: '' }] })
-        }
-    }
-
-    function parsedContextWindow(): number | null {
-        const trimmed = form.contextWindow.trim()
-        if (trimmed === '') return null
-        const parsed = Number.parseInt(trimmed, 10)
-        return Number.isInteger(parsed) ? parsed : null
-    }
-
-    function cleanedModels() {
-        return form.models
-            .map(item => ({
-                id: item.id.trim(),
-                ...(item.note?.trim() ? { note: item.note.trim() } : {}),
-                ...(form.provider === 'openai-compatible' && item.images === true
-                    ? { images: true }
-                    : {}),
-            }))
-            .filter(item => item.id !== '')
-    }
+    const addCatalogModel = (modelId: string) =>
+        update({ models: withCatalogModel(form.models, modelId) })
 
     async function handleSave(event: FormEvent) {
         event.preventDefault()
@@ -200,15 +126,7 @@ export function AssistantConnectionDialog({
         setError(null)
         setNotice(null)
         try {
-            const payload = {
-                provider: form.provider,
-                label: form.label.trim(),
-                baseUrl: form.provider === 'openai-compatible' ? form.baseUrl.trim() : '',
-                enabled: form.enabled,
-                models: cleanedModels(),
-                contextWindow: parsedContextWindow(),
-                ...(form.apiKey === undefined ? {} : { apiKey: form.apiKey }),
-            }
+            const payload = assistantConnectionInput(form)
             const result =
                 editing === null
                     ? await api.createAssistantConnection(payload)
@@ -223,7 +141,7 @@ export function AssistantConnectionDialog({
     }
 
     async function handleTest() {
-        const firstModel = cleanedModels()[0]?.id ?? ''
+        const firstModel = connectionModels(form)[0]?.id ?? ''
         if (firstModel === '') {
             setError(m.assistant_settings_error_model())
             return
@@ -232,12 +150,13 @@ export function AssistantConnectionDialog({
         setError(null)
         setNotice(null)
         try {
+            const { provider, baseUrl, contextWindow } = assistantConnectionInput(form)
             const result = await api.testAssistantConnection({
                 ...(editing === null ? {} : { connectionId: editing.id }),
-                provider: form.provider,
-                baseUrl: form.provider === 'openai-compatible' ? form.baseUrl.trim() : '',
+                provider,
+                baseUrl,
                 model: firstModel,
-                contextWindow: parsedContextWindow(),
+                contextWindow,
                 ...(form.apiKey === undefined ? {} : { apiKey: form.apiKey }),
             })
             if (result.ok) {
@@ -259,7 +178,7 @@ export function AssistantConnectionDialog({
         }
     }
 
-    const firstModelId = cleanedModels()[0]?.id ?? ''
+    const firstModelId = connectionModels(form)[0]?.id ?? ''
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
@@ -302,7 +221,7 @@ export function AssistantConnectionDialog({
                                         <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent align="start">
-                                        {providers.map(kind => (
+                                        {assistantProviders.map(kind => (
                                             <SelectItem key={kind} value={kind}>
                                                 {providerItems[kind]}
                                             </SelectItem>
@@ -345,7 +264,7 @@ export function AssistantConnectionDialog({
                                         <span className="text-muted-foreground text-xs pe-1">
                                             {m.assistant_settings_local_preset_label()}
                                         </span>
-                                        {localServerPresets.map(preset => (
+                                        {assistantLocalServers.map(preset => (
                                             <Button
                                                 key={preset.name}
                                                 type="button"
@@ -447,7 +366,9 @@ export function AssistantConnectionDialog({
                                                             size="sm"
                                                             variant="ghost"
                                                             disabled={
-                                                                added || form.models.length >= 50
+                                                                added ||
+                                                                form.models.length >=
+                                                                    maxConnectionModels
                                                             }
                                                             onClick={() =>
                                                                 addCatalogModel(model.id)
@@ -572,7 +493,7 @@ export function AssistantConnectionDialog({
                                     type="button"
                                     size="sm"
                                     variant="outline"
-                                    disabled={form.models.length >= 50}
+                                    disabled={form.models.length >= maxConnectionModels}
                                     onClick={() =>
                                         update({ models: [...form.models, { id: '', note: '' }] })
                                     }>

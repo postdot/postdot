@@ -3,7 +3,6 @@ import { describe, expect, it } from 'bun:test'
 import { MobileApiError } from './api'
 import {
     applyMentionTokens,
-    approvalActionKey,
     assistantBlockKind,
     fillPlaceholders,
     historyCursor,
@@ -16,6 +15,7 @@ import {
     type SharedMessage,
     type SharedTurnStatus,
 } from './assistant'
+import { approvalActionKey } from './assistant-actions'
 
 function message(position: number, content: string): SharedMessage {
     return {

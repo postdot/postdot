@@ -10,6 +10,16 @@ import openai from '@iconify-icons/logos/openai-icon'
 import openrouter from '@iconify-icons/logos/openrouter-icon-mono'
 import qwen from '@iconify-icons/logos/qwen-icon'
 import { Icon } from '@iconify/react'
+import {
+    assistantConnectionDisplayName,
+    filterAssistantModels,
+    modelLabel,
+    modelMarkName,
+    showsFreeBadge,
+    type AssistantModel,
+    type AssistantPickerConnection,
+    type AssistantReasoningLevel,
+} from '@postdot/core/assistant-models'
 import { Button } from '@postdot/ui/components/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@postdot/ui/components/popover'
 import { cn } from '@postdot/ui/lib/utils'
@@ -26,13 +36,6 @@ import {
 } from '@/components/assistant-connection-dialog'
 import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
 import { api } from '@/lib/api'
-import {
-    assistantConnectionDisplayName,
-    type AssistantModel,
-    type AssistantPickerConnection,
-    type AssistantReasoningLevel,
-} from '@/lib/assistant-history'
-import { modelLabel, modelMarkName, showsFreeBadge } from '@/lib/assistant-model-display'
 import { assistantSettingsQueryKey } from '@/lib/assistant-settings-location'
 import { useDashboardGlobal } from '@/lib/dashboard-context'
 import { useLanguage } from '@/lib/i18n'
@@ -199,27 +202,10 @@ export function AssistantModelPicker({
         [currentConnection, modelId]
     )
 
-    const visibleGroups = useMemo(() => {
-        const query = search.trim().toLowerCase()
-        const scoped =
-            providerFilter === null
-                ? namedConnections
-                : namedConnections.filter(item => item.id === providerFilter)
-        return scoped
-            .map(connection => ({
-                connection,
-                models: connection.models.filter(model => {
-                    if (query === '') return true
-                    return (
-                        model.id.toLowerCase().includes(query) ||
-                        modelLabel(model, connection.provider).toLowerCase().includes(query) ||
-                        (model.note?.toLowerCase().includes(query) ?? false) ||
-                        connection.displayName.toLowerCase().includes(query)
-                    )
-                }),
-            }))
-            .filter(group => group.models.length > 0)
-    }, [namedConnections, providerFilter, search])
+    const visibleGroups = useMemo(
+        () => filterAssistantModels(namedConnections, search, providerFilter),
+        [namedConnections, providerFilter, search]
+    )
 
     const flatOptions = useMemo<FlattenedOption[]>(
         () =>

@@ -1,5 +1,5 @@
 import { Image } from 'expo-image'
-import { useCallback } from 'react'
+import { useCallback, useState } from 'react'
 import { Linking, Pressable, Text, View } from 'react-native'
 
 import {
@@ -31,6 +31,7 @@ import { useCachedQuery } from '../lib/use-query'
 import { ChannelAvatar } from './brand/ChannelAvatar'
 import { providerLabel } from './brand/provider-brand-marks'
 import { SolarIcon } from './Icon'
+import { ActionButton } from './primitives/ActionButton'
 import { LoadingRow } from './ui'
 
 const stateKeys: Record<string, MessageKey> = {
@@ -58,6 +59,7 @@ export function AssistantBlocks({
     onOpenPublication,
     onOpenPost,
     onOpenPerformance,
+    onUndoMemory,
 }: {
     readonly blocks: readonly AssistantBlock[]
     readonly onChooseOption?: (option: string) => void
@@ -65,6 +67,8 @@ export function AssistantBlocks({
     readonly onOpenPublication?: (projectId: string, publicationId: string) => void
     readonly onOpenPost?: (projectId: string, postId: string) => void
     readonly onOpenPerformance?: () => void
+    /** Takes back what was just kept; false when that is no longer possible. */
+    readonly onUndoMemory?: () => Promise<boolean>
 }) {
     return (
         <>
@@ -76,6 +80,7 @@ export function AssistantBlocks({
                     onOpenPublication={onOpenPublication}
                     onOpenPost={onOpenPost}
                     onOpenPerformance={onOpenPerformance}
+                    onUndoMemory={onUndoMemory}
                 />
             ))}
         </>
@@ -88,12 +93,14 @@ function AssistantBlockView({
     onOpenPublication,
     onOpenPost,
     onOpenPerformance,
+    onUndoMemory,
 }: {
     readonly block: AssistantBlock
     readonly onChooseOption?: (option: string) => void
     readonly onOpenPublication?: (projectId: string, publicationId: string) => void
     readonly onOpenPost?: (projectId: string, postId: string) => void
     readonly onOpenPerformance?: () => void
+    readonly onUndoMemory?: () => Promise<boolean>
 }) {
     switch (block.kind) {
         case 'choices':
@@ -102,7 +109,7 @@ function AssistantBlockView({
             return <WebSourcesBlock block={block} />
         case 'memory-saved':
         case 'guideline-saved':
-            return <SavedBlock block={block} />
+            return <SavedBlock block={block} onUndo={onUndoMemory} />
         case 'post-preview':
             return <PostPreviewBlock block={block} onOpenPost={onOpenPost} />
         case 'publication-list':
@@ -279,10 +286,14 @@ function WebSourcesBlock({
 
 function SavedBlock({
     block,
+    onUndo,
 }: {
+    readonly onUndo?: () => Promise<boolean>
     readonly block: Extract<AssistantBlock, { kind: 'memory-saved' | 'guideline-saved' }>
 }) {
-    const { t, theme, locale } = useApp()
+    const { say, t, theme, locale } = useApp()
+    const guideline = block.kind === 'guideline-saved'
+    const [state, setState] = useState<'kept' | 'undoing' | 'undone' | 'failed'>('kept')
     const scopeLine = (block.projectName ?? '').trim()
     return (
         <BlockCard>
@@ -292,7 +303,13 @@ function SavedBlock({
                     fontFamily: fontFor(500, locale),
                     fontSize: 13,
                 }}>
-                {block.kind === 'guideline-saved' ? t('guideline_saved') : t('memory_saved')}
+                {state === 'undone'
+                    ? guideline
+                        ? say('guideline_undone')
+                        : say('memory_undone')
+                    : guideline
+                      ? t('guideline_saved')
+                      : t('memory_saved')}
             </Text>
             <Text
                 style={{
@@ -314,6 +331,27 @@ function SavedBlock({
                     {scopeLine}
                 </Text>
             ) : null}
+            {state === 'failed' ? (
+                <Text
+                    accessibilityLiveRegion="polite"
+                    style={{ color: theme.danger, fontFamily: fontFor(400, locale), fontSize: 13 }}>
+                    {guideline ? say('guideline_undo_failed') : say('memory_undo_failed')}
+                </Text>
+            ) : null}
+            {onUndo === undefined || state === 'undone' || state === 'failed' ? null : (
+                <ActionButton
+                    variant="secondary"
+                    label={say('common_undo')}
+                    loading={state === 'undoing'}
+                    onPress={() => {
+                        setState('undoing')
+                        onUndo().then(
+                            done => setState(done ? 'undone' : 'failed'),
+                            () => setState('failed')
+                        )
+                    }}
+                />
+            )}
         </BlockCard>
     )
 }

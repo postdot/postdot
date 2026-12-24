@@ -1,9 +1,11 @@
 import { displayAssistantReferences, type AssistantReference } from '@postdot/core'
 import {
+    assistantModelUnavailable,
     assistantProjectChanges,
     assistantTranscriptRows,
     type EntryView,
 } from '@postdot/core/assistant-conversation'
+import type { AssistantReasoningLevel } from '@postdot/core/assistant-models'
 import { Button } from '@postdot/ui/components/button'
 import {
     DropdownMenu,
@@ -64,7 +66,6 @@ import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
 import { ApplyToComposerButton } from '@/components/composer-assistant-actions'
 import { MediaAttachmentPicker, type MediaSelection } from '@/components/media-attachment-picker'
 import { SharedScopePill } from '@/components/shared-assistant-scope'
-import type { AssistantReasoningLevel } from '@/lib/assistant-history'
 import { linkStudioPaths, studioAnswerLink } from '@/lib/assistant-layout'
 import {
     InsideAssistantProvider,
@@ -140,12 +141,10 @@ const actionLabels: Record<string, () => string> = {
     list_memories: m.assistant_action_list_memories,
 }
 
-/** The provider refused for a reason that passes, or no longer has the model: say what to do. */
-const modelUnavailable = (failure: string) => /^model_error: (?:404|408|429|5\d\d)\b/u.test(failure)
-
 const actionLabel = (name: string) => actionLabels[name]?.() ?? name
 const emptyMediaSelections: readonly MediaSelection[] = []
 const readTools = new Set([
+    'read_reference',
     'list_projects',
     'list_channels',
     'list_publications',
@@ -777,7 +776,7 @@ export function AssistantConversation({
                                 {state.failure === null || state.running ? null : (
                                     <div className="mt-3 flex flex-wrap items-center gap-3">
                                         <p className="text-sm text-destructive">
-                                            {modelUnavailable(state.failure)
+                                            {assistantModelUnavailable(state.failure)
                                                 ? m.assistant_model_unavailable_error()
                                                 : m.assistant_failure()}
                                         </p>

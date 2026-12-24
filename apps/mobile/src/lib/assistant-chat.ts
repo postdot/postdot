@@ -1,11 +1,16 @@
 import {
     assistantReferenceToken,
     type AssistantApprovalSnapshot,
+    type AssistantMemoryDecision,
     type AssistantReference,
 } from '@postdot/core'
 import type { PanelState } from '@postdot/core/assistant-conversation'
+import type {
+    AssistantPickerConnection,
+    AssistantReasoningLevel,
+} from '@postdot/core/assistant-models'
 
-import { sharedJson, type AssistantModelChoices, type SharedConnection } from './api'
+import { sharedJson, type SharedConnection } from './api'
 import type { SharedApprovalCard } from './assistant'
 
 /**
@@ -17,7 +22,7 @@ export interface ChatStatus {
     readonly reason?: string
     readonly defaultConnectionId?: string
     readonly model?: string
-    readonly connections?: AssistantModelChoices
+    readonly connections?: readonly AssistantPickerConnection[]
     /** Present when dictation is set up. */
     readonly transcription?: { readonly maxSeconds: number }
 }
@@ -27,6 +32,9 @@ export interface Conversation {
     readonly title: string
     readonly connectionId?: string
     readonly model: string
+    readonly reasoningLevel?: AssistantReasoningLevel | null
+    /** The project of the newest message. */
+    readonly projectId?: string | null
     readonly updatedAt: number
     readonly pinned: number
     readonly pending: number
@@ -35,12 +43,16 @@ export interface Conversation {
 export interface FoundConversation {
     readonly id: string
     readonly title: string
+    /** The message the words were found in, when it is not the title. */
+    readonly messageId: string | null
     readonly snippet: string | null
 }
 
 export interface ModelChoice {
     readonly connectionId: string
     readonly model: string
+    /** Null leaves it to the model. */
+    readonly reasoningLevel?: AssistantReasoningLevel | null
 }
 
 const BASE = '/api/assistant'
@@ -63,6 +75,16 @@ export async function findConversations(
     const path = `${BASE}/search?q=${encodeURIComponent(words)}`
     const read = await sharedJson(connection, path, { method: 'GET' })
     return (read as { readonly conversations: readonly FoundConversation[] }).conversations
+}
+
+/** What was said in the shared conversations the person can open. */
+export async function findSharedConversations(
+    connection: SharedConnection,
+    words: string
+): Promise<readonly FoundConversation[]> {
+    const path = `${BASE}/shared/search?q=${encodeURIComponent(words)}`
+    const read = await sharedJson(connection, path, { method: 'GET' })
+    return (read as { readonly results: readonly FoundConversation[] }).results
 }
 
 export const createConversation = (connection: SharedConnection, choice: ModelChoice | null) =>
@@ -104,11 +126,19 @@ export const decideAction = (
     connection: SharedConnection,
     id: string,
     callId: string,
-    allow: boolean
+    allow: boolean,
+    /** What was changed on a memory before keeping it. */
+    edits: AssistantMemoryDecision = {}
 ) =>
     sharedJson(connection, `${BASE}/approvals?conversationId=${encodeURIComponent(id)}`, {
         method: 'POST',
-        body: { callId, allow },
+        body: { callId, allow, ...edits },
+    })
+
+export const undoMemory = (connection: SharedConnection, id: string, callId: string) =>
+    sharedJson(connection, `${BASE}/memory-undo?conversationId=${encodeURIComponent(id)}`, {
+        method: 'POST',
+        body: { callId },
     })
 
 /** What is attached goes before the words, written the way Studio writes it. */
@@ -116,6 +146,79 @@ export const messageWith = (attached: readonly AssistantReference[], words: stri
     [attached.map(assistantReferenceToken).join(' '), words.trim()]
         .filter(part => part !== '')
         .join('\n')
+
+/**
+ * Where the cursor stands after an edit, read from the words alone: a keyboard says where it is
+ * before or after it says what it wrote, and not always.
+ */
+export function editedAt(before: string, after: string): number {
+    const shorter = Math.min(before.length, after.length)
+    let start = 0
+    while (start < shorter && before[start] === after[start]) start += 1
+    let end = 0
+    while (end < shorter - start && before.at(-1 - end) === after.at(-1 - end)) end += 1
+    return after.length - end
+}
+
+/** What is typed after an `@` that begins a word, up to the cursor. */
+export function mentionQuery(draft: string, cursor: number): string | null {
+    const found = /(?:^|\s)@([^\s@][^\n@]{0,39}|)$/u.exec(draft.slice(0, cursor))
+    return found?.[1] ?? null
+}
+
+/** A mention reads as `@its name` in the field; a line break in a name would cut it. */
+export const mentionText = ({ title }: Pick<AssistantReference, 'title'>) =>
+    `@${title.replace(/\s+/gu, ' ').trim()}`
+
+/** Puts a mention where its `@` was being typed, and says where the cursor goes. */
+export function withMention(
+    draft: string,
+    cursor: number,
+    reference: AssistantReference
+): { readonly draft: string; readonly cursor: number } {
+    const query = mentionQuery(draft, cursor)
+    const start = query === null ? cursor : cursor - query.length - 1
+    const written = `${mentionText(reference)} `
+    return {
+        draft: draft.slice(0, start) + written + draft.slice(cursor).trimStart(),
+        cursor: start + written.length,
+    }
+}
+
+/** The draft cut where its mentions are. One whose name was changed is plain words again. */
+export function mentionParts(
+    draft: string,
+    mentions: readonly AssistantReference[]
+): readonly { readonly text: string; readonly reference?: AssistantReference }[] {
+    const named = [...mentions].sort((a, b) => b.title.length - a.title.length)
+    const parts: { text: string; reference?: AssistantReference }[] = []
+    let words = ''
+    for (let at = 0; at < draft.length;) {
+        const reference =
+            draft[at] === '@'
+                ? named.find(item => draft.startsWith(mentionText(item), at))
+                : undefined
+        if (reference === undefined) {
+            words += draft[at]
+            at += 1
+            continue
+        }
+        if (words !== '') parts.push({ text: words })
+        words = ''
+        const text = mentionText(reference)
+        parts.push({ text, reference })
+        at += text.length
+    }
+    return words === '' ? parts : [...parts, { text: words }]
+}
+
+/** The draft as it is sent, each mention written the way Studio writes it. */
+export const draftWithMentions = (draft: string, mentions: readonly AssistantReference[]): string =>
+    mentionParts(draft, mentions)
+        .map(({ text, reference }) =>
+            reference === undefined ? text : assistantReferenceToken(reference)
+        )
+        .join('')
 
 /** An action that waits, for the card shared conversations already use. */
 export const approvalCard = (approval: PanelState['approvals'][number]): SharedApprovalCard => ({

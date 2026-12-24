@@ -1,3 +1,7 @@
+import {
+    assistantConnectionDisplayName,
+    assistantProviderDisplayName,
+} from '@postdot/core/assistant-models'
 import { Button } from '@postdot/ui/components/button'
 import {
     Dialog,
@@ -42,10 +46,6 @@ import {
 } from '@/components/settings-layout'
 import { submitForm, UnsavedChangesBar } from '@/components/unsaved-changes-bar'
 import { api } from '@/lib/api'
-import {
-    assistantConnectionDisplayName,
-    assistantProviderDisplayName,
-} from '@/lib/assistant-history'
 import {
     assistantSettingsAnchor,
     assistantSettingsQueryKey,

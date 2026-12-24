@@ -9,7 +9,6 @@
 import { assistantPersonToken } from '@postdot/core'
 
 import type { MessageKey } from './i18n'
-import { studioKey, type StudioMessageKey } from './studio-messages'
 
 export type SharedConversationScope =
     | { readonly kind: 'project'; readonly projectId: string }
@@ -167,59 +166,6 @@ export function waitingApprovals(
 /** The display name over one message: its author, or the Assistant itself. */
 export function messageAuthorLabel(message: SharedMessage, assistantLabel: string): string {
     return message.role === 'assistant' ? assistantLabel : (message.author?.name ?? '')
-}
-
-/**
- * The words for each tool the shared Assistant parks for approval, matching
- * Studio's labels. A tool without a label cannot be decided on the phone, so
- * the card invites a decline instead of guessing what the call would do.
- */
-const approvalActionKeys: Readonly<Record<string, MessageKey>> = {
-    create_draft: 'assistant_action_create_draft',
-    attach_media: 'assistant_action_attach_media',
-    schedule_publications: 'assistant_action_schedule_publications',
-    cancel_publications: 'assistant_action_cancel_publications',
-    cancel_post: 'assistant_action_cancel_post',
-    duplicate_post: 'assistant_action_duplicate_post',
-    delete_post: 'assistant_action_delete_post',
-    restore_post: 'assistant_action_restore_post',
-    mark_published: 'assistant_action_mark_published',
-    retry_failed: 'assistant_action_retry_failed',
-    delete_draft: 'assistant_action_delete_draft',
-    set_publication_recurrence: 'publication_recurrence_title',
-    create_tag: 'assistant_action_create_tag_label',
-    rename_tag: 'assistant_action_rename_tag_label',
-    archive_tag: 'assistant_action_archive_tag_label',
-    assign_tags: 'assistant_action_assign_tags_label',
-    create_channel_set: 'assistant_action_create_channel_set_label',
-    rename_channel_set: 'assistant_action_rename_channel_set_label',
-    delete_channel_set: 'assistant_action_delete_channel_set_label',
-    create_signature: 'assistant_action_create_signature_label',
-    edit_signature: 'assistant_action_edit_signature_label',
-    delete_signature: 'assistant_action_delete_signature_label',
-    edit_design: 'assistant_action_edit_design_label',
-    export_design: 'assistant_action_export_design_label',
-    list_approval_requests: 'assistant_action_approval_requests_list',
-    submit_for_approval: 'assistant_action_submit_for_approval',
-    approve_publication_request: 'assistant_action_approve_publication_request',
-    reject_publication_request: 'assistant_action_reject_publication_request',
-    list_review_links: 'assistant_action_list_review_links',
-    create_review_link: 'assistant_action_create_review_link',
-    revoke_review_link: 'assistant_action_revoke_review_link',
-    propose_guideline: 'guideline_action',
-}
-
-/** The tools named with a word Studio already shows elsewhere. */
-const approvalStudioKeys: Readonly<Record<string, StudioMessageKey>> = {
-    restore_publications: studioKey('publication_restore'),
-}
-
-export function approvalStudioKey(tool: string): StudioMessageKey | null {
-    return approvalStudioKeys[tool] ?? null
-}
-
-export function approvalActionKey(tool: string): MessageKey | null {
-    return approvalActionKeys[tool] ?? null
 }
 
 export interface SharedApprovalView {

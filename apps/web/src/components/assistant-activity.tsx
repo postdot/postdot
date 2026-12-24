@@ -1,5 +1,5 @@
 import {
-    isDisplayToolName,
+    assistantLivePhase,
     type ActivityView,
     type ToolRowStatus,
 } from '@postdot/core/assistant-conversation'
@@ -222,15 +222,7 @@ export function AssistantLiveActivity({
     const [expanded, setExpanded] = useState(false)
     const panelId = useId()
 
-    const visibleLiveTools = (activity?.tools ?? []).filter(tool => !isDisplayToolName(tool.name))
-    const phase =
-        activity !== null
-            ? activity.phase === 'tools' && visibleLiveTools.length === 0
-                ? 'thinking'
-                : activity.phase
-            : pendingSendStartedAt !== null || (running && partial === '')
-              ? 'thinking'
-              : null
+    const phase = assistantLivePhase({ activity, running, partial }, pendingSendStartedAt !== null)
 
     const startedAt =
         phase === 'thinking' || phase === 'reasoning'

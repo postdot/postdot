@@ -1,4 +1,5 @@
 import { displayAssistantReferences } from '@postdot/core'
+import { modelLabel, type AssistantPickerConnection } from '@postdot/core/assistant-models'
 import { useRouter } from 'expo-router'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { FlatList, Pressable, Text, TextInput, View } from 'react-native'
@@ -27,7 +28,6 @@ import {
     setSharedConversationState,
     stopSharedTurn,
     updateSharedConversation,
-    type AssistantModelChoices,
 } from '../lib/api'
 import {
     applyMentionTokens,
@@ -48,6 +48,7 @@ import {
     type SharedTurnStatus,
 } from '../lib/assistant'
 import { parseAssistantBlocks } from '../lib/assistant-blocks'
+import type { ModelChoice } from '../lib/assistant-chat'
 import { streamSharedEvents } from '../lib/assistant-stream'
 import { formatLocaleNumber } from '../lib/dates'
 import { replyRandomByte, replyRequestId } from '../lib/inbox'
@@ -91,7 +92,9 @@ export function ConversationScreen({
     const [approvalFailed, setApprovalFailed] = useState<string | null>(null)
     const [menuOpen, setMenuOpen] = useState(false)
     const [modelOpen, setModelOpen] = useState(false)
-    const [models, setModels] = useState<AssistantModelChoices | 'failed' | 'none' | null>(null)
+    const [models, setModels] = useState<
+        readonly AssistantPickerConnection[] | 'failed' | 'none' | null
+    >(null)
     const [mentionOpen, setMentionOpen] = useState(false)
     const [people, setPeople] = useState<readonly SharedPersonReference[] | null>(null)
     const [mentionRefs, setMentionRefs] = useState<readonly SharedPersonReference[]>([])
@@ -394,24 +397,22 @@ export function ConversationScreen({
         setModelOpen(true)
         if (models === 'failed') loadModels()
     }, [models, loadModels])
-    const choices = Array.isArray(models) ? (models as AssistantModelChoices) : []
-    const modelName =
-        choices
-            .find(({ id }) => id === conversation?.connectionId)
-            ?.models.find(({ id }) => id === conversation?.model)?.name ?? conversation?.model
+    const choices = models === null || typeof models === 'string' ? [] : models
+    const provider = choices.find(({ id }) => id === conversation?.connectionId)
+    const known = provider?.models.find(({ id }) => id === conversation?.model)
+    const modelName = provider && known ? modelLabel(known, provider.provider) : conversation?.model
 
-    async function chooseModel(connectionId: string, model: string) {
+    async function chooseModel(choice: Partial<ModelChoice>) {
         if (connection === null || conversation === null || manageBusy) return
         setManageBusy(true)
         setManageFailed(false)
         try {
             const next = await updateSharedConversation(connection, conversationId, {
                 revision: conversation.revision,
-                connectionId,
-                model,
+                ...choice,
             })
             setConversation(next)
-            setModelOpen(false)
+            if (choice.model !== undefined) setModelOpen(false)
         } catch (caught) {
             if (isAuthenticationError(caught)) {
                 void expireSession()
@@ -833,10 +834,16 @@ export function ConversationScreen({
                 chosen={
                     conversation === null
                         ? null
-                        : { connectionId: conversation.connectionId, model: conversation.model }
+                        : {
+                              connectionId: conversation.connectionId,
+                              model: conversation.model,
+                              reasoningLevel:
+                                  conversation.reasoningLevel as ModelChoice['reasoningLevel'],
+                          }
                 }
                 onClose={() => setModelOpen(false)}
-                onChoose={({ connectionId, model }) => void chooseModel(connectionId, model)}
+                onChoose={next => void chooseModel({ ...next, reasoningLevel: null })}
+                onChooseReasoning={reasoningLevel => void chooseModel({ reasoningLevel })}
             />
             <BottomSheet
                 visible={modelOpen && choices.length === 0}
