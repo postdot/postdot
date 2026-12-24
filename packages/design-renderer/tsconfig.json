@@ -1,0 +1,11 @@
+{
+    "extends": "@tala-tools/tsconfig/bun-base.json",
+    "compilerOptions": {
+        "declaration": false,
+        "declarationMap": false,
+        "lib": ["ESNext", "DOM", "DOM.Iterable"],
+        "types": ["bun"]
+    },
+    "include": ["scripts/**/*.ts", "src/**/*.ts"],
+    "exclude": ["dist", "node_modules", ".turbo"]
+}
