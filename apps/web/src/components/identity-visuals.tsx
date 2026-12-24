@@ -182,7 +182,6 @@ export function UserAvatar({
                         {initial}
                     </span>
                 )}
-                <span className="sr-only">{initial}</span>
             </AvatarFallback>
         </Avatar>
     )
