@@ -3,6 +3,7 @@ import {
     type BlurLayer,
     boundsOf,
     clampPage,
+    drawingColor,
     fontOf,
     type ImageDocument,
     type ImageLayer,
@@ -27,6 +28,7 @@ import {
     textStyle,
     toggleBold,
     patchLayers,
+    recolored,
 } from '@postdot/image-model'
 import { Button } from '@postdot/ui/components/button'
 import { IconButton } from '@postdot/ui/components/icon-button'
@@ -74,7 +76,7 @@ import { EffectsSection } from './effects-section'
 import { FontPicker } from './font-picker'
 import { NumberField } from './number-field'
 import { colors, OptionalColor } from './optional-color'
-import { row, Section, ShapeRow } from './section'
+import { row, Section, segment, segments, ShapeRow } from './section'
 
 interface InspectorProps {
     readonly history: History<ImageDocument>
@@ -111,6 +113,19 @@ export function Inspector({
                         <ShapeProperties {...{ history, used }} layer={single} />
                     ) : single.kind === 'blur' ? (
                         <BlurProperties history={history} layer={single} />
+                    ) : single.kind === 'drawing' ? (
+                        <Section>
+                            <div className="flex">
+                                <ColorField
+                                    label={m.image_color_label()}
+                                    value={drawingColor(single)}
+                                    used={used}
+                                    {...colors(history, color =>
+                                        edit(history, single, recolored(single, color))
+                                    )}
+                                />
+                            </div>
+                        </Section>
                     ) : single.kind === 'vector' ? null : (
                         <ImageProperties {...{ history, images }} layer={single} onCrop={onCrop} />
                     )}
@@ -235,7 +250,7 @@ function Placement({
 
     function resize(width: number, nextHeight: number | null, key: string) {
         if (layer.kind === 'text') return edit(history, layer, { width, autoWidth: false }, key)
-        if (layer.kind === 'image' || layer.kind === 'vector') {
+        if (layer.kind === 'image' || layer.kind === 'vector' || layer.kind === 'drawing') {
             const scale = nextHeight === null ? width / layer.width : nextHeight / layer.height
             const size = { width: layer.width * scale, height: layer.height * scale }
             return edit(history, layer, size, key)
@@ -316,10 +331,6 @@ function styleName(style: TextStyle): string {
     if (style === 'outline') return m.image_outline_label()
     return m.image_style_tag_label()
 }
-
-const segment =
-    'h-7 flex-1 rounded-[2px] px-0 hover:bg-transparent hover:text-foreground data-pressed:bg-surface-raised data-pressed:text-foreground data-pressed:shadow-sm dark:data-pressed:bg-surface-control-hover pointer-coarse:h-9'
-const segments = 'h-8 gap-0.5 rounded-md bg-surface-inset p-0.5 pointer-coarse:h-10'
 
 function TextProperties({
     history,

@@ -10,6 +10,9 @@ import {
     createShape,
     createText,
     documentColors,
+    drawingColor,
+    STROKE_COLOR,
+    strokeSize,
     MAX_LAYERS,
     mirror,
     openCrop,
@@ -30,6 +33,7 @@ import {
     type ImageLayer,
     type Layer,
     type ShapeKind,
+    type StrokeTool,
     type Size,
 } from '@postdot/image-model'
 import * as ImagePicker from 'expo-image-picker'
@@ -54,6 +58,8 @@ import {
     FiltersTray,
     AdjustTray,
     BlurTray,
+    DrawTray,
+    DrawingColorTray,
     FontTray,
     inkOf,
     LayersTray,
@@ -265,6 +271,7 @@ function HeaderButton({
 }
 
 type Tray =
+    | 'draw'
     | 'adjust'
     | 'filters'
     | 'effects'
@@ -329,6 +336,9 @@ function Workspace({
     const [design, setDesign] = useState(opened.design)
     const [name, setName] = useState(opened.name)
     const [naming, setNaming] = useState(false)
+    const [strokeTool, setStrokeTool] = useState<StrokeTool>('pencil')
+    const [strokeColor, setStrokeColor] = useState<string | null>(null)
+    const [strokeSizes, setStrokeSizes] = useState<Partial<Record<StrokeTool, number>>>({})
     const [outdated, setOutdated] = useState(false)
     const keeps = opened.keeps || design !== null
     const empty = design === null && document.layers.length === 0
@@ -437,6 +447,12 @@ function Workspace({
     const { page } = document
     const shortSide = Math.min(page.width, page.height)
     const ink = inkOf(history)
+    const strokeLook = {
+        tool: strokeTool,
+        color:
+            strokeColor ?? (selected?.kind === 'drawing' ? drawingColor(selected) : STROKE_COLOR),
+        size: strokeSizes[strokeTool] ?? strokeSize(strokeTool, page),
+    }
 
     function addText() {
         add(
@@ -664,6 +680,18 @@ function Workspace({
                 />
             )
         }
+        if (tray === 'draw') {
+            return (
+                <DrawTray
+                    look={strokeLook}
+                    used={used}
+                    page={page}
+                    onTool={setStrokeTool}
+                    onColor={setStrokeColor}
+                    onSize={size => setStrokeSizes(sizes => ({ ...sizes, [strokeTool]: size }))}
+                />
+            )
+        }
         if (tray === 'page') {
             return <PageTray {...shared} original={original} onResized={() => setMoved(null)} />
         }
@@ -737,6 +765,9 @@ function Workspace({
         if (selected.kind === 'shape' && tray === 'shape') {
             return <ShapeTray {...shared} layer={selected} page={page} />
         }
+        if (selected.kind === 'drawing' && tray === 'color') {
+            return <DrawingColorTray {...shared} layer={selected} />
+        }
         if (selected.kind === 'blur' && tray === 'blur') {
             return <BlurTray history={history} layer={selected} page={page} />
         }
@@ -783,6 +814,7 @@ function Workspace({
                     onPress={() => void addPicture()}
                 />
                 {tool('shapes', 'square', studioKey('image_shapes_label'))}
+                {tool('draw', 'pencil', studioKey('image_draw_label'))}
                 <ToolButton
                     icon="blur"
                     label={say('image_blur_soft_label')}
@@ -809,6 +841,12 @@ function Workspace({
                         {tool('words', 'pen', studioKey('image_text_label'))}
                         {tool('font', 'text', studioKey('image_font_label'))}
                         {tool('style', 'bold', studioKey('image_text_style_label'))}
+                        {tool('color', 'palette', studioKey('image_color_label'))}
+                    </>
+                ) : null}
+                {!many && selected.kind === 'drawing' ? (
+                    <>
+                        {tool('draw', 'pencil', studioKey('image_draw_label'))}
                         {tool('color', 'palette', studioKey('image_color_label'))}
                     </>
                 ) : null}
@@ -933,6 +971,8 @@ function Workspace({
                             picked={saving ? NONE : picked}
                             picksOf={picksOf}
                             writing={tray === 'words'}
+                            stroke={tray === 'draw' && !saving ? strokeLook : null}
+                            onDrawn={setSelectedId}
                             accent={theme.accent}
                             onSelect={select}
                             onOpen={layer => {

@@ -2,6 +2,8 @@ import {
     ADJUSTMENTS,
     adjustmentMin,
     createShadow,
+    drawingColor,
+    recolored,
     FILTER_NAMES,
     FILTERS,
     filterOf,
@@ -28,6 +30,9 @@ import {
     toggleBold,
     type Adjustments,
     type BlurLayer,
+    type DrawingLayer,
+    type Stroke,
+    type StrokeTool,
     type FontGroup,
     type ImageLayer,
     type Layer,
@@ -580,6 +585,96 @@ export function ShapeTray({
     )
 }
 
+const STROKE_TOOLS: readonly [StrokeTool, IconName, StudioMessageKey][] = [
+    ['pencil', 'pencil', studioKey('image_pencil_label')],
+    ['brush', 'brush', studioKey('image_brush_label')],
+    ['eraser', 'eraser', studioKey('image_eraser_label')],
+]
+
+/** What the finger draws next. */
+export function DrawTray({
+    look,
+    used,
+    page,
+    onTool,
+    onColor,
+    onSize,
+}: {
+    readonly look: Omit<Stroke, 'points'>
+    readonly used: readonly string[]
+    readonly page: Size
+    readonly onTool: (tool: StrokeTool) => void
+    readonly onColor: (color: string) => void
+    readonly onSize: (size: number) => void
+}) {
+    const { say, theme, locale } = useApp()
+    const nothing = () => undefined
+    return (
+        <>
+            <ChipRow>
+                {STROKE_TOOLS.map(([tool, icon, name]) => (
+                    <Chip
+                        key={tool}
+                        icon={icon}
+                        label={say(name)}
+                        showLabel
+                        selected={look.tool === tool}
+                        onPress={() => onTool(tool)}
+                    />
+                ))}
+            </ChipRow>
+            {look.tool === 'eraser' ? (
+                // As tall as the colors, so that the page does not move under the finger.
+                <View style={{ minHeight: 36, justifyContent: 'center' }}>
+                    <Text
+                        style={{
+                            color: theme.muted,
+                            fontFamily: fontFor(400, locale),
+                            fontSize: 13,
+                            ...contentTextStyle(say('image_eraser_hint')),
+                        }}>
+                        {say('image_eraser_hint')}
+                    </Text>
+                </View>
+            ) : (
+                <ColorRow
+                    value={look.color}
+                    used={used}
+                    onStart={nothing}
+                    onEnd={nothing}
+                    onChange={color => color !== null && onColor(color)}
+                />
+            )}
+            <Slider
+                key={look.tool}
+                label={say('image_thickness_label')}
+                value={look.size}
+                min={1}
+                max={Math.max(40, Math.round(Math.max(page.width, page.height) / 8))}
+                onStart={nothing}
+                onEnd={nothing}
+                onChange={onSize}
+            />
+        </>
+    )
+}
+
+export function DrawingColorTray({
+    history,
+    used,
+    layer,
+}: TrayProps & { readonly layer: DrawingLayer }) {
+    const change = useLayer(history, layer)
+    return (
+        <ColorRow
+            value={drawingColor(layer)}
+            used={used}
+            {...gestureOf(history)}
+            onChange={color => color !== null && change(recolored(layer, color))}
+        />
+    )
+}
+
 export function RadiusSlider({
     history,
     layer,
@@ -710,6 +805,7 @@ const KIND_ICONS: Record<Exclude<Layer['kind'], 'shape'>, IconName> = {
     text: 'text',
     image: 'gallery',
     vector: 'pen',
+    drawing: 'pencil',
     blur: 'blur',
 }
 
@@ -723,6 +819,7 @@ const SHAPE_NAMES: Record<ShapeLayer['shape'], StudioMessageKey> = {
 const KIND_NAMES: Record<Exclude<Layer['kind'], 'text'>, StudioMessageKey> = {
     image: studioKey('image_picture_label'),
     vector: studioKey('image_drawing_label'),
+    drawing: studioKey('image_drawing_label'),
     shape: studioKey('image_shapes_label'),
     blur: studioKey('image_blur_label'),
 }

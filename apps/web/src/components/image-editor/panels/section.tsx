@@ -34,6 +34,11 @@ export const keepFocus = (event: MouseEvent) => event.preventDefault()
 /** Two fields side by side. */
 export const row = 'grid grid-cols-2 gap-2'
 
+/** One choice among a few, side by side in one field. */
+export const segment =
+    'h-7 flex-1 rounded-[2px] px-0 hover:bg-transparent hover:text-foreground data-pressed:bg-surface-raised data-pressed:text-foreground data-pressed:shadow-sm dark:data-pressed:bg-surface-control-hover pointer-coarse:h-9'
+export const segments = 'h-8 gap-0.5 rounded-md bg-surface-inset p-0.5 pointer-coarse:h-10'
+
 /** A shape to choose, drawn at its proportions. */
 export function ShapeRow({
     name,

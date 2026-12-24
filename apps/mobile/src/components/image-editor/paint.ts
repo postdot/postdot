@@ -13,6 +13,10 @@ import {
     isOpenShape,
     layersBounds,
     toFrame,
+    drawnApart,
+    isFilled,
+    traceStroke,
+    type DrawingLayer,
     type BlurLayer,
     type CropState,
     type Frame,
@@ -82,7 +86,10 @@ export function paintDocument(canvas: SkCanvas, document: ImageDocument, imageFo
                 imageFor
             )
         } else {
-            const finished = layer.opacity < 1 || hasEffects(layer)
+            const finished =
+                layer.opacity < 1 ||
+                hasEffects(layer) ||
+                (layer.kind === 'drawing' && drawnApart(layer))
             if (finished) canvas.saveLayer(finishPaint(layer))
             if (layer.soften > 0) canvas.saveLayer(softPaint(layer.soften))
             canvas.save()
@@ -174,7 +181,35 @@ function paintLayer(canvas: SkCanvas, layer: Exclude<Layer, BlurLayer>, imageFor
     if (layer.kind === 'text') paintText(canvas, layer)
     else if (layer.kind === 'shape') paintShape(canvas, layer)
     else if (layer.kind === 'vector') paintVector(canvas, layer)
+    else if (layer.kind === 'drawing') paintDrawing(canvas, layer)
     else paintImage(canvas, layer, imageFor(layer.assetId))
+}
+
+function paintDrawing(canvas: SkCanvas, { view, strokes, width, height }: DrawingLayer): void {
+    canvas.save()
+    canvas.scale(width / view.width, height / view.height)
+    canvas.translate(-view.x, -view.y)
+    for (const stroke of strokes) {
+        const path = Skia.PathBuilder.Make()
+        traceStroke(stroke, {
+            moveTo: (x, y) => void path.moveTo(x, y),
+            lineTo: (x, y) => void path.lineTo(x, y),
+            quadraticCurveTo: (cx, cy, x, y) => void path.quadTo(cx, cy, x, y),
+            closePath: () => void path.close(),
+        })
+        const paint = isFilled(stroke)
+            ? fillPaint(stroke.color)
+            : strokePaint(stroke.color, stroke.size)
+        paint.setStrokeCap(StrokeCap.Round)
+        paint.setStrokeJoin(StrokeJoin.Round)
+        if (stroke.tool === 'eraser') {
+            paint.setColor(Skia.Color('#000000'))
+            // It takes away what is under it: the layer around it holds only the drawing.
+            paint.setBlendMode(BlendMode.DstOut)
+        }
+        canvas.drawPath(path.build(), paint)
+    }
+    canvas.restore()
 }
 
 function roundedRect({ width, height }: Size, radius: number) {

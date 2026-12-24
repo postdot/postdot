@@ -62,6 +62,7 @@ const kind = Type.Union([
     Type.Literal('vector'),
     Type.Literal('shape'),
     Type.Literal('blur'),
+    Type.Literal('drawing'),
 ])
 /** What the changes accept of a layer. The model checks each value and says what is wrong. */
 const layerFields = {
@@ -105,6 +106,22 @@ const layerFields = {
     fill: color('Of a shape: a color, or null.'),
     stroke: color('Of a shape: a color, or null.'),
     strokeWidth: optional(Type.Number()),
+    strokes: optional(
+        Type.Array(
+            Type.Object({
+                tool: Type.String({ description: 'pencil, brush or eraser.' }),
+                color: Type.String(),
+                size: Type.Number(),
+                points: Type.Array(Type.Number(), {
+                    description: 'x, y and the share of the size there from 0 to 1, repeated.',
+                }),
+            }),
+            {
+                description:
+                    'Of a drawing layer, in page pixels: lines drawn by hand. An eraser removes what the strokes before it left.',
+            }
+        )
+    ),
     radius: optional(Type.Number({ description: 'Of the corners.' })),
     effect: optional(
         Type.String({

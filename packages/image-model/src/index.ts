@@ -1,6 +1,7 @@
 export * from './adjustments'
 export * from './color'
 export * from './crop'
+export * from './drawing'
 export * from './effects'
 export * from './filters'
 export * from './fonts'
