@@ -41,9 +41,26 @@ never attach it, and saving it again replaces it.
 
 ## Where it lives
 
-Web and phone. The server stores and checks designs, because both clients share them. The CLI and
-MCP do not offer them: the owner keeps the editor out of these. The archive of a workspace project
-carries them; its import does not recreate them yet.
+Every client (owner, 2026-12-24, reversing the earlier limit to web and phone): Studio, the phone,
+the assistant, the API, the CLI and MCP. What made the difference is a renderer on the server, so
+that a design can be seen and exported where no screen is open.
+
+- The document stays the only truth. A client without a screen changes the document; it never
+  drives somebody's editor.
+- The renderer is part of the Postdot image, not a second service. It loads when first used and an
+  administrator can turn it off. Designs can still be edited without it, only not seen or exported
+  from the server.
+- An assistant that sees asks for a small picture. One that does not gets the place and size of each
+  object.
+- The archive of a workspace project carries designs; its import does not recreate them yet.
+
+## Drawings and formats
+
+- An SVG becomes a `vector` layer. `cleanSvg` keeps what draws and drops what acts: scripts,
+  events, embedded pictures and pages, every address outside the drawing. The document is cleaned
+  again each time it is read, on the server too.
+- HTML is not a format of the editor: a page needs a browser to be drawn.
+- Pictures the library does not store, such as AVIF or BMP, are written again as WebP.
 
 ## Rights
 
@@ -56,7 +73,10 @@ them. An API key needs `project:read` to open and `media:manage` to save.
    apart from pictures.
 2. Templates.
 3. The same on the phone.
-4. Download and open a `.postdot` file.
+4. The renderer on the server, then the API, the CLI, MCP and the assistant: change, see, export.
+5. Export to SVG.
+6. Download and open a `.postdot` file.
+7. The assistant beside the open editor: what it changes shows as it happens.
 
 ## Done when
 

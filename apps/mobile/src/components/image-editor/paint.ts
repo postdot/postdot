@@ -23,6 +23,7 @@ import {
     type ShapeLayer,
     type Size,
     type TextLayer,
+    type VectorLayer,
 } from '@postdot/image-model'
 import {
     AlphaType,
@@ -39,6 +40,7 @@ import {
     type SkCanvas,
     type SkImage,
     type SkPaint,
+    type SkSVG,
 } from '@shopify/react-native-skia'
 
 import { drawLine, layoutText } from './fonts'
@@ -171,6 +173,7 @@ function place(canvas: SkCanvas, box: Pick<PlacedBox, 'x' | 'y' | 'rotation'>): 
 function paintLayer(canvas: SkCanvas, layer: Exclude<Layer, BlurLayer>, imageFor: ImageFor): void {
     if (layer.kind === 'text') paintText(canvas, layer)
     else if (layer.kind === 'shape') paintShape(canvas, layer)
+    else if (layer.kind === 'vector') paintVector(canvas, layer)
     else paintImage(canvas, layer, imageFor(layer.assetId))
 }
 
@@ -230,6 +233,23 @@ function paintPicture(
     canvas.rotate(frame.angle, 0, 0)
     if (frame.flip) canvas.scale(-1, 1)
     drawWhole(canvas, image, { x: -frame.x, y: -frame.y, ...sizeOf(image) }, paint)
+    canvas.restore()
+}
+
+const drawings = new Map<string, SkSVG | null>()
+
+function paintVector(canvas: SkCanvas, layer: VectorLayer): void {
+    let drawing = drawings.get(layer.svg)
+    if (drawing === undefined) {
+        if (drawings.size > 64) drawings.clear()
+        drawing = Skia.SVG.MakeFromString(layer.svg)
+        drawings.set(layer.svg, drawing)
+    }
+    if (drawing === null || drawing.width() === 0 || drawing.height() === 0) return
+    // The drawing keeps its own units: the page is scaled around it, so it stays sharp.
+    canvas.save()
+    canvas.scale(layer.width / drawing.width(), layer.height / drawing.height())
+    canvas.drawSvg(drawing)
     canvas.restore()
 }
 

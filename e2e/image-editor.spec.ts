@@ -217,3 +217,48 @@ test('the page is pulled by its edges, and shown whole again with one button', a
     await page.keyboard.press('Control+z')
     await expect(size).toHaveText('1080 × 1080')
 })
+
+test('logos stand side by side as drawings, and other formats are kept too', async ({ page }) => {
+    const { editor, rows } = await openBlankImage(page)
+    const logo = (color: string) =>
+        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><script>alert(1)</script><circle cx="12" cy="12" r="10" fill="${color}"/></svg>`
+    const files = editor.locator('input[type="file"]')
+    await files.setInputFiles(
+        ['#e5383b', '#2457d6', '#2a9d8f'].map((color, index) => ({
+            name: `logo-${index}.svg`,
+            mimeType: 'image/svg+xml',
+            buffer: Buffer.from(logo(color)),
+        }))
+    )
+    await expect(rows).toHaveCount(3)
+    await expect(rows.first()).toContainText(en.image_drawing_label)
+
+    // Copied from a drawing program, a drawing comes as its source.
+    await page.keyboard.press('Escape')
+    await page.evaluate(source => {
+        const clipboardData = new DataTransfer()
+        clipboardData.setData('text/plain', source)
+        window.dispatchEvent(new ClipboardEvent('paste', { clipboardData }))
+    }, logo('#ffd60a'))
+    await expect(rows).toHaveCount(4)
+
+    // A bitmap of two red pixels: the library does not store that format.
+    const bitmap = Buffer.alloc(62)
+    bitmap.write('BM')
+    bitmap.writeUInt32LE(62, 2)
+    bitmap.writeUInt32LE(54, 10)
+    bitmap.writeUInt32LE(40, 14)
+    bitmap.writeInt32LE(2, 18)
+    bitmap.writeInt32LE(1, 22)
+    bitmap.writeUInt16LE(1, 26)
+    bitmap.writeUInt16LE(24, 28)
+    bitmap.fill(Buffer.from([0, 0, 255]), 54, 60)
+    await files.setInputFiles({ name: 'dots.bmp', mimeType: 'image/bmp', buffer: bitmap })
+    await expect(rows).toHaveCount(5)
+
+    await editor.locator('[data-image-action="save"]').click()
+    await expect(editor).toBeHidden()
+    await page.getByRole('button', { name: 'Edit image', exact: true }).first().click()
+    await expect(rows).toHaveCount(5)
+    await expect(rows.nth(1)).toContainText(en.image_drawing_label)
+})

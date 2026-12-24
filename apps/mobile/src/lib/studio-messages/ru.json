@@ -306,6 +306,7 @@
     "image_crop_label": "Обрезать",
     "image_discard_description": "Правки этого изображения будут потеряны.",
     "image_discard_title": "Отменить изменения?",
+    "image_drawing_label": "Рисунок",
     "image_effects_label": "Эффекты",
     "image_empty_hint": "Добавьте текст или изображение, чтобы начать",
     "image_fade_label": "Выцветание",

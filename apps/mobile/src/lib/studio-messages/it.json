@@ -306,6 +306,7 @@
     "image_crop_label": "Ritaglia",
     "image_discard_description": "Le modifiche a questa immagine andranno perse.",
     "image_discard_title": "Annullare le modifiche?",
+    "image_drawing_label": "Disegno",
     "image_effects_label": "Effetti",
     "image_empty_hint": "Aggiungi testo o un’immagine per iniziare",
     "image_fade_label": "Dissolvenza",

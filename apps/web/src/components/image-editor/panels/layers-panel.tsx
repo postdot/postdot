@@ -17,7 +17,7 @@ import { useRef, useState, type PointerEvent, type ReactNode } from 'react'
 
 import * as m from '@/paraglide/messages.js'
 
-import type { LayerImages } from '../canvas/layer-images'
+import { sourceOf, type LayerImages } from '../canvas/layer-images'
 import type { History } from '../model/use-history'
 import { ArrowIcon, BlurIcon, EllipseIcon, LineIcon, RectangleIcon, TextIcon } from './editor-icons'
 
@@ -26,6 +26,7 @@ const ROW = 36
 export function layerName(layer: Layer, isPhoto: boolean): string {
     if (layer.kind === 'text') return layer.text.trim().split('\n')[0] || m.image_text_label()
     if (layer.kind === 'image') return isPhoto ? m.image_photo_label() : m.image_picture_label()
+    if (layer.kind === 'vector') return m.image_drawing_label()
     if (layer.kind === 'blur') return m.image_blur_label()
     if (layer.shape === 'rect') return m.image_rectangle_label()
     if (layer.shape === 'ellipse') return m.image_circle_label()
@@ -279,13 +280,16 @@ export function LayersPanel({ history, images, selection, menu, onSelect }: Laye
 }
 
 function LayerMark({ layer, images }: { readonly layer: Layer; readonly images: LayerImages }) {
-    if (layer.kind === 'image')
+    if (layer.kind === 'image' || layer.kind === 'vector')
         return (
             <img
                 alt=""
                 draggable={false}
-                src={images.urlFor(layer.assetId)}
-                className="size-5 rounded-sm object-cover"
+                src={images.urlFor(sourceOf(layer))}
+                className={cn(
+                    'size-5 rounded-sm',
+                    layer.kind === 'image' ? 'object-cover' : 'object-contain'
+                )}
             />
         )
     const Icon =

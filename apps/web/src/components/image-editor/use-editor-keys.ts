@@ -101,6 +101,9 @@ export function useEditorKeys(keys: EditorKeys) {
             const files = [...(event.clipboardData?.files ?? [])]
             const text = event.clipboardData?.getData('text/plain')
             if (files.some(file => file.type.startsWith('image/'))) now.addFiles?.(files)
+            // Drawing programs copy a drawing as its source.
+            else if (text && /^\s*(?:<\?xml[^>]*>\s*)?<svg[\s>]/u.test(text))
+                now.addFiles?.([new File([text], 'drawing.svg', { type: 'image/svg+xml' })])
             else if (text === LAYERS_MARK || now.unmarked?.current) now.paste?.()
             else return
             event.preventDefault()

@@ -119,7 +119,7 @@ const EDGES: ResizeHandle[] = ['top', 'right', 'bottom', 'left']
 /** Text only stretches sideways and images keep their proportions. */
 function edgesFor(layer: Layer): ResizeHandle[] {
     if (layer.kind === 'text') return ['left', 'right']
-    if (layer.kind === 'image') return []
+    if (layer.kind === 'image' || layer.kind === 'vector') return []
     return EDGES
 }
 
@@ -428,7 +428,7 @@ export function ImageCanvas({
             cursor: resizeCursor(handle, layer.rotation),
             move: (point, event) => {
                 const keepRatio =
-                    corner && (layer.kind === 'text' || layer.kind === 'image' || event.shiftKey)
+                    corner && (['text', 'image', 'vector'].includes(layer.kind) || event.shiftKey)
                 let to = point
                 if (layer.rotation === 0 && !keepRatio && !event.ctrlKey && !event.metaKey) {
                     const snap = snapBounds({ ...point, width: 0, height: 0 }, others, px(6))

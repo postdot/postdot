@@ -6134,6 +6134,7 @@
     "image_unlock_label": "잠금 해제",
     "image_photo_label": "사진",
     "image_picture_label": "이미지",
+    "image_drawing_label": "벡터 이미지",
     "image_page_label": "페이지",
     "image_page_resize_label": "페이지 크기 조정",
     "image_position_label": "위치",

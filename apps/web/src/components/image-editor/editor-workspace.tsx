@@ -3,6 +3,7 @@ import {
     basePhoto,
     createImage,
     createText,
+    createVector,
     type CropState,
     documentColors,
     type ImageDocument,
@@ -12,6 +13,7 @@ import {
     MAX_LAYERS,
     readableOn,
     reorder,
+    type Size,
     toggleBold,
     visibleSize,
     patchLayers,
@@ -66,6 +68,7 @@ import { Inspector } from './panels/inspector'
 import { LayerMenu, type LayerActions } from './panels/layer-menu'
 import { LayersPanel } from './panels/layers-panel'
 import { Toolbar, TOOL_KEYS } from './panels/toolbar'
+import { isPicture, readPicture } from './read-picture'
 import { defaultFormat, renderFile, type SaveFormat } from './save-image'
 import { useEditorKeys } from './use-editor-keys'
 
@@ -212,36 +215,70 @@ export function EditorWorkspace({
     }
     const nudgeStep = Math.round(doc.page.width / 50)
 
+    async function pictureLayer(assetId: string): Promise<{ layer: Layer & Size; grows: boolean }> {
+        const image = await images.load(assetId)
+        const { width, height } = image
+        return { layer: createImage(assetId, { width, height }), grows: false }
+    }
+
+    /** One picture stands in the middle; several stand side by side, each as large as the others. */
+    function arrange(found: readonly { layer: Layer & Size; grows: boolean }[]) {
+        const { page, layers } = history.read()
+        const columns = found.length <= 4 ? found.length : Math.ceil(Math.sqrt(found.length))
+        const rows = Math.ceil(found.length / columns)
+        // On an empty page an image fills the space it can; over a photo it is an insert.
+        const alone = layers.length === 0 && found.length === 1
+        const cell = {
+            width: found.length > 1 ? (page.width * 0.9) / columns : page.width,
+            height: found.length > 1 ? (page.height * 0.9) / rows : page.height,
+        }
+        const share = alone ? 1 : found.length > 1 ? 0.8 : 0.5
+        const top = (page.height - cell.height * rows) / 2
+        const left = (page.width - cell.width * columns) / 2
+        add(
+            found.map(({ layer, grows }, index) => {
+                const scale = Math.min(
+                    (cell.width * share) / layer.width,
+                    (cell.height * share) / layer.height,
+                    alone || grows ? Infinity : 1
+                )
+                const width = Math.round(layer.width * scale)
+                const height = Math.round(layer.height * scale)
+                return {
+                    ...layer,
+                    width,
+                    height,
+                    x: Math.round(left + cell.width * ((index % columns) + 0.5) - width / 2),
+                    y: Math.round(
+                        top + cell.height * (Math.floor(index / columns) + 0.5) - height / 2
+                    ),
+                }
+            })
+        )
+    }
+
     async function addAsset(assetId: string) {
         setError(null)
         try {
-            const image = await images.load(assetId)
-            const { page, layers } = history.read()
-            // On an empty page an image fills the space it can; over a photo it is an insert.
-            const share = layers.length === 0 ? 1 : 0.5
-            const scale = Math.min(
-                (page.width * share) / image.width,
-                (page.height * share) / image.height,
-                layers.length === 0 ? Infinity : 1
-            )
-            const size = {
-                width: Math.round(image.width * scale),
-                height: Math.round(image.height * scale),
-            }
-            add([
-                createImage(assetId, size, {
-                    x: Math.round((page.width - size.width) / 2),
-                    y: Math.round((page.height - size.height) / 2),
-                }),
-            ])
+            arrange([await pictureLayer(assetId)])
         } catch {
             setError(m.media_editor_unreadable())
         }
     }
 
     async function addFiles(files: File[]) {
-        for (const file of files)
-            if (file.type.startsWith('image/')) await addAsset(images.addFile(file))
+        setError(null)
+        const read = await Promise.allSettled(
+            files.filter(isPicture).map(async file => {
+                const picture = await readPicture(file)
+                return picture instanceof File
+                    ? pictureLayer(images.addFile(picture))
+                    : { layer: createVector(picture.svg, picture), grows: true }
+            })
+        )
+        const found = read.flatMap(result => (result.status === 'fulfilled' ? [result.value] : []))
+        if (found.length > 0) arrange(found)
+        if (found.length < read.length) setError(m.media_editor_unreadable())
     }
 
     function addEmoji(emoji: string) {
