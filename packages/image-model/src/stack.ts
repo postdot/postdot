@@ -42,7 +42,7 @@ export function wholeGroup(document: ImageDocument, ids: readonly string[]): str
         : null
 }
 
-/** Neighbours of one group, or a layer alone: what moves in the stack in one piece. */
+/** Neighbors of one group, or a layer alone: what moves in the stack in one piece. */
 function piecesOf(layers: readonly Layer[]): Layer[][] {
     const pieces: Layer[][] = []
     for (const layer of layers) {
@@ -97,7 +97,7 @@ export function placeAbove(
     document: ImageDocument,
     ids: readonly string[],
     under: string | null,
-    /** The group it lands in, when whoever drops it knows; otherwise its neighbours tell. */
+    /** The group it lands in, when whoever drops it knows; otherwise its neighbors tell. */
     into?: string | null
 ): ImageDocument {
     const photo = basePhoto(document)

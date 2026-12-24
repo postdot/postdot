@@ -36,7 +36,7 @@ interface LayerBase {
     opacity: number
     hidden: boolean
     locked: boolean
-    /** Layers sharing it are neighbours in the stack, and are picked and moved as one. */
+    /** Layers sharing it are neighbors in the stack, and are picked and moved as one. */
     group: string | null
 }
 
