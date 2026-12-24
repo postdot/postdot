@@ -152,7 +152,7 @@ export function AssistantScreen({ onClose }: { readonly onClose: () => void }) {
                         fontSize: 14,
                         lineHeight: 20,
                     }}>
-                    {say('assistant_password_needed')}
+                    {say('assistant_password_hint')}
                 </Text>
             ) : null}
             {block !== null ? (

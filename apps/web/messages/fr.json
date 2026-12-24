@@ -4408,7 +4408,7 @@
     "assistant_action_see_design_label": "Regarder une création",
     "assistant_dictate": "Dicter",
     "assistant_microphone_refused": "Autorisez le micro pour Postdot dans les réglages du téléphone.",
-    "assistant_password_needed": "Vos conversations de Studio demandent votre compte : déconnectez-vous, puis connectez-vous avec votre mot de passe plutôt qu’avec une clé API.",
+    "assistant_password_hint": "Vos conversations de Studio demandent votre compte : déconnectez-vous, puis connectez-vous avec votre mot de passe plutôt qu’avec une clé API.",
     "assistant_dictation_recording": "Enregistrement",
     "assistant_dictation_stop": "Arrêter l’enregistrement",
     "assistant_dictation_transcribing": "Transcription…",

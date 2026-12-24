@@ -105,7 +105,7 @@
     "assistant_history_week": "Bu hafta",
     "assistant_microphone_refused": "Telefonunuzun ayarlarından Postdot için mikrofona izin verin.",
     "assistant_model_unavailable_error": "Model şu anda kullanılamıyor. Birazdan tekrar deneyin veya başka bir model seçin.",
-    "assistant_password_needed": "Studio konuşmalarınız hesabınızı gerektirir: çıkış yapın, sonra API anahtarı yerine parolanızla giriş yapın.",
+    "assistant_password_hint": "Studio konuşmalarınız hesabınızı gerektirir: çıkış yapın, sonra API anahtarı yerine parolanızla giriş yapın.",
     "assistant_pin": "Sabitle",
     "assistant_reference_channel": "Kanal",
     "assistant_search_conversations": "Konuşmalarda ara",

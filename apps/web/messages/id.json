@@ -4325,7 +4325,7 @@
     "assistant_action_see_design_label": "Lihat desain",
     "assistant_dictate": "Dikte",
     "assistant_microphone_refused": "Izinkan mikrofon untuk Postdot di pengaturan ponsel.",
-    "assistant_password_needed": "Percakapan Studio Anda memerlukan akun: keluar, lalu masuk dengan kata sandi, bukan kunci API.",
+    "assistant_password_hint": "Percakapan Studio Anda memerlukan akun: keluar, lalu masuk dengan kata sandi, bukan kunci API.",
     "assistant_dictation_recording": "Merekam",
     "assistant_dictation_stop": "Hentikan rekaman",
     "assistant_dictation_transcribing": "Mentranskripsi…",

@@ -105,7 +105,7 @@
     "assistant_history_week": "इस सप्ताह",
     "assistant_microphone_refused": "फ़ोन की सेटिंग में Postdot को माइक्रोफ़ोन की अनुमति दें।",
     "assistant_model_unavailable_error": "मॉडल अभी उपलब्ध नहीं है। कुछ देर में फिर कोशिश करें या कोई दूसरा चुनें।",
-    "assistant_password_needed": "Studio की बातचीत के लिए आपका खाता चाहिए: साइन आउट करें, फिर API कुंजी की जगह पासवर्ड से साइन इन करें।",
+    "assistant_password_hint": "Studio की बातचीत के लिए आपका खाता चाहिए: साइन आउट करें, फिर API कुंजी की जगह पासवर्ड से साइन इन करें।",
     "assistant_pin": "पिन करें",
     "assistant_reference_channel": "चैनल",
     "assistant_search_conversations": "बातचीत खोजें",

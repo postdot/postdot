@@ -105,7 +105,7 @@
     "assistant_history_week": "این هفته",
     "assistant_microphone_refused": "در تنظیمات تلفن به Postdot اجازه استفاده از میکروفون بدهید.",
     "assistant_model_unavailable_error": "مدل اکنون در دسترس نیست. کمی بعد دوباره تلاش کنید یا مدل دیگری انتخاب کنید.",
-    "assistant_password_needed": "گفتگوهای Studio به حساب شما نیاز دارند: خارج شوید و به‌جای کلید API با گذرواژه وارد شوید.",
+    "assistant_password_hint": "گفتگوهای Studio به حساب شما نیاز دارند: خارج شوید و به‌جای کلید API با گذرواژه وارد شوید.",
     "assistant_pin": "سنجاق",
     "assistant_reference_channel": "کانال",
     "assistant_search_conversations": "جستجوی گفتگوها",

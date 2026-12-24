@@ -4331,7 +4331,7 @@
     "assistant_action_see_design_label": "Tasarıma bak",
     "assistant_dictate": "Dikte et",
     "assistant_microphone_refused": "Telefonunuzun ayarlarından Postdot için mikrofona izin verin.",
-    "assistant_password_needed": "Studio konuşmalarınız hesabınızı gerektirir: çıkış yapın, sonra API anahtarı yerine parolanızla giriş yapın.",
+    "assistant_password_hint": "Studio konuşmalarınız hesabınızı gerektirir: çıkış yapın, sonra API anahtarı yerine parolanızla giriş yapın.",
     "assistant_dictation_recording": "Kaydediliyor",
     "assistant_dictation_stop": "Kaydı durdur",
     "assistant_dictation_transcribing": "Yazıya dökülüyor…",

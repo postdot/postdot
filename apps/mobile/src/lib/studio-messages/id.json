@@ -105,7 +105,7 @@
     "assistant_history_week": "Minggu ini",
     "assistant_microphone_refused": "Izinkan mikrofon untuk Postdot di pengaturan ponsel.",
     "assistant_model_unavailable_error": "Model sedang tidak tersedia. Coba lagi sebentar lagi atau pilih yang lain.",
-    "assistant_password_needed": "Percakapan Studio Anda memerlukan akun: keluar, lalu masuk dengan kata sandi, bukan kunci API.",
+    "assistant_password_hint": "Percakapan Studio Anda memerlukan akun: keluar, lalu masuk dengan kata sandi, bukan kunci API.",
     "assistant_pin": "Sematkan",
     "assistant_reference_channel": "Kanal",
     "assistant_search_conversations": "Cari percakapan",

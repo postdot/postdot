@@ -4325,7 +4325,7 @@
     "assistant_action_see_design_label": "ดูงานออกแบบ",
     "assistant_dictate": "สั่งด้วยเสียง",
     "assistant_microphone_refused": "อนุญาตให้ Postdot ใช้ไมโครโฟนในการตั้งค่าโทรศัพท์",
-    "assistant_password_needed": "บทสนทนาจาก Studio ต้องใช้บัญชีของคุณ ออกจากระบบ แล้วเข้าสู่ระบบด้วยรหัสผ่านแทนคีย์ API",
+    "assistant_password_hint": "บทสนทนาจาก Studio ต้องใช้บัญชีของคุณ ออกจากระบบ แล้วเข้าสู่ระบบด้วยรหัสผ่านแทนคีย์ API",
     "assistant_dictation_recording": "กำลังบันทึก",
     "assistant_dictation_stop": "หยุดบันทึก",
     "assistant_dictation_transcribing": "กำลังถอดเสียง…",

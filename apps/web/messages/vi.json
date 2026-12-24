@@ -4331,7 +4331,7 @@
     "assistant_action_see_design_label": "Xem thiết kế",
     "assistant_dictate": "Đọc chính tả",
     "assistant_microphone_refused": "Hãy cho phép Postdot dùng micrô trong cài đặt điện thoại.",
-    "assistant_password_needed": "Các cuộc trò chuyện trong Studio cần tài khoản của bạn: hãy đăng xuất rồi đăng nhập bằng mật khẩu thay vì khóa API.",
+    "assistant_password_hint": "Các cuộc trò chuyện trong Studio cần tài khoản của bạn: hãy đăng xuất rồi đăng nhập bằng mật khẩu thay vì khóa API.",
     "assistant_dictation_recording": "Đang ghi",
     "assistant_dictation_stop": "Dừng ghi",
     "assistant_dictation_transcribing": "Đang chép lời…",

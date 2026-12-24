@@ -105,7 +105,7 @@
     "assistant_history_week": "本周",
     "assistant_microphone_refused": "请在手机设置中允许 Postdot 使用麦克风。",
     "assistant_model_unavailable_error": "模型目前不可用。请稍后重试，或选择其他模型。",
-    "assistant_password_needed": "Studio 中的对话需要您的账户：请退出，然后用密码而不是 API 密钥登录。",
+    "assistant_password_hint": "Studio 中的对话需要您的账户：请退出，然后用密码而不是 API 密钥登录。",
     "assistant_pin": "置顶",
     "assistant_reference_channel": "渠道",
     "assistant_search_conversations": "搜索对话",

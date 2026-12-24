@@ -4331,7 +4331,7 @@
     "assistant_action_see_design_label": "دیدن طرح",
     "assistant_dictate": "دیکته",
     "assistant_microphone_refused": "در تنظیمات تلفن به Postdot اجازه استفاده از میکروفون بدهید.",
-    "assistant_password_needed": "گفتگوهای Studio به حساب شما نیاز دارند: خارج شوید و به‌جای کلید API با گذرواژه وارد شوید.",
+    "assistant_password_hint": "گفتگوهای Studio به حساب شما نیاز دارند: خارج شوید و به‌جای کلید API با گذرواژه وارد شوید.",
     "assistant_dictation_recording": "در حال ضبط",
     "assistant_dictation_stop": "توقف ضبط",
     "assistant_dictation_transcribing": "در حال رونویسی…",

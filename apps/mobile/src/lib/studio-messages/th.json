@@ -105,7 +105,7 @@
     "assistant_history_week": "สัปดาห์นี้",
     "assistant_microphone_refused": "อนุญาตให้ Postdot ใช้ไมโครโฟนในการตั้งค่าโทรศัพท์",
     "assistant_model_unavailable_error": "โมเดลไม่พร้อมใช้งานในขณะนี้ ลองอีกครั้งในอีกสักครู่หรือเลือกโมเดลอื่น",
-    "assistant_password_needed": "บทสนทนาจาก Studio ต้องใช้บัญชีของคุณ ออกจากระบบ แล้วเข้าสู่ระบบด้วยรหัสผ่านแทนคีย์ API",
+    "assistant_password_hint": "บทสนทนาจาก Studio ต้องใช้บัญชีของคุณ ออกจากระบบ แล้วเข้าสู่ระบบด้วยรหัสผ่านแทนคีย์ API",
     "assistant_pin": "ปักหมุด",
     "assistant_reference_channel": "ช่องทาง",
     "assistant_search_conversations": "ค้นหาบทสนทนา",

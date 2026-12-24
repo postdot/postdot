@@ -105,7 +105,7 @@
     "assistant_history_week": "Deze week",
     "assistant_microphone_refused": "Sta de microfoon toe voor Postdot in de instellingen van je telefoon.",
     "assistant_model_unavailable_error": "Het model is nu niet beschikbaar. Probeer het zo opnieuw of kies een ander.",
-    "assistant_password_needed": "Je gesprekken uit Studio horen bij je account: meld je af en weer aan met je wachtwoord in plaats van een API-sleutel.",
+    "assistant_password_hint": "Je gesprekken uit Studio horen bij je account: meld je af en weer aan met je wachtwoord in plaats van een API-sleutel.",
     "assistant_pin": "Vastzetten",
     "assistant_reference_channel": "Kanaal",
     "assistant_search_conversations": "Gesprekken zoeken",

@@ -105,7 +105,7 @@
     "assistant_history_week": "Tuần này",
     "assistant_microphone_refused": "Hãy cho phép Postdot dùng micrô trong cài đặt điện thoại.",
     "assistant_model_unavailable_error": "Mô hình hiện không khả dụng. Hãy thử lại sau giây lát hoặc chọn mô hình khác.",
-    "assistant_password_needed": "Các cuộc trò chuyện trong Studio cần tài khoản của bạn: hãy đăng xuất rồi đăng nhập bằng mật khẩu thay vì khóa API.",
+    "assistant_password_hint": "Các cuộc trò chuyện trong Studio cần tài khoản của bạn: hãy đăng xuất rồi đăng nhập bằng mật khẩu thay vì khóa API.",
     "assistant_pin": "Ghim",
     "assistant_reference_channel": "Kênh",
     "assistant_search_conversations": "Tìm cuộc trò chuyện",

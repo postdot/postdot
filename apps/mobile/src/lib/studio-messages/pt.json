@@ -105,7 +105,7 @@
     "assistant_history_week": "Esta semana",
     "assistant_microphone_refused": "Permita o microfone para o Postdot nos ajustes do celular.",
     "assistant_model_unavailable_error": "O modelo não está disponível no momento. Tente de novo em instantes ou escolha outro.",
-    "assistant_password_needed": "Suas conversas do Studio precisam da sua conta: saia e entre com sua senha em vez de uma chave de API.",
+    "assistant_password_hint": "Suas conversas do Studio precisam da sua conta: saia e entre com sua senha em vez de uma chave de API.",
     "assistant_pin": "Fixar",
     "assistant_reference_channel": "Canal",
     "assistant_search_conversations": "Pesquisar conversas",

@@ -4331,7 +4331,7 @@
     "assistant_action_see_design_label": "Look at a design",
     "assistant_dictate": "Dictate",
     "assistant_microphone_refused": "Allow the microphone for Postdot in your phone’s settings.",
-    "assistant_password_needed": "Your Studio conversations need your account: sign out, then sign in with your password instead of an API key.",
+    "assistant_password_hint": "Your Studio conversations need your account: sign out, then sign in with your password instead of an API key.",
     "assistant_dictation_recording": "Recording",
     "assistant_dictation_stop": "Stop recording",
     "assistant_dictation_transcribing": "Transcribing…",

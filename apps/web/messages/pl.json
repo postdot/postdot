@@ -4485,7 +4485,7 @@
     "assistant_action_see_design_label": "Obejrzyj projekt graficzny",
     "assistant_dictate": "Dyktuj",
     "assistant_microphone_refused": "Zezwól Postdot na mikrofon w ustawieniach telefonu.",
-    "assistant_password_needed": "Twoje rozmowy ze Studio wymagają konta: wyloguj się, a potem zaloguj hasłem zamiast kluczem API.",
+    "assistant_password_hint": "Twoje rozmowy ze Studio wymagają konta: wyloguj się, a potem zaloguj hasłem zamiast kluczem API.",
     "assistant_dictation_recording": "Nagrywanie",
     "assistant_dictation_stop": "Zatrzymaj nagrywanie",
     "assistant_dictation_transcribing": "Transkrybowanie…",

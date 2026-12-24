@@ -4333,7 +4333,7 @@
     "assistant_action_see_design_label": "Entwurf ansehen",
     "assistant_dictate": "Diktieren",
     "assistant_microphone_refused": "Erlaube Postdot das Mikrofon in den Einstellungen deines Telefons.",
-    "assistant_password_needed": "Deine Unterhaltungen aus Studio brauchen dein Konto: Melde dich ab und dann mit deinem Passwort statt mit einem API-Schlüssel an.",
+    "assistant_password_hint": "Deine Unterhaltungen aus Studio brauchen dein Konto: Melde dich ab und dann mit deinem Passwort statt mit einem API-Schlüssel an.",
     "assistant_dictation_recording": "Aufnahme läuft",
     "assistant_dictation_stop": "Aufnahme beenden",
     "assistant_dictation_transcribing": "Wird transkribiert…",

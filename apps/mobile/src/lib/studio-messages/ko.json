@@ -105,7 +105,7 @@
     "assistant_history_week": "이번 주",
     "assistant_microphone_refused": "휴대전화 설정에서 Postdot의 마이크 사용을 허용하세요.",
     "assistant_model_unavailable_error": "지금은 모델을 사용할 수 없습니다. 잠시 후 다시 시도하거나 다른 모델을 선택하세요.",
-    "assistant_password_needed": "Studio 대화를 보려면 계정이 필요합니다. 로그아웃한 뒤 API 키 대신 비밀번호로 로그인하세요.",
+    "assistant_password_hint": "Studio 대화를 보려면 계정이 필요합니다. 로그아웃한 뒤 API 키 대신 비밀번호로 로그인하세요.",
     "assistant_pin": "고정",
     "assistant_reference_channel": "채널",
     "assistant_search_conversations": "대화 검색",

@@ -105,7 +105,7 @@
     "assistant_history_week": "今週",
     "assistant_microphone_refused": "電話の設定で Postdot にマイクを許可してください。",
     "assistant_model_unavailable_error": "モデルは現在利用できません。しばらくしてからもう一度試すか、別のモデルを選択してください。",
-    "assistant_password_needed": "Studio の会話にはアカウントが必要です。いったんログアウトし、API キーではなくパスワードでログインしてください。",
+    "assistant_password_hint": "Studio の会話にはアカウントが必要です。いったんログアウトし、API キーではなくパスワードでログインしてください。",
     "assistant_pin": "ピン留め",
     "assistant_reference_channel": "チャンネル",
     "assistant_search_conversations": "会話を検索",
