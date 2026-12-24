@@ -66,6 +66,7 @@ export function MoreScreen() {
                         {row('user', say('access_members_title'), '/people')}
                         {row('clock', say('activity_feed_title'), '/activity')}
                         {row('trash', t('trash_title'), '/trash')}
+                        {row('settings', say('nav_project_configuration'), '/project-settings')}
                     </GroupedSection>
                     <GroupedSection title={say('nav_personal_settings')}>
                         {row('settings', t('settings_title'), '/settings')}
