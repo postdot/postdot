@@ -4,6 +4,7 @@ import { getZonedDateTimeParts } from './date-time'
 import { formatLocaleNumber, localeTag, numberingSystemForLocale } from './dates'
 import type { MobileLocale } from './i18n'
 import { agreedArabicLabel } from './plural'
+import { studioKey } from './studio-messages'
 
 /**
  * Pure shaping of the project analytics projection for the phone glance:
@@ -273,4 +274,71 @@ export function engagementIsUnmeasured(engagement: {
     readonly measuredPublications: number
 }): boolean {
     return engagement.measuredPublications === 0
+}
+
+/** The word for the signal a post was ranked by, in the reader's language. */
+const signalKeys = {
+    interactions: studioKey('performance_interactions'),
+    likes: studioKey('performance_likes'),
+    comments: studioKey('performance_comments'),
+    shares: studioKey('performance_shares'),
+    saved: studioKey('performance_saved'),
+    clicks: studioKey('performance_clicks'),
+    views: studioKey('performance_views'),
+} as const
+
+export const signalKey = (label: keyof typeof signalKeys) => signalKeys[label]
+
+/** A change against the previous period, with its direction in a sign and not only a color. */
+export function formatChange(locale: MobileLocale, change: number): string {
+    const percent = new Intl.NumberFormat(localeTag(locale), {
+        style: 'percent',
+        maximumFractionDigits: 0,
+        numberingSystem: numberingSystemForLocale(locale),
+    }).format(Math.abs(change))
+    return `${change > 0 ? '↑' : change < 0 ? '↓' : ''} ${percent}`.trim()
+}
+
+export function hourLabel(locale: MobileLocale, hour: number): string {
+    return new Intl.DateTimeFormat(localeTag(locale), {
+        hour: '2-digit',
+        minute: '2-digit',
+        hourCycle: 'h23',
+        timeZone: 'UTC',
+        numberingSystem: numberingSystemForLocale(locale),
+    }).format(new Date(Date.UTC(2024, 0, 1, hour)))
+}
+
+export interface ChannelResult {
+    readonly key: string
+    readonly name: string
+    readonly published: number
+    /** Failed or never confirmed. */
+    readonly troubled: number
+    /** What came back, or null when nobody measured a post of this channel in the period. */
+    readonly interactions: number | null
+}
+
+export function channelResults(
+    destinations: readonly DeliveryDestination[],
+    engagement: {
+        readonly channels: readonly {
+            readonly channelId: string
+            readonly interactions: number | null
+            readonly measuredPublications: number
+        }[]
+    } | null
+): ChannelResult[] {
+    const measured = new Map(
+        (engagement?.channels ?? [])
+            .filter(({ measuredPublications }) => measuredPublications > 0)
+            .map(({ channelId, interactions }) => [channelId, interactions])
+    )
+    return destinations.map((destination, index) => ({
+        key: destination.channelId ?? `${destination.provider ?? 'unknown'}-${index}`,
+        name: destination.name ?? destination.provider ?? '',
+        published: destination.published,
+        troubled: destination.failed + destination.ambiguous,
+        interactions: measured.get(destination.channelId ?? '') ?? null,
+    }))
 }

@@ -5,12 +5,11 @@ description: Find the app or package that owns each responsibility in the monore
 
 ## Applications
 
-| Path                 | Responsibility                                                |
-| -------------------- | ------------------------------------------------------------- |
-| `apps/api`           | Elysia HTTP server, route authorization and runtime assembly. |
-| `apps/web`           | Studio, the React browser client.                             |
-| `apps/docs`          | Static public website and Fumadocs documentation.             |
-| `scripts/postdot.ts` | Bun CLI entry point; it is not a separate server.             |
+| Path        | Responsibility                                                |
+| ----------- | ------------------------------------------------------------- |
+| `apps/api`  | Elysia HTTP server, route authorization and runtime assembly. |
+| `apps/web`  | Studio, the React browser client.                             |
+| `apps/docs` | Static public website and Fumadocs documentation.             |
 
 ## Shared packages
 
@@ -19,7 +18,7 @@ description: Find the app or package that owns each responsibility in the monore
 | `packages/core`   | Shared publication contracts and domain behavior.                                           |
 | `packages/db`     | Persistence port (SQLite and PostgreSQL), portable SQL migrations and durable-work storage. |
 | `packages/client` | Typed API client used by other clients.                                                     |
-| `packages/cli`    | Command-line interface implementation used by `bun run postdot` and `@postdot/cli`.         |
+| `packages/cli`    | The CLI, published as `@postdot/cli`; `bun run postdot` runs it from a checkout.            |
 | `packages/auth`   | Application authentication and session configuration.                                       |
 | `packages/oauth`  | Publisher authorization-flow mechanics.                                                     |
 | `packages/media`  | Local and S3-compatible object-storage adapters.                                            |

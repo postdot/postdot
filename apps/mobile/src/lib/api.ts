@@ -1629,19 +1629,28 @@ export async function searchPostdot(
     )
 }
 
-/** Publishing results for one period (7 or 30 days on the phone glance). */
+/** The last days of the project, or an exact window, of all its channels or one of them. */
+export interface PerformanceQuery {
+    readonly days?: number
+    readonly from?: number
+    readonly to?: number
+    readonly channelId?: string
+}
+
+const performanceQuery = ({ days, from, to, channelId }: PerformanceQuery) => ({
+    ...(from === undefined || to === undefined ? { days } : { from, to }),
+    ...(channelId === undefined ? {} : { channelId }),
+})
+
 export async function getProjectAnalytics(
     client: PostdotClient,
     projectId: string,
-    options: { readonly days: number; readonly channelId?: string; readonly signal?: AbortSignal }
+    options: PerformanceQuery & { readonly signal?: AbortSignal }
 ): Promise<ProjectAnalytics> {
     return withReadSignal(options.signal, async () =>
         unwrap(
             await client.api.projects({ projectId }).analytics.get({
-                query: {
-                    days: options.days,
-                    ...(options.channelId === undefined ? {} : { channelId: options.channelId }),
-                },
+                query: performanceQuery(options),
                 ...readOptions(options.signal),
             })
         )
@@ -1655,19 +1664,53 @@ export async function getProjectAnalytics(
 export async function getProjectEngagement(
     client: PostdotClient,
     projectId: string,
-    options: { readonly days: number; readonly signal?: AbortSignal }
+    options: PerformanceQuery & { readonly signal?: AbortSignal }
 ): Promise<ProjectEngagement> {
     return withReadSignal(options.signal, async () =>
         unwrap(
             await client.api.projects({ projectId }).analytics.engagement.get({
-                query: { days: options.days },
+                query: performanceQuery(options),
                 ...readOptions(options.signal),
             })
         )
     )
 }
 
+/** What worked, ranked by the strongest signal each post reported. */
+export async function listTopPublications(
+    client: PostdotClient,
+    projectId: string,
+    options: PerformanceQuery & { readonly limit: number; readonly signal?: AbortSignal }
+) {
+    return withReadSignal(options.signal, async () =>
+        unwrap(
+            await client.api.projects({ projectId }).analytics['top-publications'].get({
+                query: { ...performanceQuery(options), limit: options.limit },
+                ...readOptions(options.signal),
+            })
+        )
+    )
+}
+
+/** How a channel's posts did, by weekday and band of the day. */
+export async function getBestTimeMatrix(
+    client: PostdotClient,
+    projectId: string,
+    channelId: string,
+    signal?: AbortSignal
+) {
+    return withReadSignal(signal, async () =>
+        unwrap(
+            await client.api
+                .projects({ projectId })
+                .channels({ channelId })
+                ['best-time'].matrix.get(readOptions(signal))
+        )
+    )
+}
+
 export interface ListMediaPageOptions {
+    readonly view?: 'library' | 'trash'
     readonly family?: 'all' | 'image' | 'video'
     readonly search?: string
     readonly cursor?: string
@@ -1686,6 +1729,7 @@ export async function listMediaPage(
             await client.api.projects({ projectId }).media.get({
                 query: {
                     sort: 'newest',
+                    ...(options.view === undefined ? {} : { view: options.view }),
                     ...(options.cursor === undefined ? {} : { cursor: options.cursor }),
                     ...(options.limit === undefined ? {} : { limit: options.limit }),
                     ...(options.family === undefined ? {} : { family: options.family }),
@@ -1703,6 +1747,9 @@ export type { MediaListPage, MediaReference }
 interface MediaUpkeep {
     (args: { readonly assetId: string }): {
         readonly restore: { post(): Promise<TreatyLikeResult<unknown>> }
+        readonly permanent: {
+            post(): Promise<TreatyLikeResult<{ readonly status: 'deleted' | 'cleanup_pending' }>>
+        }
         readonly usage: {
             get(): Promise<
                 TreatyLikeResult<{
@@ -1751,6 +1798,11 @@ export async function restoreMedia(
 ): Promise<void> {
     for (const assetId of assetIds)
         unwrap(await mediaUpkeep(client, projectId)({ assetId }).restore.post())
+}
+
+/** Deletes a file of the trash for good, now or once its storage answers. */
+export async function purgeMedia(client: PostdotClient, projectId: string, assetId: string) {
+    return unwrap(await mediaUpkeep(client, projectId)({ assetId }).permanent.post()).status
 }
 
 /** The posts in the making and the past ones that use a file. */

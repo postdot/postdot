@@ -267,11 +267,18 @@ export const queryKeys = {
     inboxFilter: (projectId: string, status: 'all' | 'unreplied') =>
         `${queryKeys.inbox(projectId)}:${status}`,
     inboxCount: (projectId: string) => `${queryKeys.inbox(projectId)}-count`,
-    analytics: (projectId: string, days: number) =>
-        `${queryKeys.project(projectId)}analytics:${days}`,
-    engagement: (projectId: string, days: number) =>
-        `${queryKeys.project(projectId)}engagement:${days}`,
+    /** One read of the Performance page: `part` names it, `channelId` narrows it. */
+    performance: (
+        projectId: string,
+        part: string,
+        days: number | string,
+        channelId: string | null = null
+    ) => `${queryKeys.project(projectId)}performance:${part}:${days}:${channelId ?? 'all'}`,
     recentPublished: (projectId: string) => `${queryKeys.project(projectId)}recent-published`,
+    campaigns: (projectId: string) => `${queryKeys.project(projectId)}campaigns`,
+    postMarketing: (projectId: string, postId: string) =>
+        `${queryKeys.project(projectId)}post-marketing:${postId}`,
+    mediaTrash: (projectId: string) => `${queryKeys.project(projectId)}media-trash`,
     media: (projectId: string) => `${queryKeys.project(projectId)}media`,
     assistantConversations: (projectId: string) =>
         `${queryKeys.project(projectId)}assistant-conversations`,

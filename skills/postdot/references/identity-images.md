@@ -1,8 +1,5 @@
 # Identity images
 
-Website and identity image operations are available from `0.1.0-alpha.8`.
-Check `/openapi/json` if targeting an older installation.
-
 Projects, workspaces and channels return `websiteUrl`, `imageUrl` and
 `imageSource` (`upload`, `url`, `favicon` or null). Built-in platform channels
 keep their brand logo. Custom channel identity follows the channel across its

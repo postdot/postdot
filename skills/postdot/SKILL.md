@@ -1,6 +1,6 @@
 ---
 name: postdot
-description: Use Postdot to inspect projects and channels, prepare publication drafts and media, request review, schedule authorized publications and inspect their outcomes. For installing Postdot use postdot-self-host; for investigating failures use postdot-troubleshoot. This skill covers the HTTP API and points to MCP and CLI equivalents, including webhooks, channel rule upgrades, Diagnostics, assistant provider connections, dictation settings and platform application usage. Includes HTTP helpers; the CLI is distributed separately as @postdot/cli.
+description: Use Postdot to inspect projects and channels, prepare publication drafts, media and designs (editable pictures), request review, schedule authorized publications and inspect their outcomes. For installing Postdot use postdot-self-host; for investigating failures use postdot-troubleshoot. This skill covers the HTTP API and points to MCP and CLI equivalents, including webhooks, channel rule upgrades, Diagnostics, assistant provider connections, dictation settings and platform application usage. Includes HTTP helpers; the CLI is distributed separately as @postdot/cli.
 metadata:
   version: "0.1.1"
   application-version: "0.12.0"
@@ -12,6 +12,19 @@ metadata:
 Postdot separates a source Post, destination Publications, Channels and optional
 Publishers. A manual channel is a normal destination without an automatic
 publisher. Discover the actual destination contract before preparing content.
+
+## Choose the way in
+
+Use what the person already connected, in this order:
+
+1. **MCP**, when Postdot tools are listed. From 0.13 the list holds about 45 everyday
+   tools. The other tools this skill names are not listed, and still there: call `find_tools`
+   with a few words, then `run_read_tool` for one that only reads, or `run_tool` for the others.
+   The same rights and confirmations apply. Do not conclude that something is impossible
+   because its tool is not listed.
+2. **CLI**, when `postdot` is installed. `postdot <group> --help` lists what exists; `--json`
+   gives an answer you can read.
+3. **HTTP**, with the bundled helper, everywhere else.
 
 ## Connect and discover
 
@@ -46,6 +59,13 @@ its version and validate destination-specific fields/media. A profile draft is
 not the active contract. Read publisher readiness separately: a configured or
 active connection is not a successful delivery or a live health check.
 
+When a channel has no connected account, you cannot sign in for the person, but from 0.13 you
+can give them a link: `create_channel_connection_link`, CLI `postdot channels connect-link` or
+POST `/api/projects/{projectId}/channels/{channelId}/connection-links`. The person opens it
+in a browser and signs in to the platform, without a Postdot session. Give the link to nobody
+else. Read it back with `get_channel_connection_link` or `postdot channels connect-link-status`
+before saying that the account is connected.
+
 ## Prepare and execute within the user's scope
 
 Read [publication workflow](references/publications.md) when creating, editing,
@@ -67,6 +87,9 @@ when it matches the request; do not create duplicates after an unknown response.
   [threads, replies and quotes](references/publications.md#threads-replies-and-quotes).
 - Check media readiness and channel bindings. A file path or arbitrary URL is
   not an uploaded asset ID. Read [media](references/media.md) when attaching media.
+- When the post needs a picture with words, shapes or a logo, make a design instead of asking
+  for a file, and begin from the project's template when there is one. Read
+  [designs](references/designs.md).
 - Preserve optimistic revision checks. A stale revision requires rereading and
   resolving changed content, not force-overwriting it.
 - Inspect the resulting publication state. Distinguish draft, approved/proposed,

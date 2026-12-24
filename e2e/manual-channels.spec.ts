@@ -397,7 +397,10 @@ test('undoes a mistaken manual publication record from the queue and the publica
     await expect(page.getByText(/nothing published/i)).toBeVisible()
 
     await page.goto(`/dashboard/projects/${project.id}/publications/${publicationId}`)
-    await page.locator('[data-publication-action="record-published"]').click()
+    const record = page.locator('[data-publication-action="record-published"]')
+    await record.click()
+    // The menu says what the page knows when it opens.
+    await expect(record).toBeHidden()
     // UX-774: the undo is a rare correction, in the channel's menu.
     await page.locator('[data-channel-active] [data-publication-row-actions]').click()
     const undo = page.getByRole('menuitem', { name: /not published/i })

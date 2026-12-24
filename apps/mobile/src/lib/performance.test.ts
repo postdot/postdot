@@ -3,6 +3,7 @@ import { describe, expect, it } from 'bun:test'
 
 import type { ProjectAnalytics } from './api'
 import {
+    channelResults,
     deliveryCounters,
     deliveryCoverageIncomplete,
     deliveryDayLabel,
@@ -10,6 +11,8 @@ import {
     deliveryDestinations,
     deliveryPeriodLabel,
     engagementIsUnmeasured,
+    formatChange,
+    hourLabel,
     interactionWeeks,
     isEmptyDeliveryReport,
     previousDeliveryRange,
@@ -247,5 +250,35 @@ describe('mobile engagement shaping', () => {
     it('reports an unmeasured period instead of a zero', () => {
         expect(engagementIsUnmeasured({ measuredPublications: 0 })).toBe(true)
         expect(engagementIsUnmeasured({ measuredPublications: 2 })).toBe(false)
+    })
+})
+
+describe('what the panels say', () => {
+    it('leaves out what nobody measured, and never shows it as zero', () => {
+        const destination = { name: 'Harbor', provider: 'bluesky', published: 4, failed: 1 }
+        const rows = channelResults(
+            [
+                { ...destination, channelId: 'a', ambiguous: 1 },
+                { ...destination, channelId: 'b', ambiguous: 0 },
+                { ...destination, channelId: null, name: null, ambiguous: 0 },
+            ],
+            {
+                channels: [
+                    { channelId: 'a', interactions: 0, measuredPublications: 2 },
+                    { channelId: 'b', interactions: 0, measuredPublications: 0 },
+                ],
+            }
+        )
+        expect(rows.map(({ interactions }) => interactions)).toEqual([0, null, null])
+        expect(rows.map(({ troubled }) => troubled)).toEqual([2, 1, 1])
+        expect(rows[2]!.name).toBe('bluesky')
+    })
+
+    it('gives a change its direction in a sign, in the digits of the language', () => {
+        expect(formatChange('en', 0.254)).toBe('↑ 25%')
+        expect(formatChange('en', -0.5)).toBe('↓ 50%')
+        expect(formatChange('en', 0)).toBe('0%')
+        expect(formatChange('fa', 0.25)).toContain('۲۵')
+        expect(hourLabel('en', 9)).toBe('09:00')
     })
 })

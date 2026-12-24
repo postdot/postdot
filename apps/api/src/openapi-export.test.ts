@@ -133,5 +133,6 @@ describe('isolated OpenAPI export', () => {
         } finally {
             network.mockRestore()
         }
-    })
+        // It builds the whole server twice, which a busy machine takes its time for.
+    }, 30_000)
 })

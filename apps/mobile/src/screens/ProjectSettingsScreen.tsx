@@ -17,6 +17,7 @@ import {
 
 import { ChoiceRow } from '../components/ChoiceRow'
 import { SolarIcon } from '../components/Icon'
+import { MarketingBlock } from '../components/marketing'
 import { Page } from '../components/PageState'
 import { ActionButton } from '../components/primitives/ActionButton'
 import { BottomSheet } from '../components/primitives/BottomSheet'
@@ -233,6 +234,7 @@ export function ProjectSettingsScreen({ onClose }: { readonly onClose: () => voi
                                 ) : null}
                             </GroupedSection>
                         </Block>
+                        <MarketingBlock />
                         {links === null ? null : (
                             <Block note={say('share_links_description')}>
                                 <GroupedSection title={say('share_links_title')}>
