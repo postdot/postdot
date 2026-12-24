@@ -1,5 +1,5 @@
-import { CheckCircleIcon } from '@solar-icons/react/bold/check-circle'
 import { MicrophoneIcon } from '@solar-icons/react/bold/microphone'
+import { CheckIcon } from '@solar-icons/react/linear/check'
 import { useEffect, useRef, type ReactNode } from 'react'
 import Bluesky from '~icons/logos/bluesky'
 import LinkedIn from '~icons/logos/linkedin-icon'
@@ -184,7 +184,7 @@ function Week() {
             {[12, 13, 14, 15, 16, 17, 18].map((day, at) => (
                 <span key={day} className={at === 1 ? 'was' : at === 4 ? 'now' : undefined}>
                     {day}
-                    {at === 4 ? <CheckCircleIcon size={30} /> : null}
+                    {at === 4 ? <CheckIcon size={30} /> : null}
                 </span>
             ))}
         </div>
