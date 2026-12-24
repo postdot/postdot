@@ -776,11 +776,15 @@ postdot designs see --project "$PROJECT_ID" --design "$DESIGN_ID" --output eveni
 postdot designs change --project "$PROJECT_ID" --design "$DESIGN_ID" --revision 1 --changes fix.json --json
 postdot designs undo --project "$PROJECT_ID" --design "$DESIGN_ID" --revision 2 --json
 postdot designs export --project "$PROJECT_ID" --design "$DESIGN_ID" --format png --json
+postdot designs see --project "$PROJECT_ID" --design "$DESIGN_ID" --format svg --output evening.svg
+postdot designs download --project "$PROJECT_ID" --design "$DESIGN_ID" --output evening.postdot
+postdot designs open --project "$OTHER_PROJECT_ID" --file evening.postdot --json
 ```
 
 Run `postdot designs compose --help` for the changes you can write. A wrong value is explained
 and nothing is changed. `--revision` is the one you last read: the command stops if someone
-saved the design since.
+saved the design since. A `.postdot` file holds the design and its pictures, for another project
+or installation.
 
 ## Discover a destination contract
 

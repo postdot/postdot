@@ -1,7 +1,8 @@
 # SPEC-027: Designs and templates in the image editor
 
 - Status: accepted by the owner on 2026-12-24, with every client able to make and export designs.
-  Lots 1 to 4 are built; 5 to 7 are open.
+  Lots 1 to 6 are built; 7 is open. An administrator turns drawing on the server on or off in the
+  media settings.
 - Provenance: the owner wants "an editable file format of our own, distinct from pictures, with
   save on one side and export on the other", and templates that can be used again.
 - Related: [SPEC-025](SPEC-025-release-0-13.md), `packages/image-model`
@@ -87,8 +88,10 @@ them. An API key needs `project:read` to open and `media:manage` to save.
 3. The same on the phone (done on 2026-12-24).
 4. The renderer on the server, then the API, the CLI, MCP and the assistant: change, see, export
    (done on 2026-12-24). One earlier version is kept, so that any change can be undone.
-5. Export to SVG.
-6. Download and open a `.postdot` file.
+5. Export to SVG (done on 2026-12-24): drawn by the server, texts as outlines. A shadow or an effect
+   stays a picture inside it.
+6. Download and open a `.postdot` file (done on 2026-12-24): an archive with `design.json` and the
+   pictures. Whoever opens it adds the pictures to their library under new ids.
 7. The assistant beside the open editor: what it changes shows as it happens.
 
 ## Done when

@@ -14,6 +14,9 @@ it, then attach the media asset the export returns.
 | Bring back the version before the last change | `undo_image_design_change` | `designs undo`    | POST `/{designId}/undo` with `revision`                 |
 | Add it to the media library as a picture      | `export_image_design`      | `designs export`  | POST `/{designId}/export`                               |
 
+The CLI also writes a drawing (`designs see --format svg`) and carries a design to another project or
+installation with its pictures (`designs download`, then `designs open`).
+
 Reading needs `project:read`; everything that writes needs `media:manage`.
 
 ## Changes

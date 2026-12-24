@@ -1,3 +1,5 @@
+import { readFile } from 'node:fs/promises'
+
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
 import en from '../apps/web/messages/en.json' with { type: 'json' }
@@ -316,6 +318,34 @@ test('a design is saved in place, exported apart, and starts others as a templat
     await page.getByRole('menuitem', { name: 'Delete', exact: true }).click()
     await page.getByRole('dialog').getByRole('button', { name: 'Delete', exact: true }).click()
     await expect(designs.getByRole('listitem')).toHaveCount(1)
+})
+
+test('a design leaves as a drawing and as a file, and the file opens again', async ({ page }) => {
+    const { editor, draw } = await openBlankImage(page)
+    await draw('r', 0)
+    await editor.locator('[data-image-design-name]').fill('Tide poster')
+    const download = async (label: string) => {
+        const saved = page.waitForEvent('download')
+        await editor.getByRole('button', { name: en.image_format, exact: true }).click()
+        await page.getByRole('menuitem', { name: label, exact: true }).click()
+        return saved
+    }
+    // Neither needs the design to be saved by hand first.
+    const drawing = await download(en.image_design_svg_label)
+    expect(drawing.suggestedFilename()).toBe('Tide poster.svg')
+    expect(await readFile((await drawing.path())!, 'utf8')).toContain('<svg')
+    const file = await download(en.image_design_file_label)
+    expect(file.suggestedFilename()).toBe('Tide poster.postdot')
+    await editor.locator('[data-image-action="close"]').click()
+
+    const designs = page.locator('[data-image-designs="true"]').getByRole('listitem')
+    await expect(designs).toHaveCount(1)
+    await page.locator('[data-design-file]').setInputFiles({
+        name: 'Tide poster.postdot',
+        mimeType: 'application/octet-stream',
+        buffer: await readFile((await file.path())!),
+    })
+    await expect(designs).toHaveCount(2)
 })
 
 test('a design saved elsewhere meanwhile is not written over', async ({ page }) => {
