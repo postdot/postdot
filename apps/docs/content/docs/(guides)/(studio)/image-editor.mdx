@@ -1,0 +1,94 @@
+---
+title: Image editor
+description: Make pictures with text, shapes, logos and photos, keep them editable, and start the next one from a template.
+---
+
+Make the picture of a post where you write it. The editor works with layers, and keeps your
+work as a **design** you can open and change later. A post never uses the design itself: you
+export a picture from it.
+
+## Open the editor
+
+| To do this               | Open                                                                |
+| ------------------------ | ------------------------------------------------------------------- |
+| Change a photo           | **Edit image** on an image in **Media** or in the composer          |
+| Begin with an empty page | **Create image** in **Media**, or in the composer's media picker    |
+| Go on with a design      | The design, at the top of **Media**                                 |
+| Begin from a template    | The template: Postdot opens a copy, and the template stays as it is |
+
+## Work on the page
+
+- **Page:** choose a square, portrait, wide or story format, or your own width and height. Pull
+  an edge or a corner of the page to resize it while your layers stay where they are. **Fit to
+  view** brings the whole page back on screen.
+- **Text and shapes:** add captions, rectangles, circles, lines, arrows and emoji. Fonts come
+  from your own installation, and include Arabic.
+- **Images and drawings:** add images from the library or your device. An SVG drawing, such as
+  your logo, stays sharp at any size. For your safety, Postdot leaves out scripts and links it
+  finds in it.
+- **Crop:** keep the original shape, choose a ratio or crop freely, then straighten, rotate or
+  flip. You can open the crop again later and change it.
+- **Adjustments, filters and effects:** change the light and color of a photo, apply a filter,
+  or add a shadow, blur or grain.
+- **Colors:** choose a color, type its code, or pick one from anywhere in the image.
+
+Drag a layer to move it; guides show when it lines up with another one. Hold Shift to select
+several layers, then group them to move them as one. Right-click a layer for everything you
+can do with it.
+
+<Callout title="Hiding something private" type="warn">
+    A blurred area makes a name or a face hard to read, and a determined person can sometimes
+    recover it. Cover what must stay secret with a filled shape.
+</Callout>
+
+## Save and export
+
+**Save the design** keeps your layers in the project. **Export** adds a picture to the media
+library, as PNG or JPEG. Export again after a change: the pictures you already posted stay as
+they were.
+
+If someone else saved the design while you worked, Postdot asks whether to keep yours as a copy
+instead of writing over theirs.
+
+From the menu of a design in **Media**, you can:
+
+- **Undo the last change**, also one made by Assistant or by a script. Postdot keeps one earlier
+  version; undoing twice brings the change back.
+- **Make it a template**, so that everyone in the project can begin from it.
+- Delete it. The pictures you exported stay in the library.
+
+You need permission to edit the project to save or export. Anyone who reads the project can see
+its designs.
+
+## Ask Assistant or your own agent
+
+Ask [Assistant](/docs/assistant#make-and-change-designs) for an announcement, a quote card, or
+the same picture with another date. It makes a design like yours, shows it in the conversation,
+and you can go on by hand.
+
+An agent connected through [MCP](/docs/mcp), the
+[CLI](/docs/cli-reference#make-a-design) or the [API](/docs/reference/media/composeImageDesign) can do the
+same: begin a design, change its layers, look at the result, and export it.
+
+```bash
+postdot designs compose --project <project-id> --name "Reading evening" --changes page.json
+postdot designs see --project <project-id> --design <design-id> --output evening.png
+postdot designs export --project <project-id> --design <design-id>
+```
+
+`page.json` lists what to do, in order:
+
+```json
+[
+    { "do": "page", "width": 1080, "height": 1080, "color": "#f4efe6" },
+    {
+        "do": "add",
+        "layer": { "kind": "text", "text": "Reading evening", "fontSize": 110 },
+        "place": { "x": "center", "y": "middle" }
+    }
+]
+```
+
+Postdot draws these pictures on your server, with the same fonts as the editor, and without a
+browser. Administrators can
+[turn drawing on the server off](/docs/operations#draw-designs-on-the-server).

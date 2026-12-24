@@ -33,6 +33,7 @@ import {
     captureApprovalSnapshot,
     type AssistantApi,
 } from './assistant-tools'
+import { designWriteToolNames } from './design-tools'
 import { createModelAccess } from './provider'
 import type { AssistantActiveConfig } from './settings'
 import { createSharedAssistantRuntime, type SharedEffectAuthor } from './shared-runtime'
@@ -56,6 +57,8 @@ const effectCapabilities = [
     'publication:approve',
     'conversation:approve',
 ] as const
+const neededFor = (tool: string): readonly string[] =>
+    designWriteToolNames.has(tool) ? [...effectCapabilities, 'media:manage'] : effectCapabilities
 /** What the short-lived author key holds: the assistant's tool capabilities, never memory. */
 const toolKeyCapabilities = assistantKeyCapabilities.filter(
     capability => capability !== 'memory:read' && capability !== 'memory:write'
@@ -358,7 +361,8 @@ export function startSharedAssistantWorker(options: {
                                 : typeof (result as { text?: unknown })?.text === 'string'
                                   ? (result as { text: string }).text
                                   : ''
-                        const body = captured()
+                        // Some tools say themselves what of their answer can be checked and shown.
+                        const body = (result as { data?: unknown } | null)?.data ?? captured()
                         const details =
                             body !== null && typeof body === 'object'
                                 ? body
@@ -379,14 +383,19 @@ export function startSharedAssistantWorker(options: {
         effect: {
             async capture(call, author, scope, projectId) {
                 try {
-                    return await withAuthorKey(author, projectId, effectCapabilities, async api => {
-                        const snapshot = await captureApprovalSnapshot(
-                            call.name,
-                            { ...call.arguments, project: projectId },
-                            api
-                        )
-                        return sharedEffectConfined(snapshot, scope) ? snapshot : null
-                    })
+                    return await withAuthorKey(
+                        author,
+                        projectId,
+                        neededFor(call.name),
+                        async api => {
+                            const snapshot = await captureApprovalSnapshot(
+                                call.name,
+                                { ...call.arguments, project: projectId },
+                                api
+                            )
+                            return sharedEffectConfined(snapshot, scope) ? snapshot : null
+                        }
+                    )
                 } catch {
                     return null
                 }
@@ -396,7 +405,7 @@ export function startSharedAssistantWorker(options: {
                     throw new Error('The approved action is outside its original scope')
                 const tool = assistantAllTools.find(candidate => candidate.name === call.name)
                 if (tool === undefined) throw new Error('That action is not available here')
-                return withAuthorKey(author, snapshot.project.id, effectCapabilities, api =>
+                return withAuthorKey(author, snapshot.project.id, neededFor(call.name), api =>
                     database.sql.transaction(async () => {
                         if (!(await admit())) throw new Error('The approval expired')
                         const effectId = await turns.beginEffect(run, call.name)

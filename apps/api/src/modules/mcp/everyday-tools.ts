@@ -30,6 +30,11 @@ export const everydayOperationIds: ReadonlySet<string> = new Set([
     'createIdea',
     'listProjectMedia',
     'importMediaFromUrl',
+    'listImageDesigns',
+    'composeImageDesign',
+    'changeImageDesign',
+    'seeImageDesign',
+    'exportImageDesign',
     // Schedule and publish
     'findFreeChannelSlots',
     'promotePublicationDraft',

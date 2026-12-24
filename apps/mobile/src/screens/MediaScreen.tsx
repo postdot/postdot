@@ -16,6 +16,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context'
 
 import { SolarIcon } from '../components/Icon'
+import { LibraryDesigns } from '../components/image-editor/designs'
 import { ActionButton } from '../components/primitives/ActionButton'
 import { BottomSheet } from '../components/primitives/BottomSheet'
 import { SettingsRow } from '../components/primitives/SettingsRow'
@@ -569,13 +570,18 @@ export function MediaScreen({ onClose }: { readonly onClose: () => void }) {
                     )}
                 </View>
             ) : items.length === 0 ? (
-                <LibraryStates
-                    error={library.error}
-                    filtered={filtered}
-                    onRetry={() => void library.refresh()}
-                />
+                <>
+                    {filtered ? null : <LibraryDesigns />}
+                    <LibraryStates
+                        error={library.error}
+                        filtered={filtered}
+                        onRetry={() => void library.refresh()}
+                    />
+                </>
             ) : (
                 <FlatList
+                    ListHeaderComponent={filtered || choosing ? undefined : <LibraryDesigns />}
+                    ListHeaderComponentStyle={{ marginHorizontal: -13 }}
                     key={locale}
                     style={{ flex: 1 }}
                     data={items}
@@ -695,6 +701,15 @@ export function MediaScreen({ onClose }: { readonly onClose: () => void }) {
                         showChevron={false}
                         onPress={() => void add(takeWithCamera)}
                     />
+                    <SettingsRow
+                        icon={<SolarIcon name="palette" color={theme.ink} size={24} />}
+                        label={say('media_source_blank_image_label')}
+                        showChevron={false}
+                        onPress={() => {
+                            setPanel(null)
+                            void editImage({ kind: 'blank' })
+                        }}
+                    />
                 </View>
             </BottomSheet>
 
@@ -743,6 +758,7 @@ function MediaSheet({
     const { say, t, theme, locale, client, connection, projectId } = useApp()
     const [sharing, setSharing] = useState(false)
     const [inUse, setInUse] = useState<number | null>(null)
+    const [drawnIn, setDrawnIn] = useState<readonly string[]>([])
     const ready = canAttachLibraryItem(item)
 
     useEffect(() => {
@@ -750,8 +766,11 @@ function MediaSheet({
         let live = true
         // Without an answer nothing is said: the server still refuses to delete a used file.
         void getMediaUsage(client, projectId, item.assetId)
-            .then(({ active }) => {
-                if (live) setInUse(active.length)
+            .then(({ active, designs }) => {
+                if (!live) return
+                setInUse(active.length)
+                // A server older than the designs says nothing of them.
+                setDrawnIn((designs ?? []).map(({ name }) => name))
             })
             .catch(() => undefined)
         return () => {
@@ -784,6 +803,7 @@ function MediaSheet({
             : `${formatLocaleNumber(locale, item.width)} × ${formatLocaleNumber(locale, item.height)}`,
         item.byteSize === null ? null : formatFileSize(item.byteSize, locale),
         inUse === null || inUse === 0 ? null : say('media_usage_active', { count: inUse }),
+        ...drawnIn,
     ].flatMap(fact => fact ?? [])
 
     return (

@@ -7,9 +7,10 @@ import {
     type Layer,
     type Size,
 } from '@postdot/image-model'
+import { newCanvas } from '@postdot/image-paint'
 import { useEffect, useMemo, useReducer } from 'react'
 
-import { adjustPixels, newCanvas } from './adjust-pixels'
+import { adjustPixels } from './adjust-pixels'
 
 /** The address of what a layer shows: a drawing is its own. */
 export const sourceOf = (layer: ImageLayer | VectorLayer): string =>

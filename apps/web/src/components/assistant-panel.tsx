@@ -111,6 +111,10 @@ const actionLabels: Record<string, () => string> = {
     rename_client: m.assistant_action_rename_client_label,
     delete_client: m.assistant_action_delete_client_label,
     assign_client: m.assistant_action_assign_client_label,
+    edit_design: m.assistant_action_edit_design_label,
+    export_design: m.assistant_action_export_design_label,
+    read_designs: m.image_designs_title,
+    see_design: m.assistant_action_see_design_label,
     list_notifications: m.assistant_action_notifications_list,
     mark_notifications_read: m.assistant_action_mark_notifications_read,
     list_approval_requests: m.assistant_action_approval_requests_list,
@@ -130,6 +134,9 @@ const actionLabels: Record<string, () => string> = {
     list_memories: m.assistant_action_list_memories,
 }
 
+/** The provider refused for a reason that passes, or no longer has the model: say what to do. */
+const modelUnavailable = (failure: string) => /^model_error: (?:404|408|429|5\d\d)\b/u.test(failure)
+
 const actionLabel = (name: string) => actionLabels[name]?.() ?? name
 const emptyMediaSelections: readonly MediaSelection[] = []
 const readTools = new Set([
@@ -147,6 +154,8 @@ const readTools = new Set([
     'list_notifications',
     'list_approval_requests',
     'list_review_links',
+    'read_designs',
+    'see_design',
 ])
 
 async function post(path: string, body?: unknown, method: 'POST' | 'DELETE' = 'POST') {
@@ -745,7 +754,9 @@ export function AssistantConversation({
                             {state.failure === null || state.running ? null : (
                                 <div className="mt-3 flex flex-wrap items-center gap-3">
                                     <p className="text-sm text-destructive">
-                                        {m.assistant_failure()}
+                                        {modelUnavailable(state.failure)
+                                            ? m.assistant_model_unavailable_error()
+                                            : m.assistant_failure()}
                                     </p>
                                     {lastQuestion === undefined ? null : (
                                         <Button

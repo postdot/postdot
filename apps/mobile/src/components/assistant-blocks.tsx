@@ -1,3 +1,4 @@
+import { Image } from 'expo-image'
 import { useCallback } from 'react'
 import { Linking, Pressable, Text, View } from 'react-native'
 
@@ -18,6 +19,8 @@ import {
 } from '../lib/assistant-blocks'
 import { formatDateTime, formatDay, formatLocaleNumber } from '../lib/dates'
 import type { MessageKey } from '../lib/i18n'
+import { designPreviewSource, listDesigns } from '../lib/image-designs'
+import { editImage } from '../lib/image-editing'
 import { formatList } from '../lib/list-format'
 import { deliveryCounters, deliveryDays } from '../lib/performance'
 import { queryKeys } from '../lib/query-cache'
@@ -112,6 +115,8 @@ function AssistantBlockView({
             return <ChannelListBlock block={block} onOpenPerformance={onOpenPerformance} />
         case 'analytics-overview':
             return <AnalyticsOverviewBlock block={block} onOpenPerformance={onOpenPerformance} />
+        case 'image-design':
+            return <ImageDesignBlock block={block} />
         case 'notification-inbox':
             return <NotificationInboxBlock block={block} />
     }
@@ -704,6 +709,60 @@ function PerformanceBlock({
                 </Text>
             ) : null}
         </BlockCard>
+    )
+}
+
+/** A design the assistant made or changed, as it is saved now. A press continues it. */
+function ImageDesignBlock({
+    block,
+}: {
+    readonly block: Extract<AssistantBlock, { kind: 'image-design' }>
+}) {
+    const { client, connection, theme, locale, projectId: current } = useApp()
+    const { projectId, designId } = block
+    const query = useCachedQuery(queryKeys.imageDesigns(projectId), async () =>
+        client === null ? [] : listDesigns(client, projectId)
+    )
+    const design = query.data?.find(({ id }) => id === designId)
+    if (design === undefined || connection === null)
+        return query.isLoading && query.error === null ? <BlockLoading /> : <BlockUnavailable />
+    return (
+        <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={design.name}
+            // The editor works in the project that is open.
+            disabled={projectId !== current}
+            style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
+            onPress={() => {
+                void editImage({ kind: 'design', designId, asCopy: false })
+            }}>
+            <BlockCard>
+                <Image
+                    source={designPreviewSource(
+                        connection.serverUrl,
+                        connection.credentials,
+                        design
+                    )}
+                    contentFit="contain"
+                    style={{
+                        width: '100%',
+                        height: 180,
+                        borderRadius: RADIUS_SM,
+                        backgroundColor: theme.recessed,
+                    }}
+                />
+                <Text
+                    numberOfLines={1}
+                    style={{
+                        color: theme.ink,
+                        fontFamily: fontFor(500, locale),
+                        fontSize: 14,
+                        ...contentTextStyle(design.name),
+                    }}>
+                    {design.name}
+                </Text>
+            </BlockCard>
+        </Pressable>
     )
 }
 

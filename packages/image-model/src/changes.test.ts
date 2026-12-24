@@ -1,0 +1,90 @@
+import { describe, expect, it } from 'bun:test'
+
+import { applyChanges, DesignChangeError, placeLayers, type DesignChange } from './changes'
+import { createBlankDocument, type Layer } from './image-document'
+
+const heightOf = (layer: Layer) => (layer.kind === 'text' ? layer.fontSize : layer.height)
+const change = (...changes: DesignChange[]) =>
+    applyChanges(createBlankDocument(), changes, heightOf)
+
+describe('changes to a design', () => {
+    it('add, set, order and remove layers', () => {
+        const first = change(
+            { do: 'page', width: 1200, height: 600, color: '#F4EFE6' },
+            { do: 'add', layer: { kind: 'shape', shape: 'ellipse', fill: '#e5383b' } },
+            { do: 'add', layer: { kind: 'text', text: 'Low tide', color: '#FFFFFF' } }
+        )
+        expect(first.document.page).toMatchObject({ width: 1200, height: 600, color: '#f4efe6' })
+        const [shape, text] = first.added
+        expect(first.document.layers.map(({ id }) => id)).toEqual([shape!, text!])
+        const next = applyChanges(
+            first.document,
+            [
+                {
+                    do: 'set',
+                    id: text!,
+                    layer: { width: 300, shadow: { color: '#000000', x: 0, y: 4 } },
+                },
+                { do: 'order', ids: [text!], to: 'back' },
+            ],
+            heightOf
+        ).document
+        expect(next.layers[0]).toMatchObject({ text: 'Low tide', width: 300, autoWidth: false })
+        expect(
+            applyChanges(next, [{ do: 'remove', ids: [shape!] }], heightOf).document.layers
+        ).toHaveLength(1)
+    })
+
+    it('stand where they are asked to, once measured', () => {
+        const { document, places } = change({
+            do: 'add',
+            layer: { kind: 'text', text: 'Tide', width: 200, fontSize: 50 },
+            place: { x: 'center', y: 'bottom', margin: 40 },
+        })
+        expect(placeLayers(document, places, heightOf).layers[0]).toMatchObject({
+            x: 440,
+            y: 1080 - 40 - 50,
+        })
+    })
+
+    it('say what is wrong and change nothing', () => {
+        const wrong: [DesignChange, RegExp][] = [
+            [
+                { do: 'add', layer: { kind: 'text', color: 'red' } },
+                /color cannot be "red": .*#rrggbb/,
+            ],
+            [{ do: 'add', layer: { kind: 'text', typeface: 'Comic Sans' } }, /typeface .*grotesk/],
+            [{ do: 'add', layer: { kind: 'text', opacity: 40 } }, /opacity cannot be 40/],
+            [{ do: 'add', layer: { kind: 'shape', text: 'no' } }, /a shape layer has no text/],
+            [{ do: 'add', layer: { kind: 'vector', svg: '<html/>' } }, /svg is not a drawing/],
+            [{ do: 'set', id: 'nobody', layer: { x: 1 } }, /no layer has the id nobody/],
+            [{ do: 'page', width: 9000 }, /16 to 4096/],
+            [{ do: 'page', color: 'blue' }, /color cannot be "blue"/],
+        ]
+        for (const [part, message] of wrong) {
+            let said: unknown
+            try {
+                change({ do: 'page', width: 500 }, part)
+            } catch (error) {
+                said = error
+            }
+            expect(said).toBeInstanceOf(DesignChangeError)
+            expect((said as DesignChangeError).index).toBe(1)
+            expect((said as Error).message).toMatch(message)
+        }
+    })
+})
+
+it('a text keeps its own height, and is never a column of letters', () => {
+    const { document } = change(
+        {
+            do: 'add',
+            layer: { kind: 'text', text: 'Low tide', fontSize: 80, height: 10, width: 4 },
+        },
+        { do: 'add', layer: { kind: 'text', text: 'Low tide', fontSize: 80, width: 300 } }
+    )
+    expect(document.layers.map(layer => layer.kind === 'text' && layer.autoWidth)).toEqual([
+        true,
+        false,
+    ])
+})

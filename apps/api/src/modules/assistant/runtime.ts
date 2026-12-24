@@ -71,6 +71,7 @@ import { browserSetupUrl, type BrowserReadiness } from './browser-readiness'
 import { indexAssistantTranscript } from './conversation-search'
 import { conversationTitle } from './conversation-title'
 import type { AssistantCredentials } from './credentials'
+import { seeDesignToolName } from './design-tools'
 import type { AssistantDueAuthorizationInput } from './due-authorization'
 import { decideSettledDueRun, type AssistantDueRecoveryDecision } from './due-recovery'
 import {
@@ -607,6 +608,17 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                 })
                 const response = await options.dispatch(request)
                 if (response.status === 401) revoked = true
+                const type = response.headers.get('content-type') ?? ''
+                if (response.ok && type.startsWith('image/'))
+                    return {
+                        status: response.status,
+                        body: {
+                            image: {
+                                data: Buffer.from(await response.arrayBuffer()).toString('base64'),
+                                mimeType: type,
+                            },
+                        },
+                    }
                 const text = await response.text()
                 let parsed: unknown = null
                 try {
@@ -787,11 +799,22 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                 ? reasoningLevel
                 : 'off'
 
-        const postdotTools = assistantAllTools.map(tool =>
+        // A model that reads no pictures would only be told that it was given one.
+        const seesImages = access.model.input.includes('image')
+        const offeredTools = assistantAllTools.filter(
+            tool => seesImages || tool.name !== seeDesignToolName
+        )
+        const postdotTools = offeredTools.map(tool =>
             lib.durable.defineTool({
                 name: tool.name,
                 description: tool.description,
                 parameters: tool.parameters,
+                ...(tool.prepare === undefined
+                    ? {}
+                    : {
+                          prepareArguments: (args: unknown) =>
+                              tool.prepare!(args) as Record<string, unknown>,
+                      }),
                 async execute(
                     args: Record<string, unknown>,
                     execApi,
@@ -826,9 +849,22 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                         const text =
                             typeof result === 'string'
                                 ? result
-                                : isDisplayToolResult(result)
+                                : isRecord(result) && typeof result.text === 'string'
                                   ? result.text
                                   : ''
+                        const image =
+                            isRecord(result) && isRecord(result.image) ? result.image : null
+                        if (image !== null)
+                            return {
+                                output: [
+                                    { type: 'text' as const, text: untrustedData(tool.name, text) },
+                                    {
+                                        type: 'image' as const,
+                                        data: String(image.data),
+                                        mimeType: String(image.mimeType),
+                                    },
+                                ],
+                            }
                         if (isDisplayToolResult(result))
                             return {
                                 output: [

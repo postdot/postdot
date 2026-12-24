@@ -107,6 +107,7 @@ describe('Postdot configuration', () => {
                 privateDestinations: [],
                 trustedProxies: [],
             },
+            designs: { rendererDirectory: undefined },
             mcp: { enabled: true },
             demo: { enabled: false, ttlHours: 4, maxWorkspaceMediaBytes: 26_214_400 },
             trash: {},

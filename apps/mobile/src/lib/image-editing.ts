@@ -2,7 +2,7 @@ import { router } from 'expo-router'
 
 import type { LibraryAttachment } from './media-library'
 
-/** What the editor opens: media of the project, a picture of the phone, or a blank page. */
+/** What the editor opens: media, a picture of the phone, a design, or a blank page to keep. */
 export type EditingSource =
     | { readonly kind: 'asset'; readonly assetId: string }
     | {
@@ -11,6 +11,8 @@ export type EditingSource =
           readonly fileName: string
           readonly mimeType: string | null
       }
+    /** A copy is a new design that begins as this one. */
+    | { readonly kind: 'design'; readonly designId: string; readonly asCopy: boolean }
     | { readonly kind: 'blank' }
 
 interface Session {

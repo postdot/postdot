@@ -284,6 +284,7 @@ export const queryKeys = {
     automations: (projectId: string) => `${queryKeys.project(projectId)}automations`,
     automationRuns: (projectId: string, automationId: string) =>
         `${queryKeys.automations(projectId)}:runs:${automationId}`,
+    imageDesigns: (projectId: string) => `${queryKeys.project(projectId)}image-designs`,
     projectSettings: (projectId: string) => `${queryKeys.project(projectId)}settings`,
     people: (projectId: string) => `${queryKeys.project(projectId)}people`,
     activity: (projectId: string, kind: string) =>

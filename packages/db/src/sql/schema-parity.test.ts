@@ -118,6 +118,7 @@ describe('portable schema parity (ADR-097 §6)', () => {
                     '0101_notification_kinds',
                     '0102_channel_connection_links',
                     '0103_image_designs',
+                    '0104_image_design_previous',
                 ])
                 expect(await describeSchema(opened.database)).toEqual(await portableSchema(engine))
             } finally {

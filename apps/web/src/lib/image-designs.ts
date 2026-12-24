@@ -56,6 +56,10 @@ export async function setImageTemplate(
     return unwrap(await routes(projectId)({ designId: id }).patch({ isTemplate, revision }))
 }
 
+export async function undoImageDesign(projectId: string, { id, revision }: ImageDesign) {
+    return unwrap(await routes(projectId)({ designId: id }).undo.post({ revision }))
+}
+
 export async function deleteImageDesign(projectId: string, designId: string): Promise<void> {
     unwrap(await routes(projectId)({ designId }).delete())
 }

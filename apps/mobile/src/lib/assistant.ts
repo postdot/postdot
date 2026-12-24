@@ -173,6 +173,8 @@ const approvalActionKeys: Readonly<Record<string, MessageKey>> = {
     create_signature: 'assistant_action_create_signature_label',
     edit_signature: 'assistant_action_edit_signature_label',
     delete_signature: 'assistant_action_delete_signature_label',
+    edit_design: 'assistant_action_edit_design_label',
+    export_design: 'assistant_action_export_design_label',
     list_approval_requests: 'assistant_action_approval_requests_list',
     submit_for_approval: 'assistant_action_submit_for_approval',
     approve_publication_request: 'assistant_action_approve_publication_request',

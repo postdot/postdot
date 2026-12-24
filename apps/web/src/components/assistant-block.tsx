@@ -9,6 +9,7 @@ import { ApplyToComposerButton } from '@/components/composer-assistant-actions'
 import { PublicationRow } from '@/components/dashboard-publication-parts'
 import { EngagementHistoryChart } from '@/components/engagement-history-chart'
 import { ChannelAvatar } from '@/components/identity-visuals'
+import { DesignPicture } from '@/components/image-editor/panels/design-starts'
 import {
     isAiGeneratedMediaAsset,
     MediaAiGeneratedBadge,
@@ -28,6 +29,7 @@ import { assistantBlockHref, assistantProjectPath } from '@/lib/assistant-block-
 import { deliveryCounters, deliveryDays } from '@/lib/delivery-analytics'
 import { formatDate, formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
+import { imageDesignsKey, listImageDesigns } from '@/lib/image-designs'
 import { notificationContent } from '@/lib/notification-content'
 import { notificationQueryKeys, projectQueryKeys } from '@/lib/project-query-keys'
 import { calendarDateFromKey, formatCalendarTitle } from '@/lib/publication-calendar'
@@ -73,6 +75,8 @@ export function AssistantBlockView({
                 <PerformanceBlock block={block} />
             ) : block.kind === 'media-asset' ? (
                 <MediaAssetBlock block={block} />
+            ) : block.kind === 'image-design' ? (
+                <ImageDesignBlock block={block} />
             ) : block.kind === 'media-generation-job' ? (
                 <MediaGenerationJobBlock block={block} />
             ) : block.kind === 'channel-list' ? (
@@ -153,6 +157,36 @@ function MediaAssetBlock({ block }: { readonly block: MediaAssetBlockData }) {
             ) : (
                 <MediaAssetBlockFallback block={block} />
             )}
+        </BlockContent>
+    )
+}
+
+/** A design as it is saved now, also after later changes: a click continues it in the editor. */
+function ImageDesignBlock({
+    block,
+}: {
+    readonly block: Extract<AssistantBlock, { kind: 'image-design' }>
+}) {
+    const { data: designs } = useQuery({
+        queryKey: imageDesignsKey(block.projectId),
+        queryFn: () => listImageDesigns(block.projectId),
+        refetchOnMount: 'always',
+    })
+    const design = designs?.find(({ id }) => id === block.designId)
+    return (
+        <BlockContent block={block}>
+            <div className="min-w-0 space-y-2">
+                {design === undefined ? null : (
+                    <DesignPicture
+                        key={design.revision}
+                        design={design}
+                        className="max-h-72 min-h-24 w-full rounded-md"
+                    />
+                )}
+                <p className="min-w-0 truncate text-sm font-medium" dir="auto">
+                    {design?.name ?? block.name}
+                </p>
+            </div>
         </BlockContent>
     )
 }

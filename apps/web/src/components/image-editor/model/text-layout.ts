@@ -1,12 +1,5 @@
-import {
-    fontWeight,
-    growText,
-    layoutLines,
-    type Layer,
-    type Measure,
-    type TextLayer,
-    type TextLayout,
-} from '@postdot/image-model'
+import type { TextLayer } from '@postdot/image-model'
+import { fontCss, setPaintPlatform } from '@postdot/image-paint'
 
 const stacks = new Map<string, string>()
 
@@ -28,45 +21,18 @@ function fontStack(typeface: string): string {
     return value
 }
 
-export function fontCss(layer: TextLayer): string {
-    return `${layer.italic ? 'italic ' : ''}${fontWeight(layer)} ${layer.fontSize}px ${fontStack(layer.typeface)}`
-}
+setPaintPlatform({
+    createCanvas: (width, height) => {
+        const canvas = document.createElement('canvas')
+        canvas.width = width
+        canvas.height = height
+        return canvas
+    },
+    createImageData: (pixels, width, height) => new ImageData(pixels, width, height),
+    fontStack,
+})
 
-let context: CanvasRenderingContext2D | null = null
-let layouts = new WeakMap<TextLayer, TextLayout>()
-
-/** Measures again after a face arrived: until then widths came from a fallback. */
-export function forgetLayouts() {
-    layouts = new WeakMap()
-}
-
-/** Layers never change in place, so each one is measured once. */
-export function layoutText(layer: TextLayer): TextLayout {
-    const known = layouts.get(layer)
-    if (known) return known
-    const layout = measureText(layer)
-    layouts.set(layer, layout)
-    return layout
-}
-
-function measureText(layer: TextLayer): TextLayout {
-    context ??= document.createElement('canvas').getContext('2d')
-    const ctx = context!
-    ctx.font = fontCss(layer)
-    const measure: Measure = text => ctx.measureText(text).width
-    const { fontBoundingBoxAscent: ascent, fontBoundingBoxDescent: descent } = ctx.measureText('x')
-    return layoutLines(layer, { measure, ascent, descent })
-}
-
-export function layerHeight(layer: Layer): number {
-    return layer.kind === 'text' ? layoutText(layer).height : layer.height
-}
-
-/** After its text or type changed, an automatic box grows from its aligned side. */
-export function fitText(layer: TextLayer): TextLayer {
-    if (!layer.autoWidth) return layer
-    return growText(layer, layoutText(layer).width)
-}
+export { fitText, fontCss, forgetLayouts, layerHeight, layoutText } from '@postdot/image-paint'
 
 /** Resolves once the face can draw this text, so it is never measured in a fallback. */
 export async function loadFont(layer: TextLayer): Promise<void> {

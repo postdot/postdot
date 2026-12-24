@@ -98,6 +98,8 @@ const actionLabels: Record<string, () => string> = {
     create_signature: m.assistant_action_create_signature_label,
     edit_signature: m.assistant_action_edit_signature_label,
     delete_signature: m.assistant_action_delete_signature_label,
+    edit_design: m.assistant_action_edit_design_label,
+    export_design: m.assistant_action_export_design_label,
     list_approval_requests: m.assistant_action_approval_requests_list,
     submit_for_approval: m.assistant_action_submit_for_approval,
     approve_publication_request: m.assistant_action_approve_publication_request,

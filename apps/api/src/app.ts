@@ -97,6 +97,7 @@ import {
 } from '@postdot/db'
 import type { BrowserTabRecord, BrowserTabStore, ProjectBrowserSessionsStore } from '@postdot/db'
 import type { ChannelGifSettingsStore } from '@postdot/db'
+import type { DesignRenderer } from '@postdot/design-renderer'
 import type { DevtoCommentsReader } from '@postdot/devto'
 import { devtoChannelProfileValidationAdapter, type DevtoFetcher } from '@postdot/devto'
 import type { DiscordFetcher } from '@postdot/discord'
@@ -443,6 +444,8 @@ export interface PostdotAppOptions {
     readonly updateNotice?: UpdateNoticeDismissalsStore
     readonly installationProblems?: InstallationProblemsStore
     readonly mediaStore?: MediaStore
+    /** Draws designs on the server; without it they can only be changed. */
+    readonly designRenderer?: DesignRenderer
     readonly mediaDriver?: 'local' | 's3'
     readonly diskPaths?: DiagnosticsDiskPaths
     readonly diagnosticsChecks?: DiagnosticsChecksService
@@ -1345,6 +1348,7 @@ export function createApp({
     updateNotice,
     installationProblems,
     mediaStore,
+    designRenderer,
     mediaDriver,
     diskPaths,
     diagnosticsChecks,
@@ -1475,6 +1479,8 @@ export function createApp({
     })
     const imageDesigns = createImageDesignService({
         store: createImageDesignStore(database),
+        ...(media === undefined ? {} : { media }),
+        ...(designRenderer === undefined ? {} : { renderer: designRenderer }),
         access: assistantAccess,
         context: memoryStore,
         active: async projectId => (await lifecycle.projectState(projectId)) === 'active',

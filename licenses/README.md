@@ -8,7 +8,7 @@ includes the 2026-12-13 installation inventory and supplementary upstream texts.
 
 ## Collected files
 
-- `JavaScript-dependencies.LICENSE`: full shipped notice files from 711 of 734
+- `JavaScript-dependencies.LICENSE`: full shipped notice files from 714 of 738
   installed production dependency packages (distinct name/version pairs).
   Collection starts at every workspace's `dependencies`, walks installed
   `dependencies` and `optionalDependencies` using the declaring package's actual
@@ -30,6 +30,9 @@ includes the 2026-12-13 installation inventory and supplementary upstream texts.
   subset to the Arabic ranges.
 - `shadcn.LICENSE`, `Bluesky-symbols.LICENSE`, `Material-symbols.LICENSE`: exact
   copies of the notices beside the adapted toast and preview assets.
+- `Skia.LICENSE`: the BSD notice of the drawing library compiled into
+  `@napi-rs/canvas`, which draws designs on the server, retrieved from
+  <https://raw.githubusercontent.com/google/skia/main/LICENSE>.
 - `MP4Box.LICENSE`: the previously retained MP4Box BSD notice.
 - `Flag-icons.LICENSE`: full MIT notice linked by `@iconify-icons/flag@2.0.0`,
   retrieved from <https://raw.githubusercontent.com/lipis/flag-icons/main/LICENSE>.
@@ -140,11 +143,12 @@ SHA-256 values for the retained standalone texts:
 - `Bluesky-symbols.LICENSE`: `67d4cc159fec22b2c88998ed6dac344d8e1d20f55aff903686745b0c7df1e5c0`
 - `CC0.LICENSE`: `a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499`
 - `Flag-icons.LICENSE`: `8f1195d55a2fd315a07d812328470ca9ba2abb78c8d317ff19619d5125e00cea`
-- `JavaScript-dependencies.LICENSE`: `2c4f3e6de8aa4462fcf57fe126e2964e0c9a469ea4c11098a55e875e3ac2d6f5`
+- `JavaScript-dependencies.LICENSE`: `6758d2a456e360752af557b5a51219302f156f6a22db893c82c13e21a4b0d9b9`
 - `MP4Box.LICENSE`: `ebad0332150a08f37389158289d93ab2f70b0ee8717d1db9b3d002febc6c5047`
 - `Material-symbols.LICENSE`: `cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30`
 - `Provider-logos.LICENSE`: `36ffd9dc085d529a7e60e1276d73ae5a030b020313e6c5408593a6ae2af39673`
 - `Recursive.LICENSE`: `b4160a38a0fb152c167fada709bd6757a5785cfa4670c3106d386d5558626ce3`
+- `Skia.LICENSE`: `5f787c1dee3c56547f09ccc2906ab5f5293c4d8dd6c8654e573216c38e908dbd`
 - `NotoSansArabic.LICENSE`: `df5143cdf3380169f2d03bf6d2cd243e85621fd097e608c3607cf7f9c9884ae6`
 - `Vazirmatn.LICENSE`: `e6f4ce7b6c830d5a25a4f8ac777c267cd7d3c180bc2a7150ca57cbb9b280c4b7`
 - `shadcn.LICENSE`: `d4564b39cca777f4855f0237d06f9209d19ee781f7e8ffeb96e2f29a1f26ae9e`

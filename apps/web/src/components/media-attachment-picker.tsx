@@ -116,6 +116,8 @@ export type MediaAttachmentPickerSelectionMode = 'attach' | 'manage'
 export interface MediaAttachmentPickerProps {
     readonly projectId: string
     readonly inspectAssetId?: string
+    /** A design to continue in the editor as soon as the library shows. */
+    readonly inspectDesignId?: string
     readonly onInspectClose?: () => void
     readonly scopeId?: string
     readonly value: readonly MediaSelection[]
@@ -184,6 +186,7 @@ function MediaAttachmentPickerInstance(props: MediaAttachmentPickerProps) {
 function MediaAttachmentPickerView({
     projectId,
     inspectAssetId,
+    inspectDesignId,
     onInspectClose,
     value,
     onChange,
@@ -272,6 +275,12 @@ function MediaAttachmentPickerView({
             active = false
         }
     }, [projectId, inspectAssetId])
+    useEffect(() => {
+        if (inspectDesignId === undefined || readOnly) return
+        setEditorAsset(null)
+        setEditorStart({ designId: inspectDesignId, asCopy: false })
+        setEditorBlank(true)
+    }, [inspectDesignId, readOnly])
     const [deletionAsset, setDeletionAsset] = useState<MediaReference | null>(null)
     const [deletionPending, setDeletionPending] = useState(false)
     const [deletionError, setDeletionError] = useState<string | null>(null)
@@ -2288,6 +2297,7 @@ function MediaAttachmentPickerView({
                         onClose={() => {
                             setEditorAsset(null)
                             setEditorBlank(false)
+                            if (inspectDesignId !== undefined) onInspectClose?.()
                         }}
                         onSave={saveEditorImage}
                         onUploadImage={uploadImageForEditor}

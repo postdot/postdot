@@ -1,3 +1,4 @@
+import { imageDesignNameMaxLength } from '@postdot/core'
 import {
     applyCrop,
     basePhoto,
@@ -41,11 +42,12 @@ import type { IconName } from '../components/Icon'
 import { SolarIcon } from '../components/Icon'
 import { Chip, ChipRow, Slider, ToolButton, ToolRow } from '../components/image-editor/controls'
 import { CropStage, viewOfCrop } from '../components/image-editor/crop-stage'
+import { DesignRow, useDesigns } from '../components/image-editor/designs'
 import { loadFacesOf, onFaces } from '../components/image-editor/fonts'
 import { useHistory } from '../components/image-editor/history'
 import { EditorImages, paletteOf } from '../components/image-editor/images'
 import { boxOf, fitText, layerHeight } from '../components/image-editor/measure'
-import { renderFile, savesAsJpeg } from '../components/image-editor/save'
+import { renderFile, renderPreview, savesAsJpeg } from '../components/image-editor/save'
 import { Stage } from '../components/image-editor/stage'
 import {
     EffectsTray,
@@ -66,19 +68,24 @@ import {
 import { fitView, type View as StageView } from '../components/image-editor/view'
 import { ActionButton } from '../components/primitives/ActionButton'
 import { BottomSheet } from '../components/primitives/BottomSheet'
+import { TextField } from '../components/primitives/TextField'
+import { showToast } from '../components/Toast'
 import { ConfirmSubject, ErrorBanner } from '../components/ui'
 import {
     getMedia,
     mediaContentSource,
+    MobileApiError,
     uploadPickedMedia,
     type MediaReference,
     type PickedMediaFile,
 } from '../lib/api'
+import { openDesign, saveDesign, type ImageDesign } from '../lib/image-designs'
 import type { EditingSource } from '../lib/image-editing'
 import type { LibraryAttachment } from '../lib/media-library'
 import { invalidateProjectQueries } from '../lib/query-cache'
 import { useApp } from '../lib/state'
 import { studioKey, type StudioMessageKey } from '../lib/studio-messages'
+import { contentTextStyle } from '../lib/text-direction'
 import { fontFor, RADIUS_SM } from '../lib/theme'
 
 interface Opened {
@@ -86,6 +93,10 @@ interface Opened {
     readonly images: EditorImages
     readonly fileName: string | null
     readonly mimeType: string | null
+    readonly design: ImageDesign | null
+    readonly name: string
+    /** A design or an empty page is kept to go on; a picture is exported for whoever asked. */
+    readonly keeps: boolean
 }
 
 /** The stored document of a picture made in the editor, or null for an ordinary one. */
@@ -127,15 +138,39 @@ export function ImageEditorScreen({
         const images = new EditorImages(assetId =>
             mediaContentSource(connection.serverUrl, connection.credentials, projectId, assetId)
         )
+        const none = { design: null, name: '', keeps: false }
         const open = async (): Promise<Opened> => {
             if (source.kind === 'blank') {
-                return { document: createBlankDocument(), images, fileName: null, mimeType: null }
+                return {
+                    ...none,
+                    document: createBlankDocument(),
+                    images,
+                    fileName: null,
+                    mimeType: null,
+                    keeps: true,
+                }
+            }
+            if (source.kind === 'design') {
+                const read = await openDesign(client, projectId, source.designId)
+                const document = parseDocument(JSON.parse(read.document))
+                if (document === null) throw new Error('The design could not be read')
+                await Promise.all([images.loadAll(document), loadFacesOf(document.layers)])
+                return {
+                    document,
+                    images,
+                    fileName: null,
+                    mimeType: null,
+                    design: source.asCopy ? null : read.design,
+                    name: read.design.name,
+                    keeps: true,
+                }
             }
             if (source.kind === 'file') {
                 const { uri, fileName, mimeType } = source
                 images.addFile({ uri, fileName, mimeType: mimeType ?? 'image/jpeg' })
                 const image = await images.load(uri)
                 return {
+                    ...none,
                     document: createPhotoDocument(uri, sizeOf(image)),
                     images,
                     fileName,
@@ -145,6 +180,7 @@ export function ImageEditorScreen({
             const media = await getMedia(client, projectId, source.assetId)
             const original = media.representations.find(({ kind }) => kind === 'original')
             const about = {
+                ...none,
                 images,
                 fileName: media.asset.originalFilename,
                 mimeType: original?.detectedContentType ?? null,
@@ -275,7 +311,7 @@ function Workspace({
     readonly onClose: () => void
     readonly onSaved: (saved: LibraryAttachment) => void
 }) {
-    const { say, theme, client, connection, projectId } = useApp()
+    const { say, theme, locale, client, connection, projectId } = useApp()
     const insets = useSafeAreaInsets()
     const keyboardOpen = useKeyboardState(state => state.isVisible)
     const { images } = opened
@@ -290,6 +326,13 @@ function Workspace({
     // Null shows the whole page, whatever room the trays leave.
     const [moved, setMoved] = useState<StageView | null>(null)
     const [saving, setSaving] = useState(false)
+    const [design, setDesign] = useState(opened.design)
+    const [name, setName] = useState(opened.name)
+    const [naming, setNaming] = useState(false)
+    const [outdated, setOutdated] = useState(false)
+    const keeps = opened.keeps || design !== null
+    const empty = design === null && document.layers.length === 0
+    const starts = useDesigns(empty)
     const [leaving, setLeaving] = useState(false)
     const [failed, setFailed] = useState(false)
     const [version, redraw] = useReducer((count: number) => count + 1, 0)
@@ -496,7 +539,7 @@ function Workspace({
             const file = await renderFile(
                 final,
                 images,
-                opened.fileName,
+                keeps ? { design: name || 'image' } : { picture: opened.fileName },
                 savesAsJpeg(final, opened.mimeType)
             )
             const stored = await images.persist(final, picture =>
@@ -504,10 +547,69 @@ function Workspace({
             )
             const assetId = await upload({ ...file, editorState: JSON.stringify(stored) })
             if (projectId !== null) invalidateProjectQueries(projectId)
-            onSaved({ assetId, fileName: file.fileName })
+            if (!opened.keeps) return onSaved({ assetId, fileName: file.fileName })
+            // A design stays open after an export: there may be another size to export.
+            showToast(say('image_design_exported_message'))
+            setSaving(false)
         } catch {
             setFailed(true)
             setSaving(false)
+        }
+    }
+
+    /** Keeps the design. Someone else's newer one is never written over. */
+    async function keep(called: string, asCopy = false) {
+        if (saving || client === null || projectId === null) return
+        leaveWords()
+        setNaming(false)
+        setOutdated(false)
+        setFailed(false)
+        setSaving(true)
+        const shown = history.read()
+        try {
+            await Promise.all([images.loadAll(shown), loadFacesOf(shown.layers)])
+            const stored = await images.persist(shown, picture =>
+                upload({ ...picture, mediaType: 'image' })
+            )
+            const saved = await saveDesign(
+                client,
+                projectId,
+                {
+                    name: called.trim() || say('image_design_untitled'),
+                    document: JSON.stringify(stored),
+                    preview: renderPreview(shown, images),
+                },
+                asCopy ? null : design
+            )
+            setDesign(saved)
+            setName(saved.name)
+            history.markSaved(shown)
+            showToast(say('image_design_saved_message'))
+            invalidateProjectQueries(projectId)
+        } catch (caught) {
+            if (caught instanceof MobileApiError && caught.code === 'image_design_changed')
+                setOutdated(true)
+            else setFailed(true)
+        } finally {
+            setSaving(false)
+        }
+    }
+
+    async function begin(from: ImageDesign) {
+        if (client === null || projectId === null) return
+        setFailed(false)
+        try {
+            const read = await openDesign(client, projectId, from.id)
+            const start = parseDocument(JSON.parse(read.document))
+            if (start === null) throw new Error('The design could not be read')
+            await Promise.all([images.loadAll(start), loadFacesOf(start.layers)])
+            history.update(() => start)
+            setName(read.design.name)
+            if (from.isTemplate) return
+            setDesign(read.design)
+            history.markSaved(history.read())
+        } catch {
+            setFailed(true)
         }
     }
 
@@ -521,6 +623,7 @@ function Workspace({
     useEffect(() => {
         const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
             if (leaving) setLeaving(false)
+            else if (naming) setNaming(false)
             else if (cropping !== null) setCropping(null)
             else if (tray !== null) show(null)
             else if (selectedId !== null) setSelectedId(null)
@@ -691,6 +794,13 @@ function Workspace({
                 />
                 {tool('page', 'widget', studioKey('image_page_label'))}
                 {tool('layers', 'layers', studioKey('image_layers_label'))}
+                {keeps ? null : (
+                    <ToolButton
+                        icon="folder"
+                        label={say('image_design_keep_label')}
+                        onPress={() => setNaming(true)}
+                    />
+                )}
             </>
         ) : (
             <>
@@ -747,7 +857,27 @@ function Workspace({
         <View style={{ flex: 1, backgroundColor: theme.background, paddingTop: insets.top }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 4 }}>
                 <HeaderButton icon="close" label={say('common_close')} onPress={requestClose} />
-                <View style={{ flex: 1 }} />
+                {keeps ? (
+                    <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={`${say('image_design_name_label')}, ${name || say('image_design_untitled')}`}
+                        disabled={saving}
+                        onPress={() => setNaming(true)}
+                        style={{ flex: 1, minHeight: 44, justifyContent: 'center' }}>
+                        <Text
+                            numberOfLines={1}
+                            style={{
+                                color: theme.ink,
+                                fontFamily: fontFor(500, locale),
+                                fontSize: 15,
+                                ...contentTextStyle(name || say('image_design_untitled')),
+                            }}>
+                            {name || say('image_design_untitled')}
+                        </Text>
+                    </Pressable>
+                ) : (
+                    <View style={{ flex: 1 }} />
+                )}
                 <HeaderButton
                     icon="undoLeft"
                     label={say('common_undo')}
@@ -760,11 +890,27 @@ function Workspace({
                     disabled={!history.canRedo || saving}
                     onPress={history.redo}
                 />
+                {keeps ? (
+                    <HeaderButton
+                        icon="share"
+                        label={say('image_export_label')}
+                        disabled={saving || document.layers.length === 0}
+                        onPress={() => void save()}
+                    />
+                ) : null}
                 <ActionButton
-                    label={say('common_save')}
+                    label={keeps ? say('common_save') : say('image_export_label')}
                     loading={saving}
-                    disabled={saving || (!history.dirty && document.layers.length <= 1)}
-                    onPress={() => void save()}
+                    disabled={
+                        saving ||
+                        (keeps ? !history.dirty : !history.dirty && document.layers.length <= 1)
+                    }
+                    onPress={() => {
+                        if (!keeps) void save()
+                        // The first time, it is asked for a name.
+                        else if (design === null && name === '') setNaming(true)
+                        else void keep(name)
+                    }}
                     fontSize={14}
                     style={{ minHeight: 44, paddingHorizontal: 16, paddingVertical: 6, margin: 4 }}
                 />
@@ -819,6 +965,25 @@ function Workspace({
                         </Text>
                     ) : null}
                 </View>
+                {empty && starts.length > 0 ? (
+                    <View style={{ paddingBottom: 12, gap: 14 }}>
+                        <DesignRow
+                            title={say('image_templates_label')}
+                            designs={starts.filter(({ isTemplate }) => isTemplate)}
+                            onPress={from => void begin(from)}
+                        />
+                    </View>
+                ) : null}
+                {outdated ? (
+                    <View style={{ paddingHorizontal: 16, paddingBottom: 8, gap: 8 }}>
+                        <ErrorBanner message={say('image_design_changed_error')} />
+                        <ActionButton
+                            variant="secondary"
+                            label={say('image_design_copy_label')}
+                            onPress={() => void keep(name, true)}
+                        />
+                    </View>
+                ) : null}
                 {failed ? (
                     <View style={{ paddingHorizontal: 16, paddingBottom: 8 }}>
                         <ErrorBanner message={say('media_editor_failed')} />
@@ -841,6 +1006,12 @@ function Workspace({
                     )}
                 </View>
             </KeyboardAvoidingView>
+            <NameSheet
+                visible={naming}
+                name={name}
+                onClose={() => setNaming(false)}
+                onSave={called => void keep(called)}
+            />
             <BottomSheet visible={leaving} onClose={() => setLeaving(false)}>
                 <ConfirmSubject
                     title={say('image_discard_title')}
@@ -860,6 +1031,40 @@ function Workspace({
                 </View>
             </BottomSheet>
         </View>
+    )
+}
+
+function NameSheet({
+    visible,
+    name,
+    onClose,
+    onSave,
+}: {
+    readonly visible: boolean
+    readonly name: string
+    readonly onClose: () => void
+    readonly onSave: (name: string) => void
+}) {
+    const { say } = useApp()
+    const [typed, setTyped] = useState(name)
+    useEffect(() => {
+        if (visible) setTyped(name)
+    }, [visible, name])
+    return (
+        <BottomSheet visible={visible} onClose={onClose} title={say('image_design_keep_label')}>
+            <View style={{ gap: 12 }}>
+                <TextField
+                    label={say('image_design_name_label')}
+                    value={typed}
+                    onChangeText={text => setTyped(text.slice(0, imageDesignNameMaxLength))}
+                    placeholder={say('image_design_untitled')}
+                    autoCapitalize="sentences"
+                    submit="go"
+                    onSubmit={() => onSave(typed)}
+                />
+                <ActionButton label={say('common_save')} onPress={() => onSave(typed)} />
+            </View>
+        </BottomSheet>
     )
 }
 

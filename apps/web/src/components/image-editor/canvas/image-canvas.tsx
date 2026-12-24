@@ -46,6 +46,7 @@ import {
     withGroup,
     withGroups,
 } from '@postdot/image-model'
+import { paintDocument, paintTransparency } from '@postdot/image-paint'
 import {
     useEffect,
     useImperativeHandle,
@@ -62,7 +63,6 @@ import { fitText, layerHeight, layoutText } from '../model/text-layout'
 import type { History } from '../model/use-history'
 import type { LayerImages } from './layer-images'
 import { Loupe, type LoupeHandle } from './loupe'
-import { paintDocument, paintTransparency } from './paint'
 import { useCanvasPainting, useCanvasSurface, type CanvasView } from './use-canvas-view'
 
 export type Tool = 'select' | 'hand' | 'text' | 'blur' | ShapeKind

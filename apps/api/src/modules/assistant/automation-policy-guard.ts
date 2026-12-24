@@ -1,6 +1,7 @@
 import type { AgenticAutomationAction } from '@postdot/db'
 
 import { assistantAllTools } from './assistant-tools'
+import { designWriteToolNames } from './design-tools'
 import { generateImageToolName } from './image-tools'
 import { generateVideoToolName } from './video-tools'
 import { webFetchToolName, webSearchToolName } from './web-tools'
@@ -87,6 +88,8 @@ const toolActionClasses: Readonly<Record<string, AgenticAutomationAction>> = {
     create_draft: 'draft',
     duplicate_post: 'draft',
     attach_media: 'draft',
+    edit_design: 'draft',
+    export_design: 'draft',
     schedule_publications: 'schedule',
     submit_for_approval: 'schedule',
     mark_published: 'publish',
@@ -243,7 +246,8 @@ export class AutomationPolicyGuard {
             )
         }
 
-        if (grant.channelIds !== null) {
+        // A design belongs to the project and reaches no channel by itself.
+        if (grant.channelIds !== null && !designWriteToolNames.has(call.name)) {
             const targets = await this.channelTargets(call, grant.channelIds, resolveChannelIds)
             if (targets === null) {
                 return this.block(

@@ -43,6 +43,7 @@
         "@postdot/core": "workspace:*",
         "@postdot/custom-http": "workspace:*",
         "@postdot/db": "workspace:*",
+        "@postdot/design-renderer": "workspace:*",
         "@postdot/devto": "workspace:*",
         "@postdot/discord": "workspace:*",
         "@postdot/discourse": "workspace:*",

@@ -11,12 +11,13 @@ import {
     isAdjusted,
     NO_ADJUSTMENTS,
 } from '@postdot/image-model'
+import { newCanvas } from '@postdot/image-paint'
 import { Button } from '@postdot/ui/components/button'
 import { useEffect, useRef } from 'react'
 
 import * as m from '@/paraglide/messages.js'
 
-import { adjustPixels, newCanvas } from '../canvas/adjust-pixels'
+import { adjustPixels } from '../canvas/adjust-pixels'
 import type { LayerImages } from '../canvas/layer-images'
 import type { History } from '../model/use-history'
 import { RangeRow } from './range-row'

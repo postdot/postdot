@@ -359,6 +359,16 @@ docker compose up -d --no-build --wait
 unchanged. A failed preview leaves completed previews available and reports failure;
 this does not repair unsupported media or reclaim a runtime lock automatically.
 
+## Draw designs on the server
+
+Postdot draws [designs](/docs/image-editor) for Assistant, agents, the CLI and the API in a
+process of its own. It starts with the first request, takes up to about 300 MB of memory while
+it draws, and ends after a minute without work. It sees none of your secrets.
+
+Set `POSTDOT_DESIGN_RENDERER_DIR=off` in the environment of the server to turn it off. People
+still use the image editor in Studio and on their phone, and agents can still change designs, but
+nobody can look at or export one without the editor.
+
 ## Plan an update
 
 Use [Upgrade Postdot](/docs/upgrade) for release notes, backups, rollout, readiness

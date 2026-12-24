@@ -26,6 +26,7 @@ import {
     deleteImageDesign,
     imageDesignsKey,
     setImageTemplate,
+    undoImageDesign,
     useImageDesigns,
     type ImageDesign,
 } from '@/lib/image-designs'
@@ -134,6 +135,14 @@ export function ImageDesignsSection({
                                         ? m.image_template_undo_label()
                                         : m.image_template_make_label()}
                                 </DropdownMenuItem>
+                                {design.hasPrevious ? (
+                                    <DropdownMenuItem
+                                        onClick={() =>
+                                            change.mutate(() => undoImageDesign(projectId, design))
+                                        }>
+                                        {m.image_design_undo_label()}
+                                    </DropdownMenuItem>
+                                ) : null}
                                 <DropdownMenuItem
                                     variant="destructive"
                                     onClick={() => setDeleting(design)}>

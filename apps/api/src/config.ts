@@ -123,6 +123,7 @@ const environmentDefinitions = {
     POSTDOT_TRUSTED_PROXIES: env.optionalString(),
     POSTDOT_METRICS_ENABLED: env.boolean({ defaultValue: false }),
     POSTDOT_MCP_ENABLED: env.boolean({ defaultValue: true }),
+    POSTDOT_DESIGN_RENDERER_DIR: env.optionalString(),
     // Official single-instance demo (Track B): when true, anonymous visitors
     // receive an isolated ephemeral workspace. Defaults to false so a normal
     // self-hosted installation is completely unaffected.
@@ -329,6 +330,10 @@ export interface PostdotConfig {
     }
     readonly metrics?: {
         readonly bearerToken: string
+    }
+    readonly designs: {
+        /** The folder of the built renderer, or `off`. From the sources, it is found alone. */
+        readonly rendererDirectory: string | undefined
     }
     readonly mcp: {
         readonly enabled: boolean
@@ -808,6 +813,7 @@ export function createPostdotConfig(source: EnvironmentSource = Bun.env): Postdo
         ...(environment.POSTDOT_METRICS_ENABLED
             ? { metrics: { bearerToken: environment.POSTDOT_METRICS_TOKEN! } }
             : {}),
+        designs: { rendererDirectory: environment.POSTDOT_DESIGN_RENDERER_DIR },
         mcp: { enabled: environment.POSTDOT_MCP_ENABLED },
         demo: {
             enabled: demoMode,

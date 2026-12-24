@@ -14,6 +14,7 @@ This inventory is a preparation record, not a certificate of distribution compli
 | Bluesky preview symbols                 | MIT                                                     | `packages/post-look/assets/LICENSE.bluesky.txt`                                                                    |
 | Material preview symbols                | Apache-2.0                                              | `packages/post-look/assets/LICENSE.material.txt`                                                                   |
 | MP4Box.js                               | BSD-3-Clause                                            | `licenses/MP4Box.LICENSE`; copied into the runtime image                                                           |
+| Skia, inside `@napi-rs/canvas`          | BSD-3-Clause                                            | `licenses/Skia.LICENSE`; copied into the runtime image                                                             |
 | FFmpeg poster executable                | LGPL-2.1-or-later in the current minimal build          | Runtime `/app/licenses/FFmpeg.LICENSE`; source checksum and build flags in Dockerfile                              |
 | Recursive variable font                 | OFL-1.1                                                 | `licenses/Recursive.LICENSE`; copied into the runtime image                                                        |
 | Host Grotesk variable font              | OFL-1.1                                                 | `licenses/HostGrotesk.LICENSE`; shipped by the web UI package and bundled with the mobile app                      |
@@ -28,7 +29,7 @@ code and definition licenses must be considered separately.
 
 Full available notice texts are retained in [distribution notices](licenses/README.md)
 and copied into the runtime image. The conservative production dependency closure
-contains 734 installed package versions. 711 ship notice files.
+contains 738 installed package versions. 714 ship notice files.
 The distribution notes list packages whose installed archives lack notice files.
 Use the inventory with the release bundle verification.
 
@@ -85,6 +86,7 @@ also cover installed transitive and optional dependencies.
 | `@fontsource-variable/lora`                | 5.3.1             | OFL-1.1                   |
 | `@fontsource-variable/manrope`             | 5.3.2             | OFL-1.1                   |
 | `@fontsource-variable/montserrat`          | 5.3.1             | OFL-1.1                   |
+| `@fontsource-variable/noto-sans-thai`      | 5.3.1             | OFL-1.1                   |
 | `@fontsource-variable/nunito`              | 5.3.1             | OFL-1.1                   |
 | `@fontsource-variable/oswald`              | 5.3.1             | OFL-1.1                   |
 | `@fontsource-variable/outfit`              | 5.3.1             | OFL-1.1                   |
@@ -99,12 +101,14 @@ also cover installed transitive and optional dependencies.
 | `@fontsource/bebas-neue`                   | 5.3.1             | OFL-1.1                   |
 | `@fontsource/dm-serif-display`             | 5.3.1             | OFL-1.1                   |
 | `@fontsource/lalezar`                      | 5.3.1             | OFL-1.1                   |
+| `@fontsource/noto-sans-kr`                 | 5.3.2             | OFL-1.1                   |
 | `@fontsource/pacifico`                     | 5.3.1             | OFL-1.1                   |
 | `@fontsource/permanent-marker`             | 5.3.1             | Apache-2.0                |
 | `@fontsource/poppins`                      | 5.3.1             | OFL-1.1                   |
 | `@iconify-icons/flag`                      | 2.0.4             | MIT                       |
 | `@iconify-icons/logos`                     | 2.0.8             | CC0-1.0                   |
 | `@iconify/react`                           | 6.0.4             | MIT                       |
+| `@napi-rs/canvas`                          | 1.2.1             | MIT                       |
 | `@opentelemetry/api`                       | 1.10.0            | Apache-2.0                |
 | `@opentelemetry/context-async-hooks`       | 3.1.2             | Apache-2.0                |
 | `@opentelemetry/core`                      | 3.1.2             | Apache-2.0                |

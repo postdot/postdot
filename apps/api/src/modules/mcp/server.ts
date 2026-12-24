@@ -24,6 +24,7 @@ export const mcpProtocolVersions = [
 
 export const maximumResultCharacters = 100_000
 const discoverCacheTtlMs = 3_600_000
+const listCacheTtlMs = 300_000
 
 const serverInstructions =
     'Postdot publishes to social destinations and administers workspaces, ' +
@@ -57,7 +58,13 @@ export interface McpServerContext {
     readonly call: (
         tool: McpTool,
         input: Json
-    ) => Promise<{ ok: boolean; status: number; body: string }>
+    ) => Promise<{
+        ok: boolean
+        status: number
+        body: string
+        /** A picture, instead of text. */
+        image?: { readonly data: string; readonly mimeType: string }
+    }>
 }
 
 export type McpReply =
@@ -222,6 +229,10 @@ export async function handleMcpMessage(
         case 'tools/list':
             return success(id, {
                 tools: listedTools(context),
+                // The 2026-07-28 revision asks for both. What a key may use can change at any
+                // time, so the list is its own and is asked again within minutes.
+                ttlMs: listCacheTtlMs,
+                cacheScope: 'private',
             })
         case 'tools/call':
             return callTool(id, params, context)
@@ -290,6 +301,8 @@ async function callTool(id: JsonRpcId, params: Json, context: McpServerContext):
         )
 
     const result = await context.call(tool, input)
+    if (result.image !== undefined)
+        return success(id, { content: [{ type: 'image', ...result.image }], isError: false })
     const text =
         result.body.length > maximumResultCharacters
             ? `${result.body.slice(0, maximumResultCharacters)}\n[Response truncated at ${maximumResultCharacters} characters; narrow the request.]`

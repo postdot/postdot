@@ -11,6 +11,7 @@ import { registerChannelOperations } from './channel-operations'
 import { registerCompletionCommands } from './completion'
 import { registerConfigurationCommands } from './configuration-commands'
 import { positiveInteger } from './context'
+import { registerDesignOperations } from './design-operations'
 import { registerDiagnosticsCommands } from './diagnostics-commands'
 import { registerDiscoveryCommands } from './discovery-commands'
 import { registerDoctorCommands } from './doctor-commands'
@@ -106,6 +107,7 @@ export function createProgram({
     registerChannelOperations(program)
     registerPublicationOperations(program)
     registerMediaOperations(program)
+    registerDesignOperations(program)
     registerWebhookOperations(program)
     registerCompletionCommands(program, writeOut)
     acceptConfirmation(program)
