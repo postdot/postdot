@@ -1287,6 +1287,11 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
     },
     { operationId: 'cancelPublications', destructive: true },
     {
+        operationId: 'restorePublications',
+        guidance:
+            'Puts cancelled publications back in drafts with their content. The former time is not kept: schedule them again afterwards.',
+    },
+    {
         operationId: 'overridePublicationCadence',
         guidance: 'Accepts one planning exception; provider limits still apply.',
     },

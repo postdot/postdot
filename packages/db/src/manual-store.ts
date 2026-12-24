@@ -445,6 +445,8 @@ export interface CancelPublicationsInput {
     readonly subjectId: string
 }
 
+export type RestorePublicationsInput = CancelPublicationsInput
+
 export interface CancelPostPublicationsInput {
     readonly projectId: string
     readonly postId: string

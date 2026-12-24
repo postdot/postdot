@@ -2076,6 +2076,7 @@ describe('Postdot API', () => {
                 '/api/projects/{projectId}/publications/schedule',
                 '/api/projects/{projectId}/publications/bulk-edit',
                 '/api/projects/{projectId}/publications/cancel',
+                '/api/projects/{projectId}/publications/restore',
                 '/api/projects/{projectId}/publications/{publicationId}',
                 '/api/projects/{projectId}/publications/{publicationId}/duplicate',
                 '/api/projects/{projectId}/publications/{publicationId}/approval-request',
@@ -6432,6 +6433,20 @@ describe('Postdot API', () => {
                     { id: publicationIds[0], state: 'cancelled' },
                     { id: publicationIds[1], state: 'cancelled' },
                 ],
+            })
+
+            const restoreResponse = await jsonRequest(
+                app,
+                `/api/projects/${projectId}/publications/restore`,
+                cookie,
+                {
+                    method: 'PATCH',
+                    body: JSON.stringify({ publicationIds: [publicationIds[1]] }),
+                }
+            )
+            expect(restoreResponse.status).toBe(200)
+            expect(await restoreResponse.json()).toMatchObject({
+                publications: [{ id: publicationIds[1], state: 'draft', scheduledAt: null }],
             })
 
             const duplicateCancelResponse = await jsonRequest(

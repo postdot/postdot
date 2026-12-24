@@ -355,6 +355,7 @@ export const cliCoveredOperationIds: readonly string[] = [
     'reserveMediaUpload',
     'resolveUncertainPublicationPlatformAction',
     'restorePost',
+    'restorePublications',
     'restoreProject',
     'restoreProjectCategory',
     'restoreProjectChannel',

@@ -732,6 +732,9 @@ interface ProjectPublicationsRoute {
     readonly cancel: {
         patch(body: CancelPublicationsBody): Promise<TreatyResult<unknown>>
     }
+    readonly restore: {
+        patch(body: CancelPublicationsBody): Promise<TreatyResult<unknown>>
+    }
     readonly 'approval-requests': {
         get(
             args?: ReadOptions

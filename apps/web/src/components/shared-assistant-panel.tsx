@@ -80,6 +80,7 @@ const actionLabels: Record<string, () => string> = {
     attach_media: m.assistant_action_attach_media,
     schedule_publications: m.assistant_action_schedule_publications,
     cancel_publications: m.assistant_action_cancel_publications,
+    restore_publications: m.publication_restore,
     cancel_post: m.assistant_action_cancel_post,
     duplicate_post: m.assistant_action_duplicate_post,
     delete_post: m.assistant_action_delete_post,

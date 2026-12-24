@@ -17,7 +17,8 @@ export const publicationTransitions: Readonly<
     published: [],
     failed: ['ready', 'cancelled'],
     ambiguous: ['published', 'failed', 'cancelled'],
-    cancelled: [],
+    // Restoring only goes back to a draft: nothing leaves without a new schedule.
+    cancelled: ['draft'],
 }
 
 export const jobTransitions: Readonly<Record<JobState, readonly JobState[]>> = {
@@ -88,6 +89,11 @@ export function transitionPublication(input: TransitionPublicationInput): Public
         scheduledByActorId = actor.id
     }
 
+    if (to === 'draft') {
+        scheduledAt = null
+        scheduledByActorId = null
+    }
+
     const hasFailure = to === 'failed' || to === 'ambiguous'
     const errorMessage = hasFailure
         ? requireNonBlank(input.errorMessage ?? '', 'errorMessage')
@@ -96,6 +102,7 @@ export function transitionPublication(input: TransitionPublicationInput): Public
     return {
         ...publication,
         state: to,
+        targetRevisionId: to === 'draft' ? null : publication.targetRevisionId,
         scheduledAt,
         scheduledByActorId,
         publishedAt: to === 'published' ? now : publication.publishedAt,

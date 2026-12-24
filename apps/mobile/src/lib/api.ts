@@ -2145,6 +2145,19 @@ export async function cancelPublications(
     )
 }
 
+/** Put cancelled publications back in drafts, without their former time. */
+export async function restorePublications(
+    client: PostdotClient,
+    projectId: string,
+    publicationIds: readonly string[]
+): Promise<unknown> {
+    return unwrap(
+        await client.api.projects({ projectId }).publications.restore.patch({
+            publicationIds: [...publicationIds],
+        })
+    )
+}
+
 export interface MediaThumbnailSource {
     readonly uri: string
     readonly headers: Record<string, string>

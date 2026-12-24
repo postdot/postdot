@@ -59,6 +59,7 @@ describe('assistant tools', () => {
             'attach_media',
             'schedule_publications',
             'cancel_publications',
+            'restore_publications',
             'cancel_post',
             'duplicate_post',
             'delete_post',

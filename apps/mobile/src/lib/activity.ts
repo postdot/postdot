@@ -97,6 +97,7 @@ const names: Readonly<Record<string, StudioMessageKey>> = {
     'publication.repost_uncertain': studioKey('publication_engagement_activity_uncertain'),
     'publication.repost_updated': studioKey('platform_review_repost_added'),
     'publication.rescheduled': studioKey('publication_activity_updated'),
+    'publication.restored': studioKey('publication_activity_restored'),
     'publication.retry_requested': studioKey('publication_activity_retry_requested'),
     'publication.review_link_created': studioKey('activity_review_link_created_message'),
     'publication.review_link_decided': studioKey('activity_review_link_answered_message'),

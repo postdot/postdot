@@ -449,6 +449,8 @@ function publicationActivityTitle(event: AuditEvent): string | null {
             return m.publication_activity_retry_requested()
         case 'publication.cancelled':
             return m.publication_activity_cancelled()
+        case 'publication.restored':
+            return m.publication_activity_restored()
         case 'publication.execution.claimed':
             return m.publication_activity_claimed()
         case 'publication.execution.effect_started':

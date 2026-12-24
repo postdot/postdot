@@ -1152,6 +1152,9 @@ export function requiredApiKeyCapability(
         ) {
             return 'publication:dispatch'
         }
+        // Restoring a cancelled publication only makes a draft again.
+        if (detail.length === 1 && detail[0] === 'restore' && normalizedMethod === 'PATCH')
+            return 'publication:manage'
         if (detail.length === 1 && normalizedMethod === 'DELETE') return 'publication:manage'
         if (detail[1] === 'tags' && detail.length === 2) {
             if (normalizedMethod === 'GET') return 'project:read'

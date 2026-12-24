@@ -586,6 +586,7 @@ postdot publications show --project "$PROJECT_ID" --publication "$PUBLICATION_ID
 postdot publications promote --project "$PROJECT_ID" --publication "$PUBLICATION_ID" --expected-revision 1 --at "$EPOCH_MS" --json
 postdot publications schedule --project "$PROJECT_ID" --publications "$PUBLICATION_ID" --at "$LATER_EPOCH_MS" --json
 postdot publications cancel --project "$PROJECT_ID" --publications "$PUBLICATION_ID" --json
+postdot publications restore --project "$PROJECT_ID" --publications "$PUBLICATION_ID" --json
 ```
 
 `list` returns one page of at most 100 publications plus `nextCursor`; pass
@@ -593,7 +594,11 @@ postdot publications cancel --project "$PROJECT_ID" --publications "$PUBLICATION
 `show` returns the editor state including source, draft, target, and lifecycle.
 `promote` requires the inspected draft revision and creates the execution target.
 `schedule` changes queued publications; it does not substitute for draft promotion.
-`cancel` and `schedule` accept comma-separated publication IDs under the existing
+`restore` puts cancelled publications back in drafts with their content. The former
+time is not kept: promote them again to schedule them. It refuses a publication
+that was moved to another channel, is partly on the platform, or whose post is in
+the trash.
+`cancel`, `restore` and `schedule` accept comma-separated publication IDs under the existing
 server batch limit. `schedule --planned` gives a publication a planned time instead
 of scheduling it, and `--recurrence-scope occurrence|following` chooses whether
 moving a recurring publication moves only that occurrence or the following ones

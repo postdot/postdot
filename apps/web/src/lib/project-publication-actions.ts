@@ -214,39 +214,65 @@ export function useProjectPublicationActions({
         },
         [project.id, refreshProject, runAction]
     )
-    const handleCancelPublications = useCallback(
+    const handleRestorePublications = useCallback(
         async (publicationIds: readonly string[]): Promise<boolean> => {
+            const restored = await runAction(async () => {
+                await api.restorePublications(project.id, publicationIds)
+                await refreshProject()
+            })
+            if (restored) toast.add({ title: m.publication_restored(), type: 'success' })
+            return restored
+        },
+        [project.id, refreshProject, runAction]
+    )
+    /** The way back stays at hand, in its own words: the former time is not kept. */
+    const announceCancelled = useCallback(
+        (publicationIds: readonly string[], onRestored?: () => Promise<unknown>) => {
+            toast.add({
+                title: m.post_cancel_all_done({ count: publicationIds.length }),
+                type: 'success',
+                timeout: 10_000,
+                actionProps: {
+                    children: m.publication_restore(),
+                    onClick: () =>
+                        void handleRestorePublications(publicationIds).then(restored =>
+                            restored ? onRestored?.() : undefined
+                        ),
+                },
+            })
+        },
+        [handleRestorePublications]
+    )
+    const handleCancelPublications = useCallback(
+        async (
+            publicationIds: readonly string[],
+            onRestored?: () => Promise<unknown>
+        ): Promise<boolean> => {
             const cancelled = await runAction(async () => {
                 await api.cancelPublications(project.id, publicationIds)
                 await refreshProject()
             })
-            if (cancelled)
-                toast.add({
-                    title: m.post_cancel_all_done({ count: publicationIds.length }),
-                    type: 'success',
-                })
+            if (cancelled) announceCancelled(publicationIds, onRestored)
             return cancelled
         },
-        [project.id, refreshProject, runAction]
+        [announceCancelled, project.id, refreshProject, runAction]
     )
     // From here to the trash, the confirmation or the list shows the failure itself.
     /** One step for the whole post (UX-743); the dialog named exactly these channels. */
     const handleCancelPost = useCallback(
-        async (postId: string, publicationIds: readonly string[]): Promise<boolean> => {
+        async (
+            postId: string,
+            publicationIds: readonly string[],
+            onRestored?: () => Promise<unknown>
+        ): Promise<boolean> => {
             const cancelled = await runInPlace(async () => {
                 await api.cancelPost(project.id, postId, publicationIds)
                 await refreshProject()
             })
-            if (cancelled)
-                toast.add({
-                    title: m.post_cancel_all_done({
-                        count: publicationIds.length,
-                    }),
-                    type: 'success',
-                })
+            if (cancelled) announceCancelled(publicationIds, onRestored)
             return cancelled
         },
-        [project.id, refreshProject, runInPlace]
+        [announceCancelled, project.id, refreshProject, runInPlace]
     )
     const handleDuplicatePost = useCallback(
         async (postId: string): Promise<string | null> => {
@@ -324,6 +350,7 @@ export function useProjectPublicationActions({
         onDuplicateDraftPublication: handleDuplicateDraftPublication,
         onBulkEditPublications: handleBulkEditPublications,
         onCancelPublications: handleCancelPublications,
+        onRestorePublications: handleRestorePublications,
         onReschedulePublications: handleReschedulePublications,
     }
 }
