@@ -224,17 +224,18 @@ export function EffectsTray({
             {part === 'shadow' ? (
                 <>
                     <ColorRow
-                        value={shadow?.color ?? null}
+                        value={shadow?.color.slice(0, 7) ?? null}
                         used={used}
                         none={say('common_remove')}
                         {...gestureOf(history)}
                         onChange={color =>
-                            change(now => ({
-                                shadow:
-                                    color === null
-                                        ? null
-                                        : { ...(now.shadow ?? createShadow(page)), color },
-                            }))
+                            change(now => {
+                                if (color === null) return { shadow: null }
+                                const cast = now.shadow ?? createShadow(page)
+                                // A plain color says nothing of the opacity: the shadow stays light.
+                                const veil = color.length > 7 ? '' : cast.color.slice(7)
+                                return { shadow: { ...cast, color: color + veil } }
+                            })
                         }
                     />
                     {shadow === null ? null : (
@@ -705,6 +706,13 @@ export function PageTray({
     )
 }
 
+const SHAPE_NAMES: Record<ShapeLayer['shape'], StudioMessageKey> = {
+    rect: studioKey('image_rectangle_label'),
+    ellipse: studioKey('image_circle_label'),
+    line: studioKey('image_line_label'),
+    arrow: studioKey('image_arrow_label'),
+}
+
 const KIND_NAMES: Record<Exclude<Layer['kind'], 'text'>, StudioMessageKey> = {
     image: studioKey('image_picture_label'),
     shape: studioKey('image_shapes_label'),
@@ -762,7 +770,11 @@ export function LayersTray({
                             : layer.kind === 'text'
                               ? layer.text.trim().replaceAll(/\s+/gu, ' ') ||
                                 say('image_text_label')
-                              : say(KIND_NAMES[layer.kind])
+                              : say(
+                                    layer.kind === 'shape'
+                                        ? SHAPE_NAMES[layer.shape]
+                                        : KIND_NAMES[layer.kind]
+                                )
                     const icon: IconName =
                         layer.kind === 'text' ? 'text' : layer.kind === 'blur' ? 'blur' : 'square'
                     return (

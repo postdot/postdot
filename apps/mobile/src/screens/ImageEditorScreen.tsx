@@ -591,10 +591,12 @@ function Workspace({
                 />
             )
         }
+        const finished = selected ?? photo
+        if (tray === 'effects' && finished !== null)
+            return <EffectsTray {...shared} layer={finished} page={page} />
         if (selected === null) return null
         if (tray === 'opacity')
             return <OpacityTray history={history} layer={selected} ids={picked} />
-        if (tray === 'effects') return <EffectsTray {...shared} layer={selected} page={page} />
         if (tray === 'order') {
             const moves = [
                 ['front', 'image_layer_front_label'],
@@ -670,6 +672,7 @@ function Workspace({
                     ? null
                     : tool('filters', 'palette', studioKey('image_filters_label'))}
                 {photo === null ? null : tool('adjust', 'sliders', studioKey('image_adjust_label'))}
+                {photo === null ? null : tool('effects', 'blur', studioKey('image_effects_label'))}
                 <ToolButton icon="text" label={say('image_text_label')} onPress={addText} />
                 <ToolButton
                     icon="galleryAdd"
