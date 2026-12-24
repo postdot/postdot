@@ -135,6 +135,16 @@ export function ConnectScreen() {
         }
     }
 
+    /** A wrong password is said plainly. Anything else says what the server answered. */
+    function refusal(error: unknown): string {
+        if (isAuthenticationError(error)) return say('auth_invalid_credentials')
+        const why =
+            error instanceof MobileApiError && error.status > 0
+                ? [error.message, String(error.status)].filter(part => part !== '').join(', ')
+                : ''
+        return why === '' ? t('sign_in_failed') : `${t('sign_in_failed')} (${why})`
+    }
+
     async function submitEmail() {
         if (serverUrl === null) return
         setSigningIn(true)
@@ -166,7 +176,7 @@ export function ConnectScreen() {
             } else {
                 setAuthError(
                     started === null
-                        ? t('sign_in_failed')
+                        ? refusal(error)
                         : codeKind === 'app'
                           ? say('two_factor_error_code')
                           : say('two_factor_error_backup_code')
