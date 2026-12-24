@@ -8,6 +8,7 @@ import {
     placeAbove,
     renameLayers,
     stackRows,
+    type StackRow,
 } from '@postdot/image-model'
 import { ContextMenu, ContextMenuTrigger } from '@postdot/ui/components/context-menu'
 import { IconButton } from '@postdot/ui/components/icon-button'
@@ -94,7 +95,7 @@ export function LayersPanel({
     const target = ({ index, count, dy }: NonNullable<typeof drag>) =>
         Math.min(rows.length - count - (photo ? 1 : 0), Math.max(0, index + Math.round(dy / ROW)))
 
-    function onPointerDown(event: PointerEvent<HTMLElement>, row: Row, index: number) {
+    function onPointerDown(event: PointerEvent<HTMLElement>, row: StackRow, index: number) {
         if ((event.target as Element).closest('[data-row-action]')) return
         const ids = row.layers.map(layer => layer.id)
         const picked = ids.every(id => selection.includes(id))
