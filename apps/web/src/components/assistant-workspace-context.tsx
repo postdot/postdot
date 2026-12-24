@@ -28,6 +28,7 @@ import {
     type BrowserPanelPreferences,
 } from '@/lib/browser-panel'
 import { useIsLabsFeatureEnabled } from '@/lib/dashboard-context'
+import type { ProjectRealtimeEventSourceLike } from '@/lib/project-realtime'
 import {
     listSharedConversations,
     searchSharedConversations,
@@ -36,6 +37,7 @@ import {
     sharedAssistantKey,
     type SharedScope,
 } from '@/lib/shared-assistant'
+import { openEventSource } from '@/lib/shared-event-source'
 import { playSoundCue, sendBrowserNotification } from '@/lib/sound-cues'
 import * as m from '@/paraglide/messages.js'
 
@@ -254,7 +256,9 @@ function useWorkspace(userId: string) {
                 client.invalidateQueries({ queryKey: ['assistant-history', userId], exact: true }),
                 client.invalidateQueries({ queryKey: ['assistant-history-search', userId] }),
             ])
-        let source: EventSource | undefined
+        // The other tabs of this person listen to the same stream: see shared-event-source.
+        let source: ProjectRealtimeEventSourceLike | undefined
+        let connected = false
         let retry: ReturnType<typeof setTimeout> | undefined
         let watchdog: ReturnType<typeof setTimeout> | undefined
         let failures = 0
@@ -266,14 +270,11 @@ function useWorkspace(userId: string) {
             clearTimeout(watchdog)
             source?.close()
             source = undefined
+            connected = false
         }
 
         function reconnectIfNeeded() {
-            if (
-                source?.readyState === EventSource.OPEN &&
-                Date.now() - lastActivity < workspaceWatchdogMs
-            )
-                return
+            if (connected && Date.now() - lastActivity < workspaceWatchdogMs) return
             disconnect()
             connect()
         }
@@ -285,7 +286,9 @@ function useWorkspace(userId: string) {
         function connect() {
             const reconnecting = attempted
             attempted = true
-            const connection = new EventSource('/api/assistant/stream?scope=workspace')
+            const connection = openEventSource('/api/assistant/stream?scope=workspace', {
+                withCredentials: false,
+            })
             source = connection
             function onError() {
                 if (source !== connection) return
@@ -299,11 +302,12 @@ function useWorkspace(userId: string) {
                 clearTimeout(watchdog)
                 watchdog = setTimeout(onError, workspaceWatchdogMs)
             }
-            connection.onopen = () => {
+            connection.addEventListener('open', () => {
+                connected = true
                 failures = 0
                 resetWatchdog()
                 if (reconnecting || outageRef.current) void refreshStatus().then(refreshHistory)
-            }
+            })
             connection.addEventListener('keepalive', resetWatchdog)
             connection.addEventListener('status', () => {
                 resetWatchdog()
@@ -313,7 +317,7 @@ function useWorkspace(userId: string) {
                 resetWatchdog()
                 void refreshHistory()
             })
-            connection.onerror = onError
+            connection.addEventListener('error', onError)
             resetWatchdog()
         }
         connect()
@@ -484,6 +488,21 @@ function useWorkspace(userId: string) {
         conversationId,
     ])
     const [visited, setVisited] = useState(false)
+    const [pageVisible, setPageVisible] = useState(() => document.visibilityState === 'visible')
+    useEffect(() => {
+        let leaving: ReturnType<typeof setTimeout> | undefined
+        const update = () => {
+            clearTimeout(leaving)
+            if (document.visibilityState === 'visible') setPageVisible(true)
+            // A glance at another tab costs nothing.
+            else leaving = setTimeout(() => setPageVisible(false), 3_000)
+        }
+        document.addEventListener('visibilitychange', update)
+        return () => {
+            clearTimeout(leaving)
+            document.removeEventListener('visibilitychange', update)
+        }
+    }, [])
     const assistant = mode === 'assistant'
     const split = assistant && enabled && beside && !mobile
     const phonePage = assistant && beside && mobile
@@ -495,7 +514,10 @@ function useWorkspace(userId: string) {
         enabled &&
         !newConversation &&
         !sharedSelection &&
-        (conversationId !== undefined || legacyStream)
+        (conversationId !== undefined || legacyStream) &&
+        // A browser holds six connections to a site over plain HTTP, all its tabs together, and
+        // this one cannot be shared. Out of sight it is kept only for an answer on its way.
+        (pageVisible || isAssistantWorking(state, pendingSend !== null))
     useEffect(() => {
         if (!watchConversation) return
         const suffix = conversationId ? `?conversationId=${encodeURIComponent(conversationId)}` : ''

@@ -131,6 +131,8 @@ export class SharedEventSource implements ProjectRealtimeEventSourceLike {
         this.tentative = true
         const changed = (open: boolean) => () => {
             if (this.source !== source) return
+            // Refused before it ever opened: whoever listens may want to try again.
+            if (!open && !this.open) this.emit('error', '')
             this.setOpen(open)
             if (!this.tentative) this.send({ kind: 'lead', from: this.id, open })
         }

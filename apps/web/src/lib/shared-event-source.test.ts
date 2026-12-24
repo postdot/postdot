@@ -140,3 +140,18 @@ test('two people in the same browser never share a stream', async () => {
     await settle(20)
     expect([...ana.log, ...ben.log].filter(entry => entry === 'for one')).toHaveLength(1)
 })
+
+test('a refused connection is told to the tab that asked for it', async () => {
+    const api = server()
+    const { log } = openTab(crypto.randomUUID(), () => {
+        const connection = api.connect()
+        // The server answers 503 instead of opening the stream.
+        connection.emit = type => {
+            if (type === 'open') Object.getPrototypeOf(connection).emit.call(connection, 'error')
+        }
+        return connection
+    })
+    await settle()
+    expect(log).toContain('error')
+    expect(log).not.toContain('open')
+})
