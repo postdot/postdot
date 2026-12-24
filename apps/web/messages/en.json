@@ -6162,7 +6162,7 @@
     "image_align_bottom_label": "Align bottom",
     "image_color_hue_label": "Hue",
     "image_color_shade_label": "Saturation and brightness",
-    "image_color_pick_label": "Pick from the screen",
+    "image_color_pick_label": "Pick a color from the image",
     "image_color_hex_label": "Hex code",
     "image_color_used_label": "In this image",
     "image_discard_title": "Discard your changes?",
@@ -6190,5 +6190,9 @@
     "image_font_display_label": "Display",
     "image_font_hand_label": "Handwritten",
     "image_font_mono_label": "Fixed width",
-    "image_font_arabic_label": "Arabic"
+    "image_font_arabic_label": "Arabic",
+    "image_group_label": "Group",
+    "image_group_action": "Group selection",
+    "image_ungroup_action": "Ungroup",
+    "image_cut_label": "Cut"
 }

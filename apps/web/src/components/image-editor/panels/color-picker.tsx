@@ -3,13 +3,15 @@ import { IconButton } from '@postdot/ui/components/icon-button'
 import { Popover, PopoverContent, PopoverTrigger } from '@postdot/ui/components/popover'
 import { cn } from '@postdot/ui/lib/utils'
 import { PipetteIcon } from '@solar-icons/react/linear/pipette'
-import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
+import { createContext, use, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 
 import * as m from '@/paraglide/messages.js'
 
-interface EyeDropperWindow {
-    EyeDropper?: new () => { open: () => Promise<{ sRGBHex: string }> }
-}
+/**
+ * Lets the next press on the image choose a color. The browsers' own dropper exists only in some
+ * of them, and never over plain HTTP.
+ */
+export const PickFromImage = createContext<((use: (color: string) => void) => void) | null>(null)
 
 const PALETTE = [
     '#ffffff',
@@ -80,12 +82,16 @@ export function ColorPicker({
     onStart,
     onChange,
     onEnd,
-}: Pick<ColorFieldProps, 'value' | 'used' | keyof ColorEdits>) {
+    onDropper,
+}: Pick<ColorFieldProps, 'value' | 'used' | keyof ColorEdits> & {
+    /** The dropper was taken: the panel gets out of the way. */
+    readonly onDropper?: () => void
+}) {
+    const pickFromImage = use(PickFromImage)
     const edits = { onStart, onChange, onEnd }
     // Hue and saturation have no meaning in black or grey: remember the last ones
     // so that dragging through a corner does not lose them.
     const [hsv, setHsv] = useState(() => hexToHsv(value))
-    const [draft, setDraft] = useState<string | null>(null)
     const emitted = useRef(value)
     if (emitted.current !== value) {
         emitted.current = value
@@ -125,7 +131,6 @@ export function ColorPicker({
     const unit = (number: number) => Math.min(1, Math.max(0, number))
     const hue = hsvToHex({ h: hsv.h, s: 1, v: 1, a: 1 })
     const solid = hsvToHex({ ...hsv, a: 1 })
-    const eyeDropper = (window as unknown as EyeDropperWindow).EyeDropper
 
     return (
         <div dir="ltr" className="grid w-60 grid-cols-1 gap-3">
@@ -197,43 +202,25 @@ export function ColorPicker({
                         />
                     </div>
                 </div>
-                {eyeDropper ? (
+                {pickFromImage ? (
                     <IconButton
                         type="button"
                         variant="ghost"
                         label={m.image_color_pick_label()}
                         onClick={() => {
-                            new eyeDropper().open().then(
-                                result => pick(result.sRGBHex),
-                                () => undefined
-                            )
+                            onDropper?.()
+                            pickFromImage(pick)
                         }}>
                         <PipetteIcon aria-hidden="true" />
                     </IconButton>
                 ) : null}
             </div>
             <div className="flex h-8 items-center rounded-md bg-surface-inset text-xs focus-within:ring-1 focus-within:ring-field-focus focus-within:ring-inset">
-                <input
-                    aria-label={m.image_color_hex_label()}
-                    spellCheck={false}
-                    autoComplete="off"
-                    className="h-full min-w-0 flex-1 bg-transparent px-2.5 uppercase tabular-nums outline-none max-md:text-base"
-                    value={draft ?? opaque(value).slice(1)}
-                    onFocus={event => event.currentTarget.select()}
-                    onChange={event => {
-                        setDraft(event.target.value)
-                        const hex = parseHex(event.target.value)
-                        // Apply complete colors while typing; three digits may be half of six.
-                        if (hex && event.target.value.replace('#', '').length >= 6) pick(hex)
-                    }}
-                    onBlur={() => {
-                        const hex = draft === null ? null : parseHex(draft)
-                        setDraft(null)
-                        if (hex && hex !== value) pick(hex)
-                    }}
-                    onKeyDown={event => {
-                        if (event.key === 'Enter') event.currentTarget.blur()
-                    }}
+                <HexInput
+                    label={m.image_color_hex_label()}
+                    value={value}
+                    onPick={pick}
+                    className="px-2.5"
                 />
                 <span className="px-2.5 text-muted-foreground tabular-nums">
                     {Math.round(hsv.a * 100)}%
@@ -247,6 +234,52 @@ export function ColorPicker({
             ) : null}
             <Swatches colors={PALETTE} value={value} onPick={pick} />
         </div>
+    )
+}
+
+/** The code of a color, applied as soon as it is complete. */
+function HexInput({
+    label,
+    value,
+    disabled = false,
+    onPick,
+    className,
+}: {
+    readonly label: string
+    readonly value: string
+    readonly disabled?: boolean
+    readonly onPick: (color: string) => void
+    readonly className?: string
+}) {
+    const [draft, setDraft] = useState<string | null>(null)
+    return (
+        <input
+            dir="ltr"
+            aria-label={label}
+            spellCheck={false}
+            autoComplete="off"
+            disabled={disabled}
+            className={cn(
+                'h-full min-w-0 flex-1 bg-transparent uppercase tabular-nums outline-none max-md:text-base',
+                className
+            )}
+            value={draft ?? opaque(value).slice(1)}
+            onFocus={event => event.currentTarget.select()}
+            onChange={event => {
+                setDraft(event.target.value)
+                const hex = parseHex(event.target.value)
+                // Apply complete colors while typing; three digits may be half of six.
+                if (hex && event.target.value.replace('#', '').length >= 6) onPick(hex)
+            }}
+            onBlur={() => {
+                const hex = draft === null ? null : parseHex(draft)
+                setDraft(null)
+                if (hex && hex !== value) onPick(hex)
+            }}
+            onKeyDown={event => {
+                if (event.key === 'Enter') event.currentTarget.blur()
+            }}
+        />
     )
 }
 
@@ -278,7 +311,7 @@ function Swatches({
 
 export const swatch = (color: string) => `linear-gradient(${color}, ${color}), ${CHECKER}`
 
-/** A color value: its swatch and code, opening the full picker. */
+/** A color value: its code to type, and its swatch opening the full picker. */
 export function ColorField({
     label,
     value,
@@ -287,37 +320,55 @@ export function ColorField({
     className,
     ...edits
 }: ColorFieldProps) {
+    const [open, setOpen] = useState(false)
     const { a } = hexToHsv(value)
     return (
-        <Popover>
-            <PopoverTrigger
-                render={
-                    <button
-                        type="button"
-                        disabled={disabled}
-                        aria-label={`${label}, ${value.toUpperCase()}`}
-                        className={cn(
-                            'flex h-8 min-w-0 flex-1 items-center gap-2 rounded-md bg-surface-inset px-2 text-xs outline-none hover:bg-surface-selected focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 aria-expanded:bg-surface-selected pointer-coarse:h-10',
-                            className
-                        )}
+        <Popover open={open} onOpenChange={setOpen}>
+            <div
+                className={cn(
+                    'flex h-8 min-w-0 flex-1 items-center rounded-md bg-surface-inset pe-2 text-xs focus-within:ring-1 focus-within:ring-field-focus focus-within:ring-inset has-aria-expanded:bg-surface-selected pointer-coarse:h-10',
+                    disabled && 'opacity-50',
+                    className
+                )}>
+                <PopoverTrigger
+                    render={
+                        <button
+                            type="button"
+                            disabled={disabled}
+                            aria-label={`${label}, ${value.toUpperCase()}`}
+                            className="flex h-full shrink-0 items-center rounded-md px-2 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        />
+                    }>
+                    <span
+                        aria-hidden="true"
+                        className="size-4.5 rounded-sm shadow-[inset_0_0_0_1px_rgb(128_128_128/0.35)]"
+                        style={{ background: swatch(value) }}
                     />
-                }>
-                <span
-                    aria-hidden="true"
-                    className="size-4.5 shrink-0 rounded-sm shadow-[inset_0_0_0_1px_rgb(128_128_128/0.35)]"
-                    style={{ background: swatch(value) }}
+                </PopoverTrigger>
+                <HexInput
+                    label={`${label}, ${m.image_color_hex_label()}`}
+                    value={value}
+                    disabled={disabled}
+                    onPick={color => {
+                        edits.onStart()
+                        // A code of six digits says nothing of the opacity: it stays.
+                        edits.onChange(hsvToHex({ ...hexToHsv(color), a }))
+                        edits.onEnd()
+                    }}
                 />
-                <span dir="ltr" className="tabular-nums">
-                    {opaque(value).slice(1).toUpperCase()}
-                </span>
                 {a < 1 ? (
-                    <span className="ms-auto text-muted-foreground tabular-nums">
+                    <span className="text-muted-foreground tabular-nums">
                         {Math.round(a * 100)}%
                     </span>
                 ) : null}
-            </PopoverTrigger>
+            </div>
             <PopoverContent side="left" align="start" sideOffset={12}>
-                <ColorPicker value={value} used={used} {...edits} />
+                <ColorPicker
+                    value={value}
+                    used={used}
+                    {...edits}
+                    onDropper={() => setOpen(false)}
+                />
             </PopoverContent>
         </Popover>
     )

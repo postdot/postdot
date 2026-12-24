@@ -6260,7 +6260,7 @@
     "image_align_bottom_label": "Allinea in basso",
     "image_color_hue_label": "Tonalità",
     "image_color_shade_label": "Saturazione e luminosità",
-    "image_color_pick_label": "Preleva dallo schermo",
+    "image_color_pick_label": "Preleva un colore dall’immagine",
     "image_color_hex_label": "Codice esadecimale",
     "image_color_used_label": "In questa immagine",
     "image_discard_title": "Annullare le modifiche?",
@@ -6288,5 +6288,9 @@
     "image_font_display_label": "Titolazione",
     "image_font_hand_label": "A mano",
     "image_font_mono_label": "Larghezza fissa",
-    "image_font_arabic_label": "Arabo"
+    "image_font_arabic_label": "Arabo",
+    "image_group_label": "Gruppo",
+    "image_group_action": "Raggruppa selezione",
+    "image_ungroup_action": "Separa",
+    "image_cut_label": "Taglia"
 }

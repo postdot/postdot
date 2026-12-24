@@ -6156,7 +6156,7 @@
     "image_align_bottom_label": "Rata bawah",
     "image_color_hue_label": "Rona",
     "image_color_shade_label": "Saturasi dan kecerahan",
-    "image_color_pick_label": "Ambil dari layar",
+    "image_color_pick_label": "Ambil warna dari gambar",
     "image_color_hex_label": "Kode heksadesimal",
     "image_color_used_label": "Di gambar ini",
     "image_discard_title": "Buang perubahan?",
@@ -6184,5 +6184,9 @@
     "image_font_display_label": "Poster",
     "image_font_hand_label": "Tulisan tangan",
     "image_font_mono_label": "Lebar tetap",
-    "image_font_arabic_label": "Arab"
+    "image_font_arabic_label": "Arab",
+    "image_group_label": "Grup",
+    "image_group_action": "Kelompokkan pilihan",
+    "image_ungroup_action": "Pisahkan grup",
+    "image_cut_label": "Potong"
 }

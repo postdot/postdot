@@ -6156,7 +6156,7 @@
     "image_align_bottom_label": "아래쪽 맞춤",
     "image_color_hue_label": "색조",
     "image_color_shade_label": "채도와 밝기",
-    "image_color_pick_label": "화면에서 색 추출",
+    "image_color_pick_label": "이미지에서 색상 추출",
     "image_color_hex_label": "16진수 코드",
     "image_color_used_label": "이 이미지의 색상",
     "image_discard_title": "변경 사항을 버릴까요?",
@@ -6184,5 +6184,9 @@
     "image_font_display_label": "포스터",
     "image_font_hand_label": "손글씨",
     "image_font_mono_label": "고정폭",
-    "image_font_arabic_label": "아랍 문자"
+    "image_font_arabic_label": "아랍 문자",
+    "image_group_label": "그룹",
+    "image_group_action": "선택 항목 그룹화",
+    "image_ungroup_action": "그룹 해제",
+    "image_cut_label": "잘라내기"
 }

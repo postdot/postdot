@@ -6162,7 +6162,7 @@
     "image_align_bottom_label": "Căn dưới",
     "image_color_hue_label": "Sắc độ",
     "image_color_shade_label": "Độ bão hòa và độ sáng",
-    "image_color_pick_label": "Lấy màu từ màn hình",
+    "image_color_pick_label": "Lấy màu từ ảnh",
     "image_color_hex_label": "Mã hex",
     "image_color_used_label": "Trong hình này",
     "image_discard_title": "Bỏ các thay đổi?",
@@ -6190,5 +6190,9 @@
     "image_font_display_label": "Áp phích",
     "image_font_hand_label": "Viết tay",
     "image_font_mono_label": "Độ rộng cố định",
-    "image_font_arabic_label": "Tiếng Ả Rập"
+    "image_font_arabic_label": "Tiếng Ả Rập",
+    "image_group_label": "Nhóm",
+    "image_group_action": "Nhóm phần đã chọn",
+    "image_ungroup_action": "Bỏ nhóm",
+    "image_cut_label": "Cắt"
 }

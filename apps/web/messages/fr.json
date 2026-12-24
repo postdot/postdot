@@ -6260,7 +6260,7 @@
     "image_align_bottom_label": "Aligner en bas",
     "image_color_hue_label": "Teinte",
     "image_color_shade_label": "Saturation et luminosité",
-    "image_color_pick_label": "Prélever à l’écran",
+    "image_color_pick_label": "Prélever une couleur dans l’image",
     "image_color_hex_label": "Code hexadécimal",
     "image_color_used_label": "Dans cette image",
     "image_discard_title": "Abandonner vos modifications ?",
@@ -6288,5 +6288,9 @@
     "image_font_display_label": "Affiche",
     "image_font_hand_label": "Manuscrite",
     "image_font_mono_label": "Chasse fixe",
-    "image_font_arabic_label": "Arabe"
+    "image_font_arabic_label": "Arabe",
+    "image_group_label": "Groupe",
+    "image_group_action": "Grouper la sélection",
+    "image_ungroup_action": "Dissocier",
+    "image_cut_label": "Couper"
 }

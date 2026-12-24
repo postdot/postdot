@@ -6164,7 +6164,7 @@
     "image_align_bottom_label": "Unten ausrichten",
     "image_color_hue_label": "Farbton",
     "image_color_shade_label": "Sättigung und Helligkeit",
-    "image_color_pick_label": "Vom Bildschirm aufnehmen",
+    "image_color_pick_label": "Farbe aus dem Bild aufnehmen",
     "image_color_hex_label": "Hex-Code",
     "image_color_used_label": "In diesem Bild",
     "image_discard_title": "Änderungen verwerfen?",
@@ -6192,5 +6192,9 @@
     "image_font_display_label": "Plakat",
     "image_font_hand_label": "Handschrift",
     "image_font_mono_label": "Feste Breite",
-    "image_font_arabic_label": "Arabisch"
+    "image_font_arabic_label": "Arabisch",
+    "image_group_label": "Gruppe",
+    "image_group_action": "Auswahl gruppieren",
+    "image_ungroup_action": "Gruppierung aufheben",
+    "image_cut_label": "Ausschneiden"
 }

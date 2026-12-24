@@ -6156,7 +6156,7 @@
     "image_align_bottom_label": "下揃え",
     "image_color_hue_label": "色相",
     "image_color_shade_label": "彩度と明るさ",
-    "image_color_pick_label": "画面から色を取得",
+    "image_color_pick_label": "画像から色を取得",
     "image_color_hex_label": "16進コード",
     "image_color_used_label": "この画像の色",
     "image_discard_title": "変更を破棄しますか？",
@@ -6184,5 +6184,9 @@
     "image_font_display_label": "見出し用",
     "image_font_hand_label": "手書き風",
     "image_font_mono_label": "等幅",
-    "image_font_arabic_label": "アラビア文字"
+    "image_font_arabic_label": "アラビア文字",
+    "image_group_label": "グループ",
+    "image_group_action": "選択範囲をグループ化",
+    "image_ungroup_action": "グループを解除",
+    "image_cut_label": "切り取り"
 }

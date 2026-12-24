@@ -6162,7 +6162,7 @@
     "image_align_bottom_label": "تراز پایین",
     "image_color_hue_label": "فام",
     "image_color_shade_label": "اشباع و روشنایی",
-    "image_color_pick_label": "برداشتن رنگ از صفحه‌نمایش",
+    "image_color_pick_label": "برداشتن رنگ از تصویر",
     "image_color_hex_label": "کد هگز",
     "image_color_used_label": "در این تصویر",
     "image_discard_title": "تغییرات کنار گذاشته شود؟",
@@ -6190,5 +6190,9 @@
     "image_font_display_label": "پوستری",
     "image_font_hand_label": "دست‌نویس",
     "image_font_mono_label": "عرض ثابت",
-    "image_font_arabic_label": "عربی"
+    "image_font_arabic_label": "عربی",
+    "image_group_label": "گروه",
+    "image_group_action": "گروه‌بندی انتخاب",
+    "image_ungroup_action": "لغو گروه",
+    "image_cut_label": "برش"
 }

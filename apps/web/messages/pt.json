@@ -6260,7 +6260,7 @@
     "image_align_bottom_label": "Alinhar à base",
     "image_color_hue_label": "Matiz",
     "image_color_shade_label": "Saturação e brilho",
-    "image_color_pick_label": "Capturar da tela",
+    "image_color_pick_label": "Capturar uma cor da imagem",
     "image_color_hex_label": "Código hexadecimal",
     "image_color_used_label": "Nesta imagem",
     "image_discard_title": "Descartar as alterações?",
@@ -6288,5 +6288,9 @@
     "image_font_display_label": "Cartaz",
     "image_font_hand_label": "Manuscrita",
     "image_font_mono_label": "Largura fixa",
-    "image_font_arabic_label": "Árabe"
+    "image_font_arabic_label": "Árabe",
+    "image_group_label": "Grupo",
+    "image_group_action": "Agrupar seleção",
+    "image_ungroup_action": "Desagrupar",
+    "image_cut_label": "Recortar"
 }
