@@ -1,8 +1,14 @@
 .product-hero {
     overflow: visible;
+    padding-bottom: 168px;
 }
 .product-hero .home-intro {
-    padding: 72px 24px 200px;
+    padding: 72px 24px 32px;
+}
+/* The pigment goes on behind the first picture, as it does on the home page. */
+.product-hero > .home-material-layer {
+    bottom: calc(-1 * min(520px, 44vw));
+    mask-image: linear-gradient(to bottom, #000 calc(100% - min(340px, 40vw)), transparent 100%);
 }
 .product-hero .home-intro h1 {
     max-width: 14ch;
@@ -146,8 +152,11 @@
 }
 
 @media (max-width: 900px) {
+    .product-hero {
+        padding-bottom: 136px;
+    }
     .product-hero .home-intro {
-        padding: 56px 24px 160px;
+        padding: 56px 24px 24px;
     }
     .product-body {
         padding: 0 20px 72px;

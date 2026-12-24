@@ -8,6 +8,7 @@ uniform vec2 size;
 uniform float time;
 uniform float dark;
 uniform float safe;
+uniform float edge;
 uniform float blendBottom;
 uniform float fullColor;
 void main(){
@@ -25,7 +26,7 @@ void main(){
  vec3 color=mix(deep,blue,smoothstep(.0,.55,ribbon));
  color=mix(color,pale,smoothstep(.58,1.0,ribbon));
  vec3 base=mix(vec3(.957),vec3(.09),dark);
- color=mix(color,base,(1.0-fullColor)*smoothstep(1.0-safe-.05,1.0-safe,uv.y)*.97);
+ color=mix(color,base,(1.0-fullColor)*smoothstep(1.0-safe-edge,1.0-safe,uv.y)*.97);
  // Let pigment settle into the following page surface, without a hard cut.
  color=mix(color,base,blendBottom*(1.0-smoothstep(0.0,.16,uv.y)));
  gl_FragColor=vec4(color,1.0);
@@ -34,8 +35,11 @@ void main(){
 export function PublicMaterial({
     blendBottom = false,
     fullColor = false,
+    edge = 0.05,
 }: {
     blendBottom?: boolean
+    /** How slowly the color rises under the words, as a share of the height. */
+    edge?: number
     fullColor?: boolean
 }) {
     const canvas = useRef<HTMLCanvasElement>(null)
@@ -88,6 +92,7 @@ export function PublicMaterial({
         const time = gl.getUniformLocation(program, 'time')
         gl.uniform1f(gl.getUniformLocation(program, 'blendBottom'), blendBottom ? 1 : 0)
         gl.uniform1f(gl.getUniformLocation(program, 'fullColor'), fullColor ? 1 : 0)
+        gl.uniform1f(gl.getUniformLocation(program, 'edge'), edge)
         const dark = gl.getUniformLocation(program, 'dark')
         const safe = gl.getUniformLocation(program, 'safe')
         const preference = matchMedia('(prefers-reduced-motion: reduce)')
@@ -172,7 +177,7 @@ export function PublicMaterial({
             gl.deleteProgram(program)
             shaders.forEach(shader => gl.deleteShader(shader))
         }
-    }, [blendBottom, fullColor])
+    }, [blendBottom, edge, fullColor])
     return (
         <div className="home-material-layer" aria-hidden="true">
             <canvas ref={canvas} className="home-material" />

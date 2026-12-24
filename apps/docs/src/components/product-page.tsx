@@ -46,7 +46,7 @@ export function ProductPage({
             <main id="main-content" tabIndex={-1}>
                 <article className="product-page">
                     <header className="home-hero product-hero">
-                        <PublicMaterial blendBottom />
+                        <PublicMaterial blendBottom edge={0.22} />
                         <div className="home-intro">
                             <h1>{title}</h1>
                             <p className="home-intro-copy">{intro}</p>
