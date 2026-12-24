@@ -497,15 +497,15 @@ test('supports dense events and slot creation in the ReUI week view', async ({ p
     await expect(emptyTimeSlot.locator('[data-slot="event-calendar-time-slot-frame"]')).toHaveCount(
         0
     )
-    // The first slot is midnight: at the top of the grid it is clear of the sticky header, which
-    // otherwise covers its button whenever the grid opened around a later hour.
-    await weekScrollSurface.evaluate(surface => {
-        surface.scrollTop = 0
-    })
-    await emptyTimeSlot.hover()
-    await expect(emptySlotAdd).toBeVisible()
-
-    await emptySlotAdd.click()
+    // The button only takes clicks while the pointer is on its slot. Scrolling can carry the slot
+    // away from a pointer that stays still, so aim again before each click, as a person does.
+    await expect(async () => {
+        await weekScrollSurface.evaluate(surface => {
+            surface.scrollTop = 0
+        })
+        await emptyTimeSlot.hover({ timeout: 1000 })
+        await emptySlotAdd.click({ timeout: 1000 })
+    }).toPass({ timeout: 15_000 })
     const newPublicationUrl = new URL(page.url())
     expect(newPublicationUrl.pathname).toBe(`/dashboard/projects/${projectId}/publications/new`)
     expect(newPublicationUrl.searchParams.get('date')).toMatch(/^\d{4}-\d{2}-\d{2}$/)
