@@ -1,3 +1,4 @@
+// cspell:words sodipodi cript
 import { describe, expect, it } from 'bun:test'
 
 import { cleanSvg, MAX_SVG_LENGTH } from './svg'

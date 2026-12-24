@@ -1,3 +1,5 @@
+<!-- cspell:words napi -->
+
 # SPEC-027: Designs and templates in the image editor
 
 - Status: proposed. The owner asked for the feature on 2026-12-24; the `.postdot` name and the
@@ -53,6 +55,18 @@ that a design can be seen and exported where no screen is open.
 - An assistant that sees asks for a small picture. One that does not gets the place and size of each
   object.
 - The archive of a workspace project carries designs; its import does not recreate them yet.
+
+### The renderer, tried on 2026-12-24
+
+`@napi-rs/canvas` (Skia) ran the painting code of the web editor as it is, with a few lines to stand
+for the browser. One design with a filtered and grained photo, Latin and Arabic text, a shadow, a
+softened shape, a pixelated area, an arrow and an SVG was drawn by the editor in Chromium and
+without a browser: 0.4 % of the pixels differ by more than 12 %.
+
+- 1200 × 900 in about 0.1 s, PNG included. The library takes 35 MB on disk.
+- To settle while building: one source for the painting code shared with the web, the fonts to
+  ship, both processor architectures of the image, limits on size and simultaneous work.
+- A library loaded in the server keeps its memory. Drawing in a process that ends gives it back.
 
 ## Drawings and formats
 
