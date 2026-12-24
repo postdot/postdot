@@ -306,6 +306,7 @@
     "image_crop_label": "ครอบตัด",
     "image_discard_description": "การแก้ไขภาพนี้จะหายไป",
     "image_discard_title": "ทิ้งการเปลี่ยนแปลงหรือไม่",
+    "image_drawing_label": "ภาพวาด",
     "image_effects_label": "เอฟเฟกต์",
     "image_empty_hint": "เพิ่มข้อความหรือรูปภาพเพื่อเริ่มต้น",
     "image_fade_label": "ซีดจาง",

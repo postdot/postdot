@@ -462,6 +462,18 @@ export const cliCoveredOperationIds: readonly string[] = [
 
 /** Operations with no CLI command, each with the reason it stays out. */
 export const cliExcludedOperationIds: Readonly<Record<string, string>> = {
+    createImageDesign:
+        'studio-only: the image editor of the web app and the phone keeps its designs; there is no editor here to open them in.',
+    deleteImageDesign:
+        'studio-only: the image editor of the web app and the phone keeps its designs; there is no editor here to open them in.',
+    getImageDesign:
+        'studio-only: the image editor of the web app and the phone keeps its designs; there is no editor here to open them in.',
+    getImageDesignPreview:
+        'studio-only: the image editor of the web app and the phone keeps its designs; there is no editor here to open them in.',
+    listImageDesigns:
+        'studio-only: the image editor of the web app and the phone keeps its designs; there is no editor here to open them in.',
+    updateImageDesign:
+        'studio-only: the image editor of the web app and the phone keeps its designs; there is no editor here to open them in.',
     configureChannelGif:
         'session-only: accepting the provider terms for a channel is an installation administrator decision made in the Studio channel menu.',
     getChannelGif:

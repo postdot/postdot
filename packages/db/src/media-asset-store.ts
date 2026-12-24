@@ -177,6 +177,8 @@ export interface MediaAssetUsageSummary {
     readonly assetId: string
     readonly active: readonly MediaAssetUsageReference[]
     readonly history: readonly MediaAssetUsageReference[]
+    /** The designs of the image editor that draw it. */
+    readonly designs: readonly { readonly id: string; readonly name: string }[]
     readonly auditEventCount: number
 }
 
@@ -919,6 +921,16 @@ export function createMediaAssetStore(
            and channels.id = publications.channel_id
         where execution_revisions.project_id = ?1
           and ${jsonContainsTextScalarSql(sql.dialect, 'execution_revisions.content_json', '?2')}
+    `)
+    const listDesignUsageStatement = sql.statement<
+        { readonly id: string; readonly name: string },
+        [string, string]
+    >(`
+        select image_designs.id as id, image_designs.name as name
+        from image_design_media
+        join image_designs on image_designs.id = image_design_media.design_id
+        where image_design_media.project_id = ?1 and image_design_media.asset_id = ?2
+        order by image_designs.updated_at desc, image_designs.id
     `)
     const countAuditUsageStatement = sql.statement<{ count: number }, [string, string]>(`
         select count(*) as count
@@ -2795,7 +2807,13 @@ export function createMediaAssetStore(
                     (await countAuditUsageStatement.get(normalizedProjectId, normalizedAssetId))
                         ?.count ?? 0
 
-                return buildMediaAssetUsage(normalizedAssetId, usageRows, auditEvents)
+                return {
+                    ...buildMediaAssetUsage(normalizedAssetId, usageRows, auditEvents),
+                    designs: await listDesignUsageStatement.all(
+                        normalizedProjectId,
+                        normalizedAssetId
+                    ),
+                }
             }, 'deferred')
         },
 
@@ -3825,7 +3843,7 @@ function buildMediaAssetUsage(
     assetId: string,
     rows: readonly MediaAssetUsageRow[],
     auditEventCount: number
-): MediaAssetUsageSummary {
+): Omit<MediaAssetUsageSummary, 'designs'> {
     const active = new Map<string, MutableMediaAssetUsageReference>()
     const history = new Map<string, MutableMediaAssetUsageReference>()
 
@@ -3917,6 +3935,10 @@ async function hasMediaReference(
         ['publication_execution_revisions', 'content_json'],
     ] as const
     const queries = [
+        // First the cheapest: a design lists its pictures in a table of its own.
+        `select 1 as found from image_design_media
+         where image_design_media.project_id = ?1
+           and image_design_media.asset_id = ?2 limit 1`,
         ...sources.map(
             ([table, column]) =>
                 `select 1 as found from ${table} where ${table}.project_id = ?1 and ${jsonContainsTextScalarSql(sql.dialect, `${table}.${column}`, '?2')} limit 1`

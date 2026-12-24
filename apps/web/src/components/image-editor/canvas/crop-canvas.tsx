@@ -39,7 +39,7 @@ export function CropCanvas({
     history,
     canvasView,
 }: {
-    readonly ref: Ref<ImageCanvasHandle>
+    readonly ref: Ref<Omit<ImageCanvasHandle, 'pickPage'>>
     readonly document: ImageDocument
     readonly layer: ImageLayer
     readonly natural: Size

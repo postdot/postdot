@@ -306,6 +306,7 @@
     "image_crop_label": "Crop",
     "image_discard_description": "Your edits to this image will be lost.",
     "image_discard_title": "Discard your changes?",
+    "image_drawing_label": "Drawing",
     "image_effects_label": "Effects",
     "image_empty_hint": "Add text or an image to begin",
     "image_fade_label": "Fade",

@@ -111,7 +111,7 @@ export function Inspector({
                         <ShapeProperties {...{ history, used }} layer={single} />
                     ) : single.kind === 'blur' ? (
                         <BlurProperties history={history} layer={single} />
-                    ) : (
+                    ) : single.kind === 'vector' ? null : (
                         <ImageProperties {...{ history, images }} layer={single} onCrop={onCrop} />
                     )}
                     {single.kind === 'blur' ? null : (
@@ -235,7 +235,7 @@ function Placement({
 
     function resize(width: number, nextHeight: number | null, key: string) {
         if (layer.kind === 'text') return edit(history, layer, { width, autoWidth: false }, key)
-        if (layer.kind === 'image') {
+        if (layer.kind === 'image' || layer.kind === 'vector') {
             const scale = nextHeight === null ? width / layer.width : nextHeight / layer.height
             const size = { width: layer.width * scale, height: layer.height * scale }
             return edit(history, layer, size, key)

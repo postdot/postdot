@@ -24,13 +24,13 @@ template.
 
 ## Shared shell states
 
-| State | Required behavior |
-| --- | --- |
-| Boot/loading | Preserve the shell, route context, and accessible landmarks; use a restrained pending representation instead of a blank page. |
-| No project | Explain the project prerequisite and expose project creation or selection; do not render project actions as if the first project were selected. |
-| Project loaded | Keep project identity and scope visible; show route-specific content and one primary action. |
-| Project error | Explain the failed scope, offer retry or a safe navigation path, and do not silently substitute another project except for the explicit `/dashboard` default resolution. |
-| Background update | Preserve the operator's current interaction; update the affected query or surface through the realtime boundary without resetting unrelated form state. |
+| State             | Required behavior                                                                                                                                                        |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Boot/loading      | Preserve the shell, route context, and accessible landmarks; use a restrained pending representation instead of a blank page.                                            |
+| No project        | Explain the project prerequisite and expose project creation or selection; do not render project actions as if the first project were selected.                          |
+| Project loaded    | Keep project identity and scope visible; show route-specific content and one primary action.                                                                             |
+| Project error     | Explain the failed scope, offer retry or a safe navigation path, and do not silently substitute another project except for the explicit `/dashboard` default resolution. |
+| Background update | Preserve the operator's current interaction; update the affected query or surface through the realtime boundary without resetting unrelated form state.                  |
 
 ## Route state contracts
 

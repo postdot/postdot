@@ -2,12 +2,23 @@ import {
     colorMatrix,
     type ImageDocument,
     type ImageLayer,
+    type VectorLayer,
     isAdjusted,
+    type Layer,
     type Size,
 } from '@postdot/image-model'
 import { useEffect, useMemo, useReducer } from 'react'
 
 import { adjustPixels, newCanvas } from './adjust-pixels'
+
+/** The address of what a layer shows: a drawing is its own. */
+export const sourceOf = (layer: ImageLayer | VectorLayer): string =>
+    layer.kind === 'image'
+        ? layer.assetId
+        : `data:image/svg+xml;charset=utf-8,${encodeURIComponent(layer.svg)}`
+
+const shows = (layer: Layer): layer is ImageLayer | VectorLayer =>
+    layer.kind === 'image' || layer.kind === 'vector'
 
 export type Drawable = CanvasImageSource & Size
 
@@ -50,7 +61,9 @@ export class LayerImages {
     }
 
     urlFor(assetId: string): string {
-        return this.files.has(assetId) ? assetId : this.assetUrl(assetId)
+        return this.files.has(assetId) || assetId.startsWith('data:')
+            ? assetId
+            : this.assetUrl(assetId)
     }
 
     load(assetId: string): Promise<HTMLImageElement> {
@@ -73,9 +86,10 @@ export class LayerImages {
     }
 
     /** The picture with its adjustments: light enough to follow a slider on screen. */
-    preview = (layer: ImageLayer): Drawable | null => {
-        const image = this.get(layer.assetId)
-        if (image === null || !isAdjusted(layer.adjustments)) return image
+    preview = (layer: ImageLayer | VectorLayer): Drawable | null => {
+        const image = this.get(sourceOf(layer))
+        if (image === null || layer.kind === 'vector' || !isAdjusted(layer.adjustments))
+            return image
         const key = JSON.stringify([layer.assetId, layer.adjustments])
         const known = this.adjusted.get(layer.id)
         if (known?.key === key) return known.canvas
@@ -92,9 +106,10 @@ export class LayerImages {
     }
 
     /** The same at the size of the original, for the saved file. */
-    full = (layer: ImageLayer): Drawable | null => {
-        const image = this.get(layer.assetId)
-        if (image === null || !isAdjusted(layer.adjustments)) return image
+    full = (layer: ImageLayer | VectorLayer): Drawable | null => {
+        const image = this.get(sourceOf(layer))
+        if (image === null || layer.kind === 'vector' || !isAdjusted(layer.adjustments))
+            return image
         const source = copy(image, 1)
         const canvas = newCanvas(source.width, source.height)
         adjustPixels(source, colorMatrix(layer.adjustments), canvas)
@@ -103,7 +118,7 @@ export class LayerImages {
 
     loadAll(document: ImageDocument): Promise<unknown> {
         return Promise.all(
-            document.layers.map(layer => (layer.kind === 'image' ? this.load(layer.assetId) : null))
+            document.layers.map(layer => (shows(layer) ? this.load(sourceOf(layer)) : null))
         )
     }
 
@@ -146,10 +161,7 @@ export function useLayerImages(images: LayerImages, document: ImageDocument) {
         return () => images.onChange(() => undefined)
     }, [images])
     const wanted = useMemo(
-        () =>
-            new Set(
-                document.layers.flatMap(layer => (layer.kind === 'image' ? [layer.assetId] : []))
-            ),
+        () => new Set(document.layers.flatMap(layer => (shows(layer) ? [sourceOf(layer)] : []))),
         [document.layers]
     )
     useEffect(() => {

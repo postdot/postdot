@@ -306,6 +306,7 @@
     "image_crop_label": "Zuschneiden",
     "image_discard_description": "Ihre Änderungen an diesem Bild gehen verloren.",
     "image_discard_title": "Änderungen verwerfen?",
+    "image_drawing_label": "Zeichnung",
     "image_effects_label": "Effekte",
     "image_empty_hint": "Fügen Sie Text oder ein Bild hinzu",
     "image_fade_label": "Verblassen",

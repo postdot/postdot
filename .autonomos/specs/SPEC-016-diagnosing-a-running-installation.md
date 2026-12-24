@@ -88,4 +88,3 @@ storage or search inside Postdot.
    owner sees this as infrastructure, not an exception to settings in Studio, unlike sign-in
    or platform applications. Runtime control can be reconsidered if it becomes a chore.
 4. The report contains structured data only, no log lines.
-

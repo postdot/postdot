@@ -185,6 +185,8 @@ import { registerClientRoutes } from './client-routes'
 import { registerConnectionHealthRoutes } from './connection-health-routes'
 import { registerProjectGuidelineRoutes } from './guideline-routes'
 import type { ProjectGuidelineService } from './guidelines'
+import { registerImageDesignRoutes } from './image-design-routes'
+import type { ImageDesignService } from './image-designs'
 import { registerProjectInboxRoutes } from './inbox-routes'
 import { registerMarketingRoutes } from './marketing-routes'
 import { registerProjectMemberRoutes } from './member-routes'
@@ -363,6 +365,7 @@ export interface ProjectModuleOptions extends ProjectProviderOptions {
     readonly webSearch?: WebSearchAdministration
     readonly guidelines: ProjectGuidelineService
     readonly channelSets: ProjectChannelSetService
+    readonly imageDesigns: ImageDesignService
     readonly signatures: ProjectSignatureService
     readonly assistantMemory?: AssistantMemoryService
     readonly assistantSearch?: AssistantSearchStore
@@ -549,6 +552,10 @@ export function createProjectModule(input: ProjectModuleOptions) {
                 {
                     path: `/api/projects/${encodeURIComponent(projectId)}/channel-sets`,
                     service: options.channelSets,
+                },
+                {
+                    path: `/api/projects/${encodeURIComponent(projectId)}/image-designs`,
+                    service: options.imageDesigns,
                 },
                 {
                     path: `/api/projects/${encodeURIComponent(projectId)}/signatures`,
@@ -863,8 +870,12 @@ export function createProjectModule(input: ProjectModuleOptions) {
         widenAuthenticatedElysia(projectChannelSetRoutes),
         options.signatures
     )
-    const searchRoutes = registerSearchRoutes(
+    const imageDesignRoutes = registerImageDesignRoutes(
         widenAuthenticatedElysia(projectSignatureRoutes),
+        options.imageDesigns
+    )
+    const searchRoutes = registerSearchRoutes(
+        widenAuthenticatedElysia(imageDesignRoutes),
         options.manualStore,
         options.access,
         options.auth,
@@ -1296,6 +1307,7 @@ export function createProjectModule(input: ProjectModuleOptions) {
                 (typeof automationRoutes)['~Routes'] &
                 (typeof projectChannelSetRoutes)['~Routes'] &
                 (typeof projectSignatureRoutes)['~Routes'] &
+                (typeof imageDesignRoutes)['~Routes'] &
                 (typeof searchRoutes)['~Routes'] &
                 (typeof projectMemberRoutes)['~Routes'] &
                 (typeof projectAccessGrantRoutes)['~Routes'] &

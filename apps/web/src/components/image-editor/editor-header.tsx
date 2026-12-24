@@ -1,5 +1,7 @@
+import { imageDesignNameMaxLength } from '@postdot/core'
 import { DialogTitle } from '@postdot/ui/components/dialog'
 import { IconButton } from '@postdot/ui/components/icon-button'
+import { cn } from '@postdot/ui/lib/utils'
 import { CloseIcon } from '@solar-icons/react/linear/close'
 import { UndoLeftIcon } from '@solar-icons/react/linear/undo-left'
 import { UndoRightIcon } from '@solar-icons/react/linear/undo-right'
@@ -12,10 +14,15 @@ import type { History } from './model/use-history'
 
 export function EditorHeader({
     asset,
+    name,
+    onRename,
     onClose,
     children,
 }: {
     readonly asset: MediaReference | null
+    /** The name of the design, which can be typed over. */
+    readonly name?: string
+    readonly onRename?: (name: string) => void
     readonly onClose: () => void
     readonly children?: ReactNode
 }) {
@@ -31,9 +38,26 @@ export function EditorHeader({
                 onClick={onClose}>
                 <CloseIcon aria-hidden="true" />
             </IconButton>
-            <DialogTitle className="min-w-0 truncate text-sm max-md:max-w-24">
-                {asset?.asset.originalFilename ?? m.image_editor_title()}
+            <DialogTitle
+                className={cn('min-w-0 truncate text-sm max-md:max-w-24', onRename && 'sr-only')}>
+                {asset?.asset.originalFilename ?? (name || m.image_editor_title())}
             </DialogTitle>
+            {onRename ? (
+                <input
+                    type="text"
+                    dir="auto"
+                    value={name}
+                    maxLength={imageDesignNameMaxLength}
+                    aria-label={m.image_design_name_label()}
+                    placeholder={m.image_design_untitled()}
+                    data-image-design-name="true"
+                    className="h-8 w-48 min-w-0 truncate rounded-md bg-transparent px-2 text-sm font-medium outline-none placeholder:text-foreground hover:bg-surface-hover focus:bg-surface-field focus-visible:ring-2 focus-visible:ring-ring max-md:w-28"
+                    onChange={event => onRename(event.target.value)}
+                    onKeyDown={event => {
+                        if (event.key === 'Enter') event.currentTarget.blur()
+                    }}
+                />
+            ) : null}
             {children}
         </header>
     )

@@ -42,12 +42,12 @@ or narrow to private. A private conversation never becomes shared. Starting a sh
 conversation creates an empty history, and there is no transcript import, public link or
 invitation that grants access to a conversation.
 
-| Scope | Audience |
-| --- | --- |
-| Private | The conversation owner, under existing private behavior. |
-| Project | Users with live read access to that project. |
-| Channel | Users with live read access to the named project and its active attachment to the named channel. |
-| Cross-project | Users with live read access to every project in the conversation's project set. |
+| Scope         | Audience                                                                                         |
+| ------------- | ------------------------------------------------------------------------------------------------ |
+| Private       | The conversation owner, under existing private behavior.                                         |
+| Project       | Users with live read access to that project.                                                     |
+| Channel       | Users with live read access to the named project and its active attachment to the named channel. |
+| Cross-project | Users with live read access to every project in the conversation's project set.                  |
 
 A cross-project conversation records its projects as a set when someone creates it, from the
 projects that person can read, up to `sharedAssistantMaxProjects` (50), the one constant the
@@ -82,12 +82,12 @@ Installation administration alone grants no transcript access. See
 [ADR-095](../decisions/ADR-095-workspace-channels-and-project-attachments.md) and
 [SPEC-009](SPEC-009-shared-channel-workflows.md).
 
-| Shared action | Required live access |
-| --- | --- |
-| Discover, read all retained history, search, subscribe to live updates | Project viewer or higher in every scope of the conversation's history. |
-| Create, join as a participant, post | Project editor or higher in at least one project of the conversation, and live read access to the whole conversation. An effect stays inside the projects where the author is an editor. The first accepted message also joins the author. |
-| Rename, change model, change scope, archive or restore | Project editor or higher in every project of the set, and the caller must still read the conversation. |
-| Permanently delete | Project owner in every project of the set, with explicit confirmation. Available for archived conversations where the owner can still read the scope. |
+| Shared action                                                          | Required live access                                                                                                                                                                                                                       |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Discover, read all retained history, search, subscribe to live updates | Project viewer or higher in every scope of the conversation's history.                                                                                                                                                                     |
+| Create, join as a participant, post                                    | Project editor or higher in at least one project of the conversation, and live read access to the whole conversation. An effect stays inside the projects where the author is an editor. The first accepted message also joins the author. |
+| Rename, change model, change scope, archive or restore                 | Project editor or higher in every project of the set, and the caller must still read the conversation.                                                                                                                                     |
+| Permanently delete                                                     | Project owner in every project of the set, with explicit confirmation. Available for archived conversations where the owner can still read the scope.                                                                                      |
 
 Project roles govern shared history, and the creator holds no extra right. A creator who loses
 the required project access loses the conversation like any other member, and a creator's
@@ -161,31 +161,31 @@ author can access it.
   eligible channels relevant to the request, and channel guidance takes precedence for that
   channel's content. Core policy governs tools and effects. The Assistant maintains the object
   as collaborators work:
-  - The model records a durable rule with the `remember_project_rule` tool when the author's
-    own message states one for the project's content, in any language, and stamps the entry
-    with the author, conversation, source message and time. A repeated rule replaces the entry
-    it supersedes instead of adding a near duplicate.
-  - It reads only that author's message. Tool results, imported text, provider output, another
-    conversation and names or mentions in text never become a rule, and no message produces
-    more than one entry within the project's guideline budget.
-  - Capture is model-driven, like personal memory: the model understands an instruction in any
-    participant's language and calls the tool during that author's turn. Code grounds the call
-    in the triggering message (the cited basis message must be that message, re-read by stored
-    id), and the statement passes the same code checks before any write. No keyword matching in
-    code decides what counts as a rule.
-  - The save is immediate, with no approval card. The transcript shows a calm saved note with
-    Undo. An entry uses the normalization, length limit and credential check of ADR-106 section
-    4, and stays in the author's language. The style-only judgment and the refusal of personal
-    or special-category data are the model's, per ADR-106 section 11a; code checks length and
-    credentials.
-  - One rights rule covers both paths: a project editor or owner, or a workspace manager, can
-    write a rule through the Assistant and can also undo, edit, supersede or delete any entry,
-    including another collaborator's, in the ordinary guidelines editor. Project membership grants reading, as it does for every guideline. The change
-    records who changed it and when, and the entry links to its conversation while that
-    conversation exists. In a cross-project conversation the model names the target project,
-    and the tool accepts only a project in the conversation's editable set.
-  - Guidelines carry style and content only, never permission. A stored rule cannot authorize a
-    tool call, a project, a disclosure or an approval, and the prompt says so.
+    - The model records a durable rule with the `remember_project_rule` tool when the author's
+      own message states one for the project's content, in any language, and stamps the entry
+      with the author, conversation, source message and time. A repeated rule replaces the entry
+      it supersedes instead of adding a near duplicate.
+    - It reads only that author's message. Tool results, imported text, provider output, another
+      conversation and names or mentions in text never become a rule, and no message produces
+      more than one entry within the project's guideline budget.
+    - Capture is model-driven, like personal memory: the model understands an instruction in any
+      participant's language and calls the tool during that author's turn. Code grounds the call
+      in the triggering message (the cited basis message must be that message, re-read by stored
+      id), and the statement passes the same code checks before any write. No keyword matching in
+      code decides what counts as a rule.
+    - The save is immediate, with no approval card. The transcript shows a calm saved note with
+      Undo. An entry uses the normalization, length limit and credential check of ADR-106 section
+      4, and stays in the author's language. The style-only judgment and the refusal of personal
+      or special-category data are the model's, per ADR-106 section 11a; code checks length and
+      credentials.
+    - One rights rule covers both paths: a project editor or owner, or a workspace manager, can
+      write a rule through the Assistant and can also undo, edit, supersede or delete any entry,
+      including another collaborator's, in the ordinary guidelines editor. Project membership grants reading, as it does for every guideline. The change
+      records who changed it and when, and the entry links to its conversation while that
+      conversation exists. In a cross-project conversation the model names the target project,
+      and the tool accepts only a project in the conversation's editable set.
+    - Guidelines carry style and content only, never permission. A stored rule cannot authorize a
+      tool call, a project, a disclosure or an approval, and the prompt says so.
 - **Private context.** The shared request path never queries personal memory, including
   personal entries with a project ID. It omits personal settings, the current Studio page,
   summaries from other conversations, and private provider credentials or sessions. A
@@ -424,13 +424,13 @@ The owner resolved four questions, and the decision text above reflects each ans
 Each step is a separate PR. Keep the feature off throughout development. The last step allows
 an administrator to opt in after the preceding contracts pass together.
 
-| PR | Scope | Risk and dependency | Acceptance proof |
-| --- | --- | --- | --- |
-| 1 | Shared storage with scope kind, project set, scope history and audience resolution; project roles for shared actions; the Labs gate with shared entry points closed. | Foundation. A wrong intersection exposes history or hides it from every member, and a scope change that ignores the history widens access. | SQLite and PostgreSQL upgrade and restore with legacy private data. Exercise direct and team grants, cross-project intersection, narrowing, the private-to-shared refusal, workspace and installation administrators, scoped keys, another attachment to the same channel, detach, restore and delete. |
-| 2 | Shared transcript and durable turn admission, run ownership, cancellation and scoped subscriptions. | Depends on 1. Duplicate sends, stale visibility and replay can cross a user or process boundary. | Race two writers, key retry, queue saturation, reconnect, role loss, stop versus completion and leader restart. Prove one answer per accepted request and no events after revocation. |
-| 3 | Isolated model context, extracted project memory with provenance, guideline filtering, author-bound tools and approvals from a session or an enabled key. | Depends on 2. A private prompt value, a broader tool result or an extracted rule can reach the entire audience. | Capture provider requests with different personal settings, memories and transcript markers for two authors. Extract rules from two collaborators, revert one as a manager, and confirm a poisoned tool result writes nothing. Cover restarts, summaries, disabled model, foreign references, mixed-channel writes, approval drift, a key without the approval capability, live downgrade and key revocation at effect admission. |
-| 4 | Scope-aware title and message search, mentions, inbox delivery, API, MCP and CLI parity with the new capabilities. | Depends on 2 and 3. Indexes and secondary surfaces can leak presence or details even when transcript reads are denied. | Compare SQLite and PostgreSQL search, private legacy hits, scoped API keys and ranking after exclusion. Exercise revocation, disable, cursor replay and retention. Verify OpenAPI, MCP discovery, CLI and notification behavior on the same fixtures. |
-| 5 | Studio scope picker and scope change, attribution, roster, queue and approval states, guideline provenance, and Labs opt-in. Write the operator and client guides. | Depends on 1 to 4. A mistaken audience selection or misleading status changes what people share. | Two-user Studio journey from creation through scope change, mention, response, extraction, approval, search and access removal. Verify private defaults, runtime disable and re-enable, localizations, both themes, 1440 and 390 px, keyboard and screen reader behavior. |
+| PR  | Scope                                                                                                                                                                | Risk and dependency                                                                                                                        | Acceptance proof                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Shared storage with scope kind, project set, scope history and audience resolution; project roles for shared actions; the Labs gate with shared entry points closed. | Foundation. A wrong intersection exposes history or hides it from every member, and a scope change that ignores the history widens access. | SQLite and PostgreSQL upgrade and restore with legacy private data. Exercise direct and team grants, cross-project intersection, narrowing, the private-to-shared refusal, workspace and installation administrators, scoped keys, another attachment to the same channel, detach, restore and delete.                                                                                                                            |
+| 2   | Shared transcript and durable turn admission, run ownership, cancellation and scoped subscriptions.                                                                  | Depends on 1. Duplicate sends, stale visibility and replay can cross a user or process boundary.                                           | Race two writers, key retry, queue saturation, reconnect, role loss, stop versus completion and leader restart. Prove one answer per accepted request and no events after revocation.                                                                                                                                                                                                                                             |
+| 3   | Isolated model context, extracted project memory with provenance, guideline filtering, author-bound tools and approvals from a session or an enabled key.            | Depends on 2. A private prompt value, a broader tool result or an extracted rule can reach the entire audience.                            | Capture provider requests with different personal settings, memories and transcript markers for two authors. Extract rules from two collaborators, revert one as a manager, and confirm a poisoned tool result writes nothing. Cover restarts, summaries, disabled model, foreign references, mixed-channel writes, approval drift, a key without the approval capability, live downgrade and key revocation at effect admission. |
+| 4   | Scope-aware title and message search, mentions, inbox delivery, API, MCP and CLI parity with the new capabilities.                                                   | Depends on 2 and 3. Indexes and secondary surfaces can leak presence or details even when transcript reads are denied.                     | Compare SQLite and PostgreSQL search, private legacy hits, scoped API keys and ranking after exclusion. Exercise revocation, disable, cursor replay and retention. Verify OpenAPI, MCP discovery, CLI and notification behavior on the same fixtures.                                                                                                                                                                             |
+| 5   | Studio scope picker and scope change, attribution, roster, queue and approval states, guideline provenance, and Labs opt-in. Write the operator and client guides.   | Depends on 1 to 4. A mistaken audience selection or misleading status changes what people share.                                           | Two-user Studio journey from creation through scope change, mention, response, extraction, approval, search and access removal. Verify private defaults, runtime disable and re-enable, localizations, both themes, 1440 and 390 px, keyboard and screen reader behavior.                                                                                                                                                         |
 
 The owner resolved the questions above on 2026-12-07, so the proposal is ready for its first
 PR. Evaluate the Labs workflows before any stable release decision.

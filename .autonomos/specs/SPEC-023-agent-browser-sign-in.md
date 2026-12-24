@@ -25,14 +25,14 @@ supported unchanged.
 
 ## What exists today
 
-| Area | Current state |
-| --- | --- |
-| MCP endpoint | `POST /mcp` (ADR-096): stateless Streamable HTTP, Bearer API key only, 401 with a bare `WWW-Authenticate: Bearer`. Tool calls dispatch in-process as ordinary API requests, so capabilities, project scope and audit attribution come from the one HTTP path. |
-| API keys | User-owned Better Auth keys (`postdot_pat_` prefix, 180 day default). Each key carries a project scope (`all` or a list in its metadata) and an action ceiling from the 30 capabilities in `postdotApiKeyCapabilities`. Live project access of the owner always intersects the stored scope. |
-| Quick-start key | Studio mints a key for a named agent with the drafts-only ceiling (`project:read`, `publication:manage`), expires unused keys in 7 days, and extends them on first use. Adding publication is one switch (`publication:dispatch`). |
-| Sign-in | Better Auth 1.7.30: email and password, passkeys, two-factor, one optional OIDC provider (SPEC-015). Sessions are cookies on the installation origin. |
-| CLI credentials | Profiles in `config.json`; tokens in `credentials.json` (directory 0700, file 0600, atomic writes). `postdot auth login` verifies a pasted key and saves it. No refresh concept exists. |
-| Onboarding | The "Connect your agent" dialog (3 steps) mints the quick-start key and writes a setup prompt around it, with the key masked until the person shows it. |
+| Area            | Current state                                                                                                                                                                                                                                                                                |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| MCP endpoint    | `POST /mcp` (ADR-096): stateless Streamable HTTP, Bearer API key only, 401 with a bare `WWW-Authenticate: Bearer`. Tool calls dispatch in-process as ordinary API requests, so capabilities, project scope and audit attribution come from the one HTTP path.                                |
+| API keys        | User-owned Better Auth keys (`postdot_pat_` prefix, 180 day default). Each key carries a project scope (`all` or a list in its metadata) and an action ceiling from the 30 capabilities in `postdotApiKeyCapabilities`. Live project access of the owner always intersects the stored scope. |
+| Quick-start key | Studio mints a key for a named agent with the drafts-only ceiling (`project:read`, `publication:manage`), expires unused keys in 7 days, and extends them on first use. Adding publication is one switch (`publication:dispatch`).                                                           |
+| Sign-in         | Better Auth 1.7.30: email and password, passkeys, two-factor, one optional OIDC provider (SPEC-015). Sessions are cookies on the installation origin.                                                                                                                                        |
+| CLI credentials | Profiles in `config.json`; tokens in `credentials.json` (directory 0700, file 0600, atomic writes). `postdot auth login` verifies a pasted key and saves it. No refresh concept exists.                                                                                                      |
+| Onboarding      | The "Connect your agent" dialog (3 steps) mints the quick-start key and writes a setup prompt around it, with the key masked until the person shows it.                                                                                                                                      |
 
 ## Verification finding: Better Auth has no OAuth provider plugin in 1.7.30
 
@@ -75,13 +75,13 @@ everything (RFC 8414 and RFC 9728, as MCP authorization requires):
 All protocol endpoints live at the origin root, outside the publisher OAuth
 callbacks under `/api/oauth/<provider>/`:
 
-| Endpoint | Purpose |
-| --- | --- |
-| `POST /oauth/register` | Dynamic client registration (RFC 7591) for MCP clients. |
-| `GET /oauth/authorize` | Validates the request, then sends the browser to the Studio consent page. |
-| `POST /oauth/token` | `authorization_code`, `refresh_token` and device code grants. |
-| `POST /oauth/revoke` | Revokes an access or refresh token and its grant (RFC 7009). |
-| `POST /oauth/device/code` | Starts the device authorization flow (RFC 8628) for the CLI. |
+| Endpoint                  | Purpose                                                                   |
+| ------------------------- | ------------------------------------------------------------------------- |
+| `POST /oauth/register`    | Dynamic client registration (RFC 7591) for MCP clients.                   |
+| `GET /oauth/authorize`    | Validates the request, then sends the browser to the Studio consent page. |
+| `POST /oauth/token`       | `authorization_code`, `refresh_token` and device code grants.             |
+| `POST /oauth/revoke`      | Revokes an access or refresh token and its grant (RFC 7009).              |
+| `POST /oauth/device/code` | Starts the device authorization flow (RFC 8628) for the CLI.              |
 
 Consent and device approval are session-authenticated Studio APIs under
 `/api/oauth/…` (details in section 4). The authorize endpoint never redirects

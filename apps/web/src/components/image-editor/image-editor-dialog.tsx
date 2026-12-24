@@ -13,6 +13,7 @@ import { useEffect, useRef, useState } from 'react'
 
 import { api, type MediaReference } from '@/lib/api'
 import { useLanguage } from '@/lib/i18n'
+import { openImageDesign, type ImageDesign } from '@/lib/image-designs'
 import * as m from '@/paraglide/messages.js'
 
 import { LayerImages } from './canvas/layer-images'
@@ -33,6 +34,15 @@ function savedDocument(asset: MediaReference): ImageDocument | null {
     } catch {
         return null
     }
+}
+
+/** A design keeps its pictures from being deleted, so they are all there to load. */
+async function openDesign(projectId: string, designId: string, images: LayerImages) {
+    const { design, document } = await openImageDesign(projectId, designId)
+    const read = parseDocument(JSON.parse(document))
+    if (read === null) throw new Error('The design could not be read')
+    await images.loadAll(read)
+    return { design, document: read }
 }
 
 async function openAsset(
@@ -57,22 +67,33 @@ async function openAsset(
 /** Edits an image, or composes one from scratch, and saves the result as new media. */
 export function ImageEditorDialog(props: ImageEditorProps) {
     useLanguage()
-    const { asset, projectId, onClose } = props
+    const { asset, start, projectId, onClose } = props
     const [images] = useState(
         () => new LayerImages(assetId => api.mediaContentUrl(projectId, assetId))
     )
-    const [opened, setOpened] = useState<ImageDocument | 'failed' | null>(null)
+    const [opened, setOpened] = useState<
+        { document: ImageDocument; design: ImageDesign | null; name: string } | 'failed' | null
+    >(null)
     const requestClose = useRef(onClose)
 
     useEffect(() => {
         let active = true
-        openAsset(asset, images).then(
+        const opening = start
+            ? openDesign(projectId, start.designId, images).then(({ design, document }) => ({
+                  document,
+                  design: start.asCopy ? null : design,
+                  name: design.name,
+              }))
+            : openAsset(asset, images).then(document => ({ document, design: null, name: '' }))
+        opening.then(
             result => active && setOpened(result),
             () => active && setOpened('failed')
         )
         return () => {
             active = false
         }
+        // What to open is settled when the editor opens.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [asset, images])
 
     return (
@@ -111,7 +132,10 @@ export function ImageEditorDialog(props: ImageEditorProps) {
                     <EditorWorkspace
                         {...props}
                         images={images}
-                        opened={opened}
+                        opened={opened.document}
+                        openedDesign={opened.design}
+                        openedName={opened.name}
+                        readDesign={design => openDesign(projectId, design.id, images)}
                         requestClose={requestClose}
                     />
                 )}

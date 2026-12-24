@@ -12,13 +12,13 @@ or follow what happened.
 
 ## Distance on 2026-12-23
 
-| Step | Without the web app |
-| --- | --- |
-| Install, first administrator, first key | `postdot instance bootstrap --issue-api-key` |
-| Default delivery | done: `defaultDeliveryMode` on each channel |
-| Connect with a token or a webhook | API, CLI, MCP |
+| Step                                                | Without the web app                            |
+| --------------------------------------------------- | ---------------------------------------------- |
+| Install, first administrator, first key             | `postdot instance bootstrap --issue-api-key`   |
+| Default delivery                                    | done: `defaultDeliveryMode` on each channel    |
+| Connect with a token or a webhook                   | API, CLI, MCP                                  |
 | Connect through a provider's page (seven providers) | done: connection links (API, CLI, MCP, mobile) |
-| Write, schedule, publish, follow | API, CLI, MCP, mobile |
+| Write, schedule, publish, follow                    | API, CLI, MCP, mobile                          |
 
 ## Connection links
 

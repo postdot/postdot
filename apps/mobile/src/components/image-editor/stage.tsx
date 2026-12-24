@@ -52,7 +52,7 @@ const isOpen = (layer: Layer): layer is ShapeLayer =>
 /** Text only stretches sideways and images keep their proportions. */
 function edgesOf(layer: Layer): ResizeHandle[] {
     if (layer.kind === 'text') return ['left', 'right']
-    if (layer.kind === 'image') return []
+    if (layer.kind === 'image' || layer.kind === 'vector') return []
     return ['top', 'right', 'bottom', 'left']
 }
 
@@ -249,7 +249,7 @@ export function Stage({
         const start = boxOf(layer)
         const corner = handle.includes('-')
         const others = othersOf(history.read(), [layer.id])
-        const keepRatio = corner && (layer.kind === 'text' || layer.kind === 'image')
+        const keepRatio = corner && ['text', 'image', 'vector'].includes(layer.kind)
         return change(to => {
             let point = toPage(view, to)
             if (layer.rotation === 0 && !keepRatio) {

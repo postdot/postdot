@@ -17,6 +17,7 @@ import {
     type ShapeLayer,
     type Size,
     type TextLayer,
+    type VectorLayer,
     toFrame,
     arrowHead,
 } from '@postdot/image-model'
@@ -24,7 +25,7 @@ import {
 import { fontCss, layoutText } from '../model/text-layout'
 import { newCanvas } from './adjust-pixels'
 
-export type ImageFor = (layer: ImageLayer) => (CanvasImageSource & Size) | null
+export type ImageFor = (layer: ImageLayer | VectorLayer) => (CanvasImageSource & Size) | null
 
 /**
  * Draws a document in page pixels. The screen and the exported file both come
@@ -196,6 +197,7 @@ function paintLayer(
 ) {
     if (layer.kind === 'text') paintText(ctx, layer)
     else if (layer.kind === 'shape') paintShape(ctx, layer)
+    else if (layer.kind === 'vector') paintVector(ctx, layer, imageFor)
     else paintImage(ctx, layer, imageFor)
 }
 
@@ -236,6 +238,11 @@ function paintImage(ctx: CanvasRenderingContext2D, layer: ImageLayer, imageFor: 
     }
     ctx.clip()
     paintPicture(ctx, image, image, toFrame(layer.crop, image), layer)
+}
+
+function paintVector(ctx: CanvasRenderingContext2D, layer: VectorLayer, imageFor: ImageFor) {
+    const drawing = imageFor(layer)
+    if (drawing !== null) ctx.drawImage(drawing, 0, 0, layer.width, layer.height)
 }
 
 /** Shows a crop being edited: the document steps back and the whole picture comes forward. */

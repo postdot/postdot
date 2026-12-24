@@ -50,6 +50,7 @@
         "@postdot/facebook": "workspace:*",
         "@postdot/ghost": "workspace:*",
         "@postdot/hashnode": "workspace:*",
+        "@postdot/image-model": "workspace:*",
         "@postdot/instagram": "workspace:*",
         "@postdot/lemmy": "workspace:*",
         "@postdot/linkedin": "workspace:*",

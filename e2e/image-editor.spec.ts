@@ -180,3 +180,168 @@ test('an object casts a shadow, goes out of focus and takes grain', async ({ pag
     await grain.press('End')
     await expect.poll(inside).toBeGreaterThan(3)
 })
+
+test('the page is pulled by its edges, and shown whole again with one button', async ({ page }) => {
+    const { editor, draw, at } = await openBlankImage(page)
+    await draw('r', 0)
+    const width = field(editor, `${en.image_width_label}`).first()
+    const objectWidth = await width.inputValue()
+    await page.keyboard.press('Escape')
+
+    const size = editor.locator('[data-image-action="page"]')
+    const fit = editor.locator('[data-image-action="fit"]')
+    await expect(size).toHaveText('1080 × 1080')
+    await expect(fit).toBeDisabled()
+    await size.click()
+    const canvas = (await editor.locator('[data-image-canvas="true"]').boundingBox())!
+    const label = (await size.boundingBox())!
+    // The size is written 28 px above the left corner of the page, and 4 px before it.
+    const left = label.x + 4
+    const half = canvas.x + canvas.width / 2 - left
+    const right = left + half * 2
+    const middle = label.y + 28 + half
+    await page.mouse.move(right, middle)
+    await page.mouse.down()
+    await page.mouse.move(right - half / 2, middle, { steps: 4 })
+    await page.mouse.up()
+    await expect(size).toHaveText(/^8\d\d × 1080$/)
+
+    // Narrower on the right, the page has not moved, and neither has what is on it.
+    expect(Math.abs((await size.boundingBox())!.x + 4 - left)).toBeLessThan(2)
+    await expect(fit).toBeEnabled()
+    await page.mouse.click(...at(0))
+    await expect(width).toHaveValue(objectWidth)
+    await fit.click()
+    await expect(fit).toBeDisabled()
+    await page.keyboard.press('Escape')
+    await page.keyboard.press('Control+z')
+    await expect(size).toHaveText('1080 × 1080')
+})
+
+test('logos stand side by side as drawings, and other formats are kept too', async ({ page }) => {
+    const { editor, rows } = await openBlankImage(page)
+    const logo = (color: string) =>
+        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><script>alert(1)</script><circle cx="12" cy="12" r="10" fill="${color}"/></svg>`
+    const files = editor.locator('input[type="file"]')
+    await files.setInputFiles(
+        ['#e5383b', '#2457d6', '#2a9d8f'].map((color, index) => ({
+            name: `logo-${index}.svg`,
+            mimeType: 'image/svg+xml',
+            buffer: Buffer.from(logo(color)),
+        }))
+    )
+    await expect(rows).toHaveCount(3)
+    await expect(rows.first()).toContainText(en.image_drawing_label)
+
+    // Copied from a drawing program, a drawing comes as its source.
+    await page.keyboard.press('Escape')
+    await page.evaluate(source => {
+        const clipboardData = new DataTransfer()
+        clipboardData.setData('text/plain', source)
+        window.dispatchEvent(new ClipboardEvent('paste', { clipboardData }))
+    }, logo('#ffd60a'))
+    await expect(rows).toHaveCount(4)
+
+    // A bitmap of two red pixels: the library does not store that format.
+    const bitmap = Buffer.alloc(62)
+    bitmap.write('BM')
+    bitmap.writeUInt32LE(62, 2)
+    bitmap.writeUInt32LE(54, 10)
+    bitmap.writeUInt32LE(40, 14)
+    bitmap.writeInt32LE(2, 18)
+    bitmap.writeInt32LE(1, 22)
+    bitmap.writeUInt16LE(1, 26)
+    bitmap.writeUInt16LE(24, 28)
+    bitmap.fill(Buffer.from([0, 0, 255]), 54, 60)
+    await files.setInputFiles({ name: 'dots.bmp', mimeType: 'image/bmp', buffer: bitmap })
+    await expect(rows).toHaveCount(5)
+
+    await editor.locator('[data-image-action="export"]').click()
+    await expect(page.getByText(en.image_design_exported_message)).toBeVisible()
+    await editor.locator('[data-image-action="close"]').click()
+    await page.getByRole('button', { name: en.editor_discard_changes, exact: true }).click()
+    await page.getByRole('button', { name: 'Edit image', exact: true }).first().click()
+    await expect(rows).toHaveCount(5)
+    await expect(rows.nth(1)).toContainText(en.image_drawing_label)
+})
+
+test('a design is saved in place, exported apart, and starts others as a template', async ({
+    page,
+}) => {
+    const { editor, rows, draw } = await openBlankImage(page)
+    const designs = page.locator('[data-image-designs="true"]')
+    const pictures = page.locator('[data-media-preview-asset]')
+    const action = (name: string) => editor.locator(`[data-image-action="${name}"]`)
+    const name = editor.locator('[data-image-design-name="true"]')
+    await draw('r', -60)
+    await name.fill('Tide poster')
+    await action('save').click()
+    // Saved, it stays open, and nothing is left to save.
+    await expect(action('save')).toBeDisabled()
+    await draw('o', 60)
+    await page.keyboard.press('Control+s')
+    await expect(action('save')).toBeDisabled()
+    await action('close').click()
+    await expect(editor).toBeHidden()
+
+    // One design, whatever the number of saves, and no picture.
+    await expect(designs.getByRole('listitem')).toHaveCount(1)
+    await expect(pictures).toHaveCount(0)
+    await expect(designs.locator('img')).toHaveJSProperty('complete', true)
+    expect(
+        await designs.locator('img').evaluate((image: HTMLImageElement) => image.naturalWidth)
+    ).toBeGreaterThan(100)
+
+    await designs.getByRole('button', { name: /^Tide poster/ }).click()
+    await expect(rows).toHaveCount(2)
+    await action('export').click()
+    await expect(page.getByText(en.image_design_exported_message)).toBeVisible()
+    await action('close').click()
+    await expect(editor).toBeHidden()
+
+    // As a template, it opens as a copy that is not saved yet.
+    await designs.getByRole('button', { name: /^Design actions/ }).click()
+    await page.getByRole('menuitem', { name: en.image_template_make_label }).click()
+    await expect(designs.getByText(en.image_template_label, { exact: true })).toBeVisible()
+    await page.getByRole('button', { name: 'Create image', exact: true }).first().click()
+    await editor.locator('[data-design-start="template"]').click()
+    await expect(rows).toHaveCount(2)
+    await name.fill('Moon poster')
+    await action('save').click()
+    await expect(action('save')).toBeDisabled()
+    await action('close').click()
+    await expect(designs.getByRole('listitem')).toHaveCount(2)
+
+    await designs.getByRole('button', { name: 'Design actions, Tide poster' }).click()
+    await page.getByRole('menuitem', { name: 'Delete', exact: true }).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Delete', exact: true }).click()
+    await expect(designs.getByRole('listitem')).toHaveCount(1)
+})
+
+test('a design saved elsewhere meanwhile is not written over', async ({ page }) => {
+    const { editor, draw } = await openBlankImage(page)
+    const save = editor.locator('[data-image-action="save"]')
+    await draw('r', 0)
+    await save.click()
+    await expect(save).toBeDisabled()
+    const projectId = /projects\/([^/]+)/.exec(page.url())![1]!
+    const at = `/api/projects/${projectId}/image-designs`
+    const [design] = (
+        (await (await page.request.get(at)).json()) as {
+            designs: { id: string; revision: number }[]
+        }
+    ).designs
+    const theirs = await page.request.patch(`${at}/${design!.id}`, {
+        data: { name: 'Theirs', revision: design!.revision },
+        headers: { origin: new URL(page.url()).origin },
+    })
+    expect(theirs.status()).toBe(200)
+    await draw('o', 90)
+    await save.click()
+    await editor.getByRole('button', { name: en.image_design_copy_label }).click()
+    await expect(save).toBeDisabled()
+    const kept = (await (await page.request.get(at)).json()) as { designs: { name: string }[] }
+    expect(kept.designs.map(({ name }) => name).sort()).toEqual(
+        [en.image_design_untitled, 'Theirs'].sort()
+    )
+})

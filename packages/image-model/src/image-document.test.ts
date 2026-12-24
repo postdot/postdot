@@ -8,6 +8,7 @@ import {
     createPhotoDocument,
     createShape,
     createText,
+    framePage,
     applyCrop,
     createBlur,
     parseDocument,
@@ -180,5 +181,19 @@ describe('page size', () => {
         const next = applyCrop(start, sticker.id, state, image, heightOf)
         expect(next.page).toEqual(start.page)
         expect(next.layers[1]).toMatchObject({ x: 100, y: 100, width: 100, height: 100 })
+    })
+})
+
+describe('pulling the edges of the page', () => {
+    it('leaves everything at its size, over the same part of the picture', () => {
+        const photo = createPhotoDocument('photo-asset', { width: 1000, height: 500 })
+        const document = withLayers(photo, createShape('rect', '#ff0000', { x: 100, y: 50 }))
+        const wider = framePage(document, { x: -200, y: 0, width: 1200, height: 500 })
+        expect(wider.page).toMatchObject({ width: 1200, height: 500 })
+        expect(wider.layers[1]).toMatchObject({ ...document.layers[1], x: 300, y: 50 })
+        expect(wider.layers[0]).toMatchObject({ x: 200, width: 1000, height: 500 })
+        // Pulled back, it is what it was.
+        expect(framePage(wider, { x: 200, y: 0, width: 1000, height: 500 })).toEqual(document)
+        expect(framePage(document, { x: 0, y: 0, width: 1000, height: 500 })).toBe(document)
     })
 })

@@ -3,6 +3,7 @@ import {
     basePhoto,
     createImage,
     createText,
+    createVector,
     type CropState,
     documentColors,
     type ImageDocument,
@@ -12,6 +13,7 @@ import {
     MAX_LAYERS,
     readableOn,
     reorder,
+    type Size,
     toggleBold,
     visibleSize,
     patchLayers,
@@ -43,13 +45,23 @@ import {
     DropdownMenuTrigger,
 } from '@postdot/ui/components/dropdown-menu'
 import { IconButton } from '@postdot/ui/components/icon-button'
+import { toast } from '@postdot/ui/components/toast'
 import { cn } from '@postdot/ui/lib/utils'
 import { AltArrowDownIcon } from '@solar-icons/react/linear/alt-arrow-down'
+import { FullScreenIcon } from '@solar-icons/react/linear/full-screen'
 import { LayersMinimalisticIcon } from '@solar-icons/react/linear/layers-minimalistic'
+import { useQueryClient } from '@tanstack/react-query'
 import { useBlocker } from '@tanstack/react-router'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
 import type { MediaReference } from '@/lib/api'
+import { ApiError } from '@/lib/api-transport'
+import {
+    imageDesignsKey,
+    saveImageDesign,
+    useImageDesigns,
+    type ImageDesign,
+} from '@/lib/image-designs'
 import * as m from '@/paraglide/messages.js'
 
 import { ImageCanvas, type ImageCanvasHandle, type Tool } from './canvas/image-canvas'
@@ -61,11 +73,13 @@ import { EditorHeader, UndoButtons } from './editor-header'
 import { fitText, forgetLayouts, layerHeight } from './model/text-layout'
 import { useHistory } from './model/use-history'
 import { PickFromImage } from './panels/color-picker'
+import { DesignStarts } from './panels/design-starts'
 import { Inspector } from './panels/inspector'
 import { LayerMenu, type LayerActions } from './panels/layer-menu'
 import { LayersPanel } from './panels/layers-panel'
 import { Toolbar, TOOL_KEYS } from './panels/toolbar'
-import { defaultFormat, renderFile, type SaveFormat } from './save-image'
+import { isPicture, readPicture } from './read-picture'
+import { defaultFormat, renderFile, renderPreview, type SaveFormat } from './save-image'
 import { useEditorKeys } from './use-editor-keys'
 
 export interface ImageEditorProps {
@@ -73,7 +87,12 @@ export interface ImageEditorProps {
     readonly asset: MediaReference | null
     readonly projectId: string
     readonly onClose: () => void
-    readonly onSave: (file: File, editorState: string) => Promise<void>
+    /** A design to continue, or to begin a new one from. */
+    readonly start?: { readonly designId: string; readonly asCopy: boolean } | null
+    /** Whether a picture is wanted for something, such as a post, rather than kept to go on. */
+    readonly forPost: boolean
+    /** Takes the exported picture. The editor closes, unless `stay` says otherwise. */
+    readonly onSave: (file: File, editorState: string, stay: boolean) => Promise<void>
     readonly onUploadImage: (file: File) => Promise<MediaReference>
 }
 
@@ -83,6 +102,10 @@ export function EditorWorkspace({
     projectId,
     images,
     opened,
+    openedDesign,
+    openedName,
+    readDesign,
+    forPost,
     requestClose,
     onClose,
     onSave,
@@ -90,6 +113,11 @@ export function EditorWorkspace({
 }: ImageEditorProps & {
     readonly images: LayerImages
     readonly opened: ImageDocument
+    readonly openedDesign: ImageDesign | null
+    readonly openedName: string
+    readonly readDesign: (
+        design: ImageDesign
+    ) => Promise<{ design: ImageDesign; document: ImageDocument }>
     readonly requestClose: { current: () => void }
 }) {
     const history = useHistory(opened)
@@ -102,6 +130,15 @@ export function EditorWorkspace({
     const [panning, setPanning] = useState(false)
     const [layersOpen, setLayersOpen] = useState(false)
     const [saving, setSaving] = useState(false)
+    const [design, setDesign] = useState(openedDesign)
+    const [name, setName] = useState(openedName)
+    const [outdated, setOutdated] = useState(false)
+    const queryClient = useQueryClient()
+    /** Whoever opened a picture wants a picture; a design or an empty page is kept to go on. */
+    const keeps = design !== null || (asset === null && !forPost)
+    const dirty = history.dirty || (design !== null && name.trim() !== design.name)
+    const empty = asset === null && design === null && history.document.layers.length === 0
+    const { data: designs = [] } = useImageDesigns(projectId, empty)
     const [leaving, setLeaving] = useState(false)
     const [error, setError] = useState<string | null>(null)
     const [fonts, setFonts] = useState(0)
@@ -125,6 +162,10 @@ export function EditorWorkspace({
         (layer): layer is ImageLayer => layer.id === cropping && layer.kind === 'image'
     )
     const mainFormat = defaultFormat(asset)
+    const source =
+        design === null && asset !== null
+            ? { picture: asset.asset.originalFilename }
+            : { design: name.trim() || 'image' }
     const palette = useMemo(() => (photoPixels ? imagePalette(photoPixels) : []), [photoPixels])
     const used = useMemo(
         () => [...new Set([...documentColors(doc), ...palette])].slice(0, 16),
@@ -139,8 +180,8 @@ export function EditorWorkspace({
               : null
 
     const blocker = useBlocker({
-        shouldBlockFn: () => history.dirty && !done.current,
-        enableBeforeUnload: () => history.dirty && !done.current,
+        shouldBlockFn: () => dirty && !done.current,
+        enableBeforeUnload: () => dirty && !done.current,
         withResolver: true,
     })
 
@@ -156,7 +197,7 @@ export function EditorWorkspace({
     useEffect(() => {
         requestClose.current = () => {
             if (saving) return
-            if (history.dirty) setLeaving(true)
+            if (dirty) setLeaving(true)
             else onClose()
         }
     })
@@ -211,36 +252,70 @@ export function EditorWorkspace({
     }
     const nudgeStep = Math.round(doc.page.width / 50)
 
+    async function pictureLayer(assetId: string): Promise<{ layer: Layer & Size; grows: boolean }> {
+        const image = await images.load(assetId)
+        const { width, height } = image
+        return { layer: createImage(assetId, { width, height }), grows: false }
+    }
+
+    /** One picture stands in the middle; several stand side by side, each as large as the others. */
+    function arrange(found: readonly { layer: Layer & Size; grows: boolean }[]) {
+        const { page, layers } = history.read()
+        const columns = found.length <= 4 ? found.length : Math.ceil(Math.sqrt(found.length))
+        const rows = Math.ceil(found.length / columns)
+        // On an empty page an image fills the space it can; over a photo it is an insert.
+        const alone = layers.length === 0 && found.length === 1
+        const cell = {
+            width: found.length > 1 ? (page.width * 0.9) / columns : page.width,
+            height: found.length > 1 ? (page.height * 0.9) / rows : page.height,
+        }
+        const share = alone ? 1 : found.length > 1 ? 0.8 : 0.5
+        const top = (page.height - cell.height * rows) / 2
+        const left = (page.width - cell.width * columns) / 2
+        add(
+            found.map(({ layer, grows }, index) => {
+                const scale = Math.min(
+                    (cell.width * share) / layer.width,
+                    (cell.height * share) / layer.height,
+                    alone || grows ? Infinity : 1
+                )
+                const width = Math.round(layer.width * scale)
+                const height = Math.round(layer.height * scale)
+                return {
+                    ...layer,
+                    width,
+                    height,
+                    x: Math.round(left + cell.width * ((index % columns) + 0.5) - width / 2),
+                    y: Math.round(
+                        top + cell.height * (Math.floor(index / columns) + 0.5) - height / 2
+                    ),
+                }
+            })
+        )
+    }
+
     async function addAsset(assetId: string) {
         setError(null)
         try {
-            const image = await images.load(assetId)
-            const { page, layers } = history.read()
-            // On an empty page an image fills the space it can; over a photo it is an insert.
-            const share = layers.length === 0 ? 1 : 0.5
-            const scale = Math.min(
-                (page.width * share) / image.width,
-                (page.height * share) / image.height,
-                layers.length === 0 ? Infinity : 1
-            )
-            const size = {
-                width: Math.round(image.width * scale),
-                height: Math.round(image.height * scale),
-            }
-            add([
-                createImage(assetId, size, {
-                    x: Math.round((page.width - size.width) / 2),
-                    y: Math.round((page.height - size.height) / 2),
-                }),
-            ])
+            arrange([await pictureLayer(assetId)])
         } catch {
             setError(m.media_editor_unreadable())
         }
     }
 
     async function addFiles(files: File[]) {
-        for (const file of files)
-            if (file.type.startsWith('image/')) await addAsset(images.addFile(file))
+        setError(null)
+        const read = await Promise.allSettled(
+            files.filter(isPicture).map(async file => {
+                const picture = await readPicture(file)
+                return picture instanceof File
+                    ? pictureLayer(images.addFile(picture))
+                    : { layer: createVector(picture.svg, picture), grows: true }
+            })
+        )
+        const found = read.flatMap(result => (result.status === 'fulfilled' ? [result.value] : []))
+        if (found.length > 0) arrange(found)
+        if (found.length < read.length) setError(m.media_editor_unreadable())
     }
 
     function addEmoji(emoji: string) {
@@ -265,19 +340,75 @@ export function EditorWorkspace({
         history.update(current => applyCrop(current, croppedLayer.id, state, natural, layerHeight))
     }
 
+    /** Keeps the design. Someone else's newer one is never written over. */
+    async function keep(asCopy = false) {
+        if (saving) return
+        finishText()
+        setError(null)
+        setOutdated(false)
+        setSaving(true)
+        const shown = history.read()
+        try {
+            await images.loadAll(shown)
+            const stored = await images.persist(
+                shown,
+                async source => (await onUploadImage(source)).asset.id
+            )
+            const saved = await saveImageDesign(
+                projectId,
+                {
+                    name: name.trim() || m.image_design_untitled(),
+                    document: JSON.stringify(stored),
+                    preview: await renderPreview(shown, images),
+                },
+                asCopy ? null : design
+            )
+            setDesign(saved)
+            setName(saved.name)
+            history.markSaved(shown)
+            toast.add({ type: 'success', title: m.image_design_saved_message() })
+            void queryClient.invalidateQueries({ queryKey: imageDesignsKey(projectId) })
+        } catch (caught) {
+            if (caught instanceof ApiError && caught.code === 'image_design_changed')
+                setOutdated(true)
+            else setError(m.image_design_save_error())
+        } finally {
+            setSaving(false)
+        }
+    }
+
+    async function begin(from: ImageDesign) {
+        setError(null)
+        try {
+            const read = await readDesign(from)
+            history.update(() => read.document)
+            setName(from.name)
+            if (from.isTemplate) return
+            setDesign(read.design)
+            history.markSaved(history.read())
+        } catch {
+            setError(m.media_editor_unreadable())
+        }
+    }
+
     async function save(format: SaveFormat) {
         if (saving) return
         finishText()
         setError(null)
         setSaving(true)
         try {
-            const file = await renderFile(doc, images, asset?.asset.originalFilename, format)
+            const file = await renderFile(doc, images, source, format)
             const stored = await images.persist(
                 doc,
                 async source => (await onUploadImage(source)).asset.id
             )
-            done.current = true
-            await onSave(file, JSON.stringify(stored))
+            // A design stays open after an export: there may be another size to export.
+            const stay = keeps && !forPost
+            done.current = !stay
+            await onSave(file, JSON.stringify(stored), stay)
+            if (!stay) return
+            setSaving(false)
+            toast.add({ type: 'success', title: m.image_design_exported_message() })
         } catch {
             done.current = false
             setError(m.media_editor_failed())
@@ -288,7 +419,7 @@ export function EditorWorkspace({
     async function download() {
         setError(null)
         try {
-            const file = await renderFile(doc, images, asset?.asset.originalFilename, mainFormat)
+            const file = await renderFile(doc, images, source, mainFormat)
             const link = document.createElement('a')
             link.href = URL.createObjectURL(file)
             link.download = file.name
@@ -385,7 +516,7 @@ export function EditorWorkspace({
                 setSelection(
                     doc.layers.filter(layer => !layer.locked && !layer.hidden).map(({ id }) => id)
                 )
-            else if (key === 's') void save(defaultFormat(asset))
+            else if (key === 's') void (keeps ? keep() : save(mainFormat))
             else if (key === ']') move('forward')
             else if (key === '[') move('backward')
             else if (key === '=' || key === '+') canvasView.zoomTo(canvasView.view.scale * 1.25)
@@ -402,6 +533,7 @@ export function EditorWorkspace({
         else if (key === 'enter' && selected.length === 1 && selected[0]!.kind === 'text')
             editText(selected[0]!.id)
         else if (key === 'i' && pickMainColor()) return true
+        else if (key === 'f') canvas.current?.pickPage()
         else if (key === 'c' && cropTarget) setCropping(cropTarget.id)
         else if (TOOL_KEYS[key] && !event.shiftKey) setTool(TOOL_KEYS[key])
         else if (key.startsWith('arrow') && selected.length > 0) {
@@ -535,7 +667,10 @@ export function EditorWorkspace({
 
     return (
         <PickFromImage value={takeFromImage}>
-            <EditorHeader asset={asset} onClose={() => requestClose.current()}>
+            <EditorHeader
+                asset={design === null ? asset : null}
+                {...(keeps ? { name, onRename: setName } : {})}
+                onClose={() => requestClose.current()}>
                 <UndoButtons history={history} disabled={saving} />
                 <div className="ms-auto flex items-center gap-1">
                     <IconButton
@@ -546,6 +681,16 @@ export function EditorWorkspace({
                         className="lg:hidden aria-pressed:bg-surface-selected"
                         onClick={() => setLayersOpen(open => !open)}>
                         <LayersMinimalisticIcon aria-hidden="true" />
+                    </IconButton>
+                    <IconButton
+                        type="button"
+                        variant="ghost"
+                        label={m.image_zoom_fit_label()}
+                        shortcut="Shift 1"
+                        disabled={canvasView.fitted}
+                        data-image-action="fit"
+                        onClick={canvasView.fit}>
+                        <FullScreenIcon aria-hidden="true" />
                     </IconButton>
                     <DropdownMenu>
                         <DropdownMenuTrigger
@@ -581,15 +726,25 @@ export function EditorWorkspace({
                             </DropdownMenuItem>
                         </DropdownMenuContent>
                     </DropdownMenu>
+                    {keeps ? (
+                        <Button
+                            type="button"
+                            disabled={saving || (design !== null && !dirty)}
+                            data-image-action="save"
+                            className="shadow-none"
+                            onClick={() => void keep()}>
+                            {saving ? m.media_editor_saving() : m.common_save()}
+                        </Button>
+                    ) : null}
                     <ButtonGroup>
                         <Button
                             type="button"
+                            variant={keeps ? 'secondary' : 'default'}
                             disabled={saving}
-                            aria-label={saving ? undefined : m.media_editor_save()}
-                            data-image-action="save"
-                            className="shadow-none"
+                            data-image-action="export"
+                            className="shadow-none max-md:px-2"
                             onClick={() => void save(mainFormat)}>
-                            {saving ? m.media_editor_saving() : m.common_save()}
+                            {saving && !keeps ? m.media_editor_saving() : m.image_export_label()}
                         </Button>
                         <DropdownMenu>
                             <DropdownMenuTrigger
@@ -597,24 +752,35 @@ export function EditorWorkspace({
                                     <Button
                                         type="button"
                                         size="icon"
+                                        variant={keeps ? 'secondary' : 'default'}
                                         disabled={saving}
                                         aria-label={m.image_format()}
-                                        className="border-s-action-foreground/25 shadow-none pointer-coarse:h-11 pointer-coarse:w-9"
+                                        className={cn(
+                                            'shadow-none pointer-coarse:h-11 pointer-coarse:w-9',
+                                            !keeps && 'border-s-action-foreground/25'
+                                        )}
                                     />
                                 }>
                                 <AltArrowDownIcon aria-hidden="true" />
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end" className="min-w-48">
                                 <DropdownMenuItem onClick={() => void save('image/png')}>
-                                    {m.image_save_png_label()}
+                                    PNG
                                 </DropdownMenuItem>
                                 <DropdownMenuItem onClick={() => void save('image/jpeg')}>
-                                    {m.image_save_jpeg_label()}
+                                    JPEG
                                 </DropdownMenuItem>
-                                <DropdownMenuSeparator />
                                 <DropdownMenuItem onClick={() => void download()}>
                                     {m.media_download_action()}
                                 </DropdownMenuItem>
+                                {keeps ? null : (
+                                    <>
+                                        <DropdownMenuSeparator />
+                                        <DropdownMenuItem onClick={() => void keep()}>
+                                            {m.image_design_keep_label()}
+                                        </DropdownMenuItem>
+                                    </>
+                                )}
                             </DropdownMenuContent>
                         </DropdownMenu>
                     </ButtonGroup>
@@ -699,6 +865,18 @@ export function EditorWorkspace({
                         onAddAsset={assetId => void addAsset(assetId)}
                         onAddEmoji={addEmoji}
                     />
+                    {outdated ? (
+                        <Alert
+                            variant="destructive"
+                            className="absolute inset-x-0 top-3 z-20 mx-auto w-max max-w-[calc(100%-1.5rem)]">
+                            <AlertDescription className="flex flex-wrap items-center gap-3">
+                                {m.image_design_changed_error()}
+                                <Button type="button" size="sm" onClick={() => void keep(true)}>
+                                    {m.image_design_copy_label()}
+                                </Button>
+                            </AlertDescription>
+                        </Alert>
+                    ) : null}
                     {error ? (
                         <Alert
                             variant="destructive"
@@ -714,9 +892,15 @@ export function EditorWorkspace({
                         'grid shrink-0 content-start gap-4 overflow-y-auto bg-surface-raised p-4 md:w-68',
                         'max-md:max-h-[38dvh] max-md:pb-[max(1rem,env(safe-area-inset-bottom))]',
                         // On a phone the page keeps the room until something is selected.
-                        selected.length === 0 && !layersOpen && 'max-md:hidden'
+                        selected.length === 0 &&
+                            !layersOpen &&
+                            !(empty && designs.length > 0) &&
+                            'max-md:hidden'
                     )}>
                     {layersOpen ? <div className="-mx-2 lg:hidden">{layersPanel}</div> : null}
+                    {empty ? (
+                        <DesignStarts designs={designs} onStart={from => void begin(from)} />
+                    ) : null}
                     <Inspector
                         history={history}
                         images={images}

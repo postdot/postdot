@@ -8,6 +8,7 @@ import { join } from 'node:path'
 import { createLocalMediaStore } from '@postdot/media'
 
 import { type DatabaseHandle } from './client'
+import { createImageDesignStore } from './image-design-store'
 import { previewFixturePng } from './image-preview-fixture'
 import { createManualStore } from './manual-store'
 import {
@@ -1310,6 +1311,7 @@ describe('project media lifecycle', () => {
             expect(activeUsage).toMatchObject({
                 assetId: activeAsset.asset.id,
                 history: [],
+                designs: [],
                 auditEventCount: 0,
                 active: [
                     {
@@ -1358,6 +1360,7 @@ describe('project media lifecycle', () => {
                         locations: ['draft', 'target'],
                     },
                 ],
+                designs: [],
                 auditEventCount: 0,
             })
         })
@@ -1924,5 +1927,54 @@ describe('upload metadata stripping', () => {
                 },
             }
         )
+    })
+})
+
+it('keeps a picture that a design still draws, and names the design', async () => {
+    await withFixture(async ({ database, media, projectId, subjectId }) => {
+        const reservation = await media.reserveUpload({
+            projectId,
+            subjectId,
+            originalFilename: 'tide.png',
+        })
+        const target = {
+            projectId,
+            subjectId,
+            intentId: reservation?.intent.id ?? '',
+        }
+        await media.upload({ ...target, source: streamOf(createPng()) })
+        await media.finalizeUpload(target)
+        const assetId = reservation?.asset.id ?? ''
+        const designs = createImageDesignStore(database)
+        expect(await designs.usableAssets(projectId, [assetId, 'nowhere'])).toEqual(
+            new Set([assetId])
+        )
+        const design = {
+            id: 'design-1',
+            projectId,
+            name: 'Tide poster',
+            documentJson: '{}',
+            preview: null,
+            isTemplate: false,
+            assetIds: [assetId],
+            revision: 1,
+            createdBy: null,
+            updatedBy: null,
+            createdAt: now,
+            updatedAt: now,
+        }
+        await designs.save(design)
+        expect(await media.getAssetUsage(projectId, assetId, subjectId)).toMatchObject({
+            designs: [{ id: 'design-1', name: 'Tide poster' }],
+        })
+        expect(await media.requestDeletion(projectId, assetId, subjectId)).toEqual({
+            kind: 'blocked',
+            reason: 'referenced',
+        })
+        // Saved again without the picture, the design lets it go.
+        await designs.save({ ...design, assetIds: [], revision: 2 })
+        expect(await media.requestDeletion(projectId, assetId, subjectId)).toMatchObject({
+            kind: 'requested',
+        })
     })
 })

@@ -306,6 +306,7 @@
     "image_crop_label": "Kırp",
     "image_discard_description": "Bu görseldeki düzenlemeleriniz kaybolacak.",
     "image_discard_title": "Değişiklikler silinsin mi?",
+    "image_drawing_label": "Çizim",
     "image_effects_label": "Efektler",
     "image_empty_hint": "Başlamak için metin veya resim ekleyin",
     "image_fade_label": "Soldurma",

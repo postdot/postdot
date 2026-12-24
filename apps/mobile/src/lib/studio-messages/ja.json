@@ -306,6 +306,7 @@
     "image_crop_label": "切り抜き",
     "image_discard_description": "この画像への編集内容は失われます。",
     "image_discard_title": "変更を破棄しますか？",
+    "image_drawing_label": "ベクター画像",
     "image_effects_label": "効果",
     "image_empty_hint": "テキストや画像を追加して始めましょう",
     "image_fade_label": "フェード",

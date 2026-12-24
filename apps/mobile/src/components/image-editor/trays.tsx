@@ -706,6 +706,13 @@ export function PageTray({
     )
 }
 
+const KIND_ICONS: Record<Exclude<Layer['kind'], 'shape'>, IconName> = {
+    text: 'text',
+    image: 'gallery',
+    vector: 'pen',
+    blur: 'blur',
+}
+
 const SHAPE_NAMES: Record<ShapeLayer['shape'], StudioMessageKey> = {
     rect: studioKey('image_rectangle_label'),
     ellipse: studioKey('image_circle_label'),
@@ -715,6 +722,7 @@ const SHAPE_NAMES: Record<ShapeLayer['shape'], StudioMessageKey> = {
 
 const KIND_NAMES: Record<Exclude<Layer['kind'], 'text'>, StudioMessageKey> = {
     image: studioKey('image_picture_label'),
+    vector: studioKey('image_drawing_label'),
     shape: studioKey('image_shapes_label'),
     blur: studioKey('image_blur_label'),
 }
@@ -776,7 +784,7 @@ export function LayersTray({
                                         : KIND_NAMES[layer.kind]
                                 )
                     const icon: IconName =
-                        layer.kind === 'text' ? 'text' : layer.kind === 'blur' ? 'blur' : 'square'
+                        layer.kind === 'shape' ? 'square' : KIND_ICONS[layer.kind]
                     return (
                         <View
                             key={layer.id}

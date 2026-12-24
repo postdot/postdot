@@ -306,6 +306,7 @@
     "image_crop_label": "裁剪",
     "image_discard_description": "对此图片的编辑将会丢失。",
     "image_discard_title": "放弃更改？",
+    "image_drawing_label": "矢量图",
     "image_effects_label": "效果",
     "image_empty_hint": "添加文字或图片开始创作",
     "image_fade_label": "褪色",

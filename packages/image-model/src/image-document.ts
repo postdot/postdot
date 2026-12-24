@@ -9,7 +9,8 @@ import {
     type Shadow,
 } from './effects'
 import { DEFAULT_FONT, isFont } from './fonts'
-import { boxCenter, type Point } from './geometry'
+import { type Bounds, boxCenter, type Point } from './geometry'
+import { cleanSvg } from './svg'
 
 /**
  * The editor document: one page and the objects on it, bottom to top.
@@ -85,6 +86,14 @@ export interface ShapeLayer extends LayerBase {
     radius: number
 }
 
+/** A drawing, such as a logo: sharp at any size. */
+export interface VectorLayer extends LayerBase {
+    kind: 'vector'
+    height: number
+    /** Always as `cleanSvg` wrote it. */
+    svg: string
+}
+
 /** Hides what is under it, such as a name in a screenshot. */
 export interface BlurLayer extends LayerBase {
     kind: 'blur'
@@ -95,10 +104,11 @@ export interface BlurLayer extends LayerBase {
     radius: number
 }
 
-export type Layer = TextLayer | ImageLayer | ShapeLayer | BlurLayer
+export type Layer = TextLayer | ImageLayer | VectorLayer | ShapeLayer | BlurLayer
 export type LayerPatch =
     | Partial<TextLayer>
     | Partial<ImageLayer>
+    | Partial<VectorLayer>
     | Partial<ShapeLayer>
     | Partial<BlurLayer>
 
@@ -210,6 +220,14 @@ export function createImage(
     }
 }
 
+export function createVector(
+    svg: string,
+    size: Size,
+    overrides: Partial<VectorLayer> = {}
+): VectorLayer {
+    return { ...base, id: layerId(), kind: 'vector', svg, ...size, ...overrides }
+}
+
 export function createBlankDocument(): ImageDocument {
     return {
         version: DOCUMENT_VERSION,
@@ -302,6 +320,7 @@ export function scaleLayer(layer: Layer, scale: number, height: number, center: 
         ...scaleEffects(layer, scale),
     }
     if (layer.kind === 'text') return { ...layer, ...placed, ...scaledType(layer, scale) }
+    if (layer.kind === 'vector') return { ...layer, ...placed, height: layer.height * scale }
     const shared = { ...placed, height: layer.height * scale, radius: layer.radius * scale }
     if (layer.kind === 'image') return { ...layer, ...shared }
     if (layer.kind === 'blur')
@@ -344,6 +363,30 @@ export function resizePage(
                 y: (center.y / page.height) * next.height,
             })
         }),
+    }
+}
+
+/**
+ * Moves the edges of the page, as one pulls a frame: nothing in it moves or changes size.
+ * `frame` is where the new page stands on the old one.
+ */
+export function framePage(document: ImageDocument, frame: Bounds): ImageDocument {
+    const side = (value: number) =>
+        Math.min(MAX_PAGE_SIZE, Math.max(MIN_PAGE_SIZE, Math.round(value)))
+    const x = Math.round(frame.x)
+    const y = Math.round(frame.y)
+    const page = { ...document.page, width: side(frame.width), height: side(frame.height) }
+    if (
+        x === 0 &&
+        y === 0 &&
+        page.width === document.page.width &&
+        page.height === document.page.height
+    )
+        return document
+    return {
+        ...document,
+        page,
+        layers: document.layers.map(layer => ({ ...layer, x: layer.x - x, y: layer.y - y })),
     }
 }
 
@@ -561,6 +604,10 @@ function readLayer(value: unknown): Layer | null {
             crop: readCrop(value.crop),
             adjustments: readAdjustments(value.adjustments),
         }
+    }
+    if (value.kind === 'vector') {
+        const drawing = typeof value.svg === 'string' ? cleanSvg(value.svg) : null
+        return drawing && { ...shared, kind: 'vector', height, svg: drawing.svg }
     }
     if (value.kind === 'blur')
         return {

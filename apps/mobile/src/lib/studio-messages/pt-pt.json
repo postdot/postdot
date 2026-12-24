@@ -306,6 +306,7 @@
     "image_crop_label": "Recortar",
     "image_discard_description": "As edições desta imagem serão perdidas.",
     "image_discard_title": "Rejeitar as alterações?",
+    "image_drawing_label": "Desenho",
     "image_effects_label": "Efeitos",
     "image_empty_hint": "Adicione texto ou uma imagem para começar",
     "image_fade_label": "Desvanecido",
