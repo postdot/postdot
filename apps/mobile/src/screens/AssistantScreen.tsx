@@ -30,7 +30,18 @@ import { useCachedQuery } from '../lib/use-query'
  * administrator turns it on, in Studio.
  */
 export function AssistantScreen({ onClose }: { readonly onClose: () => void }) {
-    const { t, client, projectId, theme, locale, rtl, projectTimeZone, expireSession } = useApp()
+    const {
+        say,
+        t,
+        client,
+        connection,
+        projectId,
+        theme,
+        locale,
+        rtl,
+        projectTimeZone,
+        expireSession,
+    } = useApp()
     const router = useRouter()
     const [creating, setCreating] = useState(false)
     const [createFailed, setCreateFailed] = useState(false)
@@ -125,10 +136,25 @@ export function AssistantScreen({ onClose }: { readonly onClose: () => void }) {
                         fontFamily: fontFor(600, locale),
                         fontSize: 20,
                     }}>
-                    {t('assistant_title')}
+                    {connection?.credentials.kind === 'cookie'
+                        ? say('shared_history')
+                        : t('assistant_title')}
                 </Text>
             </View>
 
+            {connection?.credentials.kind === 'apiKey' ? (
+                <Text
+                    style={{
+                        paddingHorizontal: 16,
+                        paddingBottom: 12,
+                        color: theme.muted,
+                        fontFamily: fontFor(400, locale),
+                        fontSize: 14,
+                        lineHeight: 20,
+                    }}>
+                    {say('assistant_password_hint')}
+                </Text>
+            ) : null}
             {block !== null ? (
                 <EmptyState
                     icon="chat"

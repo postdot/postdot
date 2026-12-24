@@ -1,3 +1,8 @@
+import {
+    isDisplayToolName,
+    type ActivityView,
+    type ToolRowStatus,
+} from '@postdot/core/assistant-conversation'
 import { m as motion } from '@postdot/ui/motion'
 import { AltArrowRightIcon } from '@solar-icons/react/linear/alt-arrow-right'
 import { CheckIcon } from '@solar-icons/react/linear/check'
@@ -5,11 +10,6 @@ import { ClockCircleIcon } from '@solar-icons/react/linear/clock-circle'
 import { DangerTriangleIcon } from '@solar-icons/react/linear/danger-triangle'
 import { useEffect, useId, useState } from 'react'
 
-import {
-    isDisplayToolName,
-    type ActivityView,
-    type ToolRowStatus,
-} from '@/lib/assistant-conversation'
 import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 

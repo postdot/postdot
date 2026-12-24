@@ -1,4 +1,5 @@
 import { useFonts } from 'expo-font'
+import { NavigationBar } from 'expo-navigation-bar'
 import { Stack, usePathname, useRouter } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
 import { useEffect } from 'react'
@@ -83,6 +84,7 @@ function RootLayout() {
                 <Stack.Screen name="media" />
                 <Stack.Screen name="search" />
                 <Stack.Screen name="assistant/index" />
+                <Stack.Screen name="assistant/shared" />
                 <Stack.Screen name="assistant/[conversationId]" />
                 <Stack.Screen name="settings" options={{ presentation: 'modal' }} />
                 <Stack.Screen name="trash" />
@@ -107,6 +109,8 @@ function RootLayout() {
             <IncomingShare />
             <ToastHost />
             <StatusBar style={dark ? 'light' : 'dark'} />
+            {/* Phones with buttons under the page: they stand on the page's own color. */}
+            {Platform.OS === 'android' ? <NavigationBar style={dark ? 'light' : 'dark'} /> : null}
         </View>
     )
 }

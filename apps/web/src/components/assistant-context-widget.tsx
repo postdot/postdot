@@ -1,3 +1,4 @@
+import type { AssistantUsage } from '@postdot/core/assistant-conversation'
 import {
     Popover,
     PopoverContent,
@@ -6,7 +7,6 @@ import {
 } from '@postdot/ui/components/popover'
 import { cn } from '@postdot/ui/lib/utils'
 
-import type { AssistantUsage } from '@/lib/assistant-conversation'
 import { formatProjectDateTime, getBrowserTimeZone } from '@/lib/date-time'
 import { createNumberFormatter } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'

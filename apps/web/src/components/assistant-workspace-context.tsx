@@ -1,14 +1,14 @@
-import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useRouter } from '@tanstack/react-router'
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
-
-import { api } from '@/lib/api'
 import {
     applyStreamFrame,
     emptyState,
     isAssistantWorking,
     type Frame,
-} from '@/lib/assistant-conversation'
+} from '@postdot/core/assistant-conversation'
+import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useRouter } from '@tanstack/react-router'
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+
+import { api } from '@/lib/api'
 import {
     assistantRequest,
     type AssistantHistoryRow,

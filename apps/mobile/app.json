@@ -52,12 +52,20 @@
         "plugins": [
             "expo-dev-client",
             "expo-secure-store",
+            ["expo-navigation-bar", { "enforceContrast": false }],
+            [
+                "expo-audio",
+                {
+                    "microphonePermission": "Postdot listens only while you dictate a message to the assistant.",
+                    "enableBackgroundPlayback": false
+                }
+            ],
             [
                 "expo-image-picker",
                 {
                     "photosPermission": "Postdot uses photos you pick to attach to a post.",
                     "cameraPermission": "Postdot takes a photo or a video when you ask it to, to attach it to a post.",
-                    "microphonePermission": false
+                    "microphonePermission": "Postdot listens only while you dictate a message to the assistant."
                 }
             ],
             "expo-router",

@@ -4330,6 +4330,8 @@
     "assistant_action_export_design_label": "ڈیزائن کو لائبریری میں شامل کریں",
     "assistant_action_see_design_label": "ڈیزائن دیکھیں",
     "assistant_dictate": "ڈکٹیشن کریں",
+    "assistant_microphone_refused": "فون کی ترتیبات میں Postdot کو مائیکروفون کی اجازت دیں۔",
+    "assistant_password_hint": "آپ کی Studio گفتگو کے لیے آپ کا اکاؤنٹ چاہیے: سائن آؤٹ کریں، پھر API کلید کے بجائے پاس ورڈ سے سائن ان کریں۔",
     "assistant_dictation_recording": "ریکارڈنگ",
     "assistant_dictation_stop": "ریکارڈنگ روکیں",
     "assistant_dictation_transcribing": "نقل ہو رہی ہے…",

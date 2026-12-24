@@ -12,7 +12,7 @@ import {
     useState,
     type ReactNode,
 } from 'react'
-import { AppState as NativeAppState, Platform, useColorScheme } from 'react-native'
+import { Appearance, AppState as NativeAppState, Platform, useColorScheme } from 'react-native'
 
 import {
     createIdea,
@@ -236,6 +236,11 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
     // instead of flipping colours between launches.
     const schemeSettled = themePreference !== 'system' || systemScheme !== null
     const theme = dark ? darkTheme : lightTheme
+    // What the phone draws itself follows the app: its buttons under the page, the keyboard.
+    useEffect(() => {
+        if (Platform.OS === 'web') return
+        Appearance.setColorScheme(themePreference === 'system' ? 'unspecified' : themePreference)
+    }, [themePreference])
 
     const client = useMemo(
         () =>

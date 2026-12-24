@@ -61,9 +61,7 @@ import { studioKey, type StudioMessageKey } from '../../lib/studio-messages'
 import { contentTextStyle } from '../../lib/text-direction'
 import { fontFor, RADIUS_SM } from '../../lib/theme'
 import { SolarIcon, type IconName } from '../Icon'
-import { ActionButton } from '../primitives/ActionButton'
-import { BottomSheet } from '../primitives/BottomSheet'
-import { TextField } from '../primitives/TextField'
+import { NameSheet } from '../NameSheet'
 import { CheckMark } from '../queue/CheckMark'
 import { ColorRow } from './color-row'
 import { Chip, ChipRow, DoneButton, Slider } from './controls'
@@ -1160,49 +1158,6 @@ export function LayersTray({
                 }}
             />
         </>
-    )
-}
-
-/** Asks for a name, with the one it has to begin from. */
-export function NameSheet({
-    visible,
-    title,
-    label,
-    name,
-    placeholder,
-    maxLength,
-    onClose,
-    onSave,
-}: {
-    readonly visible: boolean
-    readonly title: string
-    readonly label: string
-    readonly name: string
-    readonly placeholder?: string
-    readonly maxLength: number
-    readonly onClose: () => void
-    readonly onSave: (name: string) => void
-}) {
-    const { say } = useApp()
-    const [typed, setTyped] = useState(name)
-    useEffect(() => {
-        if (visible) setTyped(name)
-    }, [visible, name])
-    return (
-        <BottomSheet visible={visible} onClose={onClose} title={title}>
-            <View style={{ gap: 12 }}>
-                <TextField
-                    label={label}
-                    value={typed}
-                    onChangeText={text => setTyped(text.slice(0, maxLength))}
-                    {...(placeholder === undefined ? {} : { placeholder })}
-                    autoCapitalize="sentences"
-                    submit="go"
-                    onSubmit={() => onSave(typed)}
-                />
-                <ActionButton label={say('common_save')} onPress={() => onSave(typed)} />
-            </View>
-        </BottomSheet>
     )
 }
 

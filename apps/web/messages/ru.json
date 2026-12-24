@@ -4484,6 +4484,8 @@
     "assistant_action_export_design_label": "Добавить дизайн в библиотеку",
     "assistant_action_see_design_label": "Посмотреть дизайн",
     "assistant_dictate": "Диктовать",
+    "assistant_microphone_refused": "Разрешите Postdot доступ к микрофону в настройках телефона.",
+    "assistant_password_hint": "Для ваших бесед из Studio нужна учётная запись: выйдите и войдите с паролем, а не с ключом API.",
     "assistant_dictation_recording": "Запись",
     "assistant_dictation_stop": "Остановить запись",
     "assistant_dictation_transcribing": "Расшифровка…",

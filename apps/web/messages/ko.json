@@ -4324,6 +4324,8 @@
     "assistant_action_export_design_label": "라이브러리에 디자인 추가",
     "assistant_action_see_design_label": "디자인 보기",
     "assistant_dictate": "받아쓰기",
+    "assistant_microphone_refused": "휴대전화 설정에서 Postdot의 마이크 사용을 허용하세요.",
+    "assistant_password_hint": "Studio 대화를 보려면 계정이 필요합니다. 로그아웃한 뒤 API 키 대신 비밀번호로 로그인하세요.",
     "assistant_dictation_recording": "녹음 중",
     "assistant_dictation_stop": "녹음 중지",
     "assistant_dictation_transcribing": "변환 중…",

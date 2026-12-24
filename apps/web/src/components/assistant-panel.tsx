@@ -1,4 +1,9 @@
 import { displayAssistantReferences, type AssistantReference } from '@postdot/core'
+import {
+    assistantProjectChanges,
+    assistantTranscriptRows,
+    type EntryView,
+} from '@postdot/core/assistant-conversation'
 import { Button } from '@postdot/ui/components/button'
 import {
     DropdownMenu,
@@ -59,11 +64,6 @@ import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
 import { ApplyToComposerButton } from '@/components/composer-assistant-actions'
 import { MediaAttachmentPicker, type MediaSelection } from '@/components/media-attachment-picker'
 import { SharedScopePill } from '@/components/shared-assistant-scope'
-import {
-    assistantProjectChanges,
-    assistantTranscriptRows,
-    type EntryView,
-} from '@/lib/assistant-conversation'
 import type { AssistantReasoningLevel } from '@/lib/assistant-history'
 import { linkStudioPaths, studioAnswerLink } from '@/lib/assistant-layout'
 import { copyToClipboard } from '@/lib/clipboard'

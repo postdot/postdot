@@ -4095,6 +4095,8 @@
     "assistant_action_export_design_label": "Ontwerp toevoegen aan de bibliotheek",
     "assistant_action_see_design_label": "Ontwerp bekijken",
     "assistant_dictate": "Dicteren",
+    "assistant_microphone_refused": "Sta de microfoon toe voor Postdot in de instellingen van je telefoon.",
+    "assistant_password_hint": "Je gesprekken uit Studio horen bij je account: meld je af en weer aan met je wachtwoord in plaats van een API-sleutel.",
     "assistant_dictation_recording": "Opnemen",
     "assistant_dictation_stop": "Opname stoppen",
     "assistant_dictation_transcribing": "Transcriptie…",

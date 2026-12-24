@@ -73,7 +73,6 @@ import {
     FontTray,
     inkOf,
     LayersTray,
-    NameSheet,
     OpacityTray,
     PageTray,
     PositionTray,
@@ -85,6 +84,7 @@ import {
     type StrokePart,
 } from '../components/image-editor/trays'
 import { fitView, type View as StageView } from '../components/image-editor/view'
+import { NameSheet } from '../components/NameSheet'
 import { ActionButton } from '../components/primitives/ActionButton'
 import { BottomSheet } from '../components/primitives/BottomSheet'
 import { showToast } from '../components/Toast'

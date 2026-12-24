@@ -1,3 +1,5 @@
+import type { Frame } from '@postdot/core/assistant-conversation'
+
 /**
  * The pure half of the shared-conversation event stream: frame splitting and
  * turn-event parsing, kept free of React Native imports so it can be tested
@@ -35,6 +37,19 @@ export function parseSharedEventFrame(frame: string): SharedTurnEvent | null {
         )
             return null
         return { sequence: record.sequence, position: record.position, status: record.status }
+    } catch {
+        return null
+    }
+}
+
+/** Parse one frame of a private conversation. Heartbeats and anything unreadable are nothing. */
+export function parseConversationFrame(frame: string): Frame | null {
+    const lines = frame.split('\n')
+    if (!lines.some(line => line.trim() === 'event: frame')) return null
+    const data = lines.filter(line => line.startsWith('data:')).map(line => line.slice(5).trim())
+    try {
+        const parsed = JSON.parse(data.join('\n')) as unknown
+        return typeof parsed === 'object' && parsed !== null ? (parsed as Frame) : null
     } catch {
         return null
     }

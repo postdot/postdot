@@ -4324,6 +4324,8 @@
     "assistant_action_export_design_label": "デザインをライブラリに追加",
     "assistant_action_see_design_label": "デザインを確認",
     "assistant_dictate": "音声入力",
+    "assistant_microphone_refused": "電話の設定で Postdot にマイクを許可してください。",
+    "assistant_password_hint": "Studio の会話にはアカウントが必要です。いったんログアウトし、API キーではなくパスワードでログインしてください。",
     "assistant_dictation_recording": "録音中",
     "assistant_dictation_stop": "録音を停止",
     "assistant_dictation_transcribing": "文字起こし中…",
