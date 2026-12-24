@@ -1,0 +1,183 @@
+.product-hero {
+    overflow: visible;
+}
+.product-hero .home-intro {
+    padding: 72px 24px 200px;
+}
+.product-hero .home-intro h1 {
+    max-width: 14ch;
+    margin-inline: auto;
+}
+.product-body {
+    max-width: 1200px;
+    margin: -160px auto 0;
+    padding: 0 40px 120px;
+    position: relative;
+}
+.product-chapter {
+    display: grid;
+    justify-items: center;
+    padding-top: 144px;
+}
+.product-chapter h2 {
+    max-width: 18ch;
+    margin: 0;
+    font-size: clamp(32px, 4.4vw, 52px);
+    font-weight: 500;
+    line-height: 1.08;
+    letter-spacing: -0.035em;
+    text-align: center;
+    text-wrap: balance;
+}
+.product-chapter h2 a {
+    color: inherit;
+    text-decoration: none;
+}
+.product-chapter p,
+.product-chapter ul {
+    max-width: 58ch;
+    margin: 20px 0 0;
+    font-size: 18px;
+    line-height: 1.65;
+    color: var(--home-muted);
+    text-align: center;
+    text-wrap: pretty;
+}
+.product-chapter p a {
+    color: var(--home-blue);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+.product-chapter strong {
+    font-weight: 550;
+    color: var(--home-ink);
+}
+.product-show {
+    width: 100%;
+    margin-top: 56px;
+}
+.product-shot img {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+/* Words beside their picture, which crosses the column on wide screens. */
+@media (min-width: 901px) {
+    .product-beside {
+        grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+        column-gap: 72px;
+        justify-items: start;
+        align-content: center;
+    }
+    .product-beside > * {
+        grid-column: 1;
+    }
+    .product-beside h2 {
+        align-self: end;
+        font-size: clamp(30px, 3.4vw, 42px);
+    }
+    .product-beside h2,
+    .product-beside p {
+        text-align: start;
+    }
+    .product-beside > .product-show {
+        grid-column: 2;
+        grid-row: 1 / span 6;
+        margin-top: 0;
+        align-self: center;
+    }
+}
+
+/* The poster, taken apart. */
+.product-poster {
+    --apart: 1;
+    display: grid;
+    place-items: center;
+    height: min(820px, 92svh);
+    perspective: 2200px;
+}
+.product-poster-stack {
+    position: relative;
+    height: min(660px, 74svh);
+    aspect-ratio: 4 / 5;
+    transform-style: preserve-3d;
+    transform: rotateX(calc(var(--apart) * 48deg)) rotateZ(calc(var(--apart) * -32deg))
+        scale(calc(1 - var(--apart) * 0.2));
+}
+.product-poster-stack img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border-radius: 3px;
+    transform: translateZ(calc(var(--layer) * var(--apart) * 92px));
+}
+.product-poster-stack img:first-child {
+    box-shadow: 0 40px 80px rgb(0 0 0 / 28%);
+}
+/* Apart, each layer is a sheet one can see, even where it is empty. */
+.product-poster-stack img:not(:first-child) {
+    outline: 1px solid rgb(255 255 255 / calc(var(--apart) * 45%));
+    background: rgb(255 255 255 / calc(var(--apart) * 4%));
+}
+
+.product-designs {
+    position: relative;
+    height: 560px;
+}
+.product-designs img {
+    position: absolute;
+    height: auto;
+    border-radius: 3px;
+    box-shadow: 0 28px 60px rgb(0 0 0 / 18%);
+}
+.product-designs img:first-child {
+    width: 58%;
+    inset-block-end: 0;
+    inset-inline-start: 0;
+    transform: rotate(-4deg);
+}
+.product-designs img:last-child {
+    width: 54%;
+    inset-block-start: 0;
+    inset-inline-end: 0;
+    transform: rotate(3deg);
+}
+
+@media (max-width: 900px) {
+    .product-hero .home-intro {
+        padding: 56px 24px 160px;
+    }
+    .product-body {
+        padding: 0 20px 72px;
+    }
+    .product-chapter {
+        padding-top: 96px;
+    }
+    .product-chapter p {
+        font-size: 17px;
+    }
+    .product-show {
+        margin-top: 36px;
+    }
+    .product-poster {
+        height: 118vw;
+        max-height: 80svh;
+        perspective: 1400px;
+    }
+    .product-poster-stack {
+        height: 96vw;
+        max-height: 64svh;
+    }
+    .product-poster-stack img {
+        transform: translateZ(calc(var(--layer) * var(--apart) * 52px));
+    }
+    .product-designs {
+        height: 110vw;
+        max-height: 560px;
+    }
+}
+.product-shot .themed-product-image {
+    margin: 0;
+}

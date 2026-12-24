@@ -787,7 +787,7 @@ async function takeView(
     const identities = view === 'assistant' ? DEMO_IDENTITIES : seeded.identities
     const page = await context.newPage()
     // A conversation carries the time of the server, which cannot be moved.
-    if (view !== 'assistant') await page.clock.setFixedTime(FROZEN_NOW)
+    await page.clock.setFixedTime(view === 'assistant' ? Date.now() : FROZEN_NOW)
     await page.route('**/api/**', async route => {
         const request = route.request()
         const requestUrl = request.url()
@@ -969,6 +969,7 @@ async function capture(page: Page, seeded: Seeded, view: View, theme: Theme): Pr
     } else if (view === 'assistant') {
         await openView(page, projectId, 'overview')
         await page.getByRole('button', { name: 'Assistant', exact: true }).first().click()
+        await page.getByRole('button', { name: 'New conversation', exact: true }).first().click()
         const field = page.getByRole('textbox', { name: /message/i }).first()
         await field.fill(assistantQuestion)
         await field.press('Enter')

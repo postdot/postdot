@@ -7,6 +7,8 @@ import { type DocsLanguage, localizePath } from '@/lib/i18n'
 import { usePublicCopy } from '@/lib/public-copy'
 
 import { ComparisonMatrix, ComparisonOverview, ComparisonTry } from './comparison'
+import { ThemedProductImage } from './product-image'
+import { ProductPage, productComponents } from './product-page'
 import { PublicFooter } from './public-footer'
 import { PublicHeader } from './public-header'
 import { Link } from './site-link'
@@ -71,8 +73,11 @@ export function EditorialIndex({
                     </a>
                 ) : null}
                 <div className="editorial-list">
-                    {pages.map(page => (
-                        <article key={page.url}>
+                    {picturedFirst(pages).map(page => (
+                        <article
+                            key={page.url}
+                            data-pictured={pictureOf(page) === undefined ? undefined : true}>
+                            <Picture page={page} />
                             {section === 'blog' && page.data.date ? (
                                 <time dateTime={page.data.date}>
                                     {formatDate(page.data.date, locale)}
@@ -91,6 +96,24 @@ export function EditorialIndex({
                 </div>
             </div>
         </EditorialShell>
+    )
+}
+
+const pictureOf = (page: EditorialPage) => ('picture' in page.data ? page.data.picture : undefined)
+
+const picturedFirst = (pages: EditorialPage[]) =>
+    pages.toSorted(
+        (one, other) =>
+            Number(pictureOf(one) === undefined) - Number(pictureOf(other) === undefined)
+    )
+
+/** Beside a title that already says what it is, so it says nothing more. */
+function Picture({ page }: { page: EditorialPage }) {
+    const name = pictureOf(page)
+    return name === undefined ? null : (
+        <Link href={page.url} aria-hidden="true" tabIndex={-1} className="editorial-picture">
+            <ThemedProductImage name={name} alt="" />
+        </Link>
     )
 }
 
@@ -117,6 +140,17 @@ export function EditorialArticle({
     const Content = page.data.body
     const area = copy.sections[section]
     const components = mdxComponents(copy.comparisonTableLabel, locale)
+    const guide = 'guide' in page.data ? page.data.guide : undefined
+    if (guide !== undefined)
+        return (
+            <ProductPage
+                title={page.data.title}
+                intro={page.data.description ?? ''}
+                guide={guide}
+                locale={locale}>
+                <Content components={{ ...components, ...productComponents }} />
+            </ProductPage>
+        )
     return (
         <EditorialShell>
             <article className="editorial-article">

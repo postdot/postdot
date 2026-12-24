@@ -12,6 +12,13 @@ const editorialSchema = pageSchema.extend({
     author: pageSchema.shape.title.optional(),
 })
 
+/** A page with a guide shows the product: its words come with pictures (`product-page.tsx`). */
+const featureSchema = editorialSchema.extend({
+    guide: pageSchema.shape.title.optional(),
+    /** The capture that stands for the page in the list. */
+    picture: pageSchema.shape.title.optional(),
+})
+
 const blog = defineCollections({
     type: 'doc',
     dir: './content/blog',
@@ -29,7 +36,7 @@ const comparisons = defineCollections({
 const features = defineCollections({
     type: 'doc',
     dir: './content/features',
-    schema: editorialSchema,
+    schema: featureSchema,
     async: true,
     postprocess: { includeProcessedMarkdown: true },
 })

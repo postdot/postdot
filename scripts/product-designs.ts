@@ -2,7 +2,7 @@
  * The designs of the demo project, for the product pictures and the demo: one poster in the
  * making and two templates. They are composed through the public API, as an agent would.
  */
-import type { DesignChange } from '@postdot/image-model'
+import type { DesignChange } from '../packages/image-model/src/index'
 
 /** The mark of the fictional magazine: three lines of tide under a sun. */
 const FIELD_NOTES_MARK = (ink: string) =>
@@ -219,3 +219,54 @@ export function demoDesigns(photo: string): readonly DemoDesign[] {
         },
     ]
 }
+
+/**
+ * Draws the designs for the public site, whole and the poster layer by layer:
+ *
+ *     bun scripts/product-designs.ts
+ */
+async function draw() {
+    const { applyChanges, createBlankDocument, placeLayers } =
+        await import('../packages/image-model/src/index')
+    const { createDesignRenderer } = await import('../packages/design-renderer/src/client')
+    const root = new URL('..', import.meta.url).pathname
+    const renderer = createDesignRenderer({
+        command: [process.execPath, `${root}packages/design-renderer/src/process.ts`],
+    })
+    const photo = await Bun.file(`${root}apps/docs/public/photos/bay.webp`).bytes()
+    const out = `${root}apps/docs/public/product/`
+    const save = async (document: unknown, file: string) => {
+        const { bytes } = await renderer.render({
+            document: JSON.stringify(document),
+            images: [['photo', photo]],
+            format: 'webp',
+            edge: 1000,
+        })
+        await Bun.write(`${out}${file}.webp`, bytes)
+        console.info(file, bytes.byteLength)
+    }
+    try {
+        for (const { name, changes } of demoDesigns('photo')) {
+            const next = applyChanges(createBlankDocument(), changes, () => 90)
+            const measured = await renderer.measure({ document: JSON.stringify(next.document) })
+            const heights = new Map(measured.boxes.map(({ id, height }) => [id, height]))
+            const document = placeLayers(
+                JSON.parse(measured.document) as typeof next.document,
+                next.places,
+                layer => heights.get(layer.id) ?? 0
+            )
+            const file = `design-${name.toLowerCase().replaceAll(/[^a-z]+/g, '-')}`
+            await save(document, file)
+            if (name !== posterName) continue
+            for (const [index, layer] of document.layers.entries())
+                await save(
+                    { ...document, page: { ...document.page, color: null }, layers: [layer] },
+                    `${file}-${index + 1}`
+                )
+        }
+    } finally {
+        renderer.stop()
+    }
+}
+
+if (import.meta.main) await draw()
