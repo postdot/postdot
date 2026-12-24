@@ -499,7 +499,7 @@ test('supports dense events and slot creation in the ReUI week view', async ({ p
     )
     // The first slot is midnight: at the top of the grid it is clear of the sticky header, which
     // otherwise covers its button whenever the grid opened around a later hour.
-    await weekScrollSurface.evaluate((surface) => {
+    await weekScrollSurface.evaluate(surface => {
         surface.scrollTop = 0
     })
     await emptyTimeSlot.hover()
