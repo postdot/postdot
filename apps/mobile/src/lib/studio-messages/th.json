@@ -805,6 +805,7 @@
     "review_links_turn_off": "ปิด",
     "review_links_valid_until": "ใช้ได้ถึง {date}",
     "review_links_validity_label": "อายุของลิงก์",
+    "session_expired_title": "เซสชันของคุณหมดอายุแล้ว",
     "share_links_description": "ปฏิทินอ่านอย่างเดียวของโพสต์ที่วางแผนและกำหนดเวลาของโปรเจกต์นี้ สำหรับคนที่ไม่มีบัญชี",
     "share_links_include_drafts": "รวมฉบับร่าง",
     "share_links_include_drafts_hint": "ใครก็ตามที่มีลิงก์สามารถอ่านได้",

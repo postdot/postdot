@@ -816,6 +816,7 @@
     "review_links_turn_off": "Desativar",
     "review_links_valid_until": "Válido até {date}",
     "review_links_validity_label": "Duração do link",
+    "session_expired_title": "Sua sessão expirou",
     "share_links_description": "Um calendário somente leitura com as publicações planejadas e agendadas deste projeto, para alguém sem conta.",
     "share_links_include_drafts": "Incluir rascunhos",
     "share_links_include_drafts_hint": "Qualquer pessoa com o link pode lê-los.",

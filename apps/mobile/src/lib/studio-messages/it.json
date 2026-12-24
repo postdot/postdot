@@ -816,6 +816,7 @@
     "review_links_turn_off": "Disattiva",
     "review_links_valid_until": "Valido fino al {date}",
     "review_links_validity_label": "Durata del link",
+    "session_expired_title": "La tua sessione è scaduta",
     "share_links_description": "Un calendario di sola lettura delle pubblicazioni pianificate e programmate di questo progetto, per chi non ha un account.",
     "share_links_include_drafts": "Includi bozze",
     "share_links_include_drafts_hint": "Chiunque abbia il link può leggerle.",

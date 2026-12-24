@@ -805,6 +805,7 @@
     "review_links_turn_off": "Tắt",
     "review_links_valid_until": "Có hiệu lực đến {date}",
     "review_links_validity_label": "Thời hạn liên kết",
+    "session_expired_title": "Phiên của bạn đã hết hạn",
     "share_links_description": "Lịch chỉ đọc các bài đã lên kế hoạch và đã lên lịch của dự án này, dành cho người không có tài khoản.",
     "share_links_include_drafts": "Bao gồm bản nháp",
     "share_links_include_drafts_hint": "Bất kỳ ai có liên kết đều có thể đọc.",

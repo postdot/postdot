@@ -805,6 +805,7 @@
     "review_links_turn_off": "Turn off",
     "review_links_valid_until": "Valid until {date}",
     "review_links_validity_label": "Link stays valid",
+    "session_expired_title": "Your session expired",
     "share_links_description": "A read-only calendar of this project’s planned and scheduled posts, for someone without an account.",
     "share_links_include_drafts": "Include drafts",
     "share_links_include_drafts_hint": "Anyone with the link can read them.",

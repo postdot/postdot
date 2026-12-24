@@ -827,6 +827,7 @@
     "review_links_turn_off": "Wyłącz",
     "review_links_valid_until": "Ważny do {date}",
     "review_links_validity_label": "Ważność linku",
+    "session_expired_title": "Sesja wygasła",
     "share_links_description": "Kalendarz tylko do odczytu z zaplanowanymi wpisami tego projektu, dla osoby bez konta.",
     "share_links_include_drafts": "Uwzględnij wersje robocze",
     "share_links_include_drafts_hint": "Każdy z linkiem może je przeczytać.",

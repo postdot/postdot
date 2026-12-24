@@ -805,6 +805,7 @@
     "review_links_turn_off": "無効にする",
     "review_links_valid_until": "{date} まで有効",
     "review_links_validity_label": "リンクの有効期間",
+    "session_expired_title": "セッションの有効期限が切れました",
     "share_links_description": "このプロジェクトの計画済み・予約済みの投稿を閲覧できる読み取り専用カレンダーです。アカウントのない人と共有できます。",
     "share_links_include_drafts": "下書きを含める",
     "share_links_include_drafts_hint": "リンクを知っている人は誰でも読めます。",

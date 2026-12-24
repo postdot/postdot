@@ -849,6 +849,7 @@
     "review_links_turn_off": "إيقاف",
     "review_links_valid_until": "صالح حتى {date}",
     "review_links_validity_label": "مدة صلاحية الرابط",
+    "session_expired_title": "انتهت صلاحية جلستك",
     "share_links_description": "تقويم للقراءة فقط لمنشورات هذا المشروع المخططة والمجدولة، لشخص لا يملك حسابًا.",
     "share_links_include_drafts": "تضمين المسودات",
     "share_links_include_drafts_hint": "يمكن لأي شخص يملك الرابط قراءتها.",

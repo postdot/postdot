@@ -805,6 +805,7 @@
     "review_links_turn_off": "停用",
     "review_links_valid_until": "有效期至 {date}",
     "review_links_validity_label": "链接有效期",
+    "session_expired_title": "会话已过期",
     "share_links_description": "此项目已计划和已排定帖子的只读日历，可分享给没有账户的人。",
     "share_links_include_drafts": "包含草稿",
     "share_links_include_drafts_hint": "任何获得链接的人都可以阅读。",

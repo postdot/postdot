@@ -173,9 +173,13 @@ export function ConnectScreen() {
                 setAuthError(t('server_tls_error'))
             } else if (error instanceof MobileApiError && error.code === 'timeout') {
                 setAuthError(t('request_timeout'))
+            } else if (error instanceof MobileApiError && error.code === 'sign_in_expired') {
+                setStarted(null)
+                setAuthError(say('session_expired_title'))
             } else {
                 setAuthError(
-                    started === null
+                    // Only a refused code is the code's fault.
+                    started === null || !isAuthenticationError(error)
                         ? refusal(error)
                         : codeKind === 'app'
                           ? say('two_factor_error_code')

@@ -805,6 +805,7 @@
     "review_links_turn_off": "Deaktivieren",
     "review_links_valid_until": "Gültig bis {date}",
     "review_links_validity_label": "Link gilt",
+    "session_expired_title": "Ihre Sitzung ist abgelaufen",
     "share_links_description": "Ein schreibgeschützter Kalender der geplanten und terminierten Beiträge dieses Projekts, für Personen ohne Konto.",
     "share_links_include_drafts": "Entwürfe einschließen",
     "share_links_include_drafts_hint": "Alle mit dem Link können sie lesen.",

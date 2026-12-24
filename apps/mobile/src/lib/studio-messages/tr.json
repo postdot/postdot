@@ -805,6 +805,7 @@
     "review_links_turn_off": "Kapat",
     "review_links_valid_until": "{date} tarihine kadar geçerli",
     "review_links_validity_label": "Bağlantı süresi",
+    "session_expired_title": "Oturumunuz sona erdi",
     "share_links_description": "Bu projenin planlanmış ve zamanlanmış gönderilerinin salt okunur takvimi. Hesabı olmayan biri de açabilir.",
     "share_links_include_drafts": "Taslakları dahil et",
     "share_links_include_drafts_hint": "Bağlantıya sahip herkes onları okuyabilir.",

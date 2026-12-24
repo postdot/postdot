@@ -805,6 +805,7 @@
     "review_links_turn_off": "Uitzetten",
     "review_links_valid_until": "Geldig tot {date}",
     "review_links_validity_label": "Link geldt",
+    "session_expired_title": "Je sessie is verlopen",
     "share_links_description": "Een alleen-lezen kalender van de geplande en ingeplande berichten van dit project, voor iemand zonder account.",
     "share_links_include_drafts": "Concepten meenemen",
     "share_links_include_drafts_hint": "Iedereen met de link kan ze lezen.",
