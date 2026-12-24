@@ -111,7 +111,7 @@ MCP `duplicate_post`) starts a new post with unscheduled drafts instead.
 
 ## Deleting a post
 
-From `0.1.0-alpha.15`, DELETE `/api/projects/{projectId}/posts/{postId}` (CLI
+DELETE `/api/projects/{projectId}/posts/{postId}` (CLI
 `posts delete`, MCP `delete_post`) moves a post to the trash and cancels its
 scheduled channels in the same step. It needs `publication:delete` and the
 person's agreement. Read the post first, then name the channels it cancels and
@@ -179,7 +179,7 @@ inspect the list before creating them again. Report unverified delivery honestly
 
 ## Reacting to due manual work
 
-From `0.1.0-alpha.10`, a project owner can subscribe a tool to project events with
+A project owner can subscribe a tool to project events with
 a webhook (Studio project settings, `/api/projects/{projectId}/webhooks`, MCP
 `create_webhook`; API keys need `webhook:manage`). A `publication.due` event names
 a manual publication that reached its time. Read its content with the API, post it,

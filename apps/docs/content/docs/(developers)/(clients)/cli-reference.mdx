@@ -989,8 +989,7 @@ preview. For permanent deletion with unresolved outcomes, also pass
 `--acknowledge-uncertain`. The CLI sends a single action request and reports the
 returned state; it does not silently retry a write or poll cleanup completion.
 
-Use `postdot workspaces ...` (`@postdot/cli`) or `bun run postdot workspaces ...`
-with `list`, `show`, `create`, `impact`, `archive`, `restore`, and `delete`.
+Use `postdot workspaces ...` with `list`, `show`, `create`, `impact`, `archive`, `restore`, and `delete`.
 Run `postdot workspaces delete --help` for its confirmation options. Workspace mutations authenticate with a scoped
 `POSTDOT_API_KEY` carrying `workspace:manage` across **All projects** (the
 source-checkout script also accepts `POSTDOT_SESSION_COOKIE`). To retire the default
@@ -1062,9 +1061,8 @@ generation before any provider spend.
 
 ## Administer the installation, access, keys and settings
 
-Both `@postdot/cli` (`postdot`) and the source-checkout script (`bun run postdot`)
-expose administrative command groups governed by your API key's capability ceiling
-and live roles:
+The administrative command groups follow your API key's capability ceiling and live roles.
+In a source checkout, `bun run postdot` runs the same CLI:
 
 | Command group                                                                                                                | Purpose & required capability                                                                                                                                                                                                                                                                  |
 | ---------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -1095,9 +1093,8 @@ For `instance bootstrap`, supply the bootstrap token via `--bootstrap-token-file
 `--bootstrap-token-stdin`, `POSTDOT_BOOTSTRAP_TOKEN`, or
 `POSTDOT_BOOTSTRAP_TOKEN_FILE`, and supply the administrator password via
 `--password-file` or `--password-stdin` (avoid passing secrets on shared command
-lines). For `settings recovery resume`, `@postdot/cli` takes `--token <token>`
-while `bun run postdot` accepts `--recovery-token <token>` so it does not collide
-with its global `--token` API-key flag.
+lines). For `settings recovery resume`, give the token with
+`--token <token>`.
 
 `settings single-sign-on get` prints the redirect URL to register in the provider. Saving
 checks the provider's OpenID configuration and takes effect without a restart; see

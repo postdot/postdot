@@ -2,7 +2,7 @@
 
 ## Start with Postdot's own diagnostics
 
-From `0.1.0-alpha.10`, an installation administrator (or an API key with
+An installation administrator (or an API key with
 `instance:admin`) can run the built-in checks and read recent failures before
 touching the host:
 
@@ -80,6 +80,14 @@ If a provider may already have accepted the post, preserve IDs/timestamps and
 inspect available remote evidence with authorized access. Do not blindly retry.
 A later empty/failed read is not proof no remote effect occurred. Separate a
 cached analytics read from an active provider refresh, which makes a real call.
+
+## Designs that are not drawn
+
+`image_design_renderer_unavailable` on looking at or exporting a design (from 0.13): the
+renderer is turned off (`POSTDOT_DESIGN_RENDERER_DIR=off`), busy, or could not start. It takes
+up to about 300 MB while it draws, so check the memory limit of the container first. It has no
+log of its own and starts again with the next request. `image_design_too_heavy` is about the
+pictures of that design, not about the server. The image editor in Studio does not use it.
 
 ## Automation runs refused
 
