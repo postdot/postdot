@@ -6,6 +6,8 @@ export const MAX_SVG_LENGTH = 200_000
 /** What a drawing may count once every shape it repeats is drawn. */
 const MAX_DRAWN = 50_000
 const MAX_DEPTH = 100
+/** Rules times shapes: past this, a style sheet costs more than the drawing is worth. */
+const MAX_COMPARED = 2_000_000
 
 export interface CleanSvg extends Size {
     readonly svg: string
@@ -172,6 +174,141 @@ function clean(node: Node): Node[] {
     ]
 }
 
+/** What a style may say that an attribute says as well. */
+const PRESENTATION = new Set(
+    (
+        'clip-path clip-rule color display fill fill-opacity fill-rule filter flood-color ' +
+        'flood-opacity font-family font-size font-style font-weight letter-spacing marker-end ' +
+        'marker-mid marker-start mask opacity stop-color stop-opacity stroke stroke-dasharray ' +
+        'stroke-dashoffset stroke-linecap stroke-linejoin stroke-miterlimit stroke-opacity ' +
+        'stroke-width text-anchor text-decoration visibility word-spacing'
+    ).split(' ')
+)
+
+type Declarations = readonly (readonly [name: string, value: string])[]
+
+function declarations(css: string): Declarations {
+    return css.split(';').flatMap(part => {
+        const colon = part.indexOf(':')
+        if (colon < 0) return []
+        const name = part.slice(0, colon).trim().toLowerCase()
+        const value = part
+            .slice(colon + 1)
+            .replace(/!\s*important/iu, '')
+            .trim()
+        return value === '' ? [] : [[name, value] as const]
+    })
+}
+
+interface Rule {
+    readonly tag: string | null
+    readonly id: string | null
+    readonly classes: readonly string[]
+    readonly weight: number
+    readonly says: Declarations
+}
+
+function withoutComments(css: string): string {
+    let kept = ''
+    let at = 0
+    for (;;) {
+        const start = css.indexOf('/*', at)
+        if (start < 0) return kept + css.slice(at)
+        const end = css.indexOf('*/', start + 2)
+        kept += css.slice(at, start)
+        if (end < 0) return kept
+        at = end + 2
+    }
+}
+
+/** The rules that name shapes one by one, and whether that was all of them. */
+function readRules(css: string): { readonly rules: Rule[]; readonly whole: boolean } {
+    const rules: Rule[] = []
+    let whole = true
+    for (const block of withoutComments(css).split('}')) {
+        if (block.trim() === '') continue
+        const brace = block.indexOf('{')
+        // Neither a rule nor one inside another, such as a media query.
+        if (brace < 0 || block.includes('{', brace + 1)) {
+            whole = false
+            continue
+        }
+        const says = declarations(block.slice(brace + 1))
+        if (says.some(([name]) => !PRESENTATION.has(name))) whole = false
+        for (const selector of block.slice(0, brace).split(',')) {
+            const named = /^([a-z][\w-]*|\*)?((?:[.#][\w-]+)*)$/iu.exec(selector.trim())
+            if (named === null || selector.trim() === '') {
+                whole = false
+                continue
+            }
+            const marks = named[2]!.match(/[.#][\w-]+/gu) ?? []
+            const ids = marks.filter(mark => mark.startsWith('#'))
+            const tag = named[1] === undefined || named[1] === '*' ? null : named[1]
+            rules.push({
+                tag,
+                id: ids[0]?.slice(1) ?? null,
+                classes: marks.filter(mark => mark.startsWith('.')).map(mark => mark.slice(1)),
+                weight: ids.length * 10_000 + (marks.length - ids.length) * 100 + (tag ? 1 : 0),
+                says,
+            })
+        }
+    }
+    return { rules, whole }
+}
+
+/**
+ * Writes styles on the shapes they are for. Some renderers read no style sheet, and drawing
+ * programs name their colors in one: without this a logo would be black on the phone.
+ */
+function inlineStyles(root: Node): Node {
+    const sheets: string[] = []
+    let shapes = 0
+    const collect = (node: Node) => {
+        shapes += 1
+        for (const child of node.children) {
+            if (typeof child === 'string') continue
+            if (child.name === 'style') sheets.push(child.children.join(''))
+            else collect(child)
+        }
+    }
+    collect(root)
+    const { rules, whole } = readRules(sheets.join('\n'))
+    if (rules.length * shapes > MAX_COMPARED) throw new Unreadable()
+    // Sorting keeps the order of equals: the later rule is the one that counts.
+    rules.sort((one, other) => one.weight - other.weight)
+    const inline = (node: Node): Node => {
+        const attributes = new Map(node.attributes)
+        const classes = (attributes.get('class') ?? '').split(/\s+/u)
+        const apply = (says: Declarations) => {
+            for (const [name, value] of says)
+                if (PRESENTATION.has(name)) attributes.set(name, value)
+        }
+        for (const rule of rules)
+            if (
+                (rule.tag === null || rule.tag === node.name) &&
+                (rule.id === null || rule.id === attributes.get('id')) &&
+                rule.classes.every(name => classes.includes(name))
+            )
+                apply(rule.says)
+        const own = declarations(attributes.get('style') ?? '')
+        apply(own)
+        const rest = own.filter(([name]) => !PRESENTATION.has(name))
+        if (rest.length === 0) attributes.delete('style')
+        else attributes.set('style', rest.map(pair => pair.join(':')).join(';'))
+        if (whole) attributes.delete('class')
+        return {
+            name: node.name,
+            attributes,
+            children: node.children.flatMap((child): (Node | string)[] => {
+                if (typeof child === 'string') return [child]
+                if (child.name === 'style') return whole ? [] : [child]
+                return [inline(child)]
+            }),
+        }
+    }
+    return inline(root)
+}
+
 /** What each name inside the drawing refers to, by address or in a style. */
 function references(node: Node): string[] {
     const found: string[] = []
@@ -233,8 +370,10 @@ const length = (value: string | undefined): number | null => {
  * Cleaning twice gives the same.
  */
 export function cleanSvg(source: string): CleanSvg | null {
+    // Editors add much that is dropped, but not this much.
+    if (source.length > MAX_SVG_LENGTH * 10) return null
     try {
-        const root = clean(parse(source.replace(/^\uFEFF/u, '').trim()))[0]!
+        const root = inlineStyles(clean(parse(source.replace(/^\uFEFF/u, '').trim()))[0]!)
         const given = root.attributes
             .get('viewBox')
             ?.trim()

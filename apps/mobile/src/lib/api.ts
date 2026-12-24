@@ -1708,6 +1708,7 @@ interface MediaUpkeep {
                 TreatyLikeResult<{
                     readonly active: readonly unknown[]
                     readonly history: readonly unknown[]
+                    readonly designs?: readonly { readonly name: string }[]
                 }>
             >
         }
