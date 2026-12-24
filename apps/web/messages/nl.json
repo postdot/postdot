@@ -6198,7 +6198,7 @@
     "image_effects_label": "Effecten",
     "image_shadow_label": "Schaduw",
     "image_grain_label": "Korrel",
-    "image_tint_label": "Tint",
+    "image_tint_label": "Kleurzweem",
     "image_fade_label": "Vervagen",
     "image_filters_label": "Filters",
     "image_filter_none": "Geen",
@@ -6208,6 +6208,6 @@
     "image_filter_soft": "Zacht",
     "image_filter_faded": "Verbleekt",
     "image_filter_dramatic": "Dramatisch",
-    "image_filter_mono": "Mono",
+    "image_filter_mono": "Zwart-wit",
     "image_filter_noir": "Noir"
 }
