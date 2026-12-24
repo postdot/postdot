@@ -209,6 +209,7 @@ export function createMcpRoutes(options: McpRoutesOptions) {
                 ...(sharedVisible ? {} : { hiddenOperationIds: sharedAssistantMcpOperationIds }),
                 serverVersion: options.serverVersion ?? '0.1.0',
                 modern,
+                listsEveryTool: new URL(request.url).searchParams.get('tools') === 'all',
                 allows: (capability: PostdotApiKeyCapability, tool?: McpTool) =>
                     tool === undefined
                         ? apiKeyHasCapability(key.permissions, capability)

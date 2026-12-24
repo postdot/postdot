@@ -307,6 +307,18 @@ roles. Project-scoped keys cannot manage workspaces or installation settings.
 | Comments and inbox          | Read comment snapshots and the project inbox, refresh comments, and queue a public reply         |
 | Import, export, and history | Download the import template or the project export as CSV, and read the project audit events     |
 
+The agent sees about 40 everyday tools: projects, channels, posts, scheduling, approvals,
+media, comments, and results. Three more reach everything else:
+
+| Tool            | What it does                                                                     |
+| --------------- | -------------------------------------------------------------------------------- |
+| `find_tools`    | Finds other tools from a few words and returns their schemas                     |
+| `run_read_tool` | Runs a found tool that only reads, so you can approve it once and for all        |
+| `run_tool`      | Runs any found tool, with the same permissions and confirmation as a listed tool |
+
+If your client searches tools by itself, give it the complete list by adding
+`?tools=all` to the address: `https://postdot.example.com/mcp?tools=all`.
+
 Use the tool schemas for each operation's exact arguments, permissions, external effects, and
 confirmation requirement.
 

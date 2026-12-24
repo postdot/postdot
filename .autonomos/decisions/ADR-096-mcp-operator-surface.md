@@ -42,6 +42,12 @@ scope, action capabilities, attribution and lifecycle rules. A new surface must 
    A test fails when an allow-listed operation is missing, has no capability, or a dispatch-capability
    operation lacks a confirmation rule.
 
+Amendment (2026-12-24, owner): the surface reached 425 tools and 366 KB, which an assistant reads
+before its first word. `tools/list` now gives the everyday tools (`everyday-tools.ts`, 49 KB) with
+`find_tools`, `run_read_tool` and `run_tool`. A tool reached this way keeps its capability and its
+confirmation. Reading has its own runner so that a person can approve it once without approving
+changes. Every tool stays callable by name, and `/mcp?tools=all` gives the complete list.
+
 ## Consequences
 
 Hosted agents that need OAuth cannot connect yet. Adding a public operation to MCP is a deliberate table

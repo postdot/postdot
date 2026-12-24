@@ -141,7 +141,7 @@ async function createMember(app: ReturnType<typeof createApp>, adminCookie: stri
 
 async function connectMcp(app: ReturnType<typeof createApp>, token: string) {
     const client = new Client({ name: 'mcp-security-test', version: '1.0.0' })
-    const transport = new StreamableHTTPClientTransport(new URL(`${baseURL}/mcp`), {
+    const transport = new StreamableHTTPClientTransport(new URL(`${baseURL}/mcp?tools=all`), {
         requestInit: { headers: { authorization: `Bearer ${token}` } },
         fetch: (input, init) => app.handle(new Request(input as string, init)),
     })

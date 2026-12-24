@@ -318,10 +318,13 @@ describe('diagnostics API routes and MCP tools', () => {
 
         const connectMcp = async (token: string) => {
             const client = new Client({ name: 'diag-mcp-test', version: '1.0.0' })
-            const transport = new StreamableHTTPClientTransport(new URL(`${baseURL}/mcp`), {
-                requestInit: { headers: { authorization: `Bearer ${token}` } },
-                fetch: (input, init) => fixture.app.handle(new Request(input as string, init)),
-            })
+            const transport = new StreamableHTTPClientTransport(
+                new URL(`${baseURL}/mcp?tools=all`),
+                {
+                    requestInit: { headers: { authorization: `Bearer ${token}` } },
+                    fetch: (input, init) => fixture.app.handle(new Request(input as string, init)),
+                }
+            )
             await client.connect(transport)
             return client
         }
