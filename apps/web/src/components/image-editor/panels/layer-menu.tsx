@@ -13,12 +13,15 @@ export interface LayerActions {
     readonly canPaste: boolean
     readonly canGroup: boolean
     readonly canUngroup: boolean
+    /** What is picked is one thing, with a name. */
+    readonly canRename: boolean
     /** Everything picked is hidden, or locked: the action then undoes it. */
     readonly hidden: boolean
     readonly locked: boolean
     readonly copy: (cutting: boolean) => void
     readonly paste: () => void
     readonly duplicate: () => void
+    readonly rename: () => void
     readonly group: () => void
     readonly ungroup: () => void
     readonly toggle: (what: 'hidden' | 'locked') => void
@@ -42,6 +45,7 @@ export function LayerMenu({ actions }: { readonly actions: LayerActions }) {
             {item(m.common_copy(), 'Ctrl C', () => actions.copy(false))}
             {paste}
             {item(m.queue_duplicate_draft(), 'Ctrl D', actions.duplicate)}
+            {actions.canRename ? item(m.channel_rename(), 'F2', actions.rename) : null}
             <DropdownMenuSeparator />
             {actions.canGroup ? item(m.image_group_action(), 'Ctrl G', actions.group) : null}
             {actions.canUngroup

@@ -134,6 +134,7 @@ const fixtures: readonly [readonly string[], string, Record<string, string>, unk
         { unread: 'true' },
         null,
     ],
+    [['assistant', 'conversation', 'models'], 'GET /api/assistant/shared/models', {}, null],
     [
         ['assistant', 'conversation', 'mentions', '--conversation', 'c1'],
         'GET /api/assistant/shared/mention-candidates',

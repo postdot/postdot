@@ -11,9 +11,11 @@ import { errorResponse } from '../projects/models'
 import type { AuthenticatedElysia } from '../projects/types'
 import {
     sharedActorOf,
+    sharedAssistantOff,
     sharedForbidden,
     sharedId,
     sharedListedConversationSchema,
+    sharedModelConnectionSchema,
     sharedNotFound,
     sharedNoticeSchema,
     presentConversation,
@@ -23,13 +25,14 @@ import {
     sharedSearchHitSchema,
     sharedUnavailable,
 } from './shared-models'
+import type { SharedRouteOptions } from './shared-routes'
 
 /**
  * Discovery over shared Assistant conversations: title and committed-message search, the people
  * a message may mention, the mention inbox, and the project-qualified routes a project-restricted
  * key uses. Every read applies the Labs switch, live access and the key ceiling.
  */
-export type SharedDiscoveryOptions = {
+export type SharedDiscoveryOptions = Pick<SharedRouteOptions, 'defaultSelection' | 'models'> & {
     readonly labsSettings: Pick<InstallationLabsSettingsStore, 'isEnabled'>
     readonly conversations?: SharedAssistantConversationStore
     readonly search?: SharedAssistantSearchStore
@@ -95,6 +98,38 @@ export function registerSharedAssistantDiscoveryRoutes<
                         )
                     ).map(hit => presentSearchHit(hit)),
                 }
+            }
+        )
+        .get(
+            '/api/assistant/shared/models',
+            {
+                auth: true,
+                response: {
+                    200: Type.Object({
+                        connections: Type.Array(sharedModelConnectionSchema),
+                        default: Type.Union([
+                            Type.Object({ connectionId: Type.String(), model: Type.String() }),
+                            Type.Null(),
+                        ]),
+                    }),
+                    401: errorResponse,
+                    403: sharedForbidden,
+                    503: errorResponse,
+                },
+                detail: {
+                    operationId: 'listSharedAssistantModels',
+                    summary: 'List the models a shared conversation can use',
+                    description:
+                        'The connections in use and their models, by id and name, with the one a new conversation starts on. No address or key is included. Answers 503 while no model is configured. Requires a session or an API key with conversation:read.',
+                    tags: ['Assistant conversations'],
+                },
+            },
+            async ({ status }) => {
+                const disabled = await gate()
+                if (disabled !== null) return status(403, disabled)
+                const connections = [...((await options.models?.()) ?? [])]
+                if (connections.length === 0) return status(503, sharedAssistantOff)
+                return { connections, default: options.defaultSelection?.() ?? null }
             }
         )
         .get(

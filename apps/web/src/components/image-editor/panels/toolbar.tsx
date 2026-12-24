@@ -104,7 +104,7 @@ export function Toolbar({
             shortcut={shortcut}
             aria-pressed={tool === value}
             data-image-tool={value}
-            className="aria-pressed:bg-action aria-pressed:text-action-foreground [&_svg]:size-5!"
+            className="aria-pressed:bg-action! aria-pressed:text-action-foreground! [&_svg]:size-5!"
             onMouseDown={keepFocus}
             onClick={() => onTool(value)}>
             {icon}

@@ -1,8 +1,10 @@
 import type { Project } from '@postdot/client'
+import type { ComponentProps } from 'react'
 import { Text } from 'react-native'
 
 import { appearanceLabelKey, appearanceValues, languageOptions } from '../lib/pickers'
 import { useApp } from '../lib/state'
+import { ProjectMark } from './brand/ProjectMark'
 import { GroupedSection } from './primitives/GroupedSection'
 import { SettingsRow } from './primitives/SettingsRow'
 
@@ -60,10 +62,13 @@ export function AppearanceOptions() {
 export function ProjectOptions({
     projects,
     projectId,
+    server,
     onSelect,
 }: {
     readonly projects: readonly Project[]
     readonly projectId: string | null
+    /** The session its pictures are read with. */
+    readonly server: ComponentProps<typeof ProjectMark>['server']
     readonly onSelect: (projectId: string) => void
 }) {
     return (
@@ -72,6 +77,7 @@ export function ProjectOptions({
                 <SettingsRow
                     key={project.id}
                     label={project.name}
+                    icon={<ProjectMark project={project} server={server} />}
                     selected={project.id === projectId}
                     showChevron={false}
                     onPress={() => onSelect(project.id)}

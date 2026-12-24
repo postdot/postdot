@@ -108,15 +108,38 @@ export function mergeSharedMessages(
     current: readonly SharedMessage[],
     incoming: readonly SharedMessage[]
 ): readonly SharedMessage[] {
-    if (incoming.length === 0) return current
     const byId = new Map(current.map(message => [message.id, message]))
-    for (const message of incoming) byId.set(message.id, message)
-    return [...byId.values()].sort((a, b) => a.position - b.position)
+    const fresh = incoming.filter(
+        message => JSON.stringify(byId.get(message.id)) !== JSON.stringify(message)
+    )
+    if (fresh.length === 0) return current
+    for (const message of fresh) byId.set(message.id, message)
+    return [...byId.values()].sort(
+        (a, b) => a.position - b.position || (a.role === b.role ? 0 : a.role === 'user' ? -1 : 1)
+    )
 }
 
-/** The cursor the next history poll asks after: the last committed position. */
+/**
+ * The cursor the next history poll asks after. A question and its answer share one position, so
+ * the last one is always read again: its answer comes, or grows, under the same number.
+ */
 export function historyCursor(messages: readonly SharedMessage[], fallback: number): number {
-    return messages.at(-1)?.position ?? fallback
+    const last = messages.at(-1)
+    return last === undefined ? fallback : Math.max(0, last.position - 1)
+}
+
+/** The question nothing answers any more: its turn ended without a word. */
+export function unanswered(
+    messages: readonly SharedMessage[],
+    status: SharedTurnStatus | null
+): SharedMessage | null {
+    const last = messages.at(-1)
+    return status !== null &&
+        !turnIsBusy(status) &&
+        last?.role === 'user' &&
+        waitingApprovals(status).length === 0
+        ? last
+        : null
 }
 
 /** Whether an answer is running or waiting in the queue right now. */

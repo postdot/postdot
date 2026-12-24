@@ -297,7 +297,10 @@ export function requiredApiKeyCapability(
             const shared = segments.slice(3)
             if (shared[0] === 'search' && shared.length === 1)
                 return normalizedMethod === 'GET' ? 'conversation:read' : null
-            if (shared[0] === 'mention-candidates' && shared.length === 1)
+            if (
+                (shared[0] === 'mention-candidates' || shared[0] === 'models') &&
+                shared.length === 1
+            )
                 return normalizedMethod === 'GET' ? 'conversation:read' : null
             if (shared[0] === 'inbox') {
                 if (shared.length === 1)

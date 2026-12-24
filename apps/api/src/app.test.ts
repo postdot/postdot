@@ -1844,6 +1844,7 @@ describe('Postdot API', () => {
                 '/api/assistant/shared/conversations/{conversationId}/approvals/{callId}/{decision}',
                 '/api/assistant/shared/conversations/{conversationId}/events',
                 '/api/assistant/shared/search',
+                '/api/assistant/shared/models',
                 '/api/assistant/shared/mention-candidates',
                 '/api/assistant/shared/inbox',
                 '/api/assistant/shared/inbox/read',

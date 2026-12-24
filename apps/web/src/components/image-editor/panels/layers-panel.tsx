@@ -1,9 +1,13 @@
 import {
     basePhoto,
+    groupsAround,
     type ImageDocument,
     type Layer,
+    MAX_NAME,
     patchLayers,
     placeAbove,
+    renameLayers,
+    stackRows,
 } from '@postdot/image-model'
 import { ContextMenu, ContextMenuTrigger } from '@postdot/ui/components/context-menu'
 import { IconButton } from '@postdot/ui/components/icon-button'
@@ -25,6 +29,7 @@ import { ArrowIcon, BlurIcon, EllipseIcon, LineIcon, RectangleIcon, TextIcon } f
 const ROW = 36
 
 export function layerName(layer: Layer, isPhoto: boolean): string {
+    if (layer.name !== null) return layer.name
     if (layer.kind === 'text') return layer.text.trim().split('\n')[0] || m.image_text_label()
     if (layer.kind === 'image') return isPhoto ? m.image_photo_label() : m.image_picture_label()
     if (layer.kind === 'vector' || layer.kind === 'drawing') return m.image_drawing_label()
@@ -47,47 +52,44 @@ interface LayersPanelProps {
     readonly selection: readonly string[]
     /** The actions on the picked layers, opened from a row. */
     readonly menu: ReactNode
+    /** The picked row is being named. */
+    readonly renaming: boolean
+    readonly onRename: (renaming: boolean) => void
     readonly onSelect: (ids: string[]) => void
 }
 
-interface Row {
-    readonly key: string
-    /** Top first. A group stands for all its members. */
-    readonly layers: readonly Layer[]
-    readonly group: string | null
-    readonly kind: 'layer' | 'member' | 'group'
-}
-
-/** The rows shown, top first, with the members of a group under its own row. */
-function rowsOf(layers: readonly Layer[], closed: ReadonlySet<string>): Row[] {
-    const rows: Row[] = []
-    for (const layer of layers.toReversed()) {
-        const { group } = layer
-        const members = group === null ? [] : layers.filter(item => item.group === group)
-        if (group === null || members.length < 2) {
-            rows.push({ key: layer.id, layers: [layer], group: null, kind: 'layer' })
-            continue
-        }
-        if (members.at(-1) === layer)
-            rows.push({ key: group, layers: members.toReversed(), group, kind: 'group' })
-        if (!closed.has(group)) rows.push({ key: layer.id, layers: [layer], group, kind: 'member' })
-    }
-    return rows
-}
-
-/** The objects, top first. Drag a row to restack it, or into a group and out of it. */
-export function LayersPanel({ history, images, selection, menu, onSelect }: LayersPanelProps) {
-    const { layers } = history.document
+/**
+ * The objects, top first. Drag a row to restack it, or into a group and out of it. F2 or a double
+ * click names it.
+ */
+export function LayersPanel({
+    history,
+    images,
+    selection,
+    menu,
+    renaming,
+    onRename,
+    onSelect,
+}: LayersPanelProps) {
     const photo = basePhoto(history.document)
-    const [closed, setClosed] = useState<ReadonlySet<string>>(new Set())
-    const rows = rowsOf(layers, closed)
+    const [shut, setShut] = useState<ReadonlySet<string>>(new Set())
+    // What is being named is shown, whatever was closed around it.
+    const around = renaming
+        ? groupsAround(history.document, selection).filter(({ id }) => shut.has(id))
+        : []
+    const closed =
+        around.length === 0
+            ? shut
+            : new Set([...shut].filter(key => !around.some(({ id }) => id === key)))
+    const rows = stackRows(history.document, closed)
     const [drag, setDrag] = useState<{ index: number; count: number; dy: number } | null>(null)
     const start = useRef<{ y: number; index: number } | null>(null)
 
     // The rows a drag takes along, and where they may land among the others.
     const countAt = (index: number) => {
-        const row = rows[index]!
-        return row.kind === 'group' && !closed.has(row.group!) ? row.layers.length + 1 : 1
+        const { group } = rows[index]!
+        if (group === null) return 1
+        return 1 + rows.filter(({ path }) => path.some(({ id }) => id === group.id)).length
     }
     const target = ({ index, count, dy }: NonNullable<typeof drag>) =>
         Math.min(rows.length - count - (photo ? 1 : 0), Math.max(0, index + Math.round(dy / ROW)))
@@ -125,11 +127,12 @@ export function LayersPanel({ history, images, selection, menu, onSelect }: Laye
             if (to !== drag.index) {
                 const below = rest[to]
                 const above = rest[to - 1]
-                // Above the row of a group is outside it; between its members is inside.
-                const open = below?.kind === 'member' ? below.group : null
-                const last = above?.kind === 'member' && above.group === moving.group
-                const into =
-                    moving.kind === 'group' ? undefined : (open ?? (last ? above.group : null))
+                // Above the row of a group is outside it; between its members is inside. Under
+                // the last member of its own group, a row is still in it.
+                const own = moving.path.at(-1)
+                const stays = own && above?.path.some(({ id }) => id === own.id)
+                const open = below?.path ?? []
+                const into = stays && open.length < moving.path.length ? moving.path : open
                 history.update(current =>
                     placeAbove(
                         current,
@@ -152,10 +155,13 @@ export function LayersPanel({ history, images, selection, menu, onSelect }: Laye
                 render={<ul className="grid grid-cols-1" aria-label={m.image_layers_label()} />}>
                 {rows.map((row, index) => {
                     const [layer] = row.layers as [Layer]
-                    const isGroup = row.kind === 'group'
+                    const { group } = row
                     const isPhoto = layer === photo
-                    const name = isGroup ? m.image_group_label() : layerName(layer, isPhoto)
+                    const name = group
+                        ? (group.name ?? m.image_group_label())
+                        : layerName(layer, isPhoto)
                     const selected = row.layers.every(item => selection.includes(item.id))
+                    const naming = renaming && selected && row.layers.length === selection.length
                     const dragged =
                         drag !== null && index >= drag.index && index < drag.index + drag.count
                     const hidden = row.layers.every(item => item.hidden)
@@ -177,17 +183,28 @@ export function LayersPanel({ history, images, selection, menu, onSelect }: Laye
                     return (
                         <li
                             key={row.key}
-                            data-layer-row={row.kind}
-                            style={{ height: ROW, transform: `translateY(${shift}px)` }}
+                            data-layer-row={
+                                group ? 'group' : row.path.length > 0 ? 'member' : 'layer'
+                            }
+                            style={{
+                                height: ROW,
+                                transform: `translateY(${shift}px)`,
+                                // Deep in, the name keeps most of the width.
+                                paddingInlineStart: 8 + Math.min(row.path.length, 5) * 14,
+                            }}
                             className={cn(
-                                'group/layer relative flex touch-pan-y items-center gap-2 rounded-md ps-2 pe-1 text-xs select-none',
-                                row.kind === 'member' && 'ps-6',
+                                'group/layer relative flex touch-pan-y items-center gap-2 rounded-md pe-1 text-xs select-none',
                                 drag && !dragged && 'transition-transform duration-150',
                                 dragged && 'z-10 bg-surface-raised shadow-overlay',
                                 selected ? 'bg-surface-selected' : 'hover:bg-surface-hover',
                                 hidden && 'text-muted-foreground'
                             )}
                             onPointerDown={event => onPointerDown(event, row, index)}
+                            // A press is held by the row, for the drag: so are its clicks.
+                            onDoubleClick={event => {
+                                if (!(event.target as Element).closest('[data-row-action]'))
+                                    onRename(true)
+                            }}
                             onPointerMove={event => {
                                 if (start.current === null) return
                                 const dy = event.clientY - start.current.y
@@ -201,23 +218,23 @@ export function LayersPanel({ history, images, selection, menu, onSelect }: Laye
                                 start.current = null
                                 setDrag(null)
                             }}>
-                            {isGroup ? (
+                            {group ? (
                                 <button
                                     type="button"
                                     data-row-action="true"
                                     aria-label={name}
-                                    aria-expanded={!closed.has(row.group!)}
+                                    aria-expanded={!closed.has(group.id)}
                                     className="flex size-5 shrink-0 items-center justify-center rounded-sm text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                     onClick={() => {
                                         const next = new Set(closed)
-                                        if (!next.delete(row.group!)) next.add(row.group!)
-                                        setClosed(next)
+                                        if (!next.delete(group.id)) next.add(group.id)
+                                        setShut(next)
                                     }}>
                                     <AltArrowDownIcon
                                         aria-hidden="true"
                                         className={cn(
                                             'size-3.5 transition-transform',
-                                            closed.has(row.group!) && '-rotate-90 rtl:rotate-90'
+                                            closed.has(group.id) && '-rotate-90 rtl:rotate-90'
                                         )}
                                     />
                                 </button>
@@ -226,17 +243,35 @@ export function LayersPanel({ history, images, selection, menu, onSelect }: Laye
                                     <LayerMark layer={layer} images={images} />
                                 </span>
                             )}
-                            <button
-                                type="button"
-                                aria-pressed={selected}
-                                className="min-w-0 flex-1 cursor-default truncate rounded-sm text-start outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                                // Pointers select on press, above; this answers the keyboard.
-                                onClick={event => {
-                                    if (event.detail === 0)
-                                        onSelect(row.layers.map(item => item.id))
-                                }}>
-                                {name}
-                            </button>
+                            {naming ? (
+                                <NameField
+                                    label={m.channel_rename()}
+                                    name={name}
+                                    onDone={typed => {
+                                        onRename(false)
+                                        if (typed === null || typed.trim() === name) return
+                                        history.update(current =>
+                                            renameLayers(
+                                                current,
+                                                row.layers.map(item => item.id),
+                                                typed
+                                            )
+                                        )
+                                    }}
+                                />
+                            ) : (
+                                <button
+                                    type="button"
+                                    aria-pressed={selected}
+                                    className="min-w-0 flex-1 cursor-default truncate rounded-sm text-start outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                    // Pointers select on press, above; this answers the keyboard.
+                                    onClick={event => {
+                                        if (event.detail === 0)
+                                            onSelect(row.layers.map(item => item.id))
+                                    }}>
+                                    {name}
+                                </button>
+                            )}
                             <span data-row-action="true" className="flex">
                                 <IconButton
                                     type="button"
@@ -277,6 +312,46 @@ export function LayersPanel({ history, images, selection, menu, onSelect }: Laye
             </ContextMenuTrigger>
             {menu}
         </ContextMenu>
+    )
+}
+
+/** The name of a row, while it is typed. Enter or leaving keeps it, Escape does not. */
+function NameField({
+    label,
+    name,
+    onDone,
+}: {
+    readonly label: string
+    readonly name: string
+    readonly onDone: (typed: string | null) => void
+}) {
+    const done = useRef(false)
+    const finish = (typed: string | null) => {
+        if (done.current) return
+        done.current = true
+        onDone(typed)
+    }
+    return (
+        <input
+            data-row-action="true"
+            aria-label={label}
+            defaultValue={name}
+            maxLength={MAX_NAME}
+            dir="auto"
+            ref={input => {
+                if (input && document.activeElement !== input && !done.current) {
+                    input.focus()
+                    input.select()
+                }
+            }}
+            className="h-7 min-w-0 flex-1 rounded-sm bg-surface-control px-1 outline-none ring-2 ring-ring"
+            onBlur={event => finish(event.currentTarget.value)}
+            onKeyDown={event => {
+                event.stopPropagation()
+                if (event.key === 'Enter') finish(event.currentTarget.value)
+                if (event.key === 'Escape') finish(null)
+            }}
+        />
     )
 }
 

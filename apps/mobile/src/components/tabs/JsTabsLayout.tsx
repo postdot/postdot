@@ -8,6 +8,7 @@ import { useApp } from '../../lib/state'
 import { fontFor, RADIUS_SM, type Destination } from '../../lib/theme'
 import { BoldIcon, SolarIcon, type BoldIconName } from '../Icon'
 import { CreateSheet } from './CreateSheet'
+import { Edge } from './Edge'
 import { approvalBadgeText } from './tabs-logic'
 import { TopBar } from './TopBar'
 import { useApprovalCount } from './use-approval-count'
@@ -41,10 +42,9 @@ function NativeFeelingTabBar({ state, descriptors, emitter, navigateToTab }: Tab
             style={{
                 flexDirection: 'row',
                 backgroundColor: theme.background,
-                borderTopWidth: 1,
-                borderTopColor: theme.border,
                 paddingBottom: insets.bottom,
             }}>
+            <Edge side="top" />
             {state.routes.map((route, index) => {
                 const focused = state.index === index
                 const place = tabIcons[route.name]

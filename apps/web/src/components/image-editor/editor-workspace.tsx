@@ -24,10 +24,10 @@ import {
     visibleSize,
     patchLayers,
     copyLayers,
+    canUngroup,
     groupLayers,
     ungroupLayers,
     wholeGroup,
-    withGroups,
     type LayerPatch,
 } from '@postdot/image-model'
 import { Alert, AlertDescription } from '@postdot/ui/components/alert'
@@ -101,6 +101,7 @@ export interface ImageEditorProps {
     readonly start?: { readonly designId: string; readonly asCopy: boolean } | null
     /** Whether a picture is wanted for something, such as a post, rather than kept to go on. */
     readonly forPost: boolean
+    readonly onDesignCreated?: (() => void) | undefined
     /** Takes the exported picture. The editor closes, unless `stay` says otherwise. */
     readonly onSave: (file: File, editorState: string, stay: boolean) => Promise<void>
     readonly onUploadImage: (file: File) => Promise<MediaReference>
@@ -116,6 +117,7 @@ export function EditorWorkspace({
     openedName,
     readDesign,
     forPost,
+    onDesignCreated,
     requestClose,
     onClose,
     onSave,
@@ -141,6 +143,7 @@ export function EditorWorkspace({
     const [picking, setPicking] = useState<{ use: (color: string) => void } | null>(null)
     const [panning, setPanning] = useState(false)
     const [layersOpen, setLayersOpen] = useState(false)
+    const [renaming, setRenaming] = useState(false)
     const [saving, setSaving] = useState(false)
     const [design, setDesign] = useState(openedDesign)
     const [name, setName] = useState(openedName)
@@ -378,6 +381,7 @@ export function EditorWorkspace({
             setDesign(saved)
             setName(saved.name)
             history.markSaved(shown)
+            if (design === null) onDesignCreated?.()
             toast.add({ type: 'success', title: m.image_design_saved_message() })
             void queryClient.invalidateQueries({ queryKey: imageDesignsKey(projectId) })
             return saved
@@ -470,9 +474,14 @@ export function EditorWorkspace({
         return true
     }
 
-    function group() {
-        history.update(current => groupLayers(current, selection))
-        setSelection(withGroups(history.read(), selection))
+    const group = () => history.update(current => groupLayers(current, selection))
+    const canRename =
+        selected.length === 1 || (selected.length > 1 && wholeGroup(doc, selection) !== null)
+    function rename() {
+        if (!canRename) return
+        // The list has a place of its own on a wide screen.
+        if (!matchMedia('(min-width: 64rem)').matches) setLayersOpen(true)
+        setRenaming(true)
     }
 
     function toggle(what: 'hidden' | 'locked') {
@@ -547,7 +556,8 @@ export function EditorWorkspace({
             return true
         }
         if (event.altKey) return false
-        if (key === 'delete' || key === 'backspace') remove(selection)
+        if (key === 'f2') rename()
+        else if (key === 'delete' || key === 'backspace') remove(selection)
         else if (key === ']') move('front')
         else if (key === '[') move('back')
         else if (event.code === 'Digit1' && event.shiftKey) canvasView.fit()
@@ -613,12 +623,14 @@ export function EditorWorkspace({
         canGroup:
             selected.filter(layer => layer !== photo).length > 1 &&
             wholeGroup(doc, selection) === null,
-        canUngroup: selected.some(layer => layer.group !== null),
+        canUngroup: canUngroup(doc, selection),
+        canRename,
         hidden: selected.every(layer => layer.hidden),
         locked: selected.every(layer => layer.locked),
         copy,
         paste,
         duplicate: () => duplicate(selected, nudgeStep),
+        rename,
         group,
         ungroup: () => history.update(current => ungroupLayers(current, selection)),
         toggle,
@@ -631,6 +643,8 @@ export function EditorWorkspace({
             images={images}
             selection={selection}
             menu={<LayerMenu actions={actions} />}
+            renaming={renaming}
+            onRename={setRenaming}
             onSelect={select}
         />
     )

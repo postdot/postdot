@@ -16,7 +16,7 @@ import {
     type Layer,
     type Size,
 } from './image-document'
-import { groupLayers, reorder, ungroupLayers, type LayerMove } from './stack'
+import { groupLayers, renameLayers, reorder, ungroupLayers, type LayerMove } from './stack'
 import { cleanSvg } from './svg'
 
 /** Where a layer goes on its page, for who cannot see it: edges and middles instead of numbers. */
@@ -44,7 +44,7 @@ export type DesignChange =
     | { readonly do: 'place'; readonly id: string; readonly place: Placement }
     | { readonly do: 'remove'; readonly ids: readonly string[] }
     | { readonly do: 'order'; readonly ids: readonly string[]; readonly to: LayerMove }
-    | { readonly do: 'group'; readonly ids: readonly string[] }
+    | { readonly do: 'group'; readonly ids: readonly string[]; readonly name?: string }
     | { readonly do: 'ungroup'; readonly ids: readonly string[] }
     | {
           readonly do: 'page'
@@ -111,7 +111,8 @@ const HINTS: Readonly<Record<string, string>> = {
 
 /** Puts fields on a layer the way a stored document is read, and refuses what that would change. */
 function written(layer: Layer, fields: Fields, index: number): Layer {
-    const { id: _id, kind: _kind, ...given } = fields
+    // Groups are made and undone by changes of their own, which keep their members together.
+    const { id: _id, kind: _kind, groups: _groups, ...given } = fields
     const asked: Record<string, unknown> = { ...given }
     // A text is as tall as its lines. Whoever gives it a height, often one read here, loses nothing.
     if (layer.kind === 'text') delete asked.height
@@ -231,6 +232,7 @@ export function applyChanges(
             case 'group':
                 known(change.ids)
                 now = groupLayers(now, change.ids)
+                if (change.name !== undefined) now = renameLayers(now, change.ids, change.name)
                 return
             case 'ungroup':
                 known(change.ids)

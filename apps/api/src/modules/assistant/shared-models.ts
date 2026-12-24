@@ -1,6 +1,6 @@
 import { assistantBlockSchema } from '@postdot/core'
 import type { SharedAssistantActor, SharedAssistantPrincipal } from '@postdot/db'
-import { Type } from 'typebox'
+import { Type, type Static } from 'typebox'
 
 import {
     capabilitiesForPermissions,
@@ -126,6 +126,13 @@ export const sharedNoticeSchema = Type.Object({
     createdAt: Type.Integer(),
     readAt: Type.Union([Type.Integer(), Type.Null()]),
 })
+
+export const sharedModelConnectionSchema = Type.Object({
+    id: Type.String(),
+    label: Type.String(),
+    models: Type.Array(Type.Object({ id: Type.String(), name: Type.Optional(Type.String()) })),
+})
+export type SharedModelConnection = Static<typeof sharedModelConnectionSchema>
 
 export const sharedPersonSchema = Type.Object({ id: Type.String(), name: Type.String() })
 

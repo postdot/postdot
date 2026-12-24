@@ -102,6 +102,7 @@ it('answers every shared route with the Labs gate while the feature is off', asy
             ['GET', '/api/assistant/shared/conversations'],
             ['GET', '/api/assistant/shared/search?q=anything'],
             ['GET', '/api/assistant/shared/inbox'],
+            ['GET', '/api/assistant/shared/models'],
             ['GET', '/api/assistant/shared/mention-candidates?conversationId=c1'],
             ['GET', '/api/assistant/shared/conversations/c1/events'],
             ['POST', '/api/assistant/shared/conversations'],
@@ -903,6 +904,14 @@ it('falls back to the installation default connection and model on create', asyn
                 })
             )
 
+        const models = () =>
+            app.handle(
+                new Request(`${baseURL}/api/assistant/shared/models`, {
+                    headers: { cookie: owner },
+                })
+            )
+        expect((await models()).status).toBe(503)
+
         // No default is configured yet: naming neither connection nor model cannot create.
         const refused = await create({ title: 'No default', projectId: project.project.id })
         expect(refused.status).toBe(503)
@@ -929,6 +938,19 @@ it('falls back to the installation default connection and model on create', asyn
         await settings.save({
             enabled: true,
             limits: { maxRunning: 4, maxTurns: 12, answerTimeoutSeconds: 120, retentionDays: 90 },
+        })
+        // What a conversation can be switched to, by name: neither the address nor the key.
+        const offered = await models()
+        expect(offered.status).toBe(200)
+        expect(await offered.json()).toEqual({
+            connections: [
+                {
+                    id: connection.connection.id,
+                    label: 'Fixture',
+                    models: [{ id: 'fixture-model' }],
+                },
+            ],
+            default: { connectionId: connection.connection.id, model: 'fixture-model' },
         })
         const created = await create({ title: 'With default', projectId: project.project.id })
         expect(created.status).toBe(201)

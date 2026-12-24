@@ -333,6 +333,16 @@ export function registerAssistantConversationCommands(program: Command) {
             .participants.me.delete()
     )
 
+    runOperation(
+        commandAt(
+            program,
+            'assistant conversation models',
+            'List the models a conversation can use.'
+        ),
+        'instance',
+        ({ client }) => client.api.assistant.shared.models.get()
+    )
+
     const mentions = commandAt(
         program,
         'assistant conversation mentions',

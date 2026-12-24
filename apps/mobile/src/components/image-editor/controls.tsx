@@ -35,9 +35,9 @@ export function ToolButton({
                 onPress()
             }}
             style={({ pressed }) => ({
-                minWidth: 72,
+                flex: 1,
                 minHeight: 58,
-                paddingHorizontal: 8,
+                paddingHorizontal: 2,
                 gap: 4,
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -48,6 +48,8 @@ export function ToolButton({
             <SolarIcon name={icon} color={theme.ink} size={22} />
             <Text
                 numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.8}
                 style={{ color: theme.ink, fontFamily: fontFor(500, locale), fontSize: 11 }}>
                 {label}
             </Text>
@@ -55,17 +57,85 @@ export function ToolButton({
     )
 }
 
-/** A row of tools wider than the phone. */
+/** The tools of the moment: all of them in sight, none to look for by scrolling. */
 export function ToolRow({ children }: { readonly children: ReactNode }) {
     return (
-        <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            keyboardShouldPersistTaps="handled"
-            style={{ flexGrow: 0 }}
-            contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 8, justifyContent: 'center' }}>
+        <View
+            style={{
+                flexDirection: 'row',
+                alignSelf: 'center',
+                width: '100%',
+                maxWidth: 520,
+                paddingHorizontal: 6,
+            }}>
             {children}
-        </ScrollView>
+        </View>
+    )
+}
+
+/** The tools used less often, four in a row. */
+export function ToolGrid({ children }: { readonly children: readonly ReactNode[] }) {
+    return (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+            {children.map((child, index) => (
+                <View key={index} style={{ width: '25%' }}>
+                    {child}
+                </View>
+            ))}
+        </View>
+    )
+}
+
+/** Closes what is open and keeps it as it is. */
+export function DoneButton({ onPress }: { readonly onPress: () => void }) {
+    const { say, theme } = useApp()
+    return (
+        <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={say('common_done')}
+            onPress={() => {
+                tick()
+                onPress()
+            }}
+            hitSlop={6}
+            style={({ pressed }) => ({
+                width: 44,
+                height: 40,
+                alignItems: 'center',
+                justifyContent: 'center',
+                borderRadius: RADIUS_SM,
+                backgroundColor: theme.ink,
+                opacity: pressed ? 0.7 : 1,
+            })}>
+            <SolarIcon name="check" color={theme.background} size={20} />
+        </Pressable>
+    )
+}
+
+/** What is open, in the place of the tools: the picture keeps the rest of the screen. */
+export function TrayHeader({
+    title,
+    onDone,
+}: {
+    readonly title: string
+    readonly onDone: () => void
+}) {
+    const { theme, locale } = useApp()
+    return (
+        <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 40 }}>
+            <Text
+                accessibilityRole="header"
+                numberOfLines={1}
+                style={{
+                    flex: 1,
+                    color: theme.ink,
+                    fontFamily: fontFor(600, locale),
+                    fontSize: 15,
+                }}>
+                {title}
+            </Text>
+            <DoneButton onPress={onDone} />
+        </View>
     )
 }
 

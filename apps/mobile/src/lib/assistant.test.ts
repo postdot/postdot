@@ -12,6 +12,7 @@ import {
     readSharedApproval,
     stopPosition,
     turnIsBusy,
+    unanswered,
     type SharedMessage,
     type SharedTurnStatus,
 } from './assistant'
@@ -61,6 +62,7 @@ describe('mergeSharedMessages', () => {
     it('keeps the same list when a poll brings nothing', () => {
         const first = [message(1, 'hi')]
         expect(mergeSharedMessages(first, [])).toBe(first)
+        expect(mergeSharedMessages(first, [message(1, 'hi')])).toBe(first)
     })
 
     it('keeps a turn whose question and answer share one position', () => {
@@ -75,9 +77,27 @@ describe('mergeSharedMessages', () => {
 })
 
 describe('historyCursor', () => {
-    it('asks after the last committed position', () => {
-        expect(historyCursor([message(4, 'a'), message(7, 'b')], 0)).toBe(7)
+    it('reads the last question again, whose answer comes under the same number', () => {
+        // The server answers a poll with the turns after the cursor.
+        const question = { ...message(7, 'question'), role: 'user' as const }
+        const answer = { ...message(7, 'answer'), id: 'a7', role: 'assistant' as const }
+        const server = [question, answer]
+        const cursor = historyCursor([message(4, 'a'), question], 0)
+        const polled = server.filter(({ position }) => position > cursor)
+        expect(mergeSharedMessages([question], polled)).toEqual([question, answer])
         expect(historyCursor([], 12)).toBe(12)
+    })
+})
+
+describe('unanswered', () => {
+    const question = { ...message(3, 'hello'), role: 'user' as const }
+    it('is a question whose turn ended without a word', () => {
+        const running = { position: 3, authorId: 'u', authorName: 'A' }
+        expect(unanswered([question], statusWith({}))).toBe(question)
+        expect(unanswered([question], statusWith({ running }))).toBeNull()
+        expect(unanswered([question, message(4, 'hi')], statusWith({}))).toBeNull()
+        expect(unanswered([question], null)).toBeNull()
+        expect(unanswered([], statusWith({}))).toBeNull()
     })
 })
 
