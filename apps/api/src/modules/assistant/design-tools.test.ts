@@ -79,7 +79,9 @@ test('editing begins, changes and brings back a design, and shows it', async () 
     expect(made.block).toMatchObject({ kind: 'image-design', projectId: 'p1', designId: 'd3' })
 
     // Some models write the list as text, and numbers too.
-    const loose = [{ do: 'set', id: 'a', layer: { text: '14', weight: 'bold', x: '20' } }]
+    const loose = [
+        { do: 'set', id: 'a', layer: { text: '14', weight: 'bold', x: '20', background: '' } },
+    ]
     await run('edit_design', { design: 'd1', changes: JSON.stringify(loose) }, api)
     expect(calls.at(-1)?.body).toEqual({
         changes: [{ do: 'set', id: 'a', layer: { text: '14', weight: 700, x: 20 } }],

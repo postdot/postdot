@@ -106,13 +106,14 @@ function layerSummary(layer: Json): Json {
 
 const WEIGHTS: Readonly<Record<string, number>> = { normal: 400, regular: 400, bold: 700 }
 
-/** Smaller models write numbers as text, and a weight as its name. */
+/** Smaller models write numbers as text, a weight as its name, and nothing as ''. */
 const numbered = (layer: Json): Json =>
     Object.fromEntries(
-        Object.entries(layer).map(([name, value]) => {
-            if (typeof value !== 'string' || name === 'text') return [name, value]
-            if (name === 'weight' && value in WEIGHTS) return [name, WEIGHTS[value]]
-            return [name, /^-?\d+(\.\d+)?$/u.test(value) ? Number(value) : value]
+        Object.entries(layer).flatMap(([name, value]) => {
+            if (typeof value !== 'string' || name === 'text') return [[name, value]]
+            if (value === '') return []
+            if (name === 'weight' && value in WEIGHTS) return [[name, WEIGHTS[value]]]
+            return [[name, /^-?\d+(\.\d+)?$/u.test(value) ? Number(value) : value]]
         })
     )
 

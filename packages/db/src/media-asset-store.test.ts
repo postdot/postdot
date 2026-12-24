@@ -1955,6 +1955,7 @@ it('keeps a picture that a design still draws, and names the design', async () =
             name: 'Tide poster',
             documentJson: '{}',
             preview: null,
+            previousJson: null,
             isTemplate: false,
             assetIds: [assetId],
             revision: 1,
