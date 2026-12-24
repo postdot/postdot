@@ -46,7 +46,11 @@ export type PushRegistrationResult =
     | { readonly status: 'failed'; readonly error: unknown }
 
 export function isPushRegistrationEnabled(
-    env: Readonly<Record<string, string | undefined>> = process.env
+    // Written out in full: a build puts the value in place of these words, and leaves
+    // `process.env` itself empty.
+    env: Readonly<Record<string, string | undefined>> = {
+        EXPO_PUBLIC_PUSH_ENABLED: process.env.EXPO_PUBLIC_PUSH_ENABLED,
+    }
 ): boolean {
     return env.EXPO_PUBLIC_PUSH_ENABLED === 'true'
 }
@@ -72,7 +76,7 @@ export async function ensurePushDeviceKeys(
     bridge?: NativePushBridge | null
 ): Promise<StoredPushDeviceKeys> {
     const stored = parseStoredPushDeviceKeys(await storage.getItem(pushDeviceKeysStorageKey))
-    const keys = stored ?? (await generatePushDeviceKeys())
+    const keys = stored ?? (await (bridge?.generateDeviceKeys?.() ?? generatePushDeviceKeys()))
     if (stored === null) {
         await storage.setItem(pushDeviceKeysStorageKey, JSON.stringify(keys))
     }
@@ -240,6 +244,9 @@ export async function syncPushRegistrationAfterSignIn(input: {
         }
         return await registerPushDeviceWithServer(input)
     } catch (error) {
+        // Nobody sees this result: without a word here, no notification ever comes and nothing
+        // says why.
+        console.warn('This phone could not register for notifications', error)
         return { status: 'failed', error }
     }
 }

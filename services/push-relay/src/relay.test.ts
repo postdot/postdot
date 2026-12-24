@@ -3,8 +3,10 @@ import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
+// The server's own encryption: an example written here once passed where a real one did not.
+import { encryptPushNotification } from '../../../apps/api/src/modules/notifications/push-crypto.ts'
 import { encodeBase64Url, sha256Hex } from './crypto.ts'
-import { handleFetch, maxPushBodyBytes, type Env } from './index.ts'
+import { handleFetch, maxPushBodyBytes, type Env } from './relay.ts'
 
 // A thin D1 adapter over a real SQLite database: the Worker SQL runs
 // unmodified, so a schema or query mistake fails here instead of in D1.
@@ -82,6 +84,27 @@ function nextNonce(): string {
     nonceCounter += 1
     return `nonce-${nonceCounter.toString().padStart(8, '0')}-test`
 }
+
+async function sealed() {
+    const device = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, [
+        'deriveBits',
+    ])
+    const publicKey = await crypto.subtle.exportKey('spki', (device as CryptoKeyPair).publicKey)
+    return encryptPushNotification(encodeBase64Url(new Uint8Array(publicKey as ArrayBuffer)), {
+        title: 'Published',
+        body: 'Low tide',
+        url: 'https://example.test/',
+        severity: 'success',
+        kind: 'published',
+    })
+}
+
+it('the entry exports a handler and nothing else, or the Worker does not start', async () => {
+    const entry = await import('./index.ts')
+    expect(Object.keys(entry)).toEqual(['default'])
+})
+
+const envelope = await sealed()
 
 describe('push relay', () => {
     let database: Database
@@ -232,7 +255,7 @@ describe('push relay', () => {
 
     it('forwards Android ciphertext to FCM as a high-priority data message', async () => {
         await registerInstallation()
-        const ciphertext = encodeBase64Url(new TextEncoder().encode('v1.fake-ciphertext'))
+        const ciphertext = envelope
         const body = JSON.stringify({
             platform: 'android',
             token: 'fcm-device-token',
@@ -271,7 +294,7 @@ describe('push relay', () => {
 
     it('forwards iOS ciphertext to APNs with mutable-content for the extension', async () => {
         await registerInstallation()
-        const ciphertext = encodeBase64Url(new TextEncoder().encode('v1.fake-ciphertext'))
+        const ciphertext = envelope
         const body = JSON.stringify({
             platform: 'ios',
             token: 'apns-device-token',
@@ -328,7 +351,7 @@ describe('push relay', () => {
     const androidBody = () => ({
         platform: 'android',
         token: 'fcm-device-token',
-        ciphertext: encodeBase64Url(new TextEncoder().encode('v1.fake-ciphertext')),
+        ciphertext: envelope,
         urgency: 'high',
     })
 
@@ -649,7 +672,12 @@ describe('push relay', () => {
 
     it('rejects ciphertext over the 2800-byte cap and invalid base64url lengths', async () => {
         await registerInstallation()
-        const huge = encodeBase64Url(new Uint8Array(2800 + 1))
+        const sized = (bytes: number) =>
+            [...envelope.split('.').slice(0, 3), encodeBase64Url(new Uint8Array(bytes))].join('.')
+        expect((await pushRequest({ ...androidBody(), ciphertext: sized(2800) })).status).not.toBe(
+            400
+        )
+        const huge = sized(2800 + 1)
         expect((await pushRequest({ ...androidBody(), ciphertext: huge })).status).toBe(400)
         expect((await pushRequest({ ...androidBody(), ciphertext: 'abcde' })).status).toBe(400)
     })

@@ -1,3 +1,4 @@
+import CryptoKit
 import ExpoModulesCore
 import Foundation
 import Security
@@ -57,6 +58,13 @@ private func base64UrlDecode(_ text: String) -> Data {
     return Data(base64Encoded: padded) ?? Data()
 }
 
+private func base64UrlEncode(_ data: Data) -> String {
+    data.base64EncodedString()
+        .replacingOccurrences(of: "+", with: "-")
+        .replacingOccurrences(of: "/", with: "_")
+        .replacingOccurrences(of: "=", with: "")
+}
+
 public class PostdotPushTokenSubscriber: ExpoAppDelegateSubscriber {
     public func application(
         _ application: UIApplication,
@@ -70,6 +78,23 @@ public class PostdotPushTokenSubscriber: ExpoAppDelegateSubscriber {
 public class PostdotPushModule: Module {
     public func definition() -> ModuleDefinition {
         Name("PostdotPush")
+
+        // JavaScript has no cryptography of its own on a phone.
+        AsyncFunction("generateDeviceKeys") { () -> [String: String] in
+            let key = P256.KeyAgreement.PrivateKey()
+            let point = key.publicKey.rawRepresentation
+            let jwk = try JSONSerialization.data(withJSONObject: [
+                "kty": "EC",
+                "crv": "P-256",
+                "d": base64UrlEncode(key.rawRepresentation),
+                "x": base64UrlEncode(point.prefix(32)),
+                "y": base64UrlEncode(point.suffix(32)),
+            ])
+            return [
+                "publicKey": base64UrlEncode(key.publicKey.derRepresentation),
+                "privateKeyJwk": String(decoding: jwk, as: UTF8.self),
+            ]
+        }
 
         AsyncFunction("storeDeviceKeys") { (input: [String: String]) in
             if let scalar = input["privateScalarBase64Url"] {
