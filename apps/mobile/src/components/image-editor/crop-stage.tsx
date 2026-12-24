@@ -21,7 +21,7 @@ import type { EditorImages } from './images'
 import { paintFrame } from './overlay'
 import { paintCrop } from './paint'
 import { useTouches, type Drag, type Pinch } from './touches'
-import { fitView, toPage, type View } from './view'
+import { CROP_SIDE, fitView, toPage, type View } from './view'
 
 export type CropHistory = ReturnType<typeof useHistory<CropState>>
 
@@ -29,7 +29,7 @@ const EDGES = ['top', 'right', 'bottom', 'left'] as const
 
 /** What the crop shows whole: the frame, with a little of the picture around it. */
 export function viewOfCrop(stage: Size, state: CropState): View {
-    return fitView(stage, boundsOf([state.box]))
+    return fitView(stage, boundsOf([state.box]), CROP_SIDE)
 }
 
 /** One finger slides the picture or pulls the frame, two enlarge the picture under it. */
