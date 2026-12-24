@@ -19,7 +19,7 @@ const POST_KEYS = [
     'first-comment:',
     'approval-requests',
     'recent-published',
-    'analytics:',
+    'performance:',
     'inbox',
     'trash',
     'ideas',

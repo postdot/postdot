@@ -1,23 +1,36 @@
+import type { TopPublications } from '@postdot/client'
+import { delta, engagementComparisonIsHonest } from '@postdot/core'
 import * as Haptics from 'expo-haptics'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useRouter } from 'expo-router'
+import { useCallback, useEffect, useState } from 'react'
 import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native'
 
-import { channelAvatarSource } from '../components/brand/channel-avatar-source'
-import { PublicationCard } from '../components/queue/PublicationCard'
+import { SolarIcon } from '../components/Icon'
+import {
+    ChannelResults,
+    Figures,
+    Note,
+    Panel,
+    TopPosts,
+    WhenItLands,
+    type Figure,
+} from '../components/performance/panels'
+import { BottomSheet } from '../components/primitives/BottomSheet'
+import { SettingsRow } from '../components/primitives/SettingsRow'
 import { ErrorBanner, LoadingRow, Screen, Segmented } from '../components/ui'
 import {
-    channelImageUrl,
+    getBestTimeMatrix,
     getProjectAnalytics,
     getProjectEngagement,
     isAuthenticationError,
     isTimeoutError,
     listChannels,
-    listPublicationsPage,
-    type ProjectAnalytics,
-    type PublicationsPage,
+    listProjectInboxPage,
+    listTopPublications,
+    type PerformanceQuery,
 } from '../lib/api'
-import { formatLocaleNumber } from '../lib/dates'
 import {
+    channelResults,
     deliveryCounters,
     deliveryCoverageIncomplete,
     deliveryDayLabel,
@@ -27,171 +40,280 @@ import {
     engagementIsUnmeasured,
     interactionWeeks,
     isEmptyDeliveryReport,
-    type DeliveryCounters,
+    previousDeliveryRange,
+    type DeliveryDay,
 } from '../lib/performance'
-import { invalidateProjectQueries, queryKeys } from '../lib/query-cache'
+import { queryKeys } from '../lib/query-cache'
 import { useApp } from '../lib/state'
 import { contentTextStyle } from '../lib/text-direction'
-import { fontFor, RADIUS_MD } from '../lib/theme'
+import { fontFor } from '../lib/theme'
 import { useCachedQuery } from '../lib/use-query'
-import { PublicationSheet } from './PublicationSheet'
 
 const chartHeight = 96
+const PERIODS = ['7', '30', '90'] as const
+const TOP_POSTS = 5
 
-function nativeHaptic(run: () => Promise<void>) {
-    if (process.env.EXPO_OS !== 'web') void run().catch(() => undefined)
+/** One bar per day; a press reads it out. The newest day is on the right in every language. */
+function DailyBars({ days }: { readonly days: readonly DeliveryDay[] }) {
+    const { t, theme, locale } = useApp()
+    const [selectedDate, setSelectedDate] = useState<string | null>(null)
+    const maximum = Math.max(1, ...days.map(day => day.published + day.failed + day.ambiguous))
+    const selectedDay = days.find(day => day.date === selectedDate) ?? days.at(-1) ?? null
+    const label = (day: DeliveryDay) =>
+        deliveryDayLabel(
+            locale,
+            t('delivery_day_label'),
+            day.date,
+            day.published,
+            day.failed,
+            day.ambiguous
+        )
+    const segment = (count: number) =>
+        count > 0 ? Math.max(3, (count / maximum) * chartHeight) : 0
+    return (
+        <>
+            <View
+                accessibilityLabel={t('delivery_daily')}
+                style={{
+                    direction: 'ltr',
+                    flexDirection: 'row',
+                    alignItems: 'flex-end',
+                    gap: days.length > 31 ? 1 : 2,
+                    height: chartHeight,
+                }}>
+                {days.map(day => {
+                    const selected = selectedDay?.date === day.date
+                    return (
+                        <Pressable
+                            key={day.date}
+                            accessibilityRole="button"
+                            accessibilityLabel={label(day)}
+                            accessibilityState={{ selected }}
+                            onPress={() => {
+                                if (process.env.EXPO_OS !== 'web')
+                                    void Haptics.selectionAsync().catch(() => undefined)
+                                setSelectedDate(day.date)
+                            }}
+                            style={{
+                                flex: 1,
+                                height: chartHeight,
+                                justifyContent: 'flex-end',
+                                opacity: selected ? 1 : 0.55,
+                            }}>
+                            <View
+                                style={{
+                                    height: segment(day.ambiguous),
+                                    backgroundColor: theme.attention,
+                                }}
+                            />
+                            <View
+                                style={{
+                                    height: segment(day.failed),
+                                    backgroundColor: theme.danger,
+                                }}
+                            />
+                            <View
+                                style={{
+                                    height: segment(day.published),
+                                    backgroundColor: theme.published,
+                                }}
+                            />
+                            {day.published + day.failed + day.ambiguous === 0 ? (
+                                <View style={{ height: 2, backgroundColor: theme.border }} />
+                            ) : null}
+                        </Pressable>
+                    )
+                })}
+            </View>
+            {selectedDay === null ? null : (
+                <View accessibilityLiveRegion="polite">
+                    <Note>{label(selectedDay)}</Note>
+                </View>
+            )}
+        </>
+    )
 }
 
-function CounterCell({
-    label,
-    value,
-    danger = false,
+/** Interactions of each week of the period, from the readings somebody collected. */
+function WeeklyInteractions({
+    weeks,
 }: {
-    readonly label: string
-    readonly value: number
-    readonly danger?: boolean
+    readonly weeks: readonly { readonly start: string; readonly interactions: number }[]
 }) {
-    const { theme, locale } = useApp()
+    const { theme } = useApp()
+    const peak = Math.max(1, ...weeks.map(({ interactions }) => interactions))
     return (
-        <View style={{ width: '48%', gap: 2 }}>
-            <Text
-                style={{
-                    color: theme.muted,
-                    fontFamily: fontFor(500, locale),
-                    fontSize: 12,
-                }}>
-                {label}
-            </Text>
-            <Text
-                style={{
-                    color: danger ? theme.danger : theme.ink,
-                    fontFamily: fontFor(600, locale),
-                    fontSize: 22,
-                    fontVariant: ['tabular-nums'],
-                }}>
-                {formatLocaleNumber(locale, value)}
-            </Text>
+        <View
+            style={{
+                direction: 'ltr',
+                flexDirection: 'row',
+                alignItems: 'flex-end',
+                gap: 4,
+                height: 64,
+            }}>
+            {weeks.map(week => (
+                <View
+                    key={week.start}
+                    style={{
+                        flex: 1,
+                        height: Math.max(3, (week.interactions / peak) * 64),
+                        borderRadius: 2,
+                        backgroundColor: theme.published,
+                    }}
+                />
+            ))}
         </View>
     )
 }
 
 /**
- * The publishing glance: the same project analytics projection Studio's
- * Performance page reads, over 7 or 30 days. Headline counters, one plain
- * bar per day, the busiest channels and the latest publications. A period
- * with nothing in it says so plainly instead of drawing empty charts.
+ * Did we show up, what worked, where, and when: the questions of Studio's Performance page, in
+ * the order a phone reads them. Publishing is recorded as it happens; what came back is only
+ * as recent as the last collection, so a number nobody measured is left out.
  */
 export function PerformanceScreen() {
-    const { t, client, projectId, theme, connection, locale, expireSession } = useApp()
-    const [days, setDays] = useState<7 | 30>(30)
-    const [selectedDate, setSelectedDate] = useState<string | null>(null)
-    const [selectedPublication, setSelectedPublication] = useState<string | null>(null)
-    // M11: the summoning card's top edge, so the sheet opens from it.
-    const [sheetOriginY, setSheetOriginY] = useState<number | null>(null)
+    const { t, say, client, projectId, projectTimeZone, theme, locale } = useApp()
+    const { expireSession, openPublication } = useApp()
+    const router = useRouter()
+    const [days, setDays] = useState<(typeof PERIODS)[number]>('30')
+    const [channelId, setChannelId] = useState<string | null>(null)
+    const [timedChannelId, setTimedChannelId] = useState<string | null>(null)
+    const [choosing, setChoosing] = useState<'filter' | 'time' | null>(null)
 
-    const loadAnalytics = useCallback(
-        async (signal: AbortSignal): Promise<ProjectAnalytics> => {
-            if (client === null || projectId === null) {
-                throw new Error('unavailable')
-            }
-            return getProjectAnalytics(client, projectId, { days, signal })
-        },
-        [client, projectId, days]
-    )
-    const analytics = useCachedQuery(
-        projectId === null ? null : queryKeys.analytics(projectId, days),
-        loadAnalytics
-    )
-    const loadRecent = useCallback(
-        async (signal: AbortSignal): Promise<PublicationsPage> => {
-            if (client === null || projectId === null) return { publications: [], nextCursor: null }
-            return listPublicationsPage(client, projectId, {
-                limit: 5,
-                sort: 'updated_desc',
-                state: 'published',
-                signal,
-            })
-        },
-        [client, projectId]
-    )
-    const loadEngagement = useCallback(
-        async (signal: AbortSignal) => {
-            if (client === null || projectId === null) throw new Error('unavailable')
-            return getProjectEngagement(client, projectId, { days, signal })
-        },
-        [client, projectId, days]
-    )
-    const engagement = useCachedQuery(
-        projectId === null ? null : queryKeys.engagement(projectId, days),
-        loadEngagement
-    )
-    const recent = useCachedQuery(
-        projectId === null ? null : queryKeys.recentPublished(projectId),
-        loadRecent
-    )
-    const loadChannels = useCallback(
-        async (signal: AbortSignal) => {
-            if (client === null || projectId === null) return []
-            return listChannels(client, projectId, signal)
-        },
-        [client, projectId]
-    )
-    const channelList = useCachedQuery(
-        projectId === null ? null : queryKeys.channels(projectId),
-        loadChannels
-    )
-    const avatarByChannelId = useMemo(() => {
-        const map = new Map(
-            (channelList.data ?? []).map(channel => [
-                channel.id,
-                channelAvatarSource({
-                    channelId: channel.id,
-                    imageUrl: channelImageUrl(channel),
-                    serverUrl: connection?.serverUrl ?? null,
-                    credentials: connection?.credentials ?? null,
-                }),
-            ])
+    const period: PerformanceQuery = {
+        days: Number(days),
+        ...(channelId === null ? {} : { channelId }),
+    }
+    /** One read of this page, kept by what it asks for. */
+    function useRead<T>(
+        part: string,
+        span: number | string,
+        channel: string | null,
+        read: (signal: AbortSignal) => Promise<T>
+    ) {
+        const wanted = client !== null && projectId !== null
+        return useCachedQuery(
+            wanted ? queryKeys.performance(projectId, part, span, channel) : null,
+            useCallback(
+                async (signal: AbortSignal) => read(signal),
+                // The key says everything the read depends on.
+                [part, span, channel, client, projectId]
+            )
         )
-        return map
-    }, [channelList.data, connection])
-
-    useEffect(() => {
-        if (isAuthenticationError(analytics.error)) void expireSession()
-        if (isAuthenticationError(recent.error)) void expireSession()
-        if (isAuthenticationError(engagement.error)) void expireSession()
-    }, [analytics.error, recent.error, engagement.error, expireSession])
-
+    }
+    const project = projectId ?? ''
+    const analytics = useRead('delivery', days, channelId, signal =>
+        getProjectAnalytics(client!, project, { ...period, signal })
+    )
+    const engagement = useRead('engagement', days, channelId, signal =>
+        getProjectEngagement(client!, project, { ...period, signal })
+    )
+    const top = useRead<TopPublications>('top', days, channelId, signal =>
+        listTopPublications(client!, project, { ...period, limit: TOP_POSTS, signal })
+    )
     const report = analytics.data ?? null
-    const counters: DeliveryCounters | null = report === null ? null : deliveryCounters(report)
-    const empty = counters !== null && isEmptyDeliveryReport(counters)
-    const daily = useMemo(() => (report === null ? [] : deliveryDays(report)), [report])
-    const interactionReport = engagement.data ?? null
-    const unmeasured = interactionReport !== null && engagementIsUnmeasured(interactionReport)
-    const interactionRows = useMemo(
-        () => (interactionReport === null ? [] : interactionWeeks(interactionReport)),
-        [interactionReport]
+    const before = report === null ? null : previousDeliveryRange(report.range)
+    // The period ends now, so its bounds move with every read. By the hour, one comparison lasts.
+    const beforeKey = `before-${days}-${before === null ? '' : Math.floor(before.from / 3_600_000)}`
+    const earlier = useRead(beforeKey, days, channelId, async signal => {
+        if (before === null) return null
+        const window = { ...before, ...(channelId === null ? {} : { channelId }), signal }
+        const [delivery, response] = await Promise.all([
+            getProjectAnalytics(client!, project, window),
+            getProjectEngagement(client!, project, window),
+        ])
+        return { delivery, response }
+    })
+    const waiting = useRead('waiting', 'now', null, signal =>
+        listProjectInboxPage(client!, project, { limit: 1, signal })
     )
-    const peakInteractions = Math.max(1, ...interactionRows.map(week => week.interactions))
-    const destinations = useMemo(
-        () => (report === null ? [] : deliveryDestinations(report)),
-        [report]
+    const channels = useCachedQuery(
+        projectId === null ? null : queryKeys.channels(projectId),
+        useCallback(
+            async (signal: AbortSignal) =>
+                client === null || projectId === null
+                    ? []
+                    : listChannels(client, projectId, signal),
+            [client, projectId]
+        )
     )
-    const incomplete = report !== null && deliveryCoverageIncomplete(report.coverage)
-    const maximum = Math.max(1, ...daily.map(day => day.published + day.failed + day.ambiguous))
-    const selectedDay = daily.find(day => day.date === selectedDate) ?? daily.at(-1) ?? null
-    const recentPublications = recent.data?.publications ?? []
-    const selectedItem =
-        selectedPublication === null
-            ? null
-            : (recentPublications.find(item => item.id === selectedPublication) ?? null)
-    const error =
-        analytics.error === null ? null : isTimeoutError(analytics.error) ? 'timeout' : 'error'
 
-    const refreshAll = useCallback(() => {
-        void analytics.refresh()
-        void engagement.refresh()
-        void recent.refresh()
-    }, [analytics, engagement, recent])
+    const response = engagement.data ?? null
+    const measured = response !== null && !engagementIsUnmeasured(response)
+    /** Channels whose posts were measured, the most measured first. */
+    const timed = [...(response?.channels ?? [])]
+        .filter(channel => channel.measuredPublications > 0)
+        .sort((one, two) => two.measuredPublications - one.measuredPublications)
+    const timedChannel =
+        timed.find(channel => channel.channelId === timedChannelId) ?? timed[0] ?? null
+    const matrix = useRead('hours', 'all', timedChannel?.channelId ?? null, async signal =>
+        timedChannel === null
+            ? null
+            : getBestTimeMatrix(client!, project, timedChannel.channelId, signal)
+    )
+
+    const failures = [analytics, engagement, top, earlier, waiting, matrix].map(
+        query => query.error
+    )
+    const signedOut = failures.some(isAuthenticationError)
+    useEffect(() => {
+        if (signedOut) void expireSession()
+    }, [signedOut, expireSession])
+
+    const counters = report === null ? null : deliveryCounters(report)
+    const empty = counters !== null && isEmptyDeliveryReport(counters) && !measured
+    const nameOf = (id: string) => channels.data?.find(channel => channel.id === id)?.name ?? id
+    const incomplete = report !== null && deliveryCoverageIncomplete(report.coverage)
+    const previous = earlier.data ?? null
+    const results = report === null ? [] : channelResults(deliveryDestinations(report), response)
+
+    const figures: Figure[] = []
+    if (counters !== null) {
+        const comparable =
+            previous !== null &&
+            !incomplete &&
+            !deliveryCoverageIncomplete(previous.delivery.coverage)
+        figures.push({
+            label: t('delivery_published'),
+            value: counters.published,
+            change: delta({
+                current: counters.published,
+                previous: previous === null ? 0 : deliveryCounters(previous.delivery).published,
+                comparable,
+            }),
+        })
+        if (measured)
+            figures.push({
+                label: t('performance_interactions'),
+                value: response.interactionTotal,
+                change: delta({
+                    current: response.interactionTotal,
+                    previous: previous?.response.interactionTotal ?? 0,
+                    comparable:
+                        comparable &&
+                        before !== null &&
+                        engagementComparisonIsHonest(previous.response, before),
+                }),
+            })
+        if (measured && response.reachTotal !== null)
+            figures.push({ label: say('performance_reach'), value: response.reachTotal })
+        const unanswered = waiting.data?.unrepliedCount ?? 0
+        if (unanswered > 0)
+            figures.push({
+                label: say('inbox_unreplied_tab'),
+                value: unanswered,
+                onPress: () => router.navigate('/(tabs)/inbox'),
+            })
+        const troubled = counters.failed + counters.ambiguous
+        if (troubled > 0)
+            figures.push({ label: say('nav_needs_attention'), value: troubled, tone: 'danger' })
+    }
+
+    const refreshAll = () => {
+        for (const query of [analytics, engagement, top, earlier, waiting, matrix])
+            void query.refresh()
+    }
+    const channelOptions = channels.data ?? []
 
     return (
         <Screen>
@@ -199,42 +321,68 @@ export function PerformanceScreen() {
                 contentContainerStyle={{
                     paddingHorizontal: 16,
                     paddingTop: 8,
-                    paddingBottom: 32,
-                    gap: 20,
+                    paddingBottom: 40,
+                    gap: 28,
                 }}
                 refreshControl={
                     <RefreshControl
-                        refreshing={analytics.isRefreshing || recent.isRefreshing}
+                        refreshing={analytics.isRefreshing}
                         onRefresh={refreshAll}
                         tintColor={theme.action}
                     />
                 }>
-                <Segmented
-                    label={t('delivery_results_heading')}
-                    value={String(days)}
-                    onChange={value => {
-                        setSelectedDate(null)
-                        setDays(value === '7' ? 7 : 30)
-                    }}
-                    options={[
-                        {
-                            value: '7',
-                            label: deliveryPeriodLabel(locale, 7, t('delivery_period_days')),
-                        },
-                        {
-                            value: '30',
-                            label: deliveryPeriodLabel(locale, 30, t('delivery_period_days')),
-                        },
-                    ]}
-                />
+                <View style={{ gap: 8 }}>
+                    <Segmented
+                        label={t('delivery_results_heading')}
+                        value={days}
+                        onChange={setDays}
+                        options={PERIODS.map(value => ({
+                            value,
+                            label: deliveryPeriodLabel(
+                                locale,
+                                Number(value),
+                                t('delivery_period_days')
+                            ),
+                        }))}
+                    />
+                    {channelOptions.length < 2 ? null : (
+                        <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel={say('delivery_destination')}
+                            onPress={() => setChoosing('filter')}
+                            style={({ pressed }) => ({
+                                flexDirection: 'row',
+                                alignItems: 'center',
+                                gap: 6,
+                                minHeight: 44,
+                                opacity: pressed ? 0.6 : 1,
+                            })}>
+                            <Text
+                                numberOfLines={1}
+                                style={{
+                                    color: theme.ink,
+                                    fontFamily: fontFor(500, locale),
+                                    fontSize: 14,
+                                    ...(channelId === null
+                                        ? {}
+                                        : contentTextStyle(nameOf(channelId))),
+                                }}>
+                                {channelId === null
+                                    ? say('delivery_all_destinations')
+                                    : nameOf(channelId)}
+                            </Text>
+                            <SolarIcon name="chevronDown" color={theme.muted} size={16} />
+                        </Pressable>
+                    )}
+                </View>
 
                 {report === null ? (
-                    analytics.isLoading || error === null ? (
+                    analytics.error === null ? (
                         <LoadingRow label={t('common_loading')} />
                     ) : (
                         <ErrorBanner
                             message={
-                                error === 'timeout'
+                                isTimeoutError(analytics.error)
                                     ? t('request_timeout')
                                     : t('performance_load_failed')
                             }
@@ -271,326 +419,79 @@ export function PerformanceScreen() {
                     </View>
                 ) : (
                     <>
-                        {counters !== null ? (
-                            <View style={{ gap: 6 }}>
-                                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16 }}>
-                                    <CounterCell
-                                        label={t('delivery_published')}
-                                        value={counters.published}
-                                    />
-                                    {interactionReport === null || unmeasured ? null : (
-                                        <CounterCell
-                                            label={t('performance_interactions')}
-                                            value={interactionReport.interactionTotal}
-                                        />
-                                    )}
-                                    {counters.failed > 0 ? (
-                                        <CounterCell
-                                            label={t('delivery_failed')}
-                                            value={counters.failed}
-                                            danger
-                                        />
-                                    ) : null}
-                                    {counters.ambiguous > 0 ? (
-                                        <CounterCell
-                                            label={t('delivery_ambiguous')}
-                                            value={counters.ambiguous}
-                                        />
-                                    ) : null}
-                                    {counters.retries > 0 ? (
-                                        <CounterCell
-                                            label={t('delivery_retries')}
-                                            value={counters.retries}
-                                        />
-                                    ) : null}
-                                </View>
-                                {incomplete ? (
-                                    <Text
-                                        numberOfLines={2}
-                                        style={{
-                                            color: theme.muted,
-                                            fontFamily: fontFor(400, locale),
-                                            fontSize: 12,
-                                            lineHeight: 17,
-                                        }}>
-                                        {t('delivery_incomplete')}
-                                    </Text>
-                                ) : null}
-                            </View>
-                        ) : null}
-
                         <View style={{ gap: 8 }}>
-                            <Text
-                                accessibilityRole="header"
-                                style={{
-                                    color: theme.muted,
-                                    fontFamily: fontFor(600, locale),
-                                    fontSize: 12,
-                                }}>
-                                {t('delivery_daily')}
-                            </Text>
-                            <View
-                                accessibilityLabel={t('delivery_daily')}
-                                style={{
-                                    flexDirection: 'row',
-                                    alignItems: 'flex-end',
-                                    gap: 2,
-                                    height: chartHeight,
-                                }}>
-                                {daily.map(day => {
-                                    const selected = selectedDay?.date === day.date
-                                    const segment = (count: number) =>
-                                        count > 0 ? Math.max(3, (count / maximum) * chartHeight) : 0
-                                    return (
-                                        <Pressable
-                                            key={day.date}
-                                            accessibilityRole="button"
-                                            accessibilityLabel={deliveryDayLabel(
-                                                locale,
-                                                t('delivery_day_label'),
-                                                day.date,
-                                                day.published,
-                                                day.failed,
-                                                day.ambiguous
-                                            )}
-                                            accessibilityState={{ selected }}
-                                            onPress={() => {
-                                                nativeHaptic(() => Haptics.selectionAsync())
-                                                setSelectedDate(day.date)
-                                            }}
-                                            style={{
-                                                flex: 1,
-                                                height: chartHeight,
-                                                justifyContent: 'flex-end',
-                                                opacity:
-                                                    selectedDay === null || selected ? 1 : 0.45,
-                                            }}>
-                                            <View
-                                                style={{
-                                                    height: segment(day.ambiguous),
-                                                    backgroundColor: theme.attention,
-                                                }}
-                                            />
-                                            <View
-                                                style={{
-                                                    height: segment(day.failed),
-                                                    backgroundColor: theme.danger,
-                                                }}
-                                            />
-                                            <View
-                                                style={{
-                                                    height: segment(day.published),
-                                                    backgroundColor: theme.published,
-                                                }}
-                                            />
-                                        </Pressable>
-                                    )
-                                })}
-                            </View>
-                            {selectedDay !== null ? (
-                                <Text
-                                    accessibilityLiveRegion="polite"
-                                    style={{
-                                        color: theme.muted,
-                                        fontFamily: fontFor(400, locale),
-                                        fontSize: 13,
-                                        fontVariant: ['tabular-nums'],
-                                    }}>
-                                    {deliveryDayLabel(
-                                        locale,
-                                        t('delivery_day_label'),
-                                        selectedDay.date,
-                                        selectedDay.published,
-                                        selectedDay.failed,
-                                        selectedDay.ambiguous
-                                    )}
-                                </Text>
-                            ) : null}
+                            <Figures figures={figures} />
+                            {incomplete ? <Note>{t('delivery_incomplete')}</Note> : null}
                         </View>
-
-                        {interactionReport === null ? null : (
-                            <View style={{ gap: 8 }}>
-                                <Text
-                                    accessibilityRole="header"
-                                    style={{
-                                        color: theme.muted,
-                                        fontFamily: fontFor(600, locale),
-                                        fontSize: 12,
-                                    }}>
-                                    {t('performance_interactions')}
-                                </Text>
-                                {unmeasured ? (
-                                    <Text
-                                        style={{
-                                            color: theme.muted,
-                                            fontFamily: fontFor(400, locale),
-                                            fontSize: 13,
-                                            lineHeight: 18,
-                                        }}>
-                                        {t('performance_not_collected')}
-                                    </Text>
-                                ) : (
-                                    <View
-                                        accessibilityLabel={t('performance_interactions')}
-                                        style={{
-                                            flexDirection: 'row',
-                                            alignItems: 'flex-end',
-                                            gap: 2,
-                                            height: 64,
-                                        }}>
-                                        {interactionRows.map(week => (
-                                            <View
-                                                key={week.start}
-                                                style={{
-                                                    flex: 1,
-                                                    height: Math.max(
-                                                        3,
-                                                        (week.interactions / peakInteractions) * 64
-                                                    ),
-                                                    backgroundColor: theme.published,
-                                                }}
-                                            />
-                                        ))}
-                                    </View>
-                                )}
-                                <Text
-                                    numberOfLines={2}
-                                    style={{
-                                        color: theme.muted,
-                                        fontFamily: fontFor(400, locale),
-                                        fontSize: 12,
-                                        lineHeight: 17,
-                                    }}>
-                                    {t('performance_collection_note')}
-                                </Text>
-                            </View>
+                        <Panel title={t('delivery_daily')}>
+                            <DailyBars days={deliveryDays(report)} />
+                        </Panel>
+                        {top.data === undefined || top.data === null ? null : (
+                            <TopPosts
+                                top={top.data}
+                                timeZone={projectTimeZone}
+                                onOpen={publicationId => openPublication(project, publicationId)}
+                            />
                         )}
-
-                        {destinations.length > 0 ? (
-                            <View style={{ gap: 8 }}>
-                                <Text
-                                    accessibilityRole="header"
-                                    style={{
-                                        color: theme.muted,
-                                        fontFamily: fontFor(600, locale),
-                                        fontSize: 12,
-                                    }}>
-                                    {t('delivery_by_destination')}
-                                </Text>
-                                <View
-                                    style={{
-                                        backgroundColor: theme.surface,
-                                        borderRadius: RADIUS_MD,
-                                        borderCurve: 'continuous',
-                                        overflow: 'hidden',
-                                    }}>
-                                    {destinations.map((destination, index) => (
-                                        <View
-                                            key={`${destination.channelId ?? destination.provider ?? 'unknown'}-${index}`}
-                                            style={{
-                                                flexDirection: 'row',
-                                                alignItems: 'center',
-                                                gap: 12,
-                                                paddingHorizontal: 12,
-                                                paddingVertical: 10,
-                                                borderTopWidth: index === 0 ? 0 : 1,
-                                                borderTopColor: theme.border,
-                                            }}>
-                                            <Text
-                                                numberOfLines={1}
-                                                style={{
-                                                    flex: 1,
-                                                    color: theme.ink,
-                                                    fontFamily: fontFor(500, locale),
-                                                    fontSize: 14,
-                                                    ...contentTextStyle(
-                                                        destination.name ??
-                                                            destination.provider ??
-                                                            ''
-                                                    ),
-                                                }}>
-                                                {destination.name ?? destination.provider ?? ''}
-                                            </Text>
-                                            {destination.failed > 0 ? (
-                                                <Text
-                                                    style={{
-                                                        color: theme.danger,
-                                                        fontFamily: fontFor(500, locale),
-                                                        fontSize: 13,
-                                                        fontVariant: ['tabular-nums'],
-                                                    }}>
-                                                    {formatLocaleNumber(locale, destination.failed)}
-                                                </Text>
-                                            ) : null}
-                                            <Text
-                                                style={{
-                                                    color: theme.ink,
-                                                    fontFamily: fontFor(600, locale),
-                                                    fontSize: 14,
-                                                    fontVariant: ['tabular-nums'],
-                                                }}>
-                                                {formatLocaleNumber(locale, destination.published)}
-                                            </Text>
-                                        </View>
-                                    ))}
-                                </View>
-                            </View>
-                        ) : null}
+                        {response === null ? null : (
+                            <Panel
+                                title={say('performance_engagement_over_time')}
+                                note={t('performance_collection_note')}>
+                                {measured ? (
+                                    <WeeklyInteractions weeks={interactionWeeks(response)} />
+                                ) : (
+                                    <Note>{t('performance_not_collected')}</Note>
+                                )}
+                            </Panel>
+                        )}
+                        {results.length === 0 ? null : <ChannelResults channels={results} />}
+                        {timedChannel === null ? null : (
+                            <WhenItLands
+                                key={timedChannel.channelId}
+                                matrix={matrix.data ?? null}
+                                channelName={nameOf(timedChannel.channelId)}
+                                {...(timed.length < 2
+                                    ? {}
+                                    : { onChooseChannel: () => setChoosing('time') })}
+                            />
+                        )}
                     </>
                 )}
-
-                {recentPublications.length > 0 ? (
-                    <View style={{ gap: 8 }}>
-                        <Text
-                            accessibilityRole="header"
-                            style={{
-                                color: theme.muted,
-                                fontFamily: fontFor(600, locale),
-                                fontSize: 12,
-                            }}>
-                            {t('overview_recent_publications')}
-                        </Text>
-                        <View
-                            style={{
-                                backgroundColor: theme.surface,
-                                borderRadius: RADIUS_MD,
-                                borderCurve: 'continuous',
-                                overflow: 'hidden',
-                            }}>
-                            {recentPublications.map(item => (
-                                <PublicationCard
-                                    key={item.id}
-                                    item={item}
-                                    onPress={(_pressed, originY) => {
-                                        setSelectedPublication(item.id)
-                                        setSheetOriginY(originY)
-                                    }}
-                                    channelImageSource={
-                                        avatarByChannelId.get(item.channelId) ?? null
-                                    }
-                                />
-                            ))}
-                        </View>
-                    </View>
-                ) : null}
             </ScrollView>
-
-            {selectedItem !== null ? (
-                <PublicationSheet
-                    key={selectedItem.id}
-                    item={selectedItem}
-                    onClose={() => {
-                        setSelectedPublication(null)
-                        setSheetOriginY(null)
-                        if (projectId !== null) invalidateProjectQueries(projectId)
-                    }}
-                    onChanged={async () => {
-                        if (projectId !== null) invalidateProjectQueries(projectId)
-                        return true
-                    }}
-                    originY={sheetOriginY}
-                />
-            ) : null}
+            <BottomSheet
+                visible={choosing !== null}
+                onClose={() => setChoosing(null)}
+                title={say('delivery_destination')}>
+                {choosing === 'filter' ? (
+                    <SettingsRow
+                        label={say('delivery_all_destinations')}
+                        selected={channelId === null}
+                        showChevron={false}
+                        onPress={() => {
+                            setChannelId(null)
+                            setChoosing(null)
+                        }}
+                    />
+                ) : null}
+                {(choosing === 'time'
+                    ? timed.map(channel => channel.channelId)
+                    : channelOptions.map(channel => channel.id)
+                ).map(id => (
+                    <SettingsRow
+                        key={id}
+                        label={nameOf(id)}
+                        selected={
+                            id === (choosing === 'time' ? timedChannel?.channelId : channelId)
+                        }
+                        showChevron={false}
+                        onPress={() => {
+                            if (choosing === 'time') setTimedChannelId(id)
+                            else setChannelId(id)
+                            setChoosing(null)
+                        }}
+                    />
+                ))}
+            </BottomSheet>
         </Screen>
     )
 }

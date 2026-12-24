@@ -344,6 +344,46 @@ export interface ProjectEngagement {
     }[]
 }
 
+/** How one channel's posts did by weekday and band of the day, against its own median. */
+export interface BestTimeMatrix {
+    readonly timeZone: string
+    readonly status: 'ok' | 'insufficient'
+    readonly bucketHours: number
+    readonly sampleSize: number
+    readonly cells: readonly {
+        readonly weekday: number
+        readonly hour: number
+        readonly score: number
+        readonly sampleSize: number
+    }[]
+    readonly bestSlots: BestTimeMatrix['cells']
+}
+
+export interface TopPublications {
+    readonly lastCollectedAt: number | null
+    /** Published in the period without a reading. */
+    readonly unmeasured: number
+    readonly publications: readonly {
+        readonly publicationId: string
+        readonly postId: string
+        readonly title: string | null
+        readonly channelId: string
+        readonly channelName: string
+        readonly publishedAt: number
+        readonly signal: {
+            readonly label:
+                | 'interactions'
+                | 'likes'
+                | 'comments'
+                | 'shares'
+                | 'saved'
+                | 'clicks'
+                | 'views'
+            readonly value: number
+        }
+    }[]
+}
+
 /** The project analytics projection the Performance glance reads. */
 export interface ProjectAnalytics {
     readonly range: { readonly from: number; readonly to: number }
@@ -861,6 +901,9 @@ interface ProjectRoute {
             }
             readonly 'best-time': {
                 get(args?: ReadOptions): Promise<TreatyResult<BestTimeResponse>>
+                readonly matrix: {
+                    get(args?: ReadOptions): Promise<TreatyResult<BestTimeMatrix>>
+                }
             }
         }
     }
@@ -899,11 +942,25 @@ interface ProjectRoute {
                 args?: {
                     readonly query?: {
                         readonly days?: number
+                        readonly channelId?: string
                         readonly from?: number
                         readonly to?: number
                     }
                 } & ReadOptions
             ): Promise<TreatyResult<ProjectEngagement>>
+        }
+        readonly 'top-publications': {
+            get(
+                args?: {
+                    readonly query?: {
+                        readonly days?: number
+                        readonly channelId?: string
+                        readonly from?: number
+                        readonly to?: number
+                        readonly limit?: number
+                    }
+                } & ReadOptions
+            ): Promise<TreatyResult<TopPublications>>
         }
         readonly provider: {
             readonly [provider: string]: {
