@@ -9,7 +9,7 @@ import {
     type Shadow,
 } from './effects'
 import { DEFAULT_FONT, isFont } from './fonts'
-import { boxCenter, type Point } from './geometry'
+import { type Bounds, boxCenter, type Point } from './geometry'
 
 /**
  * The editor document: one page and the objects on it, bottom to top.
@@ -344,6 +344,30 @@ export function resizePage(
                 y: (center.y / page.height) * next.height,
             })
         }),
+    }
+}
+
+/**
+ * Moves the edges of the page, as one pulls a frame: nothing in it moves or changes size.
+ * `frame` is where the new page stands on the old one.
+ */
+export function framePage(document: ImageDocument, frame: Bounds): ImageDocument {
+    const side = (value: number) =>
+        Math.min(MAX_PAGE_SIZE, Math.max(MIN_PAGE_SIZE, Math.round(value)))
+    const x = Math.round(frame.x)
+    const y = Math.round(frame.y)
+    const page = { ...document.page, width: side(frame.width), height: side(frame.height) }
+    if (
+        x === 0 &&
+        y === 0 &&
+        page.width === document.page.width &&
+        page.height === document.page.height
+    )
+        return document
+    return {
+        ...document,
+        page,
+        layers: document.layers.map(layer => ({ ...layer, x: layer.x - x, y: layer.y - y })),
     }
 }
 

@@ -1,5 +1,13 @@
 import { type Bounds, type Point, type Size } from '@postdot/image-model'
-import { useCallback, useEffect, useLayoutEffect, useMemo, useState, type RefObject } from 'react'
+import {
+    useCallback,
+    useEffect,
+    useLayoutEffect,
+    useMemo,
+    useRef,
+    useState,
+    type RefObject,
+} from 'react'
 
 export interface View {
     scale: number
@@ -9,16 +17,19 @@ export interface View {
 
 const MIN_SCALE = 0.05
 const MAX_SCALE = 16
+/** A small page is enlarged to fill the view, but not until its pixels are blocks. */
+const MAX_FIT = 4
 
 function fitView(subject: Bounds, area: Size): View {
     // The floating toolbar sits on the bottom edge: leave it its own room.
     const side = area.width < 640 ? 16 : 40
-    const top = area.width < 640 ? 16 : 32
+    // Its size is written above the page.
+    const top = 40
     const bottom = 80
     const scale = Math.max(
         MIN_SCALE,
         Math.min(
-            1,
+            MAX_FIT,
             (area.width - side * 2) / subject.width,
             (area.height - top - bottom) / subject.height
         )
@@ -39,7 +50,15 @@ export function useCanvasView({ x, y, width, height }: Bounds) {
         [x, y, width, height, area]
     )
     const view = free ?? fitted
-    useEffect(() => setFree(null), [x, y, width, height])
+    // Another page is shown whole, unless it was given its size here, under the pointer.
+    const kept = useRef<View | null>(null)
+    useLayoutEffect(() => {
+        setFree(kept.current)
+        kept.current = null
+    }, [x, y, width, height])
+    const keep = useCallback((next: View) => {
+        kept.current = next
+    }, [])
 
     const zoomTo = useCallback(
         (scale: number, at: Point = { x: area.width / 2, y: area.height / 2 }) =>
@@ -56,7 +75,7 @@ export function useCanvasView({ x, y, width, height }: Bounds) {
         [area, fitted]
     )
     const fit = useCallback(() => setFree(null), [])
-    return { view, area, setArea, setView: setFree, zoomTo, fit }
+    return { view, area, fitted: free === null, setArea, setView: setFree, keep, zoomTo, fit }
 }
 
 export type CanvasView = ReturnType<typeof useCanvasView>

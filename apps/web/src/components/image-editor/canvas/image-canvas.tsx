@@ -9,6 +9,7 @@ import {
     createShape,
     createText,
     fontWeight,
+    framePage,
     fromLocal,
     type Guides,
     hitHandle,
@@ -18,6 +19,8 @@ import {
     type Layer,
     type LayerPatch,
     MAX_LAYERS,
+    MAX_PAGE_SIZE,
+    MIN_PAGE_SIZE,
     NO_GUIDES,
     type PlacedBox,
     type Point,
@@ -67,6 +70,8 @@ export type Tool = 'select' | 'hand' | 'text' | 'blur' | ShapeKind
 export interface ImageCanvasHandle {
     /** Abandons the drag in progress; false when there is none. */
     cancelGesture: () => boolean
+    /** Picks the page itself, whose edges can then be pulled. */
+    pickPage: () => void
     focus: () => void
 }
 
@@ -109,11 +114,13 @@ export const boxOf = (layer: Layer): PlacedBox => ({
     rotation: layer.rotation,
 })
 
+const EDGES: ResizeHandle[] = ['top', 'right', 'bottom', 'left']
+
 /** Text only stretches sideways and images keep their proportions. */
 function edgesFor(layer: Layer): ResizeHandle[] {
     if (layer.kind === 'text') return ['left', 'right']
     if (layer.kind === 'image') return []
-    return ['top', 'right', 'bottom', 'left']
+    return EDGES
 }
 
 const isOpen = (layer: Layer): layer is ShapeLayer =>
@@ -157,7 +164,7 @@ export function ImageCanvas({
     onCrop,
     onPickColor,
 }: ImageCanvasProps) {
-    const { view, setView, zoomTo } = canvasView
+    const { view, setView, keep, zoomTo } = canvasView
     const { document: doc } = history
     const container = useRef<HTMLDivElement>(null)
     const canvas = useRef<HTMLCanvasElement>(null)
@@ -168,6 +175,10 @@ export function ImageCanvas({
     const [marquee, setMarquee] = useState<Bounds | null>(null)
     const [hoverId, setHoverId] = useState<string | null>(null)
     const [turning, setTurning] = useState(false)
+    const [pagePicked, setPagePicked] = useState(false)
+    /** The page being pulled, where it would stand on the present one. */
+    const [frame, setFrame] = useState<Bounds | null>(null)
+    const framing = pagePicked && selection.length === 0 && tool === 'select'
     const loupe = useRef<LoupeHandle>(null)
 
     useCanvasSurface(container, canvasView)
@@ -175,15 +186,18 @@ export function ImageCanvas({
         canvas,
         canvasView,
         ctx => {
-            if (doc.page.color === null || doc.page.color.length > 7) {
+            const shown = frame === null ? doc : framePage(doc, frame)
+            if (frame !== null) ctx.translate(frame.x, frame.y)
+            const { page } = shown
+            if (page.color === null || page.color.length > 7) {
                 ctx.save()
                 ctx.scale(1 / view.scale, 1 / view.scale)
-                paintTransparency(ctx, doc.page.width * view.scale, doc.page.height * view.scale)
+                paintTransparency(ctx, page.width * view.scale, page.height * view.scale)
                 ctx.restore()
             }
-            paintDocument(ctx, doc, images.preview)
+            paintDocument(ctx, shown, images.preview)
         },
-        [doc, images, version]
+        [doc, images, version, frame]
     )
 
     function stopGesture() {
@@ -191,16 +205,26 @@ export function ImageCanvas({
         setGuides(NO_GUIDES)
         setMarquee(null)
         setTurning(false)
+        setFrame(null)
     }
 
     function cancelGesture() {
-        if (gesture.current === null) return false
+        if (gesture.current === null) {
+            if (framing) setPagePicked(false)
+            return framing
+        }
         gesture.current.cancel()
         stopGesture()
         return true
     }
+    function pickPage() {
+        onSelect([])
+        onToolDone()
+        setPagePicked(true)
+    }
     useImperativeHandle(ref, () => ({
         cancelGesture,
+        pickPage,
         focus: () => container.current?.focus({ preventScroll: true }),
     }))
 
@@ -434,6 +458,63 @@ export function ImageCanvas({
         }
     }
 
+    /** The edge of the page under the pointer: any that is close, or every handle once picked. */
+    function hitPage(point: Point, touch: boolean): ResizeHandle | null {
+        if (selection.length > 0 || tool !== 'select' || editingId || (touch && !framing))
+            return null
+        const box = { x: 0, y: 0, ...doc.page, rotation: 0 }
+        const hit = hitHandle(box, point, px(touch ? 24 : framing ? 9 : 5), EDGES)
+        return hit?.mode === 'resize' ? hit.handle : null
+    }
+
+    function pullPage(handle: ResizeHandle): Gesture {
+        const { page, layers } = history.read()
+        const box = { x: 0, y: 0, width: page.width, height: page.height, rotation: 0 }
+        const others = layers.filter(layer => !layer.hidden).map(layer => boundsOf([boxOf(layer)]))
+        let next: Bounds = box
+        setPagePicked(true)
+        return {
+            cursor: resizeCursor(handle, 0),
+            move: (point, event) => {
+                let to = point
+                if (!event.shiftKey && !event.ctrlKey && !event.metaKey) {
+                    const snap = snapBounds({ ...point, width: 0, height: 0 }, others, px(6))
+                    to = { x: point.x + snap.dx, y: point.y + snap.dy }
+                    setGuides({
+                        vertical: /left|right/u.test(handle) ? snap.guides.vertical : [],
+                        horizontal: /top|bottom/u.test(handle) ? snap.guides.horizontal : [],
+                    })
+                } else setGuides(NO_GUIDES)
+                const { width, height } = resizePlacedBox(box, handle, to, {
+                    keepRatio: event.shiftKey && handle.includes('-'),
+                    minWidth: MIN_PAGE_SIZE,
+                    minHeight: MIN_PAGE_SIZE,
+                })
+                const wide = Math.min(MAX_PAGE_SIZE, Math.round(width))
+                const high = Math.min(MAX_PAGE_SIZE, Math.round(height))
+                next = {
+                    x: handle.includes('left') ? page.width - wide : 0,
+                    y: handle.includes('top') ? page.height - high : 0,
+                    width: wide,
+                    height: high,
+                }
+                setFrame(next)
+            },
+            end: moved => {
+                if (!moved) return
+                // The page stays under the pointer: what was at its corner still is.
+                if (next.width !== page.width || next.height !== page.height)
+                    keep({
+                        ...view,
+                        x: view.x + next.x * view.scale,
+                        y: view.y + next.y * view.scale,
+                    })
+                history.update(current => framePage(current, next))
+            },
+            cancel: () => undefined,
+        }
+    }
+
     function rotateLayer(layer: Layer, handle: Parameters<typeof rotationCursor>[0], from: Point) {
         const start = boxOf(layer)
         const center = boxCenter(start)
@@ -646,6 +727,9 @@ export function ImageCanvas({
             return grabbed.hit.mode === 'rotate'
                 ? rotateLayer(grabbed.layer, grabbed.hit.handle, point)
                 : resizeLayer(grabbed.layer, grabbed.hit.handle)
+        const edge = hitPage(point, touch)
+        if (edge) return pullPage(edge)
+        setPagePicked(false)
         const several = severalPicked()
         const corner = several && hitHandle(several.box, point, px(touch ? 24 : 9), [])
         if (several && corner) return transformSeveral(several, corner, point)
@@ -713,6 +797,8 @@ export function ImageCanvas({
             return grabbed.hit.mode === 'rotate'
                 ? rotationCursor(grabbed.hit.handle, grabbed.layer.rotation)
                 : resizeCursor(grabbed.hit.handle, grabbed.layer.rotation)
+        const edge = hitPage(point, false)
+        if (edge) return resizeCursor(edge, 0)
         const several = severalPicked()
         const corner = several && hitHandle(several.box, point, px(9), [])
         if (corner)
@@ -793,6 +879,8 @@ export function ImageCanvas({
             ? doc.layers.find(layer => layer.id === hoverId)
             : undefined
     const several = severalPicked()
+    const page = frame ?? { x: 0, y: 0, width: doc.page.width, height: doc.page.height }
+    const pageCorners = boxCorners({ ...page, rotation: 0 })
     const badge = selected.length > 0 && !editing ? boundsOf(selected.map(boxOf)) : null
 
     return (
@@ -893,6 +981,27 @@ export function ImageCanvas({
                         ))}
                     </>
                 ) : null}
+                {framing || frame ? (
+                    <>
+                        <polygon
+                            points={pageCorners.map(onScreen).join(' ')}
+                            className="fill-none stroke-primary"
+                            strokeWidth={1.5}
+                        />
+                        {pageCorners.map((corner, index) => (
+                            <rect
+                                key={index}
+                                x={view.x + corner.x * view.scale - 4}
+                                y={view.y + corner.y * view.scale - 4}
+                                width={8}
+                                height={8}
+                                rx={1.5}
+                                className="fill-white stroke-primary dark:stroke-[#2457d6]"
+                                strokeWidth={1.5}
+                            />
+                        ))}
+                    </>
+                ) : null}
                 {marquee ? (
                     <rect
                         x={view.x + marquee.x * view.scale}
@@ -903,6 +1012,22 @@ export function ImageCanvas({
                     />
                 ) : null}
             </svg>
+            {selection.length === 0 && !editing ? (
+                <button
+                    type="button"
+                    aria-pressed={framing}
+                    aria-label={`${m.image_page_resize_label()}, ${page.width} × ${page.height}`}
+                    data-image-action="page"
+                    className="absolute h-6 rounded-sm px-1 text-xs text-muted-foreground tabular-nums outline-none hover:text-primary focus-visible:ring-2 focus-visible:ring-ring aria-pressed:text-primary"
+                    style={{
+                        left: Math.max(4, view.x + page.x * view.scale - 4),
+                        top: Math.max(4, view.y + page.y * view.scale - 28),
+                    }}
+                    onPointerDown={event => event.stopPropagation()}
+                    onClick={pickPage}>
+                    {page.width} × {page.height}
+                </button>
+            ) : null}
             {badge ? (
                 <div
                     aria-hidden="true"

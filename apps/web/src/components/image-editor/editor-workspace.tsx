@@ -45,6 +45,7 @@ import {
 import { IconButton } from '@postdot/ui/components/icon-button'
 import { cn } from '@postdot/ui/lib/utils'
 import { AltArrowDownIcon } from '@solar-icons/react/linear/alt-arrow-down'
+import { FullScreenIcon } from '@solar-icons/react/linear/full-screen'
 import { LayersMinimalisticIcon } from '@solar-icons/react/linear/layers-minimalistic'
 import { useBlocker } from '@tanstack/react-router'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -402,6 +403,7 @@ export function EditorWorkspace({
         else if (key === 'enter' && selected.length === 1 && selected[0]!.kind === 'text')
             editText(selected[0]!.id)
         else if (key === 'i' && pickMainColor()) return true
+        else if (key === 'f') canvas.current?.pickPage()
         else if (key === 'c' && cropTarget) setCropping(cropTarget.id)
         else if (TOOL_KEYS[key] && !event.shiftKey) setTool(TOOL_KEYS[key])
         else if (key.startsWith('arrow') && selected.length > 0) {
@@ -546,6 +548,16 @@ export function EditorWorkspace({
                         className="lg:hidden aria-pressed:bg-surface-selected"
                         onClick={() => setLayersOpen(open => !open)}>
                         <LayersMinimalisticIcon aria-hidden="true" />
+                    </IconButton>
+                    <IconButton
+                        type="button"
+                        variant="ghost"
+                        label={m.image_zoom_fit_label()}
+                        shortcut="Shift 1"
+                        disabled={canvasView.fitted}
+                        data-image-action="fit"
+                        onClick={canvasView.fit}>
+                        <FullScreenIcon aria-hidden="true" />
                     </IconButton>
                     <DropdownMenu>
                         <DropdownMenuTrigger

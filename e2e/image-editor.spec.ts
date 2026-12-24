@@ -180,3 +180,40 @@ test('an object casts a shadow, goes out of focus and takes grain', async ({ pag
     await grain.press('End')
     await expect.poll(inside).toBeGreaterThan(3)
 })
+
+test('the page is pulled by its edges, and shown whole again with one button', async ({ page }) => {
+    const { editor, draw, at } = await openBlankImage(page)
+    await draw('r', 0)
+    const width = field(editor, `${en.image_width_label}`).first()
+    const objectWidth = await width.inputValue()
+    await page.keyboard.press('Escape')
+
+    const size = editor.locator('[data-image-action="page"]')
+    const fit = editor.locator('[data-image-action="fit"]')
+    await expect(size).toHaveText('1080 × 1080')
+    await expect(fit).toBeDisabled()
+    await size.click()
+    const canvas = (await editor.locator('[data-image-canvas="true"]').boundingBox())!
+    const label = (await size.boundingBox())!
+    // The size is written 28 px above the left corner of the page, and 4 px before it.
+    const left = label.x + 4
+    const half = canvas.x + canvas.width / 2 - left
+    const right = left + half * 2
+    const middle = label.y + 28 + half
+    await page.mouse.move(right, middle)
+    await page.mouse.down()
+    await page.mouse.move(right - half / 2, middle, { steps: 4 })
+    await page.mouse.up()
+    await expect(size).toHaveText(/^8\d\d × 1080$/)
+
+    // Narrower on the right, the page has not moved, and neither has what is on it.
+    expect(Math.abs((await size.boundingBox())!.x + 4 - left)).toBeLessThan(2)
+    await expect(fit).toBeEnabled()
+    await page.mouse.click(...at(0))
+    await expect(width).toHaveValue(objectWidth)
+    await fit.click()
+    await expect(fit).toBeDisabled()
+    await page.keyboard.press('Escape')
+    await page.keyboard.press('Control+z')
+    await expect(size).toHaveText('1080 × 1080')
+})
