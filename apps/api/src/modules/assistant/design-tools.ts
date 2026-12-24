@@ -66,8 +66,8 @@ const changesParameter = {
         'page: width, height, color.',
         'add: layer, place. set: id, layer with only the fields to change, place. place: id, place.',
         'remove, group, ungroup: ids. order: ids, to front, forward, backward or back.',
-        'layer.kind is text, image, shape, vector or blur. Every layer has x, y, width, height, rotation, opacity in page pixels.',
-        'text: text, fontSize, typeface, weight, italic, align, color, background. image: assetId, radius.',
+        'layer.kind is text, image, shape, vector or blur. Every layer has x, y, width, height (a text finds its own), rotation, opacity, as numbers in page pixels.',
+        'text: text, fontSize, typeface, weight (100 to 900), italic, align, color, background. image: assetId, radius.',
         'shape: shape (rect, ellipse, line, arrow), fill, stroke, strokeWidth, radius. vector: svg.',
         'place: {x: left, center or right, y: top, middle or bottom, margin}; prefer it to guessed numbers.',
         'Colors are #rrggbb. The last layer is on top. A new page is 1080 × 1080 and white.',
@@ -104,6 +104,18 @@ function layerSummary(layer: Json): Json {
     )
 }
 
+const WEIGHTS: Readonly<Record<string, number>> = { normal: 400, regular: 400, bold: 700 }
+
+/** Smaller models write numbers as text, and a weight as its name. */
+const numbered = (layer: Json): Json =>
+    Object.fromEntries(
+        Object.entries(layer).map(([name, value]) => {
+            if (typeof value !== 'string' || name === 'text') return [name, value]
+            if (name === 'weight' && value in WEIGHTS) return [name, WEIGHTS[value]]
+            return [name, /^-?\d+(\.\d+)?$/u.test(value) ? Number(value) : value]
+        })
+    )
+
 /** Changes as a list, also when a model wrote them as text. */
 function changesOf(value: unknown): Json[] {
     let list = value
@@ -116,7 +128,9 @@ function changesOf(value: unknown): Json[] {
     if (list === undefined) return []
     if (!Array.isArray(list) || !list.every(isRecord))
         throw new AssistantToolError('changes must be a list of objects.')
-    return list
+    return list.map(change =>
+        isRecord(change.layer) ? { ...change, layer: numbered(change.layer) } : change
+    )
 }
 
 /** The words a change writes: the part of it a person can judge without seeing the page. */
@@ -220,7 +234,11 @@ export const designTools: readonly AssistantToolSpec<DesignResult>[] = [
                 project: projectParameter,
                 design: designParameter,
                 name: { type: 'string', maxLength: 120, description: 'For a new design.' },
-                from: { type: 'string', description: 'A design or template to begin from.' },
+                from: {
+                    type: 'string',
+                    description:
+                        'An existing design or template from read_designs to begin from. Leave it out for an empty page.',
+                },
                 changes: changesParameter,
                 undo: { type: 'boolean' },
             },

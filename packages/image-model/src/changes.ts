@@ -109,7 +109,9 @@ const HINTS: Readonly<Record<string, string>> = {
 /** Puts fields on a layer the way a stored document is read, and refuses what that would change. */
 function written(layer: Layer, fields: Fields, index: number): Layer {
     const { id: _id, kind: _kind, ...given } = fields
-    const asked: Record<string, unknown> = given
+    const asked: Record<string, unknown> = { ...given }
+    // A text is as tall as its lines. Whoever gives it a height, often one read here, loses nothing.
+    if (layer.kind === 'text') delete asked.height
     if (typeof asked.svg === 'string') {
         const drawing = cleanSvg(asked.svg)
         if (drawing === null)

@@ -78,9 +78,13 @@ test('editing begins, changes and brings back a design, and shows it', async () 
     expect(calls.at(-1)?.body).toEqual({ name: 'New', from: 'd2', changes })
     expect(made.block).toMatchObject({ kind: 'image-design', projectId: 'p1', designId: 'd3' })
 
-    // Some models write the list as text.
-    await run('edit_design', { design: 'd1', changes: JSON.stringify(changes) }, api)
-    expect(calls.at(-1)?.body).toEqual({ changes, revision: 4 })
+    // Some models write the list as text, and numbers too.
+    const loose = [{ do: 'set', id: 'a', layer: { text: '14', weight: 'bold', x: '20' } }]
+    await run('edit_design', { design: 'd1', changes: JSON.stringify(loose) }, api)
+    expect(calls.at(-1)?.body).toEqual({
+        changes: [{ do: 'set', id: 'a', layer: { text: '14', weight: 700, x: 20 } }],
+        revision: 4,
+    })
     const undone = await run('edit_design', { design: 'd1', undo: true }, api)
     expect(calls.at(-1)).toMatchObject({ path: expect.stringContaining('/undo') })
     expect(undone.block).toMatchObject({ designId: 'd1' })
