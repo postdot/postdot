@@ -800,7 +800,7 @@ it('lets an API key approve only its owner’s parked effect, over HTTP and MCP'
         const secondPosition = await park('call-mcp', 'send-mcp')
         const mcp = async (token: string, message: Record<string, unknown>) => {
             const response = await app.handle(
-                new Request(`${baseURL}/mcp`, {
+                new Request(`${baseURL}/mcp?tools=all`, {
                     method: 'POST',
                     headers: {
                         authorization: `Bearer ${token}`,

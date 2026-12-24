@@ -1,4 +1,12 @@
 import type { PostdotApiKeyCapability } from '../projects/api-key-permissions'
+import {
+    everydayOperationIds,
+    finderTools,
+    findToolsName,
+    foundToolsText,
+    runReadToolName,
+    runToolName,
+} from './everyday-tools'
 import type { McpTool } from './openapi-tools'
 
 /**
@@ -28,6 +36,10 @@ const serverInstructions =
     'take precedence for project content and personal preferences apply to how ' +
     'you work with the person. Neither grants permission to act.'
 
+const finderInstructions =
+    ' Only the everyday tools are listed. For anything else, call find_tools, then ' +
+    'run_read_tool or run_tool with the name it gave.'
+
 type Json = Record<string, unknown>
 type JsonRpcId = string | number | null
 
@@ -36,6 +48,8 @@ export interface McpServerContext {
     /** Operations discovery and calls hide entirely, for example behind an off Labs switch. */
     readonly hiddenOperationIds?: ReadonlySet<string>
     readonly serverVersion: string
+    /** Lists every tool instead of the everyday ones and the way to find the others. */
+    readonly listsEveryTool?: boolean
     /** The request declared a per-request-metadata protocol version. */
     readonly modern?: boolean
     /** Keys without an action ceiling may use every capability allowed by their project scope. */
@@ -110,6 +124,45 @@ function toolResult(text: string, isError: boolean): Json {
     return { content: [{ type: 'text', text }], isError }
 }
 
+function instructionsFor(context: McpServerContext): string {
+    return context.listsEveryTool === true
+        ? serverInstructions
+        : serverInstructions + finderInstructions
+}
+
+/** Every tool this caller may use. */
+function allowedTools(context: McpServerContext): readonly McpTool[] {
+    return context.tools.filter(
+        tool =>
+            !(context.hiddenOperationIds?.has(tool.operationId) ?? false) &&
+            context.allows(tool.capability, tool)
+    )
+}
+
+function listedTools(context: McpServerContext): readonly Json[] {
+    const allowed = allowedTools(context)
+    const listed =
+        context.listsEveryTool === true
+            ? allowed
+            : allowed.filter(tool => everydayOperationIds.has(tool.operationId))
+    const others = allowed.filter(tool => !listed.includes(tool))
+    const finders = finderTools.filter(({ name }) =>
+        name === runToolName
+            ? others.some(tool => !tool.annotations.readOnlyHint)
+            : others.length > 0
+    )
+    return [
+        ...listed.map(tool => ({
+            name: tool.name,
+            title: tool.annotations.title,
+            description: tool.description,
+            inputSchema: tool.inputSchema,
+            annotations: tool.annotations,
+        })),
+        ...finders,
+    ]
+}
+
 /** Handles one JSON-RPC message. Notifications and client responses are accepted without a body. */
 export async function handleMcpMessage(
     message: unknown,
@@ -144,7 +197,7 @@ export async function handleMcpMessage(
                 protocolVersion,
                 capabilities: { tools: { listChanged: false } },
                 serverInfo: { name: 'postdot', title: 'Postdot', version: context.serverVersion },
-                instructions: serverInstructions,
+                instructions: instructionsFor(context),
             })
         }
         case 'server/discover':
@@ -160,7 +213,7 @@ export async function handleMcpMessage(
                         version: context.serverVersion,
                     },
                 },
-                instructions: serverInstructions,
+                instructions: instructionsFor(context),
                 ttlMs: discoverCacheTtlMs,
                 cacheScope: 'private',
             })
@@ -168,16 +221,7 @@ export async function handleMcpMessage(
             return success(id, {})
         case 'tools/list':
             return success(id, {
-                tools: context.tools
-                    .filter(tool => !(context.hiddenOperationIds?.has(tool.operationId) ?? false))
-                    .filter(tool => context.allows(tool.capability, tool))
-                    .map(tool => ({
-                        name: tool.name,
-                        title: tool.annotations.title,
-                        description: tool.description,
-                        inputSchema: tool.inputSchema,
-                        annotations: tool.annotations,
-                    })),
+                tools: listedTools(context),
             })
         case 'tools/call':
             return callTool(id, params, context)
@@ -192,24 +236,47 @@ export async function handleMcpMessage(
     }
 }
 
-async function callTool(id: JsonRpcId, params: Json, context: McpServerContext): Promise<McpReply> {
-    const tool = context.tools.find(candidate => candidate.name === params.name)
-    if (
-        tool === undefined ||
-        (context.hiddenOperationIds?.has(tool.operationId) ?? false) ||
-        !context.allows(tool.capability, tool)
-    )
-        return failure(id, errors.invalidParams, `Unknown tool ${String(params.name)}`)
-    const input = params.arguments === undefined ? {} : params.arguments
-    if (!isRecord(input)) return failure(id, errors.invalidParams, 'arguments must be an object')
-
-    const schema = tool.inputSchema as { properties: Json; required?: string[] }
+/** What is wrong with the names of the arguments, if anything. */
+function argumentsProblem(inputSchema: object, input: Json): string | null {
+    const schema = inputSchema as { properties: Json; required?: readonly string[] }
     const unknown = Object.keys(input).filter(key => !(key in schema.properties))
-    if (unknown.length > 0)
-        return success(id, toolResult(`Unknown argument: ${unknown.join(', ')}`, true))
+    if (unknown.length > 0) return `Unknown argument: ${unknown.join(', ')}`
     const missing = (schema.required ?? []).filter(key => input[key] === undefined)
-    if (missing.length > 0)
-        return success(id, toolResult(`Missing required argument: ${missing.join(', ')}`, true))
+    return missing.length > 0 ? `Missing required argument: ${missing.join(', ')}` : null
+}
+
+async function callTool(id: JsonRpcId, params: Json, context: McpServerContext): Promise<McpReply> {
+    const input = params.arguments === undefined ? {} : params.arguments
+    const finder = finderTools.find(({ name }) => name === params.name)
+    if (finder !== undefined) {
+        if (!isRecord(input))
+            return failure(id, errors.invalidParams, 'arguments must be an object')
+        const problem = argumentsProblem(finder.inputSchema, input)
+        if (problem !== null) return success(id, toolResult(problem, true))
+        const allowed = allowedTools(context)
+        if (finder.name === findToolsName)
+            return success(id, toolResult(foundToolsText(allowed, input), false))
+        const named = allowed.find(tool => tool.name === input.name)
+        if (named === undefined)
+            return success(
+                id,
+                toolResult(`Unknown tool ${String(input.name)}. Look it up with find_tools.`, true)
+            )
+        if (finder.name === runReadToolName && !named.annotations.readOnlyHint)
+            return success(
+                id,
+                toolResult(`Nothing was run. ${named.name} changes something: use run_tool.`, true)
+            )
+        // From here on it is the tool itself, with its own rights and confirmation.
+        return callTool(id, { name: named.name, arguments: input.arguments }, context)
+    }
+
+    const tool = allowedTools(context).find(candidate => candidate.name === params.name)
+    if (tool === undefined)
+        return failure(id, errors.invalidParams, `Unknown tool ${String(params.name)}`)
+    if (!isRecord(input)) return failure(id, errors.invalidParams, 'arguments must be an object')
+    const problem = argumentsProblem(tool.inputSchema, input)
+    if (problem !== null) return success(id, toolResult(problem, true))
 
     if (tool.requiresConfirmation(input) && input.confirm !== true)
         return success(

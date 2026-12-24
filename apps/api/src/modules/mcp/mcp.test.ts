@@ -98,9 +98,9 @@ async function setup() {
     return { ...fixture, json, project, apiKey }
 }
 
-async function connect(app: App, token: string) {
+async function connect(app: App, token: string, path = '/mcp?tools=all') {
     const client = new Client({ name: 'mcp-test', version: '1.0.0' })
-    const transport = new StreamableHTTPClientTransport(new URL(`${baseURL}/mcp`), {
+    const transport = new StreamableHTTPClientTransport(new URL(`${baseURL}${path}`), {
         requestInit: { headers: { authorization: `Bearer ${token}` } },
         fetch: (input, init) => app.handle(new Request(input as string, init)),
     })
@@ -1566,6 +1566,87 @@ it('offers the shared Assistant conversation tools within a key ceiling and its 
     } finally {
         await reader.client.close()
         await manager.client.close()
+        await closeTestDatabase(f.database)
+    }
+})
+
+it('lists the everyday tools and lets an agent find and run the others with the same rights', async () => {
+    const f = await setup()
+    try {
+        const first = await f.project('First')
+        const second = await f.project('Second')
+        const full = await connect(
+            f.app,
+            await f.apiKey({ name: 'Full', projectIds: null }),
+            '/mcp'
+        )
+        const listed = (await full.client.listTools()).tools
+        const names = listed.map(tool => tool.name)
+        expect(names).toContain('create_post')
+        expect(names).toContain('find_tools')
+        expect(names).not.toContain('create_webhook')
+        // The reason for the short list: what an assistant reads before its first word.
+        expect(JSON.stringify(listed).length).toBeLessThan(80_000)
+
+        const find = async (query: string) =>
+            (
+                JSON.parse(
+                    textOf(await full.client.callTool({ name: 'find_tools', arguments: { query } }))
+                ) as { tools: { name: string; readOnly: boolean; inputSchema: object }[] }
+            ).tools
+        const finds = async (query: string) => (await find(query)).map(tool => tool.name)
+        expect(await finds('invite someone to a project')).toContain('create_project_invitation')
+        expect(await finds('pause webhooks')).toContain('pause_webhook')
+        expect(await finds('time zone of the project')).toContain('update_project_time_zone')
+        expect(await finds('delete a post')).toContain('delete_post')
+        expect(await finds('recurring post')).toContain('set_publication_recurrence')
+        const [rename] = await find('rename project')
+        expect(rename).toMatchObject({ name: 'rename_project', readOnly: false })
+        expect(rename?.inputSchema).toHaveProperty('properties.projectId')
+
+        const run = (name: string, tool: string, input?: Record<string, unknown>) =>
+            full.client.callTool({ name, arguments: { name: tool, arguments: input } })
+        const read = await run('run_read_tool', 'list_project_members', { projectId: first })
+        expect(read.isError).toBe(false)
+        const refused = await run('run_read_tool', 'rename_project', {
+            projectId: first,
+            name: 'X',
+        })
+        expect(refused.isError).toBe(true)
+        expect(textOf(refused)).toContain('Nothing was run')
+        const renamed = await run('run_tool', 'rename_project', { projectId: first, name: 'Tides' })
+        expect(renamed.isError).toBe(false)
+        // The confirmation of a tool holds however it is reached.
+        const unconfirmed = await run('run_tool', 'delete_project', {
+            projectId: second,
+            fingerprint: 'unread',
+        })
+        expect(unconfirmed.isError).toBe(true)
+        expect(textOf(unconfirmed)).toContain('confirm:true')
+        // A client that kept the long list in mind goes on working.
+        const direct = await full.client.callTool({
+            name: 'list_project_members',
+            arguments: { projectId: first },
+        })
+        expect(direct.isError).toBe(false)
+
+        const reader = await connect(
+            f.app,
+            await f.apiKey({ name: 'Reader', projectIds: [first], actionAccess: ['project:read'] }),
+            '/mcp'
+        )
+        const readerNames = (await reader.client.listTools()).tools.map(tool => tool.name)
+        expect(readerNames).toContain('run_read_tool')
+        expect(readerNames).not.toContain('run_tool')
+        const beyond = await reader.client.callTool({
+            name: 'run_tool',
+            arguments: { name: 'rename_project', arguments: { projectId: first, name: 'No' } },
+        })
+        expect(beyond.isError).toBe(true)
+        expect(textOf(beyond)).toContain('Unknown tool rename_project')
+        await reader.client.close()
+        await full.client.close()
+    } finally {
         await closeTestDatabase(f.database)
     }
 })
