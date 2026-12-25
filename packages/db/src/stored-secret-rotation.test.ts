@@ -28,6 +28,7 @@ import { runPortableMigrations } from './sql/migrator'
 import { describeSchema } from './sql/schema-introspection'
 import { testEngines } from './sql/test-engines'
 import {
+    adoptRestoredSecrets,
     initializeStoredSecretKey,
     resolveStoredSecretKey,
     rotateStoredSecrets,
@@ -415,6 +416,27 @@ test('rotates every stored secret so its own store reads it with only the new ke
             codeVerifier: attempt.codeVerifier,
             providerState: attempt.providerState,
         })
+
+        // The same database on a server that never had that key (a restore, SPEC-029): it
+        // starts, keeps the records a person made and asks for their secrets again.
+        const stranger = source([['v1', new Uint8Array(32).fill(44)]])
+        expect(await adoptRestoredSecrets(database, both)).toBe('kept')
+        expect(await adoptRestoredSecrets(database, stranger)).toBe('lost')
+        const adopted = await initializeStoredSecretKey(database, stranger)
+        expect(await verifyStoredSecrets(database, adopted)).toEqual({
+            activeKeyId: 'v1',
+            remaining: 0,
+        })
+        const there = stores(adopted)
+        expect(await there.email.read()).toBeNull()
+        expect(await there.connections.readConnection('connection')).toBeNull()
+        const states = await database.sql
+            .statement<{ readonly state: string }>(
+                `select state from provider_application_configurations
+                 union all select state from webhook_subscriptions`
+            )
+            .all()
+        expect(states.map(row => row.state)).toEqual(['disabled', 'paused'])
     } finally {
         await closeTestDatabase(database)
     }

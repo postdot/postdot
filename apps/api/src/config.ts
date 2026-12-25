@@ -431,6 +431,7 @@ export interface PostdotBootstrapConfig {
 export interface PostdotMaintenanceConfig {
     readonly databaseFileName: string
     readonly media: PostdotConfig['media']
+    readonly migrationsDirectory: string
 }
 
 type PostdotMediaEnvironment = Omit<
@@ -523,10 +524,39 @@ export function createPostdotMaintenanceConfig(
                 'and the media with the storage tooling.'
         )
     }
-    const environment = createEnvironment(mediaEnvironmentDefinitions, source)
+    const environment = createEnvironment(
+        {
+            ...mediaEnvironmentDefinitions,
+            POSTDOT_MIGRATIONS_DIR: environmentDefinitions.POSTDOT_MIGRATIONS_DIR,
+        },
+        source
+    )
     return {
         databaseFileName: environment.DB_FILE_NAME,
         media: createMediaConfig(environment),
+        migrationsDirectory: environment.POSTDOT_MIGRATIONS_DIR,
+    }
+}
+
+/** The keys of the server, for the one command that needs them; undefined when it has none. */
+export function readMaintenanceSecurity(source: EnvironmentSource = Bun.env) {
+    if (source.POSTDOT_PUBLISHER_ENCRYPTION_KEY === undefined) return undefined
+    const environment = createEnvironment(
+        {
+            POSTDOT_PUBLISHER_ENCRYPTION_KEY:
+                environmentDefinitions.POSTDOT_PUBLISHER_ENCRYPTION_KEY,
+            POSTDOT_PUBLISHER_ENCRYPTION_KEY_ID:
+                environmentDefinitions.POSTDOT_PUBLISHER_ENCRYPTION_KEY_ID,
+            POSTDOT_SECRET_KEYRING_FILE: environmentDefinitions.POSTDOT_SECRET_KEYRING_FILE,
+        },
+        source
+    )
+    return {
+        publisherEncryptionKey: environment.POSTDOT_PUBLISHER_ENCRYPTION_KEY,
+        publisherEncryptionKeyId: environment.POSTDOT_PUBLISHER_ENCRYPTION_KEY_ID,
+        ...(environment.POSTDOT_SECRET_KEYRING_FILE === undefined
+            ? {}
+            : { secretKeyringFile: environment.POSTDOT_SECRET_KEYRING_FILE }),
     }
 }
 

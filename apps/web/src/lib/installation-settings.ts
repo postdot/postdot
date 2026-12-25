@@ -1,4 +1,5 @@
 import { BotIcon } from '@solar-icons/react/linear/bot'
+import { DatabaseIcon } from '@solar-icons/react/linear/database'
 import { LetterIcon } from '@solar-icons/react/linear/letter'
 import { ServerIcon } from '@solar-icons/react/linear/server'
 import { ShieldKeyholeIcon } from '@solar-icons/react/linear/shield-keyhole'
@@ -26,6 +27,13 @@ export const installationSettings = [
         title: m.installation_email_title,
         keywords: m.search_aliases_installation_email,
         icon: LetterIcon,
+    },
+    {
+        section: 'settings-backups',
+        path: '/dashboard/settings/backups',
+        title: m.installation_backups_title,
+        keywords: m.search_aliases_installation_backups_description,
+        icon: DatabaseIcon,
     },
     {
         section: 'settings-assistant',

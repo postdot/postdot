@@ -337,6 +337,22 @@ export const FUNCTIONAL_DOMAINS: readonly FunctionalDomain[] = [
         ],
     },
     {
+        id: 'backups',
+        label: 'Backups made and restored from Studio',
+        patterns: [
+            'apps/api/src/modules/backups/**',
+            'apps/api/src/recovery.ts',
+            'apps/web/src/components/backup-*.tsx',
+            'apps/web/src/components/restoring-screen.tsx',
+            'apps/web/src/lib/backups.ts',
+            'apps/web/src/routes/restoring.tsx',
+            'apps/web/src/routes/dashboard/settings/backups.tsx',
+            'packages/db/src/backup*.ts',
+            'packages/db/src/pending-restore.ts',
+        ],
+        specs: ['e2e/installation-backups.spec.ts'],
+    },
+    {
         id: 'workspace-administration',
         label: 'Workspace continuity, provider applications, and settings pages',
         patterns: [

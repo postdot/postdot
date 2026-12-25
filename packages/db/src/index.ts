@@ -28,6 +28,43 @@ export type {
 } from './sql/port'
 export { backupDatabase, backupWithMedia, restoreDatabase, restoreWithMedia } from './backup'
 export {
+    backupKeepCounts,
+    createInstallationBackupStore,
+    defaultBackupSettings,
+    type BackupKeepCount,
+    type InstallationBackupSettings,
+    type InstallationBackupStore,
+    type InstallationEvent,
+    type InstallationEventAction,
+    type InstallationEventActor,
+} from './installation-backup-store'
+export {
+    discardStagedRestore,
+    forgetPendingRestore,
+    readPendingRestore,
+    requestPendingRestore,
+    resumePendingRestore,
+    stageBackupRestore,
+    undoPendingRestore,
+    type PendingRestore,
+    type PendingRestoreStep,
+    type StagedRestore,
+} from './pending-restore'
+export {
+    BackupArchiveError,
+    createBackupArchive,
+    estimateBackupSize,
+    looksLikeBackupArchive,
+    prepareBackupRestore,
+    readBackupAbout,
+    restoreBackupArchive,
+    verifyBackupArchive,
+    type BackupAbout,
+    type BackupArchiveErrorCode,
+    type BackupOrigin,
+    type BackupProgress,
+} from './backup-archive'
+export {
     recoverAccountPasswordInDatabase,
     recoverLocalAccountPassword,
     resetAccountTwoFactorInDatabase,
@@ -186,12 +223,14 @@ export type {
     SecretKeyOptions,
 } from './encrypted-secret-crypto'
 export {
+    holdsStoredSecretKey,
     initializeStoredSecretKey,
     resolveStoredSecretKey,
     rotateStoredSecrets,
     storedSecretGroups,
     verifyStoredSecrets,
     type StoredSecretGroup,
+    type StoredSecretKeySource,
 } from './stored-secret-rotation'
 export {
     createProviderMediaDeliveryStore,
@@ -591,6 +630,7 @@ export {
     createInstallationTranscriptionSettingsStore,
     createInstallationWebSearchSettingsStore,
     createInstallationGifSettingsStore,
+    createInstallationBackupBucketStore,
     createInstallationEmailSettingsStore,
     createInstallationOidcSettingsStore,
 } from './installation-email-settings-store'

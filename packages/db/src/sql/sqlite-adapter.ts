@@ -163,7 +163,10 @@ export class SqliteSqlDatabase implements SqlDatabase {
         }
         let result: T
         try {
-            this.#client.run(`begin ${mode}`)
+            // A backup writes its fence from a process of its own. A deferred transaction that has
+            // read meanwhile could no longer write (SQLITE_BUSY_SNAPSHOT), whatever the timeout;
+            // one that reserves the write first makes the other wait a moment.
+            this.#client.run(mode === 'deferred' ? 'begin immediate' : `begin ${mode}`)
             try {
                 result = await transactionContext.run(ownedFrame, operation)
                 ownedFrame.closed = true

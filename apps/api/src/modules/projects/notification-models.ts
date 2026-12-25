@@ -1,6 +1,7 @@
 import { Type, type Static } from 'typebox'
 
-export const notificationKindSchema = Type.Union([
+/** The kinds a person can turn off. */
+export const notificationPreferenceKindSchema = Type.Union([
     Type.Literal('publication_published'),
     Type.Literal('publication_failed'),
     Type.Literal('webhook_paused'),
@@ -11,6 +12,12 @@ export const notificationKindSchema = Type.Union([
     Type.Literal('client_review_decided'),
     Type.Literal('post_comment_mention'),
     Type.Literal('post_assigned'),
+])
+
+/** Every kind an inbox can hold, with those about the installation itself. */
+export const notificationKindSchema = Type.Union([
+    ...notificationPreferenceKindSchema.anyOf,
+    Type.Literal('backup_failed'),
 ])
 
 export const notificationContextSchema = Type.Object({
@@ -65,7 +72,7 @@ export const notificationInboxQuery = Type.Object({
 })
 
 export const notificationPreferenceSchema = Type.Object({
-    kind: notificationKindSchema,
+    kind: notificationPreferenceKindSchema,
     inAppEnabled: Type.Boolean(),
 })
 
@@ -84,11 +91,11 @@ export const userNotificationParams = Type.Object({
 
 export const notificationPreferenceParams = Type.Object({
     projectId: Type.String({ minLength: 1 }),
-    kind: notificationKindSchema,
+    kind: notificationPreferenceKindSchema,
 })
 
 export const userNotificationPreferenceParams = Type.Object({
-    kind: notificationKindSchema,
+    kind: notificationPreferenceKindSchema,
 })
 
 export type NotificationContextResponse = Static<typeof notificationContextSchema>

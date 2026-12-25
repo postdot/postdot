@@ -121,6 +121,7 @@ test('keeps the installation navigation usable on a phone', async ({ page }) => 
             en.installation_general_title,
             en.installation_security_title,
             en.installation_email_title,
+            en.installation_backups_title,
             en.installation_assistant_title,
             en.nav_instance_access,
             en.nav_instance_provider_apps,

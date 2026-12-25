@@ -1,3 +1,4 @@
+import { Database } from 'bun:sqlite'
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -234,5 +235,22 @@ describe('SQLite persistence port', () => {
 
         await transaction('project-1').catch(() => undefined)
         expect(published).toHaveLength(1)
+    })
+
+    test('a transaction that read first can still write while a backup writes its fence', async () => {
+        // The backup is another process: another connection stands for it here.
+        const backup = new Database(join(directory, 'port.sqlite'))
+        backup.run('PRAGMA busy_timeout = 0')
+        try {
+            await database.sql.transaction(async () => {
+                expect(await values()).toEqual([])
+                expect(() => backup.run("insert into items (v) values ('fence')")).toThrow('locked')
+                await insert('account')
+            })
+            backup.run("insert into items (v) values ('fence')")
+            expect(await values()).toEqual(['account', 'fence'])
+        } finally {
+            backup.close()
+        }
     })
 })

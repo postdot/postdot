@@ -69,3 +69,12 @@ gate as the integration requirement.
 ## Persistence operating rule (from `packages/db/AGENT.md`)
 
 - **Runtime quiescence:** The server/restore/recovery lock is fail-closed and never reclaimed automatically. `release()` reports whether the marker is gone, memoized across repeated calls without retrying removal or closing twice; callers must surface a retained marker instead of inferring success from the absence of an exception.
+
+## Exception for a restore asked in Studio (2026-12-25, SPEC-029)
+
+One marker is removed without an operator: the one of a process that took part in a restore asked in
+Studio. Such a process holds an exclusive SQLite lock on `<database>.restore.lock` for as long as it
+lives, and writes the token of its marker in `<database>.restore.json` before it needs to be
+recognised. The operating system releases that lock when the process ends, however it ends. The next
+start takes the lock first, then removes the marker only if it carries that token. Nothing is guessed
+from a PID, and every other marker still stops the server.
