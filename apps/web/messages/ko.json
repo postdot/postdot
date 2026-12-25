@@ -423,7 +423,6 @@
     "backups_last_restore_failed": "{at} 복원에 실패했습니다. 모두 원래대로 되돌렸습니다.",
     "backups_postgres_title": "PostgreSQL에는 자체 백업이 있습니다",
     "backups_postgres_description": "데이터베이스는 pg_dump로, 미디어는 해당 저장소의 도구로 저장하세요.",
-    "backups_guide_link": "가이드 읽기",
     "backups_history_title": "기록",
     "backups_history_created": "백업 만듦",
     "backups_history_failed": "백업 실패",

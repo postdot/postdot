@@ -423,7 +423,6 @@
     "backups_last_restore_failed": "Lần khôi phục {at} không thành công. Mọi thứ đã trở lại như cũ.",
     "backups_postgres_title": "PostgreSQL có cách sao lưu riêng",
     "backups_postgres_description": "Lưu cơ sở dữ liệu bằng pg_dump, và phương tiện bằng công cụ của nơi lưu trữ.",
-    "backups_guide_link": "Đọc hướng dẫn",
     "backups_history_title": "Lịch sử",
     "backups_history_created": "Đã tạo bản sao lưu",
     "backups_history_failed": "Sao lưu thất bại",

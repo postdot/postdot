@@ -429,7 +429,6 @@
     "backups_last_restore_failed": "Il ripristino del {at} non è riuscito. Tutto è tornato com’era.",
     "backups_postgres_title": "PostgreSQL ha i suoi backup",
     "backups_postgres_description": "Salva il database con pg_dump e i media con gli strumenti della loro archiviazione.",
-    "backups_guide_link": "Leggi la guida",
     "backups_history_title": "Cronologia",
     "backups_history_created": "Backup fatto",
     "backups_history_failed": "Backup non riuscito",

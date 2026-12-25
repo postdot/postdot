@@ -429,7 +429,6 @@
     "backups_last_restore_failed": "La restauración del {at} no funcionó. Todo quedó como estaba.",
     "backups_postgres_title": "PostgreSQL tiene sus propias copias",
     "backups_postgres_description": "Guarda la base de datos con pg_dump, y los medios con las herramientas de su almacenamiento.",
-    "backups_guide_link": "Leer la guía",
     "backups_history_title": "Historial",
     "backups_history_created": "Copia hecha",
     "backups_history_failed": "Copia fallida",

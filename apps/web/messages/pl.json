@@ -435,7 +435,6 @@
     "backups_last_restore_failed": "Przywracanie z {at} się nie udało. Wszystko jest jak wcześniej.",
     "backups_postgres_title": "PostgreSQL ma własne kopie zapasowe",
     "backups_postgres_description": "Zapisz bazę poleceniem pg_dump, a media narzędziami ich pamięci.",
-    "backups_guide_link": "Przeczytaj przewodnik",
     "backups_history_title": "Historia",
     "backups_history_created": "Utworzono kopię",
     "backups_history_failed": "Kopia nieudana",

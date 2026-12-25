@@ -429,7 +429,6 @@
     "backups_last_restore_failed": "La restauration du {at} n’a pas marché. Tout a été remis comme avant.",
     "backups_postgres_title": "PostgreSQL a ses propres sauvegardes",
     "backups_postgres_description": "Sauvegardez la base avec pg_dump, et les médias avec les outils de leur stockage.",
-    "backups_guide_link": "Lire le guide",
     "backups_history_title": "Historique",
     "backups_history_created": "Sauvegarde faite",
     "backups_history_failed": "Sauvegarde échouée",

@@ -423,7 +423,6 @@
     "backups_last_restore_failed": "การกู้คืนเมื่อ {at} ไม่สำเร็จ ทุกอย่างกลับเป็นเหมือนเดิม",
     "backups_postgres_title": "PostgreSQL มีวิธีสำรองของตัวเอง",
     "backups_postgres_description": "บันทึกฐานข้อมูลด้วย pg_dump และบันทึกสื่อด้วยเครื่องมือของที่เก็บ",
-    "backups_guide_link": "อ่านคู่มือ",
     "backups_history_title": "ประวัติ",
     "backups_history_created": "สร้างข้อมูลสำรองแล้ว",
     "backups_history_failed": "สำรองล้มเหลว",

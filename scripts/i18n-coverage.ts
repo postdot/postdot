@@ -30,6 +30,7 @@ const messagesDirectory = resolve(webDirectory, 'messages')
  * not an untranslated string, so it does not need a per-locale entry.
  */
 const unchangedInEveryLocale: ReadonlySet<string> = new Set([
+    'backups_bucket_name', // Bucket is what S3 consoles call it in every language written in Latin script.
     'image_zoom_label', // Zoom is the loanword in most supported locales.
     'image_filter_noir_label', // Film noir names this look in every supported locale.
     'publication_gif_tab', // GIF is the acronym in every supported locale.
@@ -288,6 +289,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
     [
         'de',
         new Set([
+            'backups_bucket_region', // Region is also the German noun.
             'image_position_label', // The same word in this locale.
             'image_text_label', // The same word in this locale.
             'csv_import_mapping_date_format_iso_label', // ISO and its example date are the same in this locale.
@@ -553,6 +555,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
         'pt',
         // Brand names, URLs, units and words spelled the same in Portuguese.
         new Set([
+            'installation_backups_title', // Brazilian Portuguese says backups.
             'home_day_posts', // The same word in this locale.
             'image_blur_pixels_label', // The same word in this locale.
             'csv_import_mapping_date_format_iso_label', // ISO and its example date are the same in this locale.
@@ -814,6 +817,8 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
         'pl',
         // Brand names, URLs, units and words spelled the same in Polish.
         new Set([
+            'backups_bucket_folder', // Folder is also the Polish noun.
+            'backups_bucket_region', // Region is also the Polish noun.
             'csv_import_mapping_date_format_iso_label', // ISO and its example date are the same in this locale.
             'csv_import_mapping_field_link_label', // Link is the loanword this locale uses too.
             'csv_import_mapping_preset_label', // Preset is the loanword this locale uses too.
@@ -1120,6 +1125,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
         'id',
         // Brand names, acronyms, URLs and units spelled the same in Indonesian.
         new Set([
+            'backups_bucket_folder', // Folder is the word Indonesian software uses.
             'image_style_tag_label', // The same word in this locale.
             'csv_import_mapping_date_format_iso_label', // ISO and its example date are the same in this locale.
             'csv_import_mapping_preset_label', // Preset is the loanword this locale uses too.

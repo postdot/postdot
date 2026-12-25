@@ -435,7 +435,6 @@
     "backups_last_restore_failed": "Восстановление {at} не удалось. Всё осталось как было.",
     "backups_postgres_title": "У PostgreSQL свои резервные копии",
     "backups_postgres_description": "Сохраните базу командой pg_dump, а медиа средствами их хранилища.",
-    "backups_guide_link": "Читать руководство",
     "backups_history_title": "История",
     "backups_history_created": "Копия создана",
     "backups_history_failed": "Копия не удалась",

@@ -423,7 +423,6 @@
     "backups_last_restore_failed": "{at} 的恢复没有成功。一切已恢复原样。",
     "backups_postgres_title": "PostgreSQL 有自己的备份方式",
     "backups_postgres_description": "用 pg_dump 保存数据库，用媒体存储自带的工具保存媒体。",
-    "backups_guide_link": "阅读指南",
     "backups_history_title": "历史记录",
     "backups_history_created": "已创建备份",
     "backups_history_failed": "备份失败",

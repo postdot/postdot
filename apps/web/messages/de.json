@@ -423,7 +423,6 @@
     "backups_last_restore_failed": "Die Wiederherstellung vom {at} hat nicht geklappt. Alles ist wieder wie vorher.",
     "backups_postgres_title": "PostgreSQL hat eigene Sicherungen",
     "backups_postgres_description": "Sichern Sie die Datenbank mit pg_dump und die Medien mit den Werkzeugen ihres Speichers.",
-    "backups_guide_link": "Anleitung lesen",
     "backups_history_title": "Verlauf",
     "backups_history_created": "Sicherung erstellt",
     "backups_history_failed": "Sicherung fehlgeschlagen",

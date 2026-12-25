@@ -2,9 +2,8 @@ import { AltArrowRightIcon } from '@solar-icons/react/linear/alt-arrow-right'
 import { Link } from '@tanstack/react-router'
 
 import { StatusText } from '@/components/status-text'
-import { useBackups } from '@/lib/backups'
+import { backupFailureSummary, useBackups } from '@/lib/backups'
 import { useDashboardGlobal } from '@/lib/dashboard-context'
-import { formatViewerDateTime } from '@/lib/date-time'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
 
@@ -29,11 +28,7 @@ export function BackupAttentionRow({
             <span className="min-w-0 flex-1">
                 <StatusText tone="critical">{m.home_backups_failing()}</StatusText>
                 <span className="block text-xs text-muted-foreground">
-                    {state.lastBackupAt === null
-                        ? m.backups_failure_never()
-                        : m.backups_failure_since({
-                              date: formatViewerDateTime(state.lastBackupAt, locale),
-                          })}
+                    {backupFailureSummary(state.failure!, state.lastBackupAt, locale)}
                 </span>
             </span>
             <AltArrowRightIcon

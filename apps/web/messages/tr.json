@@ -423,7 +423,6 @@
     "backups_last_restore_failed": "{at} tarihli geri yükleme başarısız oldu. Her şey eski hâline döndü.",
     "backups_postgres_title": "PostgreSQL’in kendi yedekleri var",
     "backups_postgres_description": "Veritabanını pg_dump ile, medyayı da kendi deposunun araçlarıyla kaydedin.",
-    "backups_guide_link": "Kılavuzu oku",
     "backups_history_title": "Geçmiş",
     "backups_history_created": "Yedek alındı",
     "backups_history_failed": "Yedekleme başarısız",

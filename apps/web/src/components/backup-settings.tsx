@@ -47,8 +47,8 @@ import {
     backupBucketProblemText,
     backupDate,
     backupErrorText,
+    backupFailureText,
     backupOriginText,
-    backupProblemText,
     backupStepText,
     refreshBackups,
     useBackupHistory,
@@ -285,13 +285,7 @@ function BackupNews({ state }: { readonly state: BackupState }) {
         <div className="space-y-3">
             {failure === null ? null : (
                 <SettingsErrorState
-                    message={`${backupProblemText(failure, locale)} ${
-                        state.lastBackupAt === null
-                            ? m.backups_failure_never()
-                            : m.backups_failure_since({
-                                  date: formatViewerDateTime(state.lastBackupAt, locale),
-                              })
-                    }`}
+                    message={backupFailureText(failure, state.lastBackupAt, locale)}
                     title={m.backups_failure_title()}
                 />
             )}

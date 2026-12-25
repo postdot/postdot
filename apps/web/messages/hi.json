@@ -423,7 +423,6 @@
     "backups_last_restore_failed": "{at} की बहाली सफल नहीं हुई। सब कुछ पहले जैसा कर दिया गया।",
     "backups_postgres_title": "PostgreSQL के अपने बैकअप होते हैं",
     "backups_postgres_description": "डेटाबेस को pg_dump से, और मीडिया को उसके संग्रहण के टूल से सहेजें।",
-    "backups_guide_link": "गाइड पढ़ें",
     "backups_history_title": "इतिहास",
     "backups_history_created": "बैकअप बना",
     "backups_history_failed": "बैकअप विफल",

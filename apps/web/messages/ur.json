@@ -423,7 +423,6 @@
     "backups_last_restore_failed": "{at} کی بحالی کامیاب نہیں ہوئی۔ سب کچھ پہلے جیسا کر دیا گیا۔",
     "backups_postgres_title": "PostgreSQL کے اپنے بیک اپ ہوتے ہیں",
     "backups_postgres_description": "ڈیٹا بیس کو pg_dump سے، اور میڈیا کو اس کے اسٹوریج کے اوزار سے محفوظ کریں۔",
-    "backups_guide_link": "گائیڈ پڑھیں",
     "backups_history_title": "تاریخ",
     "backups_history_created": "بیک اپ بنا",
     "backups_history_failed": "بیک اپ ناکام",

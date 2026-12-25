@@ -423,7 +423,6 @@
     "backups_last_restore_failed": "بازیابی {at} ناموفق بود. همه‌چیز مثل قبل شد.",
     "backups_postgres_title": "PostgreSQL پشتیبان‌گیری خودش را دارد",
     "backups_postgres_description": "پایگاه داده را با pg_dump و رسانه‌ها را با ابزار فضای خودشان ذخیره کنید.",
-    "backups_guide_link": "خواندن راهنما",
     "backups_history_title": "تاریخچه",
     "backups_history_created": "پشتیبان ساخته شد",
     "backups_history_failed": "پشتیبان‌گیری ناموفق",

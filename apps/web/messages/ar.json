@@ -447,7 +447,6 @@
     "backups_last_restore_failed": "لم تنجح استعادة {at}. عاد كل شيء كما كان.",
     "backups_postgres_title": "لدى PostgreSQL نسخه الاحتياطية الخاصة",
     "backups_postgres_description": "احفظ قاعدة البيانات بالأمر pg_dump، والوسائط بأدوات مخزنها.",
-    "backups_guide_link": "قراءة الدليل",
     "backups_history_title": "السجل",
     "backups_history_created": "أُنشئت نسخة",
     "backups_history_failed": "فشلت النسخة",

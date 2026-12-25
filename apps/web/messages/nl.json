@@ -423,7 +423,6 @@
     "backups_last_restore_failed": "Het herstel van {at} is niet gelukt. Alles is weer zoals het was.",
     "backups_postgres_title": "PostgreSQL heeft eigen back-ups",
     "backups_postgres_description": "Bewaar de database met pg_dump en de media met de hulpmiddelen van hun opslag.",
-    "backups_guide_link": "Lees de handleiding",
     "backups_history_title": "Geschiedenis",
     "backups_history_created": "Back-up gemaakt",
     "backups_history_failed": "Back-up mislukt",

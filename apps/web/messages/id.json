@@ -423,7 +423,6 @@
     "backups_last_restore_failed": "Pemulihan {at} gagal. Semuanya dikembalikan seperti semula.",
     "backups_postgres_title": "PostgreSQL punya cadangan sendiri",
     "backups_postgres_description": "Simpan database dengan pg_dump, dan media dengan alat penyimpanannya.",
-    "backups_guide_link": "Baca panduan",
     "backups_history_title": "Riwayat",
     "backups_history_created": "Cadangan dibuat",
     "backups_history_failed": "Cadangan gagal",

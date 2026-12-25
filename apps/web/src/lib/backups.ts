@@ -83,6 +83,34 @@ export function backupProblemText(problem: BackupProblem, locale: string): strin
     }
 }
 
+/** What a failure means for the person: what is not saved, or not copied, and why. */
+export function backupFailureText(
+    failure: BackupProblem,
+    lastBackupAt: number | null,
+    locale: string
+): string {
+    const reason = backupProblemText(failure, locale)
+    if (failure.code.startsWith('bucket_')) return `${m.backups_problem_copy()} ${reason}`
+    return `${reason} ${lastSavedText(lastBackupAt, locale)}`
+}
+
+/** One line for an overview, which leaves the reason to the page. */
+export function backupFailureSummary(
+    failure: BackupProblem,
+    lastBackupAt: number | null,
+    locale: string
+): string {
+    return failure.code.startsWith('bucket_')
+        ? m.backups_problem_copy()
+        : lastSavedText(lastBackupAt, locale)
+}
+
+function lastSavedText(lastBackupAt: number | null, locale: string): string {
+    return lastBackupAt === null
+        ? m.backups_failure_never()
+        : m.backups_failure_since({ date: formatViewerDateTime(lastBackupAt, locale) })
+}
+
 export function backupBucketProblemText(code: string): string {
     switch (code) {
         case 'same_as_media':

@@ -423,7 +423,6 @@
     "backups_last_restore_failed": "{at}の復元に失敗しました。すべて元の状態に戻しました。",
     "backups_postgres_title": "PostgreSQLには専用のバックアップがあります",
     "backups_postgres_description": "データベースはpg_dumpで、メディアは保存先のツールで保存してください。",
-    "backups_guide_link": "ガイドを読む",
     "backups_history_title": "履歴",
     "backups_history_created": "バックアップを作成",
     "backups_history_failed": "バックアップに失敗",

@@ -95,7 +95,7 @@ async function talkTo(page: Page, origin: string) {
                 })
             } catch {
                 // Nobody answers while the server is away, and the page has to cope with it.
-                await route.abort('connectionrefused').catch(() => {})
+                await route.abort().catch(() => {})
             }
         }
     )
