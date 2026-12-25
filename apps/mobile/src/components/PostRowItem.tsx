@@ -150,14 +150,21 @@ export const PostRowItem = memo(function PostRowItem({
                             style={{
                                 flexShrink: 1,
                                 marginStart: 4,
-                                color:
-                                    word === null
-                                        ? theme.muted
-                                        : lead.state === 'failed'
-                                          ? theme.danger
-                                          : theme.attention,
-                                fontFamily: fontFor(word === null ? 400 : 500, locale),
                                 fontSize: 13,
+                                ...(word === null
+                                    ? { color: theme.muted, fontFamily: fontFor(400, locale) }
+                                    : lead.state === 'failed'
+                                      ? { color: theme.danger, fontFamily: fontFor(500, locale) }
+                                      : {
+                                            // The one bright badge of a row: this post waits.
+                                            color: theme.highlightInk,
+                                            backgroundColor: theme.highlight,
+                                            borderRadius: 4,
+                                            overflow: 'hidden',
+                                            paddingHorizontal: 7,
+                                            paddingVertical: 1,
+                                            fontFamily: fontFor(600, locale),
+                                        }),
                                 fontVariant: ['tabular-nums'],
                             }}>
                             {line}

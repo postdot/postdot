@@ -549,6 +549,7 @@
     "assistant_use_default": "Continuar com {model}",
     "assistant_used": "Consultado: {action}",
     "assistant_using": "A consultar: {action}…",
+    "assistant_writing_label": "A escrever…",
     "auth_hide_password": "Ocultar palavra-passe",
     "auth_invalid_credentials": "O e-mail ou a palavra-passe estão incorretos.",
     "auth_password_reset_mismatch": "As palavras-passe não coincidem.",

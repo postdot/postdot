@@ -543,6 +543,7 @@
     "assistant_use_default": "Continue with {model}",
     "assistant_used": "Looked up: {action}",
     "assistant_using": "Looking up: {action}…",
+    "assistant_writing_label": "Writing…",
     "auth_hide_password": "Hide password",
     "auth_invalid_credentials": "Email or password is incorrect.",
     "auth_password_reset_mismatch": "The passwords do not match.",

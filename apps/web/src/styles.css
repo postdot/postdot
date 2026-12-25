@@ -66,7 +66,7 @@ body,
 
 /* Each destination has its own colour (DESIGN.md, "Colour marks the way"). */
 :root {
-    --navigation-orange: #c2570c;
+    --navigation-slate: #5b6785;
     --navigation-blue: #2457d6;
     --navigation-amber: #a07400;
     --navigation-rose: #c0316b;
@@ -118,7 +118,7 @@ body,
 }
 
 .dark {
-    --navigation-orange: #ff9f5a;
+    --navigation-slate: #a9b3c9;
     --navigation-blue: #94b5ff;
     --navigation-amber: #f0c64a;
     --navigation-rose: #ff8ab4;
@@ -141,7 +141,7 @@ body,
 }
 
 [data-navigation-destination='overview'] {
-    --navigation-tone: var(--navigation-orange);
+    --navigation-tone: var(--navigation-slate);
 }
 
 [data-navigation-destination='calendar'] {

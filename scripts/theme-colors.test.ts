@@ -36,6 +36,7 @@ const themes = [
     'packages/email/src/styles.ts',
     'apps/web/src/styles.css',
     'apps/docs/src/**/*.css',
+    'apps/mobile/src/lib/theme.ts',
 ]
 /** Colours that belong to someone else, or to a picture. */
 const notOurs = [
@@ -43,16 +44,12 @@ const notOurs = [
     'product-page.css', // A colour picked from a photograph.
 ]
 
-test('no orange or brown among the colours of Studio, the site and the emails', async () => {
+test('no orange or brown among the colours of Studio, the phone, the site and the emails', async () => {
     const found: string[] = []
     for (const pattern of themes)
         for await (const file of new Glob(pattern).scan(root)) {
             if (notOurs.some(name => file.endsWith(name))) continue
-            // The Overview icon has one colour in Studio and on the phone: both change together.
-            const text = (await Bun.file(root + file).text()).replaceAll(
-                /--navigation-orange: #[0-9a-f]{6};/gu,
-                ''
-            )
+            const text = await Bun.file(root + file).text()
             for (const color of text.match(/#[0-9a-f]{6}\b|oklch\([\d. ]+\)/giu) ?? [])
                 if (isOrange(color)) found.push(`${file} ${color}`)
         }

@@ -54,7 +54,12 @@ interface Paint {
 }
 
 export type GestureNode =
-    | ({ readonly shape: 'path'; readonly d: string } & Paint)
+    | ({
+          readonly shape: 'path'
+          readonly d: string
+          /** Of a stroke that draws itself, for a client that cannot ask for a share of it. */
+          readonly length?: number
+      } & Paint)
     | ({
           readonly shape: 'circle'
           readonly cx: number
@@ -83,12 +88,13 @@ export const GESTURE_VIEW = { x: 8, y: -6, width: 136, height: 122 } as const
 /** Every stroke of an accessory has the same weight, with round ends. */
 const LINE = 7
 
-const line = (d: string, motion?: GestureMotion): GestureNode => ({
+const line = (d: string, motion?: GestureMotion, length?: number): GestureNode => ({
     shape: 'path',
     d,
     stroke: 'accent',
     width: LINE,
     ...(motion ? { motion } : {}),
+    ...(length === undefined ? {} : { length }),
 })
 const group = (
     nodes: readonly GestureNode[],
@@ -316,11 +322,15 @@ export const assistantGestures: Readonly<Record<AssistantGesture, readonly Gestu
         tail,
         face,
         eyes({ x: 4, y: 6 }),
-        line('M66 106q6-11 12 0t12 0 12 0 12 0', {
-            seconds: 2.2,
-            ease: 'linear',
-            steps: [{ at: 0, drawn: 0 }, { at: 0.75 }, { at: 0.92 }, { at: 1, opacity: 0 }],
-        }),
+        line(
+            'M66 106q6-11 12 0t12 0 12 0 12 0',
+            {
+                seconds: 2.2,
+                ease: 'linear',
+                steps: [{ at: 0, drawn: 0 }, { at: 0.75 }, { at: 0.92 }, { at: 1, opacity: 0 }],
+            },
+            68.01
+        ),
         {
             shape: 'path',
             d: 'M66 106l4-15 26-26 11 11-26 26z',
@@ -402,6 +412,7 @@ export const assistantGestures: Readonly<Record<AssistantGesture, readonly Gestu
                 {
                     shape: 'path',
                     d: 'M103 85l7 7 12-14',
+                    length: 28.34,
                     stroke: 'white',
                     width: 6,
                     motion: {

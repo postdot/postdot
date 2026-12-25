@@ -68,7 +68,7 @@ describe('palette', () => {
     it('gives each destination the colour the web app gives it', () => {
         const css = readFileSync(join(import.meta.dir, '../../../web/src/styles.css'), 'utf8')
         const hues = {
-            overview: 'orange',
+            overview: 'slate',
             planning: 'blue',
             ideas: 'amber',
             inbox: 'rose',
@@ -85,6 +85,22 @@ describe('palette', () => {
                 darkTheme.destinations[name],
             ])
         }
+    })
+
+    it('takes the bright mark and the colours of the logo from the web app', () => {
+        const css = readFileSync(
+            join(import.meta.dir, '../../../../packages/ui/src/styles/globals.css'),
+            'utf8'
+        )
+        const values = (name: string) =>
+            [...css.matchAll(new RegExp(`--${name}: (#[0-9a-f]{6})`, 'g'))].map(match => match[1])
+        const both = (name: 'highlight' | 'gestureAccent' | 'gestureSoft') => [
+            lightTheme[name],
+            darkTheme[name],
+        ]
+        expect(both('highlight')).toEqual(values('highlight'))
+        expect(both('gestureAccent')).toEqual(values('gesture-accent'))
+        expect(both('gestureSoft')).toEqual(values('gesture-soft'))
     })
 
     it('keeps every token defined in both themes', () => {

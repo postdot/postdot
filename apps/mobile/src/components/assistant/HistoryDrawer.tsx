@@ -220,10 +220,12 @@ export function HistoryDrawer({
                             <View
                                 accessibilityLabel={t('assistant_approval_title')}
                                 style={{
-                                    width: 8,
-                                    height: 8,
-                                    borderRadius: 4,
-                                    backgroundColor: theme.attention,
+                                    width: 11,
+                                    height: 11,
+                                    borderRadius: 6,
+                                    borderWidth: 1.5,
+                                    borderColor: theme.highlightRing,
+                                    backgroundColor: theme.highlight,
                                 }}
                             />
                         ) : null}

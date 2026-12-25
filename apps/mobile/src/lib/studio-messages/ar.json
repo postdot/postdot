@@ -567,6 +567,7 @@
     "assistant_use_default": "المتابعة باستخدام {model}",
     "assistant_used": "بحث في: {action}",
     "assistant_using": "جارٍ البحث في: {action}…",
+    "assistant_writing_label": "جارٍ الكتابة…",
     "auth_hide_password": "إخفاء كلمة المرور",
     "auth_invalid_credentials": "البريد الإلكتروني أو كلمة المرور غير صحيحة.",
     "auth_password_reset_mismatch": "كلمتا المرور غير متطابقتين.",

@@ -56,7 +56,7 @@ below. It changes styling of existing surfaces, not page layouts or workflows.
   color (#2457D6 light, #94B5FF dark), separate from action fills.
 - Colour marks the way (chosen by the owner on 2026-12-23). The neutral
   theme does not change. Each main destination has one stable colour for its icon:
-  Overview orange (until the phone changes with it), Planning blue, Ideas amber, Inbox rose, Performance teal,
+  Overview slate, Planning blue, Ideas amber, Inbox rose, Performance teal,
   Channels violet, Media cyan, Automations green. Planning's blue follows a post
   into the calendar and the next seven days; published turns green and what waits
   for a person is said in ink, with one apple green badge. Labels, action fills, page foundations and selected surfaces

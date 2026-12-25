@@ -543,6 +543,7 @@
     "assistant_use_default": "ทำต่อด้วย {model}",
     "assistant_used": "ค้นดู: {action}",
     "assistant_using": "กำลังค้นดู: {action}…",
+    "assistant_writing_label": "กำลังเขียน…",
     "auth_hide_password": "ซ่อนรหัสผ่าน",
     "auth_invalid_credentials": "อีเมลหรือรหัสผ่านไม่ถูกต้อง",
     "auth_password_reset_mismatch": "รหัสผ่านไม่ตรงกัน",

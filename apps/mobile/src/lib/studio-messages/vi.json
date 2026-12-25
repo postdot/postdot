@@ -543,6 +543,7 @@
     "assistant_use_default": "Tiếp tục với {model}",
     "assistant_used": "Đã tra: {action}",
     "assistant_using": "Đang tra: {action}…",
+    "assistant_writing_label": "Đang viết…",
     "auth_hide_password": "Ẩn mật khẩu",
     "auth_invalid_credentials": "Email hoặc mật khẩu không đúng.",
     "auth_password_reset_mismatch": "Mật khẩu không khớp.",

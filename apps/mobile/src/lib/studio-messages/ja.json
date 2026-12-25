@@ -543,6 +543,7 @@
     "assistant_use_default": "{model}で続ける",
     "assistant_used": "参照：{action}",
     "assistant_using": "参照中：{action}…",
+    "assistant_writing_label": "作成中…",
     "auth_hide_password": "パスワードを隠す",
     "auth_invalid_credentials": "メールアドレスまたはパスワードが正しくありません。",
     "auth_password_reset_mismatch": "パスワードが一致しません。",
