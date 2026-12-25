@@ -307,6 +307,7 @@ export const queryKeys = {
     writingHelp: () => 'user:writing-help',
     writingHelpChoice: () => `${queryKeys.writingHelp()}:choice`,
     account: () => 'user:account',
+    apiKeys: () => 'user:api-keys',
     inAppNotices: () => 'user:in-app-notices',
     emailAlerts: (projectId: string) => `${queryKeys.project(projectId)}email-alerts`,
     assistantModels: () => 'user:assistant-models',

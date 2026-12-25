@@ -207,6 +207,23 @@ export function formatDay(locale: MobileLocale, timestamp: number, timeZone?: st
     ).format(new Date(timestamp))
 }
 
+const dateFormatters = new Map<string, Intl.DateTimeFormat>()
+
+/** A day with its year, for what may be long past or far ahead. */
+export function formatDate(locale: MobileLocale, timestamp: number): string {
+    return cachedFormatter(
+        dateFormatters,
+        localeTag(locale),
+        () =>
+            new Intl.DateTimeFormat(localeTag(locale), {
+                day: 'numeric',
+                month: 'short',
+                year: 'numeric',
+                numberingSystem: numberingSystemForLocale(locale),
+            })
+    ).format(new Date(timestamp))
+}
+
 export function formatMonth(locale: MobileLocale, year: number, month: number): string {
     return cachedFormatter(
         monthFormatters,

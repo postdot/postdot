@@ -201,6 +201,17 @@ export function SettingsScreen({ onClose }: { readonly onClose: () => void }) {
 
                 <SecurityBlock />
 
+                <GroupedSection>
+                    <SettingsRow
+                        icon={<SolarIcon name="bot" color={theme.muted} size={20} />}
+                        label={formatList(locale, [
+                            say('api_keys_title'),
+                            say('oauth_grants_title'),
+                        ])}
+                        onPress={() => router.push('/api-keys')}
+                    />
+                </GroupedSection>
+
                 <HelpBlock />
 
                 <GroupedSection title={t('settings_section_session')}>
