@@ -822,6 +822,7 @@ export function CalendarScreen({
 
                 <LegendList
                     data={rows}
+                    extraData={chosen}
                     keyExtractor={(row: PostRow) => row.key}
                     getItemType={(row: PostRow) => (hasCardThumbnail(row.lead) ? 'media' : 'text')}
                     recycleItems

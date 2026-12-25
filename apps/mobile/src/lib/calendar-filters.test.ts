@@ -38,6 +38,11 @@ describe('narrowing the calendar', () => {
         expect(calendarState(items[2]!, NOW)).toBe('failed')
     })
 
+    it('does not show canceled work as if it were still going out', () => {
+        const canceled = post('canceled', { state: 'cancelled' })
+        expect(applyCalendarFilters([canceled], NO_CALENDAR_FILTERS, null, NOW)).toEqual([])
+    })
+
     it('joins values of one kind and crosses the kinds', () => {
         expect(shown({})).toHaveLength(4)
         expect(shown({ states: ['failed', 'attention'] })).toEqual(['hand', 'failed'])
