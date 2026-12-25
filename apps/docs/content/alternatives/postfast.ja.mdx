@@ -1,7 +1,7 @@
 ---
 title: Postdot対PostFast
 description: プロジェクト、共有チャンネル、権限、承認、プラットフォーム、n8n、エージェント、運用コストについて、postfa.stのPostFastとPostdotを比較します。
-date: '2026-11-12'
+date: '2026-12-25'
 ---
 
 ## プロジェクトと人
@@ -20,7 +20,7 @@ Postdotでは、公開が人が完了させるべき期日を迎える場合が�
 
 PostFastの[承認ワークフロー](https://postfa.st/features/post-approvals) は構造化されたチームサインオフ向けに選ぶ強い理由です。Approved状態の投稿だけが公開されます。その権限は、連携を通して作成された投稿を含め、特定編集者の作業をレビュー用に保持できます。
 
-Postdotの下書きとレビューワークフローはStudioと明示的な予約を使い、プロジェクトアクセスが公開操作を制御します。強制的な承認ゲートを必要とするチームは、その要件を計画とアクセスモデルと並行して評価すべきです。
+Postdotも同様に公開を保留します。[承認](/docs/approvals) が必要なメンバーを選ぶと、その投稿がStudio、スクリプト、エージェントのいずれから作成されたものであっても、権限を持つ誰かが判断するまで待機します。アカウントを持たないクライアントはレビューリンクから返答でき、シートは消費しません。
 
 ## 自動化とn8n
 
@@ -36,9 +36,9 @@ PostFastの[検証済みn8n連携](https://postfa.st/api-integrations/n8n) はn8
 
 Postdotのプロバイダ接続はBluesky、Mastodon、DEV.to、Discord、X、LinkedIn、Telegram、Facebook、Instagram、YouTubeをカバーします。手動チャンネルとカスタムHTTPパブリッシャーにより、計画に保持できる配信先の種類が広がります。Studioは英語、フランス語、スペイン語、ドイツ語、イタリア語に対応します。
 
-PostFastはYouTube、TikTok、Pinterest、Threads、Google Business Profileを含む[11の接続ネットワーク](https://postfa.st/integration) を掲げています。Postdotもセルフホスト型アプリを通してYouTubeへ動画をアップロードします。Postdotの[プロバイダガイド](/docs/providers/provider-capabilities) は現在の形式を詳述し、そのInstagram接続はJPEG画像とカルーセルに対応します。
+PostFastは、Postdotが対応しないGoogle Business Profileを含む[11の接続ネットワーク](https://postfa.st/integration) を掲げています。自社で承認済みのアプリケーションを使って接続するため、サインインしてすぐ公開できます。Postdotでは、一部のネットワークで事前にご自身のアプリケーションを作成する必要があります。該当するネットワークと各ネットワークが受け付ける形式は[プロバイダガイド](/docs/providers/provider-capabilities) に記載しています。
 
-分析とエンゲージメントについては、PostFastはレポートとSocial Inboxを提供します。PostdotはBluesky、Mastodon、DEV.to、Facebookページ、Instagram、X、LinkedIn向け保存済みプロバイダ観測データを保持し、7つすべてからのサポート公開に対するコメントスナップショットを備えます。それらのインターフェースを、管理するアカウントと答える必要がある質問に合わせてください。
+分析とエンゲージメントについては、PostFastはレポートとSocial Inboxを提供します。PostdotはBluesky、Mastodon、DEV.to、Facebookページ、Instagram、X、LinkedInの数値を保持し、それらのコメントを[1つの受信箱](/docs/inbox) に集約します。管理するアカウントと答える必要がある質問に照らして比較してください。
 
 ## コストと運用
 
