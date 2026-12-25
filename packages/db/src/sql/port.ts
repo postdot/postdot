@@ -35,8 +35,8 @@ export interface SqlStatement<Row, Params extends SqlParams = SqlParams> {
 /**
  * `immediate` takes the write reservation when the transaction begins. In the
  * SQLite profile every transaction is already serialized by the writer gate,
- * so the modes keep SQLite's lock-acquisition semantics without adding
- * concurrency.
+ * and `deferred` reserves the write too: a backup made by another process would
+ * otherwise make a transaction that has read unable to write.
  */
 export type SqlTransactionMode = 'deferred' | 'immediate' | 'exclusive'
 
