@@ -56,7 +56,6 @@ import {
     publishedUrlDecision,
     publishManualPublication,
     reschedulePublication,
-    restorePost,
     restorePublications,
     retryPublication,
     undoManualPublication,
@@ -86,11 +85,14 @@ import {
     getPublicationPlatformPin,
     listUncertainPlatformActions,
     movePublication,
+    postDeletionDetail,
     reconcileAmbiguousPublication,
     removePublicationFromPlatform,
     resolveUncertainPlatformAction,
     setPublicationPlatformPin,
+    stopsWithPost,
     submitPublicationForApproval,
+    undoPostDeletion,
     type ReconcileAmbiguousInput,
     type UncertainPlatformActionKind,
 } from '../lib/post-actions-api'
@@ -1161,20 +1163,13 @@ function PublicationDetail({
 
     function askDeletePost() {
         const publishedIds = actions.publishedPostPublicationIds
-        const scheduledCount = allPostPublications.filter(
-            pub => pub.state === 'scheduled' || pub.state === 'ready'
-        ).length
-        const detailParts = [say('post_delete_description_default')]
-        if (scheduledCount > 0) {
-            detailParts.push(say('post_delete_scheduled_label', { count: scheduledCount }))
-        }
-        if (publishedIds.length > 0) {
-            detailParts.push(say('post_delete_published_stays'))
-        }
+        const scheduledIds = allPostPublications
+            .filter(pub => stopsWithPost(pub.state))
+            .map(pub => pub.id)
         askBefore(
             {
                 title: say('post_delete_title'),
-                detail: detailParts.join('\n\n'),
+                detail: postDeletionDetail(allPostPublications, publishedIds.length, say),
                 yes: say('post_delete_submit'),
                 no: say('common_cancel'),
             },
@@ -1191,10 +1186,15 @@ function PublicationDetail({
                             showToast(say('post_delete_done'), {
                                 label: say('common_undo'),
                                 run: () =>
-                                    void restorePost(client!, targetProject, targetPost)
-                                        .then(() => {
+                                    void undoPostDeletion(
+                                        client!,
+                                        targetProject,
+                                        targetPost,
+                                        scheduledIds
+                                    )
+                                        .then(message => {
                                             invalidateProjectQueries(targetProject)
-                                            showToast(say('post_restore_done'))
+                                            showToast(say(message))
                                         })
                                         .catch(() => showToast(t('pub_action_failed'))),
                             })

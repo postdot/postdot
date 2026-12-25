@@ -7,8 +7,9 @@ import type {
 } from '@postdot/client'
 import { publishedLinkDecision, type RemoteEditContent } from '@postdot/core'
 
-import { MobileApiError, parseApiError } from './api'
+import { MobileApiError, parseApiError, restorePost, restorePublications } from './api'
 import type { MobileLocale } from './i18n'
+import { studioKey, type StudioMessageKey, type StudioMessageParams } from './studio-messages'
 
 /**
  * Post and publication actions added for Studio parity. Each route path, HTTP
@@ -553,3 +554,41 @@ export function resolveShareUrl(url: string, serverUrl: string): string {
     const path = url.startsWith('/') ? url : `/${url}`
     return `${base}${path}`
 }
+
+/**
+ * Takes a post back from the trash right after it went there. What was scheduled is never
+ * rescheduled by itself: it comes back as drafts, where it is seen, rather than cancelled.
+ */
+export async function undoPostDeletion(
+    client: PostdotClient,
+    projectId: string,
+    postId: string,
+    scheduledIds: readonly string[]
+): Promise<StudioMessageKey> {
+    await restorePost(client, projectId, postId)
+    if (scheduledIds.length === 0) return studioKey('post_restore_done')
+    await restorePublications(client, projectId, scheduledIds)
+    return studioKey('publication_restored')
+}
+
+/** The words of the question, with the channels it is about by name. */
+export function postDeletionDetail(
+    channels: readonly { readonly state: string; readonly channelName: string }[],
+    publishedCount: number,
+    say: (key: StudioMessageKey, params?: StudioMessageParams) => string
+): string {
+    const names = channels.filter(({ state }) => stopsWithPost(state)).map(item => item.channelName)
+    return [
+        say('post_delete_description_default'),
+        names.length === 0
+            ? ''
+            : [say('post_delete_scheduled_label', { count: names.length }), ...names].join('\n'),
+        publishedCount === 0 ? '' : say('post_delete_published_stays'),
+    ]
+        .filter(part => part !== '')
+        .join('\n\n')
+}
+
+/** What going to the trash cancels, as the server does. */
+export const stopsWithPost = (state: string): boolean =>
+    state === 'scheduled' || state === 'ready' || state === 'planned'

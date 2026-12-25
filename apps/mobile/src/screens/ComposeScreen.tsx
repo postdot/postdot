@@ -73,7 +73,6 @@ import {
     MobileApiError,
     mediaThumbnailSource,
     replacePublicationTags,
-    restorePost,
     restorePublications,
     savePostComposition,
     uploadPickedMedia,
@@ -148,7 +147,13 @@ import {
     uploadRefusal,
 } from '../lib/media-library'
 import { chooseFromPhone, takeWithCamera, type PhoneMedia } from '../lib/phone-media'
-import { cancelPost, duplicatePost } from '../lib/post-actions-api'
+import {
+    cancelPost,
+    duplicatePost,
+    postDeletionDetail,
+    stopsWithPost,
+    undoPostDeletion,
+} from '../lib/post-actions-api'
 import {
     addDestinations,
     editPublication,
@@ -1706,16 +1711,9 @@ export function ComposeScreen({
         }
         if (editPostActions.canDeletePost) {
             const publishedIds = editPostActions.publishedPublicationIds
-            const scheduledCount = editData.allPublications.filter(
-                pub => pub.state === 'scheduled' || pub.state === 'ready'
-            ).length
-            const detailParts = [say('post_delete_description_default')]
-            if (scheduledCount > 0) {
-                detailParts.push(say('post_delete_scheduled_label', { count: scheduledCount }))
-            }
-            if (publishedIds.length > 0) {
-                detailParts.push(say('post_delete_published_stays'))
-            }
+            const scheduledIds = editData.allPublications
+                .filter(pub => stopsWithPost(pub.state))
+                .map(pub => pub.id)
             destructiveGroup.push({
                 id: 'delete-post',
                 label: say('post_move_to_trash'),
@@ -1725,7 +1723,11 @@ export function ComposeScreen({
                     askBefore(
                         {
                             title: say('post_delete_title'),
-                            detail: detailParts.join('\n\n'),
+                            detail: postDeletionDetail(
+                                editData.allPublications,
+                                publishedIds.length,
+                                say
+                            ),
                             yes: say('post_delete_submit'),
                             no: say('common_cancel'),
                         },
@@ -1740,10 +1742,15 @@ export function ComposeScreen({
                                     showToast(say('post_delete_done'), {
                                         label: say('common_undo'),
                                         run: () =>
-                                            void restorePost(client, projectId, targetPost)
-                                                .then(() => {
+                                            void undoPostDeletion(
+                                                client,
+                                                projectId,
+                                                targetPost,
+                                                scheduledIds
+                                            )
+                                                .then(message => {
                                                     invalidateProjectQueries(projectId)
-                                                    showToast(say('post_restore_done'))
+                                                    showToast(say(message))
                                                 })
                                                 .catch(() => showToast(t('pub_action_failed'))),
                                     })
