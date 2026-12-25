@@ -339,8 +339,15 @@ export const queryKeys = {
         `${queryKeys.projectFeeds(projectId)}:items:${feedId}`,
     videoRetention: (projectId: string) => `${queryKeys.project(projectId)}video-retention`,
     projectImpact: (projectId: string) => `${queryKeys.project(projectId)}impact`,
-    archivedProjects: () => 'user:archived-projects',
-    workspaceClients: (workspaceId: string) => `user:workspace-clients:${workspaceId}`,
+    archives: () => 'user:archives',
+    /** Everything read about workspaces: a change to one can show in another list. */
+    workspaces: () => 'user:workspace',
+    workspaceList: () => `${queryKeys.workspaces()}-list`,
+    workspacePeople: (workspaceId: string) => `${queryKeys.workspaces()}-people:${workspaceId}`,
+    workspaceChannels: (workspaceId: string) => `${queryKeys.workspaces()}-channels:${workspaceId}`,
+    workspaceImpact: (workspaceId: string) => `${queryKeys.workspaces()}-impact:${workspaceId}`,
+    workspaceClients: (workspaceId: string) => `${queryKeys.workspaces()}-clients:${workspaceId}`,
+    clientLinks: (clientId: string) => `${queryKeys.workspaces()}-client-links:${clientId}`,
     people: (projectId: string) => `${queryKeys.project(projectId)}people-and-groups`,
     activity: (projectId: string, kind: string) =>
         `${queryKeys.project(projectId)}activity:${kind}`,

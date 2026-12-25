@@ -113,6 +113,9 @@ function RootLayout() {
                 <Stack.Screen name="project-settings" />
                 <Stack.Screen name="feed-items" />
                 <Stack.Screen name="people" />
+                <Stack.Screen name="workspace" />
+                <Stack.Screen name="workspace-people" />
+                <Stack.Screen name="workspace-channels" />
                 <Stack.Screen name="automations" />
                 <Stack.Screen name="performance" />
                 <Stack.Screen name="approvals" />

@@ -1,16 +1,15 @@
 import { useCallback, useState } from 'react'
-import { FlatList, RefreshControl, Share, Text, View } from 'react-native'
+import { FlatList, RefreshControl, Share, View } from 'react-native'
 
-import { ChannelAvatar } from '../components/brand/ChannelAvatar'
 import { Page } from '../components/PageState'
 import { GiveAccessSheet, type Choice } from '../components/people/GiveAccessSheet'
+import { PeopleHeading, PersonRow } from '../components/people/PersonRow'
 import { ActionButton } from '../components/primitives/ActionButton'
 import { BottomSheet } from '../components/primitives/BottomSheet'
-import { Menu } from '../components/primitives/Menu'
 import type { MenuItem, MenuProps } from '../components/primitives/menu-types'
 import { TextField } from '../components/primitives/TextField'
 import { showToast } from '../components/Toast'
-import { ErrorBanner, MutedText, Segmented } from '../components/ui'
+import { ErrorBanner, Segmented } from '../components/ui'
 import {
     getProjectMembership,
     isAuthenticationError,
@@ -48,8 +47,6 @@ import { queryCache, queryKeys } from '../lib/query-cache'
 import { useApp } from '../lib/state'
 import type { StudioMessageKey } from '../lib/studio-messages'
 import { studioKey } from '../lib/studio-messages'
-import { contentTextStyle } from '../lib/text-direction'
-import { fontFor } from '../lib/theme'
 import { useCachedQuery } from '../lib/use-query'
 
 const roles: Readonly<Record<string, StudioMessageKey>> = {
@@ -190,56 +187,17 @@ export function PeopleScreen({ onClose }: { readonly onClose: () => void }) {
         second: string,
         word: string,
         note: string,
-        groups: MenuProps['groups'] | undefined
+        groups: MenuProps['groups'] = []
     ) => (
-        <Menu
-            row
+        <PersonRow
             key={key}
-            label={[name, second, note, word].filter(Boolean).join(', ')}
-            disabled={busy || groups === undefined}
-            groups={groups ?? []}
-            style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 14,
-                minHeight: 68,
-                paddingHorizontal: 20,
-            }}>
-            <ChannelAvatar
-                name={name}
-                size={40}
-                backgroundColor={theme.recessed}
-                foregroundColor={theme.ink}
-            />
-            <View style={{ flex: 1, gap: 2 }}>
-                <Text
-                    numberOfLines={1}
-                    style={{
-                        color: theme.ink,
-                        fontFamily: fontFor(600, locale),
-                        fontSize: 15,
-                        ...contentTextStyle(name),
-                    }}>
-                    {name}
-                </Text>
-                {second === '' ? null : (
-                    <Text
-                        numberOfLines={1}
-                        style={{
-                            color: theme.muted,
-                            fontFamily: fontFor(400, locale),
-                            fontSize: 13,
-                            ...contentTextStyle(second),
-                        }}>
-                        {second}
-                    </Text>
-                )}
-                {note === '' ? null : <MutedText>{note}</MutedText>}
-            </View>
-            <Text style={{ color: theme.muted, fontFamily: fontFor(400, locale), fontSize: 13 }}>
-                {word}
-            </Text>
-        </Menu>
+            name={name}
+            second={second}
+            word={word}
+            note={note}
+            disabled={busy}
+            groups={groups}
+        />
     )
     const roleWord = (value: string) => say(roles[value] ?? studioKey('access_project_role_viewer'))
     const updated = () => showToast(say('access_project_member_updated'))
@@ -329,20 +287,6 @@ export function PeopleScreen({ onClose }: { readonly onClose: () => void }) {
                   ...(direct.canApprove ? [say('people_approval_can_approve')] : []),
                   ...(direct.requiresApproval ? [say('people_approval_needs_approval')] : []),
               ])
-    const heading = (title: string) => (
-        <Text
-            accessibilityRole="header"
-            style={{
-                paddingHorizontal: 20,
-                paddingTop: 24,
-                paddingBottom: 4,
-                color: theme.ink,
-                fontFamily: fontFor(600, locale),
-                fontSize: 15,
-            }}>
-            {title}
-        </Text>
-    )
     const invitationMenu = (invitation: Invitation): MenuProps['groups'] => [
         [
             {
@@ -460,14 +404,16 @@ export function PeopleScreen({ onClose }: { readonly onClose: () => void }) {
                                 person.email,
                                 roleWord(person.role),
                                 canManage ? rightsNote(person) : '',
-                                canManage ? menuOrNone(personMenu(person, me)) : undefined
+                                canManage ? personMenu(person, me) : undefined
                             )
                         }
                         ListFooterComponent={
                             <View>
                                 {invitations === null || invitations.length === 0 ? null : (
                                     <>
-                                        {heading(say('access_project_invitations_title'))}
+                                        <PeopleHeading
+                                            title={say('access_project_invitations_title')}
+                                        />
                                         {invitations.map(invitation =>
                                             row(
                                                 invitation.id,
@@ -484,7 +430,7 @@ export function PeopleScreen({ onClose }: { readonly onClose: () => void }) {
                                 )}
                                 {teams.length === 0 ? null : (
                                     <>
-                                        {heading(say('access_project_groups_title'))}
+                                        <PeopleHeading title={say('access_project_groups_title')} />
                                         {teams.map(team =>
                                             row(
                                                 team.teamId,
@@ -571,7 +517,3 @@ export function PeopleScreen({ onClose }: { readonly onClose: () => void }) {
         </>
     )
 }
-
-/** A row without anything to change opens nothing. */
-const menuOrNone = (groups: MenuProps['groups']): MenuProps['groups'] | undefined =>
-    groups.flat().length === 0 ? undefined : groups

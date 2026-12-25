@@ -19,7 +19,7 @@ import { useApp } from '../lib/state'
 import type { MenuItem } from './primitives/menu-types'
 import { showToast } from './Toast'
 
-/** The picture and the website of a channel or a project, changed from a menu as they are asked. */
+/** The picture and the website of a channel, a project or a workspace, changed from a menu as they are asked. */
 export function useIdentityImage(onChanged?: () => Promise<void>) {
     const { say, t, client, expireSession } = useApp()
     const [busy, setBusy] = useState(false)
@@ -38,7 +38,7 @@ export function useIdentityImage(onChanged?: () => Promise<void>) {
             else showToast(say(identityRefusal(caught, kind)))
         } finally {
             // Refused because it changed elsewhere, the next try starts from what it is now.
-            invalidateProjectQueries(target.projectId)
+            if (target.kind !== 'workspace') invalidateProjectQueries(target.projectId)
             await onChanged?.().catch(() => undefined)
             setBusy(false)
         }

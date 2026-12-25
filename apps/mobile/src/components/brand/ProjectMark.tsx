@@ -1,4 +1,3 @@
-import type { Project } from '@postdot/client'
 import { Image } from 'expo-image'
 import { useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
@@ -7,15 +6,18 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
 import { channelImageSource, channelImageUrl, type MobileCredentials } from '../../lib/api'
 import { fontFor, RADIUS_SM } from '../../lib/theme'
 import { channelMonogram } from './channel-monogram'
-import { identityColors } from './identity-color'
+import { hueColors, identityColors } from './identity-color'
 
-/** A project as Studio shows it: its picture, or its initials on a colour of its own. */
+/** A project, a workspace or a client as Studio shows it: its picture, or its initials on a colour of its own. */
 export function ProjectMark({
     project,
+    hue = null,
     server,
     size = 32,
 }: {
-    readonly project: Project
+    readonly project: { readonly id: string; readonly name: string }
+    /** A colour chosen for it, in place of its own. */
+    readonly hue?: number | null
     /** Where its picture is read. Absent while signing in to nowhere yet. */
     readonly server: { readonly serverUrl: string; readonly credentials: MobileCredentials } | null
     readonly size?: number
@@ -43,7 +45,7 @@ export function ProjectMark({
             </View>
         )
     }
-    const [from, to] = identityColors(project.id)
+    const [from, to] = hue === null ? identityColors(project.id) : hueColors(hue)
     return (
         <View style={box}>
             <Svg style={StyleSheet.absoluteFill}>

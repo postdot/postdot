@@ -578,6 +578,7 @@ const en = {
     totp_no_app: 'No authenticator app opened. Copy the key into yours instead.',
     totp_steps:
         'Add Postdot to your authenticator app with the button below, or copy the key into it. Then enter the 6-digit code it shows.',
+    workspace_channel_open_in: 'Open in {project}',
 } as const
 
 type Catalog = { readonly [Key in keyof typeof en]: string }
@@ -1097,6 +1098,7 @@ const fr: Catalog = {
         'Aucune application d’authentification ne s’est ouverte. Copiez plutôt la clé dans la vôtre.',
     totp_steps:
         'Ajoutez Postdot à votre application d’authentification avec le bouton ci-dessous, ou copiez-y la clé. Saisissez ensuite le code à 6 chiffres qu’elle affiche.',
+    workspace_channel_open_in: 'Ouvrir dans {project}',
 }
 
 const de: Catalog = {
@@ -1624,6 +1626,7 @@ const de: Catalog = {
         'Es hat sich keine Authentifizierungs-App geöffnet. Kopieren Sie den Schlüssel stattdessen in Ihre App.',
     totp_steps:
         'Fügen Sie Postdot über die Schaltfläche unten zu Ihrer Authentifizierungs-App hinzu oder kopieren Sie den Schlüssel hinein. Geben Sie dann den angezeigten 6-stelligen Code ein.',
+    workspace_channel_open_in: 'In {project} öffnen',
 }
 
 const es: Catalog = {
@@ -2136,6 +2139,7 @@ const es: Catalog = {
     totp_no_app: 'No se abrió ninguna aplicación de autenticación. Copia la clave en la tuya.',
     totp_steps:
         'Añade Postdot a tu aplicación de autenticación con el botón de abajo o copia la clave en ella. Después escribe el código de 6 dígitos que muestra.',
+    workspace_channel_open_in: 'Abrir en {project}',
 }
 
 const it: Catalog = {
@@ -2648,6 +2652,7 @@ const it: Catalog = {
     totp_no_app: 'Nessuna app di autenticazione si è aperta. Copia invece la chiave nella tua.',
     totp_steps:
         'Aggiungi Postdot alla tua app di autenticazione con il pulsante qui sotto, oppure copiaci la chiave. Poi inserisci il codice a 6 cifre che mostra.',
+    workspace_channel_open_in: 'Apri in {project}',
 }
 
 const pt: Catalog = {
@@ -3157,6 +3162,7 @@ const pt: Catalog = {
     totp_no_app: 'Nenhum app autenticador foi aberto. Copie a chave para o seu.',
     totp_steps:
         'Adicione o Postdot ao seu app autenticador com o botão abaixo ou copie a chave para ele. Depois digite o código de 6 dígitos exibido.',
+    workspace_channel_open_in: 'Abrir em {project}',
 }
 
 const ptPt: Catalog = {
@@ -3668,6 +3674,7 @@ const ptPt: Catalog = {
     totp_no_app: 'Nenhuma aplicação de autenticação foi aberta. Copie antes a chave para a sua.',
     totp_steps:
         'Adicione o Postdot à sua aplicação de autenticação com o botão abaixo ou copie a chave para ela. Depois introduza o código de 6 dígitos apresentado.',
+    workspace_channel_open_in: 'Abrir em {project}',
 }
 
 const nl: Catalog = {
@@ -4179,6 +4186,7 @@ const nl: Catalog = {
     totp_no_app: 'Er is geen authenticator-app geopend. Kopieer de sleutel naar je eigen app.',
     totp_steps:
         'Voeg Postdot met de knop hieronder toe aan je authenticator-app of kopieer de sleutel erin. Voer daarna de 6-cijferige code in die de app toont.',
+    workspace_channel_open_in: 'Openen in {project}',
 }
 
 const pl: Catalog = {
@@ -4687,6 +4695,7 @@ const pl: Catalog = {
         'Nie otwarto żadnej aplikacji uwierzytelniającej. Skopiuj klucz do swojej aplikacji.',
     totp_steps:
         'Dodaj Postdot do aplikacji uwierzytelniającej przyciskiem poniżej albo skopiuj do niej klucz. Potem wpisz wyświetlony 6-cyfrowy kod.',
+    workspace_channel_open_in: 'Otwórz w projekcie {project}',
 }
 
 const ja: Catalog = {
@@ -5195,6 +5204,7 @@ const ja: Catalog = {
     totp_no_app: '認証アプリが開きませんでした。代わりにキーをお使いのアプリにコピーしてください。',
     totp_steps:
         '下のボタンで認証アプリに Postdot を追加するか、キーをアプリにコピーしてください。次に、表示された 6 桁のコードを入力します。',
+    workspace_channel_open_in: '{project} で開く',
 }
 
 const zh: Catalog = {
@@ -5679,6 +5689,7 @@ const zh: Catalog = {
     totp_no_app: '没有打开任何身份验证器应用。请改为将密钥复制到您的应用中。',
     totp_steps:
         '使用下方按钮将 Postdot 添加到您的身份验证器应用，或将密钥复制到其中。然后输入应用显示的 6 位验证码。',
+    workspace_channel_open_in: '在 {project} 中打开',
 }
 
 const ko: Catalog = {
@@ -6181,6 +6192,7 @@ const ko: Catalog = {
     totp_no_app: '인증 앱이 열리지 않았습니다. 대신 키를 사용 중인 앱에 복사하세요.',
     totp_steps:
         '아래 버튼으로 인증 앱에 Postdot을 추가하거나 키를 앱에 복사하세요. 그런 다음 앱에 표시된 6자리 코드를 입력하세요.',
+    workspace_channel_open_in: '{project}에서 열기',
 }
 
 const id: Catalog = {
@@ -6688,6 +6700,7 @@ const id: Catalog = {
     totp_no_app: 'Tidak ada aplikasi autentikator yang terbuka. Salin kunci ke aplikasi Anda.',
     totp_steps:
         'Tambahkan Postdot ke aplikasi autentikator dengan tombol di bawah, atau salin kuncinya ke sana. Lalu masukkan kode 6 digit yang ditampilkan.',
+    workspace_channel_open_in: 'Buka di {project}',
 }
 
 const ru: Catalog = {
@@ -7193,6 +7206,7 @@ const ru: Catalog = {
     totp_no_app: 'Приложение-аутентификатор не открылось. Скопируйте ключ в своё приложение.',
     totp_steps:
         'Добавьте Postdot в приложение-аутентификатор кнопкой ниже или скопируйте в него ключ. Затем введите показанный 6-значный код.',
+    workspace_channel_open_in: 'Открыть в {project}',
 }
 
 const tr: Catalog = {
@@ -7699,6 +7713,7 @@ const tr: Catalog = {
         'Hiçbir kimlik doğrulama uygulaması açılmadı. Bunun yerine anahtarı kendi uygulamanıza kopyalayın.',
     totp_steps:
         'Aşağıdaki düğmeyle Postdot’u kimlik doğrulama uygulamanıza ekleyin veya anahtarı uygulamaya kopyalayın. Ardından gösterdiği 6 haneli kodu girin.',
+    workspace_channel_open_in: '{project} içinde aç',
 }
 
 const vi: Catalog = {
@@ -8202,6 +8217,7 @@ const vi: Catalog = {
     totp_no_app: 'Không có ứng dụng xác thực nào mở ra. Hãy sao chép khóa vào ứng dụng của bạn.',
     totp_steps:
         'Thêm Postdot vào ứng dụng xác thực bằng nút bên dưới hoặc sao chép khóa vào đó. Sau đó nhập mã 6 chữ số mà ứng dụng hiển thị.',
+    workspace_channel_open_in: 'Mở trong {project}',
 }
 
 const th: Catalog = {
@@ -8682,6 +8698,7 @@ const th: Catalog = {
     totp_no_app: 'ไม่มีแอปยืนยันตัวตนเปิดขึ้นมา ให้คัดลอกคีย์ไปใส่ในแอปของคุณแทน',
     totp_steps:
         'เพิ่ม Postdot ลงในแอปยืนยันตัวตนด้วยปุ่มด้านล่าง หรือคัดลอกคีย์ไปใส่ในแอป จากนั้นป้อนรหัส 6 หลักที่แอปแสดง',
+    workspace_channel_open_in: 'เปิดใน {project}',
 }
 
 const hi: Catalog = {
@@ -9179,6 +9196,7 @@ const hi: Catalog = {
     totp_no_app: 'कोई प्रमाणक ऐप नहीं खुला। इसके बजाय कुंजी को अपने ऐप में कॉपी करें।',
     totp_steps:
         'नीचे दिए बटन से Postdot को अपने प्रमाणक ऐप में जोड़ें, या कुंजी को उसमें कॉपी करें। फिर दिखाया गया 6 अंकों का कोड डालें।',
+    workspace_channel_open_in: '{project} में खोलें',
 }
 
 const ar: Catalog = {
@@ -9673,6 +9691,7 @@ const ar: Catalog = {
     totp_no_app: 'لم يُفتح أي تطبيق مصادقة. انسخ المفتاح إلى تطبيقك بدلاً من ذلك.',
     totp_steps:
         'أضف Postdot إلى تطبيق المصادقة بالزر أدناه، أو انسخ المفتاح إليه. ثم أدخل الرمز المكوّن من 6 أرقام الذي يعرضه.',
+    workspace_channel_open_in: 'فتح في {project}',
 }
 
 const fa: Catalog = {
@@ -10175,6 +10194,7 @@ const fa: Catalog = {
     totp_no_app: 'هیچ برنامهٔ احراز هویتی باز نشد. به‌جای آن کلید را در برنامهٔ خود کپی کنید.',
     totp_steps:
         'با دکمهٔ زیر Postdot را به برنامهٔ احراز هویت خود اضافه کنید یا کلید را در آن کپی کنید. سپس کد ۶ رقمی نمایش‌داده‌شده را وارد کنید.',
+    workspace_channel_open_in: 'باز کردن در {project}',
 }
 
 const ur: Catalog = {
@@ -10679,6 +10699,7 @@ const ur: Catalog = {
     totp_no_app: 'کوئی توثیقی ایپ نہیں کھلی۔ اس کے بجائے کلید کو اپنی ایپ میں کاپی کریں۔',
     totp_steps:
         'نیچے دیے گئے بٹن سے Postdot کو اپنی توثیقی ایپ میں شامل کریں، یا کلید اس میں کاپی کریں۔ پھر دکھایا گیا 6 ہندسوں کا کوڈ درج کریں۔',
+    workspace_channel_open_in: '{project} میں کھولیں',
 }
 
 /* cspell:enable */
