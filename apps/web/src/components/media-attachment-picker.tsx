@@ -49,7 +49,6 @@ import { GenerateAltTextButton } from '@/components/post-composer/generate-alt-t
 import {
     ApiError,
     api,
-    formatApiError,
     type MediaImportSource,
     type MediaListDateFilter,
     type MediaListFamilyFilter,
@@ -57,7 +56,6 @@ import {
     type MediaReference,
 } from '@/lib/api'
 import { useDashboardUserId } from '@/lib/dashboard-context'
-import { formatBytes } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import type { ImageDesign } from '@/lib/image-designs'
 import { MediaVerificationError } from '@/lib/media-errors'
@@ -66,6 +64,7 @@ import {
     type MediaLibraryViewMode,
     writeMediaLibraryViewMode,
 } from '@/lib/media-library-view'
+import { mediaRestrictionMessage, mediaUploadErrorMessage } from '@/lib/media-upload-messages'
 import {
     completePostdotMediaUpload,
     createPostdotMediaUploadController,
@@ -2637,52 +2636,9 @@ function mediaSelectionFor(asset: MediaReference): MediaSelection {
           }
 }
 
-function mediaRestrictionMessage(
-    file: PostdotMediaUppyFile | undefined,
-    policy: PostdotMediaUploadController['policy'],
-    locale: string
-) {
-    if (
-        file !== undefined &&
-        file.size !== null &&
-        policy.maxFileSize !== null &&
-        file.size > policy.maxFileSize
-    ) {
-        return m.media_upload_rejected_size({
-            filename: file.name,
-            size: formatBytes(policy.maxFileSize, locale),
-        })
-    }
-
-    if (file !== undefined) {
-        return m.media_upload_rejected_type({
-            filename: file.name,
-            types: policy.allowedContentTypes.map(mediaContentTypeLabel).join(', '),
-        })
-    }
-
-    return m.media_upload_rejected()
-}
-
-function mediaContentTypeLabel(contentType: string) {
-    const subtype = contentType.split('/', 2)[1]
-    return subtype === undefined ? contentType : subtype.toUpperCase()
-}
-
 function errorMessage(error: unknown) {
-    if (error instanceof MediaVerificationError) {
-        if (error.detail === null) {
-            return error.code === 'media_verification_failed'
-                ? m.media_verification_failed()
-                : m.media_verification_failed_code({ code: error.code })
-        }
-        return m.media_verification_failed_detail({ code: error.code, detail: error.detail })
-    }
-    if (error instanceof Error && error.message === 'media_verification_pending') {
-        return m.media_verification_pending()
-    }
     if (error instanceof Error && error.message.startsWith('media_editor_')) {
         return m.media_editor_failed()
     }
-    return formatApiError(error)
+    return mediaUploadErrorMessage(error)
 }

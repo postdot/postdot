@@ -98,6 +98,18 @@ export const FUNCTIONAL_DOMAINS: readonly FunctionalDomain[] = [
         ],
     },
     {
+        id: 'incoming-share',
+        label: 'Installed Studio and what other apps share with it',
+        patterns: [
+            'apps/web/src/components/incoming-share-page.tsx',
+            'apps/web/src/routes/dashboard/share.tsx',
+            'apps/web/src/lib/incoming-share.ts',
+            'apps/web/src/lib/install-app.ts',
+            'apps/web/public/**',
+        ],
+        specs: ['e2e/incoming-share.spec.ts', 'e2e/plain-http.spec.ts'],
+    },
+    {
         id: 'publication-authoring',
         label: 'Composer, editor, drafts, targets, and promotion',
         patterns: [

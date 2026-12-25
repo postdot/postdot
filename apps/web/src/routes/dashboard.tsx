@@ -42,6 +42,7 @@ import {
 import { detectDefaultProjectTimeZone } from '@/lib/date-time'
 import { isChecklistVisible, onboardingChecklistQueryKey } from '@/lib/first-run-checklist'
 import { useLanguage } from '@/lib/i18n'
+import { sharePath } from '@/lib/incoming-share'
 import { formatMessageNumber } from '@/lib/message-number'
 import { ProjectRealtimeProvider } from '@/lib/project-realtime'
 import { shareEventsFor } from '@/lib/shared-event-source'
@@ -474,6 +475,7 @@ function DashboardSession() {
                     <GettingStartedProvider>
                         {isSettingsPath(pathname) ||
                         pathname === '/dashboard/channels' ||
+                        pathname === sharePath ||
                         isWorkspacePerformancePath(pathname) ? (
                             <GlobalSettingsShell
                                 global={value}

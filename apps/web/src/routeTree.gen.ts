@@ -21,6 +21,7 @@ import { Route as SetupRouteImport } from './routes/setup'
 import { Route as TwoFactorSetupRouteImport } from './routes/two-factor-setup'
 import { Route as DashboardChannelsRouteImport } from './routes/dashboard/channels'
 import { Route as DashboardPreferencesRouteImport } from './routes/dashboard/preferences'
+import { Route as DashboardShareRouteImport } from './routes/dashboard/share'
 import { Route as OauthConsentRouteImport } from './routes/oauth/consent'
 import { Route as OauthDeviceRouteImport } from './routes/oauth/device'
 import { Route as DashboardPreferencesIndexRouteImport } from './routes/dashboard/preferences/index'
@@ -123,6 +124,11 @@ const DashboardChannelsRoute = DashboardChannelsRouteImport.update({
 const DashboardPreferencesRoute = DashboardPreferencesRouteImport.update({
   id: '/preferences',
   path: '/preferences',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardShareRoute = DashboardShareRouteImport.update({
+  id: '/share',
+  path: '/share',
   getParentRoute: () => DashboardRoute,
 } as any)
 const OauthConsentRoute = OauthConsentRouteImport.update({
@@ -391,6 +397,7 @@ export interface FileRoutesByFullPath {
   '/two-factor-setup': typeof TwoFactorSetupRoute
   '/dashboard/channels': typeof DashboardChannelsRoute
   '/dashboard/preferences': typeof DashboardPreferencesRouteWithChildren
+  '/dashboard/share': typeof DashboardShareRoute
   '/oauth/consent': typeof OauthConsentRoute
   '/oauth/device': typeof OauthDeviceRoute
   '/dashboard/preferences/account': typeof DashboardPreferencesAccountRoute
@@ -447,6 +454,7 @@ export interface FileRoutesByTo {
   '/setup': typeof SetupRoute
   '/two-factor-setup': typeof TwoFactorSetupRoute
   '/dashboard/channels': typeof DashboardChannelsRoute
+  '/dashboard/share': typeof DashboardShareRoute
   '/oauth/consent': typeof OauthConsentRoute
   '/oauth/device': typeof OauthDeviceRoute
   '/dashboard/preferences/account': typeof DashboardPreferencesAccountRoute
@@ -504,6 +512,7 @@ export interface FileRoutesById {
   '/two-factor-setup': typeof TwoFactorSetupRoute
   '/dashboard/channels': typeof DashboardChannelsRoute
   '/dashboard/preferences': typeof DashboardPreferencesRouteWithChildren
+  '/dashboard/share': typeof DashboardShareRoute
   '/oauth/consent': typeof OauthConsentRoute
   '/oauth/device': typeof OauthDeviceRoute
   '/dashboard/preferences/account': typeof DashboardPreferencesAccountRoute
@@ -563,6 +572,7 @@ export interface FileRouteTypes {
     | '/two-factor-setup'
     | '/dashboard/channels'
     | '/dashboard/preferences'
+    | '/dashboard/share'
     | '/oauth/consent'
     | '/oauth/device'
     | '/dashboard/preferences/account'
@@ -619,6 +629,7 @@ export interface FileRouteTypes {
     | '/setup'
     | '/two-factor-setup'
     | '/dashboard/channels'
+    | '/dashboard/share'
     | '/oauth/consent'
     | '/oauth/device'
     | '/dashboard/preferences/account'
@@ -675,6 +686,7 @@ export interface FileRouteTypes {
     | '/two-factor-setup'
     | '/dashboard/channels'
     | '/dashboard/preferences'
+    | '/dashboard/share'
     | '/oauth/consent'
     | '/oauth/device'
     | '/dashboard/preferences/account'
@@ -819,6 +831,13 @@ declare module '@tanstack/react-router' {
       path: '/preferences'
       fullPath: '/dashboard/preferences'
       preLoaderRoute: typeof DashboardPreferencesRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/share': {
+      id: '/dashboard/share'
+      path: '/share'
+      fullPath: '/dashboard/share'
+      preLoaderRoute: typeof DashboardShareRouteImport
       parentRoute: typeof DashboardRoute
     }
     '/oauth/consent': {
@@ -1233,6 +1252,7 @@ const DashboardSettingsWorkspaceRouteWithChildren =
 interface DashboardRouteChildren {
   DashboardChannelsRoute: typeof DashboardChannelsRoute
   DashboardPreferencesRoute: typeof DashboardPreferencesRouteWithChildren
+  DashboardShareRoute: typeof DashboardShareRoute
   DashboardProjectsProjectIdRoute: typeof DashboardProjectsProjectIdRouteWithChildren
   DashboardSettingsAccessRoute: typeof DashboardSettingsAccessRoute
   DashboardSettingsArchivesRoute: typeof DashboardSettingsArchivesRoute
@@ -1252,6 +1272,7 @@ interface DashboardRouteChildren {
 const DashboardRouteChildren: DashboardRouteChildren = {
   DashboardChannelsRoute: DashboardChannelsRoute,
   DashboardPreferencesRoute: DashboardPreferencesRouteWithChildren,
+  DashboardShareRoute: DashboardShareRoute,
   DashboardProjectsProjectIdRoute: DashboardProjectsProjectIdRouteWithChildren,
   DashboardSettingsAccessRoute: DashboardSettingsAccessRoute,
   DashboardSettingsArchivesRoute: DashboardSettingsArchivesRoute,
