@@ -2037,11 +2037,13 @@
         }
     },
     "queue_bulk_edit_cannot_title": "यह बदलाव नहीं ले सकता",
+    "queue_bulk_edit_channels_label": "चैनल",
     "queue_bulk_edit_reason_approval_message": "पहले अनुमोदन आवश्यक है",
     "queue_bulk_edit_reason_cadence_message": "चैनल सीमा से अधिक होगा",
     "queue_bulk_edit_reason_invalid_message": "संपादन योग्य स्थिति में नहीं है",
     "queue_bulk_edit_reason_not_found_message": "नहीं मिला",
     "queue_bulk_edit_reason_published_message": "पहले से प्रकाशित",
+    "queue_bulk_edit_submit": "बदलाव लागू करें",
     "queue_bulk_edit_tags_label": "टैग",
     "queue_cancel": "पब्लिकेशन रद्द करें",
     "queue_cancel_description": "ये पब्लिकेशन नहीं भेजे जाएँगे।",

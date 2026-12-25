@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'bun:test'
 
-import { formerTimes, selectionOf, shiftLabel, tagUse } from './plan-selection'
+import {
+    channelUse,
+    choiceItems,
+    formerTimes,
+    selectionOf,
+    shiftLabel,
+    tagUse,
+    wishAfterTap,
+} from './plan-selection'
 import type { QueuePublication } from './queue'
 
 const item = (id: string, change: Partial<QueuePublication> = {}) =>
@@ -47,5 +55,40 @@ describe('a selection in the plan', () => {
     it('always says how far posts move', () => {
         for (const locale of ['en', 'fr', 'ar', 'fa', 'ja'])
             expect(shiftLabel({ amount: 1, unit: 'days' }, locale)).toMatch(/\p{N}/u)
+    })
+
+    it('keeps the posts of the month that was left, and the newest reading of each', () => {
+        const before = [item('a', { postId: 'january' }), item('b', { scheduledAt: 1 })]
+        const kept = choiceItems(before, [item('b', { scheduledAt: 2 })])
+        expect(kept.map(({ id, scheduledAt }) => [id, scheduledAt])).toEqual([
+            ['a', 1_000],
+            ['b', 2],
+        ])
+    })
+
+    it('does not count a channel a post was taken off', () => {
+        const items = [
+            item('a', { channelId: 'blog' }),
+            item('b', { channelId: 'forum', state: 'cancelled' }),
+            item('c', { postId: 'other', channelId: 'forum' }),
+        ]
+        expect(channelUse(items, ['post'], 'blog')).toBe('all')
+        expect(channelUse(items, ['post'], 'forum')).toBe('none')
+        expect(channelUse(items, ['post', 'other'], 'forum')).toBe('some')
+    })
+
+    it('always lets a channel go back to how it was', () => {
+        for (const [use, taps] of [
+            ['none', ['add', undefined]],
+            ['all', ['remove', undefined]],
+            ['some', ['add', 'remove', undefined]],
+        ] as const) {
+            let wishes = {}
+            const seen = taps.map(() => {
+                wishes = wishAfterTap(wishes, 'blog', use)
+                return (wishes as Record<string, 'add' | 'remove' | undefined>)['blog']
+            })
+            expect<unknown>(seen).toEqual(taps)
+        }
     })
 })

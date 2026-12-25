@@ -2037,11 +2037,13 @@
         }
     },
     "queue_bulk_edit_cannot_title": "이 변경 사항을 적용할 수 없습니다",
+    "queue_bulk_edit_channels_label": "채널",
     "queue_bulk_edit_reason_approval_message": "먼저 승인이 필요합니다",
     "queue_bulk_edit_reason_cadence_message": "채널 한도를 초과합니다",
     "queue_bulk_edit_reason_invalid_message": "편집할 수 없는 상태입니다",
     "queue_bulk_edit_reason_not_found_message": "찾을 수 없음",
     "queue_bulk_edit_reason_published_message": "이미 게시됨",
+    "queue_bulk_edit_submit": "편집 적용",
     "queue_bulk_edit_tags_label": "태그",
     "queue_cancel": "게시물 취소",
     "queue_cancel_description": "이 게시물은 전달되지 않습니다.",

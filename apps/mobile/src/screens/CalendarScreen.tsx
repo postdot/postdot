@@ -9,6 +9,7 @@ import { SolarIcon } from '../components/Icon'
 import { PostRowItem } from '../components/PostRowItem'
 import { Menu } from '../components/primitives/Menu'
 import { FilterSummary } from '../components/queue/FilterSummary'
+import { PlanActions } from '../components/queue/PlanActions'
 import { hasCardThumbnail } from '../components/queue/publication-card'
 import { useFilterCatalog } from '../components/queue/use-filter-catalog'
 import { LIST_END } from '../components/tabs/list-end'
@@ -63,6 +64,7 @@ import type { NamedOption } from '../lib/queue-filters'
 import { useApp } from '../lib/state'
 import { contentTextStyle } from '../lib/text-direction'
 import { fontFor, RADIUS_SM, type MobileTheme } from '../lib/theme'
+import { usePlanChoice } from '../lib/use-plan-choice'
 import { useCachedQuery } from '../lib/use-query'
 import { PublicationSheet } from './PublicationSheet'
 
@@ -476,9 +478,22 @@ export function CalendarScreen({
 
     const rows = useMemo(() => rowsByPost(selectedItems), [selectedItems])
 
-    const openPost = useCallback((row: PostRow) => {
-        setSelected(row.lead)
-    }, [])
+    const choice = usePlanChoice(projectId, everything)
+    const {
+        choosing,
+        chosen,
+        toggle: toggleChosen,
+        start: startChoosing,
+        stop: stopChoosing,
+    } = choice
+    const openPost = useCallback(
+        (row: PostRow) => {
+            if (choosing) toggleChosen(row)
+            else setSelected(row.lead)
+        },
+        [choosing, toggleChosen]
+    )
+    const dayPostIds = useMemo(() => rows.map(({ postId }) => postId), [rows])
 
     function pickDay(key: string) {
         if (key !== selectedKey) selectionTick()
@@ -523,31 +538,61 @@ export function CalendarScreen({
             <PostRowItem
                 row={row}
                 onPress={openPost}
+                onLongPress={toggleChosen}
+                chosen={chosen?.has(row.postId)}
                 waiting={needsAttention(row.lead, Date.now())}
                 clockOnly
             />
         ),
-        [openPost]
+        [openPost, toggleChosen, chosen]
     )
 
+    const dayIsEmpty = rows.length === 0
     const renderHeader = useCallback(
         () => (
             <View>
-                <Text
-                    accessibilityRole="header"
+                <View
                     style={{
-                        backgroundColor: theme.background,
-                        color: theme.muted,
-                        fontFamily: fontFor(600, locale),
-                        fontSize: 12,
-                        paddingHorizontal: 16,
-                        paddingTop: 16,
-                        paddingBottom: 8,
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        minHeight: 48,
+                        paddingStart: 16,
+                        paddingEnd: 2,
                         borderBottomWidth: StyleSheet.hairlineWidth,
                         borderBottomColor: theme.border,
                     }}>
-                    {formatDay(locale, selectedDate, projectTimeZone)}
-                </Text>
+                    <Text
+                        accessibilityRole="header"
+                        numberOfLines={1}
+                        style={{
+                            flex: 1,
+                            color: theme.muted,
+                            fontFamily: fontFor(600, locale),
+                            fontSize: 12,
+                        }}>
+                        {formatDay(locale, selectedDate, projectTimeZone)}
+                    </Text>
+                    {dayIsEmpty && !choosing ? null : (
+                        <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel={say('calendar_select')}
+                            accessibilityState={{ selected: choosing }}
+                            onPress={choosing ? stopChoosing : startChoosing}
+                            style={({ pressed }) => ({
+                                width: 48,
+                                height: 48,
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                opacity: pressed ? 0.6 : 1,
+                            })}>
+                            <SolarIcon
+                                name="checkSquare"
+                                color={choosing ? theme.accent : theme.muted}
+                                size={20}
+                            />
+                        </Pressable>
+                    )}
+                </View>
                 {calendar.isLoading ? (
                     <View style={{ paddingHorizontal: 16, paddingTop: 12 }}>
                         <LoadingRow label={t('common_loading')} />
@@ -568,9 +613,14 @@ export function CalendarScreen({
             </View>
         ),
         [
-            theme.background,
             theme.muted,
+            theme.accent,
             theme.border,
+            say,
+            dayIsEmpty,
+            choosing,
+            startChoosing,
+            stopChoosing,
             locale,
             selectedDate,
             projectTimeZone,
@@ -789,6 +839,15 @@ export function CalendarScreen({
                         />
                     }
                 />
+                {choosing ? (
+                    <PlanActions
+                        items={choice.items}
+                        selection={choice.selection}
+                        allChosen={!dayIsEmpty && dayPostIds.every(id => chosen?.has(id))}
+                        onChooseAll={() => choice.toggleAll(dayPostIds)}
+                        onDone={stopChoosing}
+                    />
+                ) : null}
             </View>
 
             {selectedItem !== null ? (

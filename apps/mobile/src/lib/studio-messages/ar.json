@@ -2161,11 +2161,13 @@
         }
     },
     "queue_bulk_edit_cannot_title": "لا يمكنه قبول هذا التغيير",
+    "queue_bulk_edit_channels_label": "القنوات",
     "queue_bulk_edit_reason_approval_message": "يحتاج إلى موافقة أولاً",
     "queue_bulk_edit_reason_cadence_message": "سيتجاوز حد القناة",
     "queue_bulk_edit_reason_invalid_message": "ليس في حالة قابلة للتعديل",
     "queue_bulk_edit_reason_not_found_message": "غير موجود",
     "queue_bulk_edit_reason_published_message": "منشور بالفعل",
+    "queue_bulk_edit_submit": "تطبيق التعديل",
     "queue_bulk_edit_tags_label": "وسوم",
     "queue_cancel": "إلغاء المنشورات",
     "queue_cancel_description": "لن تُسلّم هذه المنشورات.",

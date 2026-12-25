@@ -2068,11 +2068,13 @@
         }
     },
     "queue_bulk_edit_cannot_title": "Non può ricevere questa modifica",
+    "queue_bulk_edit_channels_label": "Canali",
     "queue_bulk_edit_reason_approval_message": "serve prima l’approvazione",
     "queue_bulk_edit_reason_cadence_message": "supererebbe il limite del canale",
     "queue_bulk_edit_reason_invalid_message": "non in uno stato modificabile",
     "queue_bulk_edit_reason_not_found_message": "non trovata",
     "queue_bulk_edit_reason_published_message": "già pubblicata",
+    "queue_bulk_edit_submit": "Applica modifica",
     "queue_bulk_edit_tags_label": "Tag",
     "queue_cancel": "Annulla pubblicazioni",
     "queue_cancel_description": "Queste pubblicazioni non verranno inviate.",

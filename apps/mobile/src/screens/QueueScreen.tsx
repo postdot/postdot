@@ -4,15 +4,7 @@ import { AnimatedLegendList } from '@legendapp/list/reanimated'
 import * as Haptics from 'expo-haptics'
 import { useRouter } from 'expo-router'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import {
-    BackHandler,
-    Pressable,
-    RefreshControl,
-    ScrollView,
-    StyleSheet,
-    Text,
-    View,
-} from 'react-native'
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { LinearTransition } from 'react-native-reanimated'
 
 import { SolarIcon } from '../components/Icon'
@@ -36,7 +28,6 @@ import { parseDateTimeLocal } from '../lib/date-time'
 import { formatDay, formatLocaleNumber } from '../lib/dates'
 import type { MessageKey } from '../lib/i18n'
 import { formatList } from '../lib/list-format'
-import { selectionOf } from '../lib/plan-selection'
 import type { PostRow } from '../lib/post-rows'
 import { isQueryCanceled, queryCache, queryKeys } from '../lib/query-cache'
 import { dayKey, groupQueue, mergePage, tomorrowDayKey, type QueuePublication } from '../lib/queue'
@@ -65,6 +56,7 @@ import {
 } from '../lib/queue-filters'
 import { useApp } from '../lib/state'
 import { fontFor, RADIUS_SM } from '../lib/theme'
+import { usePlanChoice } from '../lib/use-plan-choice'
 import { useCachedQuery } from '../lib/use-query'
 import { PublicationSheet } from './PublicationSheet'
 
@@ -220,8 +212,6 @@ export function QueueScreen({
     )
     // Where the sheet rises from.
     const [sheetOriginY, setSheetOriginY] = useState<number | null>(null)
-    // The posts chosen for one action; null while nothing is being chosen.
-    const [chosen, setChosen] = useState<ReadonlySet<string> | null>(null)
     const serverParams = useMemo(() => queueServerParams(filterState), [filterState])
     const scopeKey = useMemo(() => queueQueryScopeKey(filterState), [filterState])
     const queryKey = projectId === null ? null : queryKeys.publicationsFiltered(projectId, scopeKey)
@@ -428,14 +418,8 @@ export function QueueScreen({
         value => value !== 'cancelled' || counts.cancelled > 0 || filter === 'cancelled'
     )
 
-    const choosing = chosen !== null
-    const toggleChosen = useCallback((row: PostRow) => {
-        setChosen(current => {
-            const next = new Set(current)
-            if (!next.delete(row.postId)) next.add(row.postId)
-            return next
-        })
-    }, [])
+    const choice = usePlanChoice(projectId, items)
+    const { choosing, chosen, toggle: toggleChosen } = choice
     const openPost = useCallback(
         (row: PostRow, originY: number) => {
             if (choosing) {
@@ -451,18 +435,7 @@ export function QueueScreen({
         () => [...new Set(rows.flatMap(row => (row.kind === 'post' ? [row.post.postId] : [])))],
         [rows]
     )
-    const selection = useMemo(() => selectionOf(items ?? [], chosen ?? new Set()), [items, chosen])
     const allChosen = shownPostIds.length > 0 && shownPostIds.every(id => chosen?.has(id))
-    const stopChoosing = useCallback(() => setChosen(null), [])
-    // Back leaves the choice before it leaves the page.
-    useEffect(() => {
-        if (!choosing) return
-        const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-            setChosen(null)
-            return true
-        })
-        return () => subscription.remove()
-    }, [choosing])
 
     const closePublication = useCallback(() => {
         setSelected(null)
@@ -711,7 +684,7 @@ export function QueueScreen({
                         accessibilityLabel={say('calendar_select')}
                         accessibilityState={{ selected: choosing, disabled: rows.length === 0 }}
                         disabled={rows.length === 0}
-                        onPress={() => setChosen(current => (current === null ? new Set() : null))}
+                        onPress={choosing ? choice.stop : choice.start}
                         style={({ pressed }) => ({
                             width: 48,
                             height: 48,
@@ -832,11 +805,11 @@ export function QueueScreen({
                 )}
                 {choosing ? (
                     <PlanActions
-                        items={items ?? []}
-                        selection={selection}
+                        items={choice.items}
+                        selection={choice.selection}
                         allChosen={allChosen}
-                        onChooseAll={() => setChosen(new Set(allChosen ? [] : shownPostIds))}
-                        onDone={stopChoosing}
+                        onChooseAll={() => choice.toggleAll(shownPostIds)}
+                        onDone={choice.stop}
                     />
                 ) : null}
             </View>

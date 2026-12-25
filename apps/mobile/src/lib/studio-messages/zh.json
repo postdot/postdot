@@ -2037,11 +2037,13 @@
         }
     },
     "queue_bulk_edit_cannot_title": "无法接受此更改",
+    "queue_bulk_edit_channels_label": "渠道",
     "queue_bulk_edit_reason_approval_message": "需要先获批准",
     "queue_bulk_edit_reason_cadence_message": "将超出渠道限额",
     "queue_bulk_edit_reason_invalid_message": "状态不可编辑",
     "queue_bulk_edit_reason_not_found_message": "未找到",
     "queue_bulk_edit_reason_published_message": "已发布",
+    "queue_bulk_edit_submit": "应用编辑",
     "queue_bulk_edit_tags_label": "标签",
     "queue_cancel": "取消发布内容",
     "queue_cancel_description": "这些发布内容将不会被投递。",

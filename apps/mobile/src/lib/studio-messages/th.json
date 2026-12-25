@@ -2037,11 +2037,13 @@
         }
     },
     "queue_bulk_edit_cannot_title": "ไม่สามารถรับการเปลี่ยนแปลงนี้ได้",
+    "queue_bulk_edit_channels_label": "ช่องทาง",
     "queue_bulk_edit_reason_approval_message": "ต้องได้รับการอนุมัติก่อน",
     "queue_bulk_edit_reason_cadence_message": "จะเกินขีดจำกัดของช่องทาง",
     "queue_bulk_edit_reason_invalid_message": "ไม่อยู่ในสถานะที่แก้ไขได้",
     "queue_bulk_edit_reason_not_found_message": "ไม่พบ",
     "queue_bulk_edit_reason_published_message": "เผยแพร่แล้ว",
+    "queue_bulk_edit_submit": "ใช้การแก้ไข",
     "queue_bulk_edit_tags_label": "แท็ก",
     "queue_cancel": "ยกเลิกการเผยแพร่",
     "queue_cancel_description": "การเผยแพร่เหล่านี้จะไม่ถูกนำส่ง",

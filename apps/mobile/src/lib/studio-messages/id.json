@@ -2037,11 +2037,13 @@
         }
     },
     "queue_bulk_edit_cannot_title": "Tidak dapat menerima perubahan ini",
+    "queue_bulk_edit_channels_label": "Saluran",
     "queue_bulk_edit_reason_approval_message": "perlu persetujuan terlebih dahulu",
     "queue_bulk_edit_reason_cadence_message": "akan melampaui batas saluran",
     "queue_bulk_edit_reason_invalid_message": "tidak dalam keadaan yang dapat diedit",
     "queue_bulk_edit_reason_not_found_message": "tidak ditemukan",
     "queue_bulk_edit_reason_published_message": "sudah diterbitkan",
+    "queue_bulk_edit_submit": "Terapkan perubahan",
     "queue_bulk_edit_tags_label": "Tag",
     "queue_cancel": "Batalkan publikasi",
     "queue_cancel_description": "Publikasi ini tidak akan dikirim.",

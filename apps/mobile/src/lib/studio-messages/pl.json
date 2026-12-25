@@ -2099,11 +2099,13 @@
         }
     },
     "queue_bulk_edit_cannot_title": "Nie może przyjąć tej zmiany",
+    "queue_bulk_edit_channels_label": "Kanały",
     "queue_bulk_edit_reason_approval_message": "najpierw wymaga zatwierdzenia",
     "queue_bulk_edit_reason_cadence_message": "przekroczyłby limit kanału",
     "queue_bulk_edit_reason_invalid_message": "nie jest w stanie do edycji",
     "queue_bulk_edit_reason_not_found_message": "nie znaleziono",
     "queue_bulk_edit_reason_published_message": "już opublikowana",
+    "queue_bulk_edit_submit": "Zastosuj zmiany",
     "queue_bulk_edit_tags_label": "Tagi",
     "queue_cancel": "Anuluj publikacje",
     "queue_cancel_description": "Publikacje te nie będą dostarczane.",

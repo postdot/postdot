@@ -2099,11 +2099,13 @@
         }
     },
     "queue_bulk_edit_cannot_title": "Не может принять это изменение",
+    "queue_bulk_edit_channels_label": "Каналы",
     "queue_bulk_edit_reason_approval_message": "сначала требуется подтверждение",
     "queue_bulk_edit_reason_cadence_message": "превысит лимит канала",
     "queue_bulk_edit_reason_invalid_message": "недоступно для изменения",
     "queue_bulk_edit_reason_not_found_message": "не найдена",
     "queue_bulk_edit_reason_published_message": "уже опубликована",
+    "queue_bulk_edit_submit": "Применить изменения",
     "queue_bulk_edit_tags_label": "Теги",
     "queue_cancel": "Отменить публикации",
     "queue_cancel_description": "Эти публикации не будут доставлены.",

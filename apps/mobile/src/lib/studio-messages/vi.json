@@ -2037,11 +2037,13 @@
         }
     },
     "queue_bulk_edit_cannot_title": "Không thể nhận thay đổi này",
+    "queue_bulk_edit_channels_label": "Kênh",
     "queue_bulk_edit_reason_approval_message": "cần phê duyệt trước",
     "queue_bulk_edit_reason_cadence_message": "sẽ vượt giới hạn kênh",
     "queue_bulk_edit_reason_invalid_message": "không ở trạng thái có thể sửa",
     "queue_bulk_edit_reason_not_found_message": "không tìm thấy",
     "queue_bulk_edit_reason_published_message": "đã xuất bản",
+    "queue_bulk_edit_submit": "Áp dụng thay đổi",
     "queue_bulk_edit_tags_label": "Thẻ",
     "queue_cancel": "Hủy bản đăng",
     "queue_cancel_description": "Những bản đăng này sẽ không được gửi.",

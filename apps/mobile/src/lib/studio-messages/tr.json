@@ -2037,11 +2037,13 @@
         }
     },
     "queue_bulk_edit_cannot_title": "Bu değişikliği alamaz",
+    "queue_bulk_edit_channels_label": "Kanallar",
     "queue_bulk_edit_reason_approval_message": "önce onay gerekli",
     "queue_bulk_edit_reason_cadence_message": "kanal sınırını aşar",
     "queue_bulk_edit_reason_invalid_message": "düzenlenebilir durumda değil",
     "queue_bulk_edit_reason_not_found_message": "bulunamadı",
     "queue_bulk_edit_reason_published_message": "zaten yayınlandı",
+    "queue_bulk_edit_submit": "Değişikliği uygula",
     "queue_bulk_edit_tags_label": "Etiketler",
     "queue_cancel": "Yayınları iptal et",
     "queue_cancel_description": "Bu yayınlar teslim edilmez.",

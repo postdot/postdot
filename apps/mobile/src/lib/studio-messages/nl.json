@@ -2037,11 +2037,13 @@
         }
     },
     "queue_bulk_edit_cannot_title": "Kan deze wijziging niet overnemen",
+    "queue_bulk_edit_channels_label": "Kanalen",
     "queue_bulk_edit_reason_approval_message": "eerst goedkeuring nodig",
     "queue_bulk_edit_reason_cadence_message": "zou de kanaallimiet overschrijden",
     "queue_bulk_edit_reason_invalid_message": "niet in een bewerkbare staat",
     "queue_bulk_edit_reason_not_found_message": "niet gevonden",
     "queue_bulk_edit_reason_published_message": "al gepubliceerd",
+    "queue_bulk_edit_submit": "Wijziging toepassen",
     "queue_bulk_edit_tags_label": "Tags",
     "queue_cancel": "Publicaties annuleren",
     "queue_cancel_description": "Deze publicaties worden niet geleverd.",

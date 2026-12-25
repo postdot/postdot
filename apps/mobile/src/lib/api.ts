@@ -1420,6 +1420,30 @@ export async function listAllPublications(
     }
 }
 
+/** Every channel of these posts, whatever a list was narrowed to. */
+export async function listPublicationsOfPosts(
+    client: PostdotClient,
+    projectId: string,
+    postIds: readonly string[],
+    signal?: AbortSignal
+): Promise<readonly PublicationSummary[]> {
+    const found: PublicationSummary[] = []
+    // A few at a time: a long choice must not hold every connection of the phone.
+    for (let from = 0; from < postIds.length; from += 6) {
+        const pages = await Promise.all(
+            postIds.slice(from, from + 6).map(postId =>
+                listPublicationsPage(client, projectId, {
+                    postId,
+                    includeSummary: false,
+                    ...(signal === undefined ? {} : { signal }),
+                })
+            )
+        )
+        found.push(...pages.flatMap(({ publications }) => publications))
+    }
+    return found
+}
+
 export async function listPublications(
     client: PostdotClient,
     projectId: string,
@@ -2291,6 +2315,8 @@ export async function bulkEditPublications(
         readonly postIds: readonly string[]
         readonly addTagIds?: readonly string[]
         readonly removeTagIds?: readonly string[]
+        readonly addChannelIds?: readonly string[]
+        readonly removeChannelIds?: readonly string[]
         readonly shift?: { readonly amount: number; readonly unit: 'hours' | 'days' }
     }
 ): Promise<{
