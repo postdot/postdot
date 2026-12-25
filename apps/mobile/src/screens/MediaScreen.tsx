@@ -38,6 +38,7 @@ import {
 } from '../lib/api'
 import { askBefore, askName } from '../lib/ask'
 import { formatLocaleNumber } from '../lib/dates'
+import { openDesignFile, openingRefusal, pickDesignFile } from '../lib/design-files'
 import { isWebAddress } from '../lib/identity'
 import { editImage } from '../lib/image-editing'
 import { formatList } from '../lib/list-format'
@@ -456,6 +457,26 @@ export function MediaScreen({ onClose }: { readonly onClose: () => void }) {
             queryCache.invalidate(queryKeys.media(projectId))
         }
     }
+    const [opening, setOpening] = useState(false)
+    async function openFile() {
+        if (connection === null || projectId === null || opening) return
+        setProblem(null)
+        try {
+            const file = await pickDesignFile()
+            if (file === null) return
+            setOpening(true)
+            await openDesignFile(connection, projectId, file)
+            setPlace('designs')
+            showToast(say('image_design_opened_message'))
+            queryCache.invalidate(queryKeys.imageDesigns(projectId))
+            queryCache.invalidate(queryKeys.media(projectId))
+        } catch (caught) {
+            if (isAuthenticationError(caught)) void expireSession()
+            else setProblem({ text: say(openingRefusal(caught)), left: [] })
+        } finally {
+            setOpening(false)
+        }
+    }
     const askForUrl = () =>
         askName(
             {
@@ -600,6 +621,12 @@ export function MediaScreen({ onClose }: { readonly onClose: () => void }) {
                                 label: say('media_source_blank_image_label'),
                                 onPress: () => void editImage({ kind: 'blank' }),
                             },
+                            {
+                                id: 'design-file',
+                                icon: 'folder',
+                                label: say('image_design_open_label'),
+                                onPress: () => void openFile(),
+                            },
                         ],
                     ],
                 }}
@@ -623,6 +650,7 @@ export function MediaScreen({ onClose }: { readonly onClose: () => void }) {
                     />
                 )}
                 {importing ? <LoadingRow label={say('media_source_url_importing')} /> : null}
+                {opening ? <LoadingRow label={t('common_loading')} /> : null}
                 {problem === null ? null : (
                     <ErrorBanner
                         message={problem.text}

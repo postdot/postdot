@@ -6325,6 +6325,7 @@
     "image_design_file_label": "デザインをダウンロード",
     "image_design_open_label": "デザインファイルを開く",
     "image_design_opened_message": "デザインを追加しました",
+    "image_design_unreadable_error": "このファイルはデザインとして開けません。破損しているか、新しいバージョンの Postdot で作成された可能性があります。",
     "image_design_saved_message": "デザインを保存しました",
     "image_design_exported_message": "画像をメディアライブラリに追加しました",
     "image_design_save_error": "デザインを保存できませんでした。",

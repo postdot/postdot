@@ -108,15 +108,19 @@ export const saveCsv = (fileName: string, csv: string): Promise<boolean> =>
     saveTextFile(fileName, 'text/csv', `\uFEFF${csv}`)
 
 /** Asks where to keep a text file on the phone. False when the person changed their mind. */
-export async function saveTextFile(
+export const saveTextFile = (fileName: string, mimeType: string, text: string): Promise<boolean> =>
+    saveFile(fileName, mimeType, file => file.write(text))
+
+/** The same for any file, which `fill` writes at the place it is given. */
+export async function saveFile(
     fileName: string,
     mimeType: string,
-    text: string
+    fill: (file: File) => void | Promise<void>
 ): Promise<boolean> {
     const module = native()
     if (module === null) throw new Error('This build cannot save a file')
     const file = outgoingFile(fileName)
-    file.write(text)
+    await fill(file)
     if (module.save !== undefined) return module.save(file.uri, fileName, mimeType)
     await module.send(null, [file.uri], mimeType)
     // The share sheet says itself what became of the file.

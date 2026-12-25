@@ -56,7 +56,7 @@ import {
     TrayHeader,
 } from '../components/image-editor/controls'
 import { CropStage, viewOfCrop } from '../components/image-editor/crop-stage'
-import { DesignRow, useDesigns } from '../components/image-editor/designs'
+import { DesignRow, designFileItems, useDesigns } from '../components/image-editor/designs'
 import { loadFacesOf, onFaces } from '../components/image-editor/fonts'
 import { useHistory } from '../components/image-editor/history'
 import { EditorImages, paletteOf } from '../components/image-editor/images'
@@ -91,16 +91,19 @@ import { ErrorBanner } from '../components/ui'
 import {
     getMedia,
     mediaContentSource,
+    isAuthenticationError,
     MobileApiError,
     uploadPickedMedia,
     type MediaReference,
     type PickedMediaFile,
 } from '../lib/api'
 import { askBefore, askName } from '../lib/ask'
+import { saveDesignFile, type DesignFileKind } from '../lib/design-files'
 import { openDesign, saveDesign, type ImageDesign } from '../lib/image-designs'
 import type { EditingSource } from '../lib/image-editing'
 import type { LibraryAttachment } from '../lib/media-library'
 import { invalidateProjectQueries } from '../lib/query-cache'
+import { refusalWord } from '../lib/refusals'
 import { canShareOut, shareFile } from '../lib/share'
 import { useApp } from '../lib/state'
 import { studioKey, type StudioMessageKey } from '../lib/studio-messages'
@@ -332,7 +335,7 @@ function Workspace({
     readonly onClose: () => void
     readonly onSaved: (saved: LibraryAttachment) => void
 }) {
-    const { say, theme, locale, client, connection, projectId } = useApp()
+    const { say, theme, locale, client, connection, projectId, expireSession } = useApp()
     const insets = useSafeAreaInsets()
     const keyboardOpen = useKeyboardState(state => state.isVisible)
     const { images } = opened
@@ -612,8 +615,8 @@ function Workspace({
     }
 
     /** Keeps the design. Someone else's newer one is never written over. */
-    async function keep(called: string, asCopy = false) {
-        if (saving || client === null || projectId === null) return
+    async function keep(called: string, asCopy = false): Promise<ImageDesign | null> {
+        if (saving || client === null || projectId === null) return null
         leaveWords()
         setOutdated(false)
         setFailed(false)
@@ -639,16 +642,18 @@ function Workspace({
             history.markSaved(shown)
             showToast(say('image_design_saved_message'))
             invalidateProjectQueries(projectId)
+            return saved
         } catch (caught) {
             if (caught instanceof MobileApiError && caught.code === 'image_design_changed')
                 setOutdated(true)
             else setFailed(true)
+            return null
         } finally {
             setSaving(false)
         }
     }
 
-    const askToKeep = () =>
+    const askToKeep = (then?: (kept: ImageDesign) => void) =>
         askName(
             {
                 title: say('image_design_keep_label'),
@@ -658,8 +663,33 @@ function Workspace({
                 yes: say('common_save'),
                 no: say('common_cancel'),
             },
-            called => void keep(called)
+            called =>
+                void keep(called).then(kept => {
+                    if (kept !== null) then?.(kept)
+                })
         )
+
+    async function saveToPhone(kept: ImageDesign, kind: DesignFileKind) {
+        if (connection === null) return
+        setSaving(true)
+        try {
+            if (await saveDesignFile(connection, kept, kind)) showToast(say('editor_saved'))
+        } catch (caught) {
+            if (isAuthenticationError(caught)) void expireSession()
+            else showToast(say(refusalWord(caught)))
+        } finally {
+            setSaving(false)
+        }
+    }
+
+    /** The server draws and packs what it holds, so what is shown is kept first. */
+    async function saveAs(kind: DesignFileKind) {
+        if (saving) return
+        leaveWords()
+        if (design === null && name === '') return askToKeep(kept => void saveToPhone(kept, kind))
+        const kept = design === null || history.dirty ? await keep(name) : design
+        if (kept !== null) await saveToPhone(kept, kind)
+    }
 
     async function begin(from: ImageDesign) {
         if (client === null || projectId === null) return
@@ -852,7 +882,9 @@ function Workspace({
     function toolsOf(): readonly [bar: ReactNode[], more: ReactNode[]] {
         if (selected === null) {
             if (photo === null) return [[adding, draw, pages, stack], []]
-            const keep = keeps ? [] : [button('folder', say('image_design_keep_label'), askToKeep)]
+            const keep = keeps
+                ? []
+                : [button('folder', say('image_design_keep_label'), () => askToKeep())]
             return [
                 [adding, cropTool(photo), filters, adjust, draw],
                 [effects, pages, stack, ...keep],
@@ -936,7 +968,7 @@ function Workspace({
                         accessibilityRole="button"
                         accessibilityLabel={`${say('image_design_name_label')}, ${name || say('image_design_untitled')}`}
                         disabled={saving}
-                        onPress={askToKeep}
+                        onPress={() => askToKeep()}
                         style={{ flex: 1, minHeight: 44, justifyContent: 'center' }}>
                         <Text
                             numberOfLines={1}
@@ -998,6 +1030,7 @@ function Workspace({
                                       ]
                                     : []),
                             ],
+                            designFileItems(say, kind => void saveAs(kind)),
                         ]}>
                         <SolarIcon name="dots" color={theme.ink} size={22} />
                     </Menu>

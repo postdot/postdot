@@ -12,6 +12,7 @@ export type MenuIcon =
     | 'close'
     | 'copy'
     | 'cpu'
+    | 'download'
     | 'folder'
     | 'gallery'
     | 'history'

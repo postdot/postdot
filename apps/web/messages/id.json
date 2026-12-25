@@ -6325,6 +6325,7 @@
     "image_design_file_label": "Unduh desain",
     "image_design_open_label": "Buka berkas desain",
     "image_design_opened_message": "Desain ditambahkan",
+    "image_design_unreadable_error": "Berkas ini tidak dapat dibuka sebagai desain. Mungkin rusak, atau berasal dari Postdot yang lebih baru.",
     "image_design_saved_message": "Desain disimpan",
     "image_design_exported_message": "Gambar ditambahkan ke pustaka media",
     "image_design_save_error": "Desain tidak dapat disimpan.",

@@ -6527,6 +6527,7 @@
     "image_design_file_label": "Pobierz projekt",
     "image_design_open_label": "Otwórz plik projektu",
     "image_design_opened_message": "Dodano projekt",
+    "image_design_unreadable_error": "Tego pliku nie można otworzyć jako projektu. Może być uszkodzony albo pochodzić z nowszej wersji Postdot.",
     "image_design_saved_message": "Projekt graficzny zapisany",
     "image_design_exported_message": "Obraz dodany do biblioteki",
     "image_design_save_error": "Nie udało się zapisać projektu.",

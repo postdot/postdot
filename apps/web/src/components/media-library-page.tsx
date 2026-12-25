@@ -22,7 +22,7 @@ import { createPortal } from 'react-dom'
 
 import { MediaAttachmentPicker } from '@/components/media-attachment-picker'
 import { PageFrame } from '@/components/page-frame'
-import { formatApiError } from '@/lib/api'
+import { ApiError, formatApiError } from '@/lib/api'
 import { useProjectDashboard } from '@/lib/dashboard-context'
 import { useLanguage } from '@/lib/i18n'
 import { imageDesignsKey, openImageDesignFile } from '@/lib/image-designs'
@@ -49,7 +49,13 @@ export function MediaLibraryPage() {
             show('designs')
         },
         onError: error => {
-            toast.add({ type: 'error', title: formatApiError(error) })
+            toast.add({
+                type: 'error',
+                title:
+                    error instanceof ApiError && error.code === 'image_design_invalid'
+                        ? m.image_design_unreadable_error()
+                        : formatApiError(error),
+            })
         },
     })
 

@@ -6723,6 +6723,7 @@
     "image_design_file_label": "تنزيل التصميم",
     "image_design_open_label": "فتح ملف تصميم",
     "image_design_opened_message": "أُضيف التصميم",
+    "image_design_unreadable_error": "لا يمكن فتح هذا الملف كتصميم. قد يكون تالفًا أو صادرًا عن إصدار أحدث من Postdot.",
     "image_design_saved_message": "حُفظ التصميم",
     "image_design_exported_message": "أُضيفت الصورة إلى مكتبة الوسائط",
     "image_design_save_error": "تعذّر حفظ التصميم.",
