@@ -1,0 +1,88 @@
+---
+title: Links page
+description: Give your profiles one address that holds your links and always shows your latest posts.
+---
+
+Instagram, TikTok and X leave room for one link in a profile. A links page is where that link
+can go: who you are, the few addresses that matter, and the posts you just published. Postdot
+already knows your posts, so the page stays current and nobody has to maintain it.
+
+Each project has one page. Nobody can open it until a project owner turns it on.
+
+## Make the page
+
+1. Open **Project settings**, then **Links page**.
+2. Check the address. Postdot suggests one from the name of the project, such as
+   `postdot.example.com/l/field-notes`.
+3. Write a title and a short description. Without a title, the page shows the name of the
+   project. Its picture is the one of the project.
+4. Choose **Add a link** for each address you want to give. A link opens a web page, an e-mail
+   (`mailto:hello@example.com`) or a phone call (`tel:+33612345678`).
+5. Look at the preview beside the form. It is the page itself, as visitors will get it.
+6. Turn on **Public page**, then copy the address into your profiles.
+
+Drag a link by its handle to move it, or select the handle and press the up and down arrow keys.
+The menu of a link also lets you highlight it: it is then drawn in full color. One link can be
+highlighted at a time.
+
+## Choose the posts
+
+The page shows your last 3, 6 or 9 posts, or none. A post that names a web address leads to that
+address, because this is what somebody coming from "link in bio" is looking for. The small mark
+of the network leads to the post itself. A post published on several channels appears once.
+
+Choose the channels to follow under **Latest posts**. The first time, your public channels are
+already chosen. Open **Choose posts** to hide a post or to keep one first.
+
+<Callout title="Only what is already public">
+    The page never shows a draft, a scheduled post, a post you removed from its network, a
+    followers-only, unlisted or private post, or a post without a web address. Channels read by a
+    closed group, such as Discord and Slack, cannot feed the page. For a channel published by
+    hand, enter the address of the post when you mark it as published.
+</Callout>
+
+A new or removed post can take a minute to show.
+
+## Appearance
+
+The page follows the light or dark setting of each visitor, or stays light or dark. **Color**
+uses your accent as the background. Every accent keeps the text easy to read. A page written in
+Arabic, Persian, Urdu or Hebrew runs from right to left.
+
+The page has no cookies and no scripts, and it does not count its visitors. Search engines are
+asked to leave it out unless you turn on **Allow search engines**.
+
+## Change the address or close the page
+
+If you change the address, the former one keeps leading to your page for 90 days. That leaves
+you time to update your profiles.
+
+Turn off **Public page** to close the page. Visitors get a "not found" answer at once, and your
+links stay saved.
+
+To use a domain of your own, point it at `/l/your-name` with the reverse proxy in front of
+Postdot.
+
+## Who can change it
+
+| Role   | Can do                                                   |
+| ------ | -------------------------------------------------------- |
+| Viewer | Read the settings of the page                            |
+| Editor | Change the text, the links, the posts and the appearance |
+| Owner  | All of this, turn the page on or off, change its address |
+
+## On the phone and from the command line
+
+In the mobile app, open **Project settings**, then **Links page**. Each change is saved at once,
+and the eye opens the public page.
+
+With the CLI, read the page, then send its revision with what you change:
+
+```sh
+postdot projects links-page get
+postdot projects links-page save --revision 0 --name field-notes --content page.json
+postdot projects links-page save --revision 1 --enabled true
+```
+
+`postdot projects links-page preview --output page.html` writes the page to a file without saving
+anything. The API and MCP offer the same actions; an agent asks before it turns the page on.
