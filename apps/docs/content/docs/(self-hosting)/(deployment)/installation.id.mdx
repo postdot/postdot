@@ -25,13 +25,13 @@ curl -fsSL https://postdot.app/install.sh | sh -s -- --domain postdot.example.co
 
 [Caddy](https://caddyserver.com) berjalan di samping Postdot dan mengurus sertifikatnya. Jika Anda sudah memiliki proxy, lewati `--domain` dan ikuti [panduan reverse proxy](/id/docs/reverse-proxy).
 
-| Opsi            | Fungsinya                                                       |
-| --------------- | --------------------------------------------------------------- |
+| Opsi            | Fungsinya                                                        |
+| --------------- | ---------------------------------------------------------------- |
 | `--dir FOLDER`  | Lokasi menyimpan `compose.yaml` dan `.env`. Default `./postdot`. |
-| `--port NUMBER` | Port di mesin ini. Default 3000, atau port kosong berikutnya.   |
-| `--domain NAME` | Layani domain ini melalui HTTPS.                                |
-| `--volume NAME` | Volume Docker yang menyimpan data. Default `postdot-data`.      |
-| `--yes`         | Perbarui tanpa bertanya.                                        |
+| `--port NUMBER` | Port di mesin ini. Default 3000, atau port kosong berikutnya.    |
+| `--domain NAME` | Layani domain ini melalui HTTPS.                                 |
+| `--volume NAME` | Volume Docker yang menyimpan data. Default `postdot-data`.       |
+| `--yes`         | Perbarui tanpa bertanya.                                         |
 
 **Simpan salinan `.env` di tempat yang aman dan di luar Git.** Jika Anda kehilangan `POSTDOT_PUBLISHER_ENCRYPTION_KEY`, Postdot tidak lagi dapat membaca kredensial channel yang terhubung.
 

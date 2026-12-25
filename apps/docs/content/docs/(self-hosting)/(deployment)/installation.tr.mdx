@@ -37,13 +37,13 @@ curl -fsSL https://postdot.app/install.sh | sh -s -- --domain postdot.example.co
 vekil sunucunuz varsa `--domain` seçeneğini kullanmayın ve
 [ters vekil kılavuzunu](/tr/docs/reverse-proxy) izleyin.
 
-| Seçenek         | Ne yapar                                                           |
-| --------------- | ------------------------------------------------------------------ |
+| Seçenek         | Ne yapar                                                            |
+| --------------- | ------------------------------------------------------------------- |
 | `--dir FOLDER`  | `compose.yaml` ve `.env` dosyalarının yeri. Varsayılan `./postdot`. |
-| `--port NUMBER` | Bu makinedeki bağlantı noktası. Varsayılan 3000 veya ilk boş olan. |
-| `--domain NAME` | Bu alan adını HTTPS üzerinden sun.                                 |
-| `--volume NAME` | Verileri tutan Docker birimi. Varsayılan `postdot-data`.           |
-| `--yes`         | Sormadan güncelle.                                                 |
+| `--port NUMBER` | Bu makinedeki bağlantı noktası. Varsayılan 3000 veya ilk boş olan.  |
+| `--domain NAME` | Bu alan adını HTTPS üzerinden sun.                                  |
+| `--volume NAME` | Verileri tutan Docker birimi. Varsayılan `postdot-data`.            |
+| `--yes`         | Sormadan güncelle.                                                  |
 
 **`.env` dosyasının bir kopyasını güvenli ve Git dışında bir yerde saklayın.**
 `POSTDOT_PUBLISHER_ENCRYPTION_KEY` değerini kaybederseniz Postdot bağlı kanallarınızın kimlik

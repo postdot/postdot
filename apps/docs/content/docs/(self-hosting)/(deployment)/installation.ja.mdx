@@ -25,13 +25,13 @@ curl -fsSL https://postdot.app/install.sh | sh -s -- --domain postdot.example.co
 
 [Caddy](https://caddyserver.com) がPostdotの隣で動作し、証明書を管理します。すでにプロキシがある場合は `--domain` を省き、[リバースプロキシガイド](/ja/docs/reverse-proxy) に従ってください。
 
-| オプション      | 動作                                                           |
-| --------------- | -------------------------------------------------------------- |
-| `--dir FOLDER`  | `compose.yaml` と `.env` の保存先。デフォルトは `./postdot`。  |
+| オプション      | 動作                                                                 |
+| --------------- | -------------------------------------------------------------------- |
+| `--dir FOLDER`  | `compose.yaml` と `.env` の保存先。デフォルトは `./postdot`。        |
 | `--port NUMBER` | このマシン上のポート。デフォルトは3000、または次に空いているポート。 |
-| `--domain NAME` | このドメインをHTTPSで配信します。                              |
-| `--volume NAME` | データを保持するDockerボリューム。デフォルトは `postdot-data`。 |
-| `--yes`         | 確認なしで更新します。                                         |
+| `--domain NAME` | このドメインをHTTPSで配信します。                                    |
+| `--volume NAME` | データを保持するDockerボリューム。デフォルトは `postdot-data`。      |
+| `--yes`         | 確認なしで更新します。                                               |
 
 **`.env` のコピーをGitの外の安全な場所に保管してください。** `POSTDOT_PUBLISHER_ENCRYPTION_KEY` を失うと、Postdotは接続済みチャンネルの資格情報を読めなくなります。
 

@@ -25,13 +25,13 @@ curl -fsSL https://postdot.app/install.sh | sh -s -- --domain postdot.example.co
 
 [Caddy](https://caddyserver.com) 会与 Postdot 一同运行并处理证书。如果你已有反向代理，请省略 `--domain` 并遵循[反向代理指南](/zh/docs/reverse-proxy)。
 
-| 选项            | 作用                                                |
-| --------------- | --------------------------------------------------- |
+| 选项            | 作用                                                     |
+| --------------- | -------------------------------------------------------- |
 | `--dir FOLDER`  | 保存 `compose.yaml` 和 `.env` 的位置。默认 `./postdot`。 |
-| `--port NUMBER` | 本机端口。默认 3000，或下一个空闲端口。             |
-| `--domain NAME` | 通过 HTTPS 提供该域名服务。                         |
-| `--volume NAME` | 存放数据的 Docker 卷。默认 `postdot-data`。         |
-| `--yes`         | 无需确认直接更新。                                  |
+| `--port NUMBER` | 本机端口。默认 3000，或下一个空闲端口。                  |
+| `--domain NAME` | 通过 HTTPS 提供该域名服务。                              |
+| `--volume NAME` | 存放数据的 Docker 卷。默认 `postdot-data`。              |
+| `--yes`         | 无需确认直接更新。                                       |
 
 **请将 `.env` 的副本保存在安全且不在 Git 中的位置。** 如果你丢失了 `POSTDOT_PUBLISHER_ENCRYPTION_KEY`，Postdot 将无法再读取已连接渠道的凭据。
 

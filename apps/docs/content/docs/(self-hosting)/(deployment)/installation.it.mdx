@@ -38,13 +38,13 @@ curl -fsSL https://postdot.app/install.sh | sh -s -- --domain postdot.example.co
 [Caddy](https://caddyserver.com) gira accanto a Postdot e gestisce il certificato. Se hai
 già un proxy, ometti `--domain` e segui la [guida al reverse proxy](/it/docs/reverse-proxy).
 
-| Opzione         | Cosa fa                                                            |
-| --------------- | ------------------------------------------------------------------ |
-| `--dir FOLDER`  | Dove tenere `compose.yaml` e `.env`. Predefinito `./postdot`.      |
-| `--port NUMBER` | Porta su questa macchina. Predefinita 3000, o la prima libera.     |
-| `--domain NAME` | Servi questo dominio su HTTPS.                                     |
-| `--volume NAME` | Volume Docker che contiene i dati. Predefinito `postdot-data`.     |
-| `--yes`         | Aggiorna senza chiedere.                                           |
+| Opzione         | Cosa fa                                                        |
+| --------------- | -------------------------------------------------------------- |
+| `--dir FOLDER`  | Dove tenere `compose.yaml` e `.env`. Predefinito `./postdot`.  |
+| `--port NUMBER` | Porta su questa macchina. Predefinita 3000, o la prima libera. |
+| `--domain NAME` | Servi questo dominio su HTTPS.                                 |
+| `--volume NAME` | Volume Docker che contiene i dati. Predefinito `postdot-data`. |
+| `--yes`         | Aggiorna senza chiedere.                                       |
 
 **Conserva una copia di `.env` in un posto sicuro e fuori da Git.** Se perdi
 `POSTDOT_PUBLISHER_ENCRYPTION_KEY`, Postdot non può più leggere le credenziali dei tuoi

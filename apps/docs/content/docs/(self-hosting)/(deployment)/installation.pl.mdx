@@ -42,13 +42,13 @@ Obok Postdot działa [Caddy](https://caddyserver.com) i zajmuje się certyfikate
 Jeśli masz już proxy, pomiń `--domain` i skorzystaj z
 [przewodnika reverse proxy](/pl/docs/reverse-proxy).
 
-| Opcja           | Działanie                                                         |
-| --------------- | ----------------------------------------------------------------- |
-| `--dir FOLDER`  | Gdzie trzymać `compose.yaml` i `.env`. Domyślnie `./postdot`.     |
-| `--port NUMBER` | Port na tej maszynie. Domyślnie 3000 lub kolejny wolny.           |
-| `--domain NAME` | Udostępniaj tę domenę przez HTTPS.                                |
-| `--volume NAME` | Wolumen Docker przechowujący dane. Domyślnie `postdot-data`.      |
-| `--yes`         | Aktualizuj bez pytania.                                           |
+| Opcja           | Działanie                                                     |
+| --------------- | ------------------------------------------------------------- |
+| `--dir FOLDER`  | Gdzie trzymać `compose.yaml` i `.env`. Domyślnie `./postdot`. |
+| `--port NUMBER` | Port na tej maszynie. Domyślnie 3000 lub kolejny wolny.       |
+| `--domain NAME` | Udostępniaj tę domenę przez HTTPS.                            |
+| `--volume NAME` | Wolumen Docker przechowujący dane. Domyślnie `postdot-data`.  |
+| `--yes`         | Aktualizuj bez pytania.                                       |
 
 **Przechowaj kopię `.env` w bezpiecznym miejscu poza Gitem.** Jeśli zgubisz
 `POSTDOT_PUBLISHER_ENCRYPTION_KEY`, Postdot nie będzie już mógł odczytać

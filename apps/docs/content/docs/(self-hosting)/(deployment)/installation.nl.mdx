@@ -37,13 +37,13 @@ curl -fsSL https://postdot.app/install.sh | sh -s -- --domain postdot.example.co
 [Caddy](https://caddyserver.com) draait naast Postdot en regelt het certificaat. Heb je al een
 proxy, laat dan `--domain` weg en volg de [reverse-proxyhandleiding](/nl/docs/reverse-proxy).
 
-| Optie           | Wat deze doet                                                         |
-| --------------- | --------------------------------------------------------------------- |
-| `--dir FOLDER`  | Waar `compose.yaml` en `.env` komen te staan. Standaard `./postdot`.  |
-| `--port NUMBER` | Poort op deze machine. Standaard 3000, of de eerstvolgende vrije.     |
-| `--domain NAME` | Bedien dit domein via HTTPS.                                          |
-| `--volume NAME` | Docker-volume waarin de gegevens staan. Standaard `postdot-data`.     |
-| `--yes`         | Bijwerken zonder te vragen.                                           |
+| Optie           | Wat deze doet                                                        |
+| --------------- | -------------------------------------------------------------------- |
+| `--dir FOLDER`  | Waar `compose.yaml` en `.env` komen te staan. Standaard `./postdot`. |
+| `--port NUMBER` | Poort op deze machine. Standaard 3000, of de eerstvolgende vrije.    |
+| `--domain NAME` | Bedien dit domein via HTTPS.                                         |
+| `--volume NAME` | Docker-volume waarin de gegevens staan. Standaard `postdot-data`.    |
+| `--yes`         | Bijwerken zonder te vragen.                                          |
 
 **Bewaar een kopie van `.env` op een veilige plek en buiten Git.** Als je
 `POSTDOT_PUBLISHER_ENCRYPTION_KEY` kwijtraakt, kan Postdot de inloggegevens van je verbonden

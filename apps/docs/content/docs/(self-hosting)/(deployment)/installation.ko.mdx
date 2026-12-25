@@ -25,13 +25,13 @@ curl -fsSL https://postdot.app/install.sh | sh -s -- --domain postdot.example.co
 
 [Caddy](https://caddyserver.com)가 Postdot 옆에서 실행되며 인증서를 처리합니다. 이미 프록시가 있다면 `--domain`을 빼고 [리버스 프록시 가이드](/ko/docs/reverse-proxy)를 따르세요.
 
-| 옵션            | 동작                                                         |
-| --------------- | ------------------------------------------------------------ |
-| `--dir FOLDER`  | `compose.yaml`과 `.env`를 둘 위치. 기본값은 `./postdot`.     |
-| `--port NUMBER` | 이 기기의 포트. 기본값은 3000 또는 다음 빈 포트.             |
-| `--domain NAME` | 이 도메인을 HTTPS로 제공합니다.                              |
-| `--volume NAME` | 데이터를 보관할 Docker 볼륨. 기본값은 `postdot-data`.        |
-| `--yes`         | 묻지 않고 업데이트합니다.                                    |
+| 옵션            | 동작                                                     |
+| --------------- | -------------------------------------------------------- |
+| `--dir FOLDER`  | `compose.yaml`과 `.env`를 둘 위치. 기본값은 `./postdot`. |
+| `--port NUMBER` | 이 기기의 포트. 기본값은 3000 또는 다음 빈 포트.         |
+| `--domain NAME` | 이 도메인을 HTTPS로 제공합니다.                          |
+| `--volume NAME` | 데이터를 보관할 Docker 볼륨. 기본값은 `postdot-data`.    |
+| `--yes`         | 묻지 않고 업데이트합니다.                                |
 
 **`.env` 사본을 Git 밖의 안전한 곳에 보관하세요.** `POSTDOT_PUBLISHER_ENCRYPTION_KEY`를 잃어버리면 Postdot이 연결된 채널의 자격 증명을 더 이상 읽을 수 없습니다.
 
