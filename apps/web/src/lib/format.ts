@@ -93,12 +93,13 @@ export function formatBytes(bytes: number, locale: string) {
             unitDisplay: 'short',
         }).format(bytes / 1_024)
     }
+    const megabytes = bytes / (1_024 * 1_024)
     return createNumberFormatter(locale, {
         maximumFractionDigits: 1,
         style: 'unit',
-        unit: 'megabyte',
+        unit: megabytes < 1_024 ? 'megabyte' : 'gigabyte',
         unitDisplay: 'short',
-    }).format(bytes / (1_024 * 1_024))
+    }).format(megabytes < 1_024 ? megabytes : megabytes / 1_024)
 }
 
 /** True when people in this locale read clock times on a 12-hour dial. */

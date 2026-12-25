@@ -24,7 +24,15 @@ export class ApiError extends Error {
         readonly warnings?: readonly CadenceWarning[],
         readonly conflictingPublicationIds: readonly string[] = [],
         /** The form input the server's refusal belongs to, when it names one. */
-        readonly field: string | null = null
+        readonly field: string | null = null,
+        /** With `disk_full`: what must be free on the server, and what is. */
+        readonly disk: {
+            readonly neededBytes: number | null
+            readonly freeBytes: number | null
+        } = {
+            neededBytes: null,
+            freeBytes: null,
+        }
     ) {
         super(message)
         this.name = 'ApiError'
@@ -75,7 +83,11 @@ export function errorFrom(status: number, value: unknown) {
         Array.isArray(details?.conflictingPublicationIds)
             ? details.conflictingPublicationIds.filter((id): id is string => typeof id === 'string')
             : [],
-        typeof details?.field === 'string' && details.field.length <= 64 ? details.field : null
+        typeof details?.field === 'string' && details.field.length <= 64 ? details.field : null,
+        {
+            neededBytes: typeof details?.neededBytes === 'number' ? details.neededBytes : null,
+            freeBytes: typeof details?.freeBytes === 'number' ? details.freeBytes : null,
+        }
     )
 }
 
@@ -87,6 +99,11 @@ export function unwrap<T>(result: {
     if (result.error !== null) throw errorFrom(result.status, result.error)
     if (result.data === null) throw new ApiError(result.status, 'empty_response', '')
     return result.data
+}
+
+/** An answer without content: only a refusal matters. */
+export function unwrapEmpty(result: { readonly error: unknown; readonly status: number }): void {
+    if (result.error !== null) throw errorFrom(result.status, result.error)
 }
 
 /** What a person reads about a failed request, and the server's own words for a disclosure. */
@@ -184,6 +201,8 @@ function apiErrorMessage(code: string): string | null {
 
         case 'empty_response':
             return m.api_empty_response()
+        case 'restoring':
+            return m.api_restoring()
         case 'unauthorized':
             return m.api_unauthorized()
         case 'authentication_required':

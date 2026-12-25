@@ -27,6 +27,8 @@ export const DOCS_PATHS = {
     assistant: '/docs/assistant',
     mcp: '/docs/mcp',
     connectYourAgent: '/docs/connect-your-agent',
+    /** What a backup holds, where to keep it, and how to restore one. */
+    backups: '/docs/operations',
     /** Where the public address that callbacks are built from is configured. */
     providerConfiguration: '/docs/provider-configuration',
 } as const

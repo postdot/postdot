@@ -1,7 +1,7 @@
 import { providerApi } from '@/providers/api'
 
 import { ApiError, type ProfileDefinitionIssue } from './api-error'
-import { client, unwrap, errorFrom } from './api-transport'
+import { client, unwrap, unwrapEmpty, errorFrom } from './api-transport'
 import { authApi, jsonBody, requestBoundary } from './auth-api'
 import { withCadenceConfirmation } from './cadence-confirmation'
 import { lazyClient } from './lazy-client'
@@ -286,6 +286,61 @@ export const api = {
     },
     async resumeAfterRestore(token: string) {
         return unwrap(await client.api.settings.recovery.resume.post({ token, confirm: true }))
+    },
+    async listBackups() {
+        return unwrap(await client.api.settings.backups.get())
+    },
+    async createBackup() {
+        return unwrap(await client.api.settings.backups.post())
+    },
+    async saveBackupSettings(input: BackupSettings) {
+        return unwrap(await client.api.settings.backups.put(input))
+    },
+    async listBackupHistory() {
+        return unwrap(await client.api.settings.backups.history.get())
+    },
+    async saveBackupBucket(input: BackupBucketInput) {
+        unwrapEmpty(await client.api.settings.backups.bucket.put(input))
+    },
+    async removeBackupBucket() {
+        unwrapEmpty(await client.api.settings.backups.bucket.delete())
+    },
+    async deleteBackup(name: string) {
+        unwrapEmpty(await client.api.settings.backups({ name }).delete())
+    },
+    async createBackupDownload(name: string, password: string | undefined) {
+        return unwrap(await client.api.settings.backups({ name }).download.post({ password }))
+    },
+    async checkBackup(name: string) {
+        return unwrap(await client.api.settings.backups({ name }).check.post())
+    },
+    async forgetBackupCheck() {
+        unwrapEmpty(await client.api.settings.backups.check.delete())
+    },
+    async restoreBackup(input: {
+        readonly checkId: string
+        readonly address: string
+        readonly password: string | undefined
+    }) {
+        return unwrap(await client.api.settings.backups.restore.post(input))
+    },
+    async startBackupUpload(size: number) {
+        return unwrap(await client.api.settings.backups.uploads.post({ size }))
+    },
+    /** One piece of a file; the server says how much of it arrived. */
+    async sendBackupPiece(id: string, offset: number, piece: Blob, signal: AbortSignal) {
+        return requestBoundary<{ readonly receivedBytes: number; readonly name: string | null }>(
+            `/api/settings/backups/uploads/${encodeURIComponent(id)}?offset=${offset}`,
+            {
+                method: 'PUT',
+                headers: { 'content-type': 'application/octet-stream' },
+                body: piece,
+                signal,
+            }
+        )
+    },
+    async cancelBackupUpload(id: string) {
+        unwrapEmpty(await client.api.settings.backups.uploads({ id }).delete())
     },
     async getEmailSettings() {
         return unwrap(await client.api.settings.email.get())
@@ -3073,6 +3128,28 @@ export type {
     OnboardingChecklistSteps,
 } from '@postdot/client'
 
+export type BackupState = Awaited<ReturnType<typeof api.listBackups>>
+export type Backup = BackupState['backups'][number]
+export type BackupActivity = NonNullable<BackupState['activity']>
+export type BackupProblem = Pick<
+    NonNullable<BackupState['failure']>,
+    'code' | 'neededBytes' | 'freeBytes'
+>
+export interface BackupSettings {
+    readonly automatic: boolean
+    readonly hour: number
+    readonly timeZone: string
+    readonly keepCount: 7 | 14 | 30
+}
+export interface BackupBucketInput {
+    readonly endpoint: string
+    readonly region: string
+    readonly bucket: string
+    readonly prefix: string
+    readonly accessKeyId: string
+    readonly secretAccessKey?: string
+    readonly password?: string
+}
 export type { EmailSettings, EmailSettingsInput }
 
 /** One connected agent grant from browser sign-in (SPEC-023). */

@@ -16,6 +16,7 @@ import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as InviteRouteImport } from './routes/invite'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as RestoringRouteImport } from './routes/restoring'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as SetupRouteImport } from './routes/setup'
 import { Route as TwoFactorSetupRouteImport } from './routes/two-factor-setup'
@@ -34,6 +35,7 @@ import { Route as DashboardSettingsIndexRouteImport } from './routes/dashboard/s
 import { Route as DashboardSettingsAccessRouteImport } from './routes/dashboard/settings/access'
 import { Route as DashboardSettingsArchivesRouteImport } from './routes/dashboard/settings/archives'
 import { Route as DashboardSettingsAssistantRouteImport } from './routes/dashboard/settings/assistant'
+import { Route as DashboardSettingsBackupsRouteImport } from './routes/dashboard/settings/backups'
 import { Route as DashboardSettingsDiagnosticsRouteImport } from './routes/dashboard/settings/diagnostics'
 import { Route as DashboardSettingsEmailRouteImport } from './routes/dashboard/settings/email'
 import { Route as DashboardSettingsGeneralRouteImport } from './routes/dashboard/settings/general'
@@ -99,6 +101,11 @@ const LoginRoute = LoginRouteImport.update({
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
   id: '/reset-password',
   path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RestoringRoute = RestoringRouteImport.update({
+  id: '/restoring',
+  path: '/restoring',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SettingsRoute = SettingsRouteImport.update({
@@ -197,6 +204,12 @@ const DashboardSettingsAssistantRoute =
   DashboardSettingsAssistantRouteImport.update({
     id: '/settings/assistant',
     path: '/settings/assistant',
+    getParentRoute: () => DashboardRoute,
+  } as any)
+const DashboardSettingsBackupsRoute =
+  DashboardSettingsBackupsRouteImport.update({
+    id: '/settings/backups',
+    path: '/settings/backups',
     getParentRoute: () => DashboardRoute,
   } as any)
 const DashboardSettingsDiagnosticsRoute =
@@ -392,6 +405,7 @@ export interface FileRoutesByFullPath {
   '/invite': typeof InviteRoute
   '/login': typeof LoginRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/restoring': typeof RestoringRoute
   '/settings': typeof SettingsRoute
   '/setup': typeof SetupRoute
   '/two-factor-setup': typeof TwoFactorSetupRoute
@@ -408,6 +422,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/settings/access': typeof DashboardSettingsAccessRoute
   '/dashboard/settings/archives': typeof DashboardSettingsArchivesRoute
   '/dashboard/settings/assistant': typeof DashboardSettingsAssistantRoute
+  '/dashboard/settings/backups': typeof DashboardSettingsBackupsRoute
   '/dashboard/settings/diagnostics': typeof DashboardSettingsDiagnosticsRoute
   '/dashboard/settings/email': typeof DashboardSettingsEmailRoute
   '/dashboard/settings/general': typeof DashboardSettingsGeneralRoute
@@ -450,6 +465,7 @@ export interface FileRoutesByTo {
   '/invite': typeof InviteRoute
   '/login': typeof LoginRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/restoring': typeof RestoringRoute
   '/settings': typeof SettingsRoute
   '/setup': typeof SetupRoute
   '/two-factor-setup': typeof TwoFactorSetupRoute
@@ -465,6 +481,7 @@ export interface FileRoutesByTo {
   '/dashboard/settings/access': typeof DashboardSettingsAccessRoute
   '/dashboard/settings/archives': typeof DashboardSettingsArchivesRoute
   '/dashboard/settings/assistant': typeof DashboardSettingsAssistantRoute
+  '/dashboard/settings/backups': typeof DashboardSettingsBackupsRoute
   '/dashboard/settings/diagnostics': typeof DashboardSettingsDiagnosticsRoute
   '/dashboard/settings/email': typeof DashboardSettingsEmailRoute
   '/dashboard/settings/general': typeof DashboardSettingsGeneralRoute
@@ -507,6 +524,7 @@ export interface FileRoutesById {
   '/invite': typeof InviteRoute
   '/login': typeof LoginRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/restoring': typeof RestoringRoute
   '/settings': typeof SettingsRoute
   '/setup': typeof SetupRoute
   '/two-factor-setup': typeof TwoFactorSetupRoute
@@ -523,6 +541,7 @@ export interface FileRoutesById {
   '/dashboard/settings/access': typeof DashboardSettingsAccessRoute
   '/dashboard/settings/archives': typeof DashboardSettingsArchivesRoute
   '/dashboard/settings/assistant': typeof DashboardSettingsAssistantRoute
+  '/dashboard/settings/backups': typeof DashboardSettingsBackupsRoute
   '/dashboard/settings/diagnostics': typeof DashboardSettingsDiagnosticsRoute
   '/dashboard/settings/email': typeof DashboardSettingsEmailRoute
   '/dashboard/settings/general': typeof DashboardSettingsGeneralRoute
@@ -567,6 +586,7 @@ export interface FileRouteTypes {
     | '/invite'
     | '/login'
     | '/reset-password'
+    | '/restoring'
     | '/settings'
     | '/setup'
     | '/two-factor-setup'
@@ -583,6 +603,7 @@ export interface FileRouteTypes {
     | '/dashboard/settings/access'
     | '/dashboard/settings/archives'
     | '/dashboard/settings/assistant'
+    | '/dashboard/settings/backups'
     | '/dashboard/settings/diagnostics'
     | '/dashboard/settings/email'
     | '/dashboard/settings/general'
@@ -625,6 +646,7 @@ export interface FileRouteTypes {
     | '/invite'
     | '/login'
     | '/reset-password'
+    | '/restoring'
     | '/settings'
     | '/setup'
     | '/two-factor-setup'
@@ -640,6 +662,7 @@ export interface FileRouteTypes {
     | '/dashboard/settings/access'
     | '/dashboard/settings/archives'
     | '/dashboard/settings/assistant'
+    | '/dashboard/settings/backups'
     | '/dashboard/settings/diagnostics'
     | '/dashboard/settings/email'
     | '/dashboard/settings/general'
@@ -681,6 +704,7 @@ export interface FileRouteTypes {
     | '/invite'
     | '/login'
     | '/reset-password'
+    | '/restoring'
     | '/settings'
     | '/setup'
     | '/two-factor-setup'
@@ -697,6 +721,7 @@ export interface FileRouteTypes {
     | '/dashboard/settings/access'
     | '/dashboard/settings/archives'
     | '/dashboard/settings/assistant'
+    | '/dashboard/settings/backups'
     | '/dashboard/settings/diagnostics'
     | '/dashboard/settings/email'
     | '/dashboard/settings/general'
@@ -740,6 +765,7 @@ export interface RootRouteChildren {
   InviteRoute: typeof InviteRoute
   LoginRoute: typeof LoginRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  RestoringRoute: typeof RestoringRoute
   SettingsRoute: typeof SettingsRoute
   SetupRoute: typeof SetupRoute
   TwoFactorSetupRoute: typeof TwoFactorSetupRoute
@@ -796,6 +822,13 @@ declare module '@tanstack/react-router' {
       path: '/reset-password'
       fullPath: '/reset-password'
       preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/restoring': {
+      id: '/restoring'
+      path: '/restoring'
+      fullPath: '/restoring'
+      preLoaderRoute: typeof RestoringRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/settings': {
@@ -922,6 +955,13 @@ declare module '@tanstack/react-router' {
       path: '/settings/assistant'
       fullPath: '/dashboard/settings/assistant'
       preLoaderRoute: typeof DashboardSettingsAssistantRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/settings/backups': {
+      id: '/dashboard/settings/backups'
+      path: '/settings/backups'
+      fullPath: '/dashboard/settings/backups'
+      preLoaderRoute: typeof DashboardSettingsBackupsRouteImport
       parentRoute: typeof DashboardRoute
     }
     '/dashboard/settings/diagnostics': {
@@ -1257,6 +1297,7 @@ interface DashboardRouteChildren {
   DashboardSettingsAccessRoute: typeof DashboardSettingsAccessRoute
   DashboardSettingsArchivesRoute: typeof DashboardSettingsArchivesRoute
   DashboardSettingsAssistantRoute: typeof DashboardSettingsAssistantRoute
+  DashboardSettingsBackupsRoute: typeof DashboardSettingsBackupsRoute
   DashboardSettingsDiagnosticsRoute: typeof DashboardSettingsDiagnosticsRoute
   DashboardSettingsEmailRoute: typeof DashboardSettingsEmailRoute
   DashboardSettingsGeneralRoute: typeof DashboardSettingsGeneralRoute
@@ -1277,6 +1318,7 @@ const DashboardRouteChildren: DashboardRouteChildren = {
   DashboardSettingsAccessRoute: DashboardSettingsAccessRoute,
   DashboardSettingsArchivesRoute: DashboardSettingsArchivesRoute,
   DashboardSettingsAssistantRoute: DashboardSettingsAssistantRoute,
+  DashboardSettingsBackupsRoute: DashboardSettingsBackupsRoute,
   DashboardSettingsDiagnosticsRoute: DashboardSettingsDiagnosticsRoute,
   DashboardSettingsEmailRoute: DashboardSettingsEmailRoute,
   DashboardSettingsGeneralRoute: DashboardSettingsGeneralRoute,
@@ -1302,6 +1344,7 @@ const rootRouteChildren: RootRouteChildren = {
   InviteRoute: InviteRoute,
   LoginRoute: LoginRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  RestoringRoute: RestoringRoute,
   SettingsRoute: SettingsRoute,
   SetupRoute: SetupRoute,
   TwoFactorSetupRoute: TwoFactorSetupRoute,

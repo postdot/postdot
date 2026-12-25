@@ -119,7 +119,7 @@ async function call(cookie: string, method: string, url: string, body?: object |
     const text = response.headers.get('content-type')?.includes('json')
     return {
         status: response.status,
-        body: text ? await response.json() : null,
+        body: (text ? await response.json() : null) as any,
         bytes: text ? null : await response.bytes(),
         headers: response.headers,
     }

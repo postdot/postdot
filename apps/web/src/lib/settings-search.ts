@@ -141,6 +141,18 @@ const installationSections: Record<string, readonly SectionDefinition[]> = {
     'settings-email': [
         { anchor: 'smtp-title', title: m.smtp_title, keywords: m.search_aliases_section_smtp },
     ],
+    'settings-backups': [
+        {
+            anchor: 'backups-schedule',
+            title: m.backups_schedule_title,
+            keywords: m.search_aliases_installation_backups,
+        },
+        {
+            anchor: 'backups-bucket',
+            title: m.backups_bucket_title,
+            keywords: m.search_aliases_installation_backups,
+        },
+    ],
     'settings-assistant': [
         {
             anchor: 'assistant-settings-title',
