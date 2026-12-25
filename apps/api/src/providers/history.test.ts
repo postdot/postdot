@@ -1,4 +1,4 @@
-// cspell:ignore xrpc bafy tid Privée
+// cspell:ignore efgh ijkl qrst uvwx
 import { describe, expect, test } from 'bun:test'
 
 import type { PublisherConnection } from '@postdot/db'

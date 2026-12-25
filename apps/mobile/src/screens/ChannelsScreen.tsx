@@ -204,12 +204,13 @@ export function ChannelsScreen({ onClose }: { readonly onClose: () => void }) {
         if (isAuthenticationError(query.error)) void expireSession()
     }, [query.error, expireSession])
 
-    async function change(work: () => Promise<void>, done: string) {
+    /** Without words when the row itself shows what it did. */
+    async function change(work: () => Promise<void>, done: string | null) {
         if (projectId === null || busy) return
         setBusy(true)
         try {
             await work()
-            showToast(done)
+            if (done !== null) showToast(done)
         } catch (caught) {
             if (isAuthenticationError(caught)) void expireSession()
             else
@@ -252,7 +253,7 @@ export function ChannelsScreen({ onClose }: { readonly onClose: () => void }) {
                         copyPictures,
                         ...(maximum === undefined ? {} : { maximum }),
                     }),
-                say('past_posts_row_label', { count: formatLocaleNumber(locale, 0) })
+                null
             ).then(refreshPast)
         if (status.billed) {
             const note = say('past_posts_maximum_note', { network })
