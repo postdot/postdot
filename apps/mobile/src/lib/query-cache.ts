@@ -338,6 +338,9 @@ export const queryKeys = {
     linksPage: (projectId: string) => `${queryKeys.project(projectId)}links-page`,
     projectSettings: (projectId: string) => `${queryKeys.project(projectId)}settings`,
     projectFeeds: (projectId: string) => `${queryKeys.project(projectId)}feeds`,
+    webhooks: (projectId: string) => `${queryKeys.project(projectId)}webhooks`,
+    webhookDeliveries: (projectId: string, webhookId: string) =>
+        `${queryKeys.webhooks(projectId)}:${webhookId}:deliveries`,
     feedItems: (projectId: string, feedId: string) =>
         `${queryKeys.projectFeeds(projectId)}:items:${feedId}`,
     videoRetention: (projectId: string) => `${queryKeys.project(projectId)}video-retention`,

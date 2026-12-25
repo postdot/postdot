@@ -113,6 +113,8 @@ function RootLayout() {
                 <Stack.Screen name="project-settings" />
                 <Stack.Screen name="links-page" />
                 <Stack.Screen name="feed-items" />
+                <Stack.Screen name="webhook" />
+                <Stack.Screen name="webhook-deliveries" />
                 <Stack.Screen name="people" />
                 <Stack.Screen name="workspace" />
                 <Stack.Screen name="workspace-people" />
