@@ -6429,6 +6429,7 @@
     "image_design_file_label": "Descargar el diseño",
     "image_design_open_label": "Abrir un archivo de diseño",
     "image_design_opened_message": "Diseño añadido",
+    "image_design_unreadable_error": "Este archivo no se puede abrir como diseño. Puede estar dañado o venir de un Postdot más reciente.",
     "image_design_saved_message": "Diseño guardado",
     "image_design_exported_message": "Imagen añadida a la biblioteca",
     "image_design_save_error": "No se pudo guardar el diseño.",

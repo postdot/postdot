@@ -6325,6 +6325,7 @@
     "image_design_file_label": "下载设计",
     "image_design_open_label": "打开设计文件",
     "image_design_opened_message": "已添加设计",
+    "image_design_unreadable_error": "此文件无法作为设计打开。它可能已损坏，或来自更新版本的 Postdot。",
     "image_design_saved_message": "设计已保存",
     "image_design_exported_message": "图片已添加到媒体库",
     "image_design_save_error": "无法保存设计。",

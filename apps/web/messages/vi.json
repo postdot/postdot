@@ -6331,6 +6331,7 @@
     "image_design_file_label": "Tải thiết kế xuống",
     "image_design_open_label": "Mở tệp thiết kế",
     "image_design_opened_message": "Đã thêm thiết kế",
+    "image_design_unreadable_error": "Không thể mở tệp này dưới dạng thiết kế. Tệp có thể bị hỏng hoặc đến từ phiên bản Postdot mới hơn.",
     "image_design_saved_message": "Đã lưu thiết kế",
     "image_design_exported_message": "Đã thêm ảnh vào thư viện",
     "image_design_save_error": "Không thể lưu thiết kế.",

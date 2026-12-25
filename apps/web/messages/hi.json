@@ -6331,6 +6331,7 @@
     "image_design_file_label": "डिज़ाइन डाउनलोड करें",
     "image_design_open_label": "डिज़ाइन फ़ाइल खोलें",
     "image_design_opened_message": "डिज़ाइन जोड़ा गया",
+    "image_design_unreadable_error": "यह फ़ाइल डिज़ाइन के रूप में नहीं खोली जा सकती। हो सकता है कि यह खराब हो या Postdot के नए संस्करण से आई हो।",
     "image_design_saved_message": "डिज़ाइन सहेजा गया",
     "image_design_exported_message": "इमेज मीडिया लाइब्रेरी में जोड़ी गई",
     "image_design_save_error": "डिज़ाइन सहेजा नहीं जा सका।",

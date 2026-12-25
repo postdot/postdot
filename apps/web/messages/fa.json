@@ -6331,6 +6331,7 @@
     "image_design_file_label": "بارگیری طرح",
     "image_design_open_label": "باز کردن فایل طرح",
     "image_design_opened_message": "طرح افزوده شد",
+    "image_design_unreadable_error": "این فایل را نمی‌توان به‌عنوان طرح باز کرد. ممکن است آسیب دیده باشد یا از نسخهٔ جدیدتری از Postdot آمده باشد.",
     "image_design_saved_message": "طرح ذخیره شد",
     "image_design_exported_message": "تصویر به کتابخانهٔ رسانه افزوده شد",
     "image_design_save_error": "طرح ذخیره نشد.",

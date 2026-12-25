@@ -6333,6 +6333,7 @@
     "image_design_file_label": "Entwurf herunterladen",
     "image_design_open_label": "Entwurfsdatei öffnen",
     "image_design_opened_message": "Entwurf hinzugefügt",
+    "image_design_unreadable_error": "Diese Datei lässt sich nicht als Entwurf öffnen. Sie ist vielleicht beschädigt oder stammt aus einem neueren Postdot.",
     "image_design_saved_message": "Entwurf gespeichert",
     "image_design_exported_message": "Bild zur Mediathek hinzugefügt",
     "image_design_save_error": "Der Entwurf konnte nicht gespeichert werden.",

@@ -6325,6 +6325,7 @@
     "image_design_file_label": "ดาวน์โหลดงานออกแบบ",
     "image_design_open_label": "เปิดไฟล์งานออกแบบ",
     "image_design_opened_message": "เพิ่มงานออกแบบแล้ว",
+    "image_design_unreadable_error": "เปิดไฟล์นี้เป็นงานออกแบบไม่ได้ ไฟล์อาจเสียหาย หรือมาจาก Postdot เวอร์ชันใหม่กว่า",
     "image_design_saved_message": "บันทึกงานออกแบบแล้ว",
     "image_design_exported_message": "เพิ่มรูปภาพลงในคลังสื่อแล้ว",
     "image_design_save_error": "บันทึกงานออกแบบไม่ได้",

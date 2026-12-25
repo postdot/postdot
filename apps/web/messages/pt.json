@@ -6429,6 +6429,7 @@
     "image_design_file_label": "Baixar a criação",
     "image_design_open_label": "Abrir um arquivo de criação",
     "image_design_opened_message": "Criação adicionada",
+    "image_design_unreadable_error": "Este arquivo não pode ser aberto como criação. Ele pode estar danificado ou vir de um Postdot mais recente.",
     "image_design_saved_message": "Criação salva",
     "image_design_exported_message": "Imagem adicionada à biblioteca",
     "image_design_save_error": "Não foi possível salvar a criação.",
