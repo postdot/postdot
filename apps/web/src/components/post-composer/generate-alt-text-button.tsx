@@ -1,5 +1,5 @@
 import { Button } from '@postdot/ui/components/button'
-import { Star2Icon } from '@solar-icons/react/linear/star-2'
+import { MagicWand3Icon } from '@solar-icons/react/linear/magic-wand-3'
 import { useEffect, useRef, useState } from 'react'
 
 import { requestComposerAltText, useComposerAssistStatus } from '@/lib/composer-assist'
@@ -79,7 +79,7 @@ export function GenerateAltTextButton({
                 disabled={disabled || pending}
                 onClick={() => void generate()}
                 className="-ms-1 h-6 gap-1 px-1 text-xs text-muted-foreground hover:text-foreground">
-                <Star2Icon aria-hidden="true" className="size-3.5" />
+                <MagicWand3Icon aria-hidden="true" className="size-3.5" />
                 {m.composer_assist_generate_alt_text()}
             </Button>
             {failed ? (

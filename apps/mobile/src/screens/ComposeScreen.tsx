@@ -2315,7 +2315,7 @@ export function ComposeScreen({
                             ...toolbarButtonStyle,
                             opacity: busy || text.trim() === '' ? 0.45 : pressed ? 0.75 : 1,
                         })}>
-                        <SolarIcon name="spark" color={theme.ink} size={20} />
+                        <SolarIcon name="magicWand" color={theme.ink} size={20} />
                     </Pressable>
                 ) : null}
                 {projectSignatures.length === 0 ? null : (

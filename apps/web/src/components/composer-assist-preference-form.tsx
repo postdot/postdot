@@ -1,5 +1,5 @@
 import { Switch } from '@postdot/ui/components/switch'
-import { StarsMinimalisticIcon } from '@solar-icons/react/linear/stars-minimalistic'
+import { MagicWand3Icon } from '@solar-icons/react/linear/magic-wand-3'
 import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 
@@ -68,7 +68,7 @@ function ComposerAssistPreferenceFields({ optedOut }: { readonly optedOut: boole
         <SettingsSection id="composer-assist-preference" title={m.composer_assist_settings_title()}>
             <SettingsCard>
                 <SettingsRow
-                    icon={<StarsMinimalisticIcon aria-hidden="true" />}
+                    icon={<MagicWand3Icon aria-hidden="true" />}
                     htmlFor="composer-assist-preference-enabled"
                     title={m.composer_assist_settings_enabled()}
                     description={m.composer_assist_settings_description()}
