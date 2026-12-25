@@ -26,6 +26,8 @@ export interface ComposeDraft {
     readonly civil: CivilDateTime | null
     /** The channels with a time or a way of publishing of their own. */
     readonly plans?: ChannelPlans
+    /** The channels Postdot can publish on by itself are published by a person this time. */
+    readonly byHand?: boolean
     readonly media: readonly PickedMediaFile[]
     /** Project library assets attached from the library picker, by server id. */
     readonly libraryMedia?: readonly LibraryAttachment[]
@@ -170,6 +172,7 @@ export function parseComposeDraft(raw: string): ComposeDraft | null {
         mode: parsed.mode === 'later' && civil !== null ? 'later' : 'now',
         civil,
         plans: parsePlans(parsed.plans, civilValue),
+        byHand: parsed.byHand === true,
         media: mediaReferences(parsed.media),
         libraryMedia: libraryReferences(parsed.libraryMedia),
         ...(Array.isArray(parsed.mediaOrder) ? { mediaOrder: stringList(parsed.mediaOrder) } : {}),
@@ -188,6 +191,7 @@ function serializeComposeDraft(draft: ComposeDraft): string {
         mode: draft.mode,
         civil: draft.civil,
         plans: draft.plans ?? {},
+        byHand: draft.byHand === true,
         libraryMedia: (draft.libraryMedia ?? []).map(attachment => ({
             assetId: attachment.assetId,
             fileName: attachment.fileName,

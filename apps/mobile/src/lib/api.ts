@@ -369,7 +369,7 @@ export function createTimedFetcher(
     return (input, init) => fetchWithTimeout(fetcher, input, init, timeoutMs)
 }
 
-interface TreatyLikeResult<T> {
+export interface TreatyLikeResult<T> {
     readonly data: T | null
     readonly error: unknown
     readonly status: number
@@ -2410,6 +2410,8 @@ export interface CreateMobilePostInput {
     readonly media?: readonly CreateMobilePostMediaRef[]
     /** What a channel publishes when it does not publish the text above. */
     readonly contents?: Readonly<Record<string, Readonly<Record<string, unknown>>>>
+    /** The draft shared with Studio that becomes this post: the server removes it in the same act. */
+    readonly composerDraft?: { readonly expectedRevision: number; readonly expectedDraftId: string }
 }
 
 export async function createPost(
@@ -2427,6 +2429,7 @@ export async function createPost(
     return unwrap(
         await client.api.projects({ projectId }).posts.post({
             submissionId: input.submissionId,
+            ...(input.composerDraft === undefined ? {} : { composerDraft: input.composerDraft }),
             ...(input.cadenceConfirmation === undefined
                 ? {}
                 : { cadenceConfirmation: input.cadenceConfirmation }),

@@ -1,4 +1,7 @@
-import { adaptSourceContentToProfile, createSubmissionNames } from '@postdot/core'
+import { adaptSourceContentToProfile,
+    applyTargetFieldValues,
+    createSubmissionNames,
+ } from '@postdot/core'
 import { toast } from '@postdot/ui/components/toast'
 import { useQueryClient } from '@tanstack/react-query'
 import {
@@ -192,12 +195,13 @@ function useComposerSession() {
                         const preserveEmptyHeadline = await preservesEmptyHeadline(
                             channel.execution
                         )
-                        if (copy === '' && !preserveEmptyHeadline) return input
+                        if (copy === '' && !preserveEmptyHeadline && target.fields === undefined)
+                            return input
                         const { active } = await api.getChannelProfileState(
                             project.id,
                             input.channelId
                         )
-                        const projected = adaptSourceContentToProfile(
+                        const adapted = adaptSourceContentToProfile(
                             {
                                 ...(postTitle.trim() === '' && !preserveEmptyHeadline
                                     ? {}
@@ -210,6 +214,10 @@ function useComposerSession() {
                             },
                             active.profile
                         )
+                        const projected =
+                            target.fields === undefined
+                                ? adapted
+                                : applyTargetFieldValues(adapted, target.fields)
                         // The replies the split wrote while composing belong to this channel
                         // as much as its first message does (QA N2).
                         const thread = (target.thread ?? [])

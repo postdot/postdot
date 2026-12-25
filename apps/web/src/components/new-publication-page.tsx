@@ -641,13 +641,14 @@ export function NewPublicationPage({
 
     function compositionDraftTargets() {
         return publicationTargets.map(
-            ({ id, channelId, content, deliveryMode, scheduledAt, thread }) => ({
+            ({ id, channelId, content, deliveryMode, scheduledAt, thread, fields }) => ({
                 id,
                 channelId,
                 content,
                 deliveryMode,
                 scheduledAt,
                 ...(thread !== undefined && thread.length > 0 ? { thread } : {}),
+                ...(fields === undefined ? {} : { fields }),
             })
         )
     }
