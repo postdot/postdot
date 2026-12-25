@@ -6257,5 +6257,16 @@
     "image_filter_faded_label": "फीका",
     "image_filter_dramatic_label": "नाटकीय",
     "image_filter_mono_label": "मोनो",
-    "image_filter_noir_label": "नॉयर"
+    "image_filter_noir_label": "नॉयर",
+    "capture_title": "Postdot के साथ साझा किया गया",
+    "capture_missing_title": "कोई साझा सामग्री प्रतीक्षा में नहीं है",
+    "capture_missing_description": "यह पहले ही इस्तेमाल हो चुकी है, एक दिन से पुरानी है या पहुँची नहीं। दूसरे ऐप से फिर साझा करें।",
+    "capture_left_out_title": "फ़ाइलें जो जोड़ी नहीं जा सकतीं",
+    "capture_no_room_hint": "इस डिवाइस पर कुछ फ़ाइलें रखने की जगह नहीं बची थी।",
+    "capture_upload_failed": "{filename} अपलोड नहीं हुई। फिर कोशिश करें, या उसे हटाकर आगे बढ़ें।",
+    "capture_read_only": "आप {project} पढ़ सकते हैं, लेकिन उसमें कुछ जोड़ नहीं सकते।",
+    "preferences_device_title": "यह डिवाइस",
+    "preferences_install_title": "Postdot इंस्टॉल करें",
+    "preferences_install_description": "Studio अपनी अलग विंडो में खुलता है, और दूसरे ऐप उसमें लिंक, टेक्स्ट और तस्वीरें साझा कर सकते हैं।",
+    "preferences_install_action": "इंस्टॉल करें"
 }

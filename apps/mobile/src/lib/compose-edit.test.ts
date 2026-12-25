@@ -199,8 +199,7 @@ describe('buildCompositionPayload', () => {
             text: 'Edited text',
             format: 'plain_text',
             media: [{ assetId: 'asset-1' }],
-            scheduledAt: 1000,
-            initialScheduledAt: 1000,
+            newTimeOf: () => null,
         })
         expect(payload.expectedSourceRevision).toBe(4)
         expect(payload.sourceContent).toEqual({
@@ -234,8 +233,7 @@ describe('buildCompositionPayload', () => {
             text: 'Edited',
             format: 'markdown',
             media: [],
-            scheduledAt: null,
-            initialScheduledAt: null,
+            newTimeOf: () => null,
         })
         expect(payload.sourceContent.headline).toBeUndefined()
         expect(payload.publications[0]?.targetContent).toBeUndefined()
@@ -252,14 +250,13 @@ describe('buildCompositionPayload', () => {
             text: 'Edited',
             format: 'plain_text',
             media: [],
-            scheduledAt: 2000,
-            initialScheduledAt: 1000,
+            newTimeOf: () => 2000,
         })
         expect(payload.publications[0]?.scheduledAt).toBe(2000)
         expect(payload.publications[1]?.scheduledAt).toBeUndefined()
     })
 
-    it('sends no time when the chip is unchanged, even if publications differ', () => {
+    it('moves only the publication whose time changed', () => {
         const payload = buildCompositionPayload({
             post,
             publications: [publication(), publication({ id: 'pub-2', scheduledAt: 3000 })],
@@ -267,11 +264,10 @@ describe('buildCompositionPayload', () => {
             text: 'Edited',
             format: 'plain_text',
             media: [],
-            scheduledAt: 1000,
-            initialScheduledAt: 1000,
+            newTimeOf: ({ id }) => (id === 'pub-2' ? 4000 : null),
         })
         expect(payload.publications[0]?.scheduledAt).toBeUndefined()
-        expect(payload.publications[1]?.scheduledAt).toBeUndefined()
+        expect(payload.publications[1]?.scheduledAt).toBe(4000)
     })
 
     it('skips publications that are no longer editable', () => {
@@ -282,8 +278,7 @@ describe('buildCompositionPayload', () => {
             text: 'Edited',
             format: 'plain_text',
             media: [],
-            scheduledAt: null,
-            initialScheduledAt: null,
+            newTimeOf: () => null,
         })
         expect(payload.publications).toEqual([])
     })

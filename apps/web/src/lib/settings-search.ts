@@ -19,6 +19,7 @@ import { Widget5Icon } from '@solar-icons/react/linear/widget-5'
 import type { ComponentType, SVGProps } from 'react'
 
 import type { ProjectMemberRole, WorkspaceRole } from '@/lib/api'
+import { installOffered } from '@/lib/install-app'
 import { installationSettings } from '@/lib/installation-settings'
 import * as m from '@/paraglide/messages.js'
 
@@ -317,6 +318,12 @@ const pages: readonly PageDefinition[] = [
                 anchor: 'preferences-display',
                 title: m.preferences_display_title,
                 keywords: m.search_aliases_section_display,
+            },
+            {
+                anchor: 'preferences-device',
+                title: m.preferences_install_title,
+                keywords: m.preferences_install_description,
+                visible: installOffered,
             },
         ],
     },

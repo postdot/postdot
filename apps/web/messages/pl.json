@@ -6453,5 +6453,16 @@
     "image_filter_faded_label": "Wyblakły",
     "image_filter_dramatic_label": "Dramatyczny",
     "image_filter_mono_label": "Czarno-białe",
-    "image_filter_noir_label": "Noir"
+    "image_filter_noir_label": "Noir",
+    "capture_title": "Udostępnione w Postdot",
+    "capture_missing_title": "Nie ma nic udostępnionego",
+    "capture_missing_description": "Zostało już użyte, ma ponad dobę albo nie dotarło. Udostępnij ponownie z tamtej aplikacji.",
+    "capture_left_out_title": "Pliki, których nie można dodać",
+    "capture_no_room_hint": "Na tym urządzeniu zabrakło miejsca na część plików.",
+    "capture_upload_failed": "Nie przesłano pliku {filename}. Spróbuj ponownie albo usuń go i kontynuuj bez niego.",
+    "capture_read_only": "Możesz czytać {project}, ale nie możesz nic dodać.",
+    "preferences_device_title": "To urządzenie",
+    "preferences_install_title": "Zainstaluj Postdot",
+    "preferences_install_description": "Studio otwiera się we własnym oknie, a inne aplikacje mogą udostępniać w nim linki, teksty i obrazy.",
+    "preferences_install_action": "Zainstaluj"
 }

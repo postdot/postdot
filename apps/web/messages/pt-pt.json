@@ -6355,5 +6355,16 @@
     "image_filter_faded_label": "Desbotado",
     "image_filter_dramatic_label": "Dramático",
     "image_filter_mono_label": "Preto e branco",
-    "image_filter_noir_label": "Noir"
+    "image_filter_noir_label": "Noir",
+    "capture_title": "Partilhado com o Postdot",
+    "capture_missing_title": "Nenhuma partilha à espera",
+    "capture_missing_description": "Já foi usada, tem mais de um dia ou não chegou. Partilhe de novo a partir da outra aplicação.",
+    "capture_left_out_title": "Ficheiros que não podem ser adicionados",
+    "capture_no_room_hint": "Este dispositivo não tinha espaço para guardar alguns ficheiros.",
+    "capture_upload_failed": "{filename} não foi enviado. Tente novamente ou remova o ficheiro para continuar sem ele.",
+    "capture_read_only": "Pode ler {project}, mas não adicionar conteúdo.",
+    "preferences_device_title": "Este dispositivo",
+    "preferences_install_title": "Instalar o Postdot",
+    "preferences_install_description": "O Studio abre numa janela própria, e outras aplicações podem partilhar ligações, textos e imagens com ele.",
+    "preferences_install_action": "Instalar"
 }

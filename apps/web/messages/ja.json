@@ -6251,5 +6251,16 @@
     "image_filter_faded_label": "色あせ",
     "image_filter_dramatic_label": "ドラマチック",
     "image_filter_mono_label": "モノクロ",
-    "image_filter_noir_label": "ノワール"
+    "image_filter_noir_label": "ノワール",
+    "capture_title": "Postdotに共有された内容",
+    "capture_missing_title": "待機中の共有はありません",
+    "capture_missing_description": "すでに使用済みか、1日以上経過したか、届いていません。元のアプリからもう一度共有してください。",
+    "capture_left_out_title": "追加できないファイル",
+    "capture_no_room_hint": "このデバイスの空き容量が足りず、一部のファイルを保存できませんでした。",
+    "capture_upload_failed": "{filename}をアップロードできませんでした。もう一度試すか、削除してそのまま続けてください。",
+    "capture_read_only": "{project}は閲覧できますが、追加はできません。",
+    "preferences_device_title": "このデバイス",
+    "preferences_install_title": "Postdotをインストール",
+    "preferences_install_description": "Studioが専用のウィンドウで開き、ほかのアプリからリンク、テキスト、画像を共有できます。",
+    "preferences_install_action": "インストール"
 }

@@ -6257,5 +6257,16 @@
     "image_filter_faded_label": "Phai cũ",
     "image_filter_dramatic_label": "Kịch tính",
     "image_filter_mono_label": "Đơn sắc",
-    "image_filter_noir_label": "Noir"
+    "image_filter_noir_label": "Noir",
+    "capture_title": "Đã chia sẻ với Postdot",
+    "capture_missing_title": "Không có nội dung chia sẻ nào đang chờ",
+    "capture_missing_description": "Nội dung đã được dùng, quá một ngày hoặc chưa đến nơi. Hãy chia sẻ lại từ ứng dụng kia.",
+    "capture_left_out_title": "Tệp không thể thêm",
+    "capture_no_room_hint": "Thiết bị này không còn chỗ để giữ một số tệp.",
+    "capture_upload_failed": "{filename} chưa được tải lên. Hãy thử lại, hoặc xóa tệp để tiếp tục.",
+    "capture_read_only": "Bạn có thể đọc {project} nhưng không thể thêm nội dung.",
+    "preferences_device_title": "Thiết bị này",
+    "preferences_install_title": "Cài đặt Postdot",
+    "preferences_install_description": "Studio mở trong cửa sổ riêng, và các ứng dụng khác có thể chia sẻ liên kết, văn bản và hình ảnh vào đó.",
+    "preferences_install_action": "Cài đặt"
 }

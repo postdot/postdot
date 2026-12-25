@@ -309,7 +309,7 @@ export function ComposeMediaStrip({
                         <View style={{ gap: 4 }}>
                             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                                 <TextAction
-                                    icon="spark"
+                                    icon="magicWand"
                                     label={say('composer_assist_generate_alt_text')}
                                     disabled={busy || generatingKey !== null}
                                     onPress={() => onGenerateAltText(activeItem)}

@@ -6251,5 +6251,16 @@
     "image_filter_faded_label": "ซีดเก่า",
     "image_filter_dramatic_label": "ดราม่า",
     "image_filter_mono_label": "ขาวดำ",
-    "image_filter_noir_label": "นัวร์"
+    "image_filter_noir_label": "นัวร์",
+    "capture_title": "แชร์มายัง Postdot",
+    "capture_missing_title": "ไม่มีสิ่งที่แชร์รออยู่",
+    "capture_missing_description": "ใช้ไปแล้ว เก่ากว่าหนึ่งวัน หรือส่งมาไม่ถึง แชร์อีกครั้งจากแอปเดิม",
+    "capture_left_out_title": "ไฟล์ที่เพิ่มไม่ได้",
+    "capture_no_room_hint": "อุปกรณ์นี้มีพื้นที่ไม่พอเก็บบางไฟล์",
+    "capture_upload_failed": "อัปโหลด {filename} ไม่สำเร็จ ลองอีกครั้ง หรือนำไฟล์ออกเพื่อทำต่อ",
+    "capture_read_only": "คุณอ่าน {project} ได้ แต่เพิ่มเนื้อหาไม่ได้",
+    "preferences_device_title": "อุปกรณ์นี้",
+    "preferences_install_title": "ติดตั้ง Postdot",
+    "preferences_install_description": "Studio เปิดในหน้าต่างของตัวเอง และแอปอื่นแชร์ลิงก์ ข้อความ และรูปภาพเข้ามาได้",
+    "preferences_install_action": "ติดตั้ง"
 }

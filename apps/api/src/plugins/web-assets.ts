@@ -58,31 +58,45 @@ export async function createWebAssets(
     // Build output under assets/ is content hashed, so a year of caching is
     // safe there. Files outside it (studio-build.json, the favicon, emoji
     // datasets) keep plain revalidation.
-    return app
-        .get('/assets/*', async ({ params, set }) => {
-            const requested = params['*'] ?? ''
-            if (requested === '') return serveIndex()
-            const filePath = resolveInside(hashedAssetsDirectory, requested)
-            if (filePath === undefined || !(await isFile(filePath))) return notFound()
-            set.headers['cache-control'] = 'immutable, max-age=31536000'
-            return Bun.file(filePath)
-        })
-        .get('/', serveIndex)
-        .get('/index.html', serveIndex)
-        .get('/*', async ({ path, set }) => {
-            if (isServerPath(path)) return notFound()
-            if (path === '/index.html') return serveIndex()
-            if (path !== '/assets' && !path.startsWith('/assets/')) {
-                const filePath = resolveInside(rootDirectory, path.slice(1))
-                if (filePath !== undefined && (await isFile(filePath))) {
-                    set.headers['cache-control'] = 'public'
-                    return Bun.file(filePath)
+    return (
+        app
+            .get('/assets/*', async ({ params, set }) => {
+                const requested = params['*'] ?? ''
+                if (requested === '') return serveIndex()
+                const filePath = resolveInside(hashedAssetsDirectory, requested)
+                if (filePath === undefined || !(await isFile(filePath))) return notFound()
+                set.headers['cache-control'] = 'immutable, max-age=31536000'
+                return Bun.file(filePath)
+            })
+            .get('/', serveIndex)
+            .get('/index.html', serveIndex)
+            // Studio's share worker answers this in the browser (apps/web/public/incoming-share-worker.js). A
+            // share that reaches the server came before the worker, or after the browser forgot it:
+            // the page then says that it did not arrive, instead of a bare 404. Nothing is read.
+            .post(
+                '/dashboard/share',
+                { parse: 'none', detail: { hide: true } },
+                () =>
+                    new Response(null, {
+                        status: 303,
+                        headers: { location: '/dashboard/share?missed=true' },
+                    })
+            )
+            .get('/*', async ({ path, set }) => {
+                if (isServerPath(path)) return notFound()
+                if (path === '/index.html') return serveIndex()
+                if (path !== '/assets' && !path.startsWith('/assets/')) {
+                    const filePath = resolveInside(rootDirectory, path.slice(1))
+                    if (filePath !== undefined && (await isFile(filePath))) {
+                        set.headers['cache-control'] = 'public'
+                        return Bun.file(filePath)
+                    }
                 }
-            }
-            if (path.includes('.')) return notFound()
+                if (path.includes('.')) return notFound()
 
-            return serveIndex()
-        })
+                return serveIndex()
+            })
+    )
 }
 
 interface StudioResponseContext {

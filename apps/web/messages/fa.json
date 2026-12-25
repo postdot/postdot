@@ -6257,5 +6257,16 @@
     "image_filter_faded_label": "رنگ‌پریده",
     "image_filter_dramatic_label": "دراماتیک",
     "image_filter_mono_label": "تک‌رنگ",
-    "image_filter_noir_label": "نوآر"
+    "image_filter_noir_label": "نوآر",
+    "capture_title": "هم‌رسانی‌شده با Postdot",
+    "capture_missing_title": "چیزی در انتظار نیست",
+    "capture_missing_description": "قبلاً استفاده شده، بیش از یک روز گذشته یا نرسیده است. دوباره از برنامه دیگر هم‌رسانی کنید.",
+    "capture_left_out_title": "فایل‌هایی که افزوده نمی‌شوند",
+    "capture_no_room_hint": "این دستگاه برای نگه‌داشتن بعضی فایل‌ها جا نداشت.",
+    "capture_upload_failed": "{filename} بارگذاری نشد. دوباره تلاش کنید، یا آن را بردارید و بدون آن ادامه دهید.",
+    "capture_read_only": "می‌توانید {project} را بخوانید، اما نمی‌توانید چیزی به آن بیفزایید.",
+    "preferences_device_title": "این دستگاه",
+    "preferences_install_title": "نصب Postdot",
+    "preferences_install_description": "Studio در پنجره خودش باز می‌شود و برنامه‌های دیگر می‌توانند پیوند، متن و تصویر با آن هم‌رسانی کنند.",
+    "preferences_install_action": "نصب"
 }

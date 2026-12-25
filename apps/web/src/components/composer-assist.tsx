@@ -10,7 +10,7 @@ import { Input } from '@postdot/ui/components/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@postdot/ui/components/popover'
 import { Textarea } from '@postdot/ui/components/textarea'
 import { cn } from '@postdot/ui/lib/utils'
-import { Star2Icon } from '@solar-icons/react/linear/star-2'
+import { MagicWand3Icon } from '@solar-icons/react/linear/magic-wand-3'
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
 
@@ -140,7 +140,7 @@ export function ComposerAssistMenu({
                         label={m.composer_assist_spark_label()}
                     />
                 }>
-                <Star2Icon aria-hidden="true" />
+                <MagicWand3Icon aria-hidden="true" />
             </PopoverTrigger>
             <PopoverContent align={align} className="w-64 p-2">
                 {view === 'main' ? (

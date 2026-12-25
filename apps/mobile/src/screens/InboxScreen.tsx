@@ -1049,7 +1049,7 @@ function OpenComment({
                         {triagePending ? (
                             <ActivityIndicator size="small" color={theme.muted} />
                         ) : (
-                            <SolarIcon name="spark" color={theme.muted} size={16} />
+                            <SolarIcon name="magicWand" color={theme.muted} size={16} />
                         )}
                         <Text
                             style={{
@@ -1126,7 +1126,7 @@ function OpenComment({
                     {/* Help writes the first words: with some there already, it has nothing to do. */}
                     {helpOffered && replyText === '' ? (
                         <ReplyKey
-                            icon="spark"
+                            icon="magicWand"
                             label={say('inbox_assist_draft_button')}
                             busy={drafting}
                             onPress={() => void suggestReply()}

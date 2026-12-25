@@ -969,6 +969,8 @@ const publicationComposerTargetSchema = Type.Object({
             })
         )
     ),
+    /** What the person set for this network alone, by JSON pointer: a poll, a YouTube title. */
+    fields: Type.Optional(Type.Record(Type.String(), Type.Unknown())),
 })
 
 export const publicationComposerDraftContentSchema = Type.Object({
@@ -983,6 +985,8 @@ export const publicationComposerDraftContentSchema = Type.Object({
     customizedContentTargetIds: Type.Array(Type.String()),
     activePublicationTabId: Type.String(),
     activeContentScopeId: Type.Optional(Type.String()),
+    /** The person means to publish at once; the date is then only what a schedule would open on. */
+    publishNow: Type.Optional(Type.Boolean()),
 })
 
 export const publicationComposerDraftSchema = Type.Unsafe<PublicationComposerDraft>(

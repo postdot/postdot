@@ -54,6 +54,8 @@ export async function guardRequestBody(context: { request: Request }) {
                 .includes('application/zip')) ||
         (method === 'POST' && /^\/api\/projects\/[^/]+\/image-designs\/file\/?$/.test(path)) ||
         (method === 'PUT' && /^\/api\/projects\/[^/]+\/media\/uploads\/[^/]+\/?$/.test(path)) ||
+        // A share whose worker is missing: its files are dropped unread (plugins/web-assets.ts).
+        (method === 'POST' && /^\/dashboard\/share\/?$/.test(path)) ||
         (method === 'POST' && /^\/api\/assistant\/transcriptions\/?$/.test(path)) ||
         (method === 'POST' &&
             /^\/api\/(?:account\/avatar|workspaces\/[^/]+\/image|projects\/[^/]+(?:\/channels\/[^/]+)?\/image)\/?$/.test(

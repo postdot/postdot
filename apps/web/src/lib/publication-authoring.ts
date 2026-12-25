@@ -20,6 +20,11 @@ export interface PublicationTargetDraft {
      * composition and survive a reload (QA N2).
      */
     readonly thread?: PublicationThreadMessageDraft[]
+    /**
+     * Values for this network alone, by JSON pointer, set in the phone app. Studio shows them once
+     * the post is created, and keeps them until then.
+     */
+    readonly fields?: Readonly<Record<string, unknown>>
 }
 
 /** One message after the first: its own words, and nothing else until the channel is added. */

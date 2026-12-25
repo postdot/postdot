@@ -54,6 +54,20 @@ describe('Postdot web assets', () => {
         })
     })
 
+    it('sends a share its worker did not receive back to the page that says so', async () => {
+        await withAssetFixture(async directory => {
+            const app = await createWebAssets(directory)
+            const form = new FormData()
+            form.append('text', 'A morning at sea')
+            form.append('files', new File(['picture'], 'sea.png', { type: 'image/png' }))
+            const response = await app.handle(
+                new Request('http://localhost/dashboard/share', { method: 'POST', body: form })
+            )
+            expect(response.status).toBe(303)
+            expect(response.headers.get('location')).toBe('/dashboard/share?missed=true')
+        })
+    })
+
     it('allows only the active tracker on each Studio document response', async () => {
         const opened = await openTestDatabase()
         try {

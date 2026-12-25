@@ -1,4 +1,4 @@
-import type { Channel, PostdotClient } from '@postdot/client'
+import type { Channel } from '@postdot/client'
 import {
     adaptSourceContentToProfile,
     collectTargetEditorFields,
@@ -46,8 +46,10 @@ import {
     MissingFieldsNotice,
     type ComposeFieldJump,
 } from '../components/compose/MissingFieldsNotice'
+import { ChannelPlanRows, FreeSlotButton, useFreeSlot } from '../components/compose/ScheduleChoices'
 import { TextAction } from '../components/compose/TextAction'
 import { ThreadMessages } from '../components/compose/ThreadMessages'
+import { useSharedDraft } from '../components/compose/use-shared-draft'
 import { useWritingHelp, WritingHelpSheet } from '../components/compose/WritingHelpSheet'
 import { SolarIcon } from '../components/Icon'
 import type { PreviewPicture } from '../components/PostPreview'
@@ -93,16 +95,26 @@ import {
     type CadenceConflictError,
     type CreateIntent,
     type CreateMobilePostMediaRef,
-    type MobileCredentials,
     type PickedMediaFile,
 } from '../lib/api'
 import { askBefore } from '../lib/ask'
+import {
+    channelTimes,
+    plansFor,
+    plansFromPublications,
+    planSummary,
+    sameMinute,
+    withPlan,
+    type ChannelPlans,
+} from '../lib/channel-plans'
 import { channelIdsForSet } from '../lib/channel-sets'
 import {
     composeSnapshot,
     createComposeDraftStore,
     credentialFingerprint,
     hasUnsavedComposeChanges,
+    isEmptyComposeDraft,
+    type ComposeDraft,
     type ComposeDraftScope,
     type ComposeSnapshot,
 } from '../lib/compose-draft'
@@ -151,7 +163,7 @@ import {
 import {
     civilFromTimestamp,
     scheduleErrorKey,
-    timestampFromCivil,
+    formatScheduledDateTime,
     type CivilDateTime,
 } from '../lib/dates'
 import { automaticChannels, type Delivery } from '../lib/delivery'
@@ -281,6 +293,11 @@ export function ComposeScreen({
     const [civil, setCivil] = useState<CivilDateTime>(initialSchedule.civil)
     const [scheduleOpen, setScheduleOpen] = useState(false)
     const [draftCivil, setDraftCivil] = useState(civil)
+    // The channels that leave at another time, or are published another way.
+    const [plans, setPlans] = useState<ChannelPlans>({})
+    const [draftPlans, setDraftPlans] = useState<ChannelPlans>({})
+    // An existing draft is scheduled only by whoever chose its time here.
+    const [timeChosen, setTimeChosen] = useState(false)
     const [media, setMedia] = useState<readonly PickedMediaFile[]>([])
     const [libraryMedia, setLibraryMedia] = useState<readonly LibraryAttachment[]>([])
     const [mediaOrder, setMediaOrder] = useState<readonly string[]>([])
@@ -332,7 +349,6 @@ export function ComposeScreen({
         }[]
         /** Channels the post already went out on, or tried to: not written again here. */
         readonly goneOut: ReadonlySet<string>
-        readonly initialScheduledAt: number | null
         readonly sharedTagIds: readonly string[]
         readonly tagIdsByPublication: ReadonlyMap<string, readonly string[]>
     } | null>(null)
@@ -454,7 +470,7 @@ export function ComposeScreen({
     const needsAttention = catalog.data?.needsAttention ?? noAttention
     const automatic = catalog.data?.automatic ?? noAttention
     const deliveryOf = (id: string): Delivery =>
-        !byHand && automatic.has(id) ? 'automatic' : 'manual'
+        automatic.has(id) ? (plans[id]?.delivery ?? (byHand ? 'manual' : 'automatic')) : 'manual'
     const loadTagsCatalog = useCallback(
         async (signal: AbortSignal) => {
             if (client === null || projectId === null) return []
@@ -517,6 +533,30 @@ export function ComposeScreen({
     // Pictures already on the server, by the file they came from: a retry after the fourth of
     // five failed sends two, not five.
     const uploadedAssetIds = useRef(new Map<string, string>())
+    // The shared draft sends pictures while the person writes: publishing joins that sending.
+    const sending = useRef(new Map<string, Promise<string>>())
+    async function sendPicked(file: PickedMediaFile): Promise<string> {
+        const known = uploadedAssetIds.current.get(file.uri)
+        if (known !== undefined) return known
+        const underWay = sending.current.get(file.uri)
+        if (underWay !== undefined) return underWay
+        if (client === null || projectId === null || connection === null)
+            throw new Error('No server to send the picture to')
+        const work = uploadPickedMedia(
+            connection.serverUrl,
+            client,
+            connection.credentials,
+            projectId,
+            file
+        )
+            .then(assetId => {
+                uploadedAssetIds.current.set(file.uri, assetId)
+                return assetId
+            })
+            .finally(() => sending.current.delete(file.uri))
+        sending.current.set(file.uri, work)
+        return work
+    }
     const loadError =
         catalog.error === null
             ? null
@@ -557,6 +597,8 @@ export function ComposeScreen({
                         setMode('later')
                         setCivil(loadedDraft.civil)
                     }
+                    setPlans(loadedDraft.plans ?? {})
+                    setByHand(loadedDraft.byHand === true)
                     initialSnapshotRef.current = composeSnapshot({
                         title: loadedDraft.title,
                         text: loadedDraft.text,
@@ -568,6 +610,7 @@ export function ComposeScreen({
                         tagIds: loadedDraft.tagIds ?? [],
                         mode: loadedDraft.mode,
                         civil: loadedDraft.civil ?? initialSchedule.civil,
+                        plans: loadedDraft.plans ?? {},
                     })
                     setRestored(true)
                 }
@@ -669,40 +712,115 @@ export function ComposeScreen({
         if (isAuthenticationError(catalog.error)) void expireSession()
     }, [catalog.error, expireSession])
 
-    // Autosave every edit as a local draft, debounced by the store, once the
-    // opening read has settled. The done state and a saved post never write:
-    // a successful save clears the draft instead.
-    useEffect(() => {
-        if (editing || !draftLoaded || draftScope === null || leaving !== null) return
-        draftStore.saveDebounced(draftScope, {
+    const currentDraft = useMemo<ComposeDraft>(
+        () => ({
             title,
             showTitle,
             text: sharedText,
             channelIds: [...selected],
             versions: versionsFor(versions, selected),
-            tagIds: [...selectedTagIds],
+            tagIds: selectedTagIds,
             mode,
             civil,
+            plans: plansFor(plans, selected),
+            byHand,
             media,
             libraryMedia,
             mediaOrder,
-        })
-    }, [
-        draftLoaded,
-        draftScope,
-        leaving,
-        title,
-        showTitle,
-        sharedText,
-        versions,
-        selected,
-        selectedTagIds,
-        mode,
+        }),
+        [
+            title,
+            showTitle,
+            sharedText,
+            versions,
+            selected,
+            selectedTagIds,
+            mode,
+            civil,
+            plans,
+            byHand,
+            media,
+            libraryMedia,
+            mediaOrder,
+        ]
+    )
+
+    // Autosave every edit as a local draft, debounced by the store, once the
+    // opening read has settled. The done state and a saved post never write:
+    // a successful save clears the draft instead.
+    useEffect(() => {
+        if (editing || !draftLoaded || draftScope === null || leaving !== null) return
+        draftStore.saveDebounced(draftScope, currentDraft)
+    }, [editing, draftLoaded, draftScope, leaving, currentDraft])
+
+    const defaultSignature = signatures.data?.find(item => item.isDefault)?.text
+    const sharedDraft = useSharedDraft({
+        ready: !editing && draftLoaded && catalog.data !== undefined && leaving === null,
+        scope: draftScope,
+        draft: currentDraft,
+        pristine:
+            isEmptyComposeDraft(currentDraft) ||
+            (sharedText === defaultSignature && isEmptyComposeDraft({ ...currentDraft, text: '' })),
         civil,
-        media,
-        libraryMedia,
-        mediaOrder,
-    ])
+        automatic,
+        uploads: uploadedAssetIds,
+        // A video waits for the post itself: it can weigh on a phone's data for nothing.
+        sendPictures: async () => {
+            for (const file of media) {
+                if (file.mediaType !== 'video') await sendPicked(file).catch(() => undefined)
+            }
+        },
+        apply: draft => {
+            const channelIds = draft.channelIds.filter(id => channels?.some(at => at.id === id))
+            const nextCivil = draft.civil ?? initialSchedule.civil
+            setSelected(new Set(channelIds))
+            setSelectedTagIds(draft.tagIds ?? [])
+            setTitle(draft.title)
+            setShowTitle(draft.showTitle)
+            setSharedText(draft.text)
+            setVersions(draft.versions ?? {})
+            setMedia(draft.media)
+            setLibraryMedia(draft.libraryMedia ?? [])
+            setMediaOrder(draft.mediaOrder ?? [])
+            setMode(draft.mode)
+            setCivil(nextCivil)
+            setPlans(draft.plans ?? {})
+            setByHand(draft.byHand === true)
+            initialSnapshotRef.current = composeSnapshot({
+                ...draft,
+                libraryMedia: draft.libraryMedia ?? [],
+                channelIds,
+                civil: nextCivil,
+            })
+            setRestored(true)
+            nameLibraryMedia()
+        },
+        clear: startEmpty,
+    })
+    const otherWords =
+        [
+            sharedDraft.choice?.postTitle.trim(),
+            sharedDraft.choice?.postContent.trim(),
+            ...(sharedDraft.choice?.publicationTargets.map(({ content }) => content.trim()) ?? []),
+        ].find(words => words !== undefined && words !== '') ?? ''
+
+    /** A picture attached by its id gets the name the library gives it. */
+    const nameLibraryMedia = useCallback(() => {
+        if (client === null || projectId === null) return
+        void listMediaPage(client, projectId, { limit: 100 })
+            .then(page => {
+                const names = new Map(
+                    page.media.map(item => [item.asset.id, item.asset.originalFilename])
+                )
+                setLibraryMedia(current =>
+                    current.map(item => ({
+                        ...item,
+                        fileName: names.get(item.assetId) ?? item.fileName,
+                    }))
+                )
+            })
+            .catch(() => undefined)
+    }, [client, projectId])
 
     // Edit mode load: the server post, its editable publications and each
     // draft's revision and shape, mapped onto the composer fields. The
@@ -756,28 +874,24 @@ export function ComposeScreen({
                 const loadedOrder = attachments.map(item => libraryMediaKey(item.assetId))
                 setLibraryMedia(attachments)
                 setMediaOrder(loadedOrder)
-                void listMediaPage(client, projectId, { limit: 100 })
-                    .then(page => {
-                        if (!live) return
-                        const names = new Map(
-                            page.media.map(item => [item.asset.id, item.asset.originalFilename])
-                        )
-                        setLibraryMedia(current =>
-                            current.map(item => ({
-                                ...item,
-                                fileName: names.get(item.assetId) ?? item.fileName,
-                            }))
-                        )
-                    })
-                    .catch(() => undefined)
+                nameLibraryMedia()
                 setSelected(new Set(prefill.channelIds))
                 setMode(loadedMode)
                 setCivil(loadedCivil)
+                setTimeChosen(false)
+                const allByHand =
+                    editable.length > 0 && editable.every(item => item.deliveryMode === 'manual')
+                const loadedPlans = editable.reduce<ChannelPlans>(
+                    (all, item) =>
+                        !allByHand && item.deliveryMode === 'manual'
+                            ? withPlan(all, item.channelId, { delivery: 'manual' })
+                            : all,
+                    plansFromPublications(editPublications, prefill.scheduledAt, projectTimeZone)
+                )
+                setPlans(loadedPlans)
                 const sharedTags = sharedPublicationTags(editable.map(item => item.tagIds))
                 setSelectedTagIds(sharedTags)
-                setByHand(
-                    editable.length > 0 && editable.every(item => item.deliveryMode === 'manual')
-                )
+                setByHand(allByHand)
                 setEditData({
                     post,
                     publications: editPublications,
@@ -791,7 +905,6 @@ export function ComposeScreen({
                             .filter(item => !isEditablePublicationState(item.state))
                             .map(item => item.channelId)
                     ),
-                    initialScheduledAt: prefill.scheduledAt,
                     sharedTagIds: sharedTags,
                     tagIdsByPublication: new Map(editable.map(item => [item.id, item.tagIds])),
                 })
@@ -806,6 +919,7 @@ export function ComposeScreen({
                     tagIds: sharedTags,
                     mode: loadedMode,
                     civil: loadedCivil,
+                    plans: loadedPlans,
                 })
                 setEditFailed(false)
                 setEditConflict(false)
@@ -830,6 +944,7 @@ export function ComposeScreen({
         initialSchedule.civil,
         editAttempt,
         expireSession,
+        nameLibraryMedia,
     ])
 
     // A pending debounced write must not die with the process: flush it when
@@ -852,6 +967,7 @@ export function ComposeScreen({
         tagIds: selectedTagIds,
         mode,
         civil,
+        plans: plansFor(plans, selected),
     })
     const hasUnsaved = hasUnsavedComposeChanges(currentSnapshot, initialSnapshotRef.current)
 
@@ -889,6 +1005,32 @@ export function ComposeScreen({
         bodySelection.end <= text.length
             ? bodySelection
             : null
+    const freeSlot = useFreeSlot(
+        chosenChannels.map(({ id }) => id),
+        mode === 'now' && !editing
+    )
+    const departures =
+        mode === 'later'
+            ? channelTimes({
+                  channelIds: [...selected],
+                  plans,
+                  shared: civil,
+                  timeZone: projectTimeZone,
+              })
+            : null
+    const departure = departures?.ok === true ? planSummary(departures.times) : null
+    const scheduleSummary =
+        mode !== 'later'
+            ? null
+            : departure === null
+              ? formatScheduleSummary(locale, civil, projectTimeZone)
+              : `${formatScheduledDateTime(
+                    locale,
+                    departure.first,
+                    projectTimeZone,
+                    // Beside other times there is no room for the zone, which the sheet says.
+                    departure.others === 0 ? undefined : projectTimeZone
+                )}${departure.others === 0 ? '' : ` +${departure.others}`}`
     const activeChannelName = chosenChannels.find(({ id }) => id === channelId)?.name
     const helpChannels = (
         channelId === null ? chosenChannels : chosenChannels.filter(({ id }) => id === channelId)
@@ -1201,12 +1343,18 @@ export function ComposeScreen({
     function confirmDiscard() {
         if (!editing && draftScope !== null)
             void draftStore.clear(draftScope).catch(() => undefined)
+        if (!editing) sharedDraft.discard()
         setLeaving('discarded')
     }
 
     /** The restored line's Discard: drop the draft and return to a fresh post. */
     function discardRestored() {
         if (draftScope !== null) void draftStore.clear(draftScope).catch(() => undefined)
+        sharedDraft.discard()
+        startEmpty()
+    }
+
+    function startEmpty() {
         restoredChannelsRef.current = null
         setRestored(false)
         setTitle('')
@@ -1219,6 +1367,7 @@ export function ComposeScreen({
         setActiveMediaKey(null)
         setMode(initialSchedule.mode)
         setCivil(initialSchedule.civil)
+        setPlans({})
         setSelectedTagIds([])
         setSelected(new Set(preselectSeedRef.current))
         initialSnapshotRef.current = composeSnapshot({
@@ -1381,20 +1530,7 @@ export function ComposeScreen({
             if (item.kind === 'library') {
                 assetId = item.attachment.assetId
             } else {
-                const cacheKey = `${projectId}:${item.file.uri}`
-                const cached = uploadedAssetIds.current.get(cacheKey)
-                if (cached !== undefined) {
-                    assetId = cached
-                } else {
-                    assetId = await uploadPickedMedia(
-                        connection.serverUrl,
-                        client,
-                        connection.credentials,
-                        projectId,
-                        item.file
-                    )
-                    uploadedAssetIds.current.set(cacheKey, assetId)
-                }
+                assetId = await sendPicked(item.file)
                 mimeType = item.file.mimeType ?? undefined
             }
             const proposal = await askForAltText(connection, {
@@ -1535,6 +1671,7 @@ export function ComposeScreen({
         if (client === null || projectId === null) return false
         try {
             if (createdPublicationIdsRef.current === null) {
+                const composerDraft = await sharedDraft.settle()
                 const channelIds = [...selected]
                 const sentVersions = versionsFor(versions, selected)
                 // Every channel may have its own text: the post then takes the first one's.
@@ -1594,6 +1731,7 @@ export function ComposeScreen({
                     intent,
                     cadenceConfirmation,
                     media: resolvedMedia,
+                    ...(composerDraft === undefined ? {} : { composerDraft }),
                 })
                 createdPublicationIdsRef.current = created.publications.map(
                     publication => publication.id
@@ -1630,6 +1768,7 @@ export function ComposeScreen({
             // Saved: the autosaved draft has served its purpose, and leaving
             // the done state needs no discard question.
             if (draftScope !== null) void draftStore.clear(draftScope).catch(() => undefined)
+            sharedDraft.finish()
             setRestored(false)
             setCadence(null)
             showToast(
@@ -1662,31 +1801,16 @@ export function ComposeScreen({
     }
 
     /** Send the picks that are not on the server yet and preserve unified media order + alt text. */
-    async function resolveOrderedMedia(
-        api: PostdotClient,
-        server: { readonly serverUrl: string; readonly credentials: MobileCredentials },
-        targetProjectId: string
-    ): Promise<CreateMobilePostMediaRef[]> {
+    async function resolveOrderedMedia(): Promise<CreateMobilePostMediaRef[]> {
         const picked = orderedMedia.filter(
             (item): item is Extract<ComposeMediaItem, { readonly kind: 'picked' }> =>
                 item.kind === 'picked'
         )
         const uploadedByUri = new Map<string, string>()
         for (const [index, item] of picked.entries()) {
-            const key = `${targetProjectId}:${item.file.uri}`
-            let assetId = uploadedAssetIds.current.get(key)
-            if (assetId === undefined) {
+            if (!uploadedAssetIds.current.has(item.file.uri))
                 setUploadStatus({ current: index + 1, total: picked.length })
-                assetId = await uploadPickedMedia(
-                    server.serverUrl,
-                    api,
-                    server.credentials,
-                    targetProjectId,
-                    item.file
-                )
-                uploadedAssetIds.current.set(key, assetId)
-            }
-            uploadedByUri.set(item.file.uri, assetId)
+            uploadedByUri.set(item.file.uri, await sendPicked(item.file))
         }
         return orderedMedia.map(item => {
             const assetId =
@@ -1698,13 +1822,22 @@ export function ComposeScreen({
         })
     }
 
-    function finishEdit(scheduledAt: number | null) {
+    /** What is wrong with a time, and on which channel when they do not share it. */
+    function timeProblem(problem: { readonly channelId: string; readonly reason: unknown }) {
+        const words = t(scheduleErrorKey(problem.reason))
+        const name = channels?.find(({ id }) => id === problem.channelId)?.name
+        return plans[problem.channelId]?.civil === undefined || name === undefined
+            ? words
+            : `${name}: ${words}`
+    }
+
+    function finishEdit(departure: string | null) {
         if (projectId !== null) invalidateProjectQueries(projectId)
         nativeHaptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success))
         showToast(
-            scheduledAt === null
+            departure === null
                 ? say('automations_updated_message')
-                : `${t('pub_scheduled_for')} ${formatScheduleSummary(locale, civil, projectTimeZone)}`
+                : `${t('pub_scheduled_for')} ${departure}`
         )
         setCadence(null)
         setLeaving('created')
@@ -1712,7 +1845,6 @@ export function ComposeScreen({
 
     async function scheduleEdited(
         drafts: readonly DraftToSchedule[],
-        scheduledAt: number,
         confirmation?: string
     ): Promise<void> {
         if (client === null || projectId === null) return
@@ -1721,15 +1853,14 @@ export function ComposeScreen({
                 client,
                 projectId,
                 drafts,
-                scheduledAt,
                 deliveryOf,
                 confirmation
             )
-            if (stopped === null) finishEdit(scheduledAt)
+            if (stopped === null) finishEdit(scheduleSummary)
             else
                 setCadence({
                     conflict: stopped.conflict,
-                    retry: token => scheduleEdited(stopped.left, scheduledAt, token),
+                    retry: token => scheduleEdited(stopped.left, token),
                 })
         } catch (caught) {
             // The text is saved; only the time was refused, and the post is read again
@@ -1756,17 +1887,22 @@ export function ComposeScreen({
         setEditConflict(false)
         let uploading = true
         try {
-            const resolvedMedia = await resolveOrderedMedia(client, connection, projectId)
+            const resolvedMedia = await resolveOrderedMedia()
             uploading = false
-            let scheduledAt: number | null = null
-            if (mode === 'later') {
-                const parsed = timestampFromCivil(civil, projectTimeZone)
-                if (typeof parsed !== 'number') {
-                    setError(t(scheduleErrorKey(parsed)))
-                    return
-                }
-                scheduledAt = parsed
+            const planned =
+                mode === 'later'
+                    ? channelTimes({
+                          channelIds: [...selected],
+                          plans,
+                          shared: civil,
+                          timeZone: projectTimeZone,
+                      })
+                    : null
+            if (planned !== null && !planned.ok) {
+                setError(timeProblem(planned))
+                return
             }
+            const timeOf = (id: string) => planned?.times.get(id) ?? null
             let { post, publications } = editData
             const known = new Set(publications.map(item => item.channelId))
             const more = [...selected].filter(id => !known.has(id))
@@ -1825,20 +1961,25 @@ export function ComposeScreen({
                 },
                 format: post.sourceContent.body?.format ?? 'plain_text',
                 media: mediaRefs,
-                scheduledAt,
-                initialScheduledAt: editData.initialScheduledAt,
+                newTimeOf: ({ channelId: at, scheduledAt: before }) => {
+                    const after = timeOf(at)
+                    return after === null || sameMinute(after, before) ? null : after
+                },
             })
             await savePostComposition(client, projectId, post.id, payload)
-            const chosen = scheduledAt !== null && scheduledAt !== editData.initialScheduledAt
-            const drafts = publications
-                .filter(({ state }) => state === 'draft' || (state === 'planned' && chosen))
-                .map(({ id, channelId: at, state }) => ({
-                    id,
-                    channelId: at,
-                    planned: state === 'planned',
-                }))
-            if (scheduledAt === null || drafts.length === 0) finishEdit(null)
-            else await scheduleEdited(drafts, scheduledAt)
+            const drafts = publications.flatMap(({ id, channelId: at, state, scheduledAt }) => {
+                const time = timeOf(at)
+                const waits = state === 'draft' || state === 'planned'
+                // A channel added here takes the post's time; a draft that was waiting without
+                // one stays a draft until somebody dates it.
+                const added =
+                    state === 'draft' && scheduledAt === null && plans[at]?.civil === undefined
+                if (time === null || !waits || !(timeChosen || added)) return []
+                if (state === 'planned' && sameMinute(time, scheduledAt)) return []
+                return [{ id, channelId: at, scheduledAt: time, planned: state === 'planned' }]
+            })
+            if (drafts.length === 0) finishEdit(null)
+            else await scheduleEdited(drafts)
         } catch (caught) {
             if (isAuthenticationError(caught)) {
                 void expireSession()
@@ -1891,16 +2032,27 @@ export function ComposeScreen({
         if (action === 'draft') {
             intent = { kind: 'draft' }
         } else if (mode === 'later' && options?.publishImmediately !== true) {
-            const parsed = timestampFromCivil(civil, projectTimeZone)
-            if (typeof parsed !== 'number') {
-                setError(t(scheduleErrorKey(parsed)))
+            const planned = channelTimes({
+                channelIds: [...selected],
+                plans,
+                shared: civil,
+                timeZone: projectTimeZone,
+                after: Date.now(),
+            })
+            if (!planned.ok) {
+                setError(timeProblem(planned))
                 return
             }
-            if (parsed <= Date.now()) {
-                setError(t('schedule_error_past'))
-                return
-            }
-            intent = { kind: 'later', scheduledAt: parsed }
+            const first = planSummary(planned.times)
+            if (first === null) intent = { kind: 'draft' }
+            else
+                intent = {
+                    kind: 'later',
+                    scheduledAt: first.first,
+                    ...(first.others === 0 && ![...planned.times.values()].includes(null)
+                        ? {}
+                        : { own: Object.fromEntries(planned.times) }),
+                }
         } else {
             intent = { kind: 'now' }
         }
@@ -1909,7 +2061,7 @@ export function ComposeScreen({
         setBusy(true)
         let uploading = true
         try {
-            const resolvedMedia = await resolveOrderedMedia(client, connection, projectId)
+            const resolvedMedia = await resolveOrderedMedia()
             uploading = false
             await attemptCreate(intent, resolvedMedia)
         } catch (caught) {
@@ -1947,12 +2099,17 @@ export function ComposeScreen({
     }
 
     function openSchedule() {
-        setDraftCivil(civil)
+        // A post nobody dated yet opens on its channels' next posting time, as in Studio.
+        const proposed = mode === 'now' && !editing ? (freeSlot?.at ?? null) : null
+        setDraftCivil(proposed === null ? civil : civilFromTimestamp(proposed, projectTimeZone))
+        setDraftPlans(plans)
         setScheduleOpen(true)
     }
 
     function confirmSchedule() {
         setCivil(draftCivil)
+        setPlans(draftPlans)
+        setTimeChosen(true)
         setMode('later')
         setScheduleOpen(false)
     }
@@ -2186,7 +2343,6 @@ export function ComposeScreen({
     const submitDisabled =
         busy || selected.size === 0 || emptyChannels.length > 0 || anyOver || fieldJumps.length > 0
     const primaryAction = composePrimaryAction(scheduled)
-    const scheduleSummary = scheduled ? formatScheduleSummary(locale, civil, projectTimeZone) : null
     const titleVisible =
         (showTitle || title.length > 0) && !(selected.size === 1 && activeChannelHasHeadline)
 
@@ -2315,7 +2471,7 @@ export function ComposeScreen({
                             ...toolbarButtonStyle,
                             opacity: busy || text.trim() === '' ? 0.45 : pressed ? 0.75 : 1,
                         })}>
-                        <SolarIcon name="spark" color={theme.ink} size={20} />
+                        <SolarIcon name="magicWand" color={theme.ink} size={20} />
                     </Pressable>
                 ) : null}
                 {projectSignatures.length === 0 ? null : (
@@ -2484,7 +2640,54 @@ export function ComposeScreen({
                         contentContainerStyle={{ padding: 16, paddingBottom: 24, gap: 20 }}
                         keyboardShouldPersistTaps="handled"
                         showsVerticalScrollIndicator={false}>
-                        {restored ? (
+                        {sharedDraft.choice !== null ? (
+                            <View
+                                style={{
+                                    gap: 4,
+                                    paddingHorizontal: 12,
+                                    paddingTop: 12,
+                                    paddingBottom: 4,
+                                    borderRadius: RADIUS_SM,
+                                    borderCurve: 'continuous',
+                                    backgroundColor: theme.recessed,
+                                }}>
+                                <Text
+                                    accessibilityLiveRegion="polite"
+                                    style={{
+                                        color: theme.ink,
+                                        fontFamily: fontFor(400, locale),
+                                        fontSize: 14,
+                                        lineHeight: 19,
+                                    }}>
+                                    {t('compose_draft_both_changed')}
+                                </Text>
+                                {otherWords === '' ? null : (
+                                    <Text
+                                        numberOfLines={3}
+                                        style={{
+                                            color: theme.muted,
+                                            fontFamily: fontFor(400, locale),
+                                            fontSize: 14,
+                                            lineHeight: 19,
+                                            ...contentTextStyle(otherWords),
+                                        }}>
+                                        {otherWords}
+                                    </Text>
+                                )}
+                                <View style={{ flexDirection: 'row', gap: 20 }}>
+                                    <TextAction
+                                        icon="check"
+                                        label={t('compose_draft_keep_mine')}
+                                        onPress={sharedDraft.keepMine}
+                                    />
+                                    <TextAction
+                                        icon="restart"
+                                        label={t('compose_draft_take_other')}
+                                        onPress={sharedDraft.takeOther}
+                                    />
+                                </View>
+                            </View>
+                        ) : restored ? (
                             <View
                                 style={{
                                     flexDirection: 'row',
@@ -2909,6 +3112,14 @@ export function ComposeScreen({
                 visible={scheduleOpen}
                 onClose={() => setScheduleOpen(false)}
                 title={t('schedule_label')}>
+                <FreeSlotButton
+                    chosen={draftCivil}
+                    channelIds={chosenChannels
+                        .map(({ id }) => id)
+                        .filter(id => draftPlans[id]?.civil === undefined)}
+                    disabled={busy}
+                    onPick={instant => setDraftCivil(civilFromTimestamp(instant, projectTimeZone))}
+                />
                 <DateTimePickerFields civil={draftCivil} onChange={setDraftCivil} disabled={busy} />
                 <BestTimeLine
                     channelIds={(channels ?? [])
@@ -2938,7 +3149,7 @@ export function ComposeScreen({
                         />
                     </View>
                 )}
-                {!byHand && handSelected.length > 0 ? (
+                {!byHand && handSelected.length > 0 && chosenChannels.length === 1 ? (
                     <Text
                         style={{
                             color: theme.muted,
@@ -2951,6 +3162,36 @@ export function ComposeScreen({
                             handSelected.map(({ name }) => name)
                         )}`}
                     </Text>
+                ) : null}
+                {chosenChannels.length > 1 ? (
+                    <ChannelPlanRows
+                        channels={chosenChannels.map(channel => ({
+                            id: channel.id,
+                            name: channel.name,
+                            automatic: automatic.has(channel.id),
+                            icon: (
+                                <ChannelAvatar
+                                    name={channel.name}
+                                    imageSource={channelAvatarSource({
+                                        channelId: channel.id,
+                                        imageUrl: channelImageUrl(channel),
+                                        serverUrl: connection?.serverUrl ?? null,
+                                        credentials: connection?.credentials ?? null,
+                                    })}
+                                    profileId={channel.profileId}
+                                    size={36}
+                                    showBadge
+                                    backgroundColor={theme.recessed}
+                                    foregroundColor={theme.ink}
+                                />
+                            ),
+                        }))}
+                        plans={draftPlans}
+                        shared={draftCivil}
+                        delivery={byHand ? 'manual' : 'automatic'}
+                        disabled={busy}
+                        onChange={setDraftPlans}
+                    />
                 ) : null}
                 <ActionButton label={t('picker_done')} onPress={confirmSchedule} />
                 {editing ? null : (
