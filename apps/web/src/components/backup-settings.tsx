@@ -56,7 +56,7 @@ import {
 } from '@/lib/backups'
 import { formatClockTime, formatViewerDateTime, getBrowserTimeZone } from '@/lib/date-time'
 import { buildDocsUrl, DOCS_PATHS } from '@/lib/docs-links'
-import { formatBytes, formatNumber } from '@/lib/format'
+import { formatBytes, formatList, formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
 
@@ -374,7 +374,7 @@ function BackupRow({
                         </DropdownMenu>
                     </div>
                 }
-                description={facts.join(' · ')}
+                description={formatList(facts, locale, 'unit')}
                 icon={
                     backup.contents?.origin === 'before_restore' ? (
                         <RestartIcon />
