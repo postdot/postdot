@@ -116,6 +116,17 @@ import {
 } from '../lib/channel-plans'
 import { channelIdsForSet } from '../lib/channel-sets'
 import {
+    mediaShown,
+    noChannelMedia,
+    readChannelMedia,
+    replaceChannelMediaKey,
+    unusedMedia,
+    withOwnMedia,
+    withoutOwnMedia,
+    withSharedMedia,
+    type ChannelMedia,
+} from '../lib/compose-channel-media'
+import {
     composeSnapshot,
     createComposeDraftStore,
     credentialFingerprint,
@@ -146,6 +157,7 @@ import {
     composeMediaAltState,
     libraryMediaKey,
     moveComposeMediaKey,
+    onlyMediaId,
     orderedComposeMedia,
     pickedMediaKey,
     replaceComposeMediaKey,
@@ -177,13 +189,8 @@ import { automaticChannels, type Delivery } from '../lib/delivery'
 import { editImage } from '../lib/image-editing'
 import { replyRandomByte, replyRequestId } from '../lib/inbox'
 import { formatList } from '../lib/list-format'
+import { appendPickedMedia, mediaPermissionDeniedKey } from '../lib/media-attachments'
 import {
-    appendPickedMedia,
-    mediaPermissionDeniedKey,
-    removePickedMediaAt,
-} from '../lib/media-attachments'
-import {
-    removeLibraryAttachment,
     type LibraryAttachment,
     appendLibraryAttachments,
     uploadRefusal,
@@ -312,6 +319,8 @@ export function ComposeScreen({
     const [mediaOrder, setMediaOrder] = useState<readonly string[]>([])
     const [gif, setGif] = useState<GifReference | null>(null)
     const [gifsOpen, setGifsOpen] = useState(false)
+    /** While a post is edited, the channels that show other media than it does. */
+    const [channelMedia, setChannelMedia] = useState<ChannelMedia>(noChannelMedia)
     const [activeMediaKey, setActiveMediaKey] = useState<string | null>(null)
     const [generatingAltKey, setGeneratingAltKey] = useState<string | null>(null)
     const [generateAltErrorKey, setGenerateAltErrorKey] = useState<string | null>(null)
@@ -893,7 +902,16 @@ export function ComposeScreen({
                 )
                 setVersions(loadedVersions)
                 setMedia([])
-                const attachments: LibraryAttachment[] = prefill.media.map(ref => ({
+                const loadedMedia = readChannelMedia(
+                    prefill.media,
+                    editPublications,
+                    libraryMediaKey
+                )
+                setChannelMedia(loadedMedia.state)
+                const attachments: LibraryAttachment[] = [
+                    ...prefill.media,
+                    ...loadedMedia.more,
+                ].map(ref => ({
                     assetId: ref.assetId,
                     fileName: ref.assetId,
                     ...(ref.accessibilityText ? { accessibilityText: ref.accessibilityText } : {}),
@@ -949,6 +967,7 @@ export function ComposeScreen({
                     civil: loadedCivil,
                     plans: loadedPlans,
                     gif: (post as SourcePostLike).sourceContent.gif ?? null,
+                    channelMedia: loadedMedia.state,
                 })
                 setEditFailed(false)
                 setEditConflict(false)
@@ -998,6 +1017,7 @@ export function ComposeScreen({
         civil,
         plans: plansFor(plans, selected),
         gif,
+        channelMedia,
     })
     const hasUnsaved = hasUnsavedComposeChanges(currentSnapshot, initialSnapshotRef.current)
 
@@ -1144,20 +1164,57 @@ export function ComposeScreen({
             run: () => setVersions(before),
         })
     }
-    const orderedMedia = useMemo(
+    /** Everything attached, for the post or for one of its channels. */
+    const mediaPool = useMemo(
         () => orderedComposeMedia(media, libraryMedia, mediaOrder),
         [media, libraryMedia, mediaOrder]
     )
-    const mediaAltState = useMemo(
-        () => composeMediaAltState(orderedMedia, selected, profiles),
-        [orderedMedia, selected, profiles]
+    const orderedMedia = useMemo(
+        () => mediaShown(mediaPool, channelMedia, null),
+        [mediaPool, channelMedia]
     )
-    const consentMediaId =
-        orderedMedia.length === 1
-            ? orderedMedia[0]!.kind === 'library'
-                ? orderedMedia[0]!.attachment.assetId
-                : orderedMedia[0]!.key
+    /**
+     * The channel whose media the strip shows and changes, or null for the post's. A new post has
+     * one set of media for all its channels, as in Studio; a saved one may differ by channel.
+     */
+    const mediaScope =
+        editing && channelId !== null && (scopeId !== null || channelId in channelMedia.own)
+            ? channelId
             : null
+    const shownMedia = useMemo(
+        () => mediaShown(mediaPool, channelMedia, mediaScope),
+        [mediaPool, channelMedia, mediaScope]
+    )
+    const stripAltState = useMemo(
+        () =>
+            composeMediaAltState(
+                shownMedia,
+                mediaScope === null ? selected : [mediaScope],
+                profiles
+            ),
+        [shownMedia, mediaScope, selected, profiles]
+    )
+    /** The first alt text to write, wherever it is missing: the post, or a channel's own media. */
+    const altIssue = useMemo(() => {
+        const follow = [...selected].filter(id => !(id in channelMedia.own))
+        const places = [
+            { at: null, state: composeMediaAltState(orderedMedia, follow, profiles) },
+            ...[...selected]
+                .filter(id => id in channelMedia.own)
+                .map(id => ({
+                    at: id,
+                    state: composeMediaAltState(
+                        mediaShown(mediaPool, channelMedia, id),
+                        [id],
+                        profiles
+                    ),
+                })),
+        ]
+        return places.find(
+            ({ state }) => state.missingKeys.length > 0 || state.overLimitKeys.length > 0
+        )
+    }, [mediaPool, channelMedia, orderedMedia, selected, profiles])
+    const consentMediaId = onlyMediaId(shownMedia)
 
     // Per-channel schema fields, assembled target document, and validation issues.
     const channelFieldStates = useMemo(() => {
@@ -1170,14 +1227,15 @@ export function ComposeScreen({
                 readonly issues: readonly TargetFieldIssue[]
             }
         >()
-        const previewMedia = orderedMedia.map(item => {
-            const assetId = item.kind === 'library' ? item.attachment.assetId : item.key
-            const alt = item.accessibilityText.trim()
-            return alt ? { assetId, accessibilityText: alt } : { assetId }
-        })
         for (const id of selected) {
             const profile = profiles.get(id)
             if (profile == null) continue
+            const items = mediaShown(mediaPool, channelMedia, id)
+            const previewMedia = items.map(item => {
+                const assetId = item.kind === 'library' ? item.attachment.assetId : item.key
+                const alt = item.accessibilityText.trim()
+                return alt ? { assetId, accessibilityText: alt } : { assetId }
+            })
             const builtIn =
                 typeof profile === 'object' &&
                 'origin' in profile &&
@@ -1220,7 +1278,7 @@ export function ComposeScreen({
             const issues: TargetFieldIssue[] = [...rawIssues]
             const consentField = optionFields.find(field => field.path === UPLOAD_CONSENT_PATH)
             if (consentField !== undefined) {
-                const expected = uploadConsentToken(target, consentMediaId)
+                const expected = uploadConsentToken(target, onlyMediaId(items))
                 const currentConsent = target.agreeToYouTubeUploadTerms
                 const consentValid = expected !== null && currentConsent === expected
                 if (!consentValid && !issues.some(issue => issue.path === UPLOAD_CONSENT_PATH)) {
@@ -1236,7 +1294,7 @@ export function ComposeScreen({
             result.set(id, { builtIn, fields: optionFields, target, issues })
         }
         return result
-    }, [selected, profiles, versions, editData, sharedText, title, orderedMedia, consentMediaId])
+    }, [selected, profiles, versions, editData, sharedText, title, mediaPool, channelMedia])
 
     const activeChannelFields =
         channelId === null ? null : (channelFieldStates.get(channelId) ?? null)
@@ -1269,8 +1327,9 @@ export function ComposeScreen({
         const jumps: ComposeFieldJump[] = []
         const channelNameById = new Map((channels ?? []).map(ch => [ch.id, ch.name]))
 
-        const firstAltIssueKey = mediaAltState.missingKeys[0] ?? mediaAltState.overLimitKeys[0]
-        if (firstAltIssueKey !== undefined) {
+        const mediaAltState = altIssue?.state
+        const firstAltIssueKey = mediaAltState?.missingKeys[0] ?? mediaAltState?.overLimitKeys[0]
+        if (mediaAltState !== undefined && firstAltIssueKey !== undefined) {
             const names = mediaAltState.requiredChannelIds
                 .map(id => channelNameById.get(id))
                 .filter((name): name is string => name !== undefined)
@@ -1284,7 +1343,10 @@ export function ComposeScreen({
             jumps.push({
                 id: `media-alt:${firstAltIssueKey}`,
                 label: `${prefix}${detail}`,
-                onJump: () => jumpToMedia(firstAltIssueKey),
+                onJump: () => {
+                    if (selected.size > 1) setScope(altIssue?.at ?? EVERY_CHANNEL)
+                    jumpToMedia(firstAltIssueKey)
+                },
             })
         }
 
@@ -1310,7 +1372,7 @@ export function ComposeScreen({
         return jumps
     }, [
         channels,
-        mediaAltState,
+        altIssue,
         selected,
         channelFieldStates,
         locale,
@@ -1322,7 +1384,8 @@ export function ComposeScreen({
     const emptyChannels = [...selected].filter(id => {
         if (channelMessages(sharedText, versionOf(versions, id))[0] !== '') return false
         const profile = profiles.get(id)
-        if ((orderedMedia.length === 0 && gif === null) || profile == null) return true
+        const none = mediaShown(mediaPool, channelMedia, id).length === 0 && gif === null
+        if (none || profile == null) return true
         const primaryField = collectTargetEditorFields(profile).find(
             field => field.semantic === 'primary_text'
         )
@@ -1334,7 +1397,7 @@ export function ComposeScreen({
 
     const previewPictures = useMemo(
         (): readonly PreviewPicture[] =>
-            orderedMedia.flatMap(item => {
+            shownMedia.flatMap(item => {
                 if (item.kind === 'picked') {
                     return [
                         {
@@ -1354,7 +1417,7 @@ export function ComposeScreen({
                     ),
                 ]
             }),
-        [orderedMedia, connection, projectId]
+        [shownMedia, connection, projectId]
     )
 
     function changeVersion(change: Partial<ChannelVersion>) {
@@ -1546,6 +1609,51 @@ export function ComposeScreen({
         // The callbacks are new at each render; leaving happens once.
     }, [leaving])
 
+    /** What was just added to the pool belongs to the channel in view, or to the post. */
+    function attach(added: readonly string[]) {
+        const shared = orderedMedia.map(({ key }) => key)
+        setChannelMedia(current =>
+            mediaScope === null
+                ? withSharedMedia(
+                      current,
+                      mediaPool.map(({ key }) => key),
+                      [...shared, ...added]
+                  )
+                : withOwnMedia(
+                      current,
+                      mediaScope,
+                      [...shownMedia.map(({ key }) => key), ...added],
+                      shared
+                  )
+        )
+    }
+
+    /** What the library gave back: what it holds now, in place of what was chosen there. */
+    function takeFromLibrary(selection: readonly LibraryAttachment[]) {
+        const chosen = new Set(selection.map(({ assetId }) => libraryMediaKey(assetId)))
+        const kept = shownMedia
+            .filter(item => item.kind === 'picked' || chosen.has(item.key))
+            .map(({ key }) => key)
+        const next = [...new Set([...kept, ...chosen])]
+        const shared = orderedMedia.map(({ key }) => key)
+        const state =
+            mediaScope === null
+                ? withSharedMedia(
+                      channelMedia,
+                      [...new Set([...mediaPool.map(({ key }) => key), ...next])],
+                      next
+                  )
+                : withOwnMedia(channelMedia, mediaScope, next, shared)
+        const unused = new Set(unusedMedia(state))
+        const known = new Set(libraryMedia.map(({ assetId }) => assetId))
+        setLibraryMedia(
+            [...libraryMedia, ...selection.filter(({ assetId }) => !known.has(assetId))].filter(
+                ({ assetId }) => !unused.has(libraryMediaKey(assetId))
+            )
+        )
+        setChannelMedia({ ...state, hidden: state.hidden.filter(key => !unused.has(key)) })
+    }
+
     /** Attaches what the phone gave, or says in place why it gave nothing. */
     function takeIn(answer: PhoneMedia) {
         if (answer.kind === 'left') return
@@ -1553,6 +1661,7 @@ export function ComposeScreen({
         if (answer.kind === 'chosen') {
             setError(null)
             setMedia(current => appendPickedMedia(current, answer.assets))
+            attach(answer.assets.map(({ uri }) => pickedMediaKey(uri)))
         } else if (answer.kind === 'failed') setError(t('media_pick_failed'))
         else if (answer.of === 'camera') setError(say('media_webcam_permission'))
         else setError(t(mediaPermissionDeniedKey(answer.canAskAgain)))
@@ -1585,9 +1694,10 @@ export function ComposeScreen({
         setMedia(current => current.filter(item => item.uri !== file.uri))
         setLibraryMedia(current => [...current, nextSaved])
         setMediaOrder(current => {
-            const base = current.length > 0 ? current : orderedMedia.map(entry => entry.key)
+            const base = current.length > 0 ? current : mediaPool.map(entry => entry.key)
             return replaceComposeMediaKey(base, oldKey, newKey)
         })
+        setChannelMedia(current => replaceChannelMediaKey(current, oldKey, newKey))
         setActiveMediaKey(current => (current === oldKey ? newKey : current))
     }
 
@@ -1602,6 +1712,7 @@ export function ComposeScreen({
             current.map(item => (item.assetId === attachment.assetId ? nextSaved : item))
         )
         setMediaOrder(current => replaceComposeMediaKey(current, oldKey, newKey))
+        setChannelMedia(current => replaceChannelMediaKey(current, oldKey, newKey))
         setActiveMediaKey(current => (current === oldKey ? newKey : current))
     }
 
@@ -1625,21 +1736,40 @@ export function ComposeScreen({
 
     function moveMedia(key: string, direction: 'earlier' | 'later') {
         nativeHaptic(() => Haptics.selectionAsync())
-        const currentKeys = orderedMedia.map(item => item.key)
-        setMediaOrder(moveComposeMediaKey(currentKeys, key, direction))
+        const moved = moveComposeMediaKey(
+            shownMedia.map(item => item.key),
+            key,
+            direction
+        )
+        const shared = orderedMedia.map(item => item.key)
+        if (mediaScope === null) setMediaOrder([...moved, ...channelMedia.hidden])
+        else setChannelMedia(withOwnMedia(channelMedia, mediaScope, moved, shared))
     }
 
     function removeMedia(item: ComposeMediaItem) {
-        if (item.kind === 'picked') {
-            setMedia(current => {
-                const index = current.findIndex(entry => entry.uri === item.file.uri)
-                return index < 0 ? current : removePickedMediaAt(current, index)
-            })
-        } else {
-            setLibraryMedia(current => removeLibraryAttachment(current, item.attachment.assetId))
-        }
-        setMediaOrder(current => current.filter(entry => entry !== item.key))
+        const left = shownMedia.map(({ key }) => key).filter(key => key !== item.key)
+        const shared = orderedMedia.map(({ key }) => key)
+        const state =
+            mediaScope === null
+                ? withSharedMedia(
+                      channelMedia,
+                      mediaPool.map(({ key }) => key),
+                      left
+                  )
+                : withOwnMedia(channelMedia, mediaScope, left, shared)
+        dropUnused(state)
         setActiveMediaKey(current => (current === item.key ? null : current))
+    }
+
+    /** What neither the post nor a channel shows any more is no longer attached. */
+    function dropUnused(state: ChannelMedia) {
+        const unused = new Set(unusedMedia(state))
+        setMedia(current => current.filter(({ uri }) => !unused.has(pickedMediaKey(uri))))
+        setLibraryMedia(current =>
+            current.filter(({ assetId }) => !unused.has(libraryMediaKey(assetId)))
+        )
+        setMediaOrder(current => current.filter(key => !unused.has(key)))
+        setChannelMedia({ ...state, hidden: state.hidden.filter(key => !unused.has(key)) })
     }
 
     async function generateAltTextForItem(item: ComposeMediaItem) {
@@ -1925,8 +2055,10 @@ export function ComposeScreen({
     }
 
     /** Send the picks that are not on the server yet and preserve unified media order + alt text. */
-    async function resolveOrderedMedia(): Promise<CreateMobilePostMediaRef[]> {
-        const picked = orderedMedia.filter(
+    async function resolveMedia(
+        items: readonly ComposeMediaItem[]
+    ): Promise<CreateMobilePostMediaRef[]> {
+        const picked = items.filter(
             (item): item is Extract<ComposeMediaItem, { readonly kind: 'picked' }> =>
                 item.kind === 'picked'
         )
@@ -1936,7 +2068,7 @@ export function ComposeScreen({
                 setUploadStatus({ current: index + 1, total: picked.length })
             uploadedByUri.set(item.file.uri, await sendPicked(item.file))
         }
-        return orderedMedia.map(item => {
+        return items.map(item => {
             const assetId =
                 item.kind === 'library'
                     ? item.attachment.assetId
@@ -2011,7 +2143,13 @@ export function ComposeScreen({
         setEditConflict(false)
         let uploading = true
         try {
-            const resolvedMedia = await resolveOrderedMedia()
+            const everything = await resolveMedia(mediaPool)
+            const saved = new Map(mediaPool.map(({ key }, at) => [key, everything[at]!]))
+            const refsOf = (id: string | null): SourceMediaRef[] =>
+                mediaShown(mediaPool, channelMedia, id).map(({ key }) => ({
+                    assetId: saved.get(key)!.assetId,
+                    accessibilityText: saved.get(key)!.accessibilityText ?? '',
+                }))
             uploading = false
             const planned =
                 mode === 'later'
@@ -2057,12 +2195,6 @@ export function ComposeScreen({
                 setError(t('compose_tags_failed'))
                 return
             }
-            const mediaRefs: SourceMediaRef[] = resolvedMedia.map(ref => ({
-                assetId: ref.assetId,
-                accessibilityText: ref.accessibilityText ?? '',
-            }))
-            const realConsentMediaId =
-                resolvedMedia.length === 1 ? (resolvedMedia[0]?.assetId ?? null) : null
             const payload = buildCompositionPayload({
                 post,
                 publications,
@@ -2080,11 +2212,12 @@ export function ComposeScreen({
                             versionOf(versions, id),
                             pubProfile
                         ),
-                        realConsentMediaId
+                        refsOf(id).length === 1 ? refsOf(id)[0]!.assetId : null
                     )
                 },
                 format: post.sourceContent.body?.format ?? 'plain_text',
-                media: mediaRefs,
+                media: refsOf(null),
+                mediaOf: id => (id in channelMedia.own ? refsOf(id) : undefined),
                 gif,
                 newTimeOf: ({ channelId: at, scheduledAt: before }) => {
                     const after = timeOf(at)
@@ -2186,7 +2319,7 @@ export function ComposeScreen({
         setBusy(true)
         let uploading = true
         try {
-            const resolvedMedia = await resolveOrderedMedia()
+            const resolvedMedia = await resolveMedia(orderedMedia)
             uploading = false
             await attemptCreate(intent, resolvedMedia)
         } catch (caught) {
@@ -3176,14 +3309,14 @@ export function ComposeScreen({
                             </View>
                         </View>
 
-                        {orderedMedia.length > 0 || gif !== null ? (
+                        {shownMedia.length > 0 || gif !== null || mediaScope !== null ? (
                             <View
                                 onLayout={event => {
                                     mediaSectionYRef.current = event.nativeEvent.layout.y
                                 }}>
                                 <ComposeMediaStrip
-                                    items={orderedMedia}
-                                    altState={mediaAltState}
+                                    items={shownMedia}
+                                    altState={stripAltState}
                                     activeKey={activeMediaKey}
                                     onSelectKey={setActiveMediaKey}
                                     onChangeAltText={changeMediaAltText}
@@ -3204,6 +3337,16 @@ export function ComposeScreen({
                                     projectId={projectId}
                                     uploadStatus={uploadStatus}
                                 />
+                                {mediaScope !== null && mediaScope in channelMedia.own ? (
+                                    <TextAction
+                                        icon="history"
+                                        label={t('compose_use_post_media')}
+                                        disabled={busy}
+                                        onPress={() =>
+                                            dropUnused(withoutOwnMedia(channelMedia, mediaScope))
+                                        }
+                                    />
+                                ) : null}
                                 {gif === null ? null : (
                                     <GifTile
                                         gif={gif}
@@ -3233,7 +3376,7 @@ export function ComposeScreen({
                                     target={activeChannelFields.target}
                                     issues={activeChannelFields.issues}
                                     sourceText={text}
-                                    mediaCount={orderedMedia.length}
+                                    mediaCount={shownMedia.length}
                                     consentMediaId={consentMediaId}
                                     disabled={busy}
                                     onChangeField={changeChannelField}
@@ -3698,8 +3841,10 @@ export function ComposeScreen({
             <MediaLibraryPickerSheet
                 visible={libraryOpen}
                 onClose={() => setLibraryOpen(false)}
-                initialSelection={libraryMedia}
-                onConfirm={selection => setLibraryMedia(selection)}
+                initialSelection={shownMedia.flatMap(item =>
+                    item.kind === 'library' ? [item.attachment] : []
+                )}
+                onConfirm={takeFromLibrary}
             />
         </Screen>
     )

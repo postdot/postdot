@@ -241,6 +241,42 @@ describe('buildCompositionPayload', () => {
         expect(payload.publications[0]?.targetContent).toBeUndefined()
     })
 
+    it('leaves a channel the pictures and the alt text it has of its own', () => {
+        const content = (channelId: string, media: readonly object[]) =>
+            publication({ id: channelId, channelId, content: { text: 'Hello world', media } })
+        const save = (more: Partial<Parameters<typeof buildCompositionPayload>[0]>) =>
+            buildCompositionPayload({
+                post: {
+                    ...post,
+                    sourceContent: {
+                        ...post.sourceContent,
+                        media: [{ assetId: 'a', accessibilityText: 'A ferry' }],
+                    },
+                },
+                publications: [
+                    content('own', [{ assetId: 'z' }]),
+                    content('words', [{ assetId: 'a', accessibilityText: 'The last ferry' }]),
+                    content('same', [{ assetId: 'a', accessibilityText: 'A ferry' }]),
+                ],
+                title: '',
+                text: 'Edited',
+                format: 'plain_text',
+                media: [{ assetId: 'a', accessibilityText: 'A ferry' }, { assetId: 'b' }],
+                gif: null,
+                newTimeOf: () => null,
+                ...more,
+            }).publications.map(({ targetContent }) => targetContent?.media)
+
+        expect(save({})).toEqual([
+            [{ assetId: 'z' }],
+            [{ assetId: 'a', accessibilityText: 'The last ferry' }, { assetId: 'b' }],
+            [{ assetId: 'a', accessibilityText: 'A ferry' }, { assetId: 'b' }],
+        ])
+        expect(
+            save({ mediaOf: id => (id === 'same' ? [{ assetId: 'b' }] : undefined) })[2]
+        ).toEqual([{ assetId: 'b' }])
+    })
+
     it('sends a changed time only to already scheduled publications', () => {
         const payload = buildCompositionPayload({
             post,

@@ -77,14 +77,6 @@ export function appendPickedMedia(
     return next
 }
 
-export function removePickedMediaAt(
-    current: readonly PickedMediaFile[],
-    index: number
-): readonly PickedMediaFile[] {
-    if (index < 0 || index >= current.length) return current
-    return current.filter((_, i) => i !== index)
-}
-
 export function isVideoPickedMedia(file: PickedMediaFile): boolean {
     if (file.mediaType !== undefined) return file.mediaType === 'video'
     if (file.mimeType !== undefined && file.mimeType !== null) {
