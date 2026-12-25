@@ -4811,7 +4811,7 @@
     "assistant_image_requires_project": "Otwórz projekt, aby dołączać obrazy.",
     "assistant_usage_context_percent": "Użyto {percent}% kontekstu",
     "assistant_thinking": "Myślenie…",
-    "assistant_writing": "Pisanie…",
+    "assistant_writing_label": "Pisanie…",
     "assistant_thinking_elapsed": "Myślenie {duration}",
     "assistant_reasoning_live": "Rozumowanie…",
     "assistant_reasoning_elapsed": "Rozumowanie {duration}",

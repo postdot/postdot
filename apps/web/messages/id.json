@@ -4645,7 +4645,7 @@
     "assistant_image_requires_project": "Buka proyek untuk melampirkan gambar.",
     "assistant_usage_context_percent": "{percent}% konteks terpakai",
     "assistant_thinking": "Berpikir…",
-    "assistant_writing": "Menulis…",
+    "assistant_writing_label": "Menulis…",
     "assistant_thinking_elapsed": "Berpikir {duration}",
     "assistant_reasoning_live": "Menalar…",
     "assistant_reasoning_elapsed": "Menalar {duration}",

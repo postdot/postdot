@@ -4651,7 +4651,7 @@
     "assistant_image_requires_project": "Open a project to attach images.",
     "assistant_usage_context_percent": "{percent}% of context used",
     "assistant_thinking": "Thinking…",
-    "assistant_writing": "Writing…",
+    "assistant_writing_label": "Writing…",
     "assistant_thinking_elapsed": "Thinking {duration}",
     "assistant_reasoning_live": "Reasoning…",
     "assistant_reasoning_elapsed": "Reasoning {duration}",

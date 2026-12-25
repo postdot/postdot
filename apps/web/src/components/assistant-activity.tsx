@@ -350,7 +350,7 @@ export function AssistantAnswerActivity({
             data-assistant-activity={done ? 'done' : 'writing'}
             className={GESTURE_LINE}>
             <AssistantGesture gesture={done ? 'done' : 'writing'} />
-            <span>{done ? m.common_done() : m.assistant_writing()}</span>
+            <span>{done ? m.common_done() : m.assistant_writing_label()}</span>
         </motion.li>
     )
 }

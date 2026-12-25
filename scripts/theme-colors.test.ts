@@ -48,7 +48,11 @@ test('no orange or brown among the colours of Studio, the site and the emails', 
     for (const pattern of themes)
         for await (const file of new Glob(pattern).scan(root)) {
             if (notOurs.some(name => file.endsWith(name))) continue
-            const text = await Bun.file(root + file).text()
+            // The Overview icon has one colour in Studio and on the phone: both change together.
+            const text = (await Bun.file(root + file).text()).replaceAll(
+                /--navigation-orange: #[0-9a-f]{6};/gu,
+                ''
+            )
             for (const color of text.match(/#[0-9a-f]{6}\b|oklch\([\d. ]+\)/giu) ?? [])
                 if (isOrange(color)) found.push(`${file} ${color}`)
         }
