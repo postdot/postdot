@@ -73,7 +73,7 @@ import { seedComposer } from '../lib/share'
 import { useApp } from '../lib/state'
 import { studioKey } from '../lib/studio-messages'
 import { contentTextStyle } from '../lib/text-direction'
-import { fontFor, RADIUS_SHEET, RADIUS_SM } from '../lib/theme'
+import { fontFor, RADIUS } from '../lib/theme'
 import { useCachedQuery } from '../lib/use-query'
 import { MediaLibraryPickerSheet } from './MediaScreen'
 
@@ -135,7 +135,7 @@ function Round({
                 height: 48,
                 alignItems: 'center',
                 justifyContent: 'center',
-                borderRadius: RADIUS_SM,
+                borderRadius: RADIUS,
                 opacity: pressed ? 0.6 : 1,
             })}>
             <SolarIcon name={icon} color={theme.ink} size={22} />
@@ -849,7 +849,7 @@ export function AssistantChatScreen({
                                         minHeight: 64,
                                         padding: 12,
                                         justifyContent: 'center',
-                                        borderRadius: RADIUS_SHEET,
+                                        borderRadius: RADIUS,
                                         borderCurve: 'continuous',
                                         backgroundColor: theme.recessed,
                                         opacity: pressed ? 0.7 : 1,
@@ -998,7 +998,7 @@ export function AssistantChatScreen({
                                                 alignItems: 'center',
                                                 gap: 8,
                                                 paddingHorizontal: 10,
-                                                borderRadius: RADIUS_SM,
+                                                borderRadius: RADIUS,
                                                 backgroundColor: theme.recessed,
                                             }}>
                                             <SolarIcon
@@ -1075,7 +1075,7 @@ function Question({ text }: { readonly text: string }) {
                 maxWidth: '86%',
                 paddingHorizontal: 14,
                 paddingVertical: 10,
-                borderRadius: RADIUS_SHEET,
+                borderRadius: RADIUS,
                 borderCurve: 'continuous',
                 backgroundColor: theme.recessed,
             }}>

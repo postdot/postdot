@@ -2,6 +2,7 @@ import { useState, type ComponentProps } from 'react'
 import { Pressable, View } from 'react-native'
 
 import { useApp } from '../../lib/state'
+import { RADIUS } from '../../lib/theme'
 import { SolarIcon } from '../Icon'
 import { TextField } from '../primitives/TextField'
 
@@ -30,7 +31,7 @@ export function PasswordField(
                     height: 48,
                     alignItems: 'center',
                     justifyContent: 'center',
-                    borderRadius: 4,
+                    borderRadius: RADIUS,
                     backgroundColor: theme.recessed,
                     opacity: pressed ? 0.6 : 1,
                 })}>

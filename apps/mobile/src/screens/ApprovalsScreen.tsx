@@ -3,7 +3,7 @@ import * as Haptics from 'expo-haptics'
 import { Image, type ImageSource } from 'expo-image'
 import { useFocusEffect } from 'expo-router'
 import { memo, useCallback, useEffect, useMemo, useState } from 'react'
-import { ActivityIndicator, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native'
+import { Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native'
 
 import {
     approvalCanDecide,
@@ -21,6 +21,8 @@ import { ChannelAvatar } from '../components/brand/ChannelAvatar'
 import { SolarIcon } from '../components/Icon'
 import { ActionButton } from '../components/primitives/ActionButton'
 import { BottomSheet } from '../components/primitives/BottomSheet'
+import { ButtonGroup, IconButtonFace } from '../components/primitives/ButtonGroup'
+import { Menu } from '../components/primitives/Menu'
 import { TextField } from '../components/primitives/TextField'
 import { cardThumbnailSource } from '../components/queue/publication-card'
 import {
@@ -61,7 +63,7 @@ import { invalidateProjectQueries, queryKeys } from '../lib/query-cache'
 import type { QueuePublication } from '../lib/queue'
 import { useApp } from '../lib/state'
 import { contentTextStyle } from '../lib/text-direction'
-import { fontFor, RADIUS_SM } from '../lib/theme'
+import { fontFor, RADIUS } from '../lib/theme'
 import { useCachedQuery } from '../lib/use-query'
 import { PublicationSheet } from './PublicationSheet'
 
@@ -318,7 +320,6 @@ const ApprovalCard = memo(function ApprovalCard({
         useApp()
     const [note, setNote] = useState('')
     const [busy, setBusy] = useState(false)
-    const [menuOpen, setMenuOpen] = useState(false)
     const [rejectOpen, setRejectOpen] = useState(false)
     const [noteDiscardOpen, setNoteDiscardOpen] = useState(false)
     const [message, setMessage] = useState<string | null>(null)
@@ -357,7 +358,6 @@ const ApprovalCard = memo(function ApprovalCard({
     useEffect(() => {
         setNote('')
         setBusy(false)
-        setMenuOpen(false)
         setRejectOpen(false)
         setNoteDiscardOpen(false)
         setMessage(null)
@@ -390,7 +390,6 @@ const ApprovalCard = memo(function ApprovalCard({
             setCadence(null)
             setCivil(null)
             setScheduleError(null)
-            setMenuOpen(false)
             onDecided()
             return true
         } catch (caught) {
@@ -406,7 +405,6 @@ const ApprovalCard = memo(function ApprovalCard({
                 const nextHour = Math.ceil((Date.now() + 3_600_000) / 60_000) * 60_000
                 setCivil(civilFromTimestamp(nextHour, projectTimeZone))
                 setScheduleError(t('approval_time_invalid'))
-                setMenuOpen(false)
                 return false
             }
             if (isInsufficientApiKeyError(caught)) {
@@ -446,7 +444,6 @@ const ApprovalCard = memo(function ApprovalCard({
             setScheduleError(null)
             setNoteDiscardOpen(false)
             setRejectOpen(false)
-            setMenuOpen(false)
             onDecided()
         } catch (caught) {
             if (isAuthenticationError(caught)) {
@@ -491,7 +488,6 @@ const ApprovalCard = memo(function ApprovalCard({
     }
 
     function openReject() {
-        setMenuOpen(false)
         setFailed(false)
         setCapabilityBlocked(false)
         setRejectOpen(true)
@@ -502,7 +498,6 @@ const ApprovalCard = memo(function ApprovalCard({
      * proposed one: the picker opens on a time that can still be used.
      */
     function openNewTime() {
-        setMenuOpen(false)
         setFailed(false)
         setCapabilityBlocked(false)
         setScheduleError(null)
@@ -673,7 +668,7 @@ const ApprovalCard = memo(function ApprovalCard({
                             style={{
                                 width: 64,
                                 height: 64,
-                                borderRadius: RADIUS_SM,
+                                borderRadius: RADIUS,
                                 borderCurve: 'continuous',
                                 overflow: 'hidden',
                                 backgroundColor: theme.recessed,
@@ -697,7 +692,7 @@ const ApprovalCard = memo(function ApprovalCard({
                                         position: 'absolute',
                                         end: 6,
                                         bottom: 6,
-                                        borderRadius: 3,
+                                        borderRadius: RADIUS,
                                         backgroundColor: 'rgba(0, 0, 0, 0.62)',
                                         paddingHorizontal: 7,
                                         paddingVertical: 2,
@@ -785,14 +780,13 @@ const ApprovalCard = memo(function ApprovalCard({
                 </View>
             ) : (
                 <>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                    <ButtonGroup>
                         <ActionButton
                             label={primaryLabel}
                             icon="check"
                             loading={busy}
                             disabled={busy}
-                            fontSize={15}
-                            style={{ flex: 1.55, minHeight: 44, paddingHorizontal: 12 }}
+                            style={{ flex: 1.55, paddingHorizontal: 12 }}
                             onPress={() => {
                                 if (proposedPassed) openNewTime()
                                 else void decide('approve')
@@ -802,50 +796,35 @@ const ApprovalCard = memo(function ApprovalCard({
                             label={t('approval_requests_reject')}
                             variant="secondary"
                             disabled={busy}
-                            style={{ flex: 0.9, minHeight: 44 }}
+                            style={{ flex: 0.9 }}
                             onPress={openReject}
                         />
-                        <Pressable
-                            accessibilityRole="button"
-                            accessibilityLabel={t('approval_more_actions')}
-                            accessibilityState={{ disabled: busy, expanded: menuOpen }}
+                        <Menu
+                            label={t('approval_more_actions')}
                             disabled={busy}
-                            hitSlop={6}
-                            onPress={() => setMenuOpen(open => !open)}
-                            style={({ pressed }) => ({
-                                width: 40,
-                                height: 40,
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                borderRadius: RADIUS_SM,
-                                borderWidth: 1,
-                                borderColor: theme.border,
-                                backgroundColor: theme.surface,
-                                opacity: busy ? 0.45 : pressed ? 0.8 : 1,
-                            })}>
-                            <SolarIcon name="dots" color={theme.ink} size={20} />
-                        </Pressable>
-                    </View>
-                    {menuOpen ? (
-                        <View style={{ gap: 10 }}>
-                            <ActionButton
-                                label={t('approval_requests_publish_now')}
-                                variant="secondary"
-                                disabled={busy}
-                                style={{ minHeight: 44 }}
-                                onPress={() => void decide('publishNow')}
-                            />
-                            {proposedPassed ? null : (
-                                <ActionButton
-                                    label={t('approval_change_time')}
-                                    variant="secondary"
-                                    disabled={busy}
-                                    style={{ minHeight: 44 }}
-                                    onPress={openNewTime}
-                                />
-                            )}
-                        </View>
-                    ) : null}
+                            groups={[
+                                [
+                                    {
+                                        id: 'now',
+                                        icon: 'upload',
+                                        label: t('approval_requests_publish_now'),
+                                        onPress: () => void decide('publishNow'),
+                                    },
+                                    ...(proposedPassed
+                                        ? []
+                                        : [
+                                              {
+                                                  id: 'time',
+                                                  icon: 'clock' as const,
+                                                  label: t('approval_change_time'),
+                                                  onPress: openNewTime,
+                                              },
+                                          ]),
+                                ],
+                            ]}>
+                            <IconButtonFace icon="dots" disabled={busy} />
+                        </Menu>
+                    </ButtonGroup>
                 </>
             )}
 
@@ -905,30 +884,13 @@ const ApprovalCard = memo(function ApprovalCard({
                         </View>
                     </View>
                 ) : null}
-                <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={t('approval_requests_reject')}
-                    accessibilityState={{ disabled: busy }}
+                <ActionButton
+                    label={t('approval_requests_reject')}
+                    variant="destructive"
+                    loading={busy}
                     disabled={busy}
                     onPress={() => void submitReject()}
-                    style={{
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        gap: 8,
-                        minHeight: 44,
-                        justifyContent: 'center',
-                        opacity: busy ? 0.5 : 1,
-                    }}>
-                    {busy ? <ActivityIndicator color={theme.danger} size="small" /> : null}
-                    <Text
-                        style={{
-                            color: theme.danger,
-                            fontFamily: fontFor(600, locale),
-                            fontSize: 16,
-                        }}>
-                        {t('approval_requests_reject')}
-                    </Text>
-                </Pressable>
+                />
                 <ActionButton
                     label={t('common_cancel')}
                     variant="ghost"

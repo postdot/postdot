@@ -5,7 +5,7 @@ import { mediaThumbnailSource, type MobileCredentials } from '../../lib/api'
 import type { ComposeMediaAltState, ComposeMediaItem } from '../../lib/compose-media'
 import { formatLocaleNumber } from '../../lib/dates'
 import { useApp } from '../../lib/state'
-import { fontFor, RADIUS_SM } from '../../lib/theme'
+import { circle, fontFor, RADIUS } from '../../lib/theme'
 import { SolarIcon } from '../Icon'
 import { Menu } from '../primitives/Menu'
 import type { MenuItem } from '../primitives/menu-types'
@@ -171,7 +171,7 @@ export function ComposeMediaStrip({
                             style={{
                                 width: MEDIA_THUMB_SIZE,
                                 height: MEDIA_THUMB_SIZE,
-                                borderRadius: RADIUS_SM,
+                                borderRadius: RADIUS,
                                 borderCurve: 'continuous',
                                 borderWidth: selected || needsAlt ? 2 : 1,
                                 borderColor: needsAlt
@@ -223,7 +223,7 @@ export function ComposeMediaStrip({
                                         gap: 4,
                                         paddingHorizontal: 7,
                                         paddingVertical: 3,
-                                        borderRadius: 2,
+                                        borderRadius: RADIUS,
                                         backgroundColor: 'rgba(0, 0, 0, 0.65)',
                                     }}>
                                     <SolarIcon name="gallery" color="#ffffff" size={11} />
@@ -245,7 +245,7 @@ export function ComposeMediaStrip({
                                         bottom: 6,
                                         paddingHorizontal: 6,
                                         paddingVertical: 2,
-                                        borderRadius: 2,
+                                        borderRadius: RADIUS,
                                         backgroundColor: needsAlt
                                             ? theme.danger
                                             : 'rgba(0, 0, 0, 0.65)',
@@ -278,7 +278,7 @@ export function ComposeMediaStrip({
                                         style={{
                                             width: 30,
                                             height: 30,
-                                            borderRadius: RADIUS_SM,
+                                            borderRadius: RADIUS,
                                             backgroundColor: 'rgba(0, 0, 0, 0.6)',
                                             alignItems: 'center',
                                             justifyContent: 'center',
@@ -352,7 +352,7 @@ export function ComposeMediaStrip({
                     <View
                         style={{
                             height: 4,
-                            borderRadius: 2,
+                            borderRadius: circle(4),
                             backgroundColor: theme.recessed,
                             overflow: 'hidden',
                         }}>
@@ -360,7 +360,7 @@ export function ComposeMediaStrip({
                             style={{
                                 width: `${Math.round(uploadFraction * 100)}%`,
                                 height: 4,
-                                borderRadius: 2,
+                                borderRadius: circle(4),
                                 backgroundColor: theme.action,
                             }}
                         />

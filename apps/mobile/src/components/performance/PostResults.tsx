@@ -18,7 +18,7 @@ import {
 } from '../../lib/post-results'
 import { queryKeys } from '../../lib/query-cache'
 import { useApp } from '../../lib/state'
-import { fontFor, RADIUS_SM } from '../../lib/theme'
+import { fontFor, RADIUS } from '../../lib/theme'
 import { useCachedQuery } from '../../lib/use-query'
 import { SolarIcon } from '../Icon'
 import { showToast } from '../Toast'
@@ -133,7 +133,7 @@ export function PostResults({
                             height: 44,
                             alignItems: 'center',
                             justifyContent: 'center',
-                            borderRadius: RADIUS_SM,
+                            borderRadius: RADIUS,
                             backgroundColor: pressed ? theme.recessed : 'transparent',
                         })}>
                         {refreshing ? (
@@ -163,7 +163,7 @@ export function PostResults({
                                     minWidth: '30%',
                                     paddingHorizontal: 12,
                                     paddingVertical: 8,
-                                    borderRadius: RADIUS_SM,
+                                    borderRadius: RADIUS,
                                     borderCurve: 'continuous',
                                     backgroundColor:
                                         selected || pressed ? theme.recessed : 'transparent',

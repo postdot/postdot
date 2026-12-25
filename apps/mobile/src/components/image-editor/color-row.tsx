@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { Pressable, ScrollView, TextInput, View } from 'react-native'
 
 import { useApp } from '../../lib/state'
-import { fontFor, RADIUS_SM } from '../../lib/theme'
+import { circle, fontFor, RADIUS } from '../../lib/theme'
 import { SolarIcon } from '../Icon'
 import { Slider } from './controls'
 
@@ -81,7 +81,7 @@ export function ColorRow({
     const swatch = {
         width: 36,
         height: 36,
-        borderRadius: 18,
+        borderRadius: circle(36),
         alignItems: 'center' as const,
         justifyContent: 'center' as const,
     }
@@ -186,7 +186,7 @@ export function ColorRow({
                             minWidth: 116,
                             height: 44,
                             paddingHorizontal: 12,
-                            borderRadius: RADIUS_SM,
+                            borderRadius: RADIUS,
                             backgroundColor: theme.recessed,
                             color: theme.ink,
                             fontFamily: fontFor(500, locale),

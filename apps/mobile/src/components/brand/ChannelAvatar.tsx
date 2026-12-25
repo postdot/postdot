@@ -3,13 +3,12 @@ import { useState, type ReactElement } from 'react'
 import { Text, View } from 'react-native'
 
 import { useApp } from '../../lib/state'
-import { fontFor, RADIUS_SM } from '../../lib/theme'
+import { fontFor, RADIUS } from '../../lib/theme'
 import { channelMonogram } from './channel-monogram'
 import { providerBrandMark } from './provider-brand-marks'
 import { ProviderLogo } from './ProviderLogo'
 
 /** Provider badge corner: one step tighter than the avatar it sits on. */
-const BADGE_RADIUS = 3
 
 /**
  * A channel identity: its real profile image whenever the caller has one,
@@ -58,14 +57,12 @@ export function ChannelAvatar({
     const showBadgeMark =
         showBadge && profileId !== undefined && providerBrandMark(profileId) !== null
     return (
-        <View
-            accessibilityLabel={name}
-            style={{ width: size, height: size, borderRadius: RADIUS_SM }}>
+        <View accessibilityLabel={name} style={{ width: size, height: size, borderRadius: RADIUS }}>
             <View
                 style={{
                     width: size,
                     height: size,
-                    borderRadius: RADIUS_SM,
+                    borderRadius: RADIUS,
                     backgroundColor,
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -100,7 +97,7 @@ export function ChannelAvatar({
                         bottom: -badgeSize * 0.18,
                         width: badgeSize,
                         height: badgeSize,
-                        borderRadius: BADGE_RADIUS,
+                        borderRadius: RADIUS,
                         borderWidth: 1.5,
                         borderColor: theme.surface,
                         backgroundColor: theme.surface,

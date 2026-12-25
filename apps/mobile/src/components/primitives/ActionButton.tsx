@@ -8,8 +8,9 @@ import Animated, {
 } from 'react-native-reanimated'
 
 import { useApp } from '../../lib/state'
-import { fontFor, RADIUS_MD } from '../../lib/theme'
+import { fontFor } from '../../lib/theme'
 import { SolarIcon, type IconName } from '../Icon'
+import { BUTTON_HEIGHT, useButtonCorner } from './ButtonGroup'
 import { pressSpring } from './sheet-dismiss'
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable)
@@ -17,7 +18,7 @@ const AnimatedPressable = Animated.createAnimatedComponent(Pressable)
 export type ActionButtonVariant = 'primary' | 'secondary' | 'ghost' | 'destructive'
 
 /**
- * Primary touch target: 52 dp tall, spring press scale on the UI
+ * Studio's button, at the height it has under a finger: a filled surface, never a bordered box, spring press scale on the UI
  * thread, one light haptic at the commit moment. The label stays
  * visible while loading so the control keeps its accessible name.
  */
@@ -29,7 +30,7 @@ export function ActionButton({
     loading = false,
     icon,
     iconMirrored = false,
-    fontSize = 16,
+    fontSize = 15,
     numberOfLines = 1,
     accessibilityLabel,
     style,
@@ -51,16 +52,20 @@ export function ActionButton({
     readonly style?: StyleProp<ViewStyle>
     readonly testID?: string
 }) {
-    const { locale, theme } = useApp()
+    const { locale, theme, dark } = useApp()
+    const corner = useButtonCorner()
     const reducedMotion = useReducedMotion()
     const scale = useSharedValue(1)
     const animatedStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }))
 
     const palette = {
         primary: { background: theme.action, foreground: theme.actionInk },
-        secondary: { background: theme.surface, foreground: theme.ink },
+        secondary: { background: theme.selected, foreground: theme.ink },
         ghost: { background: 'transparent', foreground: theme.ink },
-        destructive: { background: theme.danger, foreground: theme.background },
+        destructive: {
+            background: `${theme.danger}${dark ? '33' : '1a'}`,
+            foreground: theme.danger,
+        },
     }[variant]
     const busy = disabled || loading
 
@@ -98,13 +103,11 @@ export function ActionButton({
                     alignItems: 'center',
                     justifyContent: 'center',
                     gap: 8,
-                    minHeight: 52,
-                    paddingHorizontal: 20,
-                    borderRadius: RADIUS_MD,
+                    minHeight: BUTTON_HEIGHT,
+                    paddingHorizontal: 16,
+                    borderRadius: corner,
                     borderCurve: 'continuous',
                     backgroundColor: palette.background,
-                    borderWidth: variant === 'secondary' ? 1 : 0,
-                    borderColor: theme.border,
                     opacity: busy && !loading ? 0.45 : 1,
                 },
                 animatedStyle,

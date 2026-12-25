@@ -42,6 +42,8 @@ const routes = (client: PostdotClient) => client.api as unknown as HomeRoutes
 export interface NamedPlace {
     readonly id: string
     readonly name: string
+    readonly imageUrl?: string | null
+    readonly hue?: number | null
 }
 
 export interface ProjectsHome {
@@ -75,8 +77,8 @@ export async function readProjectsHome(
         overviews: new Map(
             unwrap(overviews).projects.map(overview => [overview.projectId, overview])
         ),
-        workspaces: places.map(({ id, name }) => ({ id, name })),
-        clients: clients.flat().map(({ id, name }) => ({ id, name })),
+        workspaces: places,
+        clients: clients.flat(),
     }
 }
 
@@ -101,6 +103,9 @@ export function attentionCount(overview: ProjectOverview): number {
 export const EVERY_CLIENT = 'every'
 export const NO_CLIENT = 'none'
 
+const clientOf = (project: Project) =>
+    (project as { readonly clientId?: string | null }).clientId ?? null
+
 /** The projects of one client, by workspace, in the order the server gives. Empty places are left out. */
 export function projectsByWorkspace(
     projects: readonly Project[],
@@ -108,8 +113,7 @@ export function projectsByWorkspace(
     clientId: string
 ): readonly { readonly place: NamedPlace | null; readonly projects: readonly Project[] }[] {
     const shown = projects.filter(project => {
-        const own = (project as { readonly clientId?: string | null }).clientId ?? null
-        return clientId === EVERY_CLIENT || (own ?? NO_CLIENT) === clientId
+        return clientId === EVERY_CLIENT || (clientOf(project) ?? NO_CLIENT) === clientId
     })
     const known = new Set(workspaces.map(({ id }) => id))
     const groups = [
@@ -121,4 +125,40 @@ export function projectsByWorkspace(
         { place: null, projects: shown.filter(({ workspaceId }) => !known.has(workspaceId ?? '')) },
     ]
     return groups.filter(group => group.projects.length > 0)
+}
+
+/**
+ * The projects as the menu of the top bar shows them: under their workspace when there are several,
+ * under their client when the workspace has some, and in one list otherwise.
+ */
+export function projectMenuGroups(
+    projects: readonly Project[],
+    home: Pick<ProjectsHome, 'workspaces' | 'clients'> | null,
+    noClient: string
+): readonly {
+    readonly id: string
+    readonly title: string | null
+    readonly projects: readonly Project[]
+}[] {
+    if (home === null) return [{ id: 'all', title: null, projects }]
+    const places = projectsByWorkspace(projects, home.workspaces, EVERY_CLIENT)
+    if (places.length > 1)
+        return places.map(({ place, projects: found }) => ({
+            id: `place-${place?.id ?? 'guest'}`,
+            title: place?.name ?? null,
+            projects: found,
+        }))
+    const owned = home.clients
+        .map(client => ({
+            id: `client-${client.id}`,
+            title: client.name as string | null,
+            projects: projects.filter(project => clientOf(project) === client.id),
+        }))
+        .filter(group => group.projects.length > 0)
+    if (owned.length === 0) return [{ id: 'all', title: null, projects }]
+    const known = new Set(owned.flatMap(group => group.projects.map(({ id }) => id)))
+    const rest = projects.filter(({ id }) => !known.has(id))
+    return rest.length === 0
+        ? owned
+        : [...owned, { id: 'client-none', title: noClient, projects: rest }]
 }

@@ -16,7 +16,8 @@
         "./assistant-settings-forms": "./src/assistant-settings-forms.ts",
         "./channel-rules": "./src/channel-rules/index.ts",
         "./csv-import": "./src/csv-import.ts",
-        "./diagnostics-agent-prompt": "./src/diagnostics-agent-prompt.ts"
+        "./diagnostics-agent-prompt": "./src/diagnostics-agent-prompt.ts",
+        "./settings-search": "./src/settings-search.ts"
     },
     "scripts": {
         "build": "bun build ./src/index.ts --outdir ./dist --target bun",

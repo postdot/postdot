@@ -6,6 +6,7 @@ import { ChannelLine } from '../components/channels/ChannelLine'
 import { SolarIcon } from '../components/Icon'
 import { Page } from '../components/PageState'
 import { GroupedSection } from '../components/primitives/GroupedSection'
+import { placePicture } from '../components/primitives/menu-types'
 import { MenuRow } from '../components/primitives/MenuRow'
 import { SettingsRow } from '../components/primitives/SettingsRow'
 import { EmptyState } from '../components/ui'
@@ -130,11 +131,15 @@ export function WorkspaceChannelsScreen({
                                                 ],
                                                 known,
                                             ].map(choices =>
-                                                choices.map(({ id, name }) => ({
-                                                    id,
-                                                    label: name,
-                                                    selected: id === clientId,
-                                                    onPress: () => setClientId(id),
+                                                choices.map(choice => ({
+                                                    id: choice.id,
+                                                    label: choice.name,
+                                                    ...(choice.id !== EVERY_CLIENT &&
+                                                    choice.id !== NO_CLIENT
+                                                        ? { picture: placePicture(choice) }
+                                                        : {}),
+                                                    selected: choice.id === clientId,
+                                                    onPress: () => setClientId(choice.id),
                                                 }))
                                             )}
                                         />

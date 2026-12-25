@@ -5,7 +5,7 @@ import { Linking, Pressable, Text, useWindowDimensions, View } from 'react-nativ
 
 import { findGifs, type GifPage } from '../../lib/api'
 import { useApp } from '../../lib/state'
-import { fontFor, RADIUS_SM } from '../../lib/theme'
+import { circle, fontFor, RADIUS } from '../../lib/theme'
 import { SolarIcon } from '../Icon'
 import { ActionButton } from '../primitives/ActionButton'
 import { BottomSheet } from '../primitives/BottomSheet'
@@ -164,7 +164,7 @@ function GifPicture({ gif }: { readonly gif: GifReference }) {
             style={{
                 width: '100%',
                 aspectRatio: ratioOf(gif),
-                borderRadius: RADIUS_SM,
+                borderRadius: RADIUS,
                 backgroundColor: theme.recessed,
             }}
         />
@@ -202,7 +202,7 @@ export function GifTile({
                         style={{
                             width: 30,
                             height: 30,
-                            borderRadius: 15,
+                            borderRadius: circle(30),
                             alignItems: 'center',
                             justifyContent: 'center',
                             backgroundColor: 'rgba(0, 0, 0, 0.6)',

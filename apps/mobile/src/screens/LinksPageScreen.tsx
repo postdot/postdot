@@ -14,7 +14,7 @@ import {
 import * as Clipboard from 'expo-clipboard'
 import * as WebBrowser from 'expo-web-browser'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { RefreshControl, ScrollView, Share, Switch, Text, TextInput, View } from 'react-native'
+import { RefreshControl, ScrollView, Share, Text, TextInput, View } from 'react-native'
 
 import { ProviderLogo } from '../components/brand/ProviderLogo'
 import { ChoiceRow } from '../components/ChoiceRow'
@@ -24,6 +24,7 @@ import { GroupedSection } from '../components/primitives/GroupedSection'
 import { Menu } from '../components/primitives/Menu'
 import type { MenuItem } from '../components/primitives/menu-types'
 import { SettingsRow } from '../components/primitives/SettingsRow'
+import { Toggle } from '../components/primitives/Toggle'
 import { showToast } from '../components/Toast'
 import { MutedText } from '../components/ui'
 import { isAuthenticationError } from '../lib/api'
@@ -41,7 +42,7 @@ import { queryCache, queryKeys } from '../lib/query-cache'
 import { useApp } from '../lib/state'
 import { studioKey, type StudioMessageKey } from '../lib/studio-messages'
 import { contentTextStyle } from '../lib/text-direction'
-import { fontFor } from '../lib/theme'
+import { circle, fontFor } from '../lib/theme'
 import { useCachedQuery } from '../lib/use-query'
 
 const accents: Readonly<Record<LinksPageAccent, StudioMessageKey>> = {
@@ -614,7 +615,7 @@ function LookBlock({ view, busy, onSave }: BlockProps) {
                         style={{
                             width: 16,
                             height: 16,
-                            borderRadius: 8,
+                            borderRadius: circle(16),
                             borderWidth: 1,
                             borderColor: theme.border,
                             backgroundColor: linksPageAccents[content.accent],
@@ -738,13 +739,11 @@ function SwitchRow({
                 </Text>
                 {note === undefined ? null : <MutedText>{note}</MutedText>}
             </View>
-            <Switch
+            <Toggle
                 accessibilityLabel={label}
                 value={value}
                 disabled={disabled}
                 onValueChange={onChange}
-                trackColor={{ false: theme.border, true: theme.action }}
-                thumbColor={theme.surface}
             />
         </View>
     )

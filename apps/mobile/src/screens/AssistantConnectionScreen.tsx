@@ -38,7 +38,7 @@ import { connectionProblem } from '../lib/assistant-settings-words'
 import { formatLocaleNumber } from '../lib/dates'
 import { queryCache, queryKeys } from '../lib/query-cache'
 import { useApp } from '../lib/state'
-import { fontFor, RADIUS_SM } from '../lib/theme'
+import { fontFor, RADIUS } from '../lib/theme'
 import { useCachedQuery } from '../lib/use-query'
 import { useCloseGuard, useUnsavedBack } from '../lib/use-unsaved-back'
 
@@ -228,7 +228,7 @@ function ConnectionForm({
                 maxWidth: '100%',
                 minHeight: 46,
                 paddingHorizontal: 14,
-                borderRadius: RADIUS_SM,
+                borderRadius: RADIUS,
                 backgroundColor: active ? theme.selected : theme.recessed,
                 opacity: pressed ? 0.7 : 1,
             })}>
@@ -426,7 +426,7 @@ function ConnectionForm({
                                     minHeight: 52,
                                     paddingHorizontal: 14,
                                     paddingVertical: 8,
-                                    borderRadius: RADIUS_SM,
+                                    borderRadius: RADIUS,
                                     backgroundColor: pressed ? theme.recessed : theme.surface,
                                 })}>
                                 <ModelMark connection={maker} model={model.id} />
@@ -461,7 +461,7 @@ function ConnectionForm({
                                 style={{
                                     gap: 12,
                                     padding: 14,
-                                    borderRadius: RADIUS_SM,
+                                    borderRadius: RADIUS,
                                     backgroundColor: theme.surface,
                                 }}>
                                 <TextField

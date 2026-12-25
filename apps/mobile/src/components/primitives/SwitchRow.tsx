@@ -1,8 +1,9 @@
-import { Switch, Text, View } from 'react-native'
+import { Text, View } from 'react-native'
 
 import { useApp } from '../../lib/state'
 import { contentTextStyle } from '../../lib/text-direction'
 import { fontFor } from '../../lib/theme'
+import { Toggle } from './Toggle'
 
 /** A row of a grouped list that is on or off, and says what that changes. */
 export function SwitchRow({
@@ -52,13 +53,11 @@ export function SwitchRow({
                     </Text>
                 )}
             </View>
-            <Switch
+            <Toggle
                 accessibilityLabel={label}
                 value={value}
                 disabled={disabled}
                 onValueChange={onChange}
-                trackColor={{ false: theme.border, true: theme.action }}
-                thumbColor={theme.surface}
             />
         </View>
     )

@@ -1,6 +1,6 @@
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker'
 import { useCallback, useState } from 'react'
-import { Platform, Pressable, Switch, Text, View } from 'react-native'
+import { Platform, Pressable, Text, View } from 'react-native'
 
 import { getProjectMembership, isAuthenticationError } from '../lib/api'
 import { askBefore } from '../lib/ask'
@@ -21,7 +21,7 @@ import { queryCache, queryKeys } from '../lib/query-cache'
 import { useApp } from '../lib/state'
 import { studioKey } from '../lib/studio-messages'
 import { contentTextStyle } from '../lib/text-direction'
-import { fontFor } from '../lib/theme'
+import { circle, fontFor } from '../lib/theme'
 import { useCachedQuery } from '../lib/use-query'
 import { ChoiceRow } from './ChoiceRow'
 import { SolarIcon } from './Icon'
@@ -30,6 +30,7 @@ import { BottomSheet } from './primitives/BottomSheet'
 import { GroupedSection } from './primitives/GroupedSection'
 import { SettingsRow } from './primitives/SettingsRow'
 import { TextField } from './primitives/TextField'
+import { Toggle } from './primitives/Toggle'
 import { ErrorBanner, IconButton, MutedText, PickerRow } from './ui'
 
 const colorKeys = {
@@ -76,7 +77,7 @@ function ColorDot({ color, size = 14 }: { readonly color: string | null; readonl
             style={{
                 width: size,
                 height: size,
-                borderRadius: size / 2,
+                borderRadius: circle(size),
                 backgroundColor: color ?? 'transparent',
                 borderWidth: color === null ? 1.5 : 0,
                 borderColor: theme.muted,
@@ -144,15 +145,13 @@ export function MarketingBlock() {
                         }}>
                         {say('marketing_tools_enable_label')}
                     </Text>
-                    <Switch
+                    <Toggle
                         accessibilityLabel={say('marketing_tools_enable_label')}
                         value={on}
                         disabled={busy}
                         onValueChange={enabled =>
                             void change(() => setMarketing(client, projectId, enabled))
                         }
-                        trackColor={{ false: theme.border, true: theme.action }}
-                        thumbColor={theme.surface}
                     />
                 </View>
                 {(list ?? []).map(campaign => (
@@ -283,7 +282,7 @@ function CampaignForm({
                             height: 44,
                             alignItems: 'center',
                             justifyContent: 'center',
-                            borderRadius: 22,
+                            borderRadius: circle(44),
                             borderWidth: 2,
                             borderColor: color === input.color ? theme.ink : 'transparent',
                         }}>

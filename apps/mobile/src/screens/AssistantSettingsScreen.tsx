@@ -5,7 +5,7 @@ import {
 } from '@postdot/core/assistant-models'
 import { useRouter } from 'expo-router'
 import { useState } from 'react'
-import { RefreshControl, ScrollView, Text, View } from 'react-native'
+import { RefreshControl, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { ModelMark } from '../components/assistant/ModelMark'
@@ -15,6 +15,7 @@ import { Page } from '../components/PageState'
 import { GroupedSection } from '../components/primitives/GroupedSection'
 import { Menu } from '../components/primitives/Menu'
 import type { MenuProps } from '../components/primitives/menu-types'
+import { PageScroll } from '../components/primitives/PageScroll'
 import { SettingsRow } from '../components/primitives/SettingsRow'
 import { SwitchRow } from '../components/primitives/SwitchRow'
 import { showToast } from '../components/Toast'
@@ -267,7 +268,7 @@ function Settings({
 
     return (
         <>
-            <ScrollView
+            <PageScroll
                 refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refreshAll} />}
                 contentContainerStyle={{
                     padding: 20,
@@ -430,7 +431,7 @@ function Settings({
                         onPress={() => router.push('/assistant/guideline-limits')}
                     />
                 </GroupedSection>
-            </ScrollView>
+            </PageScroll>
             <ModelSheet
                 visible={choosing}
                 connections={usable}

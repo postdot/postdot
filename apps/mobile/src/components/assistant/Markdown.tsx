@@ -4,7 +4,7 @@ import { Linking, ScrollView, Text, View } from 'react-native'
 import { readDiscord, readMarkdown, type Inline, type MarkdownBlock } from '../../lib/markdown'
 import { useApp } from '../../lib/state'
 import { contentTextStyle } from '../../lib/text-direction'
-import { fontFor, RADIUS_SM } from '../../lib/theme'
+import { circle, fontFor, RADIUS } from '../../lib/theme'
 
 const plain = (content: readonly Inline[]) => content.map(({ text }) => text).join('')
 
@@ -108,7 +108,13 @@ function Block({ block, size }: { readonly block: MarkdownBlock; readonly size: 
         case 'quote':
             return (
                 <View style={{ flexDirection: 'row', gap: 12 }}>
-                    <View style={{ width: 3, borderRadius: 2, backgroundColor: theme.selected }} />
+                    <View
+                        style={{
+                            width: 3,
+                            borderRadius: circle(3),
+                            backgroundColor: theme.selected,
+                        }}
+                    />
                     <Words content={block.content} size={size} />
                 </View>
             )
@@ -132,7 +138,7 @@ function Block({ block, size }: { readonly block: MarkdownBlock; readonly size: 
             return (
                 <ScrollView
                     horizontal
-                    style={{ borderRadius: RADIUS_SM, backgroundColor: theme.recessed }}
+                    style={{ borderRadius: RADIUS, backgroundColor: theme.recessed }}
                     contentContainerStyle={{ padding: 12 }}>
                     <Text
                         selectable

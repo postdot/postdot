@@ -6,7 +6,7 @@ import { Pressable, ScrollView, Text, View } from 'react-native'
 import { listServerEmoji, suggestAccounts } from '../../lib/api'
 import { useApp } from '../../lib/state'
 import { contentTextStyle } from '../../lib/text-direction'
-import { fontFor, RADIUS_SM } from '../../lib/theme'
+import { circle, fontFor, RADIUS } from '../../lib/theme'
 import {
     matchingEmojis,
     type ServerEmoji,
@@ -116,7 +116,7 @@ export function WordSuggestions({
         minHeight: 44,
         maxWidth: 260,
         paddingHorizontal: 10,
-        borderRadius: RADIUS_SM,
+        borderRadius: RADIUS,
         borderCurve: 'continuous' as const,
     }
     return (
@@ -145,7 +145,7 @@ export function WordSuggestions({
                         style={{
                             width: 32,
                             height: 32,
-                            borderRadius: 16,
+                            borderRadius: circle(32),
                             overflow: 'hidden',
                             alignItems: 'center',
                             justifyContent: 'center',
@@ -222,7 +222,7 @@ export function EmojiButton({
                 minWidth: 44,
                 height: 44,
                 paddingHorizontal: named ? 8 : 0,
-                borderRadius: RADIUS_SM,
+                borderRadius: RADIUS,
                 backgroundColor: pressed ? theme.recessed : 'transparent',
             })}>
             <Image

@@ -11,7 +11,7 @@ import { actionName, isReadAction } from '../../lib/assistant-actions'
 import { formatLocaleNumber } from '../../lib/dates'
 import { useApp } from '../../lib/state'
 import { contentTextStyle } from '../../lib/text-direction'
-import { fontFor, RADIUS_SM } from '../../lib/theme'
+import { fontFor, RADIUS } from '../../lib/theme'
 import { SolarIcon } from '../Icon'
 import { Gesture, GestureLine } from './Gesture'
 
@@ -91,7 +91,7 @@ export function ReasoningStep({
                     nestedScrollEnabled
                     style={{
                         maxHeight: 256,
-                        borderRadius: RADIUS_SM,
+                        borderRadius: RADIUS,
                         backgroundColor: theme.recessed,
                     }}
                     contentContainerStyle={{ padding: 12 }}>

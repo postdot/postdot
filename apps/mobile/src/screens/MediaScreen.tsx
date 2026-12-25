@@ -19,6 +19,7 @@ import { SolarIcon } from '../components/Icon'
 import { DesignsLibrary } from '../components/image-editor/designs'
 import { ActionButton } from '../components/primitives/ActionButton'
 import { BottomSheet } from '../components/primitives/BottomSheet'
+import { ButtonGroup } from '../components/primitives/ButtonGroup'
 import { SearchField } from '../components/primitives/SearchField'
 import { ScreenHeader } from '../components/ScreenHeader'
 import { showToast } from '../components/Toast'
@@ -62,7 +63,7 @@ import { refusalWord } from '../lib/refusals'
 import { canShareOut, seedComposer, shareOut } from '../lib/share'
 import { useApp } from '../lib/state'
 import { contentTextStyle } from '../lib/text-direction'
-import { fontFor, RADIUS_SM } from '../lib/theme'
+import { fontFor, RADIUS } from '../lib/theme'
 import { useCachedQuery } from '../lib/use-query'
 
 const PAGE_LIMIT = 60
@@ -251,7 +252,7 @@ function MediaCell({
             <View
                 style={{
                     flex: 1,
-                    borderRadius: RADIUS_SM,
+                    borderRadius: RADIUS,
                     borderCurve: 'continuous',
                     borderWidth: selected ? 2 : 1,
                     borderColor: selected ? theme.accent : theme.border,
@@ -282,7 +283,7 @@ function MediaCell({
                             gap: 4,
                             paddingHorizontal: 7,
                             paddingVertical: 3,
-                            borderRadius: 2,
+                            borderRadius: RADIUS,
                             backgroundColor: 'rgba(0, 0, 0, 0.65)',
                         }}>
                         <SolarIcon name="gallery" color="#ffffff" size={11} />
@@ -304,7 +305,7 @@ function MediaCell({
                             start: 6,
                             width: 22,
                             height: 22,
-                            borderRadius: RADIUS_SM,
+                            borderRadius: RADIUS,
                             backgroundColor: theme.action,
                             alignItems: 'center',
                             justifyContent: 'center',
@@ -777,7 +778,6 @@ export function MediaScreen({ onClose }: { readonly onClose: () => void }) {
                             busy || chosen.length === 0 || !chosen.every(canAttachLibraryItem)
                         }
                         onPress={() => post(chosen)}
-                        style={{ minHeight: 44 }}
                     />
                 </View>
             )}
@@ -894,7 +894,7 @@ function MediaSheet({
                                     ? 4 / 3
                                     : item.width / item.height,
                             alignSelf: 'center',
-                            borderRadius: RADIUS_SM,
+                            borderRadius: RADIUS,
                         }}
                     />
                 ) : item.family === 'video' &&
@@ -921,7 +921,7 @@ function MediaSheet({
                     <View
                         style={{
                             height: 160,
-                            borderRadius: RADIUS_SM,
+                            borderRadius: RADIUS,
                             backgroundColor: theme.recessed,
                             alignItems: 'center',
                             justifyContent: 'center',
@@ -959,7 +959,7 @@ function MediaSheet({
                     disabled={!ready || busy}
                     onPress={onPost}
                 />
-                <View style={{ flexDirection: 'row', gap: 8 }}>
+                <ButtonGroup>
                     {isLibraryImage(item) && ready ? (
                         <ActionButton
                             label={say('media_edit_image')}
@@ -982,7 +982,7 @@ function MediaSheet({
                             style={{ flex: 1 }}
                         />
                     ) : null}
-                </View>
+                </ButtonGroup>
                 <ActionButton
                     label={say('common_delete')}
                     icon="trash"

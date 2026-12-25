@@ -15,7 +15,7 @@ import { formatScheduledDateTime } from '../lib/dates'
 import { queryKeys } from '../lib/query-cache'
 import { useApp } from '../lib/state'
 import { contentTextStyle } from '../lib/text-direction'
-import { fontFor } from '../lib/theme'
+import { fontFor, RADIUS } from '../lib/theme'
 import { useCachedQuery } from '../lib/use-query'
 import { ActionButton } from './primitives/ActionButton'
 
@@ -206,7 +206,7 @@ export function PostComments({
                             lineHeight: 22,
                             borderWidth: 1,
                             borderColor: theme.border,
-                            borderRadius: 10,
+                            borderRadius: RADIUS,
                             padding: 10,
                             minHeight: 72,
                             textAlignVertical: 'top',
@@ -309,7 +309,7 @@ function CommentItem({
                             lineHeight: 22,
                             borderWidth: 1,
                             borderColor: theme.border,
-                            borderRadius: 10,
+                            borderRadius: RADIUS,
                             padding: 10,
                             minHeight: 64,
                             textAlignVertical: 'top',

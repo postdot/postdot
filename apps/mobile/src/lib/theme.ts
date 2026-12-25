@@ -132,17 +132,15 @@ export const darkTheme: MobileTheme = {
 }
 
 /**
- * Three steps, no exceptions. `RADIUS_SM` is the working radius for
- * anything that groups content inside a surface: avatars, thumbnails,
- * inputs, chips, segmented controls, icon buttons, counter badges and the
- * selected calendar day. `RADIUS_MD` is reserved for a primary action fill
- * and for a grouped settings container. `RADIUS_SHEET` belongs to the top
- * corners of the bottom sheet and nowhere else. Nothing in the app is a
- * capsule: a 999 px pill reads as generic mobile chrome, not as Postdot.
+ * The one corner of the app, and of Studio (`--radius` in packages/ui): buttons, fields, menus,
+ * pictures, blocks. What is round is round, through `circle`. `RADIUS_SHEET` is the top of the
+ * bottom sheet and nothing else. `radius.test.ts` holds every screen to it.
  */
-export const RADIUS_SM = 4
-export const RADIUS_MD = 6
+export const RADIUS = 3
 export const RADIUS_SHEET = 12
+
+/** The corner of a thing that is round, or of a bar with round ends, from its height. */
+export const circle = (size: number) => size / 2
 
 /** Weights the app uses; each ships as a static instance (see App.tsx). */
 export type FontWeight = 400 | 500 | 600 | 700

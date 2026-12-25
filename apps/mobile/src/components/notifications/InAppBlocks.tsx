@@ -15,6 +15,7 @@ import { useApp } from '../../lib/state'
 import { useCachedQuery } from '../../lib/use-query'
 import { ProjectMark } from '../brand/ProjectMark'
 import { GroupedSection } from '../primitives/GroupedSection'
+import { placePicture } from '../primitives/menu-types'
 import { MenuRow } from '../primitives/MenuRow'
 import { SettingsRow } from '../primitives/SettingsRow'
 import { SwitchRow } from '../primitives/SwitchRow'
@@ -119,11 +120,12 @@ export function ProjectAlertsBlock() {
                         value={project.name}
                         disabled={busy}
                         groups={[
-                            projects.map(({ id, name }) => ({
-                                id,
-                                label: name,
-                                selected: id === chosen,
-                                onPress: () => setChosen(id),
+                            projects.map(project => ({
+                                id: project.id,
+                                label: project.name,
+                                picture: placePicture(project),
+                                selected: project.id === chosen,
+                                onPress: () => setChosen(project.id),
                             })),
                         ]}
                     />

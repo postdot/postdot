@@ -6,7 +6,9 @@ import { KeyboardAvoidingView } from 'react-native-keyboard-controller'
 
 import { Page } from '../components/PageState'
 import { ActionButton } from '../components/primitives/ActionButton'
+import { ButtonGroup } from '../components/primitives/ButtonGroup'
 import { GroupedSection } from '../components/primitives/GroupedSection'
+import { channelPicture } from '../components/primitives/menu-types'
 import { MenuRow } from '../components/primitives/MenuRow'
 import { TextField } from '../components/primitives/TextField'
 import { showToast } from '../components/Toast'
@@ -25,7 +27,7 @@ import { invalidateProjectQueries, queryKeys } from '../lib/query-cache'
 import { useApp } from '../lib/state'
 import { studioKey } from '../lib/studio-messages'
 import { contentTextStyle } from '../lib/text-direction'
-import { fontFor, RADIUS_SM } from '../lib/theme'
+import { fontFor, RADIUS } from '../lib/theme'
 import { useCachedQuery } from '../lib/use-query'
 
 type ExpiryDays = 1 | 7 | 30
@@ -234,6 +236,10 @@ export function PublicationReviewLinksScreen({
                                         destinations.map(dest => ({
                                             id: dest.id,
                                             label: dest.channelName,
+                                            picture: channelPicture({
+                                                ...dest,
+                                                name: dest.channelName,
+                                            }),
                                             selected: dest.id === publicationId,
                                             onPress: () => {
                                                 setPublicationId(dest.id)
@@ -297,11 +303,9 @@ export function PublicationReviewLinksScreen({
                                 style={{
                                     gap: 10,
                                     padding: 14,
-                                    borderRadius: RADIUS_SM,
+                                    borderRadius: RADIUS,
                                     borderCurve: 'continuous',
                                     backgroundColor: theme.surface,
-                                    borderWidth: 1,
-                                    borderColor: theme.border,
                                 }}>
                                 <Text
                                     selectable
@@ -314,7 +318,7 @@ export function PublicationReviewLinksScreen({
                                     }}>
                                     {shareUrl}
                                 </Text>
-                                <View style={{ flexDirection: 'row', gap: 10 }}>
+                                <ButtonGroup>
                                     <ActionButton
                                         label={say('manual_kit_share')}
                                         icon="share"
@@ -327,7 +331,7 @@ export function PublicationReviewLinksScreen({
                                         variant="secondary"
                                         onPress={() => void copyCreatedUrl(shareUrl)}
                                     />
-                                </View>
+                                </ButtonGroup>
                             </View>
                         ) : null}
 

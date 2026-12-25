@@ -24,7 +24,7 @@ import { scheduleOnRN } from 'react-native-worklets'
 
 import { useApp } from '../../lib/state'
 import { contentTextStyle } from '../../lib/text-direction'
-import { fontFor, RADIUS_SHEET } from '../../lib/theme'
+import { circle, fontFor, RADIUS_SHEET } from '../../lib/theme'
 import { sheetDragOffset, sheetOpenOffset, sheetSpring, shouldDismissSheet } from './sheet-dismiss'
 
 const HIDDEN_OFFSET = 1200
@@ -299,7 +299,7 @@ export function BottomSheet({
                                     style={{
                                         width: 36,
                                         height: 4,
-                                        borderRadius: 2,
+                                        borderRadius: circle(4),
                                         backgroundColor: theme.border,
                                     }}
                                 />

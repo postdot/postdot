@@ -5,7 +5,7 @@ import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-nativ
 import { mentionParts } from '../../lib/assistant-chat'
 import { useApp } from '../../lib/state'
 import { contentTextStyle } from '../../lib/text-direction'
-import { fontFor, RADIUS_MD, RADIUS_SHEET } from '../../lib/theme'
+import { circle, fontFor, RADIUS } from '../../lib/theme'
 import { SolarIcon, type IconName } from '../Icon'
 import { Menu } from '../primitives/Menu'
 import type { MenuProps } from '../primitives/menu-types'
@@ -43,7 +43,7 @@ function Key({
                 height: 40,
                 alignItems: 'center',
                 justifyContent: 'center',
-                borderRadius: RADIUS_MD,
+                borderRadius: RADIUS,
                 backgroundColor: strong ? theme.action : 'transparent',
                 opacity: disabled ? 0.3 : pressed ? 0.6 : 1,
             })}>
@@ -118,7 +118,7 @@ export function Composer({
                 marginBottom: 10,
                 padding: 6,
                 gap: 2,
-                borderRadius: RADIUS_SHEET,
+                borderRadius: RADIUS,
                 borderCurve: 'continuous',
                 borderWidth: 1,
                 borderColor: theme.border,
@@ -179,7 +179,7 @@ export function Composer({
                                         style={{
                                             width: 4,
                                             height: 4 + level * 28,
-                                            borderRadius: 2,
+                                            borderRadius: circle(4),
                                             backgroundColor: theme.ink,
                                         }}
                                     />

@@ -27,7 +27,7 @@ import { formatList } from '../lib/list-format'
 import { queryCache, queryKeys } from '../lib/query-cache'
 import { useApp } from '../lib/state'
 import { contentTextStyle } from '../lib/text-direction'
-import { fontFor, RADIUS_SM } from '../lib/theme'
+import { fontFor, RADIUS } from '../lib/theme'
 import { useCachedQuery } from '../lib/use-query'
 
 /**
@@ -128,7 +128,7 @@ export function AssistantScreen({ onClose }: { readonly onClose: () => void }) {
                         height: 48,
                         alignItems: 'center',
                         justifyContent: 'center',
-                        borderRadius: RADIUS_SM,
+                        borderRadius: RADIUS,
                         opacity: pressed ? 0.6 : 1,
                     })}>
                     <SolarIcon
@@ -177,7 +177,7 @@ export function AssistantScreen({ onClose }: { readonly onClose: () => void }) {
                                     justifyContent: 'center',
                                     gap: 8,
                                     minHeight: 48,
-                                    borderRadius: RADIUS_SM,
+                                    borderRadius: RADIUS,
                                     backgroundColor: theme.action,
                                     opacity: creating ? 0.6 : 1,
                                 }}>

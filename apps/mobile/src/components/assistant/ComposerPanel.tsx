@@ -14,7 +14,7 @@ import type { SearchResultItem } from '../../lib/search'
 import { useApp } from '../../lib/state'
 import { studioKey, type StudioMessageKey } from '../../lib/studio-messages'
 import { contentTextStyle } from '../../lib/text-direction'
-import { fontFor, RADIUS_SHEET, RADIUS_SM } from '../../lib/theme'
+import { fontFor, RADIUS } from '../../lib/theme'
 import { useCachedQuery } from '../../lib/use-query'
 import { SolarIcon, type IconName } from '../Icon'
 
@@ -56,7 +56,7 @@ function Panel({
                 marginHorizontal: 12,
                 marginBottom: 8,
                 padding: 4,
-                borderRadius: RADIUS_SHEET,
+                borderRadius: RADIUS,
                 borderCurve: 'continuous',
                 borderWidth: 1,
                 borderColor: theme.border,
@@ -88,7 +88,7 @@ const rowStyle = (pressed: boolean, fill: string) =>
         minHeight: 46,
         paddingHorizontal: 10,
         paddingVertical: 6,
-        borderRadius: RADIUS_SM,
+        borderRadius: RADIUS,
         backgroundColor: pressed ? fill : 'transparent',
     }) as const
 
@@ -119,7 +119,7 @@ export function CommandPanel({
                         style={{
                             paddingHorizontal: 7,
                             paddingVertical: 3,
-                            borderRadius: 5,
+                            borderRadius: RADIUS,
                             overflow: 'hidden',
                             backgroundColor: theme.recessed,
                             color: theme.ink,

@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router'
 import { useCallback, useState } from 'react'
-import { Pressable, ScrollView, Text, View } from 'react-native'
+import { Pressable, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
 import { HelpBlock } from '../components/account/HelpBlock'
@@ -11,7 +11,9 @@ import { SolarIcon } from '../components/Icon'
 import { LanguageOptions } from '../components/pickers'
 import { BottomSheet } from '../components/primitives/BottomSheet'
 import { GroupedSection } from '../components/primitives/GroupedSection'
+import { placePicture } from '../components/primitives/menu-types'
 import { MenuRow } from '../components/primitives/MenuRow'
+import { PageScroll } from '../components/primitives/PageScroll'
 import { SettingsRow } from '../components/primitives/SettingsRow'
 import { currentProject, serverHostLabel } from '../components/tabs/tabs-logic'
 import { listAssistantModelChoices, readInstallationAccess } from '../lib/api'
@@ -20,7 +22,7 @@ import { formatList } from '../lib/list-format'
 import { appearanceLabelKey, appearanceValues, languageNameFor } from '../lib/pickers'
 import { queryKeys } from '../lib/query-cache'
 import { useApp } from '../lib/state'
-import { fontFor, RADIUS_SM } from '../lib/theme'
+import { fontFor, RADIUS } from '../lib/theme'
 import { useCachedQuery } from '../lib/use-query'
 
 /**
@@ -98,7 +100,7 @@ export function SettingsScreen({ onClose }: { readonly onClose: () => void }) {
                         height: 48,
                         alignItems: 'center',
                         justifyContent: 'center',
-                        borderRadius: RADIUS_SM,
+                        borderRadius: RADIUS,
                         opacity: pressed ? 0.6 : 1,
                     })}>
                     <SolarIcon
@@ -118,7 +120,7 @@ export function SettingsScreen({ onClose }: { readonly onClose: () => void }) {
                 </Text>
             </View>
 
-            <ScrollView
+            <PageScroll
                 style={{ flex: 1 }}
                 contentInsetAdjustmentBehavior="automatic"
                 keyboardShouldPersistTaps="handled"
@@ -140,11 +142,12 @@ export function SettingsScreen({ onClose }: { readonly onClose: () => void }) {
                             )
                         }
                         groups={[
-                            projects.map(({ id, name }) => ({
-                                id,
-                                label: name,
-                                selected: id === projectId,
-                                onPress: () => void setProjectId(id),
+                            projects.map(project => ({
+                                id: project.id,
+                                label: project.name,
+                                picture: placePicture(project),
+                                selected: project.id === projectId,
+                                onPress: () => void setProjectId(project.id),
                             })),
                         ]}
                     />
@@ -241,7 +244,7 @@ export function SettingsScreen({ onClose }: { readonly onClose: () => void }) {
                         }
                     />
                 </GroupedSection>
-            </ScrollView>
+            </PageScroll>
 
             <BottomSheet
                 visible={languageOpen}

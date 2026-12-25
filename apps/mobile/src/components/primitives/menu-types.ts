@@ -34,12 +34,28 @@ export type MenuIcon =
     | 'trash'
     | 'upload'
 
+/** Something with a picture of its own: a project, a workspace, a client or a channel. */
+export interface MenuPicture {
+    readonly kind: 'place' | 'channel'
+    /** As the server gave it, with its picture. */
+    readonly of: { readonly id: string; readonly name: string }
+}
+
+export const placePicture = (of: MenuPicture['of']): MenuPicture => ({ kind: 'place', of })
+export const channelPicture = (of: MenuPicture['of']): MenuPicture => ({ kind: 'channel', of })
+
 export interface MenuItem {
     readonly id: string
     readonly label: string
     /** Current value shown on a submenu entry. */
     readonly value?: string
     readonly icon?: MenuIcon
+    /** In place of an icon. */
+    readonly picture?: MenuPicture
+    /** How many things wait for somebody there. */
+    readonly count?: number
+    /** The name of the group it opens: nothing to press. */
+    readonly heading?: boolean
     /** One of several choices: the chosen one is marked. */
     readonly selected?: boolean
     readonly destructive?: boolean

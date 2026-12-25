@@ -5,6 +5,7 @@ import {
     HorizontalDivider,
     Host,
     Icon,
+    RNHostView,
     Text,
 } from '@expo/ui/jetpack-compose'
 import { defaultMinSize, fillMaxSize, padding } from '@expo/ui/jetpack-compose/modifiers'
@@ -15,9 +16,11 @@ import { KeyboardController, useKeyboardState } from 'react-native-keyboard-cont
 
 import { shortValue, submenuAt } from '../../lib/menu-path'
 import { useApp } from '../../lib/state'
-import { fontFor } from '../../lib/theme'
+import { fontFor, RADIUS } from '../../lib/theme'
+import { SolarIcon } from '../Icon'
 import { MENU_ICONS } from './menu-icons'
 import type { MenuItem, MenuProps } from './menu-types'
+import { CountBadge, MENU_MARK, MenuMark } from './MenuMark'
 
 const START: readonly string[] = []
 
@@ -81,6 +84,16 @@ export function Menu({
     const shown = groups.filter(items => items.length > 0)
     const submenu = submenuAt(shown, path)
     const row = (item: MenuItem) => {
+        if (item.heading === true)
+            return (
+                <Text
+                    key={item.id}
+                    color={theme.muted}
+                    modifiers={[padding(12, 8, 12, 4)]}
+                    style={{ fontFamily: fontFor(500, locale), fontSize: 13 }}>
+                    {item.label}
+                </Text>
+            )
         const hasChildren = item.items !== undefined && item.items.length > 0
         const color =
             item.disabled === true
@@ -106,12 +119,38 @@ export function Menu({
                         {item.label}
                     </Text>
                 </DropdownMenuItem.Text>
-                {item.icon === undefined ? null : (
+                {item.picture !== undefined ? (
+                    <DropdownMenuItem.LeadingIcon>
+                        <RNHostView matchContents>
+                            <View style={{ width: MENU_MARK, height: MENU_MARK }}>
+                                <MenuMark picture={item.picture} />
+                            </View>
+                        </RNHostView>
+                    </DropdownMenuItem.LeadingIcon>
+                ) : item.icon === undefined ? null : (
                     <DropdownMenuItem.LeadingIcon>
                         <Icon source={MENU_ICONS[item.icon]} size={20} tint={color} />
                     </DropdownMenuItem.LeadingIcon>
                 )}
-                {item.selected === true ? (
+                {item.count !== undefined && item.count > 0 ? (
+                    <DropdownMenuItem.TrailingIcon>
+                        <RNHostView matchContents>
+                            <View
+                                accessible
+                                style={{
+                                    flexDirection: 'row',
+                                    alignItems: 'center',
+                                    alignSelf: 'flex-start',
+                                    gap: 8,
+                                }}>
+                                <CountBadge count={item.count} />
+                                {item.selected === true ? (
+                                    <SolarIcon name="check" color={theme.ink} size={20} />
+                                ) : null}
+                            </View>
+                        </RNHostView>
+                    </DropdownMenuItem.TrailingIcon>
+                ) : item.selected === true ? (
                     <DropdownMenuItem.TrailingIcon>
                         <Icon source={MENU_ICONS.check} size={20} tint={theme.ink} />
                     </DropdownMenuItem.TrailingIcon>
@@ -174,7 +213,7 @@ export function Menu({
                             onDismissRequest={closeMenu}
                             // On dark, what stands over a page is lighter than it: a shadow does not show.
                             color={dark ? theme.selected : theme.surface}
-                            cornerRadius={14}
+                            cornerRadius={RADIUS}
                             // Android leaves 16 points around a menu: a higher shadow is cut under it.
                             shadowElevation={4}
                             properties={{ focusable: !keepsKeyboard }}>

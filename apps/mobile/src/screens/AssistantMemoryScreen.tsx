@@ -5,7 +5,7 @@ import {
 } from '@postdot/core/assistant-settings-forms'
 import { useRouter } from 'expo-router'
 import { useState } from 'react'
-import { RefreshControl, ScrollView, Share, Text, View } from 'react-native'
+import { RefreshControl, Share, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { SolarIcon } from '../components/Icon'
@@ -13,6 +13,7 @@ import { Page } from '../components/PageState'
 import { ActionButton } from '../components/primitives/ActionButton'
 import { GroupedSection } from '../components/primitives/GroupedSection'
 import { Menu } from '../components/primitives/Menu'
+import { PageScroll } from '../components/primitives/PageScroll'
 import { SettingsRow } from '../components/primitives/SettingsRow'
 import { SwitchRow } from '../components/primitives/SwitchRow'
 import { showToast } from '../components/Toast'
@@ -169,7 +170,7 @@ function PersonalMemoryContent({
               : say('memory_installation_off')
 
     return (
-        <ScrollView
+        <PageScroll
             refreshControl={
                 <RefreshControl
                     refreshing={refreshing || memories.isRefreshing}
@@ -402,6 +403,6 @@ function PersonalMemoryContent({
                     </GroupedSection>
                 </>
             )}
-        </ScrollView>
+        </PageScroll>
     )
 }

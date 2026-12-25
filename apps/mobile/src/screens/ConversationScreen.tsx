@@ -63,7 +63,7 @@ import { formatList } from '../lib/list-format'
 import { invalidateProjectQueries, queryCache, queryKeys } from '../lib/query-cache'
 import { useApp } from '../lib/state'
 import { contentTextStyle } from '../lib/text-direction'
-import { fontFor, RADIUS_SHEET, RADIUS_SM } from '../lib/theme'
+import { fontFor, RADIUS } from '../lib/theme'
 import { useCachedQuery } from '../lib/use-query'
 
 const POLL_MS = 2500
@@ -627,7 +627,7 @@ export function ConversationScreen({
                         height: 48,
                         alignItems: 'center',
                         justifyContent: 'center',
-                        borderRadius: RADIUS_SM,
+                        borderRadius: RADIUS,
                         opacity: pressed ? 0.6 : 1,
                     })}>
                     <SolarIcon
@@ -693,7 +693,7 @@ export function ConversationScreen({
                             height: 48,
                             alignItems: 'center',
                             justifyContent: 'center',
-                            borderRadius: RADIUS_SM,
+                            borderRadius: RADIUS,
                         }}>
                         <SolarIcon name="dots" color={theme.ink} size={22} />
                     </Menu>
@@ -777,7 +777,7 @@ export function ConversationScreen({
                                             fontSize: 16,
                                             lineHeight: 23,
                                             backgroundColor: theme.recessed,
-                                            borderRadius: RADIUS_SHEET,
+                                            borderRadius: RADIUS,
                                             paddingHorizontal: 14,
                                             paddingVertical: 10,
                                             overflow: 'hidden',

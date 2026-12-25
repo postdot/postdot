@@ -1,12 +1,14 @@
 import { useRouter } from 'expo-router'
 import { useState } from 'react'
-import { RefreshControl, ScrollView } from 'react-native'
+import { RefreshControl } from 'react-native'
 
 import { ProjectMark } from '../components/brand/ProjectMark'
 import { SolarIcon } from '../components/Icon'
 import { Page } from '../components/PageState'
 import { GroupedSection } from '../components/primitives/GroupedSection'
+import { placePicture } from '../components/primitives/menu-types'
 import { MenuRow } from '../components/primitives/MenuRow'
+import { PageScroll } from '../components/primitives/PageScroll'
 import { SettingsRow } from '../components/primitives/SettingsRow'
 import { ArchiveBlock, LifecycleBlock } from '../components/project/LifecycleBlock'
 import { useIdentityRows } from '../components/project/use-identity-rows'
@@ -59,11 +61,12 @@ export function WorkspaceScreen({ onClose }: { readonly onClose: () => void }) {
                         value={roles[highestRole(workspace.role)]}
                         disabled={busy}
                         groups={[
-                            all.map(({ id, name }) => ({
-                                id,
-                                label: name,
-                                selected: id === workspace.id,
-                                onPress: () => setChosen(id),
+                            all.map(place => ({
+                                id: place.id,
+                                label: place.name,
+                                picture: placePicture(place),
+                                selected: place.id === workspace.id,
+                                onPress: () => setChosen(place.id),
                             })),
                         ]}
                     />
@@ -115,7 +118,7 @@ export function WorkspaceScreen({ onClose }: { readonly onClose: () => void }) {
                     workspaces.find(({ id }) => id === current) ??
                     workspaces[0]
                 return (
-                    <ScrollView
+                    <PageScroll
                         contentContainerStyle={{ padding: 12, paddingBottom: 48, gap: 24 }}
                         refreshControl={
                             <RefreshControl
@@ -138,7 +141,7 @@ export function WorkspaceScreen({ onClose }: { readonly onClose: () => void }) {
                         ) : (
                             page(shown, workspaces)
                         )}
-                    </ScrollView>
+                    </PageScroll>
                 )
             }}
         </Page>

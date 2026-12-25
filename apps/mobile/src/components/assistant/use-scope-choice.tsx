@@ -12,7 +12,7 @@ import { fontFor } from '../../lib/theme'
 import { useCachedQuery } from '../../lib/use-query'
 import { ActionButton } from '../primitives/ActionButton'
 import { BottomSheet } from '../primitives/BottomSheet'
-import type { MenuItem } from '../primitives/menu-types'
+import { placePicture, channelPicture, type MenuItem } from '../primitives/menu-types'
 import { CheckMark } from '../queue/CheckMark'
 import { MutedText } from '../ui'
 
@@ -55,14 +55,14 @@ export function useScopeChoice({
         if (projectId === null) return []
         const chosen = (scope: OpenScope) => current !== null && sameScope(current, scope)
         const project: OpenScope = { kind: 'project', projectId }
+        const own = projects.find(({ id }) => id === projectId)
         const active = (channels ?? []).filter(({ state }) => state === 'active')
         return [
             {
                 id: 'scope-project',
-                icon: 'folder',
-                label:
-                    projects.find(({ id }) => id === projectId)?.name ??
-                    say(scopeWords.project.name),
+                ...(own === undefined
+                    ? { icon: 'folder' as const, label: say(scopeWords.project.name) }
+                    : { picture: placePicture(own), label: own.name }),
                 selected: chosen(project),
                 onPress: () => onChoose(project),
             },
@@ -73,11 +73,16 @@ export function useScopeChoice({
                           id: 'scope-channel',
                           icon: 'plug' as const,
                           label: say(scopeWords.channel.name),
-                          items: active.map(({ id, name }) => {
-                              const scope: OpenScope = { kind: 'channel', projectId, channelId: id }
+                          items: active.map(channel => {
+                              const scope: OpenScope = {
+                                  kind: 'channel',
+                                  projectId,
+                                  channelId: channel.id,
+                              }
                               return {
-                                  id: `scope-channel-${id}`,
-                                  label: name,
+                                  id: `scope-channel-${channel.id}`,
+                                  label: channel.name,
+                                  picture: channelPicture(channel),
                                   selected: chosen(scope),
                                   onPress: () => onChoose(scope),
                               }

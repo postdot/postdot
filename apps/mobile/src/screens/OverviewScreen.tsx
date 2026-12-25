@@ -15,7 +15,7 @@ import { queryKeys } from '../lib/query-cache'
 import { dayKey, nextDayKey, type QueuePublication } from '../lib/queue'
 import { useApp } from '../lib/state'
 import { contentTextStyle } from '../lib/text-direction'
-import { fontFor, RADIUS_MD } from '../lib/theme'
+import { fontFor, RADIUS } from '../lib/theme'
 import { useCachedQuery } from '../lib/use-query'
 import { PublicationSheet } from './PublicationSheet'
 
@@ -130,7 +130,7 @@ function Card({ children }: { readonly children: ReactNode }) {
             style={{
                 marginHorizontal: 12,
                 overflow: 'hidden',
-                borderRadius: RADIUS_MD,
+                borderRadius: RADIUS,
                 backgroundColor: theme.surface,
             }}>
             {children}
@@ -182,7 +182,7 @@ function Week({
                             gap: 4,
                             paddingTop: 10,
                             paddingBottom: 8,
-                            borderRadius: RADIUS_MD,
+                            borderRadius: RADIUS,
                             backgroundColor: day === undefined ? theme.recessed : theme.plannedDay,
                             opacity: pressed ? 0.7 : 1,
                         })}>

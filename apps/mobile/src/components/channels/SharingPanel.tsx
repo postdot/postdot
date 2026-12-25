@@ -17,6 +17,7 @@ import { useApp } from '../../lib/state'
 import { useCachedQuery } from '../../lib/use-query'
 import { ChoiceRow } from '../ChoiceRow'
 import { GroupedSection } from '../primitives/GroupedSection'
+import { placePicture } from '../primitives/menu-types'
 import { MenuRow } from '../primitives/MenuRow'
 import { showToast } from '../Toast'
 import { ErrorBanner, LoadingRow, MutedText } from '../ui'
@@ -183,6 +184,7 @@ export function SharingPanel({
                                 managers.map(project => ({
                                     id: project.projectId,
                                     label: project.name,
+                                    picture: placePicture({ ...project, id: project.projectId }),
                                     onPress: () =>
                                         askBefore(
                                             {

@@ -11,6 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Page } from '../components/PageState'
 import { ActionButton } from '../components/primitives/ActionButton'
 import { GroupedSection } from '../components/primitives/GroupedSection'
+import { channelPicture } from '../components/primitives/menu-types'
 import { MenuRow } from '../components/primitives/MenuRow'
 import { SettingsRow } from '../components/primitives/SettingsRow'
 import { SwitchRow } from '../components/primitives/SwitchRow'
@@ -374,14 +375,15 @@ function Reading({
                                     value={named(chosen) ?? noChannel}
                                     disabled={disabled}
                                     groups={[
-                                        channels.map(({ id, name }) => ({
-                                            id,
-                                            label: name,
-                                            selected: id === chosen,
+                                        channels.map(channel => ({
+                                            id: channel.id,
+                                            label: channel.name,
+                                            picture: channelPicture(channel),
+                                            selected: channel.id === chosen,
                                             onPress: () =>
                                                 onChange({
                                                     ...file,
-                                                    channelIds: { ...others, [value]: id },
+                                                    channelIds: { ...others, [value]: channel.id },
                                                 }),
                                         })),
                                         [

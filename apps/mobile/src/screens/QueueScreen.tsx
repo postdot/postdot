@@ -55,7 +55,7 @@ import {
     type QueueFilterState,
 } from '../lib/queue-filters'
 import { useApp } from '../lib/state'
-import { fontFor, RADIUS_SM } from '../lib/theme'
+import { fontFor, RADIUS } from '../lib/theme'
 import { usePlanChoice } from '../lib/use-plan-choice'
 import { useCachedQuery } from '../lib/use-query'
 import { PublicationSheet } from './PublicationSheet'
@@ -717,7 +717,7 @@ export function QueueScreen({
                             marginTop: 12,
                             paddingHorizontal: 12,
                             paddingVertical: 10,
-                            borderRadius: RADIUS_SM,
+                            borderRadius: RADIUS,
                             borderCurve: 'continuous',
                             backgroundColor: theme.recessed,
                         }}>
@@ -741,7 +741,7 @@ export function QueueScreen({
                                 minHeight: 36,
                                 justifyContent: 'center',
                                 paddingHorizontal: 8,
-                                borderRadius: RADIUS_SM,
+                                borderRadius: RADIUS,
                                 opacity: pressed ? 0.6 : 1,
                             })}>
                             <SolarIcon name="close" color={theme.muted} size={16} />

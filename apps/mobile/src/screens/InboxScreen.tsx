@@ -66,7 +66,7 @@ import { queryCache, queryKeys } from '../lib/query-cache'
 import { useApp } from '../lib/state'
 import { studioKey } from '../lib/studio-messages'
 import { contentTextStyle } from '../lib/text-direction'
-import { fontFor, RADIUS_MD, RADIUS_SM } from '../lib/theme'
+import { fontFor, RADIUS } from '../lib/theme'
 import { useCachedQuery } from '../lib/use-query'
 import { draftReply, helpFailure, triageComment, type InboxTriageResult } from '../lib/writing-help'
 
@@ -639,7 +639,7 @@ export function InboxScreen() {
                                     marginStart: -8,
                                     alignItems: 'center',
                                     justifyContent: 'center',
-                                    borderRadius: RADIUS_SM,
+                                    borderRadius: RADIUS,
                                     opacity: pressed ? 0.6 : 1,
                                 })}>
                                 <SolarIcon
@@ -675,7 +675,7 @@ export function InboxScreen() {
                                         marginEnd: -6,
                                         alignItems: 'center',
                                         justifyContent: 'center',
-                                        borderRadius: RADIUS_SM,
+                                        borderRadius: RADIUS,
                                         opacity: pressed ? 0.6 : 1,
                                     })}>
                                     <SolarIcon name="magnifier" color={theme.muted} size={20} />
@@ -997,7 +997,7 @@ function OpenComment({
                     openPublication(projectId, comment.publicationId)
                 }}
                 style={({ pressed }) => ({
-                    borderRadius: RADIUS_SM,
+                    borderRadius: RADIUS,
                     backgroundColor: theme.recessed,
                     padding: 12,
                     gap: 8,
@@ -1094,7 +1094,7 @@ function OpenComment({
                         alignItems: 'flex-end',
                         borderWidth: 1,
                         borderColor: theme.border,
-                        borderRadius: RADIUS_MD,
+                        borderRadius: RADIUS,
                         borderCurve: 'continuous',
                         backgroundColor: theme.background,
                         paddingStart: 14,
@@ -1189,7 +1189,7 @@ function ReplyKey({
                 marginVertical: 4,
                 alignItems: 'center',
                 justifyContent: 'center',
-                borderRadius: RADIUS_SM,
+                borderRadius: RADIUS,
                 backgroundColor: strong ? theme.action : 'transparent',
                 opacity: disabled && !busy ? 0.3 : pressed ? 0.6 : 1,
             })}>

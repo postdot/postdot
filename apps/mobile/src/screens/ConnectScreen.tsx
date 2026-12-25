@@ -30,7 +30,7 @@ import { peekPendingTarget } from '../lib/push'
 import { isPublicHttpServerUrl, normalizeServerUrl } from '../lib/server-url'
 import { useApp } from '../lib/state'
 import { isWebTarget, tokenStorage } from '../lib/storage'
-import { fontFor, RADIUS_SM } from '../lib/theme'
+import { fontFor, RADIUS } from '../lib/theme'
 
 type AuthMethod = 'email' | 'apiKey'
 type Step = 'server' | 'auth' | 'project'
@@ -265,7 +265,7 @@ export function ConnectScreen() {
                             height: 48,
                             alignItems: 'center',
                             justifyContent: 'center',
-                            borderRadius: RADIUS_SM,
+                            borderRadius: RADIUS,
                             opacity: pressed ? 0.6 : 1,
                         })}>
                         <SolarIcon name="settings" color={theme.ink} size={22} />
@@ -357,7 +357,7 @@ export function ConnectScreen() {
                                 minHeight: 52,
                                 paddingStart: 16,
                                 paddingEnd: 8,
-                                borderRadius: RADIUS_SM,
+                                borderRadius: RADIUS,
                                 borderCurve: 'continuous',
                                 backgroundColor: theme.recessed,
                             }}>
@@ -388,7 +388,7 @@ export function ConnectScreen() {
                                     minHeight: 44,
                                     justifyContent: 'center',
                                     paddingHorizontal: 12,
-                                    borderRadius: RADIUS_SM,
+                                    borderRadius: RADIUS,
                                     opacity: pressed ? 0.6 : 1,
                                 })}>
                                 <Text

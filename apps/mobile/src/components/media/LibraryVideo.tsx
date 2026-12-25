@@ -3,7 +3,7 @@ import { useVideoPlayer, VideoView } from 'expo-video'
 import { View } from 'react-native'
 
 import { useApp } from '../../lib/state'
-import { RADIUS_SM } from '../../lib/theme'
+import { RADIUS } from '../../lib/theme'
 import { ErrorBanner } from '../ui'
 
 /** A video of the library, played with the phone's own controls. It waits to be started. */
@@ -34,7 +34,7 @@ export default function LibraryVideo({
                     maxHeight: 420,
                     aspectRatio,
                     alignSelf: 'center',
-                    borderRadius: RADIUS_SM,
+                    borderRadius: RADIUS,
                     overflow: 'hidden',
                     backgroundColor: '#000000',
                 }}

@@ -26,7 +26,7 @@ import { deliveryCounters, deliveryDays } from '../lib/performance'
 import { queryKeys } from '../lib/query-cache'
 import { useApp } from '../lib/state'
 import { contentTextStyle } from '../lib/text-direction'
-import { fontFor, RADIUS_SM } from '../lib/theme'
+import { fontFor, RADIUS } from '../lib/theme'
 import { useCachedQuery } from '../lib/use-query'
 import { ChannelAvatar } from './brand/ChannelAvatar'
 import { providerLabel } from './brand/provider-brand-marks'
@@ -143,9 +143,7 @@ function BlockCard({ children }: { readonly children: React.ReactNode }) {
         <View
             style={{
                 backgroundColor: theme.surface,
-                borderWidth: 1,
-                borderColor: theme.border,
-                borderRadius: RADIUS_SM,
+                borderRadius: RADIUS,
                 padding: 12,
                 gap: 8,
                 marginTop: 10,
@@ -211,10 +209,8 @@ function ChoicesBlock({
                         minHeight: 44,
                         justifyContent: 'center',
                         paddingHorizontal: 12,
-                        borderWidth: 1,
-                        borderColor: theme.border,
-                        borderRadius: RADIUS_SM,
-                        backgroundColor: theme.background,
+                        borderRadius: RADIUS,
+                        backgroundColor: theme.selected,
                         opacity: onChoose === undefined ? 0.5 : pressed ? 0.75 : 1,
                     })}>
                     <Text
@@ -729,7 +725,7 @@ function PerformanceBlock({
                             flex: 1,
                             height: Math.max(4, Math.round((56 * (item.value ?? 0)) / max)),
                             backgroundColor: theme.action,
-                            borderRadius: 1,
+                            borderRadius: RADIUS,
                         }}
                     />
                 ))}
@@ -785,7 +781,7 @@ function ImageDesignBlock({
                     style={{
                         width: '100%',
                         height: 180,
-                        borderRadius: RADIUS_SM,
+                        borderRadius: RADIUS,
                         backgroundColor: theme.recessed,
                     }}
                 />

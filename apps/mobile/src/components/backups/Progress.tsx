@@ -2,6 +2,7 @@ import { View } from 'react-native'
 
 import { formatFileSize } from '../../lib/media-library'
 import { useApp } from '../../lib/state'
+import { circle } from '../../lib/theme'
 import { LoadingRow, MutedText } from '../ui'
 
 /** How far a backup, a check or a restore is: one sentence, one line, and real sizes. */
@@ -28,7 +29,7 @@ export function Progress({
             <View
                 style={{
                     height: 6,
-                    borderRadius: 3,
+                    borderRadius: circle(6),
                     overflow: 'hidden',
                     backgroundColor: theme.recessed,
                 }}>
@@ -36,7 +37,7 @@ export function Progress({
                     style={{
                         width: `${Math.max(percent, 2)}%`,
                         height: 6,
-                        borderRadius: 3,
+                        borderRadius: circle(6),
                         backgroundColor: theme.action,
                     }}
                 />

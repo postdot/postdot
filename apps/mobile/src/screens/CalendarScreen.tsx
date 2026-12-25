@@ -63,7 +63,7 @@ import {
 import type { NamedOption } from '../lib/queue-filters'
 import { useApp } from '../lib/state'
 import { contentTextStyle } from '../lib/text-direction'
-import { fontFor, RADIUS_SM, type MobileTheme } from '../lib/theme'
+import { circle, fontFor, type MobileTheme, RADIUS } from '../lib/theme'
 import { usePlanChoice } from '../lib/use-plan-choice'
 import { useCachedQuery } from '../lib/use-query'
 import { PublicationSheet } from './PublicationSheet'
@@ -249,7 +249,7 @@ function DayCell({
                 style={{
                     width: square,
                     height: square,
-                    borderRadius: RADIUS_SM,
+                    borderRadius: RADIUS,
                     alignItems: 'center',
                     justifyContent: 'center',
                     backgroundColor: selected ? theme.action : 'transparent',
@@ -268,7 +268,7 @@ function DayCell({
                 style={{
                     width: 12,
                     height: 2,
-                    borderRadius: 1,
+                    borderRadius: circle(2),
                     backgroundColor: mark === null ? 'transparent' : markColor,
                 }}
             />

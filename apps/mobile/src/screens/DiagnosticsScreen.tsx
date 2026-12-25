@@ -2,14 +2,16 @@ import { buildAgentReportPrompt } from '@postdot/core/diagnostics-agent-prompt'
 import * as Clipboard from 'expo-clipboard'
 import { useRouter } from 'expo-router'
 import { useState } from 'react'
-import { RefreshControl, ScrollView, Text, View } from 'react-native'
+import { RefreshControl, Text, View } from 'react-native'
 
 import { FactRow } from '../components/FactRow'
 import { useSending } from '../components/FormBody'
 import { Page } from '../components/PageState'
 import { ActionButton } from '../components/primitives/ActionButton'
 import { BottomSheet } from '../components/primitives/BottomSheet'
+import { ButtonGroup } from '../components/primitives/ButtonGroup'
 import { GroupedSection } from '../components/primitives/GroupedSection'
+import { PageScroll } from '../components/primitives/PageScroll'
 import { Block } from '../components/project/Block'
 import { showToast } from '../components/Toast'
 import { ErrorBanner, MutedText } from '../components/ui'
@@ -47,7 +49,7 @@ export function DiagnosticsScreen({ onClose }: { readonly onClose: () => void })
         <>
             <Page title={say('diagnostics_title')} onClose={onClose} query={problems}>
                 {({ items }) => (
-                    <ScrollView
+                    <PageScroll
                         contentContainerStyle={{ padding: 16, gap: 24, paddingBottom: 48 }}
                         refreshControl={
                             <RefreshControl
@@ -103,7 +105,7 @@ export function DiagnosticsScreen({ onClose }: { readonly onClose: () => void })
                                 }
                             />
                         )}
-                    </ScrollView>
+                    </PageScroll>
                 )}
             </Page>
             {report === null ? null : (
@@ -241,7 +243,7 @@ function ReportSheet({
                     onPress={() => copy(buildAgentReportPrompt(report))}
                 />
                 <MutedText>{say('diagnostics_report_agent_description')}</MutedText>
-                <View style={{ flexDirection: 'row', gap: 8 }}>
+                <ButtonGroup>
                     <ActionButton
                         variant="secondary"
                         icon="copy"
@@ -256,7 +258,7 @@ function ReportSheet({
                         style={{ flex: 1 }}
                         onPress={() => void download(report)}
                     />
-                </View>
+                </ButtonGroup>
                 <Text
                     style={{
                         direction: 'ltr',

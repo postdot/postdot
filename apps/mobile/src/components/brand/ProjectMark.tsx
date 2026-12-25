@@ -4,7 +4,7 @@ import { StyleSheet, Text, View } from 'react-native'
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
 
 import { channelImageSource, channelImageUrl, type MobileCredentials } from '../../lib/api'
-import { fontFor, RADIUS_SM } from '../../lib/theme'
+import { fontFor, RADIUS } from '../../lib/theme'
 import { channelMonogram } from './channel-monogram'
 import { hueColors, identityColors } from './identity-color'
 
@@ -27,7 +27,7 @@ export function ProjectMark({
     const box = {
         width: size,
         height: size,
-        borderRadius: RADIUS_SM,
+        borderRadius: RADIUS,
         overflow: 'hidden',
         alignItems: 'center',
         justifyContent: 'center',

@@ -10,7 +10,7 @@ import { dayKey, tomorrowDayKey } from '../lib/queue'
 import { useApp } from '../lib/state'
 import { studioKey, type StudioMessageKey } from '../lib/studio-messages'
 import { contentTextStyle } from '../lib/text-direction'
-import { fontFor, RADIUS_SM } from '../lib/theme'
+import { fontFor, RADIUS } from '../lib/theme'
 import { ProviderLogo } from './brand/ProviderLogo'
 import { SolarIcon } from './Icon'
 import { CheckMark } from './queue/CheckMark'
@@ -159,7 +159,7 @@ export const PostRowItem = memo(function PostRowItem({
                                             // The one bright badge of a row: this post waits.
                                             color: theme.highlightInk,
                                             backgroundColor: theme.highlight,
-                                            borderRadius: 4,
+                                            borderRadius: RADIUS,
                                             overflow: 'hidden',
                                             paddingHorizontal: 7,
                                             paddingVertical: 1,
@@ -181,7 +181,7 @@ export const PostRowItem = memo(function PostRowItem({
                     style={{
                         width: 48,
                         height: 48,
-                        borderRadius: RADIUS_SM,
+                        borderRadius: RADIUS,
                         backgroundColor: theme.recessed,
                     }}
                 />

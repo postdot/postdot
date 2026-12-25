@@ -5,7 +5,7 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler'
 
 import { formatLocaleNumber } from '../../lib/dates'
 import { useApp } from '../../lib/state'
-import { fontFor, RADIUS_SM } from '../../lib/theme'
+import { circle, fontFor, RADIUS } from '../../lib/theme'
 import { SolarIcon, type IconName } from '../Icon'
 
 const tick = () => void Haptics.selectionAsync().catch(() => undefined)
@@ -41,7 +41,7 @@ export function ToolButton({
                 gap: 4,
                 alignItems: 'center',
                 justifyContent: 'center',
-                borderRadius: RADIUS_SM,
+                borderRadius: RADIUS,
                 backgroundColor: selected ? theme.recessed : 'transparent',
                 opacity: disabled ? 0.4 : pressed ? 0.6 : 1,
             })}>
@@ -103,7 +103,7 @@ export function DoneButton({ onPress }: { readonly onPress: () => void }) {
                 height: 40,
                 alignItems: 'center',
                 justifyContent: 'center',
-                borderRadius: RADIUS_SM,
+                borderRadius: RADIUS,
                 backgroundColor: theme.ink,
                 opacity: pressed ? 0.7 : 1,
             })}>
@@ -173,7 +173,7 @@ export function Chip({
                 flexDirection: 'row',
                 alignItems: 'center',
                 justifyContent: 'center',
-                borderRadius: RADIUS_SM,
+                borderRadius: RADIUS,
                 backgroundColor: selected ? theme.ink : theme.recessed,
                 opacity: pressed ? 0.7 : 1,
             })}>
@@ -328,14 +328,14 @@ export function Slider({
                             style={{
                                 height: 4,
                                 marginHorizontal: THUMB / 2,
-                                borderRadius: 2,
+                                borderRadius: circle(4),
                                 backgroundColor: theme.selected,
                             }}>
                             <View
                                 style={{
                                     position: 'absolute',
                                     height: 4,
-                                    borderRadius: 2,
+                                    borderRadius: circle(4),
                                     backgroundColor: theme.ink,
                                     left: `${Math.min(zero, share) * 100}%`,
                                     width: `${Math.abs(share - zero) * 100}%`,
@@ -350,7 +350,7 @@ export function Slider({
                             left: share * room,
                             width: THUMB,
                             height: THUMB,
-                            borderRadius: THUMB / 2,
+                            borderRadius: circle(THUMB),
                             backgroundColor: '#ffffff',
                             borderWidth: 2,
                             borderColor: theme.ink,

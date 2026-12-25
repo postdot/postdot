@@ -1,8 +1,13 @@
-import { expect, it } from 'bun:test'
+import { describe, expect, it } from 'bun:test'
 
 import type { Project } from '@postdot/client'
 
-import { EVERY_CLIENT, NO_CLIENT, projectsByWorkspace } from './project-overviews'
+import {
+    EVERY_CLIENT,
+    NO_CLIENT,
+    projectMenuGroups,
+    projectsByWorkspace,
+} from './project-overviews'
 
 const project = (id: string, workspaceId: string, clientId: string | null = null) =>
     ({ id, name: id, workspaceId, clientId }) as unknown as Project
@@ -38,4 +43,49 @@ it('narrows to a client, or to the projects without one', () => {
         ['Two', 'b'],
         [null, 'guest'],
     ])
+})
+
+describe('projectMenuGroups', () => {
+    const project = (id: string, workspaceId: string, clientId: string | null = null) =>
+        ({ id, name: id, workspaceId, clientId }) as unknown as Project
+    const ids = (groups: ReturnType<typeof projectMenuGroups>) =>
+        groups.map(({ title, projects }) => [title, projects.map(({ id }) => id)])
+
+    it('is one plain list until something tells the projects apart', () => {
+        const projects = [project('a', 'one'), project('b', 'one')]
+        expect(ids(projectMenuGroups(projects, null, 'No client'))).toEqual([[null, ['a', 'b']]])
+        const home = { workspaces: [{ id: 'one', name: 'One' }], clients: [] }
+        expect(ids(projectMenuGroups(projects, home, 'No client'))).toEqual([[null, ['a', 'b']]])
+    })
+
+    it('names the clients of one workspace, and what belongs to none', () => {
+        const home = {
+            workspaces: [{ id: 'one', name: 'One' }],
+            clients: [
+                { id: 'pier', name: 'North Pier' },
+                { id: 'empty', name: 'Nobody' },
+            ],
+        }
+        const projects = [project('a', 'one'), project('b', 'one', 'pier')]
+        expect(ids(projectMenuGroups(projects, home, 'No client'))).toEqual([
+            ['North Pier', ['b']],
+            ['No client', ['a']],
+        ])
+    })
+
+    it('names the workspaces when there are several', () => {
+        const home = {
+            workspaces: [
+                { id: 'one', name: 'One' },
+                { id: 'two', name: 'Two' },
+            ],
+            clients: [],
+        }
+        expect(
+            ids(projectMenuGroups([project('a', 'one'), project('b', 'two')], home, 'No client'))
+        ).toEqual([
+            ['One', ['a']],
+            ['Two', ['b']],
+        ])
+    })
 })
