@@ -87,6 +87,7 @@ function RootLayout() {
                 <Stack.Screen name="assistant/shared" />
                 <Stack.Screen name="assistant/settings" />
                 <Stack.Screen name="assistant/connection" />
+                <Stack.Screen name="assistant/limits" />
                 <Stack.Screen name="assistant/budgets" />
                 <Stack.Screen name="assistant/writing-help" />
                 <Stack.Screen name="assistant/transcription" />

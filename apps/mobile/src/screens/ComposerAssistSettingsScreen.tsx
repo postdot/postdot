@@ -19,21 +19,25 @@ import { queryCache, queryKeys } from '../lib/query-cache'
 import { useApp } from '../lib/state'
 import { fontFor } from '../lib/theme'
 import { useCachedQuery } from '../lib/use-query'
+import { useCloseGuard, useUnsavedBack } from '../lib/use-unsaved-back'
 
 /** Installation toggle and usage count for writing suggestions in the composer. */
 export function ComposerAssistSettingsScreen({ onClose }: { readonly onClose: () => void }) {
     const { say, connection: server } = useApp()
+    const { requestClose, setGuard } = useCloseGuard(onClose)
     const settings = useCachedQuery(
         server === null ? null : queryKeys.composerAssistSettings(),
         () => readComposerAssistSettings(server!)
     )
     return (
-        <Page title={say('composer_assist_settings_title')} onClose={onClose} query={settings}>
+        <Page title={say('composer_assist_settings_title')} onClose={requestClose} query={settings}>
             {data => (
                 <ComposerAssistContent
                     settings={data}
                     refreshing={settings.isRefreshing}
                     onRefresh={() => void settings.refresh()}
+                    onClose={onClose}
+                    setGuard={setGuard}
                 />
             )}
         </Page>
@@ -44,10 +48,14 @@ function ComposerAssistContent({
     settings,
     refreshing,
     onRefresh,
+    onClose,
+    setGuard,
 }: {
     readonly settings: ComposerAssistSettings
     readonly refreshing: boolean
     readonly onRefresh: () => void
+    readonly onClose: () => void
+    readonly setGuard: (next: (() => void) | null) => void
 }) {
     const { say, theme, locale, connection: server, expireSession } = useApp()
     const insets = useSafeAreaInsets()
@@ -56,6 +64,8 @@ function ComposerAssistContent({
     const [problem, setProblem] = useState<string | null>(null)
     const dirty = enabled !== settings.enabled
     const usageCount = Object.values(settings.usage).reduce((total, count) => total + count, 0)
+
+    useUnsavedBack({ dirty, busy: pending, onClose, setGuard })
 
     async function save() {
         if (pending || !dirty) return

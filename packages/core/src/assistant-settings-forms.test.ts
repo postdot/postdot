@@ -4,6 +4,7 @@ import {
     assistantBudgetsInputFromCaps,
     assistantMemoryAllProjectsScope,
     assistantMemoryLimitsFromParsed,
+    assistantUsagePersonName,
     formatAssistantMemoryExport,
     groupAssistantMemoriesByScope,
     memoryInstallationGuidance,
@@ -14,10 +15,12 @@ import {
     parseWebSearchBudget,
     sortAssistantUsagePeople,
     transcriptionCanQueryModels,
+    transcriptionFormDirty,
     transcriptionFormStart,
     transcriptionKeepsKey,
     transcriptionPayload,
     webSearchCanTest,
+    webSearchFormDirty,
     webSearchFormStart,
     webSearchKeepsKey,
     webSearchPayload,
@@ -63,11 +66,39 @@ describe('assistant usage budgets helpers', () => {
 
     test('orders usage rows by total tokens, then calls, then person id', () => {
         const sorted = sortAssistantUsagePeople([
-            { userId: 'b', inputTokens: 10, outputTokens: 10, totalTokens: 20, events: 2 },
-            { userId: 'a', inputTokens: 10, outputTokens: 10, totalTokens: 20, events: 2 },
-            { userId: 'c', inputTokens: 50, outputTokens: 50, totalTokens: 100, events: 1 },
+            {
+                userId: 'b',
+                name: 'Ben',
+                inputTokens: 10,
+                outputTokens: 10,
+                totalTokens: 20,
+                events: 2,
+            },
+            {
+                userId: 'a',
+                name: 'Ada',
+                inputTokens: 10,
+                outputTokens: 10,
+                totalTokens: 20,
+                events: 2,
+            },
+            {
+                userId: 'c',
+                name: null,
+                inputTokens: 50,
+                outputTokens: 50,
+                totalTokens: 100,
+                events: 1,
+            },
         ])
         expect(sorted.map(row => row.userId)).toEqual(['c', 'a', 'b'])
+        expect(assistantUsagePersonName(sorted[0]!, 'Former participant')).toBe(
+            'Former participant'
+        )
+        expect(assistantUsagePersonName(sorted[1]!, 'Former participant')).toBe('Ada')
+        expect(assistantUsagePersonName({ name: '  ' }, 'Former participant')).toBe(
+            'Former participant'
+        )
     })
 })
 
@@ -110,6 +141,9 @@ describe('transcription settings form helpers', () => {
 
         const cleared = transcriptionPayload({ ...form, apiKey: null }, saved.maxSeconds)
         expect(cleared.apiKey).toBeNull()
+        expect(transcriptionFormDirty(form, saved)).toBe(false)
+        expect(transcriptionFormDirty({ ...form, model: 'whisper-2' }, saved)).toBe(true)
+        expect(transcriptionFormDirty({ ...form, apiKey: null }, saved)).toBe(true)
     })
 
     test('queries live models only when credentials or server URL are present', () => {
@@ -184,6 +218,9 @@ describe('web search settings form helpers', () => {
         expect(payload.searchesPerDay).toBe(100)
         expect(payload.pageReadsPerDay).toBe(300)
         expect('apiKey' in payload).toBe(false)
+        expect(webSearchFormDirty(form, saved)).toBe(false)
+        expect(webSearchFormDirty({ ...form, searchesPerDay: '200' }, saved)).toBe(true)
+        expect(webSearchFormDirty({ ...form, apiKey: null }, saved)).toBe(true)
     })
 })
 

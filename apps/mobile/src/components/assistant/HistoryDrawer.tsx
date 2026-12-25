@@ -431,9 +431,7 @@ export function HistoryDrawer({
                 <Pressable
                     accessibilityRole="button"
                     accessibilityLabel={
-                        canManage
-                            ? say('assistant_settings_title')
-                            : say('nav_preferences_assistant_memory')
+                        canManage ? say('assistant_title') : say('nav_preferences_assistant_memory')
                     }
                     onPress={() => {
                         onClose()

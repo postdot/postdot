@@ -1,5 +1,6 @@
 import {
     assistantBudgetsInputFromCaps,
+    assistantUsagePersonName,
     budgetCapFieldsFromSaved,
     budgetCapText,
     parseAssistantBudgetCap,
@@ -334,7 +335,12 @@ export function AssistantUsageSummary({
                             <div
                                 key={person.userId}
                                 className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-baseline gap-x-4 border-t border-border/60 py-2 text-sm">
-                                <span className="min-w-0 break-words">{person.userId}</span>
+                                <span className="min-w-0 break-words">
+                                    {assistantUsagePersonName(
+                                        person,
+                                        m.shared_former_participant()
+                                    )}
+                                </span>
                                 <span className="text-right font-medium tabular-nums">
                                     {formatNumber(person.totalTokens, locale)}
                                 </span>

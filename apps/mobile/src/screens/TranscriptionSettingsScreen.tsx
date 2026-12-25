@@ -1,6 +1,7 @@
 import {
     parseTranscriptionMaxSeconds,
     transcriptionCanQueryModels,
+    transcriptionFormDirty,
     transcriptionFormStart,
     transcriptionKeepsKey,
     transcriptionLanguages,
@@ -36,21 +37,25 @@ import { queryCache, queryKeys } from '../lib/query-cache'
 import { useApp } from '../lib/state'
 import { fontFor } from '../lib/theme'
 import { useCachedQuery } from '../lib/use-query'
+import { useCloseGuard, useUnsavedBack } from '../lib/use-unsaved-back'
 
 /** Dictation settings: transcription provider, credentials, live models and recording limit. */
 export function TranscriptionSettingsScreen({ onClose }: { readonly onClose: () => void }) {
     const { say, connection: server } = useApp()
+    const { requestClose, setGuard } = useCloseGuard(onClose)
     const settings = useCachedQuery(
         server === null ? null : queryKeys.transcriptionSettings(),
         () => readTranscriptionSettings(server!)
     )
     return (
-        <Page title={say('transcription_settings_title')} onClose={onClose} query={settings}>
+        <Page title={say('transcription_settings_title')} onClose={requestClose} query={settings}>
             {data => (
                 <TranscriptionForm
                     saved={data}
                     refreshing={settings.isRefreshing}
                     onRefresh={() => void settings.refresh()}
+                    onClose={onClose}
+                    setGuard={setGuard}
                 />
             )}
         </Page>
@@ -61,10 +66,14 @@ function TranscriptionForm({
     saved,
     refreshing,
     onRefresh,
+    onClose,
+    setGuard,
 }: {
     readonly saved: TranscriptionSettings
     readonly refreshing: boolean
     readonly onRefresh: () => void
+    readonly onClose: () => void
+    readonly setGuard: (next: (() => void) | null) => void
 }) {
     const { say, theme, locale, connection: server, expireSession } = useApp()
     const insets = useSafeAreaInsets()
@@ -81,6 +90,9 @@ function TranscriptionForm({
     const compatibleLabel = say('transcription_settings_provider_compatible')
     const keyKept = transcriptionKeepsKey(form, saved)
     const maxSecondsInvalid = parseTranscriptionMaxSeconds(form.maxSeconds) === undefined
+    const dirty = transcriptionFormDirty(form, saved)
+
+    useUnsavedBack({ dirty, busy: pending !== null, onClose, setGuard })
     const canQuery =
         form.enabled &&
         transcriptionCanQueryModels({
@@ -441,7 +453,7 @@ function TranscriptionForm({
                         style={{ flex: 1 }}
                         label={say('common_save')}
                         loading={pending === 'save'}
-                        disabled={pending !== null || (form.enabled && maxSecondsInvalid)}
+                        disabled={pending !== null || !dirty || (form.enabled && maxSecondsInvalid)}
                         onPress={() => void save()}
                     />
                 </View>

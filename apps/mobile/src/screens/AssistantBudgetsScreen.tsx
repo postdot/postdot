@@ -1,5 +1,6 @@
 import {
     assistantBudgetsInputFromCaps,
+    assistantUsagePersonName,
     budgetCapFieldsFromSaved,
     budgetCapText,
     parseAssistantBudgetCap,
@@ -33,6 +34,7 @@ import { studioKey, type StudioMessageKey } from '../lib/studio-messages'
 import { contentTextStyle } from '../lib/text-direction'
 import { fontFor } from '../lib/theme'
 import { useCachedQuery } from '../lib/use-query'
+import { useCloseGuard, useUnsavedBack } from '../lib/use-unsaved-back'
 
 const CAP_FIELDS: readonly {
     readonly key: AssistantBudgetCapKey
@@ -59,16 +61,19 @@ const CAP_FIELDS: readonly {
 /** Monthly assistant token usage, budget caps and the automations kill switch. */
 export function AssistantBudgetsScreen({ onClose }: { readonly onClose: () => void }) {
     const { say, connection: server } = useApp()
+    const { requestClose, setGuard } = useCloseGuard(onClose)
     const usage = useCachedQuery(server === null ? null : queryKeys.assistantUsage(), () =>
         readAssistantUsage(server!)
     )
     return (
-        <Page title={say('assistant_budgets_title')} onClose={onClose} query={usage}>
+        <Page title={say('assistant_budgets_title')} onClose={requestClose} query={usage}>
             {data => (
                 <BudgetsContent
                     usage={data}
                     refreshing={usage.isRefreshing}
                     onRefresh={() => void usage.refresh()}
+                    onClose={onClose}
+                    setGuard={setGuard}
                 />
             )}
         </Page>
@@ -79,10 +84,14 @@ function BudgetsContent({
     usage,
     refreshing,
     onRefresh,
+    onClose,
+    setGuard,
 }: {
     readonly usage: AssistantUsage
     readonly refreshing: boolean
     readonly onRefresh: () => void
+    readonly onClose: () => void
+    readonly setGuard: (next: (() => void) | null) => void
 }) {
     const { say, theme, locale, connection: server, expireSession } = useApp()
     const insets = useSafeAreaInsets()
@@ -112,6 +121,8 @@ function BudgetsContent({
         caps.monthlyImageGenerationCap !== budgetCapText(usage.budgets.monthlyImageGenerationCap)
     const busy = capsPending || togglePending
     const people = sortAssistantUsagePeople(usage.perUser)
+
+    useUnsavedBack({ dirty, busy, onClose, setGuard })
 
     async function saveCaps() {
         const input = assistantBudgetsInputFromCaps(caps, locale)
@@ -211,42 +222,48 @@ function BudgetsContent({
                             {say('assistant_budgets_empty')}
                         </Text>
                     ) : (
-                        people.map(person => (
-                            <View
-                                key={person.userId}
-                                style={{
-                                    flexDirection: 'row',
-                                    alignItems: 'center',
-                                    gap: 12,
-                                    minHeight: 52,
-                                    paddingHorizontal: 16,
-                                    paddingVertical: 10,
-                                }}>
-                                <Text
-                                    numberOfLines={1}
+                        people.map(person => {
+                            const displayName = assistantUsagePersonName(
+                                person,
+                                say('shared_former_participant')
+                            )
+                            return (
+                                <View
+                                    key={person.userId}
                                     style={{
-                                        flex: 1,
-                                        color: theme.ink,
-                                        fontFamily: fontFor(400, locale),
-                                        fontSize: 15,
-                                        ...contentTextStyle(person.userId),
+                                        flexDirection: 'row',
+                                        alignItems: 'center',
+                                        gap: 12,
+                                        minHeight: 52,
+                                        paddingHorizontal: 16,
+                                        paddingVertical: 10,
                                     }}>
-                                    {person.userId}
-                                </Text>
-                                <Text
-                                    style={{
-                                        color: theme.muted,
-                                        fontFamily: fontFor(500, locale),
-                                        fontSize: 14,
-                                        fontVariant: ['tabular-nums'],
-                                    }}>
-                                    {formatList(locale, [
-                                        formatLocaleNumber(locale, person.totalTokens),
-                                        `${formatLocaleNumber(locale, person.events)} ${say('assistant_budgets_calls_label')}`,
-                                    ])}
-                                </Text>
-                            </View>
-                        ))
+                                    <Text
+                                        numberOfLines={1}
+                                        style={{
+                                            flex: 1,
+                                            color: theme.ink,
+                                            fontFamily: fontFor(400, locale),
+                                            fontSize: 15,
+                                            ...contentTextStyle(displayName),
+                                        }}>
+                                        {displayName}
+                                    </Text>
+                                    <Text
+                                        style={{
+                                            color: theme.muted,
+                                            fontFamily: fontFor(500, locale),
+                                            fontSize: 14,
+                                            fontVariant: ['tabular-nums'],
+                                        }}>
+                                        {formatList(locale, [
+                                            formatLocaleNumber(locale, person.totalTokens),
+                                            `${formatLocaleNumber(locale, person.events)} ${say('assistant_budgets_calls_label')}`,
+                                        ])}
+                                    </Text>
+                                </View>
+                            )
+                        })
                     )}
                 </GroupedSection>
 

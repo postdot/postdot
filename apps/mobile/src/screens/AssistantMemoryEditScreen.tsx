@@ -33,6 +33,7 @@ import { queryCache, queryKeys } from '../lib/query-cache'
 import { useApp } from '../lib/state'
 import { fontFor } from '../lib/theme'
 import { useCachedQuery } from '../lib/use-query'
+import { useCloseGuard, useUnsavedBack } from '../lib/use-unsaved-back'
 
 /** Add or edit one saved personal preference for the Assistant. */
 export function AssistantMemoryEditScreen({
@@ -44,6 +45,7 @@ export function AssistantMemoryEditScreen({
     readonly onClose: () => void
 }) {
     const { say, connection: server } = useApp()
+    const { requestClose, setGuard } = useCloseGuard(onClose)
     const memories = useCachedQuery(
         server === null || memoryId === null ? null : queryKeys.assistantMemories(),
         () => listAssistantMemories(server!)
@@ -54,19 +56,20 @@ export function AssistantMemoryEditScreen({
         return (
             <Page
                 title={title}
-                onClose={onClose}
+                onClose={requestClose}
                 query={{ data: true, error: null, refresh: async () => true }}>
-                {() => <MemoryEditForm editing={null} onClose={onClose} />}
+                {() => <MemoryEditForm editing={null} onClose={onClose} setGuard={setGuard} />}
             </Page>
         )
     }
 
     return (
-        <Page title={title} onClose={onClose} query={memories}>
+        <Page title={title} onClose={requestClose} query={memories}>
             {data => (
                 <MemoryEditForm
                     editing={data.memories.find(item => item.id === memoryId) ?? null}
                     onClose={onClose}
+                    setGuard={setGuard}
                 />
             )}
         </Page>
@@ -76,9 +79,11 @@ export function AssistantMemoryEditScreen({
 function MemoryEditForm({
     editing,
     onClose,
+    setGuard,
 }: {
     readonly editing: AssistantMemory | null
     readonly onClose: () => void
+    readonly setGuard: (next: (() => void) | null) => void
 }) {
     const { say, theme, locale, connection: server, client, projects, expireSession } = useApp()
     const insets = useSafeAreaInsets()
@@ -90,6 +95,23 @@ function MemoryEditForm({
     const [channelIds, setChannelIds] = useState<readonly string[]>(editing?.channelIds ?? [])
     const [pending, setPending] = useState(false)
     const [problem, setProblem] = useState<string | null>(null)
+
+    const initialChannels = editing?.channelIds ?? []
+    const channelsChanged =
+        channelIds.length !== initialChannels.length ||
+        channelIds.some(id => !initialChannels.includes(id))
+    const dirty =
+        editing === null
+            ? statement.trim() !== '' ||
+              topic !== 'tone' ||
+              scope !== assistantMemoryAllProjectsScope ||
+              channelIds.length > 0
+            : statement !== editing.statement ||
+              topic !== editing.topic ||
+              scope !== (editing.projectId ?? assistantMemoryAllProjectsScope) ||
+              channelsChanged
+
+    useUnsavedBack({ dirty, busy: pending, onClose, setGuard })
 
     const channels = useCachedQuery(
         client === null || scope === assistantMemoryAllProjectsScope
@@ -304,7 +326,7 @@ function MemoryEditForm({
                 <ActionButton
                     label={say('common_save')}
                     loading={pending}
-                    disabled={pending || statement.trim() === ''}
+                    disabled={pending || !dirty || statement.trim() === ''}
                     onPress={() => void save()}
                 />
             </View>

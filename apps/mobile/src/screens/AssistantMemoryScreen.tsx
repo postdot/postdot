@@ -19,6 +19,7 @@ import { showToast } from '../components/Toast'
 import { EmptyState, ErrorBanner, LoadingRow } from '../components/ui'
 import { isAuthenticationError, readInstallationAccess } from '../lib/api'
 import { askBefore } from '../lib/ask'
+import { listConversations } from '../lib/assistant-chat'
 import {
     assistantMemoryShareText,
     clearAssistantMemories,
@@ -96,6 +97,11 @@ function PersonalMemoryContent({
         server === null ? null : queryKeys.assistantMemories(),
         () => listAssistantMemories(server!)
     )
+    const chats = useCachedQuery(
+        server === null || server.credentials.kind !== 'cookie' ? null : queryKeys.chats(),
+        () => listConversations(server!)
+    )
+    const knownConversations = new Set((chats.data ?? []).map(item => item.id))
 
     const entries = memories.data?.memories ?? []
     const count = entries.length
@@ -262,6 +268,33 @@ function PersonalMemoryContent({
                                     disabled={pending}
                                     groups={[
                                         [
+                                            ...(entry.source === 'assistant' &&
+                                            entry.sourceRef !== null &&
+                                            knownConversations.has(entry.sourceRef)
+                                                ? [
+                                                      {
+                                                          id: 'conversation',
+                                                          label: say('memory_from_conversation', {
+                                                              date: utcDate(entry.createdAt),
+                                                          }),
+                                                          onPress: () =>
+                                                              router.push({
+                                                                  pathname: '/assistant',
+                                                                  params: {
+                                                                      conversation:
+                                                                          entry.sourceRef!,
+                                                                      ...(entry.basisMessageId ===
+                                                                      null
+                                                                          ? {}
+                                                                          : {
+                                                                                message:
+                                                                                    entry.basisMessageId,
+                                                                            }),
+                                                                  },
+                                                              }),
+                                                      },
+                                                  ]
+                                                : []),
                                             {
                                                 id: 'edit',
                                                 icon: 'pen',

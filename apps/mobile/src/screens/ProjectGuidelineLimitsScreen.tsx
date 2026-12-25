@@ -19,20 +19,24 @@ import { queryCache, queryKeys } from '../lib/query-cache'
 import { useApp } from '../lib/state'
 import { fontFor } from '../lib/theme'
 import { useCachedQuery } from '../lib/use-query'
+import { useCloseGuard, useUnsavedBack } from '../lib/use-unsaved-back'
 
 /** Installation limits for how many shared writing guidelines each project may keep. */
 export function ProjectGuidelineLimitsScreen({ onClose }: { readonly onClose: () => void }) {
     const { say, connection: server } = useApp()
+    const { requestClose, setGuard } = useCloseGuard(onClose)
     const limits = useCachedQuery(server === null ? null : queryKeys.guidelineLimits(), () =>
         readProjectGuidelineLimits(server!)
     )
     return (
-        <Page title={say('guideline_settings_title')} onClose={onClose} query={limits}>
+        <Page title={say('guideline_settings_title')} onClose={requestClose} query={limits}>
             {data => (
                 <GuidelineLimitsContent
                     limits={data}
                     refreshing={limits.isRefreshing}
                     onRefresh={() => void limits.refresh()}
+                    onClose={onClose}
+                    setGuard={setGuard}
                 />
             )}
         </Page>
@@ -43,10 +47,14 @@ function GuidelineLimitsContent({
     limits,
     refreshing,
     onRefresh,
+    onClose,
+    setGuard,
 }: {
     readonly limits: ProjectGuidelineLimits
     readonly refreshing: boolean
     readonly onRefresh: () => void
+    readonly onClose: () => void
+    readonly setGuard: (next: (() => void) | null) => void
 }) {
     const { say, theme, locale, connection: server, expireSession } = useApp()
     const insets = useSafeAreaInsets()
@@ -61,6 +69,8 @@ function GuidelineLimitsContent({
     const invalid = entriesInvalid || charactersInvalid
     const dirty =
         parsed.maxEntries !== limits.maxEntries || parsed.maxCharacters !== limits.maxCharacters
+
+    useUnsavedBack({ dirty, busy: pending, onClose, setGuard })
 
     async function save() {
         if (pending || parsed.maxEntries === undefined || parsed.maxCharacters === undefined) return

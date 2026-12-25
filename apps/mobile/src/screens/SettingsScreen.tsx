@@ -238,7 +238,7 @@ export function SettingsScreen({ onClose }: { readonly onClose: () => void }) {
                 <GroupedSection title={t('assistant_title')}>
                     {canManageAssistant ? (
                         <SettingsRow
-                            label={say('assistant_settings_title')}
+                            label={say('assistant_title')}
                             value={assistantState}
                             onPress={() => router.push('/assistant/settings')}
                         />

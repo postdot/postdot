@@ -77,10 +77,20 @@ export type AssistantBudgetCapFields = Readonly<Record<AssistantBudgetCapKey, st
 
 export interface AssistantUsagePerson {
     readonly userId: string
+    readonly name: string | null
     readonly inputTokens: number
     readonly outputTokens: number
     readonly totalTokens: number
     readonly events: number
+}
+
+/** Display name for one per-person usage row, never falling back to a raw user ID. */
+export function assistantUsagePersonName(
+    person: Pick<AssistantUsagePerson, 'name'>,
+    formerLabel: string
+): string {
+    const trimmed = person.name?.trim() ?? ''
+    return trimmed === '' ? formerLabel : trimmed
 }
 
 export function budgetCapText(value: number | null): string {
@@ -252,6 +262,26 @@ export function parseTranscriptionMaxSeconds(raw: string): number | undefined {
     return parsed
 }
 
+export function transcriptionFormDirty(
+    form: TranscriptionFormState,
+    saved: Pick<
+        TranscriptionSettingsRecord,
+        'enabled' | 'provider' | 'baseUrl' | 'model' | 'maxSeconds' | 'language' | 'vocabulary'
+    >
+): boolean {
+    const initial = transcriptionFormStart(saved)
+    return (
+        form.enabled !== initial.enabled ||
+        form.provider !== initial.provider ||
+        form.baseUrl !== initial.baseUrl ||
+        form.model !== initial.model ||
+        form.maxSeconds !== initial.maxSeconds ||
+        form.language !== initial.language ||
+        form.vocabulary !== initial.vocabulary ||
+        form.apiKey !== undefined
+    )
+}
+
 export function transcriptionPayload(
     form: TranscriptionFormState,
     fallbackMaxSeconds: number
@@ -339,6 +369,23 @@ export function webSearchCanTest(
     return form.provider === 'tinyfish'
         ? keyKept || (typeof form.apiKey === 'string' && form.apiKey.trim() !== '')
         : form.searxngUrl.trim() !== ''
+}
+
+export function webSearchFormDirty(
+    form: WebSearchFormState,
+    saved: Pick<
+        WebSearchSettingsRecord,
+        'provider' | 'searxngUrl' | 'searchesPerDay' | 'pageReadsPerDay'
+    >
+): boolean {
+    const initial = webSearchFormStart(saved)
+    return (
+        form.provider !== initial.provider ||
+        form.searxngUrl !== initial.searxngUrl ||
+        form.searchesPerDay !== initial.searchesPerDay ||
+        form.pageReadsPerDay !== initial.pageReadsPerDay ||
+        form.apiKey !== undefined
+    )
 }
 
 export function webSearchPayload(

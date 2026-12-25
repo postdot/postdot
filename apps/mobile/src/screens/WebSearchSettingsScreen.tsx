@@ -1,6 +1,7 @@
 import {
     parseWebSearchBudget,
     webSearchCanTest,
+    webSearchFormDirty,
     webSearchFormStart,
     webSearchKeepsKey,
     webSearchPayload,
@@ -32,20 +33,24 @@ import { queryCache, queryKeys } from '../lib/query-cache'
 import { useApp } from '../lib/state'
 import { fontFor } from '../lib/theme'
 import { useCachedQuery } from '../lib/use-query'
+import { useCloseGuard, useUnsavedBack } from '../lib/use-unsaved-back'
 
 /** Assistant web search service, credentials, daily budgets and live test. */
 export function WebSearchSettingsScreen({ onClose }: { readonly onClose: () => void }) {
     const { say, connection: server } = useApp()
+    const { requestClose, setGuard } = useCloseGuard(onClose)
     const settings = useCachedQuery(server === null ? null : queryKeys.webSearchSettings(), () =>
         readWebSearchSettings(server!)
     )
     return (
-        <Page title={say('web_search_settings_title')} onClose={onClose} query={settings}>
+        <Page title={say('web_search_settings_title')} onClose={requestClose} query={settings}>
             {data => (
                 <WebSearchForm
                     saved={data}
                     refreshing={settings.isRefreshing}
                     onRefresh={() => void settings.refresh()}
+                    onClose={onClose}
+                    setGuard={setGuard}
                 />
             )}
         </Page>
@@ -56,10 +61,14 @@ function WebSearchForm({
     saved,
     refreshing,
     onRefresh,
+    onClose,
+    setGuard,
 }: {
     readonly saved: WebSearchSettings
     readonly refreshing: boolean
     readonly onRefresh: () => void
+    readonly onClose: () => void
+    readonly setGuard: (next: (() => void) | null) => void
 }) {
     const { say, theme, locale, connection: server, expireSession } = useApp()
     const insets = useSafeAreaInsets()
@@ -75,6 +84,9 @@ function WebSearchForm({
     const pageReadsInvalid = parseWebSearchBudget(form.pageReadsPerDay) === undefined
     const budgetsInvalid = searchesInvalid || pageReadsInvalid
     const canTest = webSearchCanTest(form, keyKept)
+    const dirty = webSearchFormDirty(form, saved)
+
+    useUnsavedBack({ dirty, busy: pending !== null, onClose, setGuard })
 
     function update(patch: Partial<WebSearchFormState>) {
         setForm(previous => ({ ...previous, ...patch }))
@@ -285,7 +297,7 @@ function WebSearchForm({
                         style={{ flex: 1 }}
                         label={say('common_save')}
                         loading={pending === 'save'}
-                        disabled={pending !== null || budgetsInvalid}
+                        disabled={pending !== null || !dirty || budgetsInvalid}
                         onPress={() => void save()}
                     />
                 </View>

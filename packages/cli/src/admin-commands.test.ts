@@ -1547,7 +1547,14 @@ test('settings assistant usage reads the month totals and budgets set saves caps
         monthStart: 1_800_000_000_000,
         installation: { inputTokens: 300, outputTokens: 200, totalTokens: 500, events: 4 },
         perUser: [
-            { userId: 'user-1', inputTokens: 300, outputTokens: 200, totalTokens: 500, events: 4 },
+            {
+                userId: 'user-1',
+                name: 'Ada',
+                inputTokens: 300,
+                outputTokens: 200,
+                totalTokens: 500,
+                events: 4,
+            },
         ],
         budgets: {
             monthlyInstallationTokenCap: 100000,
@@ -1590,6 +1597,8 @@ test('settings assistant usage reads the month totals and budgets set saves caps
                     )
                 const usageOut = await captureStdout(() => run(['settings', 'assistant', 'usage']))
                 expect(usageOut).toContain('500 tokens')
+                expect(usageOut).toContain('Ada\t500 tokens')
+                expect(usageOut).not.toContain('user-1')
                 expect(usageOut).toContain('Monthly installation cap: 100000 tokens')
                 expect(usageOut).toContain('Monthly per-person cap: unlimited')
                 expect(usageOut).toContain('Monthly image generation cap: 20 images')
