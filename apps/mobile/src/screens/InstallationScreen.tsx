@@ -1,7 +1,10 @@
 import type { PostdotClient } from '@postdot/client'
+import { useRouter } from 'expo-router'
 import { RefreshControl, ScrollView } from 'react-native'
 
+import { SolarIcon } from '../components/Icon'
 import { Page } from '../components/PageState'
+import { ActionButton } from '../components/primitives/ActionButton'
 import { GroupedSection } from '../components/primitives/GroupedSection'
 import { MenuRow } from '../components/primitives/MenuRow'
 import { SettingsRow } from '../components/primitives/SettingsRow'
@@ -14,6 +17,7 @@ import {
     budgetText,
     labsWords,
     readInstallation,
+    resumeAfterRestore,
     setBrowserAccess,
     setFeeds,
     setGifPicker,
@@ -28,7 +32,7 @@ import {
     type MediaRules,
 } from '../lib/installation'
 import { RETENTION_MAX_DAYS, RETENTION_MIN_DAYS, typedDays } from '../lib/project-settings'
-import { queryKeys } from '../lib/query-cache'
+import { queryCache, queryKeys } from '../lib/query-cache'
 import { useApp } from '../lib/state'
 import { studioKey } from '../lib/studio-messages'
 import { useCachedQuery } from '../lib/use-query'
@@ -72,12 +76,58 @@ interface BlockProps {
     readonly run: (work: () => Promise<void>) => void
 }
 
+/** What has a page of its own, in the order somebody setting up a server needs them. */
+const pages = [
+    ['shield', studioKey('installation_security_title'), '/installation-sign-in'],
+    ['user', studioKey('access_instance_title'), '/installation-people'],
+    ['plug', studioKey('provider_apps_title'), '/installation-applications'],
+    ['inbox', studioKey('installation_email_title'), '/installation-email'],
+    ['folder', studioKey('installation_backups_title'), '/installation-backups'],
+    ['bug', studioKey('diagnostics_title'), '/diagnostics'],
+] as const
+
 function Blocks({ data, client, busy, run }: BlockProps & { readonly data: Installation }) {
-    const { say } = useApp()
+    const { say, theme } = useApp()
+    const router = useRouter()
     const askDays = useAskDays()
     const { telemetry } = data
+    const { recoveryToken } = data
     return (
         <>
+            {recoveryToken === null ? null : (
+                <Block note={`${say('recovery_notice')} ${say('recovery_description')}`}>
+                    <ActionButton
+                        label={say('recovery_resume')}
+                        disabled={busy}
+                        onPress={() =>
+                            askBefore(
+                                {
+                                    title: say('recovery_title'),
+                                    detail: say('recovery_confirmation'),
+                                    yes: say('recovery_resume'),
+                                    no: say('common_cancel'),
+                                },
+                                () =>
+                                    run(async () => {
+                                        await resumeAfterRestore(client, recoveryToken)
+                                        queryCache.invalidate('project:')
+                                    })
+                            )
+                        }
+                    />
+                </Block>
+            )}
+            <GroupedSection>
+                {pages.map(([icon, label, path]) => (
+                    <SettingsRow
+                        key={path}
+                        icon={<SolarIcon name={icon} color={theme.muted} size={20} />}
+                        label={say(label)}
+                        onPress={() => router.push(path)}
+                    />
+                ))}
+            </GroupedSection>
+
             <GroupedSection title={say('installation_general_title')}>
                 <SwitchRow
                     label={say('installation_updates_check_for_updates')}

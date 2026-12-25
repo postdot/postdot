@@ -28,7 +28,7 @@ import {
 } from '@/components/settings-layout'
 import { StatusText, type StatusTone } from '@/components/status-text'
 import { api, formatApiError } from '@/lib/api'
-import { buildAgentReportPrompt } from '@/lib/diagnostics-agent-prompt'
+import { buildAgentReportPrompt } from '@postdot/core/diagnostics-agent-prompt'
 import { formatDateTime } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'

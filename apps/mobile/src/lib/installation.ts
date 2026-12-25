@@ -44,6 +44,8 @@ export interface Installation {
     readonly gif: GifPicker | null
     readonly labs: readonly LabsFeature[]
     readonly browserAccess: 'editors' | 'owners'
+    /** What lets Postdot publish again after a restore. Null when nothing is held. */
+    readonly recoveryToken: string | null
 }
 
 interface Setting<T, Input> {
@@ -72,6 +74,15 @@ interface Routes {
                 readonly apiKey?: string | null
             }
         >
+        readonly recovery: {
+            readonly get: Call<{
+                readonly held: boolean
+                readonly hold?: { readonly token: string } | null
+            }>
+            readonly resume: {
+                readonly post: Call<unknown, { readonly token: string; readonly confirm: true }>
+            }
+        }
         readonly labs: Setting<
             {
                 readonly features: readonly LabsFeature[]
@@ -99,7 +110,7 @@ async function ifSetUp<T>(work: Promise<T>): Promise<T | null> {
 
 export async function readInstallation(client: PostdotClient): Promise<Installation> {
     const settings = settingsOf(client)
-    const [updates, telemetry, trash, feeds, media, gif, labs] = await Promise.all([
+    const [updates, telemetry, trash, feeds, media, gif, labs, recovery] = await Promise.all([
         settings.updates.get().then(read),
         settings['usage-telemetry'].get().then(read),
         settings.trash.get().then(read),
@@ -107,6 +118,7 @@ export async function readInstallation(client: PostdotClient): Promise<Installat
         ifSetUp(settings.media.get().then(read)),
         ifSetUp(settings.gif.get().then(read)),
         settings.labs.get().then(read),
+        ifSetUp(settings.recovery.get().then(read)),
     ])
     return {
         checkForUpdates: updates.checkForUpdates,
@@ -117,7 +129,12 @@ export async function readInstallation(client: PostdotClient): Promise<Installat
         gif,
         labs: labs.features,
         browserAccess: labs.browserAccess?.access ?? 'editors',
+        recoveryToken: recovery?.held === true ? (recovery.hold?.token ?? null) : null,
     }
+}
+
+export async function resumeAfterRestore(client: PostdotClient, token: string) {
+    read(await settingsOf(client).recovery.resume.post({ token, confirm: true }))
 }
 
 export async function setUpdateCheck(client: PostdotClient, checkForUpdates: boolean) {
