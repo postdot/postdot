@@ -9,7 +9,7 @@ export function Toggle(props: Omit<SwitchProps, 'trackColor' | 'thumbColor'>) {
         <Switch
             {...props}
             trackColor={{ false: dark ? '#5c5c5c' : '#a8a8a8', true: theme.accent }}
-            thumbColor={dark && props.value === true ? theme.background : '#ffffff'}
+            thumbColor="#ffffff"
             ios_backgroundColor={dark ? '#5c5c5c' : '#a8a8a8'}
         />
     )

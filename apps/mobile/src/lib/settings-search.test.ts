@@ -1,3 +1,4 @@
+// cspell:ignore Thème fuseau
 import { describe, expect, it } from 'bun:test'
 
 import { findPlaces, placeKeys } from './settings-search'
@@ -13,6 +14,7 @@ const studioOnly = new Set([
     'preferences_install_title',
     'preferences_install_description',
     'preferences_display_title',
+    'nav_preferences_general',
     'home_attention_title',
     'nav_overview',
     'nav_preferences_account',

@@ -532,7 +532,7 @@ export function SearchOverlay({ onClose }: { readonly onClose: () => void }) {
                 />
             </View>
 
-            <View style={{ backgroundColor: theme.background, paddingBottom: 8 }}>
+            <View style={{ backgroundColor: theme.background, paddingVertical: 8 }}>
                 <ScrollView
                     horizontal
                     showsHorizontalScrollIndicator={false}

@@ -190,7 +190,7 @@ const pages: readonly PlacePage[] = [
         icon: 'settings',
         area: 'personal',
         path: '/settings',
-        title: studioKey('nav_preferences_general'),
+        title: studioKey('search_scope_settings'),
         keywords: [studioKey('search_aliases_preferences')],
         sections: [
             {
