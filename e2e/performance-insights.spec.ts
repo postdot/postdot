@@ -24,7 +24,7 @@ async function clickExportCsv(page: Page) {
 // distinguished from reads that failed, publication cohorts filtered by the tags they carry
 // now, and the provider account overview that explains a missing metrics permission.
 
-test('exports all filtered stored results and handles cancellation or incomplete reads without partial downloads', async ({
+test('downloads the export of the chosen tags, and gives no file when it is canceled or refused', async ({
     page,
 }, info) => {
     expect(
@@ -98,10 +98,12 @@ test('exports all filtered stored results and handles cancellation or incomplete
     // Leave the unfiltered live report before installing assertions for the filtered report.
     // Publication events may still invalidate the old page after the fixture writes finish.
     await page.goto('/dashboard?projectId=none')
-    let mode: 'normal' | 'held' | 'partial' = 'normal'
-    let releasePage = () => {}
-    let heldPage = Promise.resolve()
-    let laterPages = 0
+    let mode: 'server' | 'held' | 'refused' = 'server'
+    let release = () => {}
+    const held = new Promise<void>(resolve => {
+        release = resolve
+    })
+    let exports = 0
     let collections = 0
     let downloads = 0
     page.on('download', () => {
@@ -115,16 +117,24 @@ test('exports all filtered stored results and handles cancellation or incomplete
         const url = new URL(route.request().url())
         expect(url.searchParams.getAll('tagIds')).toEqual([tag.id])
         const later = url.searchParams.has('cursor')
-        if (later) {
-            laterPages++
-            if (mode === 'held') await heldPage
-        }
         await route.fulfill({
             json: {
                 publications: [summaries[later ? 1 : 0]],
                 nextCursor: later ? null : 'export-next-page',
             },
         })
+    })
+    await page.route(`**${base}/analytics/export.csv?*`, async route => {
+        exports++
+        expect(new URL(route.request().url()).searchParams.getAll('tagIds')).toEqual([tag.id])
+        if (mode === 'held') await held
+        if (mode === 'refused')
+            return route.fulfill({
+                status: 503,
+                json: { error: { code: 'unavailable', message: 'Unavailable' } },
+            })
+        // The real server answers: what the file holds is proven by its own tests.
+        await route.continue().catch(() => undefined)
     })
     await page.route(`**${base}/analytics/provider/mastodon/latest?*`, async route => {
         const ids = new URL(route.request().url()).searchParams.getAll('publicationIds')
@@ -134,7 +144,7 @@ test('exports all filtered stored results and handles cancellation or incomplete
                 projectId: project.id,
                 provider: 'mastodon',
                 limit: 500,
-                hasMore: mode === 'partial',
+                hasMore: false,
                 observations: ids.map(id => ({
                     id: `metric-${id}`,
                     projectId: project.id,
@@ -170,30 +180,21 @@ test('exports all filtered stored results and handles cancellation or incomplete
     expect(path).not.toBeNull()
     const csv = await readFile(path!, 'utf8')
     expect(csv.charCodeAt(0)).toBe(0xfeff)
-    expect(csv).toContain(`"${first.id}"`)
-    expect(csv).toContain(`"${second.id}"`)
-    expect(csv).toContain('"\'=Report, ""first"""')
-    expect(csv).toContain('"favourites_count","0","count","cumulative","measured","fresh"')
-    expect(csv).toContain('"reblogs_count","","","","not_collected"')
-    expect(csv).toContain(new Date(1_800_000_001_000).toISOString())
-    expect(csv.trim().split('\r\n')).toHaveLength(7)
-    expect(laterPages).toBe(1)
+    expect(csv).toContain('exported_at,project_id,selected_tag_ids')
+    expect(exports).toBe(1)
     await expect(page.locator('[data-performance-publication]')).toHaveCount(1)
     await captureEvidenceScreenshot(page, info, 'performance-export-desktop.png', {
         fullPage: true,
     })
     mode = 'held'
-    heldPage = new Promise<void>(resolve => {
-        releasePage = resolve
-    })
     await clickExportCsv(page)
-    await expect.poll(() => laterPages).toBe(2)
+    await expect.poll(() => exports).toBe(2)
     await openPerformanceMenu(page)
     await page.getByRole('menuitem', { name: 'Cancel export', exact: true }).click()
-    releasePage()
+    release()
     await openPerformanceMenu(page)
     await expect(page.getByRole('menuitem', { name: 'Export CSV', exact: true })).toBeEnabled()
-    mode = 'partial'
+    mode = 'refused'
     await page.getByRole('menuitem', { name: 'Export CSV', exact: true }).click()
     await expect(
         page.getByRole('alert').filter({ hasText: 'The CSV could not be exported.' })
