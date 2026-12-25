@@ -607,6 +607,9 @@
     "cadence_unit_minutes": "minutos entre publicações",
     "cadence_unit_week": "publicações por semana",
     "cadence_weekly": "Publicações por semana, no máximo",
+    "calendar_filter_channels": "Canais",
+    "calendar_filter_states": "Estado",
+    "calendar_occupied": "Tempo ocupado em {channel}",
     "calendar_select": "Selecionar",
     "campaign_add_button": "Adicionar campanha",
     "campaign_color_amber_label": "Âmbar",
@@ -1113,6 +1116,7 @@
     "lifecycle_archive_project_description": "A publicação pára e o projeto fica só de leitura. As publicações e a multimédia são mantidas.",
     "lifecycle_archive_workspace": "Arquivar espaço de trabalho",
     "lifecycle_archive_workspace_description": "Os respetivos projetos deixam de publicar e ficam só de leitura. As publicações e a multimédia são mantidas.",
+    "lifecycle_archived_notice": "Este projeto está arquivado e é só de leitura.",
     "lifecycle_archives": "Arquivados",
     "lifecycle_cancel_pending": "Cancelar publicações agendadas e comentários pendentes",
     "lifecycle_cleanup_waiting": "A eliminar multimédia. O Postdot tentará novamente de forma automática se for necessário.",
@@ -1279,6 +1283,10 @@
     "media_no_results": "Nenhuma multimédia corresponde a esta procura",
     "media_search_placeholder": "Procurar multimédia",
     "media_source_blank_image_label": "Criar imagem",
+    "media_source_url_hint": "PNG, JPEG, WebP",
+    "media_source_url_import": "Importar",
+    "media_source_url_importing": "A importar…",
+    "media_source_url_placeholder": "https://example.com/image.jpg",
     "media_trash_delete_permanently": "Eliminar permanentemente",
     "media_trash_delete_permanently_backup": "Aguarde a conclusão da cópia de segurança e tente novamente.",
     "media_trash_delete_permanently_description": "Este ficheiro não pode ser reposto.",
@@ -1293,6 +1301,7 @@
     "media_trash_restore_failed": "Não foi possível repor este ficheiro.",
     "media_trash_restored": "Ficheiro reposto.",
     "media_upload": "Adicionar multimédia",
+    "media_url_import_title": "Importar de um URL",
     "media_usage_active": {
         "by": "count",
         "forms": {
@@ -1805,6 +1814,7 @@
     "publication_move_no_channels": "Não há outro canal ativo associado a este projeto.",
     "publication_move_requested": "Planeada para {time} antes da alteração. Verifique o texto e escolha quando publicar.",
     "publication_move_title": "Alterar canal",
+    "publication_needs_attention": "Requer atenção",
     "publication_new_automatic_publication": "Publicar automaticamente",
     "publication_new_autosave_saved": "Rascunho guardado",
     "publication_new_customize_delivery": "Hora diferente para este canal",
@@ -1888,8 +1898,10 @@
     "publication_remote_removal_toast_removed": "Eliminada em {platform}",
     "publication_restore": "Recuperar como rascunho",
     "publication_restored": "De volta aos rascunhos. Escolha uma nova data para publicar.",
+    "publication_state_draft": "Rascunho",
     "publication_state_failed": "Falhou",
     "publication_state_needs_review": "Requer atenção",
+    "publication_state_published": "Publicada",
     "publication_state_publishing": "A publicar",
     "publication_telegram_removal_note": "O Telegram só permite a bots eliminar mensagens nas 48 horas seguintes ao envio.",
     "publication_telegram_removal_unavailable": "A eliminação no Telegram só está disponível nas 48 horas seguintes ao envio. Depois disso, elimine a publicação no Telegram.",
@@ -1938,6 +1950,7 @@
     "queue_manual_delivery_mode": "Apenas à mão",
     "queue_no_published_description": "O que foi publicado fica aqui, do mais recente para o mais antigo, para poder verificar ou desfazer.",
     "queue_no_published_title": "Ainda nada publicado",
+    "queue_planned_tab": "Por confirmar",
     "queue_reschedule": "Reagendar",
     "queue_reschedule_submit": "Aplicar agendamento",
     "queue_reschedule_title": {
@@ -1956,6 +1969,7 @@
             "other": "{count} publicações de canal movem-se juntas"
         }
     },
+    "queue_scheduled": "Agendadas",
     "queue_select_all_visible": "Selecionar tudo o que está visível",
     "queue_selected_items": {
         "by": "count",

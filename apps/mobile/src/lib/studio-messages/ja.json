@@ -601,6 +601,9 @@
     "cadence_unit_minutes": "投稿間隔（分）",
     "cadence_unit_week": "1週間あたりの投稿",
     "cadence_weekly": "1週間の投稿上限",
+    "calendar_filter_channels": "チャンネル",
+    "calendar_filter_states": "状態",
+    "calendar_occupied": "{channel}で使用中の時間",
     "calendar_select": "選択",
     "campaign_add_button": "キャンペーンを追加",
     "campaign_color_amber_label": "琥珀色",
@@ -1105,6 +1108,7 @@
     "lifecycle_archive_project_description": "公開が止まり、プロジェクトは読み取り専用になります。投稿とメディアは保持されます。",
     "lifecycle_archive_workspace": "ワークスペースをアーカイブ",
     "lifecycle_archive_workspace_description": "そのプロジェクトは公開を停止し、読み取り専用になります。投稿とメディアは保持されます。",
+    "lifecycle_archived_notice": "このプロジェクトはアーカイブされており、読み取り専用です。",
     "lifecycle_archives": "アーカイブ",
     "lifecycle_cancel_pending": "予約済みの投稿と待機中のコメントをキャンセル",
     "lifecycle_cleanup_waiting": "メディアを削除中です。必要に応じてPostdotが自動で再試行します。",
@@ -1259,6 +1263,10 @@
     "media_no_results": "この検索に一致するメディアはありません",
     "media_search_placeholder": "メディアを検索",
     "media_source_blank_image_label": "画像を作成",
+    "media_source_url_hint": "PNG、JPEG、WebP",
+    "media_source_url_import": "取り込む",
+    "media_source_url_importing": "取り込み中…",
+    "media_source_url_placeholder": "https://example.com/image.jpg",
     "media_trash_delete_permanently": "完全に削除",
     "media_trash_delete_permanently_backup": "バックアップが完了してから、もう一度お試しください。",
     "media_trash_delete_permanently_description": "このファイルは復元できません。",
@@ -1273,6 +1281,7 @@
     "media_trash_restore_failed": "このファイルを復元できませんでした。",
     "media_trash_restored": "ファイルを復元しました。",
     "media_upload": "メディアを追加",
+    "media_url_import_title": "URLから取り込む",
     "media_usage_active": {
         "by": "count",
         "forms": {
@@ -1775,6 +1784,7 @@
     "publication_move_no_channels": "このプロジェクトには他の有効なチャンネルがありません。",
     "publication_move_requested": "移動前の予定は{time}でした。本文を確認して、公開する日時を選んでください。",
     "publication_move_title": "チャンネルを変更",
+    "publication_needs_attention": "要確認",
     "publication_new_automatic_publication": "自動で公開",
     "publication_new_autosave_saved": "下書きを保存しました",
     "publication_new_customize_delivery": "このチャンネルは別の日時",
@@ -1858,8 +1868,10 @@
     "publication_remote_removal_toast_removed": "{platform}で削除しました",
     "publication_restore": "下書きに戻す",
     "publication_restored": "下書きに戻しました。公開するには新しい日時を選んでください。",
+    "publication_state_draft": "下書き",
     "publication_state_failed": "失敗",
     "publication_state_needs_review": "要確認",
+    "publication_state_published": "公開済み",
     "publication_state_publishing": "公開中",
     "publication_telegram_removal_note": "Telegramでボットがメッセージを削除できるのは送信から48時間以内だけです。",
     "publication_telegram_removal_unavailable": "Telegramで削除できるのは送信から48時間以内だけです。それ以降はTelegramで投稿を削除してください。",
@@ -1906,6 +1918,7 @@
     "queue_manual_delivery_mode": "手動のみ",
     "queue_no_published_description": "公開済みの投稿は新しい順にここに残り、確認や取り消しができます。",
     "queue_no_published_title": "公開済みの投稿はありません",
+    "queue_planned_tab": "予定あり",
     "queue_reschedule": "予約を変更",
     "queue_reschedule_submit": "予約を適用",
     "queue_reschedule_title": {
@@ -1922,6 +1935,7 @@
             "other": "{count}件のチャンネル投稿が一緒に移動します"
         }
     },
+    "queue_scheduled": "予約済み",
     "queue_select_all_visible": "表示中をすべて選択",
     "queue_selected_items": {
         "by": "count",

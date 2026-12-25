@@ -601,6 +601,9 @@
     "cadence_unit_minutes": "minuten tussen berichten",
     "cadence_unit_week": "berichten per week",
     "cadence_weekly": "Berichten per week, hoogstens",
+    "calendar_filter_channels": "Kanalen",
+    "calendar_filter_states": "Status",
+    "calendar_occupied": "Tijd bezet op {channel}",
     "calendar_select": "Selecteren",
     "campaign_add_button": "Campagne toevoegen",
     "campaign_color_amber_label": "Barnsteen",
@@ -1105,6 +1108,7 @@
     "lifecycle_archive_project_description": "Publiceren stopt en het project wordt alleen-lezen. Berichten en media blijven bewaard.",
     "lifecycle_archive_workspace": "Werkruimte archiveren",
     "lifecycle_archive_workspace_description": "De projecten stoppen met publiceren en worden alleen-lezen. Berichten en media blijven bewaard.",
+    "lifecycle_archived_notice": "Dit project is gearchiveerd en alleen-lezen.",
     "lifecycle_archives": "Archiveren",
     "lifecycle_cancel_pending": "Geplande publicaties en openstaande reacties annuleren",
     "lifecycle_cleanup_waiting": "Media verwijderen. Postdot probeert automatisch opnieuw indien nodig.",
@@ -1259,6 +1263,10 @@
     "media_no_results": "Geen media komt overeen met deze zoekopdracht",
     "media_search_placeholder": "Media zoeken",
     "media_source_blank_image_label": "Afbeelding maken",
+    "media_source_url_hint": "PNG, JPEG, WebP",
+    "media_source_url_import": "Importeren",
+    "media_source_url_importing": "Importeren…",
+    "media_source_url_placeholder": "https://example.com/image.jpg",
     "media_trash_delete_permanently": "Definitief verwijderen",
     "media_trash_delete_permanently_backup": "Wacht tot de back-up klaar is en probeer het opnieuw.",
     "media_trash_delete_permanently_description": "Dit bestand kan niet worden hersteld.",
@@ -1273,6 +1281,7 @@
     "media_trash_restore_failed": "Dit bestand kon niet worden hersteld.",
     "media_trash_restored": "Bestand hersteld.",
     "media_upload": "Media toevoegen",
+    "media_url_import_title": "Importeren vanaf een URL",
     "media_usage_active": {
         "by": "count",
         "forms": {
@@ -1775,6 +1784,7 @@
     "publication_move_no_channels": "Geen ander actief kanaal is aan dit project gekoppeld.",
     "publication_move_requested": "Gepland voor {time} vóór de verplaatsing. Controleer de tekst en kies daarna wanneer te publiceren.",
     "publication_move_title": "Kanaal wijzigen",
+    "publication_needs_attention": "Aandacht nodig",
     "publication_new_automatic_publication": "Automatisch publiceren",
     "publication_new_autosave_saved": "Concept opgeslagen",
     "publication_new_customize_delivery": "Andere tijd voor dit kanaal",
@@ -1858,8 +1868,10 @@
     "publication_remote_removal_toast_removed": "Verwijderd op {platform}",
     "publication_restore": "Herstellen als concept",
     "publication_restored": "Weer een concept. Kies een nieuw tijdstip om te publiceren.",
+    "publication_state_draft": "Concept",
     "publication_state_failed": "Mislukt",
     "publication_state_needs_review": "Aandacht nodig",
+    "publication_state_published": "Gepubliceerd",
     "publication_state_publishing": "Bezig met publiceren",
     "publication_telegram_removal_note": "Telegram laat bots berichten alleen binnen 48 uur na verzending verwijderen.",
     "publication_telegram_removal_unavailable": "Telegram-verwijdering kan alleen binnen 48 uur na verzending. Verwijder het bericht daarna in Telegram.",
@@ -1906,6 +1918,7 @@
     "queue_manual_delivery_mode": "Alleen handmatig",
     "queue_no_published_description": "Gepubliceerd werk blijft hier, nieuwste eerst, zodat je het kunt controleren of ongedaan maken.",
     "queue_no_published_title": "Nog niets gepubliceerd",
+    "queue_planned_tab": "Voorgenomen",
     "queue_reschedule": "Opnieuw plannen",
     "queue_reschedule_submit": "Planning toepassen",
     "queue_reschedule_title": {
@@ -1922,6 +1935,7 @@
             "other": "{count} kanaalpublicaties worden samen verplaatst"
         }
     },
+    "queue_scheduled": "Gepland",
     "queue_select_all_visible": "Alles zichtbaar selecteren",
     "queue_selected_items": {
         "by": "count",

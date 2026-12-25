@@ -19,17 +19,16 @@ import { SolarIcon } from '../components/Icon'
 import { PostRowItem } from '../components/PostRowItem'
 import { ActionButton } from '../components/primitives/ActionButton'
 import { Menu } from '../components/primitives/Menu'
+import { FilterSummary } from '../components/queue/FilterSummary'
 import { PlanActions } from '../components/queue/PlanActions'
 import { hasCardThumbnail } from '../components/queue/publication-card'
+import { useFilterCatalog } from '../components/queue/use-filter-catalog'
 import { LIST_END } from '../components/tabs/list-end'
 import { ErrorBanner, LoadingRow, Screen } from '../components/ui'
 import {
     isAuthenticationError,
     isTimeoutError,
     listAllPublications,
-    listChannels,
-    listProjectMembers,
-    listProjectTags,
     listPublicationsPage,
     type PublicationsPage,
 } from '../lib/api'
@@ -37,7 +36,6 @@ import { parseDateTimeLocal } from '../lib/date-time'
 import { formatDay, formatLocaleNumber } from '../lib/dates'
 import type { MessageKey } from '../lib/i18n'
 import { formatList } from '../lib/list-format'
-import { readCampaigns } from '../lib/marketing'
 import { selectionOf } from '../lib/plan-selection'
 import type { PostRow } from '../lib/post-rows'
 import { isQueryCanceled, queryCache, queryKeys } from '../lib/query-cache'
@@ -63,7 +61,6 @@ import {
     queueServerParams,
     readQueueFilters,
     writeQueueFilters,
-    type QueueFilterCatalog,
     type QueueFilterState,
 } from '../lib/queue-filters'
 import { useApp } from '../lib/state'
@@ -265,62 +262,7 @@ export function QueueScreen({
     const selectedItem =
         selected === null ? null : (items?.find(item => item.id === selected.id) ?? selected)
 
-    const loadChannels = useCallback(
-        async (signal: AbortSignal) => {
-            if (client === null || projectId === null) return []
-            return listChannels(client, projectId, signal)
-        },
-        [client, projectId]
-    )
-    const channelQuery = useCachedQuery(
-        projectId === null ? null : queryKeys.channels(projectId),
-        loadChannels
-    )
-    const loadTags = useCallback(
-        async (signal: AbortSignal) => {
-            if (client === null || projectId === null) return []
-            return listProjectTags(client, projectId, signal)
-        },
-        [client, projectId]
-    )
-    const tagsQuery = useCachedQuery(
-        projectId === null ? null : queryKeys.projectTags(projectId),
-        loadTags
-    )
-    const loadCampaigns = useCallback(async () => {
-        if (client === null || projectId === null) return null
-        return readCampaigns(client, projectId)
-    }, [client, projectId])
-    const campaignsQuery = useCachedQuery(
-        projectId === null ? null : queryKeys.campaigns(projectId),
-        loadCampaigns
-    )
-    const loadMembers = useCallback(
-        async (signal: AbortSignal) => {
-            if (client === null || projectId === null) return []
-            return listProjectMembers(client, projectId, signal)
-        },
-        [client, projectId]
-    )
-    const membersQuery = useCachedQuery(
-        projectId === null ? null : queryKeys.people(projectId),
-        loadMembers
-    )
-    const catalog = useMemo<QueueFilterCatalog>(
-        () => ({
-            channels: (channelQuery.data ?? []).map(ch => ({ id: ch.id, name: ch.name })),
-            tags: (tagsQuery.data ?? []).map(tag => ({ id: tag.id, name: tag.name })),
-            campaigns:
-                campaignsQuery.data === undefined || campaignsQuery.data === null
-                    ? null
-                    : campaignsQuery.data.map(campaign => ({
-                          id: campaign.id,
-                          name: campaign.name,
-                      })),
-            teamProject: (membersQuery.data?.length ?? 0) > 1,
-        }),
-        [channelQuery.data, tagsQuery.data, campaignsQuery.data, membersQuery.data]
-    )
+    const catalog = useFilterCatalog()
     const filterMenuGroups = useMemo(
         () =>
             buildQueueFilterMenu({
@@ -786,49 +728,10 @@ export function QueueScreen({
                 </View>
 
                 {filterSummary !== null ? (
-                    <View
-                        style={{
-                            flexDirection: 'row',
-                            alignItems: 'center',
-                            gap: 8,
-                            minHeight: 40,
-                            paddingStart: 16,
-                            paddingEnd: 8,
-                            backgroundColor: theme.surface,
-                            borderBottomWidth: StyleSheet.hairlineWidth,
-                            borderBottomColor: theme.border,
-                        }}>
-                        <Text
-                            numberOfLines={1}
-                            style={{
-                                flex: 1,
-                                color: theme.muted,
-                                fontFamily: fontFor(500, locale),
-                                fontSize: 13,
-                            }}>
-                            {filterSummary}
-                        </Text>
-                        <Pressable
-                            accessibilityRole="button"
-                            accessibilityLabel={say('filter_clear_all')}
-                            hitSlop={8}
-                            onPress={() => updateFilters(clearQueueRefinements(filterState))}
-                            style={({ pressed }) => ({
-                                minHeight: 36,
-                                justifyContent: 'center',
-                                paddingHorizontal: 8,
-                                opacity: pressed ? 0.6 : 1,
-                            })}>
-                            <Text
-                                style={{
-                                    color: theme.accent,
-                                    fontFamily: fontFor(600, locale),
-                                    fontSize: 13,
-                                }}>
-                                {say('common_clear')}
-                            </Text>
-                        </Pressable>
-                    </View>
+                    <FilterSummary
+                        text={filterSummary}
+                        onClear={() => updateFilters(clearQueueRefinements(filterState))}
+                    />
                 ) : null}
 
                 {deepLinkNotice !== null ? (

@@ -601,6 +601,9 @@
     "cadence_unit_minutes": "minutes between posts",
     "cadence_unit_week": "posts per week",
     "cadence_weekly": "Posts per week, at most",
+    "calendar_filter_channels": "Channels",
+    "calendar_filter_states": "State",
+    "calendar_occupied": "Time taken on {channel}",
     "calendar_select": "Select",
     "campaign_add_button": "Add campaign",
     "campaign_color_amber_label": "Amber",
@@ -1105,6 +1108,7 @@
     "lifecycle_archive_project_description": "Publishing stops and the project becomes read-only. Posts and media are kept.",
     "lifecycle_archive_workspace": "Archive workspace",
     "lifecycle_archive_workspace_description": "Its projects stop publishing and become read-only. Posts and media are kept.",
+    "lifecycle_archived_notice": "This project is archived and read-only.",
     "lifecycle_archives": "Archive",
     "lifecycle_cancel_pending": "Cancel scheduled publications and pending comments",
     "lifecycle_cleanup_waiting": "Deleting media. Postdot will retry automatically if needed.",
@@ -1259,6 +1263,10 @@
     "media_no_results": "No media matches this search",
     "media_search_placeholder": "Search media",
     "media_source_blank_image_label": "Create image",
+    "media_source_url_hint": "PNG, JPEG, WebP",
+    "media_source_url_import": "Import",
+    "media_source_url_importing": "Importing…",
+    "media_source_url_placeholder": "https://example.com/image.jpg",
     "media_trash_delete_permanently": "Delete permanently",
     "media_trash_delete_permanently_backup": "Wait for the backup to finish, then try again.",
     "media_trash_delete_permanently_description": "This file can’t be restored.",
@@ -1273,6 +1281,7 @@
     "media_trash_restore_failed": "This file could not be restored.",
     "media_trash_restored": "File restored.",
     "media_upload": "Add media",
+    "media_url_import_title": "Import from a URL",
     "media_usage_active": {
         "by": "count",
         "forms": {
@@ -1775,6 +1784,7 @@
     "publication_move_no_channels": "No other active channel is attached to this project.",
     "publication_move_requested": "Planned for {time} before the move. Check the text, then choose when to publish.",
     "publication_move_title": "Change channel",
+    "publication_needs_attention": "Needs attention",
     "publication_new_automatic_publication": "Publish automatically",
     "publication_new_autosave_saved": "Draft saved",
     "publication_new_customize_delivery": "Different time for this channel",
@@ -1858,8 +1868,10 @@
     "publication_remote_removal_toast_removed": "Deleted on {platform}",
     "publication_restore": "Restore as draft",
     "publication_restored": "Back in drafts. Choose a new time to publish.",
+    "publication_state_draft": "Draft",
     "publication_state_failed": "Failed",
     "publication_state_needs_review": "Needs attention",
+    "publication_state_published": "Published",
     "publication_state_publishing": "Publishing",
     "publication_telegram_removal_note": "Telegram lets bots delete messages only within 48 hours of sending.",
     "publication_telegram_removal_unavailable": "Telegram deletion is available only within 48 hours of sending. After that, delete the post in Telegram.",
@@ -1906,6 +1918,7 @@
     "queue_manual_delivery_mode": "By hand only",
     "queue_no_published_description": "Published work stays here, newest first, so you can check or undo it.",
     "queue_no_published_title": "Nothing published yet",
+    "queue_planned_tab": "Planned",
     "queue_reschedule": "Reschedule",
     "queue_reschedule_submit": "Apply schedule",
     "queue_reschedule_title": {
@@ -1922,6 +1935,7 @@
             "other": "{count} channel publications move together"
         }
     },
+    "queue_scheduled": "Scheduled",
     "queue_select_all_visible": "Select all visible",
     "queue_selected_items": {
         "by": "count",

@@ -601,6 +601,9 @@
     "cadence_unit_minutes": "phút giữa các bài",
     "cadence_unit_week": "bài mỗi tuần",
     "cadence_weekly": "Số bài mỗi tuần, tối đa",
+    "calendar_filter_channels": "Kênh",
+    "calendar_filter_states": "Trạng thái",
+    "calendar_occupied": "Thời gian đã dùng trên {channel}",
     "calendar_select": "Chọn",
     "campaign_add_button": "Thêm chiến dịch",
     "campaign_color_amber_label": "Hổ phách",
@@ -1105,6 +1108,7 @@
     "lifecycle_archive_project_description": "Việc đăng dừng lại và dự án chuyển sang chỉ đọc. Bài và phương tiện được giữ lại.",
     "lifecycle_archive_workspace": "Lưu trữ không gian làm việc",
     "lifecycle_archive_workspace_description": "Các dự án bên trong ngừng đăng và chuyển sang chỉ đọc. Bài và phương tiện được giữ lại.",
+    "lifecycle_archived_notice": "Dự án này đã lưu trữ và chỉ đọc.",
     "lifecycle_archives": "Lưu trữ",
     "lifecycle_cancel_pending": "Hủy các bản đăng đã lên lịch và bình luận đang chờ",
     "lifecycle_cleanup_waiting": "Đang xóa phương tiện. Postdot sẽ tự thử lại nếu cần.",
@@ -1259,6 +1263,10 @@
     "media_no_results": "Không có phương tiện nào khớp",
     "media_search_placeholder": "Tìm phương tiện",
     "media_source_blank_image_label": "Tạo hình ảnh",
+    "media_source_url_hint": "PNG, JPEG, WebP",
+    "media_source_url_import": "Nhập",
+    "media_source_url_importing": "Đang nhập…",
+    "media_source_url_placeholder": "https://example.com/image.jpg",
     "media_trash_delete_permanently": "Xóa vĩnh viễn",
     "media_trash_delete_permanently_backup": "Chờ bản sao lưu xong rồi thử lại.",
     "media_trash_delete_permanently_description": "Không thể khôi phục tệp này.",
@@ -1273,6 +1281,7 @@
     "media_trash_restore_failed": "Không khôi phục được tệp này.",
     "media_trash_restored": "Đã khôi phục tệp.",
     "media_upload": "Thêm phương tiện",
+    "media_url_import_title": "Nhập từ URL",
     "media_usage_active": {
         "by": "count",
         "forms": {
@@ -1775,6 +1784,7 @@
     "publication_move_no_channels": "Không có kênh đang hoạt động nào khác gắn với dự án này.",
     "publication_move_requested": "Đã lên kế hoạch cho {time} trước khi chuyển. Kiểm tra văn bản rồi chọn thời điểm đăng.",
     "publication_move_title": "Đổi kênh",
+    "publication_needs_attention": "Cần chú ý",
     "publication_new_automatic_publication": "Đăng tự động",
     "publication_new_autosave_saved": "Đã lưu bản nháp",
     "publication_new_customize_delivery": "Thời gian khác cho kênh này",
@@ -1858,8 +1868,10 @@
     "publication_remote_removal_toast_removed": "Đã xóa trên {platform}",
     "publication_restore": "Khôi phục thành bản nháp",
     "publication_restored": "Đã trở lại bản nháp. Hãy chọn thời gian mới để đăng.",
+    "publication_state_draft": "Bản nháp",
     "publication_state_failed": "Thất bại",
     "publication_state_needs_review": "Cần chú ý",
+    "publication_state_published": "Đã đăng",
     "publication_state_publishing": "Đang đăng",
     "publication_telegram_removal_note": "Telegram chỉ cho bot xóa tin nhắn trong 48 giờ sau khi gửi.",
     "publication_telegram_removal_unavailable": "Xóa trên Telegram chỉ dùng được trong 48 giờ sau khi gửi. Sau đó hãy xóa bài trong Telegram.",
@@ -1906,6 +1918,7 @@
     "queue_manual_delivery_mode": "Chỉ thủ công",
     "queue_no_published_description": "Bài đã đăng ở lại đây, mới nhất trước, để bạn kiểm tra hoặc hoàn tác.",
     "queue_no_published_title": "Chưa đăng gì",
+    "queue_planned_tab": "Đã dự kiến",
     "queue_reschedule": "Đổi lịch",
     "queue_reschedule_submit": "Áp dụng lịch",
     "queue_reschedule_title": {
@@ -1922,6 +1935,7 @@
             "other": "{count} bản đăng trên kênh di chuyển cùng nhau"
         }
     },
+    "queue_scheduled": "Đã lên lịch",
     "queue_select_all_visible": "Chọn tất cả đang hiển thị",
     "queue_selected_items": {
         "by": "count",

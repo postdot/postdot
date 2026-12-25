@@ -601,6 +601,9 @@
     "cadence_unit_minutes": "menit antarpostingan",
     "cadence_unit_week": "postingan per minggu",
     "cadence_weekly": "Maksimal postingan per minggu",
+    "calendar_filter_channels": "Kanal",
+    "calendar_filter_states": "Status",
+    "calendar_occupied": "Waktu terpakai di {channel}",
     "calendar_select": "Pilih",
     "campaign_add_button": "Tambah kampanye",
     "campaign_color_amber_label": "Kuning keemasan",
@@ -1105,6 +1108,7 @@
     "lifecycle_archive_project_description": "Publikasi berhenti dan proyek menjadi hanya-baca. Postingan dan media tetap disimpan.",
     "lifecycle_archive_workspace": "Arsipkan ruang kerja",
     "lifecycle_archive_workspace_description": "Proyek di dalamnya berhenti menerbitkan dan menjadi hanya-baca. Postingan dan media tetap disimpan.",
+    "lifecycle_archived_notice": "Proyek ini diarsipkan dan hanya bisa dibaca.",
     "lifecycle_archives": "Arsipkan",
     "lifecycle_cancel_pending": "Batalkan publikasi terjadwal dan komentar tertunda",
     "lifecycle_cleanup_waiting": "Menghapus media. Postdot akan mencoba lagi otomatis jika perlu.",
@@ -1259,6 +1263,10 @@
     "media_no_results": "Tidak ada media yang cocok dengan pencarian ini",
     "media_search_placeholder": "Cari media",
     "media_source_blank_image_label": "Buat gambar",
+    "media_source_url_hint": "PNG, JPEG, WebP",
+    "media_source_url_import": "Impor",
+    "media_source_url_importing": "Mengimpor…",
+    "media_source_url_placeholder": "https://example.com/image.jpg",
     "media_trash_delete_permanently": "Hapus permanen",
     "media_trash_delete_permanently_backup": "Tunggu pencadangan selesai, lalu coba lagi.",
     "media_trash_delete_permanently_description": "Berkas ini tidak bisa dipulihkan.",
@@ -1273,6 +1281,7 @@
     "media_trash_restore_failed": "Berkas ini tidak dapat dipulihkan.",
     "media_trash_restored": "Berkas dipulihkan.",
     "media_upload": "Tambah media",
+    "media_url_import_title": "Impor dari URL",
     "media_usage_active": {
         "by": "count",
         "forms": {
@@ -1775,6 +1784,7 @@
     "publication_move_no_channels": "Tidak ada kanal aktif lain yang terpasang di proyek ini.",
     "publication_move_requested": "Direncanakan {time} sebelum dipindahkan. Periksa teks, lalu pilih kapan memublikasikan.",
     "publication_move_title": "Ganti kanal",
+    "publication_needs_attention": "Perlu perhatian",
     "publication_new_automatic_publication": "Publikasikan otomatis",
     "publication_new_autosave_saved": "Draf tersimpan",
     "publication_new_customize_delivery": "Waktu berbeda untuk kanal ini",
@@ -1858,8 +1868,10 @@
     "publication_remote_removal_toast_removed": "Dihapus di {platform}",
     "publication_restore": "Pulihkan sebagai draf",
     "publication_restored": "Kembali ke draf. Pilih waktu baru untuk memublikasikan.",
+    "publication_state_draft": "Draf",
     "publication_state_failed": "Gagal",
     "publication_state_needs_review": "Perlu perhatian",
+    "publication_state_published": "Dipublikasikan",
     "publication_state_publishing": "Sedang dipublikasikan",
     "publication_telegram_removal_note": "Telegram hanya mengizinkan bot menghapus pesan dalam 48 jam setelah pengiriman.",
     "publication_telegram_removal_unavailable": "Penghapusan Telegram hanya tersedia dalam 48 jam setelah pengiriman. Setelah itu, hapus di Telegram.",
@@ -1906,6 +1918,7 @@
     "queue_manual_delivery_mode": "Hanya manual",
     "queue_no_published_description": "Postingan yang dipublikasikan tetap di sini, terbaru dulu, jadi Anda bisa memeriksa atau mengurungkannya.",
     "queue_no_published_title": "Belum ada yang dipublikasikan",
+    "queue_planned_tab": "Menunggu konfirmasi",
     "queue_reschedule": "Jadwalkan ulang",
     "queue_reschedule_submit": "Terapkan jadwal",
     "queue_reschedule_title": {
@@ -1922,6 +1935,7 @@
             "other": "{count} publikasi kanal berpindah bersama"
         }
     },
+    "queue_scheduled": "Dijadwalkan",
     "queue_select_all_visible": "Pilih semua yang tampil",
     "queue_selected_items": {
         "by": "count",

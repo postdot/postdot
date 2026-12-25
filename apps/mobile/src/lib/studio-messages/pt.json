@@ -607,6 +607,9 @@
     "cadence_unit_minutes": "minutos entre posts",
     "cadence_unit_week": "posts por semana",
     "cadence_weekly": "Posts por semana, no máximo",
+    "calendar_filter_channels": "Canais",
+    "calendar_filter_states": "Estado",
+    "calendar_occupied": "Hora ocupada em {channel}",
     "calendar_select": "Selecionar",
     "campaign_add_button": "Adicionar campanha",
     "campaign_color_amber_label": "Âmbar",
@@ -1113,6 +1116,7 @@
     "lifecycle_archive_project_description": "A publicação para e o projeto fica só de leitura. Posts e mídia são mantidos.",
     "lifecycle_archive_workspace": "Arquivar espaço de trabalho",
     "lifecycle_archive_workspace_description": "Os projetos param de publicar e ficam só de leitura. Posts e mídia são mantidos.",
+    "lifecycle_archived_notice": "Este projeto está arquivado e somente leitura.",
     "lifecycle_archives": "Arquivados",
     "lifecycle_cancel_pending": "Cancelar publicações agendadas e comentários pendentes",
     "lifecycle_cleanup_waiting": "Excluindo mídia. O Postdot tentará de novo automaticamente se preciso.",
@@ -1279,6 +1283,10 @@
     "media_no_results": "Nenhuma mídia corresponde a esta pesquisa",
     "media_search_placeholder": "Pesquisar mídia",
     "media_source_blank_image_label": "Criar imagem",
+    "media_source_url_hint": "PNG, JPEG, WebP",
+    "media_source_url_import": "Importar",
+    "media_source_url_importing": "Importando…",
+    "media_source_url_placeholder": "https://example.com/image.jpg",
     "media_trash_delete_permanently": "Excluir permanentemente",
     "media_trash_delete_permanently_backup": "Aguarde o backup terminar e tente novamente.",
     "media_trash_delete_permanently_description": "Este arquivo não pode ser restaurado.",
@@ -1293,6 +1301,7 @@
     "media_trash_restore_failed": "Este arquivo não pôde ser restaurado.",
     "media_trash_restored": "Arquivo restaurado.",
     "media_upload": "Adicionar mídia",
+    "media_url_import_title": "Importar de uma URL",
     "media_usage_active": {
         "by": "count",
         "forms": {
@@ -1805,6 +1814,7 @@
     "publication_move_no_channels": "Nenhum outro canal ativo está anexado a este projeto.",
     "publication_move_requested": "Planejada para {time} antes da mudança. Verifique o texto e escolha quando publicar.",
     "publication_move_title": "Alterar canal",
+    "publication_needs_attention": "Precisa de atenção",
     "publication_new_automatic_publication": "Publicar automaticamente",
     "publication_new_autosave_saved": "Rascunho salvo",
     "publication_new_customize_delivery": "Hora diferente para este canal",
@@ -1888,8 +1898,10 @@
     "publication_remote_removal_toast_removed": "Excluído em {platform}",
     "publication_restore": "Recuperar como rascunho",
     "publication_restored": "De volta aos rascunhos. Escolha uma nova data para publicar.",
+    "publication_state_draft": "Rascunho",
     "publication_state_failed": "Falhou",
     "publication_state_needs_review": "Precisa de atenção",
+    "publication_state_published": "Publicada",
     "publication_state_publishing": "Publicando",
     "publication_telegram_removal_note": "O Telegram deixa bots excluir mensagens só até 48 horas após o envio.",
     "publication_telegram_removal_unavailable": "A exclusão no Telegram só está disponível até 48 horas após o envio. Depois disso, exclua no Telegram.",
@@ -1938,6 +1950,7 @@
     "queue_manual_delivery_mode": "Só manual",
     "queue_no_published_description": "Trabalho publicado fica aqui, dos mais recentes primeiro, para verificar ou desfazer.",
     "queue_no_published_title": "Nada publicado ainda",
+    "queue_planned_tab": "Por confirmar",
     "queue_reschedule": "Reagendar",
     "queue_reschedule_submit": "Aplicar agendamento",
     "queue_reschedule_title": {
@@ -1956,6 +1969,7 @@
             "other": "{count} publicações de canal movem-se juntas"
         }
     },
+    "queue_scheduled": "Agendadas",
     "queue_select_all_visible": "Selecionar todas as visíveis",
     "queue_selected_items": {
         "by": "count",

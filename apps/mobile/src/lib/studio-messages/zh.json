@@ -601,6 +601,9 @@
     "cadence_unit_minutes": "分钟（帖子间隔）",
     "cadence_unit_week": "帖/周",
     "cadence_weekly": "每周最多帖子数",
+    "calendar_filter_channels": "渠道",
+    "calendar_filter_states": "状态",
+    "calendar_occupied": "{channel} 上已占用的时间",
     "calendar_select": "选择",
     "campaign_add_button": "添加活动",
     "campaign_color_amber_label": "琥珀色",
@@ -1105,6 +1108,7 @@
     "lifecycle_archive_project_description": "发布停止，项目变为只读。帖子和媒体会保留。",
     "lifecycle_archive_workspace": "归档工作区",
     "lifecycle_archive_workspace_description": "其中的项目停止发布并变为只读。帖子和媒体会保留。",
+    "lifecycle_archived_notice": "此项目已归档，为只读状态。",
     "lifecycle_archives": "归档",
     "lifecycle_cancel_pending": "取消已排期的发布内容和待发送的评论",
     "lifecycle_cleanup_waiting": "正在删除媒体。如有需要，Postdot 会自动重试。",
@@ -1259,6 +1263,10 @@
     "media_no_results": "没有符合此搜索的媒体",
     "media_search_placeholder": "搜索媒体",
     "media_source_blank_image_label": "创建图片",
+    "media_source_url_hint": "PNG，JPEG，WebP",
+    "media_source_url_import": "导入",
+    "media_source_url_importing": "正在导入…",
+    "media_source_url_placeholder": "https://example.com/image.jpg",
     "media_trash_delete_permanently": "永久删除",
     "media_trash_delete_permanently_backup": "请等待备份完成后再试。",
     "media_trash_delete_permanently_description": "此文件无法恢复。",
@@ -1273,6 +1281,7 @@
     "media_trash_restore_failed": "无法恢复此文件。",
     "media_trash_restored": "文件已恢复。",
     "media_upload": "添加媒体",
+    "media_url_import_title": "从 URL 导入",
     "media_usage_active": {
         "by": "count",
         "forms": {
@@ -1775,6 +1784,7 @@
     "publication_move_no_channels": "此项目没有关联其他启用的渠道。",
     "publication_move_requested": "移动前计划于 {time}。请检查文本，再选择发布时间。",
     "publication_move_title": "更改渠道",
+    "publication_needs_attention": "需要处理",
     "publication_new_automatic_publication": "自动发布",
     "publication_new_autosave_saved": "草稿已保存",
     "publication_new_customize_delivery": "此渠道使用其他时间",
@@ -1858,8 +1868,10 @@
     "publication_remote_removal_toast_removed": "已在 {platform} 上删除",
     "publication_restore": "恢复为草稿",
     "publication_restored": "已恢复为草稿。请选择新的发布时间。",
+    "publication_state_draft": "草稿",
     "publication_state_failed": "失败",
     "publication_state_needs_review": "需要处理",
+    "publication_state_published": "已发布",
     "publication_state_publishing": "发布中",
     "publication_telegram_removal_note": "Telegram 仅允许机器人在发送后 48 小时内删除消息。",
     "publication_telegram_removal_unavailable": "Telegram 仅在发送后 48 小时内允许删除。超过后请在 Telegram 中删除。",
@@ -1906,6 +1918,7 @@
     "queue_manual_delivery_mode": "仅手动",
     "queue_no_published_description": "已发布的内容会留在这里，最新的在前，方便你查看或撤销。",
     "queue_no_published_title": "还没有已发布的内容",
+    "queue_planned_tab": "待确认",
     "queue_reschedule": "重新排期",
     "queue_reschedule_submit": "应用排期",
     "queue_reschedule_title": {
@@ -1922,6 +1935,7 @@
             "other": "{count} 篇渠道发布内容会一起移动"
         }
     },
+    "queue_scheduled": "已排期",
     "queue_select_all_visible": "全选当前可见",
     "queue_selected_items": {
         "by": "count",

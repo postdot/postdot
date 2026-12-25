@@ -348,6 +348,7 @@ export const queryKeys = {
     workspaceImpact: (workspaceId: string) => `${queryKeys.workspaces()}-impact:${workspaceId}`,
     workspaceClients: (workspaceId: string) => `${queryKeys.workspaces()}-clients:${workspaceId}`,
     clientLinks: (clientId: string) => `${queryKeys.workspaces()}-client-links:${clientId}`,
+    projectMembers: (projectId: string) => `${queryKeys.project(projectId)}members`,
     people: (projectId: string) => `${queryKeys.project(projectId)}people-and-groups`,
     activity: (projectId: string, kind: string) =>
         `${queryKeys.project(projectId)}activity:${kind}`,
@@ -372,8 +373,10 @@ export const queryKeys = {
         `${queryKeys.project(projectId)}best-time:${channelId}`,
     assistantBlock: (projectId: string, name: string) =>
         `${queryKeys.project(projectId)}assistant-block:${name}`,
-    calendar: (projectId: string, from: number, to: number) =>
-        `${queryKeys.project(projectId)}calendar:${from}:${to}`,
+    calendar: (projectId: string, from: number, to: number, campaignId: string | null = null) =>
+        `${queryKeys.project(projectId)}calendar:${from}:${to}${campaignId === null ? '' : `:${campaignId}`}`,
+    takenTimes: (projectId: string, from: number, to: number) =>
+        `${queryKeys.project(projectId)}taken:${from}:${to}`,
 } as const
 
 /** One cache for the app: screens share entries, and sign-out clears it. */

@@ -601,6 +601,9 @@
     "cadence_unit_minutes": "Minuten zwischen Beiträgen",
     "cadence_unit_week": "Beiträge pro Woche",
     "cadence_weekly": "Beiträge pro Woche, höchstens",
+    "calendar_filter_channels": "Kanäle",
+    "calendar_filter_states": "Status",
+    "calendar_occupied": "Belegter Zeitpunkt auf {channel}",
     "calendar_select": "Auswählen",
     "campaign_add_button": "Kampagne hinzufügen",
     "campaign_color_amber_label": "Bernstein",
@@ -1105,6 +1108,7 @@
     "lifecycle_archive_project_description": "Das Veröffentlichen stoppt und das Projekt wird schreibgeschützt. Beiträge und Medien bleiben erhalten.",
     "lifecycle_archive_workspace": "Arbeitsbereich archivieren",
     "lifecycle_archive_workspace_description": "Seine Projekte stellen das Veröffentlichen ein und werden schreibgeschützt. Beiträge und Medien bleiben erhalten.",
+    "lifecycle_archived_notice": "Diese Ressource ist archiviert. Sie ist für neue Veröffentlichungen nicht verfügbar.",
     "lifecycle_archives": "Archiv",
     "lifecycle_cancel_pending": "Geplante Veröffentlichungen und ausstehende Kommentare abbrechen",
     "lifecycle_cleanup_waiting": "Medien werden gelöscht. Postdot versucht es bei Bedarf automatisch erneut.",
@@ -1259,6 +1263,10 @@
     "media_no_results": "Keine Medien entsprechen dieser Suche",
     "media_search_placeholder": "Medien durchsuchen",
     "media_source_blank_image_label": "Bild erstellen",
+    "media_source_url_hint": "PNG, JPEG, WebP",
+    "media_source_url_import": "Importieren",
+    "media_source_url_importing": "Wird importiert…",
+    "media_source_url_placeholder": "https://example.com/image.jpg",
     "media_trash_delete_permanently": "Dauerhaft löschen",
     "media_trash_delete_permanently_backup": "Warten Sie, bis das Backup abgeschlossen ist, und versuchen Sie es erneut.",
     "media_trash_delete_permanently_description": "Diese Datei kann nicht wiederhergestellt werden.",
@@ -1273,6 +1281,7 @@
     "media_trash_restore_failed": "Diese Datei konnte nicht wiederhergestellt werden.",
     "media_trash_restored": "Datei wiederhergestellt.",
     "media_upload": "Medien hinzufügen",
+    "media_url_import_title": "Über eine URL importieren",
     "media_usage_active": {
         "by": "count",
         "forms": {
@@ -1775,6 +1784,7 @@
     "publication_move_no_channels": "Diesem Projekt ist kein weiterer aktiver Kanal zugeordnet.",
     "publication_move_requested": "Vor dem Verschieben für {time} geplant. Prüfen Sie den Text und wählen Sie dann den Zeitpunkt.",
     "publication_move_title": "Kanal wechseln",
+    "publication_needs_attention": "Handlungsbedarf",
     "publication_new_automatic_publication": "Automatisch veröffentlichen",
     "publication_new_autosave_saved": "Entwurf gespeichert",
     "publication_new_customize_delivery": "Andere Zeit für diesen Kanal",
@@ -1858,8 +1868,10 @@
     "publication_remote_removal_toast_removed": "Auf {platform} gelöscht",
     "publication_restore": "Als Entwurf zurückholen",
     "publication_restored": "Wieder ein Entwurf. Wählen Sie eine neue Zeit zum Veröffentlichen.",
+    "publication_state_draft": "Entwurf",
     "publication_state_failed": "Fehlgeschlagen",
     "publication_state_needs_review": "Handlungsbedarf",
+    "publication_state_published": "Veröffentlicht",
     "publication_state_publishing": "Wird veröffentlicht",
     "publication_telegram_removal_note": "Telegram erlaubt Bots das Löschen von Nachrichten nur innerhalb von 48 Stunden nach dem Senden.",
     "publication_telegram_removal_unavailable": "Nachrichten können nur innerhalb von 48 Stunden nach dem Senden gelöscht werden. Löschen Sie den Beitrag danach direkt in Telegram.",
@@ -1906,6 +1918,7 @@
     "queue_manual_delivery_mode": "Nur von Hand",
     "queue_no_published_description": "Veröffentlichtes bleibt hier, das Neueste zuerst, zum Prüfen oder Rückgängigmachen.",
     "queue_no_published_title": "Noch nichts veröffentlicht",
+    "queue_planned_tab": "Vorgemerkt",
     "queue_reschedule": "Neu planen",
     "queue_reschedule_submit": "Zeitplan anwenden",
     "queue_reschedule_title": {
@@ -1922,6 +1935,7 @@
             "other": "{count} Kanalveröffentlichungen werden gemeinsam verschoben"
         }
     },
+    "queue_scheduled": "Geplant",
     "queue_select_all_visible": "Alle sichtbaren auswählen",
     "queue_selected_items": {
         "by": "count",

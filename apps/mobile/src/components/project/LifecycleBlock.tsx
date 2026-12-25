@@ -55,12 +55,14 @@ const words = {
         archiving: studioKey('lifecycle_archive_project_description'),
         deleting: studioKey('lifecycle_delete_project_description'),
         restoring: studioKey('lifecycle_restore_explanation'),
+        archived: studioKey('lifecycle_archived_notice'),
     },
     workspace: {
         archive: studioKey('lifecycle_archive_workspace'),
         archiving: studioKey('lifecycle_archive_workspace_description'),
         deleting: studioKey('lifecycle_delete_workspace_description'),
         restoring: studioKey('lifecycle_restore_workspace_explanation'),
+        archived: studioKey('lifecycle_restore_workspace_explanation'),
     },
 } as const
 
@@ -327,7 +329,7 @@ export function LifecycleBlock({
     const archived = state === 'archived'
     return (
         <>
-            <Block note={archived ? say(words[kind].restoring) : say(words[kind].archiving)}>
+            <Block note={archived ? say(words[kind].archived) : say(words[kind].archiving)}>
                 <GroupedSection title={say('lifecycle_title')}>
                     <SettingsRow
                         icon={

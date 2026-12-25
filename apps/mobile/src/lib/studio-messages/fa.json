@@ -601,6 +601,9 @@
     "cadence_unit_minutes": "دقیقه میان پست‌ها",
     "cadence_unit_week": "پست در هفته",
     "cadence_weekly": "حداکثر پست در هفته",
+    "calendar_filter_channels": "کانال‌ها",
+    "calendar_filter_states": "وضعیت",
+    "calendar_occupied": "زمان گرفته‌شده در {channel}",
     "calendar_select": "انتخاب",
     "campaign_add_button": "افزودن کمپین",
     "campaign_color_amber_label": "کهربایی",
@@ -1105,6 +1108,7 @@
     "lifecycle_archive_project_description": "انتشار متوقف می‌شود و پروژه فقط‌خواندنی می‌شود. پست‌ها و رسانه‌ها نگه داشته می‌شوند.",
     "lifecycle_archive_workspace": "بایگانی فضای کاری",
     "lifecycle_archive_workspace_description": "پروژه‌هایش انتشار را متوقف می‌کنند و فقط‌خواندنی می‌شوند. پست‌ها و رسانه‌ها نگه داشته می‌شوند.",
+    "lifecycle_archived_notice": "این پروژه بایگانی‌شده و فقط‌خواندنی است.",
     "lifecycle_archives": "بایگانی",
     "lifecycle_cancel_pending": "لغو انتشارهای زمان‌بندی‌شده و نظرات در انتظار",
     "lifecycle_cleanup_waiting": "در حال حذف رسانه. Postdot در صورت نیاز خودکار دوباره تلاش می‌کند.",
@@ -1259,6 +1263,10 @@
     "media_no_results": "هیچ رسانه‌ای با این جستجو هم‌خوان نیست",
     "media_search_placeholder": "جستجوی رسانه",
     "media_source_blank_image_label": "ساخت تصویر",
+    "media_source_url_hint": "PNG، JPEG، WebP",
+    "media_source_url_import": "ورود",
+    "media_source_url_importing": "در حال ورود…",
+    "media_source_url_placeholder": "https://example.com/image.jpg",
     "media_trash_delete_permanently": "حذف دائمی",
     "media_trash_delete_permanently_backup": "منتظر پایان پشتیبان‌گیری بمانید و دوباره تلاش کنید.",
     "media_trash_delete_permanently_description": "این فایل بازیابی نمی‌شود.",
@@ -1273,6 +1281,7 @@
     "media_trash_restore_failed": "این فایل بازیابی نشد.",
     "media_trash_restored": "فایل بازیابی شد.",
     "media_upload": "افزودن رسانه",
+    "media_url_import_title": "ورود از نشانی",
     "media_usage_active": {
         "by": "count",
         "forms": {
@@ -1775,6 +1784,7 @@
     "publication_move_no_channels": "کانال فعال دیگری به این پروژه پیوسته نیست.",
     "publication_move_requested": "پیش از جابه‌جایی برای {time} برنامه‌ریزی شده بود. متن را بررسی و زمان انتشار را انتخاب کنید.",
     "publication_move_title": "تغییر کانال",
+    "publication_needs_attention": "نیازمند توجه",
     "publication_new_automatic_publication": "انتشار خودکار",
     "publication_new_autosave_saved": "پیش‌نویس ذخیره شد",
     "publication_new_customize_delivery": "زمان متفاوت برای این کانال",
@@ -1858,8 +1868,10 @@
     "publication_remote_removal_toast_removed": "در {platform} حذف شد",
     "publication_restore": "بازگرداندن به پیش‌نویس",
     "publication_restored": "دوباره پیش‌نویس شد. برای انتشار زمان تازه‌ای انتخاب کنید.",
+    "publication_state_draft": "پیش‌نویس",
     "publication_state_failed": "ناموفق",
     "publication_state_needs_review": "نیازمند توجه",
+    "publication_state_published": "منتشرشده",
     "publication_state_publishing": "در حال انتشار",
     "publication_telegram_removal_note": "Telegram به ربات‌ها فقط تا ۴۸ ساعت پس از ارسال اجازه حذف پیام می‌دهد.",
     "publication_telegram_removal_unavailable": "حذف در Telegram فقط تا ۴۸ ساعت پس از ارسال ممکن است. پس از آن، پست را در Telegram حذف کنید.",
@@ -1906,6 +1918,7 @@
     "queue_manual_delivery_mode": "فقط دستی",
     "queue_no_published_description": "کارهای منتشرشده با تازه‌ترین در ابتدا اینجا می‌مانند تا بررسی یا بازگردانی کنید.",
     "queue_no_published_title": "هنوز چیزی منتشر نشده",
+    "queue_planned_tab": "در انتظار تأیید",
     "queue_reschedule": "زمان‌بندی دوباره",
     "queue_reschedule_submit": "اعمال زمان‌بندی",
     "queue_reschedule_title": {
@@ -1922,6 +1935,7 @@
             "other": "{count} انتشار کانال با هم جابه‌جا می‌شود"
         }
     },
+    "queue_scheduled": "زمان‌بندی‌شده",
     "queue_select_all_visible": "انتخاب همه موارد پیدا",
     "queue_selected_items": {
         "by": "count",

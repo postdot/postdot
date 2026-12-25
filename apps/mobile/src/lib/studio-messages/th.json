@@ -601,6 +601,9 @@
     "cadence_unit_minutes": "นาทีระหว่างโพสต์",
     "cadence_unit_week": "โพสต์ต่อสัปดาห์",
     "cadence_weekly": "โพสต์ต่อสัปดาห์สูงสุด",
+    "calendar_filter_channels": "ช่องทาง",
+    "calendar_filter_states": "สถานะ",
+    "calendar_occupied": "เวลาที่ถูกใช้บน {channel}",
     "calendar_select": "เลือก",
     "campaign_add_button": "เพิ่มแคมเปญ",
     "campaign_color_amber_label": "สีอำพัน",
@@ -1105,6 +1108,7 @@
     "lifecycle_archive_project_description": "การเผยแพร่หยุดลงและโปรเจกต์เป็นแบบอ่านอย่างเดียว โพสต์และสื่อยังถูกเก็บไว้",
     "lifecycle_archive_workspace": "เก็บเวิร์กสเปซถาวร",
     "lifecycle_archive_workspace_description": "โปรเจกต์ในนั้นหยุดเผยแพร่และเป็นแบบอ่านอย่างเดียว โพสต์และสื่อยังถูกเก็บไว้",
+    "lifecycle_archived_notice": "โปรเจกต์นี้เก็บถาวรและอ่านได้อย่างเดียว",
     "lifecycle_archives": "เก็บถาวร",
     "lifecycle_cancel_pending": "ยกเลิกการเผยแพร่ที่ตั้งเวลาไว้และความเห็นที่รออยู่",
     "lifecycle_cleanup_waiting": "กำลังลบสื่อ Postdot จะลองใหม่เองหากจำเป็น",
@@ -1259,6 +1263,10 @@
     "media_no_results": "ไม่มีสื่อตรงกับการค้นหานี้",
     "media_search_placeholder": "ค้นหาสื่อ",
     "media_source_blank_image_label": "สร้างรูปภาพ",
+    "media_source_url_hint": "PNG, JPEG, WebP",
+    "media_source_url_import": "นำเข้า",
+    "media_source_url_importing": "กำลังนำเข้า…",
+    "media_source_url_placeholder": "https://example.com/image.jpg",
     "media_trash_delete_permanently": "ลบถาวร",
     "media_trash_delete_permanently_backup": "รอให้การสำรองข้อมูลเสร็จแล้วลองอีกครั้ง",
     "media_trash_delete_permanently_description": "กู้คืนไฟล์นี้ไม่ได้",
@@ -1273,6 +1281,7 @@
     "media_trash_restore_failed": "กู้คืนไฟล์นี้ไม่ได้",
     "media_trash_restored": "กู้คืนไฟล์แล้ว",
     "media_upload": "เพิ่มสื่อ",
+    "media_url_import_title": "นำเข้าจาก URL",
     "media_usage_active": {
         "by": "count",
         "forms": {
@@ -1775,6 +1784,7 @@
     "publication_move_no_channels": "ไม่มีช่องทางอื่นที่ใช้งานอยู่ผูกกับโปรเจกต์นี้",
     "publication_move_requested": "วางแผนไว้สำหรับ {time} ก่อนการย้าย ตรวจข้อความแล้วเลือกเวลาที่จะเผยแพร่",
     "publication_move_title": "เปลี่ยนช่องทาง",
+    "publication_needs_attention": "ต้องตรวจสอบ",
     "publication_new_automatic_publication": "เผยแพร่อัตโนมัติ",
     "publication_new_autosave_saved": "บันทึกฉบับร่างแล้ว",
     "publication_new_customize_delivery": "เวลาอื่นสำหรับช่องทางนี้",
@@ -1858,8 +1868,10 @@
     "publication_remote_removal_toast_removed": "ลบบน {platform} แล้ว",
     "publication_restore": "กู้คืนเป็นฉบับร่าง",
     "publication_restored": "กลับเป็นฉบับร่างแล้ว เลือกเวลาใหม่เพื่อเผยแพร่",
+    "publication_state_draft": "ฉบับร่าง",
     "publication_state_failed": "ล้มเหลว",
     "publication_state_needs_review": "ต้องตรวจสอบ",
+    "publication_state_published": "เผยแพร่แล้ว",
     "publication_state_publishing": "กำลังเผยแพร่",
     "publication_telegram_removal_note": "Telegram ให้บอตลบข้อความได้ภายใน 48 ชั่วโมงหลังส่งเท่านั้น",
     "publication_telegram_removal_unavailable": "การลบบน Telegram ใช้ได้ภายใน 48 ชั่วโมงหลังส่งเท่านั้น หลังจากนั้นลบโพสต์ใน Telegram",
@@ -1906,6 +1918,7 @@
     "queue_manual_delivery_mode": "ด้วยตัวเองเท่านั้น",
     "queue_no_published_description": "งานที่เผยแพร่แล้วอยู่ที่นี่ ใหม่สุดก่อน เพื่อให้ตรวจหรือเลิกทำได้",
     "queue_no_published_title": "ยังไม่มีอะไรเผยแพร่",
+    "queue_planned_tab": "รอการยืนยัน",
     "queue_reschedule": "เปลี่ยนเวลา",
     "queue_reschedule_submit": "ใช้กำหนดการ",
     "queue_reschedule_title": {
@@ -1922,6 +1935,7 @@
             "other": "{count} การเผยแพร่บนช่องทางจะย้ายไปด้วยกัน"
         }
     },
+    "queue_scheduled": "ตั้งเวลาแล้ว",
     "queue_select_all_visible": "เลือกทั้งหมดที่มองเห็น",
     "queue_selected_items": {
         "by": "count",

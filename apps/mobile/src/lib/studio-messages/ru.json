@@ -613,6 +613,9 @@
     "cadence_unit_minutes": "минут между постами",
     "cadence_unit_week": "постов в неделю",
     "cadence_weekly": "Постов в неделю, максимум",
+    "calendar_filter_channels": "Каналы",
+    "calendar_filter_states": "Состояние",
+    "calendar_occupied": "Время занято в {channel}",
     "calendar_select": "Выбрать",
     "campaign_add_button": "Добавить кампанию",
     "campaign_color_amber_label": "Янтарный",
@@ -1121,6 +1124,7 @@
     "lifecycle_archive_project_description": "Публикация останавливается, проект становится доступным только для чтения. Посты и медиа сохраняются.",
     "lifecycle_archive_workspace": "Отправить рабочее пространство в архив",
     "lifecycle_archive_workspace_description": "Его проекты перестают публиковать и становятся доступны только для чтения. Посты и медиа сохраняются.",
+    "lifecycle_archived_notice": "Этот проект в архиве и доступен только для чтения.",
     "lifecycle_archives": "Архив",
     "lifecycle_cancel_pending": "Отменить запланированные публикации и ожидающие комментарии",
     "lifecycle_cleanup_waiting": "Удаление медиа. Postdot повторит автоматически, если понадобится.",
@@ -1299,6 +1303,10 @@
     "media_no_results": "Ничего не найдено",
     "media_search_placeholder": "Поиск медиа",
     "media_source_blank_image_label": "Создать изображение",
+    "media_source_url_hint": "PNG, JPEG, WebP",
+    "media_source_url_import": "Импорт",
+    "media_source_url_importing": "Импорт…",
+    "media_source_url_placeholder": "https://example.com/image.jpg",
     "media_trash_delete_permanently": "Удалить безвозвратно",
     "media_trash_delete_permanently_backup": "Дождитесь окончания резервного копирования и попробуйте снова.",
     "media_trash_delete_permanently_description": "Этот файл нельзя восстановить.",
@@ -1313,6 +1321,7 @@
     "media_trash_restore_failed": "Этот файл не удалось восстановить.",
     "media_trash_restored": "Файл восстановлен.",
     "media_upload": "Добавить медиа",
+    "media_url_import_title": "Импорт по ссылке",
     "media_usage_active": {
         "by": "count",
         "forms": {
@@ -1835,6 +1844,7 @@
     "publication_move_no_channels": "К этому проекту не подключён другой активный канал.",
     "publication_move_requested": "До переноса было запланировано на {time}. Проверьте текст и выберите, когда публиковать.",
     "publication_move_title": "Сменить канал",
+    "publication_needs_attention": "Требует внимания",
     "publication_new_automatic_publication": "Опубликовать автоматически",
     "publication_new_autosave_saved": "Черновик сохранён",
     "publication_new_customize_delivery": "Другое время для этого канала",
@@ -1918,8 +1928,10 @@
     "publication_remote_removal_toast_removed": "Удалено в {platform}",
     "publication_restore": "Вернуть в черновики",
     "publication_restored": "Снова в черновиках. Выберите новое время публикации.",
+    "publication_state_draft": "Черновик",
     "publication_state_failed": "Ошибка",
     "publication_state_needs_review": "Требует внимания",
+    "publication_state_published": "Опубликовано",
     "publication_state_publishing": "Публикуется",
     "publication_telegram_removal_note": "Telegram позволяет ботам удалять сообщения только в течение 48 часов после отправки.",
     "publication_telegram_removal_unavailable": "Удаление в Telegram доступно только в течение 48 часов после отправки. После этого удаляйте пост в Telegram.",
@@ -1970,6 +1982,7 @@
     "queue_manual_delivery_mode": "Только вручную",
     "queue_no_published_description": "Опубликованная работа остаётся здесь, сначала новые, чтобы вы могли проверить или отменить её.",
     "queue_no_published_title": "Пока ничего не опубликовано",
+    "queue_planned_tab": "Намеченные",
     "queue_reschedule": "Перенести",
     "queue_reschedule_submit": "Применить расписание",
     "queue_reschedule_title": {
@@ -1990,6 +2003,7 @@
             "other": "{count} публикации канала перемещаются вместе"
         }
     },
+    "queue_scheduled": "Запланировано",
     "queue_select_all_visible": "Выбрать все видимые",
     "queue_selected_items": {
         "by": "count",

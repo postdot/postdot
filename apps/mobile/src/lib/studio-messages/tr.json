@@ -601,6 +601,9 @@
     "cadence_unit_minutes": "gönderiler arası dakika",
     "cadence_unit_week": "gönderi / hafta",
     "cadence_weekly": "Haftalık en fazla gönderi",
+    "calendar_filter_channels": "Kanallar",
+    "calendar_filter_states": "Durum",
+    "calendar_occupied": "{channel} üzerinde zaman dolu",
     "calendar_select": "Seç",
     "campaign_add_button": "Kampanya ekle",
     "campaign_color_amber_label": "Kehribar",
@@ -1105,6 +1108,7 @@
     "lifecycle_archive_project_description": "Yayınlama durur ve proje salt okunur olur. Gönderiler ve medya korunur.",
     "lifecycle_archive_workspace": "Çalışma alanını arşivle",
     "lifecycle_archive_workspace_description": "Projeleri yayınlamayı durdurur ve salt okunur olur. Gönderiler ve medya korunur.",
+    "lifecycle_archived_notice": "Bu proje arşivlendi ve salt okunur.",
     "lifecycle_archives": "Arşivle",
     "lifecycle_cancel_pending": "Planlanan yayınları ve bekleyen yorumları iptal et",
     "lifecycle_cleanup_waiting": "Medya siliniyor. Gerekirse Postdot otomatik olarak yeniden dener.",
@@ -1259,6 +1263,10 @@
     "media_no_results": "Bu aramayla eşleşen medya yok",
     "media_search_placeholder": "Medya ara",
     "media_source_blank_image_label": "Görsel oluştur",
+    "media_source_url_hint": "PNG, JPEG, WebP",
+    "media_source_url_import": "İçe aktar",
+    "media_source_url_importing": "İçe aktarılıyor…",
+    "media_source_url_placeholder": "https://example.com/image.jpg",
     "media_trash_delete_permanently": "Kalıcı olarak sil",
     "media_trash_delete_permanently_backup": "Yedeklemenin bitmesini bekleyip tekrar deneyin.",
     "media_trash_delete_permanently_description": "Bu dosya geri yüklenemez.",
@@ -1273,6 +1281,7 @@
     "media_trash_restore_failed": "Bu dosya geri yüklenemedi.",
     "media_trash_restored": "Dosya geri yüklendi.",
     "media_upload": "Medya ekle",
+    "media_url_import_title": "Adresten içe aktar",
     "media_usage_active": {
         "by": "count",
         "forms": {
@@ -1775,6 +1784,7 @@
     "publication_move_no_channels": "Bu projeye bağlı başka etkin kanal yok.",
     "publication_move_requested": "Taşımadan önce {time} için planlanmıştı. Metni kontrol edip ne zaman yayınlanacağını seçin.",
     "publication_move_title": "Kanalı değiştir",
+    "publication_needs_attention": "İlgi gerekiyor",
     "publication_new_automatic_publication": "Otomatik yayınla",
     "publication_new_autosave_saved": "Taslak kaydedildi",
     "publication_new_customize_delivery": "Bu kanal için farklı zaman",
@@ -1858,8 +1868,10 @@
     "publication_remote_removal_toast_removed": "{platform} üzerinde silindi",
     "publication_restore": "Taslak olarak geri al",
     "publication_restored": "Yeniden taslak oldu. Yayınlamak için yeni bir zaman seçin.",
+    "publication_state_draft": "Taslak",
     "publication_state_failed": "Başarısız",
     "publication_state_needs_review": "İlgi gerekiyor",
+    "publication_state_published": "Yayınlandı",
     "publication_state_publishing": "Yayınlanıyor",
     "publication_telegram_removal_note": "Telegram botların mesajları yalnızca gönderimden sonraki 48 saat içinde silmesine izin verir.",
     "publication_telegram_removal_unavailable": "Telegram’da silme yalnızca gönderimden sonraki 48 saat içinde mümkündür. Sonrasında gönderiyi Telegram’da silin.",
@@ -1906,6 +1918,7 @@
     "queue_manual_delivery_mode": "Yalnızca elle",
     "queue_no_published_description": "Yayınlanan iş burada, en yenisi başta kalır, böylece kontrol edebilir veya geri alabilirsiniz.",
     "queue_no_published_title": "Henüz hiçbir şey yayınlanmadı",
+    "queue_planned_tab": "Onay bekleyenler",
     "queue_reschedule": "Yeniden zamanla",
     "queue_reschedule_submit": "Zamanlamayı uygula",
     "queue_reschedule_title": {
@@ -1922,6 +1935,7 @@
             "other": "{count} kanal yayını birlikte taşınır"
         }
     },
+    "queue_scheduled": "Zamanlandı",
     "queue_select_all_visible": "Görünenlerin tümünü seç",
     "queue_selected_items": {
         "by": "count",

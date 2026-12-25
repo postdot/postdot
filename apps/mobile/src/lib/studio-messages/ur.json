@@ -601,6 +601,9 @@
     "cadence_unit_minutes": "پوسٹوں کے درمیان منٹ",
     "cadence_unit_week": "پوسٹیں فی ہفتہ",
     "cadence_weekly": "فی ہفتہ زیادہ سے زیادہ پوسٹیں",
+    "calendar_filter_channels": "چینلز",
+    "calendar_filter_states": "حالت",
+    "calendar_occupied": "{channel} پر لیا گیا وقت",
     "calendar_select": "منتخب کریں",
     "campaign_add_button": "مہم شامل کریں",
     "campaign_color_amber_label": "عنبری",
@@ -1105,6 +1108,7 @@
     "lifecycle_archive_project_description": "اشاعت رک جاتی ہے اور منصوبہ صرف پڑھنے کے لیے ہو جاتا ہے۔ پوسٹیں اور میڈیا محفوظ رہتے ہیں۔",
     "lifecycle_archive_workspace": "کام کی جگہ ارشیو کریں",
     "lifecycle_archive_workspace_description": "اس کے منصوبے اشاعت روک کر صرف پڑھنے کے لیے ہو جاتے ہیں۔ پوسٹیں اور میڈیا محفوظ رہتے ہیں۔",
+    "lifecycle_archived_notice": "یہ منصوبہ ارشیو شدہ اور صرف پڑھنے کے لیے ہے۔",
     "lifecycle_archives": "ارشیو",
     "lifecycle_cancel_pending": "شیڈول شدہ اشاعتیں اور زیر التوا تبصرے منسوخ کریں",
     "lifecycle_cleanup_waiting": "میڈیا حذف ہو رہا ہے۔ ضرورت پڑنے پر Postdot خودکار طور پر دوبارہ کوشش کرے گا۔",
@@ -1259,6 +1263,10 @@
     "media_no_results": "اس تلاش سے کوئی میڈیا مطابقت نہیں رکھتا",
     "media_search_placeholder": "میڈیا تلاش کریں",
     "media_source_blank_image_label": "تصویر بنائیں",
+    "media_source_url_hint": "PNG، JPEG، WebP",
+    "media_source_url_import": "درآمد",
+    "media_source_url_importing": "درآمد ہو رہا ہے…",
+    "media_source_url_placeholder": "https://example.com/image.jpg",
     "media_trash_delete_permanently": "مستقل حذف کریں",
     "media_trash_delete_permanently_backup": "بیک اپ مکمل ہونے کا انتظار کریں، پھر دوبارہ کوشش کریں۔",
     "media_trash_delete_permanently_description": "یہ فائل بحال نہیں ہو سکتی۔",
@@ -1273,6 +1281,7 @@
     "media_trash_restore_failed": "یہ فائل بحال نہیں ہو سکی۔",
     "media_trash_restored": "فائل بحال ہو گئی۔",
     "media_upload": "میڈیا شامل کریں",
+    "media_url_import_title": "لنک سے درآمد",
     "media_usage_active": {
         "by": "count",
         "forms": {
@@ -1775,6 +1784,7 @@
     "publication_move_no_channels": "اس منصوبے سے کوئی دوسرا فعال چینل منسلک نہیں۔",
     "publication_move_requested": "منتقلی سے پہلے {time} کے لیے منصوبہ بند۔ متن دیکھیں، پھر طے کریں کب شائع کرنا ہے۔",
     "publication_move_title": "چینل بدلیں",
+    "publication_needs_attention": "توجہ درکار",
     "publication_new_automatic_publication": "خودکار شائع کریں",
     "publication_new_autosave_saved": "مسودہ محفوظ ہو گیا",
     "publication_new_customize_delivery": "اس چینل کے لیے مختلف وقت",
@@ -1858,8 +1868,10 @@
     "publication_remote_removal_toast_removed": "{platform} پر حذف ہو گئی",
     "publication_restore": "بطور مسودہ بحال کریں",
     "publication_restored": "دوبارہ مسودوں میں ہے۔ شائع کرنے کے لیے نیا وقت چنیں۔",
+    "publication_state_draft": "مسودہ",
     "publication_state_failed": "ناکام",
     "publication_state_needs_review": "توجہ درکار",
+    "publication_state_published": "شائع شدہ",
     "publication_state_publishing": "شائع ہو رہی ہے",
     "publication_telegram_removal_note": "Telegram بوٹس کو پیغام بھیجنے کے 48 گھنٹے اندر ہی حذف کرنے دیتا ہے۔",
     "publication_telegram_removal_unavailable": "Telegram پر حذف بھیجنے کے 48 گھنٹے اندر ہی ممکن ہے۔ اس کے بعد پوسٹ Telegram میں حذف کریں۔",
@@ -1906,6 +1918,7 @@
     "queue_manual_delivery_mode": "صرف دستی",
     "queue_no_published_description": "شائع شدہ کام یہاں رہتا ہے، نیا پہلے، تاکہ آپ اسے دیکھ یا واپس کر سکیں۔",
     "queue_no_published_title": "ابھی کچھ شائع نہیں ہوا",
+    "queue_planned_tab": "تصدیق کے منتظر",
     "queue_reschedule": "دوبارہ شیڈول کریں",
     "queue_reschedule_submit": "شیڈول لاگو کریں",
     "queue_reschedule_title": {
@@ -1922,6 +1935,7 @@
             "other": "{count} چینل اشاعتیں باقی کے ساتھ منتقل ہوں گی"
         }
     },
+    "queue_scheduled": "شیڈول شدہ",
     "queue_select_all_visible": "تمام نظر آنے والے منتخب کریں",
     "queue_selected_items": {
         "by": "count",

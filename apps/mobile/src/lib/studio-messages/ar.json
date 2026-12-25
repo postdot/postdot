@@ -625,6 +625,9 @@
     "cadence_unit_minutes": "دقيقة بين المنشورات",
     "cadence_unit_week": "منشور أسبوعيًا",
     "cadence_weekly": "أقصى عدد منشورات في الأسبوع",
+    "calendar_filter_channels": "القنوات",
+    "calendar_filter_states": "الحالة",
+    "calendar_occupied": "وقت محجوز على {channel}",
     "calendar_select": "تحديد",
     "campaign_add_button": "إضافة حملة",
     "campaign_color_amber_label": "كهرماني",
@@ -1137,6 +1140,7 @@
     "lifecycle_archive_project_description": "يتوقف النشر ويصبح المشروع للقراءة فقط. تُحتفظ المنشورات والوسائط.",
     "lifecycle_archive_workspace": "أرشفة مساحة العمل",
     "lifecycle_archive_workspace_description": "تتوقف مشاريعها عن النشر وتصبح للقراءة فقط. تُحتفظ المنشورات والوسائط.",
+    "lifecycle_archived_notice": "هذا المشروع مؤرشف وللقراءة فقط.",
     "lifecycle_archives": "الأرشيف",
     "lifecycle_cancel_pending": "إلغاء المنشورات المجدولة والتعليقات المعلّقة",
     "lifecycle_cleanup_waiting": "جارٍ حذف الوسائط. سيعيد Postdot المحاولة تلقائيًا عند الحاجة.",
@@ -1339,6 +1343,10 @@
     "media_no_results": "لا وسائط تطابق هذا البحث",
     "media_search_placeholder": "البحث في الوسائط",
     "media_source_blank_image_label": "إنشاء صورة",
+    "media_source_url_hint": "PNG، JPEG، WebP",
+    "media_source_url_import": "استيراد",
+    "media_source_url_importing": "جارٍ الاستيراد…",
+    "media_source_url_placeholder": "https://example.com/image.jpg",
     "media_trash_delete_permanently": "حذف نهائي",
     "media_trash_delete_permanently_backup": "انتظر انتهاء النسخ الاحتياطي ثم حاول مرة أخرى.",
     "media_trash_delete_permanently_description": "لا يمكن استعادة هذا الملف.",
@@ -1353,6 +1361,7 @@
     "media_trash_restore_failed": "تعذّرت استعادة هذا الملف.",
     "media_trash_restored": "تمت استعادة الملف.",
     "media_upload": "إضافة وسائط",
+    "media_url_import_title": "استيراد من رابط",
     "media_usage_active": {
         "by": "count",
         "forms": {
@@ -1895,6 +1904,7 @@
     "publication_move_no_channels": "لا قناة نشطة أخرى مرتبطة بهذا المشروع.",
     "publication_move_requested": "كان مخططًا لـ {time} قبل النقل. تحقق من النص ثم اختر وقت النشر.",
     "publication_move_title": "تغيير القناة",
+    "publication_needs_attention": "يحتاج إلى انتباه",
     "publication_new_automatic_publication": "النشر تلقائيًا",
     "publication_new_autosave_saved": "حُفظت المسودة",
     "publication_new_customize_delivery": "وقت مختلف لهذه القناة",
@@ -1978,8 +1988,10 @@
     "publication_remote_removal_toast_removed": "حُذف على {platform}",
     "publication_restore": "استعادة كمسودة",
     "publication_restored": "عاد إلى المسودات. اختر وقتًا جديدًا للنشر.",
+    "publication_state_draft": "مسودة",
     "publication_state_failed": "فشلت",
     "publication_state_needs_review": "تحتاج إلى انتباه",
+    "publication_state_published": "منشورة",
     "publication_state_publishing": "جارٍ النشر",
     "publication_telegram_removal_note": "لا يسمح Telegram للبوتات بحذف الرسائل إلا خلال ٤٨ ساعة من الإرسال.",
     "publication_telegram_removal_unavailable": "يتاح الحذف على Telegram خلال ٤٨ ساعة من الإرسال فقط. بعد ذلك، احذف المنشور من Telegram.",
@@ -2034,6 +2046,7 @@
     "queue_manual_delivery_mode": "يدوي فقط",
     "queue_no_published_description": "يبقى العمل المنشور هنا، الأحدث أولًا، لتتمكن من مراجعته أو التراجع عنه.",
     "queue_no_published_title": "لا شيء منشور بعد",
+    "queue_planned_tab": "بانتظار التأكيد",
     "queue_reschedule": "إعادة الجدولة",
     "queue_reschedule_submit": "تطبيق الجدولة",
     "queue_reschedule_title": {
@@ -2058,6 +2071,7 @@
             "other": "{count} إصدارات قناة تتحرك معًا"
         }
     },
+    "queue_scheduled": "المجدولة",
     "queue_select_all_visible": "تحديد كل الظاهر",
     "queue_selected_items": {
         "by": "count",

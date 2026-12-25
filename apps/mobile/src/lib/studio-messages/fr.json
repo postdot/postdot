@@ -607,6 +607,9 @@
     "cadence_unit_minutes": "minutes entre deux posts",
     "cadence_unit_week": "posts par semaine",
     "cadence_weekly": "Posts par semaine, au plus",
+    "calendar_filter_channels": "Canaux",
+    "calendar_filter_states": "État",
+    "calendar_occupied": "Créneau pris sur {channel}",
     "calendar_select": "Sélectionner",
     "campaign_add_button": "Ajouter une campagne",
     "campaign_color_amber_label": "Ambre",
@@ -1113,6 +1116,7 @@
     "lifecycle_archive_project_description": "La publication s’arrête et le projet passe en lecture seule. Les posts et médias sont conservés.",
     "lifecycle_archive_workspace": "Archiver l’espace de travail",
     "lifecycle_archive_workspace_description": "Ses projets s’arrêtent de publier et passent en lecture seule. Les posts et médias sont conservés.",
+    "lifecycle_archived_notice": "Ce projet est archivé et en lecture seule.",
     "lifecycle_archives": "Archives",
     "lifecycle_cancel_pending": "Annuler les publications programmées et les commentaires en attente",
     "lifecycle_cleanup_waiting": "Suppression des médias. Postdot réessaiera automatiquement si nécessaire.",
@@ -1279,6 +1283,10 @@
     "media_no_results": "Aucun média ne correspond à cette recherche",
     "media_search_placeholder": "Rechercher un média",
     "media_source_blank_image_label": "Créer une image",
+    "media_source_url_hint": "PNG, JPEG, WebP",
+    "media_source_url_import": "Importer",
+    "media_source_url_importing": "Importation…",
+    "media_source_url_placeholder": "https://exemple.com/image.jpg",
     "media_trash_delete_permanently": "Supprimer définitivement",
     "media_trash_delete_permanently_backup": "Attendez la fin de la sauvegarde, puis réessayez.",
     "media_trash_delete_permanently_description": "Ce fichier ne pourra pas être restauré.",
@@ -1293,6 +1301,7 @@
     "media_trash_restore_failed": "Impossible de restaurer ce fichier.",
     "media_trash_restored": "Fichier restauré.",
     "media_upload": "Ajouter un média",
+    "media_url_import_title": "Importer depuis une URL",
     "media_usage_active": {
         "by": "count",
         "forms": {
@@ -1805,6 +1814,7 @@
     "publication_move_no_channels": "Aucun autre canal actif n’est rattaché à ce projet.",
     "publication_move_requested": "Programmé pour {time} avant le déplacement. Vérifiez le texte, puis choisissez quand publier.",
     "publication_move_title": "Changer de canal",
+    "publication_needs_attention": "Action requise",
     "publication_new_automatic_publication": "Publier automatiquement",
     "publication_new_autosave_saved": "Brouillon enregistré",
     "publication_new_customize_delivery": "Heure différente pour ce canal",
@@ -1888,8 +1898,10 @@
     "publication_remote_removal_toast_removed": "Supprimée sur {platform}",
     "publication_restore": "Rétablir en brouillon",
     "publication_restored": "De retour en brouillon. Choisissez une nouvelle date pour publier.",
+    "publication_state_draft": "Brouillon",
     "publication_state_failed": "En échec",
     "publication_state_needs_review": "Action requise",
+    "publication_state_published": "Publiée",
     "publication_state_publishing": "Publication en cours",
     "publication_telegram_removal_note": "Telegram autorise les bots à supprimer des messages uniquement dans les 48 heures suivant leur envoi.",
     "publication_telegram_removal_unavailable": "La suppression est possible uniquement dans les 48 heures suivant l’envoi. Passé ce délai, supprimez la publication dans Telegram.",
@@ -1938,6 +1950,7 @@
     "queue_manual_delivery_mode": "À la main uniquement",
     "queue_no_published_description": "Ce qui est publié reste ici, du plus récent au plus ancien, pour vérifier ou annuler.",
     "queue_no_published_title": "Rien de publié pour l’instant",
+    "queue_planned_tab": "À confirmer",
     "queue_reschedule": "Reprogrammer",
     "queue_reschedule_submit": "Appliquer",
     "queue_reschedule_title": {
@@ -1956,6 +1969,7 @@
             "other": "{count} publications de canal se déplacent ensemble"
         }
     },
+    "queue_scheduled": "Programmées",
     "queue_select_all_visible": "Tout sélectionner",
     "queue_selected_items": {
         "by": "count",

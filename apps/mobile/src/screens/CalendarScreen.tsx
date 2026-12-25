@@ -7,10 +7,19 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler'
 
 import { SolarIcon } from '../components/Icon'
 import { PostRowItem } from '../components/PostRowItem'
+import { Menu } from '../components/primitives/Menu'
+import { FilterSummary } from '../components/queue/FilterSummary'
 import { hasCardThumbnail } from '../components/queue/publication-card'
+import { useFilterCatalog } from '../components/queue/use-filter-catalog'
 import { LIST_END } from '../components/tabs/list-end'
 import { ErrorBanner, LoadingRow, Screen } from '../components/ui'
-import { isAuthenticationError, isTimeoutError, listAllPublications } from '../lib/api'
+import {
+    getProjectMembership,
+    isAuthenticationError,
+    isTimeoutError,
+    listAllPublications,
+    listChannels,
+} from '../lib/api'
 import {
     buildWeekStrip,
     dayMarksForCells,
@@ -20,9 +29,27 @@ import {
     todayKeyInTimeZone,
     type DayMark,
 } from '../lib/calendar'
+import {
+    applyCalendarFilters,
+    calendarFilterMenu,
+    calendarFilterSummary,
+    calendarState,
+    NO_CALENDAR_FILTERS,
+    readCalendarFilters,
+    writeCalendarFilters,
+    type CalendarFilters,
+} from '../lib/calendar-filters'
+import { listTakenTimes, takenOn, type TakenTime } from '../lib/channel-occupancy'
 import { parseDateTimeLocal } from '../lib/date-time'
-import { formatDay, formatLocaleNumber, formatMonth, weekdayLabels } from '../lib/dates'
+import {
+    formatDay,
+    formatLocaleNumber,
+    formatMonth,
+    formatTimeOnly,
+    weekdayLabels,
+} from '../lib/dates'
 import type { MobileLocale } from '../lib/i18n'
+import { formatList } from '../lib/list-format'
 import { rowsByPost, type PostRow } from '../lib/post-rows'
 import { queryKeys } from '../lib/query-cache'
 import {
@@ -32,7 +59,9 @@ import {
     type MonthCell,
     type QueuePublication,
 } from '../lib/queue'
+import type { NamedOption } from '../lib/queue-filters'
 import { useApp } from '../lib/state'
+import { contentTextStyle } from '../lib/text-direction'
 import { fontFor, RADIUS_SM, type MobileTheme } from '../lib/theme'
 import { useCachedQuery } from '../lib/use-query'
 import { PublicationSheet } from './PublicationSheet'
@@ -245,6 +274,68 @@ function DayCell({
     )
 }
 
+/**
+ * Time other projects take on the channels this one shares: to read, never to open, with no more
+ * than the person may know of them.
+ */
+function TakenTimes({
+    taken,
+    channels,
+}: {
+    readonly taken: readonly TakenTime[]
+    readonly channels: readonly NamedOption[]
+}) {
+    const { say, theme, locale, projectTimeZone } = useApp()
+    if (taken.length === 0) return null
+    return (
+        <View style={{ paddingTop: 8 }}>
+            {taken.map(({ channelId, at, project }, index) => {
+                const occupied = say('calendar_occupied', {
+                    channel: channels.find(({ id }) => id === channelId)?.name ?? '',
+                })
+                const text =
+                    project === null
+                        ? occupied
+                        : formatList(locale, [project.title ?? occupied, project.name])
+                return (
+                    <View
+                        key={`${channelId}:${at}:${index}`}
+                        accessible
+                        style={{
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            gap: 12,
+                            minHeight: 44,
+                            paddingHorizontal: 16,
+                        }}>
+                        <SolarIcon name="lock" color={theme.muted} size={16} />
+                        <Text
+                            numberOfLines={1}
+                            style={{
+                                flex: 1,
+                                color: theme.muted,
+                                fontFamily: fontFor(400, locale),
+                                fontSize: 13,
+                                ...contentTextStyle(text),
+                            }}>
+                            {text}
+                        </Text>
+                        <Text
+                            style={{
+                                color: theme.muted,
+                                fontFamily: fontFor(400, locale),
+                                fontSize: 13,
+                                fontVariant: ['tabular-nums'],
+                            }}>
+                            {formatTimeOnly(locale, at, projectTimeZone)}
+                        </Text>
+                    </View>
+                )
+            })}
+        </View>
+    )
+}
+
 export function CalendarScreen({
     day,
     viewMode,
@@ -252,7 +343,8 @@ export function CalendarScreen({
     readonly day?: string | undefined
     readonly viewMode: CalendarViewMode
 }) {
-    const { t, client, projectId, theme, locale, rtl, projectTimeZone, expireSession } = useApp()
+    const { t, say, client, projectId, theme, locale, rtl, projectTimeZone, expireSession } =
+        useApp()
     const router = useRouter()
     // Computed per render, not memoized per zone: a calendar left open
     // across project-zone midnight must move its today highlight.
@@ -261,6 +353,28 @@ export function CalendarScreen({
     const [anchorKey, setAnchorKey] = useState<string | null>(day ?? null)
     const selectedKey = anchorKey ?? todayKey
     const [selected, setSelected] = useState<QueuePublication | null>(null)
+    const [filters, setFilters] = useState(() => readCalendarFilters(projectId))
+    useEffect(() => setFilters(readCalendarFilters(projectId)), [projectId])
+    const changeFilters = useCallback(
+        (next: CalendarFilters) => {
+            setFilters(next)
+            writeCalendarFilters(projectId, next)
+        },
+        [projectId]
+    )
+    const catalog = useFilterCatalog()
+    // A campaign that was deleted, or marketing turned off, must not hide the whole plan.
+    const campaignId =
+        catalog.campaigns?.some(({ id }) => id === filters.campaignId) === true
+            ? filters.campaignId
+            : null
+    const membership = useCachedQuery(
+        client === null || projectId === null || !filters.assignedToMe
+            ? null
+            : queryKeys.projectMembership(projectId),
+        signal => getProjectMembership(client!, projectId!, signal)
+    )
+    const me = membership.data?.userId ?? null
 
     const selectedParts = useMemo(() => parseDayKey(selectedKey), [selectedKey])
     const viewCivil = useMemo(() => {
@@ -297,19 +411,45 @@ export function CalendarScreen({
                 from: monthRange.from,
                 to: monthRange.to,
                 sort: 'scheduled_asc',
+                ...(campaignId === null ? {} : { campaignId }),
                 signal,
             })
         },
-        [client, projectId, monthRange]
+        [client, projectId, monthRange, campaignId]
     )
     const calendar = useCachedQuery(
-        projectId === null ? null : queryKeys.calendar(projectId, monthRange.from, monthRange.to),
+        projectId === null
+            ? null
+            : queryKeys.calendar(projectId, monthRange.from, monthRange.to, campaignId),
         loadMonth
     )
     const { refresh, revalidate } = calendar
-    const items = calendar.data ?? null
+    const everything = calendar.data ?? null
+    const items = useMemo(
+        () =>
+            everything === null ? null : applyCalendarFilters(everything, filters, me, Date.now()),
+        [everything, filters, me]
+    )
+    // Time others take on a shared channel is read beside the project's own plan.
+    const channels = useCachedQuery(
+        client === null || projectId === null ? null : queryKeys.channels(projectId),
+        signal => listChannels(client!, projectId!, signal)
+    ).data
+    const sharesChannels = (channels ?? []).some(
+        channel => (channel as { readonly shared?: boolean }).shared === true
+    )
+    const takenTimes = useCachedQuery(
+        client === null || projectId === null || !sharesChannels
+            ? null
+            : queryKeys.takenTimes(projectId, monthRange.from, monthRange.to),
+        () => listTakenTimes(client!, projectId!, monthRange)
+    ).data
+    const taken = useMemo(
+        () => takenOn(takenTimes ?? [], selectedKey, projectTimeZone, filters.channelIds),
+        [takenTimes, selectedKey, projectTimeZone, filters.channelIds]
+    )
     const selectedItem =
-        selected === null ? null : (items?.find(item => item.id === selected.id) ?? selected)
+        selected === null ? null : (everything?.find(item => item.id === selected.id) ?? selected)
     const error =
         calendar.error === null ? null : isTimeoutError(calendar.error) ? 'timeout' : 'error'
 
@@ -483,6 +623,20 @@ export function CalendarScreen({
         )
     }, [items, selectedItems.length, theme, t, locale, selectedDate, projectTimeZone, selectedKey])
 
+    const present = useMemo(
+        () => new Set((everything ?? []).map(item => calendarState(item, Date.now()))),
+        [everything]
+    )
+    const filterGroups = calendarFilterMenu({
+        filters,
+        present,
+        catalog,
+        locale,
+        say,
+        onChange: changeFilters,
+    })
+    const filterSummary = calendarFilterSummary({ ...filters, campaignId }, catalog, locale, say)
+
     const previousLabel =
         viewMode === 'week' ? t('calendar_week_previous') : t('calendar_month_previous')
     const nextLabel = viewMode === 'week' ? t('calendar_week_next') : t('calendar_month_next')
@@ -530,6 +684,27 @@ export function CalendarScreen({
                             onNext={() => step(1)}
                             onToday={() => setAnchorKey(null)}
                         />
+                        <Menu
+                            label={
+                                filterSummary === null
+                                    ? say('filter_label')
+                                    : formatList(locale, [say('filter_label'), filterSummary])
+                            }
+                            groups={filterGroups}
+                            disabled={filterGroups.flat().length === 0}
+                            style={{
+                                width: 48,
+                                height: 48,
+                                marginEnd: -14,
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                            }}>
+                            <SolarIcon
+                                name="sliders"
+                                color={filterSummary === null ? theme.muted : theme.accent}
+                                size={20}
+                            />
+                        </Menu>
                     </View>
 
                     {viewMode === 'month' ? (
@@ -588,6 +763,13 @@ export function CalendarScreen({
                     </GestureDetector>
                 </View>
 
+                {filterSummary === null ? null : (
+                    <FilterSummary
+                        text={filterSummary}
+                        onClear={() => changeFilters(NO_CALENDAR_FILTERS)}
+                    />
+                )}
+
                 <LegendList
                     data={rows}
                     keyExtractor={(row: PostRow) => row.key}
@@ -597,6 +779,7 @@ export function CalendarScreen({
                     renderItem={renderRow}
                     ListHeaderComponent={renderHeader}
                     ListEmptyComponent={renderEmpty}
+                    ListFooterComponent={<TakenTimes taken={taken} channels={catalog.channels} />}
                     contentContainerStyle={{ paddingBottom: LIST_END }}
                     refreshControl={
                         <RefreshControl

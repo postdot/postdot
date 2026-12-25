@@ -607,6 +607,9 @@
     "cadence_unit_minutes": "minutos entre publicaciones",
     "cadence_unit_week": "publicaciones a la semana",
     "cadence_weekly": "Publicaciones por semana, como máximo",
+    "calendar_filter_channels": "Canales",
+    "calendar_filter_states": "Estado",
+    "calendar_occupied": "Horario ocupado en {channel}",
     "calendar_select": "Seleccionar",
     "campaign_add_button": "Añadir campaña",
     "campaign_color_amber_label": "Ámbar",
@@ -1113,6 +1116,7 @@
     "lifecycle_archive_project_description": "La publicación se detiene y el proyecto pasa a solo lectura. Las publicaciones y los medios se conservan.",
     "lifecycle_archive_workspace": "Archivar espacio de trabajo",
     "lifecycle_archive_workspace_description": "Sus proyectos dejan de publicar y pasan a solo lectura. Las publicaciones y los medios se conservan.",
+    "lifecycle_archived_notice": "Este proyecto está archivado y es de solo lectura.",
     "lifecycle_archives": "Archivo",
     "lifecycle_cancel_pending": "Cancelar publicaciones programadas y comentarios pendientes",
     "lifecycle_cleanup_waiting": "Eliminando archivos multimedia. Postdot lo reintentará automáticamente si es necesario.",
@@ -1279,6 +1283,10 @@
     "media_no_results": "Ningún archivo multimedia coincide con esta búsqueda",
     "media_search_placeholder": "Buscar medios",
     "media_source_blank_image_label": "Crear imagen",
+    "media_source_url_hint": "PNG, JPEG, WebP",
+    "media_source_url_import": "Importar",
+    "media_source_url_importing": "Importando…",
+    "media_source_url_placeholder": "https://ejemplo.com/imagen.jpg",
     "media_trash_delete_permanently": "Eliminar permanentemente",
     "media_trash_delete_permanently_backup": "Espera a que finalice la copia de seguridad y vuelve a intentarlo.",
     "media_trash_delete_permanently_description": "Este archivo no se puede restaurar.",
@@ -1293,6 +1301,7 @@
     "media_trash_restore_failed": "No se pudo restaurar este archivo.",
     "media_trash_restored": "Archivo restaurado.",
     "media_upload": "Añadir multimedia",
+    "media_url_import_title": "Importar desde una URL",
     "media_usage_active": {
         "by": "count",
         "forms": {
@@ -1805,6 +1814,7 @@
     "publication_move_no_channels": "Ningún otro canal activo está vinculado a este proyecto.",
     "publication_move_requested": "Previsto para {time} antes del cambio. Revisa el texto y elige cuándo publicar.",
     "publication_move_title": "Cambiar de canal",
+    "publication_needs_attention": "Requiere atención",
     "publication_new_automatic_publication": "Publicar automáticamente",
     "publication_new_autosave_saved": "Borrador guardado",
     "publication_new_customize_delivery": "Hora distinta para este canal",
@@ -1888,8 +1898,10 @@
     "publication_remote_removal_toast_removed": "Eliminada en {platform}",
     "publication_restore": "Recuperar como borrador",
     "publication_restored": "De nuevo en borradores. Elige otra fecha para publicar.",
+    "publication_state_draft": "Borrador",
     "publication_state_failed": "Fallido",
     "publication_state_needs_review": "Requiere atención",
+    "publication_state_published": "Publicado",
     "publication_state_publishing": "Publicando",
     "publication_telegram_removal_note": "Telegram solo permite que los bots eliminen mensajes en las 48 horas posteriores al envío.",
     "publication_telegram_removal_unavailable": "Solo puedes eliminar el mensaje durante las 48 horas posteriores al envío. Después, elimina la publicación en Telegram.",
@@ -1938,6 +1950,7 @@
     "queue_manual_delivery_mode": "Solo a mano",
     "queue_no_published_description": "Lo publicado se queda aquí, de lo más reciente a lo más antiguo, para revisarlo o deshacerlo.",
     "queue_no_published_title": "Aún no hay nada publicado",
+    "queue_planned_tab": "Previstas",
     "queue_reschedule": "Reprogramar",
     "queue_reschedule_submit": "Aplicar programación",
     "queue_reschedule_title": {
@@ -1956,6 +1969,7 @@
             "other": "{count} publicaciones de canal se mueven juntas"
         }
     },
+    "queue_scheduled": "Programadas",
     "queue_select_all_visible": "Seleccionar todo lo visible",
     "queue_selected_items": {
         "by": "count",

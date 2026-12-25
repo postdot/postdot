@@ -613,6 +613,9 @@
     "cadence_unit_minutes": "minut między postami",
     "cadence_unit_week": "postów tygodniowo",
     "cadence_weekly": "Postów tygodniowo, co najwyżej",
+    "calendar_filter_channels": "Kanały",
+    "calendar_filter_states": "Stan",
+    "calendar_occupied": "Czas potrzebny na {channel}",
     "calendar_select": "Wybierz",
     "campaign_add_button": "Dodaj kampanię",
     "campaign_color_amber_label": "Bursztyn",
@@ -1121,6 +1124,7 @@
     "lifecycle_archive_project_description": "Publikowanie zatrzymuje się, a projekt staje się tylko do odczytu. Posty i multimedia zostają.",
     "lifecycle_archive_workspace": "Archiwizuj obszar roboczy",
     "lifecycle_archive_workspace_description": "Jej projekty przestają publikować i stają się tylko do odczytu. Posty i multimedia zostają.",
+    "lifecycle_archived_notice": "Ten projekt jest zarchiwizowany i tylko do odczytu.",
     "lifecycle_archives": "Archiwum",
     "lifecycle_cancel_pending": "Anuluj zaplanowane publikacje i oczekujące komentarze",
     "lifecycle_cleanup_waiting": "Usuwanie mediów. Postdot ponowi automatycznie w razie potrzeby.",
@@ -1299,6 +1303,10 @@
     "media_no_results": "Żadne media nie pasują do tego wyszukiwania",
     "media_search_placeholder": "Wyszukaj media",
     "media_source_blank_image_label": "Utwórz obraz",
+    "media_source_url_hint": "PNG, JPEG, WebP",
+    "media_source_url_import": "Import",
+    "media_source_url_importing": "Importowanie…",
+    "media_source_url_placeholder": "https://example.com/image.jpg",
     "media_trash_delete_permanently": "Usuń trwale",
     "media_trash_delete_permanently_backup": "Poczekaj na zakończenie tworzenia kopii zapasowej i spróbuj ponownie.",
     "media_trash_delete_permanently_description": "Tego pliku nie można przywrócić.",
@@ -1313,6 +1321,7 @@
     "media_trash_restore_failed": "Nie udało się przywrócić tego pliku.",
     "media_trash_restored": "Plik przywrócony.",
     "media_upload": "Dodaj media",
+    "media_url_import_title": "Importuj z adresu URL",
     "media_usage_active": {
         "by": "count",
         "forms": {
@@ -1835,6 +1844,7 @@
     "publication_move_no_channels": "Żaden inny aktywny kanał nie jest dołączony do tego projektu.",
     "publication_move_requested": "Zaplanowano na {time} przed przeniesieniem. Sprawdź tekst, a potem wybierz termin publikacji.",
     "publication_move_title": "Zmień kanał",
+    "publication_needs_attention": "Potrzebuje uwagi",
     "publication_new_automatic_publication": "Publikuj automatycznie",
     "publication_new_autosave_saved": "Zapisano szkic",
     "publication_new_customize_delivery": "Inny czas dla tego kanału",
@@ -1918,8 +1928,10 @@
     "publication_remote_removal_toast_removed": "Usunięto na {platform}",
     "publication_restore": "Przywróć jako szkic",
     "publication_restored": "Znów w szkicach. Wybierz nowy termin publikacji.",
+    "publication_state_draft": "Szkic",
     "publication_state_failed": "Niepowodzenie",
     "publication_state_needs_review": "Potrzebuje uwagi",
+    "publication_state_published": "Opublikowano",
     "publication_state_publishing": "Publikowanie",
     "publication_telegram_removal_note": "Telegram pozwala botom usuwać wiadomości tylko w ciągu 48 godzin od wysłania.",
     "publication_telegram_removal_unavailable": "Usuwanie na Telegramie jest dostępne tylko w ciągu 48 godzin od wysłania. Później usuń post na Telegramie.",
@@ -1970,6 +1982,7 @@
     "queue_manual_delivery_mode": "Tylko ręcznie",
     "queue_no_published_description": "Opublikowana praca pozostaje tutaj, od najnowszej, abyś mógł ją sprawdzić albo cofnąć.",
     "queue_no_published_title": "Nic jeszcze nie opublikowano",
+    "queue_planned_tab": "Przewidziane",
     "queue_reschedule": "Zmień termin",
     "queue_reschedule_submit": "Zastosuj harmonogram",
     "queue_reschedule_title": {
@@ -1990,6 +2003,7 @@
             "other": "{count} publikacje kanału przesuwają się razem"
         }
     },
+    "queue_scheduled": "Zaplanowane",
     "queue_select_all_visible": "Wybierz wszystkie widoczne",
     "queue_selected_items": {
         "by": "count",

@@ -607,6 +607,9 @@
     "cadence_unit_minutes": "minuti tra un post e l’altro",
     "cadence_unit_week": "post a settimana",
     "cadence_weekly": "Post a settimana, al massimo",
+    "calendar_filter_channels": "Canali",
+    "calendar_filter_states": "Stato",
+    "calendar_occupied": "Orario occupato su {channel}",
     "calendar_select": "Seleziona",
     "campaign_add_button": "Aggiungi campagna",
     "campaign_color_amber_label": "Ambra",
@@ -1113,6 +1116,7 @@
     "lifecycle_archive_project_description": "La pubblicazione si ferma e il progetto diventa di sola lettura. Post e media vengono conservati.",
     "lifecycle_archive_workspace": "Archivia spazio di lavoro",
     "lifecycle_archive_workspace_description": "I suoi progetti smettono di pubblicare e diventano di sola lettura. Post e media vengono conservati.",
+    "lifecycle_archived_notice": "Questo progetto è archiviato e in sola lettura.",
     "lifecycle_archives": "Archivio",
     "lifecycle_cancel_pending": "Annulla le pubblicazioni programmate e i commenti in sospeso",
     "lifecycle_cleanup_waiting": "Eliminazione dei media in corso. Postdot riproverà automaticamente se necessario.",
@@ -1279,6 +1283,10 @@
     "media_no_results": "Nessun media corrisponde a questa ricerca",
     "media_search_placeholder": "Cerca media",
     "media_source_blank_image_label": "Crea immagine",
+    "media_source_url_hint": "PNG, JPEG, WebP",
+    "media_source_url_import": "Importa",
+    "media_source_url_importing": "Importazione…",
+    "media_source_url_placeholder": "https://example.com/image.jpg",
     "media_trash_delete_permanently": "Elimina definitivamente",
     "media_trash_delete_permanently_backup": "Attendi la fine del backup, poi riprova.",
     "media_trash_delete_permanently_description": "Questo file non potrà essere ripristinato.",
@@ -1293,6 +1301,7 @@
     "media_trash_restore_failed": "Impossibile ripristinare questo file.",
     "media_trash_restored": "File ripristinato.",
     "media_upload": "Aggiungi media",
+    "media_url_import_title": "Importa da un URL",
     "media_usage_active": {
         "by": "count",
         "forms": {
@@ -1805,6 +1814,7 @@
     "publication_move_no_channels": "Nessun altro canale attivo è collegato a questo progetto.",
     "publication_move_requested": "Pianificata per {time} prima dello spostamento. Controlla il testo, poi scegli quando pubblicare.",
     "publication_move_title": "Cambia canale",
+    "publication_needs_attention": "Richiede attenzione",
     "publication_new_automatic_publication": "Pubblica automaticamente",
     "publication_new_autosave_saved": "Bozza salvata",
     "publication_new_customize_delivery": "Orario diverso per questo canale",
@@ -1888,8 +1898,10 @@
     "publication_remote_removal_toast_removed": "Eliminato su {platform}",
     "publication_restore": "Ripristina come bozza",
     "publication_restored": "Di nuovo tra le bozze. Scegli una nuova data per pubblicare.",
+    "publication_state_draft": "Bozza",
     "publication_state_failed": "Non riuscita",
     "publication_state_needs_review": "Richiede attenzione",
+    "publication_state_published": "Pubblicata",
     "publication_state_publishing": "In pubblicazione",
     "publication_telegram_removal_note": "Telegram consente ai bot di eliminare i messaggi solo entro 48 ore dall’invio.",
     "publication_telegram_removal_unavailable": "L’eliminazione su Telegram è possibile solo entro 48 ore dall’invio. Dopo, elimina il post su Telegram.",
@@ -1938,6 +1950,7 @@
     "queue_manual_delivery_mode": "Solo a mano",
     "queue_no_published_description": "Il lavoro pubblicato resta qui, dal più recente, così puoi controllarlo o annullarlo.",
     "queue_no_published_title": "Ancora nulla di pubblicato",
+    "queue_planned_tab": "Da confermare",
     "queue_reschedule": "Riprogramma",
     "queue_reschedule_submit": "Applica programmazione",
     "queue_reschedule_title": {
@@ -1956,6 +1969,7 @@
             "other": "{count} pubblicazioni di canale si spostano insieme"
         }
     },
+    "queue_scheduled": "Programmate",
     "queue_select_all_visible": "Seleziona tutte le visibili",
     "queue_selected_items": {
         "by": "count",
