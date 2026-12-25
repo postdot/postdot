@@ -6155,7 +6155,7 @@
     "image_path_points_label": "ポイント",
     "image_path_point_label": "ポイント {number}/{count}",
     "image_path_corner_label": "コーナー",
-    "image_path_smooth_label": "スムーズ",
+    "image_path_smooth_label": "曲線",
     "image_path_previous_label": "前のポイント",
     "image_path_next_label": "次のポイント",
     "image_path_ends_label": "線の端",
