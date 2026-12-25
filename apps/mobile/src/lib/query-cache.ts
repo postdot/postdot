@@ -296,6 +296,8 @@ export const queryKeys = {
         days: number | string,
         channelId: string | null = null
     ) => `${queryKeys.project(projectId)}performance:${part}:${days}:${channelId ?? 'all'}`,
+    postResults: (projectId: string, publicationId: string) =>
+        `${queryKeys.project(projectId)}post-results:${publicationId}`,
     recentPublished: (projectId: string) => `${queryKeys.project(projectId)}recent-published`,
     campaigns: (projectId: string) => `${queryKeys.project(projectId)}campaigns`,
     postMarketing: (projectId: string, postId: string) =>

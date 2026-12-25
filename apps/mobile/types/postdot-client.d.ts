@@ -866,6 +866,8 @@ export interface BestTimeResponse {
 export interface ProviderAnalyticsObservation {
     readonly id: string
     readonly metricName: string
+    /** `measured`, or why there is no value. */
+    readonly availability: string
     readonly value: number | null
     readonly unit: string
     readonly observedAt: number | null
@@ -1014,6 +1016,12 @@ interface ProjectRoute {
         }
         readonly provider: {
             readonly [provider: string]: {
+                readonly collect: {
+                    post(body: {
+                        readonly channelId: string
+                        readonly publicationId: string
+                    }): Promise<TreatyResult<unknown>>
+                }
                 get(
                     args?: {
                         readonly query?: {

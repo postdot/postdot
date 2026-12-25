@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test'
 
+import { metricsHelp, postMetrics } from '../../../mobile/src/lib/post-results'
 import { providerRemoteCapabilities } from '../../../mobile/src/lib/provider-capabilities'
 import phoneWords from '../../../mobile/src/lib/studio-messages/en.json'
 import type { ProviderDefinition } from './contract'
@@ -70,4 +71,25 @@ test('the phone offers on each network what Studio offers', () => {
 test('the phone gives each network the name Studio gives it', () => {
     for (const [id, { name }] of Object.entries(providerRemoteCapabilities))
         expect(definitions.find(definition => definition.id === id)?.name).toBe(name)
+})
+
+test('the phone counts for a post what Studio counts, in the same words and order', () => {
+    const studio = definitions.flatMap(({ id, analytics }) =>
+        analytics === undefined
+            ? []
+            : [
+                  {
+                      id,
+                      metrics: analytics.metrics.map(({ key, label }) => [key, label()]),
+                      help: analytics.disabledHelp?.() ?? null,
+                  },
+              ]
+    )
+    const phone = studio.map(({ id }) => ({
+        id,
+        metrics: (postMetrics[id] ?? []).map(({ key, label }) => [key, phoneWords[label]]),
+        help: metricsHelp[id] === undefined ? null : phoneWords[metricsHelp[id]],
+    }))
+    expect(phone).toEqual(studio)
+    expect(Object.keys(postMetrics).sort()).toEqual(studio.map(({ id }) => id).sort())
 })

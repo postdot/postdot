@@ -1346,14 +1346,30 @@ export async function setPublicationRecurrence(
     )
 }
 
-/** One provider's analytics observations for a publication (the assistant chart block). */
+/** Asks the network for the numbers of one published post, now. */
+export async function collectPostResults(
+    client: PostdotClient,
+    projectId: string,
+    provider: string,
+    body: { readonly channelId: string; readonly publicationId: string }
+): Promise<void> {
+    unwrap(
+        await client.api
+            .projects({ projectId })
+
+            .analytics.provider[provider].collect.post(body)
+    )
+}
+
+/** What was read of a published post, one line for each reading of each measure. */
 export async function listProviderAnalytics(
     client: PostdotClient,
     projectId: string,
     provider: string,
     options: {
         readonly postdotEntityId: string
-        readonly metricName: string
+        /** Every measure of the post without it. */
+        readonly metricName?: string
         readonly from?: number
         readonly to?: number
         readonly limit?: number
@@ -1367,7 +1383,7 @@ export async function listProviderAnalytics(
                     subjectType: 'content',
                     postdotEntityType: 'publication',
                     postdotEntityId: options.postdotEntityId,
-                    metricName: options.metricName,
+                    ...(options.metricName === undefined ? {} : { metricName: options.metricName }),
                     ...(options.from === undefined ? {} : { from: options.from }),
                     ...(options.to === undefined ? {} : { to: options.to }),
                     limit: options.limit ?? 100,
