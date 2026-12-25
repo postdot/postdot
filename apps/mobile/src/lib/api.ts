@@ -30,6 +30,7 @@ import {
     type ProjectMemberSummary,
 } from '@postdot/client'
 import { publishedLinkDecision, type PublishedLinkDecision } from '@postdot/core'
+import type { GifProviderAttribution, GifReference } from '@postdot/core'
 import type { AssistantPickerConnection } from '@postdot/core/assistant-models'
 
 import type {
@@ -1192,6 +1193,41 @@ export async function suggestAccounts(
             ...readOptions(signal),
         })
     ).suggestions
+}
+
+export interface GifPage {
+    readonly gifs: readonly GifReference[]
+    readonly hasNext: boolean
+    readonly attribution: GifProviderAttribution
+}
+
+interface GifRoutes {
+    readonly availability: { get(): Promise<TreatyLikeResult<{ readonly enabled: boolean }>> }
+    readonly search: { get(options: object): Promise<TreatyLikeResult<GifPage>> }
+    readonly trending: { get(options: object): Promise<TreatyLikeResult<GifPage>> }
+}
+
+const gifRoutes = (client: PostdotClient) =>
+    (client.api as unknown as { readonly gif: GifRoutes }).gif
+
+/** Whether whoever runs this installation offers GIFs. */
+export async function gifsOffered(client: PostdotClient): Promise<boolean> {
+    return unwrap(await gifRoutes(client).availability.get()).enabled
+}
+
+/** What the words find, or what is popular when there are none. */
+export async function findGifs(
+    client: PostdotClient,
+    words: string,
+    page: number,
+    signal: AbortSignal
+): Promise<GifPage> {
+    const { search, trending } = gifRoutes(client)
+    return unwrap(
+        words === ''
+            ? await trending.get({ query: { page }, ...readOptions(signal) })
+            : await search.get({ query: { query: words, page }, ...readOptions(signal) })
+    )
 }
 
 /** The next posting time these channels all have free. */
@@ -2460,6 +2496,7 @@ export interface CreateMobilePostInput {
     readonly mediaAssetIds?: readonly string[]
     /** Ordered media references with optional accessibility text; supersedes `mediaAssetIds`. */
     readonly media?: readonly CreateMobilePostMediaRef[]
+    readonly gif?: GifReference | null
     /** What a channel publishes when it does not publish the text above. */
     readonly contents?: Readonly<Record<string, Readonly<Record<string, unknown>>>>
     /** The draft shared with Studio that becomes this post: the server removes it in the same act. */
@@ -2488,7 +2525,8 @@ export async function createPost(
             ...(title !== undefined && title.length > 0 ? { title } : {}),
             sourceContent: {
                 ...(title !== undefined && title.length > 0 ? { headline: title } : {}),
-                ...(input.text.trim().length > 0 || media.length === 0
+                ...(input.gif == null ? {} : { gif: input.gif }),
+                ...(input.text.trim().length > 0 || (media.length === 0 && input.gif == null)
                     ? { body: { text: input.text, format: 'plain_text' as const } }
                     : {}),
                 media,

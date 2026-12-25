@@ -7,6 +7,7 @@ import {
     isChannelOptionField,
     MAX_THREAD_MESSAGES,
     validateTargetFields,
+    type GifReference,
     type TargetEditorField,
     type TargetFieldIssue,
     type TextMeasure,
@@ -42,6 +43,7 @@ import {
 } from '../components/compose/ChannelFields'
 import { ComposeMediaStrip } from '../components/compose/ComposeMediaStrip'
 import { namedFieldErrorText } from '../components/compose/field-labels'
+import { GifSheet, GifTile } from '../components/compose/GifSheet'
 import {
     MissingFieldsNotice,
     type ComposeFieldJump,
@@ -92,6 +94,7 @@ import {
     MobileApiError,
     replacePublicationTags,
     restorePublications,
+    gifsOffered,
     savePostComposition,
     uploadPickedMedia,
     type CadenceConflictError,
@@ -305,6 +308,8 @@ export function ComposeScreen({
     const [media, setMedia] = useState<readonly PickedMediaFile[]>([])
     const [libraryMedia, setLibraryMedia] = useState<readonly LibraryAttachment[]>([])
     const [mediaOrder, setMediaOrder] = useState<readonly string[]>([])
+    const [gif, setGif] = useState<GifReference | null>(null)
+    const [gifsOpen, setGifsOpen] = useState(false)
     const [activeMediaKey, setActiveMediaKey] = useState<string | null>(null)
     const [generatingAltKey, setGeneratingAltKey] = useState<string | null>(null)
     const [generateAltErrorKey, setGenerateAltErrorKey] = useState<string | null>(null)
@@ -316,6 +321,10 @@ export function ComposeScreen({
     const [previewOpen, setPreviewOpen] = useState(false)
     const [helpOpen, setHelpOpen] = useState(false)
     const helpOffered = useWritingHelp()
+    const gifsAvailable =
+        useCachedQuery(queryKeys.gifsOffered(), async () =>
+            client === null ? false : gifsOffered(client)
+        ).data === true
     const [uploadStatus, setUploadStatus] = useState<{
         readonly current: number
         readonly total: number
@@ -609,6 +618,7 @@ export function ComposeScreen({
                         setCivil(loadedDraft.civil)
                     }
                     setPlans(loadedDraft.plans ?? {})
+                    setGif(loadedDraft.gif ?? null)
                     setByHand(loadedDraft.byHand === true)
                     initialSnapshotRef.current = composeSnapshot({
                         title: loadedDraft.title,
@@ -622,6 +632,7 @@ export function ComposeScreen({
                         mode: loadedDraft.mode,
                         civil: loadedDraft.civil ?? initialSchedule.civil,
                         plans: loadedDraft.plans ?? {},
+                        gif: loadedDraft.gif ?? null,
                     })
                     setRestored(true)
                 }
@@ -738,6 +749,7 @@ export function ComposeScreen({
             media,
             libraryMedia,
             mediaOrder,
+            gif,
         }),
         [
             title,
@@ -753,6 +765,7 @@ export function ComposeScreen({
             media,
             libraryMedia,
             mediaOrder,
+            gif,
         ]
     )
 
@@ -797,6 +810,7 @@ export function ComposeScreen({
             setCivil(nextCivil)
             setPlans(draft.plans ?? {})
             setByHand(draft.byHand === true)
+            setGif(draft.gif ?? null)
             initialSnapshotRef.current = composeSnapshot({
                 ...draft,
                 libraryMedia: draft.libraryMedia ?? [],
@@ -900,6 +914,7 @@ export function ComposeScreen({
                     plansFromPublications(editPublications, prefill.scheduledAt, projectTimeZone)
                 )
                 setPlans(loadedPlans)
+                setGif((post as SourcePostLike).sourceContent.gif ?? null)
                 const sharedTags = sharedPublicationTags(editable.map(item => item.tagIds))
                 setSelectedTagIds(sharedTags)
                 setByHand(allByHand)
@@ -931,6 +946,7 @@ export function ComposeScreen({
                     mode: loadedMode,
                     civil: loadedCivil,
                     plans: loadedPlans,
+                    gif: (post as SourcePostLike).sourceContent.gif ?? null,
                 })
                 setEditFailed(false)
                 setEditConflict(false)
@@ -979,6 +995,7 @@ export function ComposeScreen({
         mode,
         civil,
         plans: plansFor(plans, selected),
+        gif,
     })
     const hasUnsaved = hasUnsavedComposeChanges(currentSnapshot, initialSnapshotRef.current)
 
@@ -1259,7 +1276,7 @@ export function ComposeScreen({
     const emptyChannels = [...selected].filter(id => {
         if (channelMessages(sharedText, versionOf(versions, id))[0] !== '') return false
         const profile = profiles.get(id)
-        if (orderedMedia.length === 0 || profile == null) return true
+        if ((orderedMedia.length === 0 && gif === null) || profile == null) return true
         const primaryField = collectTargetEditorFields(profile).find(
             field => field.semantic === 'primary_text'
         )
@@ -1426,6 +1443,7 @@ export function ComposeScreen({
         setMode(initialSchedule.mode)
         setCivil(initialSchedule.civil)
         setPlans({})
+        setGif(null)
         setSelectedTagIds([])
         setSelected(new Set(preselectSeedRef.current))
         initialSnapshotRef.current = composeSnapshot({
@@ -1760,6 +1778,7 @@ export function ComposeScreen({
                             key: item.key,
                             alt: item.accessibilityText.trim(),
                         })),
+                        gif: gif?.id ?? null,
                     }),
                     title: postTitle,
                     text: postText,
@@ -1789,6 +1808,7 @@ export function ComposeScreen({
                     intent,
                     cadenceConfirmation,
                     media: resolvedMedia,
+                    gif,
                     ...(composerDraft === undefined ? {} : { composerDraft }),
                 })
                 createdPublicationIdsRef.current = created.publications.map(
@@ -2019,6 +2039,7 @@ export function ComposeScreen({
                 },
                 format: post.sourceContent.body?.format ?? 'plain_text',
                 media: mediaRefs,
+                gif,
                 newTimeOf: ({ channelId: at, scheduledAt: before }) => {
                     const after = timeOf(at)
                     return after === null || sameMinute(after, before) ? null : after
@@ -2515,6 +2536,31 @@ export function ComposeScreen({
                     })}>
                     <SolarIcon name="eye" color={theme.ink} size={20} />
                 </Pressable>
+                {gifsAvailable ? (
+                    <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={say('publication_gif_insert')}
+                        accessibilityState={{ disabled: busy }}
+                        disabled={busy}
+                        onPress={() => {
+                            Keyboard.dismiss()
+                            setGifsOpen(true)
+                        }}
+                        style={({ pressed }) => ({
+                            ...toolbarButtonStyle,
+                            opacity: busy ? 0.45 : pressed ? 0.75 : 1,
+                        })}>
+                        <Text
+                            style={{
+                                color: theme.ink,
+                                fontFamily: fontFor(600, locale),
+                                fontSize: 13,
+                                letterSpacing: 0.4,
+                            }}>
+                            {say('publication_gif_tab')}
+                        </Text>
+                    </Pressable>
+                ) : null}
                 {helpOffered ? (
                     <Pressable
                         accessibilityRole="button"
@@ -3084,7 +3130,7 @@ export function ComposeScreen({
                             </View>
                         </View>
 
-                        {orderedMedia.length > 0 ? (
+                        {orderedMedia.length > 0 || gif !== null ? (
                             <View
                                 onLayout={event => {
                                     mediaSectionYRef.current = event.nativeEvent.layout.y
@@ -3112,6 +3158,13 @@ export function ComposeScreen({
                                     projectId={projectId}
                                     uploadStatus={uploadStatus}
                                 />
+                                {gif === null ? null : (
+                                    <GifTile
+                                        gif={gif}
+                                        disabled={busy}
+                                        onRemove={() => setGif(null)}
+                                    />
+                                )}
                             </View>
                         ) : null}
 
@@ -3323,6 +3376,15 @@ export function ComposeScreen({
                 canAdapt={channelId === null && helpChannels.length > 1 && helpSelection === null}
                 onAccept={takeWording}
                 onAcceptVersions={takeVersions}
+            />
+
+            <GifSheet
+                visible={gifsOpen}
+                onClose={() => setGifsOpen(false)}
+                onChoose={chosen => {
+                    setGif(chosen)
+                    setGifsOpen(false)
+                }}
             />
 
             <ServerEmojiSheet
