@@ -3,6 +3,7 @@ import { Button } from '@postdot/ui/components/button'
 import { SidebarInset, SidebarProvider } from '@postdot/ui/components/sidebar'
 import { useLocation } from '@tanstack/react-router'
 import {
+    lazy,
     Suspense,
     useEffect,
     useLayoutEffect,
@@ -94,6 +95,8 @@ interface DashboardShellProps {
     readonly session: Session
     readonly onProjectNameChange: (value: string) => void
 }
+
+const StudioPageTools = lazy(() => import('@/components/studio-page-tools'))
 
 export function DashboardShell({
     children,
@@ -259,6 +262,7 @@ export function DashboardShell({
         activeSection === 'settings-diagnostics'
     const global = useDashboardGlobal()
     const selectedProjectId = selectedProject?.id ?? null
+    const pageTools = useIsLabsFeatureEnabled('studio-page-tools')
     const assistantLink = useRef<string | undefined>(undefined)
     useEffect(() => {
         if (!workspace.sharedEnabled) return
@@ -321,6 +325,11 @@ export function DashboardShell({
         <SidebarProvider
             className="bg-surface-canvas"
             style={{ '--sidebar-width-icon': '3rem' } as CSSProperties}>
+            {pageTools ? (
+                <Suspense fallback={null}>
+                    <StudioPageTools projectId={selectedProjectId} />
+                </Suspense>
+            ) : null}
             <a
                 href={showPage ? '#assistant-studio-page' : '#assistant-conversation-pane'}
                 className="sr-only focus:not-sr-only focus:fixed focus:start-3 focus:top-3 focus:z-50 focus:rounded-md focus:bg-popover focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-popover-foreground focus:shadow-overlay focus:ring-3 focus:ring-ring/50 focus:outline-none"

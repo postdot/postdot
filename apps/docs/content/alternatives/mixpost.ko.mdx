@@ -1,12 +1,12 @@
 ---
 title: Postdot vs Mixpost
 description: 공유 채널, 팀, 언어, 플랫폼, 자동화, 각 에디션 포함 기능을 기준으로 Postdot과 Mixpost Lite 및 Pro를 비교합니다.
-date: '2026-11-12'
+date: '2026-12-25'
 ---
 
 ## 프로젝트와 사람
 
-자체 호스팅 Mixpost를 고려한다면 팀에 맞는 에디션을 고르는 것부터 시작하세요. Lite는 [공개 저장소](https://github.com/inovector/mixpost)의 무료 MIT 라이선스 에디션입니다. Pro는 더 많은 제공자, 워크스페이스, 협업, 자동화를 갖춘 상업 에디션입니다.
+자체 호스팅 Mixpost를 고려한다면 팀에 맞는 에디션을 고르는 것부터 시작하세요. Lite는 [공개 저장소](https://github.com/inovector/mixpost)의 무료 에디션으로, 버전 3부터 AGPL-3.0 라이선스를 따릅니다. Pro는 더 많은 제공자, 워크스페이스, 협업, 자동화를 갖춘 상업 에디션입니다.
 
 Postdot은 워크스페이스, 프로젝트, 그룹, 초대, 프로젝트 역할을 같은 애플리케이션에 포함합니다. 워크스페이스는 자체 게시물, 미디어, 협업자를 갖춘 프로젝트 여러 개를 담을 수 있습니다. 워크스페이스 소유자와 관리자가 조직을 관리하고 프로젝트 소유자, 편집자, 조회자는 부여된 접근 내에서 작업합니다. 로그인 보안은 모든 설치 일부입니다. Studio에서 구성하는 2단계 인증, 패스키, 자체 ID 제공자와 SSO입니다. [로그인과 보안](/docs/sign-in-and-security)을 확인하세요.
 
@@ -18,9 +18,9 @@ Mixpost Pro의 [워크스페이스 모델](https://mixpost.app/features)은 브�
 
 Postdot은 직접 발행하는 게시 대상에 연결 계정과 같은 계획 자리를 줍니다. 수동 채널은 준비 발행, 미디어, 날짜를 저장하고 게시 대상에서 제출을 완료해 결과를 Postdot에 기록합니다. 또 다른 달력을 유지하지 않고 예약 소셜 게시물 옆에 커뮤니티 안내를 계획할 수 있습니다.
 
-Mixpost Pro는 공식 검토에 강점이 있습니다. [협업 기능](https://mixpost.app/features)에 승인 워크플로, 검토 댓글, 활동 타임라인이 포함됩니다. Pro는 참여 인박스와 더 넓은 보고도 추가합니다. 검토와 참여 관리가 작업을 이끈다면 상업 에디션을 사야 할 유용한 이유입니다.
+Postdot에서는 [승인](/docs/approvals)이 권한 있는 멤버가 결정할 때까지 발행을 보류하며, 검토 링크로 고객이 계정 없이 답변할 수 있습니다. 발행된 게시물의 댓글은 하나의 [인박스](/docs/inbox)로 모입니다. 이 모든 것이 하나의 애플리케이션에 들어 있습니다.
 
-Postdot은 Studio에서 초안 검토를 제공하고 프로젝트 범위 발행 권한으로 명시적 예약을 제공합니다. Mixpost 승인 체인이나 고객 대상 상업 기능이 필요하면 팀 프로세스와 그 작업을 직접 비교하세요.
+Mixpost는 검토 기능을 Pro에 두고 한 단계 더 나아갑니다. [협업 기능](https://mixpost.app/features)에 다단계 승인 체인, 검토 댓글, 활동 타임라인이 포함되며 참여 인박스와 더 넓은 보고도 함께 제공합니다. 공식 결재 체인이 업무를 이끈다면 구매를 고려하세요.
 
 ## 자동화와 n8n
 
@@ -34,17 +34,17 @@ Mixpost의 [에이전트 가이드](https://mixpost.app/agents)는 자체 호스
 
 ## 플랫폼, 형식, 언어
 
-Mixpost의 [에디션 비교](https://mixpost.app/pricing)는 Lite용 Facebook 페이지, X, Mastodon을 나열합니다. 유료 에디션은 Instagram, LinkedIn, YouTube, TikTok, Pinterest, Bluesky 같은 게시 대상으로 카탈로그를 넓힙니다.
+Mixpost Lite는 [네트워크 다섯 개](https://github.com/inovector/mixpost)(Facebook 페이지, X, Mastodon, Bluesky, Pixelfed)에 발행합니다. Pro는 Instagram, LinkedIn, Threads, YouTube, TikTok, Pinterest, Google Business Profile을 더해 열두 개로 늘립니다.
 
-Postdot은 Bluesky, Mastodon, DEV.to, Discord, X, LinkedIn, Telegram, Facebook, Instagram, YouTube 연결을 포함합니다. LinkedIn, Bluesky, Discord가 필요한 팀에는 Mixpost Lite가 나열한 네트워크 세 개와 다른 무료 소프트웨어 선택지를 줍니다. 계획 게시물 형식에 맞추려면 [제공자 기능 가이드](/docs/providers/provider-capabilities)를 사용하세요. 특히 Postdot Instagram 연결은 JPEG 이미지나 캐러셀을 허용합니다.
+Postdot은 에디션을 구매하지 않고 26개 네트워크를 연결합니다. Google Business Profile을 제외한 Pro의 모든 네트워크에 더해 WordPress, Ghost, DEV.to 같은 블로그, Discourse, Lemmy, Reddit 같은 포럼, Telegram, Discord, Slack, Matrix 같은 채팅까지 포함합니다. 각 네트워크가 허용하는 형식은 [기능 가이드](/docs/providers/provider-capabilities)에 정리되어 있습니다.
 
-Postdot Studio는 영어, 프랑스어, 스페인어, 독일어, 이탈리아어, 포르투갈어, 네덜란드어, 폴란드어를 지원합니다. Mixpost는 Pro에 다국어 지원을 나열하고 사용자별 환경설정을 포함한 [더 넓은 언어 선택](https://mixpost.app/features)을 제시합니다. 다국어 팀은 필요한 언어뿐 아니라 공급 에디션도 비교해야 합니다.
+Postdot Studio는 오른쪽에서 왼쪽 레이아웃의 아랍어, 페르시아어, 우르두어를 포함해 21개 언어를 지원합니다. Mixpost는 Pro에 다국어 지원을 나열하고 사용자별 환경설정을 포함한 [더 넓은 언어 선택](https://mixpost.app/features)을 제시합니다. 다국어 팀은 필요한 언어뿐 아니라 공급 에디션도 비교해야 합니다.
 
 ## 비용과 운영
 
-Postdot은 애플리케이션을 AGPL-3.0-only로 배포하며 프로젝트 접근, 제공자 연결, 연동 표면을 함께 제공합니다. Mixpost Lite는 MIT를 사용합니다. Mixpost 유료 소스와 상업 조건은 공개 Lite 코드베이스와 별도 제공입니다.
+Postdot은 애플리케이션을 AGPL-3.0-only로 배포하며 프로젝트 접근, 제공자 연결, 연동 표면을 함께 제공합니다. Mixpost Lite 역시 AGPL-3.0을 사용합니다. Mixpost 유료 소스와 상업 조건은 공개 Lite 코드베이스와 별도 제공입니다.
 
-[자체 호스팅 요금제 페이지](https://mixpost.app/pricing)는 VAT 전 Pro $299, Enterprise $1,199, 업데이트 1년, 구매 버전 계속 사용을 나열합니다. Enterprise는 구독 비즈니스 운영 기능을 추가합니다. Mixpost는 별도 [Cloud 서비스](https://mixpost.app/cloud)도 제공합니다.
+[자체 호스팅 페이지](https://mixpost.app/self-hosted)는 VAT 전 Pro $299, Enterprise $1,199, 업데이트 1년, 구매 버전 계속 사용을 나열합니다. Enterprise는 구독 비즈니스 운영 기능을 추가합니다. Mixpost는 별도 [Cloud 서비스](https://mixpost.app/cloud)도 제공합니다.
 
 Postdot으로 SQLite나 PostgreSQL과 로컬이나 S3 호환 미디어를 독립적으로 선택할 수 있습니다. Mixpost는 Docker, 독립 PHP, Laravel 설치 경로를 제공합니다. 이미 Laravel 애플리케이션을 운영한다면 그 연동이 인프라에 잘 맞을 수 있습니다.
 

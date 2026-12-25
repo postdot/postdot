@@ -174,14 +174,7 @@ function AddressBlock({ view, busy, onSave }: BlockProps) {
         )
 
     return (
-        <Noted
-            note={
-                canPublish
-                    ? page.revision === 0
-                        ? say('links_page_start_note')
-                        : say('links_page_description')
-                    : say('links_page_owner_note')
-            }>
+        <Noted note={canPublish ? say('links_page_description') : say('links_page_owner_note')}>
             <GroupedSection>
                 <SwitchRow
                     label={say('links_page_public_label')}
@@ -704,6 +697,7 @@ function MenuRow({
                 </Text>
             </View>
             {mark}
+            <SolarIcon name="chevronDown" color={theme.muted} size={16} />
         </Menu>
     )
 }

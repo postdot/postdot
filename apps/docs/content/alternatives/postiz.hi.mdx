@@ -1,7 +1,7 @@
 ---
 title: Postdot बनाम Postiz
 description: दो ओपन-सोर्स पब्लिशिंग टूल के प्रोजेक्ट, साझा चैनल, मैन्युअल पब्लिशिंग, टीम एक्सेस, भाषाओं, n8n और एजेंट वर्कफ़्लो की तुलना करें।
-date: '2026-11-12'
+date: '2026-12-25'
 ---
 
 ## प्रोजेक्ट और लोग
@@ -43,12 +43,14 @@ Postdot इंस्टॉलेशन में लोग निमंत्र
 दोनों चाहिए। सामुदायिक सबमिशन अलग reminder बनने के बजाय अभियान का हिस्सा बना रहता है।
 [मैन्युअल पब्लिशिंग](/features/manual-publishing) के बारे में पढ़ें।
 
-बाहरी समीक्षा के लिए Postiz के पास एक उपयोगी विकल्प है:
-[सार्वजनिक preview links](https://docs.postiz.com/general/approvals) किसी ग्राहक को Postiz अकाउंट के बिना
-पोस्ट पढ़ने और टिप्पणी छोड़ने देते हैं। उसकी गाइड बताती है कि यह feedback का वर्कफ़्लो है; फिर कोई व्यक्ति
-ड्राफ़्ट को scheduled पर ले जाता है। जब हल्की-फुल्की ग्राहक मंज़ूरी मायने रखे तो उसे चुनें। Postdot का
-वर्कफ़्लो ड्राफ़्ट की समीक्षा और शेड्यूलिंग Studio में रखता है, और पब्लिशिंग के काम प्रोजेक्ट की पहुँच से
-नियंत्रित होते हैं।
+दोनों टूल किसी ग्राहक को बिना अकाउंट के पोस्ट पढ़ने देते हैं। Postiz में टिप्पणियों के साथ
+[सार्वजनिक preview links](https://docs.postiz.com/general/approvals) हैं, और Postdot में समय-सीमित
+[समीक्षा लिंक](/docs/approvals) हैं, जहाँ ग्राहक स्वीकृति देता है या बदलाव माँगता है।
+
+टीम के भीतर Postdot एक रोकने वाली स्वीकृति जोड़ता है: आप तय करते हैं कि किन सदस्यों को इसकी ज़रूरत है,
+और उनकी पब्लिकेशन तब तक इंतज़ार करती हैं जब तक अधिकार प्राप्त व्यक्ति हाँ न कह दे। Postiz की गाइड
+बताती है कि उसमें ऐसी कोई स्थिति नहीं है, इसलिए पोस्ट तब तक ड्राफ़्ट रहती है जब तक कोई व्यक्ति उसे
+शेड्यूल न करे। जब दूसरी नज़र के बिना कुछ भी बाहर नहीं जाना चाहिए, तो Postdot चुनें।
 
 ## ऑटोमेशन और n8n
 
@@ -73,26 +75,27 @@ Postiz में भी [CLI और MCP एक्सेस](https://docs.postiz.
 
 ## प्लेटफ़ॉर्म, फ़ॉर्मैट और भाषाएँ
 
-Postdot के दस्तावेज़ित provider कनेक्शन Bluesky, Mastodon, DEV.to, Discord, X, LinkedIn, Telegram,
-Facebook, Instagram और YouTube को कवर करते हैं। यह मैन्युअल चैनल और custom HTTP publishers भी सपोर्ट करता
-है। किसी कनेक्शन का [कंटेंट प्रोफ़ाइल](/docs/providers/provider-capabilities) उसके फ़ॉर्मैट तय करता है:
-Instagram JPEG छवि या carousel लेता है, और Facebook Page के टेक्स्ट, लिंक या फ़ोटो सपोर्ट करता है।
-Telegram संदेश और मीडिया के कई रूप सपोर्ट करता है।
+Postdot 26 नेटवर्क जोड़ता है: Bluesky, Mastodon और X से लेकर LinkedIn, Instagram, Threads, YouTube,
+TikTok और Pinterest जैसे सोशल नेटवर्क, फिर WordPress, Ghost और DEV.to जैसे ब्लॉग, Discourse, Lemmy
+और Reddit जैसे फ़ोरम, तथा Telegram, Discord, Slack और Matrix के साथ चैट। मैन्युअल चैनल और कस्टम HTTP
+पब्लिशर बाकी को संभालते हैं। [क्षमता गाइड](/docs/providers/provider-capabilities) बताती है कि हर
+नेटवर्क क्या स्वीकार करता है।
 
-Postiz का [platform संदर्भ](https://docs.postiz.com/general/platforms/overview) TikTok, Pinterest और
-Threads सहित बड़ा कैटलॉग कवर करता है। अगर आपका अभियान उन गंतव्यों या ज़्यादा समृद्ध वीडियो फ़ॉर्मैट पर
-निर्भर है, तो यह Postiz चुनने की ठोस वजह है।
+Postiz का [platform संदर्भ](https://docs.postiz.com/general/platforms/overview) 30 से ज़्यादा गंतव्य
+दस्तावेज़ित करता है। Google Business Profile, Twitch, Kick, Tumblr और VK वहाँ हैं और Postdot में नहीं।
+अगर आपका अभियान इनमें से किसी पर निर्भर है, तो Postiz चुनें।
 
-Studio में Postdot के यूज़र अंग्रेज़ी, फ़्रेंच, स्पेनिश, जर्मन, इतालवी, पुर्तगाली, डच या पोलिश चुन सकते
-हैं। Postiz की
+Studio में Postdot के यूज़र 21 भाषाओं में से चुन सकते हैं, जिनमें दाएँ से बाएँ अरबी, फ़ारसी और उर्दू
+शामिल हैं। Postiz की
 [सक्रिय भाषा कॉन्फ़िगरेशन](https://github.com/gitroomhq/postiz-app/blob/main/libraries/react-shared-libraries/src/translation/i18n.config.ts)
 में भी अंग्रेज़ी, फ़्रेंच, स्पेनिश, जर्मन और बाकी हैं। दोनों बहुभाषी टीमों की सेवा कर सकते हैं।
 
 रिपोर्टिंग के लिए Postiz कई नेटवर्क पर
 [अकाउंट-लेवल और प्रति-पोस्ट एनालिटिक्स](https://docs.postiz.com/general/analytics) दस्तावेज़ित करता है।
-Postdot Bluesky, Mastodon, DEV.to, Facebook Pages, Instagram, X और LinkedIn के लिए सहेजे गए अवलोकन रखता
-है, सातों से टिप्पणियों के snapshots के साथ। X और LinkedIn की reads आपके provider application की पहुँच
-पर निर्भर हैं। उन अकाउंट और नतीजों के आधार पर चुनें जिन्हें आप फ़ॉलो करना चाहते हैं।
+Postdot Bluesky, Mastodon, DEV.to, Facebook Pages, Instagram, X और LinkedIn के आँकड़े रखता है और उनकी
+टिप्पणियाँ [एक ही इनबॉक्स](/docs/inbox) में लाता है जहाँ आप उनका जवाब देते हैं। X और LinkedIn आपके
+provider application की पहुँच पर निर्भर हैं। जिन अकाउंट और नतीजों को आप फ़ॉलो करना चाहते हैं, उनकी
+तुलना करें।
 
 ## लागत और संचालन
 

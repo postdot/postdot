@@ -1,7 +1,7 @@
 ---
 title: Postdot vs Postiz
 description: So sánh dự án, kênh dùng chung, đăng bài thủ công, quyền của đội, ngôn ngữ, n8n và quy trình cho agent giữa hai công cụ đăng bài mã nguồn mở.
-date: '2026-11-12'
+date: '2026-12-25'
 ---
 
 ## Dự án và con người
@@ -22,7 +22,9 @@ Một kế hoạch đăng bài thường gồm cả phần việc do con ngườ
 
 Điều đó hữu ích khi một thông báo cần một bài LinkedIn tự động và một bản cộng đồng gửi thủ công. Bài gửi cộng đồng vẫn là phần của chiến dịch thay vì trở thành một lời nhắc riêng. Hãy đọc về [đăng bài thủ công](/features/manual-publishing).
 
-Postiz có một lựa chọn hữu ích cho việc duyệt từ bên ngoài: [liên kết xem trước công khai](https://docs.postiz.com/general/approvals) cho phép khách hàng đọc bài đăng và để lại bình luận mà không cần tài khoản Postiz. Hướng dẫn của họ giải thích rằng đây là quy trình phản hồi; sau đó một người chuyển bản nháp sang trạng thái đã lên lịch. Hãy chọn cách đó khi việc khách hàng duyệt nhanh là quan trọng. Quy trình của Postdot giữ việc duyệt bản nháp và lên lịch trong Studio, với các thao tác đăng do quyền truy cập dự án kiểm soát.
+Cả hai công cụ đều cho phép khách hàng đọc bài đăng mà không cần tài khoản. Postiz có [liên kết xem trước công khai](https://docs.postiz.com/general/approvals) kèm bình luận, còn Postdot có [liên kết duyệt](/docs/approvals) có thời hạn, nơi khách hàng phê duyệt hoặc yêu cầu chỉnh sửa.
+
+Trong nội bộ đội ngũ, Postdot bổ sung bước phê duyệt mang tính chặn: bạn quyết định thành viên nào cần phê duyệt, và bản đăng của họ sẽ chờ cho đến khi người có quyền đồng ý. Hướng dẫn của Postiz giải thích rằng công cụ không có trạng thái đó, nên bài đăng vẫn ở dạng nháp cho tới khi có người lên lịch. Hãy chọn Postdot khi không có gì được phép ra ngoài mà chưa qua cặp mắt thứ hai.
 
 ## Tự động hóa và n8n
 
@@ -36,13 +38,13 @@ Postiz cũng có [quyền truy cập qua CLI và MCP](https://docs.postiz.com/mc
 
 ## Nền tảng, định dạng và ngôn ngữ
 
-Các kết nối nhà cung cấp đã được ghi nhận của Postdot bao phủ Bluesky, Mastodon, DEV.to, Discord, X, LinkedIn, Telegram, Facebook, Instagram và YouTube. Công cụ cũng hỗ trợ kênh thủ công và publisher HTTP tùy chỉnh. [Hồ sơ nội dung](/docs/providers/provider-capabilities) của một kết nối xác định các định dạng: Instagram nhận một ảnh JPEG hoặc băng chuyền, và Facebook hỗ trợ văn bản trên Trang, một liên kết hoặc một ảnh. Telegram hỗ trợ nhiều dạng tin nhắn và media.
+Postdot kết nối 26 mạng: các mạng xã hội từ Bluesky, Mastodon và X tới LinkedIn, Instagram, Threads, YouTube, TikTok và Pinterest, tiếp theo là blog như WordPress, Ghost và DEV.to, diễn đàn như Discourse, Lemmy và Reddit, và trò chuyện với Telegram, Discord, Slack và Matrix. Kênh thủ công và publisher HTTP tùy chỉnh lo phần còn lại. [Hướng dẫn khả năng](/docs/providers/provider-capabilities) liệt kê từng mạng chấp nhận định dạng nào.
 
-[Tham chiếu nền tảng](https://docs.postiz.com/general/platforms/overview) của Postiz bao phủ một danh mục rộng hơn, gồm TikTok, Pinterest và Threads. Nếu chiến dịch phụ thuộc vào những nơi đăng đó hoặc vào các định dạng video phong phú hơn, đó là lý do đáng kể để chọn Postiz.
+[Tham chiếu nền tảng](https://docs.postiz.com/general/platforms/overview) của Postiz ghi nhận hơn 30 nơi đăng. Google Business Profile, Twitch, Kick, Tumblr và VK có ở đó nhưng không có trong Postdot. Nếu chiến dịch của bạn phụ thuộc vào một trong số đó, hãy chọn Postiz.
 
-Trong Studio, người dùng Postdot chọn được tiếng Anh, tiếng Pháp, tiếng Tây Ban Nha, tiếng Đức, tiếng Ý, tiếng Bồ Đào Nha, tiếng Hà Lan hoặc tiếng Ba Lan. [Cấu hình ngôn ngữ đang dùng](https://github.com/gitroomhq/postiz-app/blob/main/libraries/react-shared-libraries/src/translation/i18n.config.ts) của Postiz cũng gồm tiếng Anh, tiếng Pháp, tiếng Tây Ban Nha, tiếng Đức và các ngôn ngữ khác. Cả hai đều phục vụ được đội đa ngôn ngữ.
+Trong Studio, người dùng Postdot có thể chọn từ 21 ngôn ngữ, gồm tiếng Ả Rập, tiếng Ba Tư và tiếng Urdu từ phải sang trái. [Cấu hình ngôn ngữ đang dùng](https://github.com/gitroomhq/postiz-app/blob/main/libraries/react-shared-libraries/src/translation/i18n.config.ts) của Postiz cũng gồm tiếng Anh, tiếng Pháp, tiếng Tây Ban Nha, tiếng Đức và các ngôn ngữ khác. Cả hai đều phục vụ được đội đa ngôn ngữ.
 
-Về báo cáo, Postiz ghi nhận [phân tích cấp tài khoản và theo từng bài đăng](https://docs.postiz.com/general/analytics) trên nhiều mạng. Postdot giữ dữ liệu quan sát đã lưu cho Bluesky, Mastodon, DEV.to, Facebook Pages, Instagram, X và LinkedIn, kèm ảnh chụp bình luận từ cả bảy. Việc đọc dữ liệu từ X và LinkedIn phụ thuộc quyền truy cập mà ứng dụng nhà cung cấp có. Hãy chọn dựa trên những tài khoản và kết quả cụ thể bạn cần theo dõi.
+Về báo cáo, Postiz ghi nhận [phân tích cấp tài khoản và theo từng bài đăng](https://docs.postiz.com/general/analytics) trên nhiều mạng. Postdot lưu giữ số liệu của Bluesky, Mastodon, DEV.to, Facebook Pages, Instagram, X và LinkedIn, và gom bình luận của chúng vào [một hộp thư đến](/docs/inbox) nơi bạn trực tiếp trả lời. X và LinkedIn phụ thuộc quyền truy cập mà ứng dụng nhà cung cấp có. Hãy so sánh những tài khoản và kết quả bạn cần theo dõi.
 
 ## Chi phí và vận hành
 

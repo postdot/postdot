@@ -11,98 +11,51 @@ Compose 2.36 gerekir), curl ve OpenSSL gerekir. Bun veya kaynak kodun bir kopyas
 Postdot 0.x sürümündedir: her sürüm yükseltme üzerinde test edilir ve küçük bir sürüm bile geçiş
 notlarıyla çalışma biçimini değiştirebilir. Her yükseltmeden önce yedek alın ve önce
 [sürüm notlarını](/tr/docs/releases) okuyun. Her sürümün ne vaat ettiği için
-[kararlılık](/tr/docs/stability) sayfasına bakın. Geçerli sürüm `0.6.0`.
+[kararlılık](/tr/docs/stability) sayfasına bakın.
 
-## İlk kurulum [#first-installation]
-
-### 1. Kurulumu yapılandırın
-
-Bir klasör oluşturun, bu sürümün iki dağıtım dosyasını indirin ve üç yeni sırla bir `.env` dosyası
-yazın:
+## Tek komutla kurulum [#one-command]
 
 ```sh
-mkdir postdot && cd postdot
-POSTDOT_SOURCE=a40a15d32c078e4025392b16b2f85fd16b3b7cbd
-curl --fail --location --output compose.yaml "https://raw.githubusercontent.com/postdot/postdot/$POSTDOT_SOURCE/compose.yaml"
-curl --fail --location --output compose.env.example "https://raw.githubusercontent.com/postdot/postdot/$POSTDOT_SOURCE/compose.env.example"
-cp compose.env.example .env
-for key in BETTER_AUTH_SECRET POSTDOT_MEDIA_PUBLIC_URL_SECRET POSTDOT_PUBLISHER_ENCRYPTION_KEY; do
-  sed "s/^$key=\$/$key=$(openssl rand -hex 32)/" .env > .env.new && mv .env.new .env
-done
-chmod 600 .env
+curl -fsSL https://postdot.app/install.sh | sh
 ```
 
-Sonraki komutları bu klasörden çalıştırın. `.env` dosyasının bir kopyasını güvenli ve Git dışında
-bir yerde tutun. `POSTDOT_PUBLISHER_ENCRYPTION_KEY` değerini kaybederseniz Postdot bağlı
-kanallarınızın kimlik bilgilerini artık okuyamaz. `docker compose config` çıktısını asla
-paylaşmayın: bu sırları yazdırır.
+Betik bir `postdot` klasörü oluşturur, dağıtım dosyasını ve yeni sırlarla bir `.env` dosyasını
+yazar, yayınlanan imajı başlatır ve bir bağlantı yazdırır. Yönetici hesabınızı oluşturmak için o
+bağlantıyı açın. Sayfa bir kurulum belirteci isterse o belirteç bu bağlantının sonundadır.
 
-Postdot [http://127.0.0.1:3000](http://127.0.0.1:3000) adresinde yanıt verir. Bu bağlantı noktası
-kullanımdaysa `POSTDOT_HTTP_PORT` değerini ve `.env` içindeki **her iki** kaynak adresi değişkeninde
-de bağlantı noktasını değiştirin.
+Makinenize başka hiçbir şey kurmaz ve var olan bir sırrı asla değiştirmez. Çalıştırmadan önce
+[betiği okuyabilirsiniz](https://postdot.app/install.sh).
 
-### 2. İmajı çekin, başlatın ve hazır olma durumunu kontrol edin
+**Alan adlı bir sunucuda.** Alan adını sunucuya yönlendirin, 80 ve 443 numaralı bağlantı noktalarını
+açın ve sonra şunu çalıştırın:
 
 ```sh
-printf '\nPOSTDOT_IMAGE=ghcr.io/postdot/postdot:0.6.0\n' >> .env
-docker compose config --quiet
-docker compose pull
-docker compose up -d --no-build --wait
-curl --fail http://127.0.0.1:3000/ready
+curl -fsSL https://postdot.app/install.sh | sh -s -- --domain postdot.example.com
 ```
 
-Son komut başarılı olduğunda Postdot çalışıyor demektir. Başlatma başarısız olursa yapılandırmayı
-değiştirmeden önce `docker compose logs --tail 100 postdot` çıktısını okuyun. Hâlâ takıldınız mı?
-Bu çıktıyla birlikte [bir konu açın](https://github.com/postdot/postdot/issues/new/choose). Hızlı
-yardım etmek için elimizden geleni yapıyoruz; [yardım alın](/tr/docs/help) sayfası başka neleri
-eklemeniz gerektiğini sıralar.
+[Caddy](https://caddyserver.com) Postdot’un yanında çalışır ve sertifikayla ilgilenir. Zaten bir
+vekil sunucunuz varsa `--domain` seçeneğini kullanmayın ve
+[ters vekil kılavuzunu](/tr/docs/reverse-proxy) izleyin.
 
-### 3. Yönetici hesabını oluşturun
+| Seçenek         | Ne yapar                                                            |
+| --------------- | ------------------------------------------------------------------- |
+| `--dir FOLDER`  | `compose.yaml` ve `.env` dosyalarının yeri. Varsayılan `./postdot`. |
+| `--port NUMBER` | Bu makinedeki bağlantı noktası. Varsayılan 3000 veya ilk boş olan.  |
+| `--domain NAME` | Bu alan adını HTTPS üzerinden sun.                                  |
+| `--volume NAME` | Verileri tutan Docker birimi. Varsayılan `postdot-data`.            |
+| `--yes`         | Sormadan güncelle.                                                  |
 
-[http://127.0.0.1:3000](http://127.0.0.1:3000) adresini açın ve ilk hesabı oluşturun. Kurulum
-sayfası, Postdot’un ilk başlatmada veri birimine yazdığı tek kullanımlık bir belirteç ister:
+**`.env` dosyasının bir kopyasını güvenli ve Git dışında bir yerde saklayın.**
+`POSTDOT_PUBLISHER_ENCRYPTION_KEY` değerini kaybederseniz Postdot bağlı kanallarınızın kimlik
+bilgilerini artık okuyamaz.
 
-```sh
-docker compose exec postdot cat /data/bootstrap-token
-```
+**Güncellemek için** kurulum klasöründen aynı komutu çalıştırın. Önce veritabanını veri birimine
+kopyalar, sonra imajı değiştirir. Ayarlarınız olduğu gibi kalır. Birden fazla sürümü atlarken önce
+[Yükseltme](/tr/docs/upgrade) sayfasını okuyun.
 
-Bu hesap yönetici olur, kayıt kapanır ve belirteç artık çalışmaz. Postdot bu dosyayı ilk
-başlatmada yalnızca sahibinin erişebildiği izinlerle (0600) oluşturur ve belirteci başlatma
-günlüğünde `[postdot-bootstrap]` etiketiyle bir kez yazdırır; sonraki başlatmalarda bir daha asla
-yazdırılmaz ve kurulum dosyayı siler. Bu tek başlatma satırı, kurulum tamamlanıp günlükler silinene
-kadar toplanan konteyner günlüklerinde kalır; bu yüzden ilk başlatma günlüklerini gizli malzeme
-olarak değerlendirin. Belirteci kendiniz seçmek için ilk başlatmadan önce `.env` içinde
-`POSTDOT_BOOTSTRAP_TOKEN` (veya `POSTDOT_BOOTSTRAP_TOKEN_FILE`) ayarlayın.
+## Elle kurulum [#first-installation]
 
-Sonra bir proje ve bir kanal oluşturun. Elle yönetilen kanal, herhangi bir sosyal medya hesabı
-bağlamadan gönderi planlamanıza ve zamanlamanıza olanak tanır;
-[ilk yayınınız](/tr/docs/first-publication) bu süreci adım adım anlatır. Diğer kişileri Studio’dan
-davet edin.
-
-### Bu sürümü sabitleyin ve doğrulayın
-
-`ghcr.io/postdot/postdot:0.6.0` imajı Linux AMD64 ve ARM64 için yayınlanır ve her sürüm ikisinde de
-önceki sürümün verileri yükseltilip yedeği geri yüklenerek kontrol edilir.
-[Sürüm notları](/tr/docs/releases) bu çalıştırmalara bağlantı verir.
-
-Tam içeriği sabitlemek için `POSTDOT_IMAGE` içindeki etiketi
-`ghcr.io/postdot/postdot@sha256:b4e3bd310af3dc3db4cab99291715c5defa61d07c57d0c8ac118744856b382fa` ile
-değiştirin. Yukarıdaki dağıtım dosyaları imajın
-[kaynak revizyonundan](https://github.com/postdot/postdot/tree/a40a15d32c078e4025392b16b2f85fd16b3b7cbd)
-gelir.
-
-İmajı kendiniz derlemek için depoyu ayrı bir klasörde kopyalayın:
-
-```sh
-git clone https://github.com/postdot/postdot.git postdot-source
-cd postdot-source
-git checkout a40a15d32c078e4025392b16b2f85fd16b3b7cbd
-```
-
-Orada 1. adımdaki gibi `.env` oluşturun, `POSTDOT_IMAGE` değerini boş bırakın,
-`docker compose build`, ardından `docker compose up -d --wait` çalıştırın. İmaj `postdot:local`
-olarak etiketlenir. Küme için [Kubernetes](/tr/docs/kubernetes) ve
-[Docker Swarm](/tr/docs/docker-swarm) kılavuzlarına bakın.
+Aynı kurulum adım adım elle [İngilizce kılavuzda](/docs/installation#first-installation) yapılabilir.
 
 ### Çevrimdışı yönetici hazırlama
 
@@ -178,7 +131,7 @@ veya `compose.env.example` içindeki yorum satırı olarak verilen `POSTDOT_ASSI
 tohumlayın. Hizmet, barındırılan bir sağlayıcıyı veya erişilebilir bir OpenAI uyumlu model
 sunucusunu kullanabilir. Tek bir Compose hizmeti, her iki depolama profilinde de sohbetleri
 barındırabilir. PostgreSQL ve S3 medyasıyla seçilen sunucu sohbetleri barındırır, diğerleri ona
-yönlendirir; bu `0.1.0-alpha.13` sürümünden itibaren kullanılabilir.
+yönlendirir.
 
 alpha.11 sürümünden itibaren [dikte](/tr/docs/assistant-setup#set-up-dictation), varsayılan olarak
 kapalı, ayrı ve isteğe bağlı bir yazıya dökme modelidir. Yorum satırı olarak verilen
@@ -353,8 +306,8 @@ bir kurulumu SQLite ile PostgreSQL arasında taşımak için
 ## Kaynak kullanımı
 
 SQLite ve yerel medya depolamasıyla Postdot bir veritabanı sunucusuna, önbelleğe, kuyruğa veya nesne
-deposuna ihtiyaç duymaz. Yapılandırılmış bir hesap olmadan başlatılıp boşta bırakıldığında `0.4.0`
-derlemesi yaklaşık 126 MiB bellek tuttu (beş çalıştırmanın medyanı, 126 ila 127 MiB). Bunu Aralık
+deposuna ihtiyaç duymaz. Yapılandırılmış bir hesap olmadan başlatılıp boşta bırakıldığında yeni bir
+derleme yaklaşık 126 MiB bellek tuttu (beş çalıştırmanın medyanı, 126 ila 127 MiB). Bunu Aralık
 2026’da Postdot kaynağındaki ayak izi betiğiyle (`bun run measure:footprint`) ölçtük; betik derlenmiş
 API’yi tek bir Linux x64 ana makinesinde boş bir SQLite veritabanına karşı başlatır ve yerleşik
 belleğini okur. Yük altında, çok sayıda kanalla veya büyük medyayla kullanım ölçülmedi.
@@ -376,7 +329,7 @@ kapsar.
 
 ## Postbot adlarından geçin
 
-`0.1.0-alpha.3` sürümüne kadar olan sürümler Postbot olarak adlandırılıyordu. Güncelleme verilerinizi,
+İlk sürümler Postbot olarak adlandırılıyordu. Güncelleme verilerinizi,
 şifreleme anahtarınızı, API anahtarlarınızı ve sağlayıcı bağlantılarınızı korur. Yalnızca adlar
 değişir:
 

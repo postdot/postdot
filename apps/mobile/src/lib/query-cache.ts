@@ -296,6 +296,8 @@ export const queryKeys = {
         days: number | string,
         channelId: string | null = null
     ) => `${queryKeys.project(projectId)}performance:${part}:${days}:${channelId ?? 'all'}`,
+    postResults: (projectId: string, publicationId: string) =>
+        `${queryKeys.project(projectId)}post-results:${publicationId}`,
     recentPublished: (projectId: string) => `${queryKeys.project(projectId)}recent-published`,
     campaigns: (projectId: string) => `${queryKeys.project(projectId)}campaigns`,
     postMarketing: (projectId: string, postId: string) =>
@@ -337,6 +339,9 @@ export const queryKeys = {
     pastPosts: (projectId: string) => `${queryKeys.project(projectId)}past-posts`,
     projectSettings: (projectId: string) => `${queryKeys.project(projectId)}settings`,
     projectFeeds: (projectId: string) => `${queryKeys.project(projectId)}feeds`,
+    webhooks: (projectId: string) => `${queryKeys.project(projectId)}webhooks`,
+    webhookDeliveries: (projectId: string, webhookId: string) =>
+        `${queryKeys.webhooks(projectId)}:${webhookId}:deliveries`,
     feedItems: (projectId: string, feedId: string) =>
         `${queryKeys.projectFeeds(projectId)}:items:${feedId}`,
     videoRetention: (projectId: string) => `${queryKeys.project(projectId)}video-retention`,
@@ -345,6 +350,8 @@ export const queryKeys = {
     /** Everything read about workspaces: a change to one can show in another list. */
     workspaces: () => 'user:workspace',
     workspaceList: () => `${queryKeys.workspaces()}-list`,
+    workspaceResults: (workspaceId: string, days: string) =>
+        `${queryKeys.workspaces()}-results:${workspaceId}:${days}`,
     workspacePeople: (workspaceId: string) => `${queryKeys.workspaces()}-people:${workspaceId}`,
     workspaceChannels: (workspaceId: string) => `${queryKeys.workspaces()}-channels:${workspaceId}`,
     workspaceImpact: (workspaceId: string) => `${queryKeys.workspaces()}-impact:${workspaceId}`,

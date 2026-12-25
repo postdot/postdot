@@ -1,12 +1,12 @@
 ---
 title: Postdot 与 Mixpost 对比
 description: 比较 Postdot 与 Mixpost Lite 和 Pro 在共享渠道、团队、语言、平台、自动化以及各版本所含功能上的差别。
-date: '2026-11-12'
+date: '2026-12-25'
 ---
 
 ## 项目与人员
 
-如果你考虑自托管 Mixpost，先按适合你团队的版本来选择。Lite 是 MIT 许可的免费版本，位于[公共仓库](https://github.com/inovector/mixpost)中。Pro 是商业版本，服务商、工作区、协作和自动化功能更多。
+如果你考虑自托管 Mixpost，先按适合你团队的版本来选择。Lite 是[公共仓库](https://github.com/inovector/mixpost)中的免费版本，自版本 3 起采用 AGPL-3.0 许可。Pro 是商业版本，服务商、工作区、协作和自动化功能更多。
 
 Postdot 在同一个应用中包含工作区、项目、分组、邀请和项目角色。一个工作区可以包含多个项目，每个项目有自己的帖子、媒体和协作者。工作区所有者和管理者负责管理组织，项目所有者、编辑者和查看者在各自项目权限内工作。每个安装都包含登录安全：双因素认证、通行密钥，以及在 Studio 中配置的与你身份提供商的单点登录。请查阅[登录与安全](/docs/sign-in-and-security)。
 
@@ -18,9 +18,9 @@ Mixpost Pro 的[工作区模型](https://mixpost.app/features)按品牌和客户
 
 Postdot 让由你自行发布的目标在计划中与已连接账号占据相同位置。手动渠道会保存准备好的发布、媒体和日期，你在目标处完成提交，并把结果记录在 Postdot 中。你无需另维护一个日历，就能把社区公告与已安排的社交帖子放在一起计划。
 
-Mixpost Pro 在正式审阅方面的优势在于：其[协作功能](https://mixpost.app/features)包括审批工作流、审阅评论和活动时间线。Pro 还增加了互动收件箱和更广泛的报告。当审阅和互动管理是你工作的核心时，这些都是购买其商业版本的合理理由。
+在 Postdot 中，[审批](/docs/approvals)会在有权限的成员决定前暂停发布，审阅链接则让客户无需账号即可回复。已发布帖子的评论会汇集到同一个[收件箱](/docs/inbox)中。所有这些都包含在唯一的应用里。
 
-Postdot 在 Studio 中提供草稿审阅，并通过项目范围的发布权限进行明确的安排。如果你需要 Mixpost 的审批链或面向客户的商业功能，请结合你团队的流程直接比较这些任务。
+Mixpost 把审阅功能保留给 Pro，并在那里走得更远：其[协作功能](https://mixpost.app/features)包括多步审批链、审阅评论和活动时间线，旁边还有互动收件箱和更广泛的报告。当正式的签核链主导你的工作时，值得购买它。
 
 ## 自动化与 n8n
 
@@ -34,17 +34,17 @@ Mixpost 的[智能体指南](https://mixpost.app/agents)明确说明，自托管
 
 ## 平台、格式与语言
 
-Mixpost 的[版本对比](https://mixpost.app/pricing)列出 Lite 包含 Facebook Pages、X 和 Mastodon。付费版本把目录扩展到 Instagram、LinkedIn、YouTube、TikTok、Pinterest 和 Bluesky 等目标。
+Mixpost Lite 可发布到[五个网络](https://github.com/inovector/mixpost)：Facebook Pages、X、Mastodon、Bluesky 和 Pixelfed。Pro 将数量扩展到十二个，加入了 Instagram、LinkedIn、Threads、YouTube、TikTok、Pinterest 和 Google Business Profile。
 
-Postdot 包含 Bluesky、Mastodon、DEV.to、Discord、X、LinkedIn、Telegram、Facebook、Instagram 和 YouTube 的连接。因此，需要 LinkedIn、Bluesky 和 Discord 的团队，相较于 Mixpost Lite 列出的三个网络，有了另一种自由软件选择。使用[服务商能力指南](/docs/providers/provider-capabilities)将格式与你计划的帖子相匹配。尤其值得注意的是，Postdot 的 Instagram 连接接受 JPEG 图片或轮播。
+Postdot 无需购买付费版本即可连接 26 个网络：除 Google Business Profile 外覆盖 Pro 的全部网络，再加上 WordPress、Ghost 和 DEV.to 等博客，Discourse、Lemmy 和 Reddit 等论坛，以及 Telegram、Discord、Slack 和 Matrix 等聊天工具。[能力指南](/docs/providers/provider-capabilities)列出了每个网络接受的格式。
 
-Postdot Studio 支持英语、法语、西班牙语、德语、意大利语、葡萄牙语、荷兰语和波兰语。Mixpost 列出 Pro 提供多语言支持，并展示了[更广泛的语言选择](https://mixpost.app/features)，包括按用户偏好设置。跨语言团队应比较所需语言，以及提供这些语言的版本。
+Postdot Studio 支持 21 种语言，包括从右向左布局的阿拉伯语、波斯语和乌尔都语。Mixpost 列出 Pro 提供多语言支持，并展示了[更广泛的语言选择](https://mixpost.app/features)，包括按用户偏好设置。跨语言团队应比较所需语言，以及提供这些语言的版本。
 
 ## 成本与运维
 
-Postdot 以 AGPL-3.0-only 许可分发应用，其项目访问、服务商连接和集成界面包含在一起。Mixpost Lite 使用 MIT。Mixpost 的付费源码和商业条款是与该公共 Lite 代码库分开的另一项产品。
+Postdot 以 AGPL-3.0-only 许可分发应用，其项目访问、服务商连接和集成界面包含在一起。Mixpost Lite 同样使用 AGPL-3.0。Mixpost 的付费源码和商业条款是与该公共 Lite 代码库分开的另一项产品。
 
-[自托管定价页](https://mixpost.app/pricing)列出 Pro 为 $299，Enterprise 为 $1,199，均不含增值税，包含一年更新，已购版本可继续使用。Enterprise 增加了运营订阅业务所需的功能。Mixpost 还提供单独的 [Cloud 服务](https://mixpost.app/cloud)。
+[自托管页面](https://mixpost.app/self-hosted)列出 Pro 为 $299，Enterprise 为 $1,199，均不含增值税，包含一年更新，已购版本可继续使用。Enterprise 增加了运营订阅业务所需的功能。Mixpost 还提供单独的 [Cloud 服务](https://mixpost.app/cloud)。
 
 Postdot 允许你独立选择 SQLite 或 PostgreSQL，以及本地或兼容 S3 的媒体存储。Mixpost 提供 Docker、独立 PHP 和 Laravel 安装路径。如果你已经运营 Laravel 应用，该集成可能很适合你的基础设施。
 

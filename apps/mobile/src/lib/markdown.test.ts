@@ -1,6 +1,6 @@
-import { expect, test } from 'bun:test'
+import { describe, expect, it, test } from 'bun:test'
 
-import { readInline, readMarkdown } from './markdown'
+import { readDiscord, readInline, readMarkdown } from './markdown'
 
 test('reads what the assistant writes', () => {
     const blocks = readMarkdown(
@@ -48,4 +48,25 @@ test('leaves ordinary text and a block still being written alone', () => {
     ])
     expect(readMarkdown('```\nlet a')).toEqual([{ kind: 'code', text: 'let a' }])
     expect(readMarkdown('')).toEqual([])
+})
+
+describe('emphasis', () => {
+    it('reads three stars as bold and italic', () => {
+        expect(readInline('a ***b*** c')).toEqual([
+            { kind: 'text', text: 'a ' },
+            { kind: 'both', text: 'b' },
+            { kind: 'text', text: ' c' },
+        ])
+    })
+
+    it('follows the dialect of Discord', () => {
+        expect(readDiscord('__a__ ||b||\n**c** # d')).toEqual([
+            { kind: 'underline', text: 'a' },
+            { kind: 'text', text: ' ' },
+            { kind: 'spoiler', text: 'b' },
+            { kind: 'text', text: '\n' },
+            { kind: 'strong', text: 'c' },
+            { kind: 'text', text: ' # d' },
+        ])
+    })
 })

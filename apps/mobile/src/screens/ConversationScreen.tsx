@@ -11,6 +11,7 @@ import { AssistantBlocks } from '../components/assistant-blocks'
 import { Composer } from '../components/assistant/Composer'
 import { Markdown } from '../components/assistant/Markdown'
 import { ModelSheet } from '../components/assistant/ModelSheet'
+import { useDictation } from '../components/assistant/use-dictation'
 import { SolarIcon } from '../components/Icon'
 import { ActionButton } from '../components/primitives/ActionButton'
 import { Menu } from '../components/primitives/Menu'
@@ -51,14 +52,16 @@ import {
     type SharedTurnStatus,
 } from '../lib/assistant'
 import { parseAssistantBlocks } from '../lib/assistant-blocks'
-import type { ModelChoice } from '../lib/assistant-chat'
+import { readChatStatus, type ModelChoice } from '../lib/assistant-chat'
 import { streamSharedEvents } from '../lib/assistant-stream'
 import { formatLocaleNumber } from '../lib/dates'
 import { replyRandomByte, replyRequestId } from '../lib/inbox'
+import { formatList } from '../lib/list-format'
 import { invalidateProjectQueries, queryCache, queryKeys } from '../lib/query-cache'
 import { useApp } from '../lib/state'
 import { contentTextStyle } from '../lib/text-direction'
 import { fontFor, RADIUS_SHEET, RADIUS_SM } from '../lib/theme'
+import { useCachedQuery } from '../lib/use-query'
 
 const POLL_MS = 2500
 const STREAM_RETRY_MS = 5000
@@ -84,6 +87,7 @@ export function ConversationScreen({
     const [conversation, setConversation] = useState<SharedConversation | null>(null)
     const [messages, setMessages] = useState<readonly SharedMessage[]>([])
     const [status, setStatus] = useState<SharedTurnStatus | null>(null)
+    const [participants, setParticipants] = useState<readonly string[]>([])
     const [loaded, setLoaded] = useState(false)
     const [loadFailed, setLoadFailed] = useState(false)
     const [block, setBlock] = useState<AssistantBlockKind | null>(null)
@@ -146,6 +150,7 @@ export function ConversationScreen({
                 listSharedMessages(activeClient, conversationId, 0),
             ])
             setConversation(detail.conversation)
+            setParticipants(detail.participants)
             setStatus(detail.status)
             messagesRef.current = history
             setMessages(history)
@@ -442,6 +447,29 @@ export function ConversationScreen({
         })
     }
 
+    // The key that ends a recording becomes the one that sends: a second tap on it would send
+    // words nobody has read yet.
+    const dictatedAt = useRef(0)
+    const chat = useCachedQuery(connection === null ? null : queryKeys.chatStatus(), () =>
+        readChatStatus(connection!)
+    )
+    const dictation = useDictation({
+        connection,
+        maxSeconds: chat.data?.transcription?.maxSeconds ?? 60,
+        onText: said => {
+            setDraft(current => (current.trim() === '' ? said : `${current.trimEnd()} ${said}`))
+            dictatedAt.current = Date.now()
+        },
+        onProblem: kind =>
+            showToast(
+                kind === 'refused'
+                    ? say('assistant_microphone_refused')
+                    : kind === 'silent'
+                      ? say('assistant_dictation_no_speech')
+                      : say('assistant_dictation_failed')
+            ),
+    })
+
     const title = conversation?.title ?? t('assistant_title')
     const showMenu = canManage || canDelete
     const menu: MenuProps['groups'] = [
@@ -563,6 +591,19 @@ export function ConversationScreen({
                             </Text>
                         </Pressable>
                     ) : null}
+                    {participants.length === 0 ? null : (
+                        <Text
+                            numberOfLines={1}
+                            accessibilityLabel={`${say('shared_participants')}: ${formatList(locale, participants)}`}
+                            style={{
+                                color: theme.muted,
+                                fontFamily: fontFor(400, locale),
+                                fontSize: 12,
+                                ...contentTextStyle(participants[0]!),
+                            }}>
+                            {formatList(locale, participants)}
+                        </Text>
+                    )}
                 </View>
                 {showMenu ? (
                     <Menu
@@ -760,6 +801,7 @@ export function ConversationScreen({
                             sending={sending}
                             stopping={stopping}
                             canSend={draft.trim() !== ''}
+                            dictation={chat.data?.transcription === undefined ? null : dictation}
                             attachLabel={t('shared_mention_people')}
                             attach={[
                                 (people ?? []).map(person => ({
@@ -768,7 +810,9 @@ export function ConversationScreen({
                                     onPress: () => mention(person),
                                 })),
                             ]}
-                            onSend={() => void send()}
+                            onSend={() => {
+                                if (Date.now() - dictatedAt.current > 800) void send()
+                            }}
                             onStop={() => void stop()}
                         />
                     )}

@@ -5,6 +5,7 @@
  */
 
 import { studioKey, type StudioMessageKey } from './studio-messages'
+import type { EditorKind } from './text-format'
 
 const TELEGRAM_REMOVAL_WINDOW_MS = 48 * 60 * 60 * 1000
 
@@ -25,7 +26,7 @@ export interface ProviderRemoteCapabilities {
     readonly removalNoteKey?: StudioMessageKey
 }
 
-const providers: Readonly<Record<string, ProviderRemoteCapabilities>> = {
+export const providerRemoteCapabilities: Readonly<Record<string, ProviderRemoteCapabilities>> = {
     bluesky: {
         id: 'bluesky',
         name: 'Bluesky',
@@ -105,6 +106,30 @@ const providers: Readonly<Record<string, ProviderRemoteCapabilities>> = {
     },
 }
 
+/** How the text of a network is written, where it is more than plain text. */
+export const providerEditors: Readonly<Record<string, EditorKind>> = {
+    devto: 'article',
+    discord: 'discord',
+    discourse: 'article',
+    ghost: 'article',
+    hashnode: 'article',
+    lemmy: 'article',
+    medium: 'article',
+    micropub: 'article',
+    pinterest: 'article',
+    reddit: 'article',
+    wordpress: 'article',
+}
+
+/** The formatting a channel understands, from the profile it follows. */
+export function editorKind(profileContainer: unknown): EditorKind {
+    const outer = asRecord(profileContainer)
+    const execution = asRecord((asRecord(outer?.profile) ?? outer)?.execution)
+    return execution?.kind === 'built_in' && typeof execution.contractId === 'string'
+        ? (providerEditors[execution.contractId] ?? 'plain')
+        : 'plain'
+}
+
 export interface ProfileExecutionTraits {
     readonly provider: ProviderRemoteCapabilities | null
     readonly isCustomRetraction: boolean
@@ -132,7 +157,7 @@ export function profileRemoteTraits(
     if (execution !== null && execution.kind === 'built_in') {
         const contractId = typeof execution.contractId === 'string' ? execution.contractId : ''
         return {
-            provider: providers[contractId] ?? null,
+            provider: providerRemoteCapabilities[contractId] ?? null,
             isCustomRetraction: false,
         }
     }
@@ -144,7 +169,7 @@ export function profileRemoteTraits(
     }
     if (fallbackProfileId !== undefined) {
         return {
-            provider: providers[fallbackProfileId] ?? null,
+            provider: providerRemoteCapabilities[fallbackProfileId] ?? null,
             isCustomRetraction: false,
         }
     }

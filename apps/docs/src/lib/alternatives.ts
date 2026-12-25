@@ -56,8 +56,8 @@ export const postdotComparison: Record<ComparisonKey, ComparisonValue> = {
         '/docs/application-privacy'
     ),
     review: value(
-        'Draft review in Studio, explicit scheduling and permission-controlled publishing.',
-        '/docs/automation#create-a-draft-for-review'
+        'Approval that holds a publication until a member with the right decides, and expiring review links for clients without an account.',
+        '/docs/approvals'
     ),
     networks: value(
         '26 built-in networks, from Bluesky, Mastodon and X to blogs, forums, feeds and chat, plus manual and custom HTTP destinations; formats vary by provider.',
@@ -67,13 +67,16 @@ export const postdotComparison: Record<ComparisonKey, ComparisonValue> = {
         '21 interface languages in Studio, including Arabic, Persian and Urdu in right-to-left layouts.',
         '/docs/releases'
     ),
-    agents: value('CLI, HTTP API, MCP and installable agent skills.', '/docs/automation'),
+    agents: value(
+        'CLI, HTTP API, MCP and agent skills, plus an assistant in Studio that uses the model you connect.',
+        '/docs/automation'
+    ),
     n8n: value(
         'Community node for self-hosted n8n: list projects/channels, create text drafts and read publications.',
         '/docs/n8n'
     ),
     insights: value(
-        'Delivery history for every publication, plus saved engagement where a platform reports it, such as Bluesky, Mastodon, X, LinkedIn, Facebook, Instagram and DEV.to.',
+        'Delivery history for every publication, saved engagement and a comment inbox where a platform shares them, such as Bluesky, Mastodon, X, LinkedIn, Facebook, Instagram and DEV.to.',
         '/docs/providers/provider-capabilities'
     ),
     model: value(
@@ -110,11 +113,11 @@ export const alternatives: Alternative[] = [
         postdotFit: [
             'Reuse one destination across several projects without duplicating its connection.',
             'Plan manual submissions alongside automated publications.',
-            'Give collaborators scoped access and use Studio in 21 languages.',
+            'Hold a publication until somebody approves it, and run it all in one container.',
         ],
         otherFit: [
-            'Publish to a wider network catalog, including YouTube, TikTok and Pinterest.',
-            'Use client preview links and broader account-level analytics.',
+            'Publish to destinations Postdot does not reach, such as Google Business Profile, Twitch, Tumblr and VK.',
+            'Follow account-level analytics on more networks.',
             'Choose a managed Cloud service instead of operating an installation.',
         ],
         columns: ['Postiz'],
@@ -146,7 +149,7 @@ export const alternatives: Alternative[] = [
             ],
             networks: [
                 value(
-                    'Documents 34 destinations, including video, social networks, communities and publishing platforms.',
+                    'Documents more than 30 destinations, including Google Business Profile, Twitch, Kick, Tumblr and VK.',
                     `${pz}/general/platforms/overview`
                 ),
             ],
@@ -179,7 +182,7 @@ export const alternatives: Alternative[] = [
             ],
             hosting: [
                 value(
-                    'Self-hosting uses PostgreSQL, Redis and Temporal; Cloud is also available.',
+                    'Self-hosting needs PostgreSQL, Redis and Temporal, with 2 GB of memory at least and 8 GB recommended; Cloud is also available.',
                     `${pz}/self-host/installation/system-requirements`
                 ),
             ],
@@ -197,8 +200,8 @@ export const alternatives: Alternative[] = [
             'Use Studio in 21 languages and CLI/API/MCP access without buying a feature edition.',
         ],
         otherFit: [
-            'Use Pro’s approval workflows, engagement inbox and advanced reporting.',
-            'Work with its broader paid provider and interface-language catalog.',
+            'Use Pro’s approval chains in several steps and its advanced reporting.',
+            'Publish to Google Business Profile, which Postdot does not reach.',
             'Choose its commercial support, Cloud service or Enterprise SaaS features.',
         ],
         columns: ['Mixpost Lite', 'Mixpost Pro'],
@@ -231,10 +234,13 @@ export const alternatives: Alternative[] = [
                 ),
             ],
             networks: [
-                value('Facebook Pages, X and Mastodon.', `${mx}/pricing`),
                 value(
-                    'Broader catalog including Instagram, LinkedIn, YouTube, TikTok and Pinterest.',
-                    `${mx}/pricing`
+                    'Facebook Pages, X, Mastodon, Bluesky and Pixelfed.',
+                    'https://github.com/inovector/mixpost'
+                ),
+                value(
+                    'Twelve networks, adding Instagram, LinkedIn, Threads, YouTube, TikTok, Pinterest and Google Business Profile.',
+                    'https://github.com/inovector/mixpost'
                 ),
             ],
             languages: [
@@ -261,12 +267,12 @@ export const alternatives: Alternative[] = [
             ],
             model: [
                 value(
-                    'Free MIT-licensed public Lite repository.',
+                    'Free public repository, AGPL-3.0 since version 3.',
                     'https://github.com/inovector/mixpost'
                 ),
                 value(
-                    'Commercial one-time license; one year of updates and perpetual use of the purchased version.',
-                    `${mx}/pricing`
+                    'Commercial license at $299 once; one year of updates and lasting use of the purchased version.',
+                    `${mx}/self-hosted`
                 ),
             ],
             hosting: [
@@ -290,7 +296,7 @@ export const alternatives: Alternative[] = [
         postdotFit: [
             'Operate the application and choose how you store its data and media.',
             'Reuse channels across projects and include manual destinations in the plan.',
-            'Manage workspaces, people and project roles without software seat or account tiers.',
+            'Add accounts, people and projects without a plan that counts them.',
         ],
         otherFit: [
             'Start with a managed service and preconfigured platform connections.',

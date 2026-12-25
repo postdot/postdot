@@ -39,6 +39,14 @@ describe('the address of a link', () => {
         expect(linksPageAddress('tel:+33612345678')).toBe('tel:+33612345678')
     })
 
+    it('knows an email and a phone number as people write them', () => {
+        expect(linksPageAddress('hello@example.com')).toBe('mailto:hello@example.com')
+        expect(linksPageAddress('+33 6 12 34 56 78')).toBe('tel:+33612345678')
+        expect(linksPageAddress('(555) 010-2030')).toBe('tel:5550102030')
+        expect(linksPageAddress('192.0.2.10')).toBe('https://192.0.2.10/')
+        expect(linksPageAddress('user@example.com/path')).toBeNull()
+    })
+
     it('refuses what would run code, leak a password or open nothing', () => {
         for (const typed of [
             'javascript:alert(1)',

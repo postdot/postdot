@@ -26,15 +26,15 @@ const texts: AlternativesTexts = {
             'Ein Kanal und eine Verbindung über Projekte wiederverwendet, mit gemeinsamem Takt und belegten Zeiten.',
         manual: 'Bereiten, planen und erfassen Sie Veröffentlichungen, die Sie selbst zustellen.',
         people: 'Arbeitsbereich-Eigentümer, Admin oder Mitglied; Projekt-Eigentümer, Editor oder Viewer; Gruppen und Einladungen.',
-        review: 'Entwurfsprüfung in Studio, ausdrückliche Planung und berechtigungsgesteuerte Veröffentlichung.',
+        review: 'Freigabe, die eine Veröffentlichung zurückhält, bis ein berechtigtes Mitglied entscheidet, sowie ablaufende Prüflinks für Kunden ohne Konto.',
         networks:
-            'Bluesky, Mastodon, DEV.to, Discord, X, LinkedIn, Telegram, Facebook und Instagram; Formate variieren je nach Anbieter.',
+            '26 integrierte Netzwerke, von Bluesky, Mastodon und X bis zu Blogs, Foren, Feeds und Chat, plus manuelle und eigene HTTP-Ziele; Formate variieren je nach Anbieter.',
         languages:
             '21 Oberflächensprachen in Studio, darunter Arabisch, Persisch und Urdu in Rechts-nach-links-Layouts.',
-        agents: 'CLI, HTTP-API, MCP und installierbare Agenten-Skills.',
+        agents: 'CLI, HTTP-API, MCP und Agenten-Skills sowie ein Assistent in Studio, der das von Ihnen verbundene Modell nutzt.',
         n8n: 'Community-Knoten für selbst gehostetes n8n: Projekte/Kanäle auflisten, Textentwürfe erstellen und Veröffentlichungen lesen.',
         insights:
-            'Gespeicherte Anbieter-Beobachtungen für Bluesky, Mastodon und DEV.to; Bluesky- und Mastodon-Konversationen.',
+            'Zustellungsverlauf für jede Veröffentlichung, gespeichertes Engagement und ein Kommentar-Posteingang, wo eine Plattform sie teilt, etwa Bluesky, Mastodon, X, LinkedIn, Facebook, Instagram und DEV.to.',
         model: 'AGPL-3.0-only-Anwendung, ohne kostenpflichtige Feature-Edition oder Pro-Sitz-Lizenz.',
         hosting:
             'Ein Anwendungsdienst. SQLite oder PostgreSQL; lokale oder S3-kompatible Medien, unabhängig gewählt.',
@@ -47,11 +47,11 @@ const texts: AlternativesTexts = {
             postdotFit: [
                 'Wiederverwenden Sie ein Ziel über mehrere Projekte, ohne seine Verbindung zu duplizieren.',
                 'Planen Sie manuelle Einreichungen neben automatisierten Veröffentlichungen.',
-                'Geben Sie Mitarbeitern begrenzten Zugriff und nutzen Sie Studio auf Englisch, Französisch, Spanisch, Deutsch oder Italienisch.',
+                'Halten Sie eine Veröffentlichung zurück, bis sie jemand freigibt, und betreiben Sie alles in einem Container.',
             ],
             otherFit: [
-                'Veröffentlichen Sie in einen breiteren Netzwerk-Katalog, darunter YouTube, TikTok und Pinterest.',
-                'Nutzen Sie Client-Vorschau-Links und breitere Kontoanalysen.',
+                'Veröffentlichen Sie auf Zielen, die Postdot nicht erreicht, etwa Google Business Profile, Twitch, Tumblr und VK.',
+                'Verfolgen Sie Kontoanalysen auf mehr Netzwerken.',
                 'Wählen Sie einen verwalteten Cloud-Dienst statt eine Installation zu betreiben.',
             ],
             values: {
@@ -65,7 +65,7 @@ const texts: AlternativesTexts = {
                     'Öffentliche Vorschau-Links mit Kommentaren. Die Planung bleibt eine separate Aktion; Freigabe ist kein blockierender Zustand.',
                 ],
                 networks: [
-                    'Dokumentiert 34 Ziele, darunter Video, soziale Netzwerke, Communities und Publishing-Plattformen.',
+                    'Dokumentiert mehr als 30 Ziele, darunter Google Business Profile, Twitch, Kick, Tumblr und VK.',
                 ],
                 languages: [
                     'Englisch, Französisch, Spanisch, Deutsch und weitere Sprachen in der aktiven Locale-Konfiguration.',
@@ -77,7 +77,7 @@ const texts: AlternativesTexts = {
                 ],
                 model: ['AGPL-selbst gehostete Anwendung und kostenpflichtige Cloud-Pläne.'],
                 hosting: [
-                    'Self-Hosting nutzt PostgreSQL, Redis und Temporal; Cloud ist ebenfalls verfügbar.',
+                    'Self-Hosting benötigt PostgreSQL, Redis und Temporal mit mindestens 2 GB Arbeitsspeicher und empfohlenen 8 GB; Cloud ist ebenfalls verfügbar.',
                 ],
             },
         },
@@ -86,13 +86,13 @@ const texts: AlternativesTexts = {
             summary:
                 'Sehen Sie, welche Funktionen zu Mixpost Lite gehören, welche Pro erfordern und wie Postdot Teams, Anbieter und Integrationen behandelt.',
             postdotFit: [
-                'Nutzen Sie alle neun dokumentierten Anbieterverbindungen in derselben kostenlosen Anwendung.',
+                'Nutzen Sie alle 26 dokumentierten Anbieterverbindungen in derselben kostenlosen Anwendung.',
                 'Halten Sie Projekte, geteilte Ziele und manuelle Kanäle zusammen.',
-                'Nutzen Sie vier Studio-Sprachen und CLI/API/MCP-Zugriff, ohne eine Feature-Edition zu kaufen.',
+                'Nutzen Sie Studio in 21 Sprachen und CLI/API/MCP-Zugriff, ohne eine Feature-Edition zu kaufen.',
             ],
             otherFit: [
-                'Nutzen Sie Pros Freigabe-Abläufe, Engagement-Inbox und erweiterte Berichte.',
-                'Arbeiten Sie mit seinem breiteren kostenpflichtigen Anbieter- und Sprachkatalog.',
+                'Nutzen Sie Pros mehrstufige Freigabeketten und seine erweiterten Berichte.',
+                'Veröffentlichen Sie auf Google Business Profile, das Postdot nicht erreicht.',
                 'Wählen Sie seinen kommerziellen Support, Cloud-Dienst oder Enterprise-SaaS-Funktionen.',
             ],
             values: {
@@ -114,8 +114,8 @@ const texts: AlternativesTexts = {
                     'Freigabe-Abläufe mit Prüfkommentaren und Aktivitätsverlauf.',
                 ],
                 networks: [
-                    'Facebook Pages, X und Mastodon.',
-                    'Breiterer Katalog, darunter Instagram, LinkedIn, YouTube, TikTok und Pinterest.',
+                    'Facebook Pages, X, Mastodon, Bluesky und Pixelfed.',
+                    'Zwölf Netzwerke, zusätzlich mit Instagram, LinkedIn, Threads, YouTube, TikTok, Pinterest und Google Business Profile.',
                 ],
                 languages: [
                     'Mehrsprachige Oberfläche ist in Pro gelistet.',
@@ -131,8 +131,8 @@ const texts: AlternativesTexts = {
                 ],
                 insights: ['Basisanalysen.', 'Erweiterte Analysen und Engagement-Inbox.'],
                 model: [
-                    'Kostenloses MIT-lizenziertes öffentliches Lite-Repository.',
-                    'Kommerzielle Einmallizenz; ein Jahr Updates und dauerhafte Nutzung der erworbenen Version.',
+                    'Kostenloses öffentliches Repository, AGPL-3.0 seit Version 3.',
+                    'Kommerzielle Lizenz für einmalig $299; ein Jahr Updates und dauerhafte Nutzung der erworbenen Version.',
                 ],
                 hosting: [
                     'Selbst gehostet: Docker, PHP-Installation oder bestehende Laravel-Anwendung.',
@@ -147,7 +147,7 @@ const texts: AlternativesTexts = {
             postdotFit: [
                 'Betreiben Sie die Anwendung und wählen Sie, wie Sie ihre Daten und Medien speichern.',
                 'Wiederverwenden Sie Kanäle über Projekte und schließen Sie manuelle Ziele in den Plan ein.',
-                'Verwalten Sie Arbeitsbereiche, Personen und Projektrollen ohne Software-Sitze oder Konto-Stufen.',
+                'Fügen Sie Konten, Personen und Projekte ohne Tarif hinzu, der sie zählt.',
             ],
             otherFit: [
                 'Starten Sie mit einem verwalteten Dienst und vorkonfigurierten Plattformverbindungen.',

@@ -1,7 +1,7 @@
 ---
 title: Postdot tegen Postiz
 description: Vergelijk projecten, gedeelde kanalen, handmatig publiceren, teamtoegang, talen, n8n en agentflows tussen twee opensource-publicatietools.
-date: '2026-11-12'
+date: '2026-12-25'
 ---
 
 ## Projecten en mensen
@@ -45,11 +45,15 @@ Dat is nuttig wanneer één aankondiging een geautomatiseerde LinkedIn-post en e
 ingediende communityversie nodig heeft. De communityinzending blijft deel van de campagne
 in plaats van een aparte herinnering te worden. Lees over [handmatig publiceren](/features/manual-publishing).
 
-Postiz heeft een nuttig alternatief voor externe beoordeling: [openbare previewlinks](https://docs.postiz.com/general/approvals)
-laten een klant een post lezen en reageren zonder een Postiz-account. De gids legt uit dat
-dit een feedbackflow is; een persoon verplaatst het concept daarna naar gepland. Kies hem
-wanneer lichte klantgoedkeuring telt. Postdots flow houdt conceptbeoordeling en planning in
-Studio, met publicatieacties gestuurd door projecttoegang.
+Beide tools laten een klant een post lezen zonder account. Postiz heeft
+[openbare previewlinks](https://docs.postiz.com/general/approvals) met reacties, en
+Postdot heeft [beoordelingslinks](/docs/approvals) die verlopen, waar de klant goedkeurt
+of om een wijziging vraagt.
+
+Binnen het team voegt Postdot een blokkerende goedkeuring toe: je bepaalt welke leden er
+een nodig hebben, en hun publicaties wachten tot iemand met de juiste rechten ja zegt. De
+gids van Postiz legt uit dat die status er niet is, zodat een post concept blijft tot
+iemand hem inplant. Kies Postdot wanneer niets de deur uit mag zonder een tweede paar ogen.
 
 ## Automatisering en n8n
 
@@ -74,26 +78,27 @@ hoe je toegang verleent en waar de beoordelaar van het resultaat zal werken.
 
 ## Platforms, formaten en talen
 
-Postdots gedocumenteerde aanbiederverbindingen dekken Bluesky, Mastodon, DEV.to, Discord,
-X, LinkedIn, Telegram, Facebook, Instagram en YouTube. Hij ondersteunt ook handmatige
-kanalen en eigen HTTP-publishers. Het [inhoudsprofiel](/docs/providers/provider-capabilities)
-van een verbinding definieert de formaten: Instagram accepteert een JPEG-afbeelding of
-carrousel, en Facebook ondersteunt paginatekst, een link of een foto. Telegram ondersteunt
-meerdere bericht- en mediavormen.
+Postdot verbindt 26 netwerken: de sociale netwerken, van Bluesky, Mastodon en X tot
+LinkedIn, Instagram, Threads, YouTube, TikTok en Pinterest, dan blogs zoals WordPress,
+Ghost en DEV.to, forums zoals Discourse, Lemmy en Reddit, en chat met Telegram, Discord,
+Slack en Matrix. Handmatige kanalen en eigen HTTP-publishers dekken de rest. De
+[functiegids](/docs/providers/provider-capabilities) somt op wat elk netwerk accepteert.
 
-Postiz’ [platformreferentie](https://docs.postiz.com/general/platforms/overview) dekt een
-bredere kant, waaronder TikTok, Pinterest en Threads. Als je campagne van die bestemmingen
-of rijkere videoformaten afhangt, is dat een substantiële reden om Postiz te kiezen.
+Postiz’ [platformreferentie](https://docs.postiz.com/general/platforms/overview)
+documenteert meer dan 30 bestemmingen. Google Business Profile, Twitch, Kick, Tumblr en VK
+staan daar wel bij en niet in Postdot. Als je campagne van een daarvan afhangt, kies dan
+Postiz.
 
-In Studio kunnen Postdot-gebruikers Engels, Frans, Spaans, Duits, Italiaans, Portugees,
-Nederlands of Pools kiezen. De [actieve taalconfiguratie](https://github.com/gitroomhq/postiz-app/blob/main/libraries/react-shared-libraries/src/translation/i18n.config.ts)
-van Postiz bevat ook Engels, Frans, Spaans, Duits en andere. Beide kunnen meertalige teams bedienen.
+In Studio kunnen Postdot-gebruikers kiezen uit 21 talen, waaronder Arabisch, Perzisch en
+Urdu van rechts naar links. De [actieve taalconfiguratie](https://github.com/gitroomhq/postiz-app/blob/main/libraries/react-shared-libraries/src/translation/i18n.config.ts)
+van Postiz bevat ook Engels, Frans, Spaans, Duits en andere. Beide kunnen meertalige teams
+bedienen.
 
 Voor rapportage documenteert Postiz [analyses per account en per post](https://docs.postiz.com/general/analytics)
-over meerdere netwerken. Postdot bewaart opgeslagen observaties voor Bluesky, Mastodon,
-DEV.to, Facebookpagina’s, Instagram, X en LinkedIn, met reactiesnapshots van alle zeven.
-X- en LinkedIn-uitlezingen hangen af van de toegang van je aanbiederapp. Kies op basis van
-de specifieke accounts en resultaten die je moet volgen.
+over meerdere netwerken. Postdot bewaart de cijfers van Bluesky, Mastodon, DEV.to,
+Facebookpagina’s, Instagram, X en LinkedIn, en brengt hun reacties samen in
+[één inbox](/docs/inbox) waar je ze beantwoordt. X en LinkedIn hangen af van de toegang
+van je aanbiederapp. Vergelijk de accounts en resultaten die je moet volgen.
 
 ## Kosten en werking
 

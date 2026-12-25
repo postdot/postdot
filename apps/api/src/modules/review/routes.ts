@@ -12,7 +12,7 @@ import type {
 import { Elysia } from 'elysia'
 
 import { platformLabel } from '../../providers/diagnostic-hosts'
-import type { MediaPublicDelivery } from '../media/public-delivery'
+import { pageMediaUrl, type MediaPublicDelivery } from '../media/public-delivery'
 import { FixedWindowRateLimiter, rateLimitKey } from '../rate-limit'
 import {
     acceptLanguageTags,
@@ -87,7 +87,7 @@ function mediaFor(
 ): readonly ReviewPageMedia[] {
     if (mediaDelivery === undefined) return []
     return destination.media.map(item => ({
-        url: mediaDelivery.createUrl({
+        url: pageMediaUrl(mediaDelivery, {
             projectId,
             assetId: item.assetId,
             representationId: item.representationId,

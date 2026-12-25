@@ -68,6 +68,7 @@ export type IconName =
     | 'unlock'
     | 'bold'
     | 'italic'
+    | 'list'
     | 'alignStart'
     | 'alignCenter'
     | 'alignEnd'
@@ -330,6 +331,9 @@ const glyphs: Record<IconName, IconGlyph> = {
             'M5 12H12C14.7614 12 17 9.76142 17 7C17 4.23858 14.7614 2 12 2H7.6087C6.16795 2 5 3.16795 5 4.6087V12Z',
             'M5 12H14C16.7614 12 19 14.2386 19 17C19 19.7614 16.7614 22 14 22H7.05882C5.92177 22 5 21.0782 5 19.9412V12Z',
         ],
+    },
+    list: {
+        paths: ['M20 7L4 7', 'M15 12L4 12', 'M9 17H4'],
     },
     italic: {
         paths: ['M3 22H9M9 22H15M9 22L15 2M9 2H15M15 2H21'],

@@ -1,15 +1,15 @@
 ---
 title: Postdot vs Mixpost
 description: Bandingkan Postdot dengan Mixpost Lite dan Pro pada channel bersama, tim, bahasa, platform, otomasi, dan fitur yang disertakan di tiap edisi.
-date: '2026-11-12'
+date: '2026-12-25'
 ---
 
 ## Proyek dan orang
 
 Jika Anda mempertimbangkan Mixpost self-hosted, mulailah dengan memilih edisi yang cocok
-untuk tim Anda. Lite adalah edisi gratis berlisensi MIT di
-[repositori publik](https://github.com/inovector/mixpost). Pro adalah edisi komersial,
-dengan lebih banyak provider, workspace, kolaborasi, dan otomasi.
+untuk tim Anda. Lite adalah edisi gratis di
+[repositori publik](https://github.com/inovector/mixpost), di bawah AGPL-3.0 sejak versi 3.
+Pro adalah edisi komersial, dengan lebih banyak provider, workspace, kolaborasi, dan otomasi.
 
 Postdot menyertakan workspace, proyek, grup, undangan, dan peran proyek dalam
 aplikasi yang sama. Workspace dapat berisi beberapa proyek, masing-masing dengan postingannya sendiri,
@@ -37,14 +37,16 @@ Anda menyelesaikan penyerahannya di tujuan dan mencatat hasilnya di Postdot.
 Anda dapat merencanakan pengumuman komunitas bersama postingan sosial terjadwal tanpa
 memelihara kalender lain.
 
-Mixpost Pro memiliki kekuatan dalam peninjauan formal: [fitur kolaborasinya](https://mixpost.app/features)
-menyertakan workflow persetujuan, komentar peninjauan, dan linimasa aktivitas. Pro juga menambahkan
-inbox keterlibatan dan pelaporan yang lebih luas. Ini adalah alasan berguna untuk membeli
-edisi komersialnya ketika peninjauan dan pengelolaan keterlibatan mendorong pekerjaan Anda.
+Di Postdot, [persetujuan](/docs/approvals) menahan publikasi hingga anggota yang berhak
+memutuskan, dan tautan peninjauan memungkinkan klien menjawab tanpa akun. Komentar pada
+postingan yang terbit masuk ke satu [kotak masuk](/docs/inbox). Semuanya ada dalam satu
+aplikasi yang sama.
 
-Postdot menyediakan peninjauan draf di Studio dan penjadwalan eksplisit dengan izin publikasi terbatas proyek.
-Jika Anda membutuhkan rantai persetujuan Mixpost atau fitur komersial yang menghadap klien,
-bandingkan tugas-tugas itu langsung dengan proses tim Anda.
+Mixpost menyimpan peninjauan untuk Pro, di mana ia melangkah lebih jauh:
+[fitur kolaborasinya](https://mixpost.app/features) menyertakan rantai persetujuan dalam
+beberapa tahap, komentar peninjauan, dan linimasa aktivitas, di samping inbox keterlibatan
+dan pelaporan yang lebih luas. Beli edisi ini ketika rantai persetujuan formal mendorong
+pekerjaan Anda.
 
 ## Otomasi dan n8n
 
@@ -69,29 +71,30 @@ Postdot menyimpan versi tujuan dan status publikasinya.
 
 ## Platform, format, dan bahasa
 
-[Perbandingan edisi](https://mixpost.app/pricing) Mixpost mendaftar Facebook Pages, X,
-dan Mastodon untuk Lite. Edisi berbayarnya memperluas katalog ke tujuan seperti
-Instagram, LinkedIn, YouTube, TikTok, Pinterest, dan Bluesky.
+Mixpost Lite menerbitkan ke [lima jaringan](https://github.com/inovector/mixpost): Facebook
+Pages, X, Mastodon, Bluesky, dan Pixelfed. Pro menambah jumlahnya menjadi dua belas dengan
+Instagram, LinkedIn, Threads, YouTube, TikTok, Pinterest, dan Google Business Profile.
 
-Postdot menyertakan koneksi untuk Bluesky, Mastodon, DEV.to, Discord, X, LinkedIn,
-Telegram, Facebook, Instagram, dan YouTube. Itu memberi tim yang membutuhkan LinkedIn, Bluesky, dan
-Discord opsi perangkat lunak bebas berbeda dari tiga jaringan yang terdaftar di Mixpost Lite.
-Gunakan [panduan kapabilitas provider](/docs/providers/provider-capabilities) untuk mencocokkan
-format dengan postingan yang Anda rencanakan. Khususnya, koneksi Instagram Postdot menerima
-gambar JPEG atau carousel.
+Postdot menghubungkan 26 jaringan tanpa perlu membeli edisi: semua jaringan Pro kecuali
+Google Business Profile, lalu blog seperti WordPress, Ghost, dan DEV.to, forum seperti
+Discourse, Lemmy, dan Reddit, serta obrolan dengan Telegram, Discord, Slack, dan Matrix.
+[Panduan kapabilitas](/docs/providers/provider-capabilities) mencantumkan apa yang diterima
+masing-masing.
 
-Studio Postdot mendukung Inggris, Prancis, Spanyol, Jerman, Italia, Portugis, Belanda, dan Polandia. Mixpost mendaftar
-dukungan multibahasa di Pro dan menyajikan [pilihan bahasa yang lebih luas](https://mixpost.app/features),
-termasuk preferensi per pengguna. Tim multibahasa harus membandingkan bahasa yang dibutuhkan
-serta edisi yang menyediakannya.
+Studio Postdot mendukung 21 bahasa, termasuk Arab, Persia, dan Urdu dalam tata letak kanan ke
+kiri. Mixpost mendaftar dukungan multibahasa di Pro dan menyajikan
+[pilihan bahasa yang lebih luas](https://mixpost.app/features), termasuk preferensi per
+pengguna. Tim multibahasa harus membandingkan bahasa yang dibutuhkan serta edisi yang
+menyediakannya.
 
 ## Biaya dan operasi
 
 Postdot mendistribusikan aplikasi di bawah AGPL-3.0-only, dengan akses proyeknya,
-koneksi provider, dan permukaan integrasinya bersama-sama. Mixpost Lite menggunakan MIT.
-Kode berbayar dan syarat komersial Mixpost adalah penawaran terpisah dari codebase Lite publik itu.
+koneksi provider, dan permukaan integrasinya bersama-sama. Mixpost Lite juga menggunakan
+AGPL-3.0. Kode berbayar dan syarat komersial Mixpost adalah penawaran terpisah dari codebase
+Lite publik itu.
 
-[Halaman harga self-hosted](https://mixpost.app/pricing) mendaftar Pro pada $299 dan
+[Halaman self-hosted](https://mixpost.app/self-hosted) mendaftar Pro pada $299 dan
 Enterprise pada $1,199, sebelum VAT, dengan satu tahun pembaruan dan penggunaan lanjutan atas
 versi yang dibeli. Enterprise menambahkan fitur untuk mengoperasikan bisnis langganan.
 Mixpost juga menawarkan [layanan Cloud](https://mixpost.app/cloud) terpisah.

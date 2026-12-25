@@ -120,3 +120,31 @@ it('publishes by itself where the server says it does', () => {
     ]
     expect([...automaticChannels(channels)]).toEqual(['connected'])
 })
+
+describe('a saved text', () => {
+    const saved = (text: string) => ({
+        editor: {
+            ...editor(3).editor,
+            draft: { revision: 3, content: { text, media: [] } },
+            selectedTarget: { content: { media: [], text: 'Old text' } },
+        },
+    })
+
+    it('becomes what will be published, at the time the post already has', async () => {
+        const { client, calls } = server(({ method, path }) => ({
+            status: 200,
+            body: method === 'GET' ? saved(path.includes('/same/') ? 'Old text' : 'New text') : {},
+        }))
+        const waiting = ['same', 'scheduled', 'planned'].map(id => ({
+            id,
+            channelId: `on-${id}`,
+            planned: id === 'planned',
+        }))
+        expect(await scheduleDrafts(client, 'p', waiting, () => 'automatic')).toBeNull()
+        const promoted = calls.filter(({ method }) => method === 'POST')
+        expect(promoted.map(({ path, body }) => [path.split('/')[1], body])).toEqual([
+            ['scheduled', { expectedRevision: 3 }],
+            ['planned', { expectedRevision: 3, planned: true }],
+        ])
+    })
+})

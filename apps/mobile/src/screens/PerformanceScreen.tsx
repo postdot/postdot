@@ -15,6 +15,7 @@ import {
     WhenItLands,
     type Figure,
 } from '../components/performance/panels'
+import { WorkspaceResults } from '../components/performance/WorkspaceResults'
 import { Menu } from '../components/primitives/Menu'
 import { ErrorBanner, LoadingRow, Screen, Segmented } from '../components/ui'
 import {
@@ -42,7 +43,7 @@ import {
     previousDeliveryRange,
     type DeliveryDay,
 } from '../lib/performance'
-import { queryKeys } from '../lib/query-cache'
+import { queryCache, queryKeys } from '../lib/query-cache'
 import { useApp } from '../lib/state'
 import { contentTextStyle } from '../lib/text-direction'
 import { fontFor } from '../lib/theme'
@@ -155,6 +156,8 @@ function WeeklyInteractions({
                     key={week.start}
                     style={{
                         flex: 1,
+                        // One week alone is a bar too, not a wall.
+                        maxWidth: 48,
                         height: Math.max(3, (week.interactions / peak) * 64),
                         borderRadius: 2,
                         backgroundColor: theme.published,
@@ -172,10 +175,12 @@ function WeeklyInteractions({
  */
 export function PerformanceScreen() {
     const { t, say, client, projectId, projectTimeZone, theme, locale } = useApp()
-    const { expireSession, openPublication } = useApp()
+    const { expireSession, openPublication, projects, setProjectId } = useApp()
     const router = useRouter()
     const [days, setDays] = useState<(typeof PERIODS)[number]>('30')
     const [channelId, setChannelId] = useState<string | null>(null)
+    /** Every project of the workspace, in place of this one. */
+    const [everything, setEverything] = useState(false)
     const [timedChannelId, setTimedChannelId] = useState<string | null>(null)
 
     const period: PerformanceQuery = {
@@ -307,11 +312,26 @@ export function PerformanceScreen() {
             figures.push({ label: say('nav_needs_attention'), value: troubled, tone: 'danger' })
     }
 
+    const workspaceId = projects.find(({ id }) => id === projectId)?.workspaceId ?? null
     const refreshAll = () => {
+        if (everything && workspaceId !== null)
+            queryCache.invalidate(queryKeys.workspaceResults(workspaceId, days))
         for (const query of [analytics, engagement, top, earlier, waiting, matrix])
             void query.refresh()
     }
     const channelOptions = channels.data ?? []
+    const several =
+        workspaceId !== null &&
+        projects.filter(project => project.workspaceId === workspaceId).length > 1
+    const scope = everything
+        ? say('nav_all_projects')
+        : channelId === null
+          ? say('delivery_all_destinations')
+          : nameOf(channelId)
+    const choose = (channel: string | null) => {
+        setEverything(false)
+        setChannelId(channel)
+    }
 
     return (
         <Screen>
@@ -343,7 +363,7 @@ export function PerformanceScreen() {
                             ),
                         }))}
                     />
-                    {channelOptions.length < 2 ? null : (
+                    {channelOptions.length < 2 && !several ? null : (
                         <Menu
                             label={say('delivery_destination')}
                             groups={[
@@ -351,16 +371,28 @@ export function PerformanceScreen() {
                                     {
                                         id: 'all',
                                         label: say('delivery_all_destinations'),
-                                        selected: channelId === null,
-                                        onPress: () => setChannelId(null),
+                                        selected: !everything && channelId === null,
+                                        onPress: () => choose(null),
                                     },
                                     ...channelOptions.map(({ id }) => ({
                                         id,
                                         label: nameOf(id),
-                                        selected: id === channelId,
-                                        onPress: () => setChannelId(id),
+                                        selected: !everything && id === channelId,
+                                        onPress: () => choose(id),
                                     })),
                                 ],
+                                ...(several
+                                    ? [
+                                          [
+                                              {
+                                                  id: 'projects',
+                                                  label: say('nav_all_projects'),
+                                                  selected: everything,
+                                                  onPress: () => setEverything(true),
+                                              },
+                                          ],
+                                      ]
+                                    : []),
                             ]}
                             style={{
                                 flexDirection: 'row',
@@ -374,20 +406,25 @@ export function PerformanceScreen() {
                                     color: theme.ink,
                                     fontFamily: fontFor(500, locale),
                                     fontSize: 14,
-                                    ...(channelId === null
-                                        ? {}
-                                        : contentTextStyle(nameOf(channelId))),
+                                    ...contentTextStyle(scope),
                                 }}>
-                                {channelId === null
-                                    ? say('delivery_all_destinations')
-                                    : nameOf(channelId)}
+                                {scope}
                             </Text>
                             <SolarIcon name="chevronDown" color={theme.muted} size={16} />
                         </Menu>
                     )}
                 </View>
 
-                {report === null ? (
+                {everything && workspaceId !== null ? (
+                    <WorkspaceResults
+                        workspaceId={workspaceId}
+                        days={days}
+                        onOpen={id => {
+                            choose(null)
+                            void setProjectId(id)
+                        }}
+                    />
+                ) : report === null ? (
                     analytics.error === null ? (
                         <LoadingRow label={t('common_loading')} />
                     ) : (
@@ -455,7 +492,12 @@ export function PerformanceScreen() {
                                 )}
                             </Panel>
                         )}
-                        {results.length === 0 ? null : <ChannelResults channels={results} />}
+                        {results.length === 0 ? null : (
+                            <ChannelResults
+                                title={say('performance_where_it_went_heading')}
+                                channels={results}
+                            />
+                        )}
                         {timedChannel === null ? null : (
                             <WhenItLands
                                 key={timedChannel.channelId}

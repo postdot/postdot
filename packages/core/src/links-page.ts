@@ -197,17 +197,26 @@ export function suggestLinksPageName(projectName: string): string {
     return linksPageNameProblem(plain) === null ? plain : ''
 }
 
+/** An address with its scheme: an email or a phone number is recognized as people write them. */
+function withScheme(typed: string): string {
+    if (/^[^\s@/:?#]+@[^\s@/:?#]+\.[^\s@/:?#]+$/.test(typed)) return `mailto:${typed}`
+    const phone = /^\+?[\d ().-]+$/.test(typed) && !/^\d{1,3}(\.\d{1,3}){3}$/.test(typed)
+    const digits = typed.replace(/\D/g, '')
+    if (phone && digits.length >= 6 && digits.length <= 15)
+        return `tel:${typed.startsWith('+') ? '+' : ''}${digits}`
+    return /^[a-z][a-z0-9+.-]*:/i.test(typed) ? typed : `https://${typed}`
+}
+
 /**
- * The address a link opens, or null when it may not be on a page. An address typed without its
- * scheme is a web address, as browsers read it.
+ * The address a link opens, or null when it may not be on a page. One typed without its scheme
+ * is an email, a phone number, or else a web address, as browsers read it.
  */
 export function linksPageAddress(typed: string): string | null {
-    const value = typed.trim()
-    if (value === '' || value.length > linksPageLimits.url || /[\s\p{Cc}]/u.test(value)) return null
-    const candidate = /^[a-z][a-z0-9+.-]*:/i.test(value) ? value : `https://${value}`
+    const value = withScheme(typed.trim())
+    if (value.length > linksPageLimits.url || /[\s\p{Cc}]/u.test(value)) return null
     let url: URL
     try {
-        url = new URL(candidate)
+        url = new URL(value)
     } catch {
         return null
     }

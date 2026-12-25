@@ -10,6 +10,7 @@ import { ChannelTabs } from '../components/ChannelTabs'
 import { FirstCommentPanel } from '../components/first-comment-panel'
 import { SolarIcon } from '../components/Icon'
 import { PostCampaign } from '../components/marketing'
+import { PostResults } from '../components/performance/PostResults'
 import { PostAssignee } from '../components/post-assignee'
 import { PostComments } from '../components/post-comments'
 import { PostPreview } from '../components/PostPreview'
@@ -1985,6 +1986,20 @@ function PublicationDetail({
             ) : null}
 
             {editor !== null && preview !== null ? <PostPreview {...preview} /> : null}
+            {editor !== null &&
+            projectId !== null &&
+            activeState === 'published' &&
+            traits.provider !== null ? (
+                <PostResults
+                    key={editor.publication.id}
+                    projectId={projectId}
+                    channelId={editor.channel.id}
+                    publicationId={editor.publication.id}
+                    provider={traits.provider.id}
+                    // The network knows a post published by hand under no name Postdot has.
+                    canRefresh={canWriteRole && activeDeliveryMode === 'automatic'}
+                />
+            ) : null}
 
             {actionError !== null ? <ErrorBanner message={actionError} /> : null}
             {listRefreshFailed ? <ErrorBanner message={t('pub_list_refresh_failed')} /> : null}

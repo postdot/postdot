@@ -88,12 +88,14 @@ import {
 import { EditorHeader, UndoButtons } from './editor-header'
 import { fitText, forgetLayouts, layerHeight } from './model/text-layout'
 import { useHistory } from './model/use-history'
+import { usePen } from './model/use-pen'
 import { PickFromImage } from './panels/color-picker'
 import { DesignStarts } from './panels/design-starts'
 import { DrawPanel } from './panels/draw-panel'
 import { Inspector } from './panels/inspector'
 import { LayerMenu, type LayerActions } from './panels/layer-menu'
 import { LayersPanel } from './panels/layers-panel'
+import { PenSection } from './panels/path-panel'
 import { Toolbar, TOOL_KEYS } from './panels/toolbar'
 import { isPicture, readPicture } from './read-picture'
 import { defaultFormat, renderFile, renderPreview, type SaveFormat } from './save-image'
@@ -112,6 +114,14 @@ export interface ImageEditorProps {
     /** Takes the exported picture. The editor closes, unless `stay` says otherwise. */
     readonly onSave: (file: File, editorState: string, stay: boolean) => Promise<void>
     readonly onUploadImage: (file: File) => Promise<MediaReference>
+}
+
+const arrowStep = ({ key, shiftKey }: KeyboardEvent) => {
+    const by = shiftKey ? 10 : 1
+    return {
+        x: key === 'ArrowLeft' ? -by : key === 'ArrowRight' ? by : 0,
+        y: key === 'ArrowUp' ? -by : key === 'ArrowDown' ? by : 0,
+    }
 }
 
 /** The page, its tools and its panels. */
@@ -141,6 +151,7 @@ export function EditorWorkspace({
 }) {
     const history = useHistory(opened)
     const { document: doc } = history
+    const pen = usePen(history)
     const [selection, setSelection] = useState<string[]>([])
     const [tool, setTool] = useState<Tool>('select')
     const [strokeColor, setStrokeColor] = useState<string | null>(null)
@@ -230,7 +241,25 @@ export function EditorWorkspace({
 
     function select(ids: string[]) {
         if (editing && ids[0] !== editing.id) finishText()
+        const alone = ids.length === 1 ? ids[0] : null
+        if (pen.draft && alone !== pen.draft.id) chooseTool('select')
+        if (pen.shaped && alone !== pen.shaped.id) pen.leave()
         setSelection(ids)
+    }
+
+    /** Leaves what was being typed, drawn or shaped as it is. */
+    function chooseTool(next: Tool) {
+        finishText()
+        pen.finish()
+        pen.leave()
+        setPicking(null)
+        setTool(next)
+    }
+
+    function editPoints(id: string) {
+        chooseTool('select')
+        setSelection([id])
+        pen.shape(id)
     }
 
     function editText(id: string, before?: ImageDocument) {
@@ -370,6 +399,7 @@ export function EditorWorkspace({
     async function keep(asCopy = false, quiet = false, over = design): Promise<ImageDesign | null> {
         if (saving) return null
         finishText()
+        pen.finish()
         setError(null)
         setOutdated(false)
         setSaving(true)
@@ -534,7 +564,10 @@ export function EditorWorkspace({
         if (canvas.current?.cancelGesture()) return
         if (picking !== null) return setPicking(null)
         if (editing !== null) finishText()
-        else if (tool !== 'select') setTool('select')
+        else if (pen.shaped !== null)
+            if (pen.picked.length > 0) pen.pick([])
+            else pen.leave()
+        else if (tool !== 'select') chooseTool('select')
         else setSelection([])
     }
 
@@ -567,7 +600,7 @@ export function EditorWorkspace({
         const patch = (color: string): LayerPatch | null => {
             if (layer?.kind === 'text') return { color }
             if (layer?.kind === 'drawing') return recolored(layer, color)
-            if (layer?.kind !== 'shape') return null
+            if (layer?.kind !== 'shape' && layer?.kind !== 'path') return null
             return layer.fill === null ? { stroke: color } : { fill: color }
         }
         if (layer ? patch('#000000') === null : photo !== null) return false
@@ -601,8 +634,33 @@ export function EditorWorkspace({
         return true
     }
 
+    /** Keys that mean something else while a path is drawn or its points are moved. */
+    function pathShortcut(event: KeyboardEvent, key: string): boolean {
+        const removes = key === 'delete' || key === 'backspace'
+        const modified = event.ctrlKey || event.metaKey || event.altKey
+        if (pen.draft !== null && tool === 'pen' && !modified) {
+            if (key === 'enter') chooseTool('select')
+            else if (removes) pen.shorten()
+            else return false
+            return true
+        }
+        if (pen.shaped === null) return false
+        if ((event.ctrlKey || event.metaKey) && key === 'a') {
+            pen.pick(pen.shaped.points.map((_, index) => index))
+            return true
+        }
+        if (modified) return false
+        if (key === 'enter') pen.leave()
+        else if (removes) pen.removePicked()
+        else if (key.startsWith('arrow') && pen.picked.length > 0)
+            pen.move(arrowStep(event), 'point')
+        else return false
+        return true
+    }
+
     function shortcut(event: KeyboardEvent): boolean {
         const key = event.key.toLowerCase()
+        if (pathShortcut(event, key)) return true
         if ((event.ctrlKey || event.metaKey) && event.shiftKey && 'ghl'.includes(key)) {
             if (selected.length === 0) return true
             if (key === 'g') history.update(current => ungroupLayers(current, selection))
@@ -635,14 +693,15 @@ export function EditorWorkspace({
         else if (event.code === 'Digit1' && event.shiftKey) canvasView.fit()
         else if (key === 'enter' && selected.length === 1 && selected[0]!.kind === 'text')
             editText(selected[0]!.id)
+        else if (key === 'enter' && selected.length === 1 && selected[0]!.kind === 'path')
+            editPoints(selected[0]!.id)
+        else if (key === 'p' && event.shiftKey) chooseTool('pencil')
         else if (key === 'i' && pickMainColor()) return true
         else if (key === 'f') canvas.current?.pickPage()
         else if (key === 'c' && cropTarget) setCropping(cropTarget.id)
-        else if (TOOL_KEYS[key] && !event.shiftKey) setTool(TOOL_KEYS[key])
+        else if (TOOL_KEYS[key] && !event.shiftKey) chooseTool(TOOL_KEYS[key])
         else if (key.startsWith('arrow') && selected.length > 0) {
-            const by = event.shiftKey ? 10 : 1
-            const dx = event.key === 'ArrowLeft' ? -by : event.key === 'ArrowRight' ? by : 0
-            const dy = event.key === 'ArrowUp' ? -by : event.key === 'ArrowDown' ? by : 0
+            const { x: dx, y: dy } = arrowStep(event)
             history.update(
                 current =>
                     patchLayers(
@@ -697,6 +756,13 @@ export function EditorWorkspace({
             wholeGroup(doc, selection) === null,
         canUngroup: canUngroup(doc, selection),
         canRename,
+        pathPicked: selected.length === 1 && selected[0]!.kind === 'path',
+        editPoints:
+            selected.length === 1 &&
+            !selected[0]!.locked &&
+            (selected[0]!.kind === 'path' || selected[0]!.kind === 'shape')
+                ? () => editPoints(selected[0]!.id)
+                : null,
         hidden: selected.every(layer => layer.hidden),
         locked: selected.every(layer => layer.locked),
         copy,
@@ -953,8 +1019,9 @@ export function EditorWorkspace({
                                     ink={ink}
                                     accent={primary}
                                     strokeLook={strokeLook}
+                                    pen={pen}
                                     onSelect={select}
-                                    onToolDone={() => setTool('select')}
+                                    onToolDone={() => chooseTool('select')}
                                     onEditText={editText}
                                     onTextChange={(id, text) =>
                                         history.update(
@@ -969,6 +1036,7 @@ export function EditorWorkspace({
                                     }
                                     onFinishText={finishText}
                                     onCrop={setCropping}
+                                    onEditPoints={editPoints}
                                     onPickColor={
                                         picking &&
                                         (color => {
@@ -984,11 +1052,7 @@ export function EditorWorkspace({
                             tool={tool}
                             projectId={projectId}
                             canCrop={cropTarget !== null}
-                            onTool={next => {
-                                finishText()
-                                setPicking(null)
-                                setTool(next)
-                            }}
+                            onTool={chooseTool}
                             onCrop={() => cropTarget && setCropping(cropTarget.id)}
                             onAddFiles={files => void addFiles(files)}
                             onAddAsset={assetId => void addAsset(assetId)}
@@ -1023,6 +1087,7 @@ export function EditorWorkspace({
                             // On a phone the page keeps the room until something is selected.
                             selected.length === 0 &&
                                 strokeTool === null &&
+                                tool !== 'pen' &&
                                 !layersOpen &&
                                 !(empty && designs.length > 0) &&
                                 'max-md:hidden',
@@ -1030,8 +1095,11 @@ export function EditorWorkspace({
                             assistantOpen && 'max-xl:hidden'
                         )}>
                         {layersOpen ? <div className="-mx-2 lg:hidden">{layersPanel}</div> : null}
-                        {empty && strokeTool === null ? (
+                        {empty && strokeTool === null && tool !== 'pen' ? (
                             <DesignStarts designs={designs} onStart={from => void begin(from)} />
+                        ) : null}
+                        {tool === 'pen' ? (
+                            <PenSection pen={pen} onDone={() => chooseTool('select')} />
                         ) : null}
                         {strokeTool ? (
                             <DrawPanel
@@ -1052,7 +1120,9 @@ export function EditorWorkspace({
                                 original={original}
                                 used={used}
                                 ink={ink}
+                                pen={pen}
                                 onCrop={setCropping}
+                                onEditPoints={editPoints}
                             />
                         )}
                     </aside>

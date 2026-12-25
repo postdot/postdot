@@ -1,7 +1,7 @@
 ---
 title: Postdot vs Postiz
 description: Bandingkan proyek, channel bersama, publikasi manual, akses tim, bahasa, n8n, dan workflow agent pada dua alat publikasi open-source.
-date: '2026-11-12'
+date: '2026-12-25'
 ---
 
 ## Proyek dan orang
@@ -41,11 +41,16 @@ menerbitkannya sendiri, catat hasilnya di antrean yang sama dengan publikasi oto
 Itu berguna ketika satu pengumuman membutuhkan postingan LinkedIn otomatis dan versi komunitas yang dikirimkan manual. Kiriman komunitas tetap menjadi bagian kampanye
 alih-alih menjadi pengingat terpisah. Baca tentang [publikasi manual](/features/manual-publishing).
 
-Postiz memiliki alternatif berguna untuk peninjauan eksternal: [tautan pratinjau publik](https://docs.postiz.com/general/approvals)
-memungkinkan klien membaca postingan dan meninggalkan komentar tanpa akun Postiz. Panduannya
-menjelaskan bahwa ini adalah workflow umpan balik; seseorang lalu memindahkan draf ke terjadwal.
-Pilih itu ketika persetujuan klien ringan penting. Workflow Postdot menjaga peninjauan draf
-dan penjadwalan di Studio, dengan tindakan publikasi dikontrol oleh akses proyek.
+Kedua alat memungkinkan klien membaca postingan tanpa akun. Postiz memiliki
+[tautan pratinjau publik](https://docs.postiz.com/general/approvals) dengan komentar, dan
+Postdot memiliki [tautan peninjauan](/docs/approvals) yang kedaluwarsa, tempat klien
+menyetujui atau meminta perubahan.
+
+Di dalam tim, Postdot menambahkan persetujuan yang menahan: Anda menentukan anggota mana
+yang memerlukannya, dan publikasi mereka menunggu hingga seseorang yang berhak mengatakan
+ya. Panduan Postiz menjelaskan bahwa ia tidak memiliki status semacam itu, sehingga postingan
+tetap menjadi draf sampai seseorang menjadwalkannya. Pilih Postdot ketika tidak ada yang
+boleh keluar tanpa sepasang mata kedua.
 
 ## Otomasi dan n8n
 
@@ -69,25 +74,28 @@ Anda memberi akses, dan di mana orang yang meninjau hasilnya akan bekerja.
 
 ## Platform, format, dan bahasa
 
-Koneksi provider Postdot yang terdokumentasi mencakup Bluesky, Mastodon, DEV.to, Discord,
-X, LinkedIn, Telegram, Facebook, Instagram, dan YouTube. Ia juga mendukung channel manual dan
-publisher HTTP kustom. [Profil konten](/docs/providers/provider-capabilities) sebuah koneksi
-mendefinisikan formatnya: Instagram menerima gambar JPEG atau carousel, dan Facebook mendukung
-teks Page, tautan, atau foto. Telegram mendukung beberapa bentuk pesan dan media.
+Postdot menghubungkan 26 jaringan: jejaring sosial dari Bluesky, Mastodon, dan X hingga
+LinkedIn, Instagram, Threads, YouTube, TikTok, dan Pinterest, lalu blog seperti WordPress,
+Ghost, dan DEV.to, forum seperti Discourse, Lemmy, dan Reddit, serta obrolan dengan Telegram,
+Discord, Slack, dan Matrix. Channel manual dan publisher HTTP kustom mencakup sisanya.
+[Panduan kapabilitas](/docs/providers/provider-capabilities) mencantumkan apa yang diterima
+masing-masing.
 
 [Referensi platform](https://docs.postiz.com/general/platforms/overview) Postiz
-mencakup katalog yang lebih luas, termasuk TikTok, Pinterest, dan Threads. Jika kampanye Anda
-bergantung pada tujuan itu atau format video yang lebih kaya, itu adalah alasan substantif
-untuk memilih Postiz.
+mendokumentasikan lebih dari 30 tujuan. Google Business Profile, Twitch, Kick, Tumblr, dan VK
+ada di sana dan tidak di Postdot. Jika kampanye Anda bergantung pada salah satunya, pilih
+Postiz.
 
-Di Studio, pengguna Postdot dapat memilih Inggris, Prancis, Spanyol, Jerman, Italia, Portugis, Belanda, atau Polandia. [Konfigurasi bahasa aktif](https://github.com/gitroomhq/postiz-app/blob/main/libraries/react-shared-libraries/src/translation/i18n.config.ts) Postiz
-juga menyertakan Inggris, Prancis, Spanyol, Jerman, dan lainnya. Kedua alat dapat melayani tim multibahasa.
+Di Studio, pengguna Postdot dapat memilih dari 21 bahasa, termasuk Arab, Persia, dan Urdu dari
+kanan ke kiri. [Konfigurasi bahasa aktif](https://github.com/gitroomhq/postiz-app/blob/main/libraries/react-shared-libraries/src/translation/i18n.config.ts)
+Postiz juga menyertakan Inggris, Prancis, Spanyol, Jerman, dan lainnya. Kedua alat dapat
+melayani tim multibahasa.
 
 Untuk pelaporan, Postiz mendokumentasikan [analitik tingkat akun dan per postingan](https://docs.postiz.com/general/analytics)
-pada beberapa jaringan. Postdot menyimpan observasi tersimpan untuk Bluesky, Mastodon,
-DEV.to, Facebook Pages, Instagram, X, dan LinkedIn, dengan snapshot komentar dari ketujuhnya. Pembacaan X dan
-LinkedIn bergantung pada akses yang dimiliki aplikasi provider Anda. Pilih berdasarkan
-akun dan hasil spesifik yang perlu Anda ikuti.
+pada beberapa jaringan. Postdot menyimpan angka dari Bluesky, Mastodon, DEV.to, Facebook
+Pages, Instagram, X, dan LinkedIn, serta membawa komentarnya ke dalam
+[satu kotak masuk](/docs/inbox) tempat Anda membalasnya. X dan LinkedIn bergantung pada akses
+yang dimiliki aplikasi provider Anda. Bandingkan akun dan hasil yang perlu Anda ikuti.
 
 ## Biaya dan operasi
 

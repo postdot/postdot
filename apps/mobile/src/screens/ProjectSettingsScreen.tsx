@@ -30,6 +30,7 @@ import { FeedsBlock } from '../components/project/FeedsBlock'
 import { IdentityBlock } from '../components/project/IdentityBlock'
 import { LifecycleBlock } from '../components/project/LifecycleBlock'
 import { RetentionBlock } from '../components/project/RetentionBlock'
+import { WebhooksBlock } from '../components/project/WebhooksBlock'
 import { showToast } from '../components/Toast'
 import { ConfirmSubject, ErrorBanner, MutedText, PickerRow, TextField } from '../components/ui'
 import { isAuthenticationError, listChannels, MobileApiError } from '../lib/api'
@@ -295,6 +296,7 @@ export function ProjectSettingsScreen({ onClose }: { readonly onClose: () => voi
                             </Block>
                         )}
                         <FeedsBlock />
+                        <WebhooksBlock />
                         <RetentionBlock />
                         <LifecycleBlock kind="project" id={projectId} onLeft={onClose} />
                     </ScrollView>

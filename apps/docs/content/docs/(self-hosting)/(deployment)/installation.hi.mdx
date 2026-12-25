@@ -10,94 +10,49 @@ Compose 2.36 चाहिए), curl और OpenSSL। आपको Bun या �
 
 Postdot 0.x पर है: हर रिलीज़ अपग्रेड पर जाँची जाती है, और कोई minor वर्ज़न अब भी काम करने का तरीका बदल
 सकता है, migration नोट्स के साथ। हर अपग्रेड से पहले बैकअप लें और पहले [रिलीज़ नोट्स](/hi/docs/releases)
-पढ़ें। हर वर्ज़न क्या वादा करता है इसके लिए [स्थिरता](/hi/docs/stability) देखें। मौजूदा रिलीज़ `0.6.0`
-है।
+पढ़ें। हर वर्ज़न क्या वादा करता है इसके लिए [स्थिरता](/hi/docs/stability) देखें।
 
-## पहली इंस्टॉलेशन [#first-installation]
-
-### 1. इंस्टॉलेशन कॉन्फ़िगर करें
-
-एक फ़ोल्डर बनाएँ, इस रिलीज़ की दो डिप्लॉयमेंट फ़ाइलें डाउनलोड करें और तीन नए सीक्रेट के साथ `.env` फ़ाइल
-लिखें:
+## एक कमांड से इंस्टॉल करें [#one-command]
 
 ```sh
-mkdir postdot && cd postdot
-POSTDOT_SOURCE=a40a15d32c078e4025392b16b2f85fd16b3b7cbd
-curl --fail --location --output compose.yaml "https://raw.githubusercontent.com/postdot/postdot/$POSTDOT_SOURCE/compose.yaml"
-curl --fail --location --output compose.env.example "https://raw.githubusercontent.com/postdot/postdot/$POSTDOT_SOURCE/compose.env.example"
-cp compose.env.example .env
-for key in BETTER_AUTH_SECRET POSTDOT_MEDIA_PUBLIC_URL_SECRET POSTDOT_PUBLISHER_ENCRYPTION_KEY; do
-  sed "s/^$key=\$/$key=$(openssl rand -hex 32)/" .env > .env.new && mv .env.new .env
-done
-chmod 600 .env
+curl -fsSL https://postdot.app/install.sh | sh
 ```
 
-अगली कमांड इसी फ़ोल्डर से चलाएँ। `.env` की एक कॉपी किसी सुरक्षित जगह पर और Git से बाहर रखें। अगर आप
-`POSTDOT_PUBLISHER_ENCRYPTION_KEY` खो देते हैं, तो Postdot अपने जुड़े चैनलों के क्रेडेंशियल फिर नहीं पढ़
-सकता। `docker compose config` का आउटपुट कभी साझा न करें: यह ये सीक्रेट प्रिंट करता है।
+यह स्क्रिप्ट `postdot` फ़ोल्डर बनाती है, डिप्लॉयमेंट फ़ाइल और नए सीक्रेट के साथ `.env` फ़ाइल लिखती है,
+प्रकाशित इमेज शुरू करती है और एक लिंक प्रिंट करती है। अपना एडमिनिस्ट्रेटर अकाउंट बनाने के लिए उस लिंक को
+खोलें। अगर पेज सेटअप टोकन माँगे, तो वह उसी लिंक के अंत में होता है।
 
-Postdot [http://127.0.0.1:3000](http://127.0.0.1:3000) पर जवाब देता है। अगर वह पोर्ट लिया हुआ है, तो
-`POSTDOT_HTTP_PORT` और `.env` के **दोनों** origin वेरिएबल में पोर्ट बदलें।
+यह आपकी मशीन पर और कुछ इंस्टॉल नहीं करती और पहले से मौजूद किसी सीक्रेट को कभी नहीं बदलती। चलाने से
+पहले आप [इसे पढ़ सकते हैं](https://postdot.app/install.sh)।
 
-### 2. Pull करें, शुरू करें और readiness जाँचें
+**सर्वर पर, डोमेन के साथ।** डोमेन को सर्वर की ओर पॉइंट करें, पोर्ट 80 और 443 खोलें, फिर चलाएँ:
 
 ```sh
-printf '\nPOSTDOT_IMAGE=ghcr.io/postdot/postdot:0.6.0\n' >> .env
-docker compose config --quiet
-docker compose pull
-docker compose up -d --no-build --wait
-curl --fail http://127.0.0.1:3000/ready
+curl -fsSL https://postdot.app/install.sh | sh -s -- --domain postdot.example.com
 ```
 
-जब आखिरी कमांड सफल होती है, तो Postdot चल रहा है। अगर शुरुआत विफल हो, तो कॉन्फ़िगरेशन बदलने से पहले
-`docker compose logs --tail 100 postdot` पढ़ें। फिर भी अटके हैं? उस आउटपुट के साथ
-[issue खोलें](https://github.com/postdot/postdot/issues/new/choose)। हम जल्दी मदद करने की पूरी कोशिश
-करते हैं, और [सहायता पाएँ](/hi/docs/help) बताता है कि और क्या शामिल करें।
+[Caddy](https://caddyserver.com) Postdot के साथ चलता है और प्रमाणपत्र संभालता है। अगर आपके पास पहले से
+कोई प्रॉक्सी है, तो `--domain` छोड़ दें और [रिवर्स प्रॉक्सी गाइड](/hi/docs/reverse-proxy) का पालन करें।
 
-### 3. एडमिनिस्ट्रेटर अकाउंट बनाएँ
+| विकल्प          | यह क्या करता है                                                  |
+| --------------- | ---------------------------------------------------------------- |
+| `--dir FOLDER`  | `compose.yaml` और `.env` कहाँ रखने हैं। डिफ़ॉल्ट `./postdot` है। |
+| `--port NUMBER` | इस मशीन पर पोर्ट। डिफ़ॉल्ट 3000 या अगला खाली पोर्ट है।           |
+| `--domain NAME` | इस डोमेन को HTTPS पर सर्व करें।                                  |
+| `--volume NAME` | डेटा रखने वाला Docker वॉल्यूम। डिफ़ॉल्ट `postdot-data` है।       |
+| `--yes`         | बिना पूछे अपडेट करें।                                            |
 
-[http://127.0.0.1:3000](http://127.0.0.1:3000) खोलें और पहला अकाउंट बनाएँ। सेटअप पेज एक बार इस्तेमाल
-होने वाला टोकन माँगता है जो Postdot ने पहली शुरुआत में अपने data वॉल्यूम में लिखा था:
+**`.env` की एक कॉपी सुरक्षित जगह पर और Git से बाहर रखें।** अगर आप `POSTDOT_PUBLISHER_ENCRYPTION_KEY` खो
+देते हैं, तो Postdot अपने जुड़े चैनलों के क्रेडेंशियल फिर नहीं पढ़ सकता।
 
-```sh
-docker compose exec postdot cat /data/bootstrap-token
-```
+**अपडेट करने के लिए,** इंस्टॉलेशन फ़ोल्डर से वही कमांड चलाएँ। यह पहले डेटाबेस को डेटा वॉल्यूम में कॉपी
+करती है, फिर इमेज बदलती है। आपकी सेटिंग्स वैसी ही रहती हैं। कई वर्ज़न एक साथ पार करने से पहले
+[अपग्रेड](/hi/docs/upgrade) पढ़ें।
 
-यह अकाउंट एडमिनिस्ट्रेटर बन जाता है, sign-up बंद हो जाता है और टोकन काम करना बंद कर देता है। Postdot
-पहली शुरुआत में वह फ़ाइल सिर्फ़ owner की अनुमतियों (0600) के साथ बनाता है और startup लॉग में
-`[postdot-bootstrap]` लेबल के साथ टोकन एक बार प्रिंट करता है; आगे की शुरुआतों में यह कभी दोबारा प्रिंट
-नहीं होता, और इंस्टॉलेशन उस फ़ाइल को हटा देती है। Startup की वह एक पंक्ति aggregated container logs में
-तब तक रहती है जब तक इंस्टॉलेशन पूरा न हो और लॉग rotate न हो जाएँ, इसलिए पहली शुरुआत के लॉग को सीक्रेट
-सामग्री मानें। टोकन खुद चुनना है तो पहली शुरुआत से पहले `.env` में `POSTDOT_BOOTSTRAP_TOKEN` (या
-`POSTDOT_BOOTSTRAP_TOKEN_FILE`) सेट करें।
+## हाथ से इंस्टॉल करें [#first-installation]
 
-फिर एक प्रोजेक्ट और एक चैनल बनाएँ। मैन्युअल चैनल आपको कोई भी सोशल अकाउंट जोड़ने से पहले पोस्ट की योजना
-बनाने और शेड्यूल करने देता है; [आपकी पहली पोस्ट](/hi/docs/first-publication) इसका पूरा रास्ता दिखाती
-है। दूसरे लोगों को Studio से निमंत्रण भेजें।
-
-### इस रिलीज़ को पिन करें और जाँचें
-
-इमेज `ghcr.io/postdot/postdot:0.6.0` Linux AMD64 और ARM64 के लिए प्रकाशित है, और हर रिलीज़ इन दोनों पर
-पिछली रिलीज़ का डेटा अपग्रेड करके और उसका बैकअप बहाल करके जाँची जाती है।
-[रिलीज़ नोट्स](/hi/docs/releases) उन रनों के लिंक देते हैं।
-
-सटीक कंटेंट पिन करने के लिए, `POSTDOT_IMAGE` में टैग की जगह
-`ghcr.io/postdot/postdot@sha256:b4e3bd310af3dc3db4cab99291715c5defa61d07c57d0c8ac118744856b382fa` रखें।
-ऊपर दी गई डिप्लॉयमेंट फ़ाइलें इमेज के
-[source revision](https://github.com/postdot/postdot/tree/a40a15d32c078e4025392b16b2f85fd16b3b7cbd) से
-आती हैं।
-
-इमेज खुद बनाने के लिए, रिपॉज़िटरी को किसी अलग फ़ोल्डर में clone करें:
-
-```sh
-git clone https://github.com/postdot/postdot.git postdot-source
-cd postdot-source
-git checkout a40a15d32c078e4025392b16b2f85fd16b3b7cbd
-```
-
-वहाँ चरण 1 की तरह `.env` बनाएँ, `POSTDOT_IMAGE` बिना सेट छोड़ें, `docker compose build` चलाएँ, फिर
-`docker compose up -d --wait`। इमेज पर `postdot:local` टैग रहता है। क्लस्टर के लिए,
-[Kubernetes](/hi/docs/kubernetes) और [Docker Swarm](/hi/docs/docker-swarm) गाइड देखें।
+यही इंस्टॉलेशन कदम दर कदम हाथ से [अंग्रेज़ी गाइड](/docs/installation#first-installation) में किया जा
+सकता है।
 
 ### ऑफ़लाइन एडमिनिस्ट्रेटर provisioning
 
@@ -169,7 +124,7 @@ alpha.10 से, [Studio में assistant मॉडल सेट करें
 `compose.env.example` की कमेंट की गई `POSTDOT_ASSISTANT_*` सेटिंग्स से उसे seed करें। सेवा कोई hosted
 provider या कोई पहुँच में आने वाला OpenAI-संगत मॉडल सर्वर इस्तेमाल कर सकती है। एक Compose सेवा किसी भी
 storage profile के साथ बातचीत host कर सकती है। PostgreSQL और S3 मीडिया के साथ, चुना गया सर्वर बातचीत
-host करता है और बाकी उसे relay करते हैं, जो `0.1.0-alpha.13` से उपलब्ध है।
+host करता है और बाकी उसे relay करते हैं।
 
 alpha.11 से, [dictation](/hi/docs/assistant-setup#set-up-dictation) एक अलग, वैकल्पिक transcription
 मॉडल है, जो डिफ़ॉल्ट रूप से बंद है। इसे कमेंट की गई `POSTDOT_ASSISTANT_TRANSCRIPTION_*` सेटिंग्स से
@@ -340,7 +295,7 @@ PostgreSQL backups के लिए [बैकअप और रिकवरी](
 ## संसाधन का उपयोग
 
 SQLite और लोकल मीडिया स्टोरेज के साथ, Postdot को किसी डेटाबेस सर्वर, cache, queue या object store की
-ज़रूरत नहीं। बिना कोई अकाउंट सेट किए शुरू करके आइडल छोड़ी गई `0.4.0` build लगभग 126 MiB मेमोरी रोकती
+ज़रूरत नहीं। बिना कोई अकाउंट सेट किए शुरू करके आइडल छोड़ी गई नई build लगभग 126 MiB मेमोरी रोकती
 रही (पाँच रनों का median, 126 से 127 MiB)। हमने यह दिसंबर 2026 में Postdot सोर्स के footprint स्क्रिप्ट
 (`bun run measure:footprint`) से मापा, जो एक Linux x64 host पर खाली SQLite डेटाबेस के सामने बनी API
 शुरू करता है और उसकी resident memory पढ़ता है। लोड के नीचे, कई चैनलों के साथ या बड़े मीडिया के साथ उपयोग
@@ -362,7 +317,7 @@ PostgreSQL और S3-संगत स्टोरेज वैकल्पिक
 
 ## Postbot नामों से आगे बढ़ें
 
-`0.1.0-alpha.3` तक की रिलीज़ें Postbot कहलाती थीं। अपडेट करने पर आपका डेटा, encryption key, API keys और
+शुरुआती रिलीज़ें Postbot कहलाती थीं। अपडेट करने पर आपका डेटा, encryption key, API keys और
 provider कनेक्शन बने रहते हैं। सिर्फ़ नाम बदलते हैं:
 
 - **वेरिएबल।** `.env` में हर `POSTBOT_` prefix का नाम `POSTDOT_` कर दें। पुराने नाम अब भी काम करते हैं और

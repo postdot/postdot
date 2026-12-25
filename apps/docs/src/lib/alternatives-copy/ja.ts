@@ -23,15 +23,15 @@ const texts: AlternativesTexts = {
             '1つのチャンネルと接続を複数のプロジェクトで再利用し、共有されたケイデンスと占有済みの時刻を備えます。',
         manual: 'ご自身で配信する公開を準備、予約、記録します。',
         people: 'ワークスペースのオーナー、管理者、メンバーです。プロジェクトのオーナー、編集者、閲覧者です。グループと招待を備えます。',
-        review: 'Studioでの下書きレビュー、明示的な予約、権限で制御される公開です。',
+        review: '権限を持つメンバーが判断するまで公開を保留する承認機能と、アカウントなしのクライアント向け期限付きレビューリンクです。',
         networks:
-            'Bluesky、Mastodon、DEV.to、Discord、X、LinkedIn、Telegram、Facebook、Instagramです。形式はプロバイダによって異なります。',
+            'Bluesky、Mastodon、Xからブログ、フォーラム、フィード、チャットまで26の組み込みネットワークに加え、手動およびカスタムHTTP配信先に対応します。形式はプロバイダによって異なります。',
         languages:
             'Studioのインターフェースは21言語に対応し、アラビア語、ペルシア語、ウルドゥー語は右から左に書かれます。',
-        agents: 'CLI、HTTP API、MCP、インストール可能なエージェントスキルです。',
+        agents: 'CLI、HTTP API、MCP、エージェントスキルに加え、接続したモデルを使うStudio内アシスタントを備えます。',
         n8n: 'セルフホスト型n8n向けコミュニティノードです。プロジェクトとチャンネルの一覧、テキスト下書きの作成、公開の読み取りに対応します。',
         insights:
-            'Bluesky、Mastodon、DEV.toの保存済みプロバイダ観測データです。BlueskyとMastodonの会話に対応します。',
+            'すべての公開の配信履歴、保存済みエンゲージメント、およびプラットフォームが共有する場合のコメント受信箱（Bluesky、Mastodon、X、LinkedIn、Facebook、Instagram、DEV.toなど）を備えます。',
         model: 'AGPL-3.0-onlyアプリであり、課金機能エディションやシートライセンスはありません。',
         hosting:
             'アプリケーションサービスは1つです。SQLiteまたはPostgreSQLです。メディアはローカルまたはS3互換で、独立に選べます。',
@@ -44,11 +44,11 @@ const texts: AlternativesTexts = {
             postdotFit: [
                 '接続を重複させずに、1つの配信先を複数プロジェクトで再利用します。',
                 '手動投稿を自動公開と並行して計画します。',
-                '協力者に範囲限定のアクセスを与え、英語、フランス語、スペイン語、ドイツ語、イタリア語でStudioを使います。',
+                '誰かが承認するまで公開を保留し、すべてを1つのコンテナで動かします。',
             ],
             otherFit: [
-                'YouTube、TikTok、Pinterestを含む、より広いネットワークカタログに公開します。',
-                'クライアントプレビューリンクと、より広いアカウントレベルの分析を使います。',
+                'Google Business Profile、Twitch、Tumblr、VKなど、Postdotが対応しない配信先に公開します。',
+                'より多くのネットワークでアカウントレベルの分析を追跡します。',
                 'インストール環境を運用する代わりに、マネージドのCloudサービスを選びます。',
             ],
             values: {
@@ -62,7 +62,7 @@ const texts: AlternativesTexts = {
                     'コメント付きの公開プレビューリンクです。予約は別の操作として残り、承認はブロック状態ではありません。',
                 ],
                 networks: [
-                    '動画、ソーシャルネットワーク、コミュニティ、公開プラットフォームを含む34の配信先を文書化しています。',
+                    'Google Business Profile、Twitch、Kick、Tumblr、VKを含む30以上の配信先を文書化しています。',
                 ],
                 languages: [
                     '英語、フランス語、スペイン語、ドイツ語に加え、有効なロケール設定の追加言語に対応します。',
@@ -74,7 +74,7 @@ const texts: AlternativesTexts = {
                 ],
                 model: ['AGPLセルフホスト型アプリと課金Cloudプランです。'],
                 hosting: [
-                    'セルフホスティングではPostgreSQL、Redis、Temporalを使います。Cloudも利用できます。',
+                    'セルフホスティングにはPostgreSQL、Redis、Temporalが必要で、メモリは最低2 GB、推奨8 GBです。Cloudも利用できます。',
                 ],
             },
         },
@@ -83,13 +83,13 @@ const texts: AlternativesTexts = {
             summary:
                 'Mixpost Liteに属する機能、Proが必要な機能、そしてPostdotがチーム、プロバイダ、連携をどう扱うかを確認します。',
             postdotFit: [
-                '文書化された9つのプロバイダ接続をすべて同じ無料アプリで使います。',
+                '文書化された26のプロバイダ接続をすべて同じ無料アプリで使います。',
                 'プロジェクト、共有配信先、手動チャンネルをまとめて保持します。',
-                '機能エディションを買わずに4つのStudio言語とCLI、API、MCPアクセスを使います。',
+                '機能エディションを買わずに21言語のStudioとCLI、API、MCPアクセスを使います。',
             ],
             otherFit: [
-                'Proの承認ワークフロー、エンゲージメント受信箱、高度なレポートを使います。',
-                'より広い課金プロバイダカタログとインターフェース言語カタログで作業します。',
+                'Proの複数段階の承認チェーンと高度なレポートを使います。',
+                'Postdotが対応しないGoogle Business Profileに公開します。',
                 '商用サポート、Cloudサービス、Enterprise SaaS機能を選びます。',
             ],
             values: {
@@ -111,8 +111,8 @@ const texts: AlternativesTexts = {
                     'レビューコメントとアクティビティ履歴を備えた承認ワークフローです。',
                 ],
                 networks: [
-                    'Facebookページ、X、Mastodonです。',
-                    'Instagram、LinkedIn、YouTube、TikTok、Pinterestを含む広いカタログです。',
+                    'Facebookページ、X、Mastodon、Bluesky、Pixelfedです。',
+                    'Instagram、LinkedIn、Threads、YouTube、TikTok、Pinterest、Google Business Profileを加えた12ネットワークです。',
                 ],
                 languages: [
                     '多言語UIはProに記載されています。',
@@ -125,8 +125,8 @@ const texts: AlternativesTexts = {
                 n8n: ['未確認です。', 'APIドキュメントにn8nコミュニティノードが含まれます。'],
                 insights: ['基本分析です。', '高度な分析とエンゲージメント受信箱です。'],
                 model: [
-                    'MITライセンスの無料公開Liteリポジトリです。',
-                    '買い切り商用ライセンスです。1年間の更新と、購入したバージョンの永久使用を備えます。',
+                    '無料の公開リポジトリで、バージョン3からAGPL-3.0です。',
+                    '$299の買い切り商用ライセンスです。1年間の更新と、購入したバージョンの継続利用が含まれます。',
                 ],
                 hosting: [
                     'セルフホストです。Docker、PHPインストール、既存のLaravelアプリに対応します。',
@@ -141,7 +141,7 @@ const texts: AlternativesTexts = {
             postdotFit: [
                 'アプリを運用し、データとメディアの保存方法を選べます。',
                 'プロジェクト間でチャンネルを再利用し、手動配信先を計画に含めます。',
-                'ソフトウェアシートやアカウント段階なしにワークスペース、メンバー、プロジェクトロールを管理します。',
+                '数を制限するプランなしに、アカウント、メンバー、プロジェクトを追加できます。',
             ],
             otherFit: [
                 'マネージドサービスと事前設定済みのプラットフォーム接続で開始します。',

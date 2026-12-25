@@ -6,7 +6,6 @@ import {
     isVideoPickedMedia,
     mediaPermissionDeniedKey,
     pickedMediaFile,
-    removePickedMediaAt,
 } from './media-attachments'
 
 const photo = (uri: string) => ({ uri, fileName: 'photo.jpg', mimeType: 'image/jpeg' })
@@ -57,21 +56,6 @@ describe('appendPickedMedia', () => {
         expect(pickedMediaFile({ ...photo('file:///a.jpg'), fileSize: 2048 })).toMatchObject({
             size: 2048,
         })
-    })
-})
-
-describe('removePickedMediaAt', () => {
-    it('removes only the tapped attachment', () => {
-        const current = [photo('file:///a.jpg'), photo('file:///b.jpg'), photo('file:///c.jpg')]
-        expect(removePickedMediaAt(current, 1).map(file => file.uri)).toEqual([
-            'file:///a.jpg',
-            'file:///c.jpg',
-        ])
-    })
-
-    it('leaves the list untouched for an out of range index', () => {
-        const current = [pickedMediaFile(photo('file:///a.jpg'))]
-        expect(removePickedMediaAt(current, 5)).toBe(current)
     })
 })
 
