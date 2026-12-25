@@ -67,7 +67,7 @@ function wrap(text: string, selection: TextSelection, delimiter: string): Format
     }
 }
 
-/** Marks each line the selection touches, or unmarks them all when all are. */
+/** Marks each line the selection touches, or takes the mark off when all have it. */
 function prefix(text: string, { start, end }: TextSelection, mark: string): FormattedText {
     const from = text.lastIndexOf('\n', start - 1) + 1
     const stop = text.indexOf('\n', Math.max(from, end - (end > start ? 1 : 0)))
