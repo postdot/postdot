@@ -72,6 +72,9 @@ without a browser: 0.4 % of the pixels differ by more than 12 %.
 - An SVG becomes a `vector` layer. `cleanSvg` keeps what draws and drops what acts: scripts,
   events, embedded pictures and pages, every address outside the drawing. The document is cleaned
   again each time it is read, on the server too.
+- What the pen draws is a `path` layer: up to 1,000 points with their handles, in units of its own,
+  so that sizing it changes only its box. Studio, the server and the phone trace it from the same
+  function. An SVG that is added stays a `vector`: it is not taken apart into paths.
 - HTML is not a format of the editor: a page needs a browser to be drawn.
 - Pictures the library does not store, such as AVIF or BMP, are written again as WebP.
 

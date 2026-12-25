@@ -270,6 +270,8 @@ function hasComposerContent(content: PublicationComposerDraftContent): boolean {
     const sourceMedia = content.sourceMedia
     if (Array.isArray(sourceMedia) && sourceMedia.length > 0) return true
 
+    if (typeof content.sourceGif === 'object' && content.sourceGif !== null) return true
+
     const targets = content.publicationTargets
     return (
         Array.isArray(targets) &&

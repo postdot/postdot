@@ -6,6 +6,9 @@ import {
     createImage,
     createShape,
     createText,
+    MAX_LAYERS,
+    MAX_PATH_POINTS,
+    pathOf,
     type Layer,
 } from '@postdot/image-model'
 
@@ -124,6 +127,62 @@ describe('the renderer', () => {
         }
         expect(inks[0]!).toBeLessThan(inks[1]!)
         expect(inks[1]!).toBeLessThan(inks[2]!)
+    }, 20_000)
+
+    it('draws a path: its area, its line and the ends of it, in a picture and as a drawing', async () => {
+        const draw = renderer()
+        const corner = (x: number, y: number) => ({ x, y, in: null, out: null })
+        const line = [corner(100, 100), corner(300, 100)]
+        const inked = async (...layers: Layer[]) => {
+            const { bytes } = await draw.render({
+                document: design(...layers),
+                images: [],
+                format: 'png',
+            })
+            return count(bytes, [255, 0, 0])
+        }
+        const look = { stroke: '#ff0000', strokeWidth: 20 }
+        expect(await inked(pathOf(line, false, { ...look, cap: 'butt' }))).toBe(200 * 20)
+        expect(await inked(pathOf(line, false, { ...look, cap: 'square' }))).toBe(220 * 20)
+        const arch = [
+            { ...corner(100, 150), out: { x: 0, y: -100 } },
+            { ...corner(300, 150), in: { x: 0, y: -100 } },
+        ]
+        // Three quarters of the box its handles make, less the round shoulders.
+        const area = await inked(pathOf(arch, true, { fill: '#ff0000', stroke: null }))
+        expect(area).toBeGreaterThan(11_500)
+        expect(area).toBeLessThan(12_500)
+
+        const { bytes } = await draw.render({
+            document: design(pathOf(arch, true, look)),
+            images: [],
+            format: 'svg',
+        })
+        expect(Buffer.from(bytes).toString()).toMatch(/<path[^>]*\bd="M[^"]*C/u)
+    }, 20_000)
+
+    it('gets through as many wild paths as a design may hold', async () => {
+        const wild = Array.from({ length: MAX_PATH_POINTS }, (_, index) => ({
+            x: index % 2 ? 1e300 : -1e300,
+            y: index % 3 ? 1e9 : -5,
+            in: { x: 1e308, y: -1e308 },
+            out: { x: -1e308, y: 1e-308 },
+        }))
+        const layers = Array.from({ length: MAX_LAYERS }, (_, index) => ({
+            ...pathOf([{ x: 0, y: 0, in: null, out: null }], true, {
+                fill: '#ff000080',
+                soften: index % 8 === 0 ? 200 : 0,
+            }),
+            width: 1e300,
+            view: { x: -1e300, y: 1e300, width: 1e-300, height: 1e300 },
+            points: wild,
+        }))
+        const { bytes } = await renderer().render({
+            document: design(...layers),
+            images: [],
+            format: 'png',
+        })
+        expect(bytes.length).toBeGreaterThan(0)
     }, 20_000)
 
     it('ends when idle and begins again', async () => {

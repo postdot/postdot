@@ -72,7 +72,30 @@ interface ShareLinkRoutes {
     }): Promise<Answer<{ readonly url: string }>>
 }
 
+export interface VideoRetention {
+    /** Null keeps every video. */
+    readonly videoRetentionDays: number | null
+    readonly defaultRetentionDays: number
+}
+
+export interface WorkspaceClient {
+    readonly id: string
+    readonly name: string
+}
+
 interface ProjectRoutes {
+    readonly name: { put(body: { readonly name: string }): Promise<Answer<unknown>> }
+    readonly client: {
+        put(body: { readonly clientId: string | null }): Promise<Answer<unknown>>
+    }
+    readonly media: {
+        readonly retention: {
+            get(): Promise<Answer<VideoRetention>>
+            put(body: {
+                readonly videoRetentionDays: number | null
+            }): Promise<Answer<VideoRetention>>
+        }
+    }
     patch(body: { readonly timeZone: string }): Promise<Answer<unknown>>
     readonly policy: {
         get(): Promise<Answer<PolicyAnswer>>
@@ -174,4 +197,48 @@ export async function turnOffShareLink(client: PostdotClient, projectId: string,
         ['share-links']({ shareLinkId: id })
         .delete()
     if (error !== null) throw parseApiError(status, error)
+}
+
+export async function renameProject(client: PostdotClient, projectId: string, name: string) {
+    read(await project(client, projectId).name.put({ name }))
+}
+
+export async function listWorkspaceClients(client: PostdotClient, workspaceId: string) {
+    const { clients } = client.api.workspaces({ workspaceId }) as unknown as {
+        readonly clients: {
+            get(): Promise<Answer<{ readonly clients: readonly WorkspaceClient[] }>>
+        }
+    }
+    return read(await clients.get()).clients
+}
+
+/** A client only groups and filters projects: it opens nothing to anybody. */
+export async function setProjectClient(
+    client: PostdotClient,
+    projectId: string,
+    clientId: string | null
+) {
+    read(await project(client, projectId).client.put({ clientId }))
+}
+
+export async function readVideoRetention(client: PostdotClient, projectId: string) {
+    return read(await project(client, projectId).media.retention.get())
+}
+
+export async function setVideoRetention(
+    client: PostdotClient,
+    projectId: string,
+    videoRetentionDays: number | null
+) {
+    return read(await project(client, projectId).media.retention.put({ videoRetentionDays }))
+}
+
+export const RETENTION_MIN_DAYS = 1
+export const RETENTION_MAX_DAYS = 3650
+
+/** Days as somebody typed them, or null when the server would not take them. */
+export function typedDays(typed: string): number | null {
+    if (!/^\d+$/u.test(typed.trim())) return null
+    const days = Number(typed)
+    return days >= RETENTION_MIN_DAYS && days <= RETENTION_MAX_DAYS ? days : null
 }

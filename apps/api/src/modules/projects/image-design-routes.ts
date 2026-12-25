@@ -3,7 +3,13 @@ import {
     imageDesignNameMaxLength,
     imageDesignPreviewMaxLength,
 } from '@postdot/core'
-import { FONTS, MAX_LAYERS, MAX_PAGE_SIZE, type DesignChange } from '@postdot/image-model'
+import {
+    FONTS,
+    MAX_LAYERS,
+    MAX_PAGE_SIZE,
+    MAX_PATH_POINTS,
+    type DesignChange,
+} from '@postdot/image-model'
 import { Type } from 'typebox'
 
 import { payloadTooLarge, readBoundedRequestBytes } from '../../request-body'
@@ -63,7 +69,10 @@ const kind = Type.Union([
     Type.Literal('shape'),
     Type.Literal('blur'),
     Type.Literal('drawing'),
+    Type.Literal('path'),
 ])
+const handle = (description: string) =>
+    Type.Union([Type.Object({ x: Type.Number(), y: Type.Number() }), Type.Null()], { description })
 /** What the changes accept of a layer. The model checks each value and says what is wrong. */
 const layerFields = {
     x: optional(Type.Number({ description: 'Left edge, in page pixels.' })),
@@ -103,9 +112,29 @@ const layerFields = {
         })
     ),
     shape: optional(Type.String({ description: 'rect, ellipse, line or arrow.' })),
-    fill: color('Of a shape: a color, or null.'),
-    stroke: color('Of a shape: a color, or null.'),
+    fill: color('Of a shape or a path: a color, or null.'),
+    stroke: color('Of a shape or a path: a color, or null.'),
     strokeWidth: optional(Type.Number()),
+    points: optional(
+        Type.Array(
+            Type.Object({
+                x: Type.Number(),
+                y: Type.Number(),
+                in: optional(handle('Pulls the line that arrives.')),
+                out: optional(handle('Pulls the line that leaves.')),
+            }),
+            {
+                maxItems: MAX_PATH_POINTS,
+                description:
+                    'Of a path layer, at least two, in page pixels: a line from each to the next. A handle bends it, as in a cubic Bézier curve, and is given from its own point. The box of the path follows them.',
+            }
+        )
+    ),
+    closed: optional(
+        Type.Boolean({ description: 'Of a path: joins the last point to the first.' })
+    ),
+    cap: optional(Type.String({ description: 'Ends of a path: round, butt or square.' })),
+    join: optional(Type.String({ description: 'Corners of a path: round or miter.' })),
     strokes: optional(
         Type.Array(
             Type.Object({

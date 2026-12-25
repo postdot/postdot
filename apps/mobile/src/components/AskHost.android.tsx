@@ -82,7 +82,10 @@ function Dialog({ asked }: { readonly asked: Asked }) {
                             textStyle={{ fontFamily: fontFor(400, locale), fontSize: 16 }}
                             keyboardOptions={{
                                 imeAction: 'done',
-                                keyboardType: asked.keyboardType === 'url' ? 'uri' : 'text',
+                                keyboardType:
+                                    asked.keyboardType === 'url'
+                                        ? 'uri'
+                                        : (asked.keyboardType ?? 'text'),
                                 capitalization: asked.keyboardType === 'url' ? 'none' : 'sentences',
                             }}
                             keyboardActions={{ onDone: agree }}

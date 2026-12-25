@@ -3,6 +3,7 @@ import { ToggleGroup, ToggleGroupItem } from '@postdot/ui/components/toggle-grou
 import { EraserIcon } from '@solar-icons/react/linear/eraser'
 import { PaintBrushIcon } from '@solar-icons/react/linear/paint-brush'
 import { PenIcon } from '@solar-icons/react/linear/pen'
+import { PenToolIcon } from '@solar-icons/react/linear/pen-tool'
 import type { ReactNode } from 'react'
 
 import * as m from '@/paraglide/messages.js'
@@ -14,9 +15,15 @@ import { NumberField } from './number-field'
 import { row, Section, segment, segments } from './section'
 
 export const STROKE_TOOLS: [StrokeTool, () => string, ReactNode, string][] = [
-    ['pencil', () => m.image_pencil_label(), <PenIcon aria-hidden="true" />, 'P'],
+    ['pencil', () => m.image_pencil_label(), <PenIcon aria-hidden="true" />, 'Shift P'],
     ['brush', () => m.image_brush_label(), <PaintBrushIcon aria-hidden="true" />, 'D'],
     ['eraser', () => m.image_eraser_label(), <EraserIcon aria-hidden="true" />, 'E'],
+]
+
+/** Every way to draw a line, as the toolbar offers them. */
+export const DRAW_TOOLS: [StrokeTool | 'pen', () => string, ReactNode, string][] = [
+    ['pen', () => m.image_pen_label(), <PenToolIcon aria-hidden="true" />, 'P'],
+    ...STROKE_TOOLS,
 ]
 
 /** What the next stroke will be, while one draws. */

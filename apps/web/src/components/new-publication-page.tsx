@@ -159,6 +159,7 @@ export function NewPublicationPage({
         postTitle,
         postContent,
         publicationTargets,
+        sourceGif: composition.sourceGif,
         sourceMedia,
     })
     const formRef = useRef<HTMLFormElement | null>(null)
@@ -187,6 +188,7 @@ export function NewPublicationPage({
         activePublicationTabId,
         activeContentScopeId,
         handleDefaultScheduledAtChange,
+        sourceGif,
     } = composition
     const [recovery, setRecovery] = useState<PublicationRecoveryState | null>(() =>
         hasCurrentComposerContent ? null : localRecoveryAtMount
@@ -288,6 +290,7 @@ export function NewPublicationPage({
     const hasDraftContent =
         postContent.trim() !== '' ||
         sourceMedia.length > 0 ||
+        sourceGif != null ||
         publicationTargets.some(target => target.content.trim() !== '')
     const contentBreach = findContentLimitBreach({
         postTitle,
@@ -413,6 +416,7 @@ export function NewPublicationPage({
                         ...(postContent.trim() === ''
                             ? {}
                             : { body: { text: postContent, format: 'plain_text' as const } }),
+                        ...(sourceGif == null ? {} : { gif: sourceGif }),
                         media: sourceMedia,
                     },
                     tagIds: publicationTagIds.length > 0 ? [...publicationTagIds] : undefined,
@@ -674,6 +678,7 @@ export function NewPublicationPage({
             publicationTagIds: [...publicationTagIds],
             publicationTargets: compositionDraftTargets(),
             sourceMedia: sourceMedia.map(selection => ({ ...selection })),
+            ...(sourceGif == null ? {} : { sourceGif }),
         }
     }
 
@@ -986,6 +991,7 @@ export function NewPublicationPage({
         publicationTargets,
         recovery,
         serverDraftReady,
+        sourceGif,
         sourceMedia,
     ])
 
@@ -1011,6 +1017,7 @@ export function NewPublicationPage({
             postTitle,
             publicationTagIds,
             publicationTargets: compositionDraftTargets(),
+            sourceGif,
             sourceMedia,
         })
     }, [
@@ -1025,6 +1032,7 @@ export function NewPublicationPage({
         project.id,
         publicationTagIds,
         publicationTargets,
+        sourceGif,
         sourceMedia,
         userId,
         serverDraft,

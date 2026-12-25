@@ -784,7 +784,7 @@ function Workspace({
                 return <TextStyleTray history={history} layer={selected} ink={ink} />
             if (tray === 'color') return <TextColorTray {...shared} layer={selected} />
         }
-        if (selected.kind === 'shape' && tray === 'shape') {
+        if ((selected.kind === 'shape' || selected.kind === 'path') && tray === 'shape') {
             return <ShapeTray {...shared} layer={selected} page={page} />
         }
         if (selected.kind === 'drawing' && tray === 'color') {
@@ -882,6 +882,7 @@ function Workspace({
                     ],
                 ]
             case 'shape':
+            case 'path':
                 return [
                     [tool('shape', 'palette', studioKey('image_color_label')), position, copy, bin],
                     [effects, opacity],

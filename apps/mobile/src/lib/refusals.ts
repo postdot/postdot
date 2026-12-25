@@ -1,0 +1,29 @@
+import { isUnanswered, MobileApiError } from './api'
+import { studioKey, type StudioMessageKey } from './studio-messages'
+
+/** What each refusal of the server means, in Studio's words (`apiErrorMessage` there). */
+const reasons: Readonly<Record<string, StudioMessageKey>> = {
+    forbidden: studioKey('api_forbidden'),
+    invalid_input: studioKey('api_invalid_input'),
+    network_policy_denied: studioKey('api_network_policy_denied'),
+    network_resolution_failed: studioKey('api_network_resolution_failed'),
+    not_found: studioKey('api_not_found'),
+    publisher_has_active_work: studioKey('api_publisher_has_active_work'),
+    resource_read_only: studioKey('lifecycle_error_read_only'),
+    retirement_required: studioKey('api_retirement_required'),
+    stale_revision: studioKey('api_write_conflict'),
+    validation_error: studioKey('api_validation_error'),
+    write_conflict: studioKey('api_write_conflict'),
+}
+
+/** Why something did not happen, never the server's own sentence, which is in its language. */
+export function refusalWord(error: unknown): StudioMessageKey {
+    if (!(error instanceof MobileApiError)) return studioKey('api_action_unfinished')
+    if (isUnanswered(error)) return studioKey('api_request_failed')
+    return (
+        reasons[error.code] ??
+        (error.status >= 500
+            ? studioKey('api_error_unavailable')
+            : studioKey('api_error_unexpected_message'))
+    )
+}

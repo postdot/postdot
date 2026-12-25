@@ -1,7 +1,7 @@
 import { expect, it } from 'bun:test'
 
 import { parseApiError } from './api'
-import { channelRefusal, channelStanding, withSlot } from './channel-care'
+import { channelRefusal, channelStanding, typedDomains, withSlot } from './channel-care'
 
 const automatic = { state: 'active', executionMode: 'automatic' } as const
 
@@ -27,13 +27,24 @@ it('keeps posting times in order and once', () => {
     expect(withSlot(withSlot([nine], eight), nine)).toEqual([eight, nine])
 })
 
-it('says what keeps a channel from being put away', () => {
-    const refused = parseApiError(409, {
-        error: { code: 'channel_lifecycle_conflict', message: '', blockers: ['active_work'] },
-    })
-    expect(channelRefusal(refused)).toBe('channel_blocked_work')
-    expect(channelRefusal(parseApiError(409, { error: { code: 'write_conflict' } }))).toBe(
-        'channel_blocked_generic'
-    )
-    expect(channelRefusal(new Error('offline'))).toBeNull()
+it('says everything that keeps a channel as it is, once', () => {
+    const refused = (code: string, blockers: readonly string[] = []) =>
+        parseApiError(409, { error: { code, message: 'In English', blockers } })
+    expect(
+        channelRefusal(refused('channel_lifecycle_conflict', ['publisher', 'shared', 'shared']))
+    ).toEqual(['channel_blocked_publisher', 'channel_blocked_shared'])
+    expect(channelRefusal(refused('channel_lifecycle_conflict', ['something_newer']))).toEqual([
+        'channel_blocked_generic',
+    ])
+    expect(channelRefusal(refused('channel_lifecycle_conflict'))).toEqual([
+        'channel_blocked_generic',
+    ])
+    expect(channelRefusal(refused('stale_revision'))).toEqual(['api_write_conflict'])
+})
+
+it('reads hosts typed one per line or between commas', () => {
+    expect(typedDomains(' blog.example.com,\n\nexample.org , ')).toEqual([
+        'blog.example.com',
+        'example.org',
+    ])
 })

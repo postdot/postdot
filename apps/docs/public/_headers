@@ -17,3 +17,7 @@
 
 /llms-full.txt
   Content-Type: text/plain; charset=utf-8
+
+/install.sh
+  Content-Type: text/plain; charset=utf-8
+  Cache-Control: public, max-age=300

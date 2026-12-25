@@ -269,7 +269,7 @@ async function scheduleChannel(
 
 // The phone app writes the same draft. What it says for one network alone has no field in the
 // new-post page yet: Studio keeps it while the person writes, and publishes it with the rest.
-test('a draft begun on the phone keeps what it says for one network until it is posted', async ({
+test('a draft begun on the phone keeps its GIF and what it says for one network until it is posted', async ({
     page,
 }) => {
     await authenticateAsAdmin(page)
@@ -283,6 +283,13 @@ test('a draft begun on the phone keeps what it says for one network until it is 
     expect(channelMade.status()).toBe(201)
     const { channel } = (await channelMade.json()) as { channel: { id: string } }
     const poll = { options: ['Tutorials', 'Stories'], expiresIn: 604_800 }
+    const gif = {
+        provider: 'klipy',
+        id: 'cat-1',
+        url: 'https://klipy.example/cat.gif',
+        title: 'A dancing cat',
+        previewUrl: 'https://klipy.example/cat-small.gif',
+    }
     const saved = await page.request.put(`${base}/publication-composer-draft`, {
         data: {
             expectedRevision: 0,
@@ -290,6 +297,7 @@ test('a draft begun on the phone keeps what it says for one network until it is 
                 postTitle: '',
                 postContent: 'Begun on the phone',
                 sourceMedia: [],
+                sourceGif: gif,
                 publicationTargets: [
                     {
                         id: `phone-${channel.id}`,
@@ -319,6 +327,7 @@ test('a draft begun on the phone keeps what it says for one network until it is 
         exact: true,
     })
     await expect(editor).toHaveText('Begun on the phone')
+    await expect(page.locator('[data-post-gif-tile]')).toBeVisible()
     const written = page.waitForResponse(
         response =>
             response.url().endsWith('/publication-composer-draft') &&
@@ -336,7 +345,11 @@ test('a draft begun on the phone keeps what it says for one network until it is 
     await page.getByRole('button', { name: en.publication_new_create_draft, exact: true }).click()
     const answer = await created
     expect(answer.status()).toBe(201)
-    const { publications } = (await answer.json()) as { publications: { id: string }[] }
+    const { post, publications } = (await answer.json()) as {
+        post: { sourceContent: { gif?: unknown } }
+        publications: { id: string }[]
+    }
+    expect(post.sourceContent.gif).toEqual(gif)
     const { editor: stored } = (await (
         await page.request.get(`${base}/publications/${publications[0]!.id}/editor`)
     ).json()) as { editor: { draft: { content: object } } }

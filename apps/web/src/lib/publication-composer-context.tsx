@@ -58,8 +58,10 @@ function useComposerSession() {
         onPostTitleChange: setPostTitle,
         onPostContentChange: setPostContent,
         onSourceMediaChange: setSourceMedia,
+        onSourceGifChange: setSourceGif,
         onPublicationTargetsChange: setPublicationTargets,
         onPublicationTagIdsChange: setPublicationTagIds,
+        sourceGif,
     } = composition
     const channelActions = useProjectChannelActions(channelId => {
         setPublicationTargets(current =>
@@ -110,6 +112,7 @@ function useComposerSession() {
         if (
             !hasSharedText &&
             sourceMedia.length === 0 &&
+            sourceGif == null &&
             (publicationTargets.length === 0 ||
                 publicationTargets.some(target => target.content.trim() === ''))
         ) {
@@ -120,7 +123,7 @@ function useComposerSession() {
         // Every text-only destination has its own explicit content in this case.
         const sourceBody = hasSharedText
             ? postContent
-            : sourceMedia.length > 0
+            : sourceMedia.length > 0 || sourceGif != null
               ? ''
               : (publicationTargets[0]?.content ?? '')
         if (
@@ -243,6 +246,7 @@ function useComposerSession() {
                     title: postTitle,
                     body: sourceBody,
                     media: sourceMedia,
+                    gif: sourceGif,
                     publications: publications.map(({ publishNow, ...input }) =>
                         publishNow ? { ...input, scheduledAt: 'now' } : input
                     ),
@@ -259,6 +263,7 @@ function useComposerSession() {
                         ...(sourceBody.trim() === ''
                             ? {}
                             : { body: { text: sourceBody, format: 'plain_text' as const } }),
+                        ...(sourceGif == null ? {} : { gif: sourceGif }),
                         media: sourceMedia,
                     },
                     publications,
@@ -286,6 +291,7 @@ function useComposerSession() {
                 setPostTitle('')
                 setPostContent('')
                 setSourceMedia([])
+                setSourceGif(null)
                 setPublicationTagIds([])
                 setPublicationTargets([
                     createPublicationTarget(activeChannels[0], project.timeZone),
