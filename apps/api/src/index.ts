@@ -45,6 +45,9 @@ import {
     createManualStore,
     createSecretCipher,
     initializeStoredSecretKey,
+    readPendingRestore,
+    resumePendingRestore,
+    undoPendingRestore,
 } from '@postdot/db'
 import {
     createLocalCoordination,
@@ -112,6 +115,7 @@ import {
     runBackupJobCommand,
 } from './modules/backups/jobs'
 import { createBackupService } from './modules/backups/service'
+import { serveRestoreInProgress } from './modules/backups/waiting'
 import { createDemoService } from './modules/demo/demo-service'
 import { createSafeProblemRecorder } from './modules/diagnostics/problem-recorder'
 import { createPostdotAuthEmailDelivery } from './modules/email/delivery'
@@ -284,9 +288,19 @@ async function startServer(config = createPostdotConfig(), options: ProductionMa
         shutdownRequested = true
         void handleShutdown('SIGTERM', 1)
     }
+    // A restore asked in Studio ends this process; its supervisor starts the one that does it.
+    const restart = (reason: string) => {
+        console.warn(`[postdot-restore] stopping this server: ${reason}`)
+        shutdownRequested = true
+        // The next start can tell that this process is gone, so a drain that hangs is cut short.
+        setTimeout(() => process.exit(1), restartDrainMs).unref()
+        void handleShutdown('SIGTERM', 1)
+    }
     const media = config.media.driver
     if (config.database.engine === 'sqlite') {
-        const lock = acquireRuntimeQuiescenceLock(config.database.fileName, 'server')
+        const { fileName } = config.database
+        const resumed = await finishPendingRestore(config, fileName)
+        const lock = resumed?.lock ?? acquireRuntimeQuiescenceLock(fileName, 'server')
         runtimeLock = lock
         try {
             await startServerWithRuntimeLock(
@@ -297,10 +311,17 @@ async function startServer(config = createPostdotConfig(), options: ProductionMa
                     coordination: createLocalCoordination(),
                     topology: { engine: 'sqlite', media, instances: 'single' },
                     lose,
+                    restart,
                 },
                 options
             )
         } catch (error) {
+            // A restored database this server cannot start on leaves its place to the present one.
+            if (readPendingRestore(fileName) !== null) {
+                console.error('[postdot-restore] the restored database did not start', error)
+                await dependencies.closeDatabase()
+                await undoPendingRestore(fileName, error, logRestoreStep)
+            }
             lock.release()
             throw error
         }
@@ -368,8 +389,35 @@ interface ServerTopology {
     readonly assistantCoordination?: PostgresCoordination
     readonly topology: Omit<InstanceTopology, 'role'>
     readonly lose: (what: string) => void
+    /** Ends this process so that the next one finishes a restore (SQLite). */
+    readonly restart?: (reason: string) => void
     /** Ends the topology lock or coordination after the database pool closes. */
     readonly closeTopology?: () => Promise<void>
+}
+
+const restartDrainMs = 30_000
+
+function logRestoreStep(step: string) {
+    console.info(`[postdot-restore] ${step}`)
+}
+
+/**
+ * Does what the last process was asked to do before it stopped, and answers whoever knocks
+ * meanwhile: copying media back can take minutes, and a silent port looks like a dead server.
+ */
+async function finishPendingRestore(config: PostdotConfig, databaseFilename: string) {
+    if (readPendingRestore(databaseFilename) === null) return null
+    const waiting = serveRestoreInProgress(config.server.port)
+    try {
+        return await resumePendingRestore({
+            databaseFilename,
+            mediaStore: createConfiguredMediaStore(config.media),
+            onStep: logRestoreStep,
+            onProgress: waiting.report,
+        })
+    } finally {
+        await waiting.stop()
+    }
 }
 
 async function openConfiguredDatabase(
@@ -1213,6 +1261,7 @@ export async function assembleProductionApp(
             ? { mediaBucket: config.media.s3 }
             : {}),
         runJob: createChildBackupRunner(),
+        ...(server.restart === undefined ? {} : { stopServer: server.restart }),
         automaticAllowed: () => !recovery.held() && !config.demo.enabled,
         inUse: async () => (await access.listInstanceMemberships()).length > 0,
         onNotified: userIds => realtime.publishUsers(userIds),
@@ -1614,6 +1663,8 @@ async function startServerWithRuntimeLock(
         shutdownRequested,
         recovery,
     })
+    // Everything was read from the database: a restore that led here is over.
+    await assembled.backups.concludeRestore()
     runOptions.onAssembled?.(assembled.app)
     const { app } = assembled
     // Start runtimes together, then recheck shutdown after their async setup.

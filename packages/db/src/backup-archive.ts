@@ -444,6 +444,8 @@ export interface PrepareBackupRestoreOptions {
     readonly stagedDatabaseFilename: string
     readonly mediaStoreId: string
     readonly migrationsFolder?: string
+    /** What the unpacked database may take on the disk. */
+    readonly maximumDatabaseBytes?: number
     /** The keys of this server; without them the secrets are left as they are. */
     readonly secretKeys?: StoredSecretKeySource
     readonly onProgress?: (progress: BackupProgress) => void
@@ -466,6 +468,11 @@ export async function prepareBackupRestore(
     const staged = resolve(options.stagedDatabaseFilename)
     const verified = await verifyBackupArchive(options.archiveFilename, options)
 
+    const databaseBytes = verified.manifest.database.size
+    if (databaseBytes > (options.maximumDatabaseBytes ?? Number.POSITIVE_INFINITY))
+        throw Object.assign(new Error('Not enough free space to unpack the database'), {
+            code: 'ENOSPC',
+        })
     await mkdir(dirname(staged), { recursive: true, mode: 0o700 })
     await removeDatabase(staged)
     try {

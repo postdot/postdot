@@ -30,15 +30,21 @@ import {
     type BackupFolder,
     type StoredBackup,
 } from './files'
+import type { BackupJobRunner } from './jobs'
 import {
-    BackupJobError,
-    describeBackupFailure,
-    type BackupFailureCode,
-    type BackupJobRunner,
-} from './jobs'
+    BackupRefusedError,
+    describeProblem,
+    diskReserve,
+    outOfSpace,
+    type BackupActivity,
+    type BackupFailure,
+    type BackupProblemCode,
+    type DiskSpace,
+    type KnownBackup,
+} from './problems'
+import { createRestoreDesk } from './restore'
+import { detectSupervision } from './supervision'
 
-/** What stays free on the disk after a backup, so that Postdot can go on writing. */
-const diskReserve = 0.1
 const minuteMs = 60_000
 const hourMs = 60 * minuteMs
 /** The first look at the schedule waits for the server to settle. */
@@ -46,56 +52,6 @@ const firstCheckMs = 2 * minuteMs
 /** How long what a bucket holds is taken for granted before it is read again. */
 const copiesFreshMs = 5 * minuteMs
 const nobody: InstallationEventActor = { userId: null, name: null }
-
-export interface DiskSpace {
-    readonly freeBytes: number
-    readonly totalBytes: number
-}
-
-export interface BackupActivity {
-    readonly id: string
-    readonly kind: 'backup'
-    readonly origin: BackupOrigin
-    readonly step: 'preparing' | 'database' | 'files' | 'sending'
-    readonly doneBytes: number
-    readonly totalBytes: number
-    readonly startedAt: number
-}
-
-export type BackupProblemCode = BackupFailureCode | `bucket_${BackupBucketFailureCode}`
-
-export interface BackupFailure {
-    readonly at: number
-    /** `bucket_…`: the backup was made, and its copy did not reach the bucket. */
-    readonly code: BackupProblemCode
-    /** With `disk_full`: what must be free, and what is. */
-    readonly neededBytes: number | null
-    readonly freeBytes: number | null
-}
-
-export class BackupRefusedError extends Error {
-    readonly code: 'busy' | 'unavailable' | 'disk_full' | 'not_found' | 'invalid'
-    readonly neededBytes: number | null
-    readonly freeBytes: number | null
-
-    constructor(
-        code: BackupRefusedError['code'],
-        message: string,
-        disk: { readonly neededBytes: number; readonly freeBytes: number } | null = null
-    ) {
-        super(message)
-        this.name = 'BackupRefusedError'
-        this.code = code
-        this.neededBytes = disk?.neededBytes ?? null
-        this.freeBytes = disk?.freeBytes ?? null
-    }
-}
-
-/** One backup, wherever it is. */
-export interface KnownBackup extends StoredBackup {
-    readonly onServer: boolean
-    readonly inBucket: boolean
-}
 
 export type BackupBucketInput = Omit<BackupBucketSettings, 'secretAccessKey'> & {
     /** Absent to keep the one that is saved. */
@@ -122,6 +78,8 @@ export interface BackupServiceOptions {
     readonly inUse?: () => Promise<boolean>
     readonly onNotified?: (userIds: readonly string[]) => void
     readonly onError?: (error: unknown) => void
+    /** Drains and ends this process; the next one finds the restore that waits for it. */
+    readonly stopServer?: (reason: string) => void
     readonly now?: () => number
     readonly readDisk?: (directory: string) => Promise<DiskSpace>
     readonly serverTimeZone?: string
@@ -141,6 +99,7 @@ export function createBackupService(options: BackupServiceOptions) {
     let running: Promise<unknown> | undefined
     let abort = new AbortController()
     let timer: ReturnType<typeof setTimeout> | undefined
+    const supervision = detectSupervision()
     let started = false
     let bucket: { readonly settings: BackupBucketSettings; readonly client: BackupBucket } | null =
         null
@@ -216,10 +175,10 @@ export function createBackupService(options: BackupServiceOptions) {
 
     /** Holds the only place there is for a backup or a restore while `work` runs. */
     function occupy(
-        first: Omit<BackupActivity, 'id' | 'startedAt' | 'doneBytes' | 'totalBytes'>,
+        first: Pick<BackupActivity, 'kind' | 'name' | 'step'>,
         work: (update: (change: Partial<BackupActivity>) => void) => Promise<void>
     ): BackupActivity {
-        if (activity !== null)
+        if (activity !== null || desk?.restoring())
             throw new BackupRefusedError('busy', 'A backup or a restore is already running')
         abort = new AbortController()
         const mine: BackupActivity = {
@@ -263,12 +222,7 @@ export function createBackupService(options: BackupServiceOptions) {
         const settings = await store.readSettings()
         await mkdir(files.directory, { recursive: true, mode: 0o700 })
         const room = await measure()
-        if (!room.enough)
-            throw new BackupRefusedError(
-                'disk_full',
-                'There is not enough free space on the disk for a backup',
-                room
-            )
+        if (!room.enough) throw outOfSpace(room)
         const taken = new Set((await listKnown()).map(backup => backup.name))
         const name = freeBackupName(backupBaseName(now(), timeZoneOf(settings)), taken)
         const ownerId = `backup-${crypto.randomUUID()}`
@@ -282,7 +236,11 @@ export function createBackupService(options: BackupServiceOptions) {
                     madeBy: actor.name,
                 },
                 progress => {
-                    if (progress.step !== 'checking') update({ ...progress, step: progress.step })
+                    if (progress.step !== 'checking')
+                        update({
+                            ...progress,
+                            step: origin === 'before_restore' ? 'saving' : progress.step,
+                        })
                 },
                 abort.signal
             )
@@ -290,7 +248,9 @@ export function createBackupService(options: BackupServiceOptions) {
                 await store.releaseFence(ownerId)
                 throw error
             })
-        const client = await openBucket()
+        if (made.kind !== 'create') throw new Error('Unexpected answer of the backup')
+        // The server is about to stop: nobody waits for a bucket first.
+        const client = origin === 'before_restore' ? null : await openBucket()
         if (client !== null) {
             let sentBytes = 0
             update({ step: 'sending', doneBytes: 0, totalBytes: made.size })
@@ -322,7 +282,7 @@ export function createBackupService(options: BackupServiceOptions) {
         origin: BackupOrigin,
         actor: InstallationEventActor
     ): Promise<void> {
-        const failure = describeFailure(error)
+        const failure = describeProblem(error)
         // Stopping the server is not a failure of the backup: it starts again with the server.
         if (failure.code === 'stopped') return
         options.onError?.(error)
@@ -385,7 +345,7 @@ export function createBackupService(options: BackupServiceOptions) {
         const attempted = await lastAutomaticAttempt()
         if (attempted !== null && attempted >= lastPlanned(settings, now())) return
         if ((await options.inUse?.()) === false || activity !== null) return
-        occupy({ kind: 'backup', origin: 'automatic', step: 'preparing' }, async update => {
+        occupy({ kind: 'backup', name: null, step: 'preparing' }, async update => {
             try {
                 await make('automatic', nobody, update)
                 await applyRetention(settings)
@@ -394,6 +354,32 @@ export function createBackupService(options: BackupServiceOptions) {
             }
         })
         await running
+    }
+
+    const desk =
+        databaseFilename === null || folder === null
+            ? null
+            : createRestoreDesk({
+                  databaseFilename,
+                  files: folder,
+                  store,
+                  runJob: options.runJob,
+                  openBucket,
+                  readDisk,
+                  measure,
+                  saveBefore: async (actor, update) =>
+                      (await make('before_restore', actor, update)).name,
+                  stopServer: reason => options.stopServer?.(reason),
+                  onError: error => options.onError?.(error),
+                  now,
+              })
+
+    async function requireKnown(name: string): Promise<KnownBackup> {
+        requireFolder()
+        const backup = (await listKnown()).find(item => item.name === name)
+        if (backup === undefined)
+            throw new BackupRefusedError('not_found', 'This backup does not exist')
+        return backup
     }
 
     function plan(delay: number): void {
@@ -443,6 +429,8 @@ export function createBackupService(options: BackupServiceOptions) {
                     ? lastPlanned(settings, now() + 24 * hourMs)
                     : null,
                 activity,
+                check: desk?.view() ?? null,
+                restart: supervision,
                 backups,
                 mediaInBucket: options.mediaInBucket,
                 bucket: bucket === null ? null : bucketView(bucket.settings, copies.failure),
@@ -511,13 +499,8 @@ export function createBackupService(options: BackupServiceOptions) {
         async create(actor: InstallationEventActor): Promise<BackupActivity> {
             requireFolder()
             const room = await measure()
-            if (!room.enough && activity === null)
-                throw new BackupRefusedError(
-                    'disk_full',
-                    'There is not enough free space on the disk for a backup',
-                    room
-                )
-            return occupy({ kind: 'backup', origin: 'manual', step: 'preparing' }, async update => {
+            if (!room.enough && activity === null) throw outOfSpace(room)
+            return occupy({ kind: 'backup', name: null, step: 'preparing' }, async update => {
                 try {
                     await make('manual', actor, update)
                 } catch (error) {
@@ -527,13 +510,48 @@ export function createBackupService(options: BackupServiceOptions) {
         },
 
         async remove(name: string, actor: InstallationEventActor): Promise<void> {
-            const backup = (await listKnown()).find(item => item.name === name)
-            if (backup === undefined)
-                throw new BackupRefusedError('not_found', 'This backup does not exist')
+            const backup = await requireKnown(name)
+            if (activity?.name === name || desk?.view()?.name === name) {
+                if (activity !== null)
+                    throw new BackupRefusedError('busy', 'This backup is being used')
+                await desk?.forget()
+            }
             await erase(backup)
             if (backup.inBucket) await refreshCopies()
             await store.record({ action: 'backup.deleted', actor, subject: name })
         },
+
+        /**
+         * Reads a backup from end to end and prepares what a restore needs, while the server
+         * goes on. `check` in the view says what was found.
+         */
+        async inspect(name: string): Promise<BackupActivity> {
+            const backup = await requireKnown(name)
+            return occupy({ kind: 'check', name, step: 'preparing' }, update =>
+                desk!.inspect(backup, update, abort.signal)
+            )
+        },
+
+        /** Nobody wants the check any more. One that still runs is stopped. */
+        async forgetCheck(): Promise<void> {
+            if (activity?.kind === 'check') {
+                abort.abort()
+                await running?.catch(() => {})
+            }
+            await desk?.forget()
+        },
+
+        /** Starts replacing everything with the backup that was checked. */
+        restore(checkId: string, actor: InstallationEventActor): BackupActivity {
+            requireFolder()
+            const name = desk!.checked(checkId)
+            return occupy({ kind: 'restore', name, step: 'saving' }, update =>
+                desk!.restore(actor, update)
+            )
+        },
+
+        restoring: () => desk?.restoring() ?? false,
+        concludeRestore: async () => desk?.conclude(),
 
         /** Resolves when what runs now has ended, for a caller that waits for the result. */
         async settled(): Promise<void> {
@@ -575,19 +593,6 @@ const failureReasons: Partial<Record<BackupProblemCode, string>> & { readonly fa
     not_allowed: 'Postdot is not allowed to write in its backups folder.',
     busy: 'Another backup was already running.',
     failed: 'The backup could not be made. The server log says why.',
-}
-
-function describeFailure(error: unknown): Omit<BackupFailure, 'at'> {
-    if (error instanceof BackupRefusedError)
-        return {
-            code: error.code === 'disk_full' ? 'disk_full' : 'failed',
-            neededBytes: error.neededBytes,
-            freeBytes: error.freeBytes,
-        }
-    if (error instanceof BackupBucketError)
-        return { code: `bucket_${error.code}`, neededBytes: null, freeBytes: null }
-    const failure: BackupJobError = describeBackupFailure(error)
-    return { code: failure.code, neededBytes: null, freeBytes: null }
 }
 
 async function readDiskSpace(directory: string): Promise<DiskSpace> {

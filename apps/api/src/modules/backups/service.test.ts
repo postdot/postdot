@@ -7,14 +7,19 @@ import {
     closeDatabase,
     createDatabase,
     createInstallationBackupStore,
+    defaultMigrationsFolder,
+    forgetPendingRestore,
+    readPendingRestore,
     runMigrations,
     type PostdotDatabase,
 } from '@postdot/db'
+import { seedTestWorkspace } from '@postdot/db/testing'
 import { createLocalMediaStore } from '@postdot/media'
 
 import type { BackupBucketSettings } from './bucket'
 import { performBackupJob, type BackupJobRunner } from './jobs'
-import { createBackupService, type BackupServiceOptions, type DiskSpace } from './service'
+import type { DiskSpace } from './problems'
+import { createBackupService, type BackupServiceOptions } from './service'
 import { startTestBucket } from './test-bucket'
 
 const day = 24 * 3_600_000
@@ -47,7 +52,7 @@ const inProcess: BackupJobRunner = (job, onProgress) =>
                 maxObjectBytes: 1_000_000,
             }),
             mediaInBucket: false,
-            migrationsDirectory: '',
+            migrationsDirectory: defaultMigrationsFolder,
             secretKeys: () => undefined,
             postdotVersion: '0.13.0',
         },
@@ -68,6 +73,28 @@ function service(overrides: Partial<BackupServiceOptions> = {}) {
     })
 }
 
+async function seedPost(id: string, createdAt: number) {
+    const workspaceId = await seedTestWorkspace(database)
+    const run = (sql: string, ...values: (string | number)[]) => database.$client.run(sql, values)
+    run(
+        `insert into projects (id, name, workspace_id, created_at, updated_at)
+         values ('project', 'Project', ?, 1, 1) on conflict do nothing`,
+        workspaceId
+    )
+    run(
+        `insert into actors (id, project_id, kind, subject_id, display_name, created_at, updated_at)
+         values ('actor', 'project', 'human', 'ada', 'Ada', 1, 1) on conflict do nothing`
+    )
+    run(
+        `insert into posts (id, project_id, source_content, created_by_actor_id, created_at, updated_at)
+         values (?, 'project', ?, 'actor', ?, ?)`,
+        id,
+        JSON.stringify({ version: 1, blocks: [], media: [] }),
+        createdAt,
+        createdAt
+    )
+}
+
 const files = async () => (await readdir(join(directory, 'backups')).catch(() => [])).sort()
 async function view(backups: ReturnType<typeof service>) {
     const state = await backups.view()
@@ -78,8 +105,7 @@ async function view(backups: ReturnType<typeof service>) {
 describe('backups on a server', () => {
     it('makes one when asked, names it after the time and says who made it', async () => {
         const backups = service()
-        const activity = await backups.create(ada)
-        expect(activity.origin).toBe('manual')
+        expect((await backups.create(ada)).kind).toBe('backup')
         await expect(backups.create(ada)).rejects.toMatchObject({ code: 'busy' })
         await backups.settled()
 
@@ -174,7 +200,7 @@ describe('backups on a server', () => {
         let killed = true
         const backups = service({
             runJob: async (job, onProgress, signal) => {
-                if (!killed) return inProcess(job, onProgress, signal)
+                if (!killed || job.kind !== 'create') return inProcess(job, onProgress, signal)
                 // What a process that dies in the middle leaves in the database.
                 database.$client.run(
                     'insert into media_backup_fences (id, owner_id, expires_at) values (1, ?, ?)',
@@ -215,6 +241,83 @@ describe('backups on a server', () => {
         expect((await view(backups)).lastBackupAt).toBeNull()
         await backups.remove('notes.tar', ada)
         expect(await files()).toEqual([])
+    })
+
+    describe('restoring', () => {
+        const staging = () => readdir(directory).then(names => names.filter(n => /restore/.test(n)))
+
+        it('says what a backup holds and what would be lost, and changes nothing', async () => {
+            await seedPost('before', 1_000)
+            const backups = service()
+            await backups.create(ada)
+            await backups.settled()
+            const [backup] = (await view(backups)).backups
+            await seedPost('after', Date.now() + 1_000)
+
+            expect((await backups.inspect(backup!.name)).kind).toBe('check')
+            await expect(backups.remove(backup!.name, ada)).rejects.toMatchObject({ code: 'busy' })
+            await backups.settled()
+            const { check } = await view(backups)
+            expect(check).toMatchObject({
+                name: backup!.name,
+                problem: null,
+                secrets: 'kept',
+                about: { counts: { posts: 1 } },
+                changes: { postsCreated: 1, postsChanged: 0, postsPublished: 0 },
+            })
+            expect(await staging()).toHaveLength(1)
+            await backups.forgetCheck()
+            expect((await view(backups)).check).toBeNull()
+            expect(await staging()).toEqual([])
+            expect(() => backups.restore(check!.id, ada)).toThrow('Check this backup again')
+        })
+
+        it('saves the present state, leaves its instructions and stops the server', async () => {
+            const stopped: string[] = []
+            const backups = service({ stopServer: reason => stopped.push(reason) })
+            await backups.create(ada)
+            await backups.settled()
+            const [backup] = (await view(backups)).backups
+            await backups.inspect(backup!.name)
+            await backups.settled()
+            backups.restore((await view(backups)).check!.id, ada)
+            expect(backups.restoring()).toBe(true)
+            await backups.settled()
+
+            expect(stopped).toHaveLength(1)
+            const safety = (await view(backups)).backups.find(
+                item => item.about?.origin === 'before_restore'
+            )
+            expect(readPendingRestore(join(directory, 'postdot.sqlite'))).toMatchObject({
+                stage: 'requested',
+                archive: `backups/${backup!.name}`,
+                safetyBackupName: safety!.name,
+                requestedBy: ada,
+            })
+            await expect(backups.create(ada)).rejects.toMatchObject({ code: 'busy' })
+            // What the next server does once it runs, here on the database nobody replaced.
+            await forgetPendingRestore(join(directory, 'postdot.sqlite'))
+        }, 20_000)
+
+        it('refuses a broken file, and one there is no room for, before anything stops', async () => {
+            let disk = roomy
+            const backups = service({ readDisk: async () => disk })
+            await backups.create(ada)
+            await backups.settled()
+            const [good] = (await view(backups)).backups
+            const bytes = await Bun.file(join(directory, 'backups', good!.name)).bytes()
+            await Bun.write(join(directory, 'backups', 'cut.tar'), bytes.slice(0, -4_000))
+            const verdict = async (name: string) => {
+                await backups.inspect(name)
+                await backups.settled()
+                expect(await staging()).toHaveLength(name === good!.name && disk === roomy ? 1 : 0)
+                return (await view(backups)).check?.problem?.code ?? null
+            }
+            expect(await verdict('cut.tar')).toBe('incomplete')
+            expect(await verdict(good!.name)).toBeNull()
+            disk = { freeBytes: 100e9 + 4e6, totalBytes: 1_000e9 }
+            expect(await verdict(good!.name)).toBe('disk_full')
+        }, 20_000)
     })
 
     describe('with a bucket', () => {

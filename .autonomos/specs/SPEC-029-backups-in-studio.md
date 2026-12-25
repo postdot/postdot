@@ -66,10 +66,13 @@ With media on S3, the backup holds the database only, and says so.
 It replaces everything, for everybody. So:
 
 1. The file is checked completely while Postdot still runs: format, every checksum, a version this
-   server can read (its migrations are the same or older), enough room on the disk.
+   server can read (its migrations are the same or older), enough room on the disk. Its database is
+   unpacked beside the present one and brought to the schema of this server at once, so what can
+   fail fails before anything stops.
 2. The page says what will happen: the date of the backup, how many posts and accounts it holds,
    what was done since and will be lost, whether the accounts stay connected. The administrator
-   types the name of the installation and gives their password again.
+   types the address of the installation, which has no other name, and gives their password again.
+   Somebody who signs in without a password has signed in during the last ten minutes instead.
 3. The present state is backed up first, always, under "before a restore".
 4. Postdot writes what it is about to do in a file beside the database, tells the open pages, and
    stops. The process that starts next reads that file **before** it opens the database, restores,
@@ -77,9 +80,20 @@ It replaces everything, for everybody. So:
 5. Studio waits for the server to answer, asks to sign in again, and opens the recovery page that
    exists, where deliveries are resumed after a look.
 
-If the restore fails, the state of step 3 is put back and the page says so. A crash at any moment
-leads to one state or the other, never to half of each: the replacement is a rename, and the file
-of step 4 says how far it went.
+The replacement is one rename, and the present database keeps a second name beside it until the
+server has started on the restored one. If the restore fails, or if the server dies three times on
+the restored database, that file takes its place back, and the page says so. This is safer than
+restoring the backup of step 3, which stays for people: nothing has to be copied. Media are only ever
+added, so the present database always finds its own. A crash at any moment leads to one state or the
+other, never to half of each: the file of step 4 says how far it went.
+
+A server killed while it stops leaves its runtime marker, which stops every later start until
+somebody removes it ([ADR-068](../decisions/ADR-068-runtime-quiescence-sidecar-lock.md)). Nobody is
+there to do that during a restore. The process that asks for it, and the one that does it, also hold
+a lock that the system releases when they end, and their marker's token is in the file of step 4. The
+next start removes that marker, and no other, when the lock is free.
+
+While media are copied back, the port answers that a restore is running and how far it is.
 
 Nothing restarts a server that is not supervised. The page knows whether it will come back
 (container with a restart rule, systemd) or says which command to type.

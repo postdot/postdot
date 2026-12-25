@@ -10,6 +10,7 @@ import {
     closeDatabase,
     createMediaAssetStore,
     createRecoveryHold,
+    readPendingRestore,
     readRecoveryHold,
     releaseRecoveryHold,
     backupDatabase,
@@ -229,6 +230,10 @@ export async function runMaintenanceCommand(
     }
 
     const input = requiredOption(args, '--input')
+    if (readPendingRestore(databaseFilename) !== null)
+        throw new Error(
+            'A restore asked in Studio is waiting. Start Postdot once so that it ends, then try again.'
+        )
     if (await looksLikeBackupArchive(input)) {
         const secretKeys = options.secretKeys?.()
         const restored = await restoreBackupArchive({

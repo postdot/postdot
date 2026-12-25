@@ -39,6 +39,18 @@ export {
     type InstallationEventActor,
 } from './installation-backup-store'
 export {
+    discardStagedRestore,
+    forgetPendingRestore,
+    readPendingRestore,
+    requestPendingRestore,
+    resumePendingRestore,
+    stageBackupRestore,
+    undoPendingRestore,
+    type PendingRestore,
+    type PendingRestoreStep,
+    type StagedRestore,
+} from './pending-restore'
+export {
     BackupArchiveError,
     createBackupArchive,
     estimateBackupSize,

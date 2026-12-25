@@ -129,6 +129,16 @@ export function createInstallationBackupStore(
         ) values (?1, null, ?2, null, ?3, 'backup_failed', 'error', 'installation', 'backups', ?4, ?5, ?6)
     `)
 
+    const changes = sql.statement<{
+        readonly postsCreated: number
+        readonly postsChanged: number
+        readonly postsPublished: number
+    }>(`
+        select
+            (select count(*) from posts where created_at > ?1 and deleted_at is null) as "postsCreated",
+            (select count(*) from posts where updated_at > ?1 and created_at <= ?1) as "postsChanged",
+            (select count(distinct post_id) from publications where published_at > ?1) as "postsPublished"
+    `)
     const releaseFence = sql.statement<void>('delete from media_backup_fences where owner_id = ?1')
 
     async function record(input: RecordInstallationEventInput): Promise<InstallationEvent> {
@@ -182,6 +192,16 @@ export function createInstallationBackupStore(
         ): Promise<InstallationEvent | null> {
             const row = await lastEvent.get(action, or)
             return row === null ? null : toEvent(row)
+        },
+
+        /** What a restore of a backup made at `since` would lose. */
+        async changesSince(since: number) {
+            const row = await changes.get(since)
+            return {
+                postsCreated: Number(row?.postsCreated ?? 0),
+                postsChanged: Number(row?.postsChanged ?? 0),
+                postsPublished: Number(row?.postsPublished ?? 0),
+            }
         },
 
         /** Lifts the fence of a backup whose process was stopped before it could. */

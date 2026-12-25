@@ -3,10 +3,12 @@ import { setPriority } from 'node:os'
 import {
     BackupArchiveError,
     createBackupArchive,
+    stageBackupRestore,
     type BackupAbout,
     type BackupArchiveErrorCode,
     type BackupOrigin,
     type BackupProgress,
+    type StagedRestore,
     type StoredSecretKeySource,
 } from '@postdot/db'
 import type { MediaStore } from '@postdot/media'
@@ -16,7 +18,9 @@ import type { MediaStore } from '@postdot/media'
  * The work runs in a process of its own: the same program, with a job on its standard input,
  * that answers one JSON line per step.
  */
-export type BackupJob = {
+export type BackupJob = CreateBackupJob | StageRestoreJob
+
+export interface CreateBackupJob {
     readonly kind: 'create'
     readonly destinationFilename: string
     readonly ownerId: string
@@ -24,7 +28,20 @@ export type BackupJob = {
     readonly madeBy: string | null
 }
 
-export type BackupJobResult = {
+/** Checks a backup from end to end and unpacks its database beside the present one. */
+export interface StageRestoreJob {
+    readonly kind: 'stage'
+    readonly archiveFilename: string
+    readonly maximumDatabaseBytes: number
+}
+
+export type BackupJobResult = CreatedBackup | StagedBackup
+
+export interface StagedBackup extends StagedRestore {
+    readonly kind: 'stage'
+}
+
+export interface CreatedBackup {
     readonly kind: 'create'
     readonly about: BackupAbout
     readonly size: number
@@ -71,6 +88,19 @@ export async function performBackupJob(
     context: BackupJobContext,
     onProgress: (progress: BackupProgress) => void
 ): Promise<BackupJobResult> {
+    if (job.kind === 'stage') {
+        const secretKeys = context.secretKeys()
+        const staged = await stageBackupRestore({
+            databaseFilename: context.databaseFilename,
+            archiveFilename: job.archiveFilename,
+            maximumDatabaseBytes: job.maximumDatabaseBytes,
+            mediaStore: context.mediaStore,
+            migrationsFolder: context.migrationsDirectory,
+            ...(secretKeys === undefined ? {} : { secretKeys }),
+            onProgress,
+        })
+        return { kind: 'stage', ...staged }
+    }
     const created = await createBackupArchive({
         databaseFilename: context.databaseFilename,
         destinationFilename: job.destinationFilename,

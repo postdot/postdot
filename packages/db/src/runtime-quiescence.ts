@@ -43,7 +43,9 @@ export interface RuntimeQuiescenceLock {
  */
 export function acquireRuntimeQuiescenceLock(
     databaseFilename: string,
-    owner: RuntimeQuiescenceOwner
+    owner: RuntimeQuiescenceOwner,
+    /** Chosen by a caller that wrote it down first, to recognise its own marker later. */
+    options: { readonly token?: string } = {}
 ): RuntimeQuiescenceLock {
     if (databaseFilename === ':memory:') {
         throw new Error('Runtime quiescence requires a filesystem-backed database')
@@ -65,7 +67,7 @@ export function acquireRuntimeQuiescenceLock(
         throw error
     }
 
-    const token = randomUUID()
+    const token = options.token ?? randomUUID()
     const record = {
         version: RUNTIME_LOCK_VERSION,
         owner,
@@ -102,6 +104,15 @@ export function acquireRuntimeQuiescenceLock(
             return outcome
         },
     }
+}
+
+/**
+ * Removes a marker whose owner is proven dead, recognised by its token. The proof is the
+ * caller's: see `pending-restore.ts`. Any other marker stays, and stops the server as usual.
+ */
+export function clearRuntimeMarker(databaseFilename: string, tokens: readonly string[]): void {
+    const lockFilename = `${resolve(databaseFilename)}${RUNTIME_LOCK_SUFFIX}`
+    for (const token of tokens) if (removeLockIfOwned(lockFilename, token)) return
 }
 
 function removeLockIfOwned(lockFilename: string, token: string): boolean {
