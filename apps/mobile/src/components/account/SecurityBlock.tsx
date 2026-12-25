@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { readAccount } from '../../lib/account'
 import { readInstallationAccess } from '../../lib/api'
@@ -23,6 +23,14 @@ export function SecurityBlock() {
     const access = useCachedQuery(session ? queryKeys.access() : null, signal =>
         readInstallationAccess(connection!, signal)
     )
+    // Changing the password or the second step replaces the session. The account is read again once
+    // the new one is in use: the server knows nobody under the old one.
+    const readWith = useRef(connection)
+    useEffect(() => {
+        if (readWith.current === connection) return
+        readWith.current = connection
+        queryCache.invalidate(queryKeys.account())
+    }, [connection])
     if (!session) return null
     const close = () => setOpened(null)
     const changed = () => queryCache.invalidate(queryKeys.account())
