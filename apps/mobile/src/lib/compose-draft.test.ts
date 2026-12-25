@@ -266,6 +266,65 @@ describe('parseComposeDraft', () => {
             )
         ).toBeNull()
     })
+
+    it('opens an older draft without fields, alt text or mediaOrder, and round-trips new fields', () => {
+        const legacy = parseComposeDraft(
+            JSON.stringify({
+                title: 'Old',
+                showTitle: true,
+                text: 'Legacy body',
+                channelIds: ['c1'],
+                versions: { c1: { text: 'Own text', thread: ['Reply'] } },
+                mode: 'now',
+                civil: null,
+                media: [{ uri: 'file:///old.jpg', fileName: 'old.jpg', mimeType: 'image/jpeg' }],
+                libraryMedia: [{ assetId: 'lib-1', fileName: 'lib.jpg' }],
+            })
+        )
+        expect(legacy).not.toBeNull()
+        expect(legacy?.versions).toEqual({ c1: { text: 'Own text', thread: ['Reply'] } })
+        expect(legacy?.mediaOrder).toBeUndefined()
+
+        const modern = parseComposeDraft(
+            JSON.stringify({
+                title: '',
+                showTitle: false,
+                text: 'With options',
+                channelIds: ['c1'],
+                versions: {
+                    c1: {
+                        text: null,
+                        thread: [],
+                        fields: {
+                            '/visibility': 'unlisted',
+                            '/poll': { options: ['A', 'B'], expiresIn: 86400 },
+                        },
+                    },
+                },
+                mode: 'now',
+                civil: null,
+                media: [
+                    {
+                        uri: 'file:///a.jpg',
+                        fileName: 'a.jpg',
+                        mimeType: 'image/jpeg',
+                        accessibilityText: 'Harbor view',
+                    },
+                ],
+                libraryMedia: [
+                    { assetId: 'lib-1', fileName: 'lib.jpg', accessibilityText: 'Bridge' },
+                ],
+                mediaOrder: ['library:lib-1', 'picked:file:///a.jpg'],
+            })
+        )
+        expect(modern?.versions?.c1?.fields).toEqual({
+            '/visibility': 'unlisted',
+            '/poll': { options: ['A', 'B'], expiresIn: 86400 },
+        })
+        expect(modern?.media[0]?.accessibilityText).toBe('Harbor view')
+        expect(modern?.libraryMedia?.[0]?.accessibilityText).toBe('Bridge')
+        expect(modern?.mediaOrder).toEqual(['library:lib-1', 'picked:file:///a.jpg'])
+    })
 })
 
 describe('isEmptyComposeDraft', () => {
@@ -361,6 +420,52 @@ describe('hasUnsavedComposeChanges', () => {
             hasUnsavedComposeChanges(
                 composeSnapshot({ ...base, mode: 'later', civil: { ...civil, hour: 10 } }),
                 initial
+            )
+        ).toBe(true)
+        expect(
+            hasUnsavedComposeChanges(
+                composeSnapshot({
+                    ...base,
+                    versions: {
+                        a: { text: null, thread: [], fields: { '/visibility': 'private' } },
+                    },
+                }),
+                initial
+            )
+        ).toBe(true)
+        const withMediaInitial = composeSnapshot({
+            ...base,
+            media: [{ uri: 'file:///a.jpg', fileName: 'a.jpg', mimeType: null }],
+            libraryMedia: [{ assetId: 'lib-1', fileName: 'b.jpg' }],
+            mediaOrder: ['picked:file:///a.jpg', 'library:lib-1'],
+        })
+        expect(
+            hasUnsavedComposeChanges(
+                composeSnapshot({
+                    ...base,
+                    media: [
+                        {
+                            uri: 'file:///a.jpg',
+                            fileName: 'a.jpg',
+                            mimeType: null,
+                            accessibilityText: 'A boat',
+                        },
+                    ],
+                    libraryMedia: [{ assetId: 'lib-1', fileName: 'b.jpg' }],
+                    mediaOrder: ['picked:file:///a.jpg', 'library:lib-1'],
+                }),
+                withMediaInitial
+            )
+        ).toBe(true)
+        expect(
+            hasUnsavedComposeChanges(
+                composeSnapshot({
+                    ...base,
+                    media: [{ uri: 'file:///a.jpg', fileName: 'a.jpg', mimeType: null }],
+                    libraryMedia: [{ assetId: 'lib-1', fileName: 'b.jpg' }],
+                    mediaOrder: ['library:lib-1', 'picked:file:///a.jpg'],
+                }),
+                withMediaInitial
             )
         ).toBe(true)
     })

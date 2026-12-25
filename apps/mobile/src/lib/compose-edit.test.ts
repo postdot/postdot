@@ -98,6 +98,66 @@ describe('projectEditedDraftContent', () => {
         expect(projectEditedDraftContent({ text: 'Channel words' }, edited)).toBeNull()
         expect(projectEditedDraftContent({ thread: [{ text: 'Hello world' }] }, edited)).toBeNull()
     })
+
+    it('updates edited alt text, clears emptied alt text and omits it when profile disallows it', () => {
+        expect(
+            projectEditedDraftContent(
+                {
+                    text: 'Hello world',
+                    media: [{ assetId: 'asset-1', accessibilityText: 'Old alt' }],
+                },
+                {
+                    ...edited,
+                    media: [{ assetId: 'asset-1', accessibilityText: 'New alt' }],
+                }
+            )
+        ).toEqual({
+            text: 'Edited text',
+            media: [{ assetId: 'asset-1', accessibilityText: 'New alt' }],
+        })
+
+        expect(
+            projectEditedDraftContent(
+                {
+                    text: 'Hello world',
+                    media: [{ assetId: 'asset-1', accessibilityText: 'Old alt' }],
+                },
+                {
+                    ...edited,
+                    media: [{ assetId: 'asset-1', accessibilityText: '' }],
+                }
+            )
+        ).toEqual({
+            text: 'Edited text',
+            media: [{ assetId: 'asset-1' }],
+        })
+
+        expect(
+            projectEditedDraftContent(
+                {
+                    text: 'Hello world',
+                    media: [{ assetId: 'asset-1' }],
+                },
+                {
+                    ...edited,
+                    media: [{ assetId: 'asset-1', accessibilityText: 'Ignored on video-only' }],
+                    profile: {
+                        fieldBindings: [
+                            {
+                                id: 'media',
+                                semantic: 'ordered_media',
+                                path: '/media',
+                                item: { assetIdPath: '/assetId' },
+                            },
+                        ],
+                    },
+                }
+            )
+        ).toEqual({
+            text: 'Edited text',
+            media: [{ assetId: 'asset-1' }],
+        })
+    })
 })
 
 describe('draftFromPost', () => {

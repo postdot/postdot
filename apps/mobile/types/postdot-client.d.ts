@@ -635,11 +635,13 @@ export interface CreatePostBody {
     readonly cadenceConfirmation?: string
     readonly title?: string
     readonly sourceContent: {
-        readonly body: { readonly text: string; readonly format: 'plain_text' }
-        readonly media: { readonly assetId: string }[]
+        readonly headline?: string
+        readonly body?: { readonly text: string; readonly format: 'plain_text' }
+        readonly media: { readonly assetId: string; readonly accessibilityText?: string }[]
     }
     readonly publications: {
         readonly channelId: string
+        readonly targetContent?: Readonly<Record<string, unknown>>
         readonly deliveryMode: 'manual' | 'automatic'
         readonly scheduledAt: number | null
         readonly publishNow?: boolean

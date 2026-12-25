@@ -1,4 +1,4 @@
-import { QUOTE_APPROVAL_POLICY_PATH, QUOTE_URL_PATH } from '@postdot/core'
+import { isChannelOptionField, QUOTE_APPROVAL_POLICY_PATH, QUOTE_URL_PATH } from '@postdot/core'
 import { Button } from '@postdot/ui/components/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@postdot/ui/components/popover'
 import { cn } from '@postdot/ui/lib/utils'
@@ -26,9 +26,7 @@ const SUMMARY_LENGTH = 28
 
 /** Fields a person sets while writing: shown as chips under the text, never folded away. */
 export function isChannelOption(field: TargetEditorField): boolean {
-    if (['primary_text', 'headline', 'ordered_media'].includes(field.semantic)) return false
-    if (field.kind.startsWith('provider:')) return !field.kind.endsWith(':thread')
-    return ['text', 'number', 'boolean', 'enum', 'string-list'].includes(field.kind)
+    return isChannelOptionField(field)
 }
 
 /**

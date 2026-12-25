@@ -26,6 +26,8 @@ export interface ComposeDraft {
     readonly media: readonly PickedMediaFile[]
     /** Project library assets attached from the library picker, by server id. */
     readonly libraryMedia?: readonly LibraryAttachment[]
+    /** Unified display and publish order across local picks and library assets. */
+    readonly mediaOrder?: readonly string[]
 }
 
 export interface ComposeDraftScope {
@@ -107,11 +109,14 @@ function libraryReferences(value: unknown): LibraryAttachment[] {
     const attachments: LibraryAttachment[] = []
     for (const entry of value) {
         if (!isRecord(entry)) continue
-        const { assetId, fileName } = entry
+        const { assetId, fileName, accessibilityText } = entry
         if (typeof assetId !== 'string' || assetId.length === 0) continue
         attachments.push({
             assetId,
             fileName: typeof fileName === 'string' ? fileName : '',
+            ...(typeof accessibilityText === 'string' && accessibilityText.length > 0
+                ? { accessibilityText }
+                : {}),
         })
     }
     return attachments
@@ -122,7 +127,7 @@ function mediaReferences(value: unknown): PickedMediaFile[] {
     const files: PickedMediaFile[] = []
     for (const entry of value) {
         if (!isRecord(entry)) continue
-        const { uri, fileName, mimeType, mediaType, size } = entry
+        const { uri, fileName, mimeType, mediaType, size, accessibilityText } = entry
         if (typeof uri !== 'string' || uri.length === 0 || typeof fileName !== 'string') continue
         files.push({
             uri,
@@ -130,6 +135,9 @@ function mediaReferences(value: unknown): PickedMediaFile[] {
             mimeType: typeof mimeType === 'string' ? mimeType : null,
             ...(mediaType === 'image' || mediaType === 'video' ? { mediaType } : {}),
             ...(typeof size === 'number' && Number.isFinite(size) ? { size } : {}),
+            ...(typeof accessibilityText === 'string' && accessibilityText.length > 0
+                ? { accessibilityText }
+                : {}),
         })
     }
     return files
@@ -160,6 +168,7 @@ export function parseComposeDraft(raw: string): ComposeDraft | null {
         civil,
         media: mediaReferences(parsed.media),
         libraryMedia: libraryReferences(parsed.libraryMedia),
+        ...(Array.isArray(parsed.mediaOrder) ? { mediaOrder: stringList(parsed.mediaOrder) } : {}),
     }
     return isEmptyComposeDraft(draft) ? null : draft
 }
@@ -177,6 +186,9 @@ function serializeComposeDraft(draft: ComposeDraft): string {
         libraryMedia: (draft.libraryMedia ?? []).map(attachment => ({
             assetId: attachment.assetId,
             fileName: attachment.fileName,
+            ...(attachment.accessibilityText === undefined || attachment.accessibilityText === ''
+                ? {}
+                : { accessibilityText: attachment.accessibilityText }),
         })),
         media: draft.media.map(file => ({
             uri: file.uri,
@@ -184,7 +196,13 @@ function serializeComposeDraft(draft: ComposeDraft): string {
             mimeType: file.mimeType ?? null,
             ...(file.mediaType === undefined ? {} : { mediaType: file.mediaType }),
             ...(file.size === undefined ? {} : { size: file.size }),
+            ...(file.accessibilityText === undefined || file.accessibilityText === ''
+                ? {}
+                : { accessibilityText: file.accessibilityText }),
         })),
+        ...(draft.mediaOrder === undefined || draft.mediaOrder.length === 0
+            ? {}
+            : { mediaOrder: [...draft.mediaOrder] }),
     })
 }
 
@@ -284,6 +302,8 @@ export interface ComposeSnapshot {
     readonly text: string
     readonly mediaUris: readonly string[]
     readonly libraryAssetIds: readonly string[]
+    readonly mediaAltTexts: Readonly<Record<string, string>>
+    readonly mediaOrder: readonly string[]
     readonly channelIds: readonly string[]
     readonly versions: ChannelVersions
     readonly tagIds: readonly string[]
@@ -296,17 +316,29 @@ export function composeSnapshot(input: {
     readonly text: string
     readonly media: readonly PickedMediaFile[]
     readonly libraryMedia?: readonly LibraryAttachment[]
+    readonly mediaOrder?: readonly string[]
     readonly channelIds: Iterable<string>
     readonly versions?: ChannelVersions
     readonly tagIds?: Iterable<string>
     readonly mode: 'now' | 'later'
     readonly civil: CivilDateTime
 }): ComposeSnapshot {
+    const mediaAltTexts: Record<string, string> = {}
+    for (const file of input.media) {
+        const alt = file.accessibilityText?.trim() ?? ''
+        if (alt.length > 0) mediaAltTexts[`picked:${file.uri}`] = alt
+    }
+    for (const attachment of input.libraryMedia ?? []) {
+        const alt = attachment.accessibilityText?.trim() ?? ''
+        if (alt.length > 0) mediaAltTexts[`library:${attachment.assetId}`] = alt
+    }
     return {
         title: input.title,
         text: input.text,
         mediaUris: input.media.map(file => file.uri),
         libraryAssetIds: (input.libraryMedia ?? []).map(attachment => attachment.assetId),
+        mediaAltTexts,
+        mediaOrder: [...(input.mediaOrder ?? [])],
         channelIds: [...input.channelIds],
         versions: input.versions ?? {},
         tagIds: [...(input.tagIds ?? [])],
@@ -355,6 +387,9 @@ export function hasUnsavedComposeChanges(
     if (current.libraryAssetIds.length !== initial.libraryAssetIds.length) return true
     if (current.libraryAssetIds.some((id, index) => id !== initial.libraryAssetIds[index]))
         return true
+    if (current.mediaOrder.length !== initial.mediaOrder.length) return true
+    if (current.mediaOrder.some((key, index) => key !== initial.mediaOrder[index])) return true
+    if (JSON.stringify(current.mediaAltTexts) !== JSON.stringify(initial.mediaAltTexts)) return true
     if (!sameStringSet(current.channelIds, initial.channelIds)) return true
     if (!sameVersions(current.versions, initial.versions)) return true
     if (!sameStringSet(current.tagIds, initial.tagIds)) return true

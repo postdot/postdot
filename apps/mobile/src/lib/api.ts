@@ -2345,6 +2345,11 @@ export function publicationForIntent(
     }
 }
 
+export interface CreateMobilePostMediaRef {
+    readonly assetId: string
+    readonly accessibilityText?: string
+}
+
 export interface CreateMobilePostInput {
     /** Names this act of creating, so a retry after a lost answer returns the same post. */
     readonly submissionId: string
@@ -2356,6 +2361,8 @@ export interface CreateMobilePostInput {
     readonly intent: CreateIntent
     readonly cadenceConfirmation?: string
     readonly mediaAssetIds?: readonly string[]
+    /** Ordered media references with optional accessibility text; supersedes `mediaAssetIds`. */
+    readonly media?: readonly CreateMobilePostMediaRef[]
     /** What a channel publishes when it does not publish the text above. */
     readonly contents?: Readonly<Record<string, Readonly<Record<string, unknown>>>>
 }
@@ -2366,6 +2373,12 @@ export async function createPost(
     input: CreateMobilePostInput
 ) {
     const title = input.title?.trim()
+    const mediaInput: readonly CreateMobilePostMediaRef[] =
+        input.media ?? (input.mediaAssetIds ?? []).map(assetId => ({ assetId }))
+    const media = mediaInput.map(item => {
+        const alt = item.accessibilityText?.trim()
+        return alt ? { assetId: item.assetId, accessibilityText: alt } : { assetId: item.assetId }
+    })
     return unwrap(
         await client.api.projects({ projectId }).posts.post({
             submissionId: input.submissionId,
@@ -2375,8 +2388,10 @@ export async function createPost(
             ...(title !== undefined && title.length > 0 ? { title } : {}),
             sourceContent: {
                 ...(title !== undefined && title.length > 0 ? { headline: title } : {}),
-                body: { text: input.text, format: 'plain_text' as const },
-                media: (input.mediaAssetIds ?? []).map(assetId => ({ assetId })),
+                ...(input.text.trim().length > 0 || media.length === 0
+                    ? { body: { text: input.text, format: 'plain_text' as const } }
+                    : {}),
+                media,
             },
             publications: input.channelIds.map(channelId => ({
                 channelId,
@@ -2395,6 +2410,7 @@ export interface PickedMediaFile {
     readonly mimeType?: string | null
     readonly mediaType?: 'image' | 'video'
     readonly size?: number
+    readonly accessibilityText?: string
     /** The document this picture was drawn from, so it can be opened and changed again. */
     readonly editorState?: string
 }

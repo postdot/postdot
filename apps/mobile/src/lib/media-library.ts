@@ -25,6 +25,7 @@ export interface LibraryMediaItem {
 export interface LibraryAttachment {
     readonly assetId: string
     readonly fileName: string
+    readonly accessibilityText?: string
 }
 
 /**
@@ -82,14 +83,21 @@ export function appendLibraryPage(
  */
 export function appendLibraryAttachments(
     current: readonly LibraryAttachment[],
-    items: readonly Pick<LibraryMediaItem, 'assetId' | 'fileName'>[]
+    items: readonly (Pick<LibraryMediaItem, 'assetId' | 'fileName'> & {
+        readonly accessibilityText?: string | null
+    })[]
 ): readonly LibraryAttachment[] {
     const seen = new Set(current.map(attachment => attachment.assetId))
     const next = [...current]
     for (const item of items) {
         if (seen.has(item.assetId)) continue
         seen.add(item.assetId)
-        next.push({ assetId: item.assetId, fileName: item.fileName })
+        const alt = item.accessibilityText?.trim()
+        next.push({
+            assetId: item.assetId,
+            fileName: item.fileName,
+            ...(alt ? { accessibilityText: alt } : {}),
+        })
     }
     return next
 }
