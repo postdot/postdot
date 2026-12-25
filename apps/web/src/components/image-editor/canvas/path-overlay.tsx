@@ -14,10 +14,10 @@ const handle = 'fill-white stroke-primary dark:stroke-[#2457d6]'
 const held = 'fill-primary stroke-white dark:fill-[#2457d6]'
 
 /** A line that shows on any picture: a light edge under the color of what is picked. */
-function Line({ d, faint = false }: { readonly d: string; readonly faint?: boolean }) {
+function Line({ d, edge = true }: { readonly d: string; readonly edge?: boolean }) {
     return (
         <g className="fill-none" strokeLinejoin="round" strokeLinecap="round">
-            <path d={d} stroke="#ffffff" strokeWidth={3.5} strokeOpacity={faint ? 0.45 : 0.7} />
+            {edge ? <path d={d} stroke="#ffffff" strokeWidth={3} strokeOpacity={0.6} /> : null}
             <path d={d} className="stroke-primary dark:stroke-[#2457d6]" strokeWidth={1.5} />
         </g>
     )
@@ -63,11 +63,14 @@ export function PathOverlay({
         return d
     }
     const last = points.at(-1)!
+    const unit = toScreen({ x: 1, y: 0 }).x - toScreen({ x: 0, y: 0 }).x
+    // Over a line wide enough to be seen by itself, the edge would only change its color.
+    const thin = layer.stroke === null || layer.strokeWidth * unit < 3
     const target = closes ? points[0]! : next && cornerPoint(next)
     return (
         <g data-path-points={points.length}>
-            {target ? <Line d={written([last, target], false)} faint /> : null}
-            {points.length > 1 ? <Line d={written(points, layer.closed)} /> : null}
+            {target ? <Line d={written([last, target], false)} /> : null}
+            {points.length > 1 ? <Line d={written(points, layer.closed)} edge={thin} /> : null}
             {shownHandles(points, layer.closed, picked).map(({ index, side, at }) => {
                 const [foot, end] = [toScreen(points[index]!), toScreen(at)]
                 return (

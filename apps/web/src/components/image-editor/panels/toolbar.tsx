@@ -91,7 +91,10 @@ export function Toolbar({
     const active = SHAPES.find(([kind]) => kind === tool)?.[0] ?? shape
     const [, name, ShapeIcon, key] = SHAPES.find(([kind]) => kind === active)!
     const [lastStroke, setLastStroke] = useState<StrokeTool | 'pen'>('pencil')
-    const stroke = DRAW_TOOLS.find(([kind]) => kind === tool)?.[0] ?? lastStroke
+    // Also when it was taken with its key.
+    const drawn = DRAW_TOOLS.find(([kind]) => kind === tool)?.[0]
+    if (drawn !== undefined && drawn !== lastStroke) setLastStroke(drawn)
+    const stroke = drawn ?? lastStroke
     const [, strokeName, strokeIcon, strokeKey] = DRAW_TOOLS.find(([kind]) => kind === stroke)!
     const [emojiOpen, setEmojiOpen] = useState(false)
 
@@ -143,10 +146,7 @@ export function Toolbar({
                     icon,
                     shortcut,
                 ])}
-                onTool={kind => {
-                    setLastStroke(kind)
-                    onTool(kind)
-                }}
+                onTool={onTool}
             />
             {button('blur', m.image_blur_label(), <BlurIcon />, 'B')}
             <ImagePicker projectId={projectId} onFiles={onAddFiles} onAsset={onAddAsset} />

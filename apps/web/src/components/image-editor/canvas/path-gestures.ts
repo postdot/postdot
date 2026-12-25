@@ -199,7 +199,7 @@ export function pathGestures({
             if (before.layers.length >= MAX_LAYERS) return null
         }
         const { at, closes, points } = aim(point, event, touch)
-        if (layer !== null && closes) return close(layer, points)
+        if (layer !== null && closes) return close(layer, points, point)
         if (layer !== null && away(points.at(-1)!, point) <= reachOf(touch)) return releave(layer)
         if (points.length >= MAX_PATH_POINTS) return null
         const id = layer?.id ?? layerId()
@@ -223,7 +223,8 @@ export function pathGestures({
         return {
             cursor: 'crosshair',
             move: (to, { shiftKey, altKey }) => {
-                const pull = from(at, shiftKey ? atRightAngle(at, to) : to)
+                // Seen from where it was pressed: the point may have moved to line up.
+                const pull = from(point, shiftKey ? atRightAngle(point, to) : to)
                 // Alt leaves the line that arrives as it is, and only turns the one that leaves.
                 added = altKey ? { ...added, out: pull } : pulledPoint(at, pull)
                 place()
@@ -232,7 +233,7 @@ export function pathGestures({
         }
     }
 
-    function close(layer: PathLayer, points: readonly PathPoint[]): Gesture {
+    function close(layer: PathLayer, points: readonly PathPoint[], pressed: Point): Gesture {
         const first = points[0]!
         const join = (start: PathPoint) =>
             show(withPagePath(layer, [start, ...points.slice(1)], true))
@@ -241,7 +242,7 @@ export function pathGestures({
         return {
             cursor: 'crosshair',
             move: (to, event) => {
-                const pull = from(first, event.shiftKey ? atRightAngle(first, to) : to)
+                const pull = from(pressed, event.shiftKey ? atRightAngle(pressed, to) : to)
                 join({ ...first, in: { x: -pull.x, y: -pull.y } })
             },
             end: () => {
