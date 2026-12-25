@@ -1,6 +1,6 @@
 import { builderRecord, sameProfile } from '@postdot/core/channel-rules'
-import { useCallback, useState, type ReactNode } from 'react'
-import { ScrollView, Text, View } from 'react-native'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { BackHandler, ScrollView, Text, View } from 'react-native'
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
@@ -101,7 +101,21 @@ function RulesForm({
     const [error, setError] = useState<string | null>(null)
     const [outdated, setOutdated] = useState(false)
     const dirty = !sameProfile(rules, kept)
-    useUnsavedBack({ dirty: dirty && stage.kind !== 'applied', busy, onClose, setGuard })
+    const reviewing = stage.kind === 'review'
+    const back = useCallback(
+        () => (reviewing ? setStage({ kind: 'edit' }) : onClose()),
+        [reviewing, onClose]
+    )
+    useUnsavedBack({ dirty: dirty && stage.kind !== 'applied', busy, onClose: back, setGuard })
+    // Back from what would change is back to the rules, with the button of the phone too.
+    useEffect(() => {
+        if (!reviewing || busy) return
+        const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+            setStage({ kind: 'edit' })
+            return true
+        })
+        return () => subscription.remove()
+    }, [reviewing, busy])
 
     const report: Report = useCallback((name, valid) => {
         setRefused(current => {
@@ -256,7 +270,7 @@ function RulesForm({
             }>
             <View style={{ gap: 4, paddingHorizontal: 4 }}>
                 {heading(first.channel)}
-                <MutedText>{say('profile_editor_description')}</MutedText>
+                {platform ? null : <MutedText>{say('profile_editor_description')}</MutedText>}
             </View>
             {offered === null || dirty ? null : (
                 <View style={{ gap: 8 }}>

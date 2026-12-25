@@ -1,4 +1,3 @@
-import { collectTargetEditorFields } from '@postdot/core'
 import {
     builderRecord,
     canCreateJsonBody,
@@ -22,7 +21,7 @@ import { useState } from 'react'
 import { Pressable, View } from 'react-native'
 
 import { askName } from '../../lib/ask'
-import { requestPart, type Rules } from '../../lib/channel-rules'
+import { contentParts, requestPart, type Rules } from '../../lib/channel-rules'
 import { useApp } from '../../lib/state'
 import { studioKey } from '../../lib/studio-messages'
 import { SolarIcon } from '../Icon'
@@ -319,7 +318,7 @@ function Property({
                 <SettingsRow label={say('request_body_preserved')} />
             </GroupedSection>
         )
-    const parts = collectTargetEditorFields(rules)
+    const parts = contentParts(rules, say)
     const source = sourceOf(expression)
     const keep = (next: Rules | null) => {
         if (next !== null) onChange(next)

@@ -94,7 +94,8 @@ export function RulesParts({
 
     const ordered = [
         ...fields.filter(({ semantic }) => semantic === 'headline'),
-        ...fields.filter(({ semantic }) => semantic !== 'headline'),
+        ...fields.filter(({ semantic }) => semantic !== 'headline' && semantic !== 'language'),
+        ...fields.filter(({ semantic }) => semantic === 'language'),
     ]
     return (
         <View style={{ gap: 24 }}>
@@ -105,7 +106,7 @@ export function RulesParts({
                 <MutedText style={{ paddingHorizontal: 4 }}>{say('builder_complex')}</MutedText>
             ) : null}
             {headline === undefined && !platform && fields.length > 0 ? (
-                <GroupedSection title={say('builder_title')}>{titleRow}</GroupedSection>
+                <GroupedSection>{titleRow}</GroupedSection>
             ) : null}
             {ordered.map(field => {
                 const title = partTitle(rules, field, say)
@@ -113,7 +114,12 @@ export function RulesParts({
                     field.reason === undefined ? (
                         <EditedPart
                             field={field}
-                            title={field.semantic === 'language' ? undefined : title}
+                            title={
+                                // The first row, or what opens it, already says it.
+                                field.semantic === 'language' || field.semantic === 'headline'
+                                    ? undefined
+                                    : title
+                            }
                             titleRow={field.semantic === 'headline' ? titleRow : null}
                             disabled={disabled}
                             report={report}

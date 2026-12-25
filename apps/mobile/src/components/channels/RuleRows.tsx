@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { Text, TextInput, View } from 'react-native'
+import { useEffect, useRef, useState, type ComponentRef } from 'react'
+import { Pressable, Text, TextInput, View } from 'react-native'
 
 import { typedAmount } from '../../lib/channel-rules'
 import { formatLocaleNumber } from '../../lib/dates'
@@ -53,10 +53,15 @@ export function AmountRow({
     const accepts = (text: string) => (text.trim() === '' ? optional : amountOf(text) !== null)
     const valid = typed === null || accepts(typed)
     useReport(name, valid, report)
+    const input = useRef<ComponentRef<typeof TextInput>>(null)
     const refusal = say('builder_invalid_number')
     return (
         <View style={{ paddingHorizontal: 16, paddingVertical: 6, gap: 4 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 }}>
+            <Pressable
+                accessible={false}
+                disabled={disabled}
+                onPress={() => input.current?.focus()}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 }}>
                 <Text
                     style={{
                         flex: 1,
@@ -67,6 +72,7 @@ export function AmountRow({
                     {label}
                 </Text>
                 <TextInput
+                    ref={input}
                     accessibilityLabel={`${label}, ${unit}`}
                     value={typed ?? (value === null ? '' : formatLocaleNumber(locale, value))}
                     editable={!disabled}
@@ -108,7 +114,7 @@ export function AmountRow({
                     }}>
                     {unit}
                 </Text>
-            </View>
+            </Pressable>
             {valid ? null : (
                 <Text
                     accessibilityLiveRegion="polite"

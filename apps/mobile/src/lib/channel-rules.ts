@@ -1,5 +1,5 @@
 import type { PostdotClient } from '@postdot/client'
-import type { ChannelProfileImpactAssessment } from '@postdot/core'
+import { collectTargetEditorFields, type ChannelProfileImpactAssessment } from '@postdot/core'
 import {
     builderRecord,
     compareBuilderRules,
@@ -322,6 +322,13 @@ const semanticWords: Readonly<Record<string, StudioMessageKey>> = {
 }
 /** The names Postdot itself writes in a profile, in English. */
 const ownTitles = ['Body', 'Headline', 'Language', 'Media', 'Text']
+
+/** The parts of a post a request can carry, by their place in it. */
+export const contentParts = (rules: unknown, say: Say) =>
+    collectTargetEditorFields(rules).map(({ path, label, semantic }) => {
+        const word = semanticWords[semantic]
+        return { path, label: word !== undefined && ownTitles.includes(label) ? say(word) : label }
+    })
 
 /** What a part of the post is called: the name its rules give it, or Postdot's word. */
 export function partTitle(rules: unknown, field: Pick<BuilderField, 'key' | 'semantic'>, say: Say) {

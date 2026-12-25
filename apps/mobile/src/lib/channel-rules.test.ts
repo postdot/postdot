@@ -11,6 +11,7 @@ import {
 } from '@postdot/core/channel-rules'
 
 import {
+    contentParts,
     offeredRules,
     partLines,
     partTitle,
@@ -109,6 +110,13 @@ it('reads the limits of a part, and the name its rules give it', () => {
     expect(
         partTitle({ contentSchema: { properties: { body: { title: 'Body' } } } }, body, say)
     ).toBe(partTitle({}, body, say))
+})
+
+it('names the parts a request can carry in the language of the app', () => {
+    const french = (key: StudioMessageKey) => studioMessage('fr', key, {}, String)
+    const parts = contentParts(editableProfile(channelProfileTemplates[0]!.profile), french)
+    expect(parts.find(({ path }) => path === '/headline')?.label).toBe(french('builder_title'))
+    expect(parts.find(({ path }) => path === '/body')?.label).toBe(french('editor_source_body'))
 })
 
 it('puts the posts to look at first, each once', () => {
