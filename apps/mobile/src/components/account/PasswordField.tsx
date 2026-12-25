@@ -21,14 +21,15 @@ export function PasswordField(
             <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={`${shown ? say('auth_hide_password') : say('auth_show_password')}: ${props.label}`}
+                hitSlop={4}
                 onPress={() => setShown(now => !now)}
                 // Writing stays left to right in a password, so its end is always on the right.
                 style={({ pressed }) => ({
                     position: 'absolute',
                     right: 2,
                     bottom: 2,
-                    width: 48,
-                    height: 48,
+                    width: 40,
+                    height: 40,
                     alignItems: 'center',
                     justifyContent: 'center',
                     borderRadius: RADIUS,

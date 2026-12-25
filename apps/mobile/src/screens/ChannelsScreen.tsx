@@ -12,8 +12,8 @@ import { PlatformPanel } from '../components/channels/PlatformPanel'
 import { RhythmPanel } from '../components/channels/RhythmPanel'
 import { SharingPanel } from '../components/channels/SharingPanel'
 import { ToolsSections } from '../components/channels/ToolsSections'
-import { BottomSheet } from '../components/primitives/BottomSheet'
 import type { MenuItem, MenuProps } from '../components/primitives/menu-types'
+import { SubPage } from '../components/primitives/SubPage'
 import { ScreenHeader } from '../components/ScreenHeader'
 import { showToast } from '../components/Toast'
 import { EmptyState, ErrorBanner, LoadingRow } from '../components/ui'
@@ -762,7 +762,7 @@ function ChannelPanel({
         sharing: say('channel_share_title', { channel: channel.name }),
     }
     return (
-        <BottomSheet visible onClose={onClose} title={titles[panel]}>
+        <SubPage visible onClose={onClose} title={titles[panel]}>
             {panel === 'connect' ? (
                 <ConnectPanel
                     channelId={channel.id}
@@ -779,6 +779,6 @@ function ChannelPanel({
             ) : (
                 <SharingPanel channel={channel} canManage={canManage} onGone={onClose} />
             )}
-        </BottomSheet>
+        </SubPage>
     )
 }

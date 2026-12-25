@@ -1,6 +1,7 @@
 import { Text, View } from 'react-native'
 
 import { channelImageSource, channelImageUrl } from '../../lib/api'
+import { formatLocaleNumber } from '../../lib/dates'
 import { useApp } from '../../lib/state'
 import { fontFor, RADIUS } from '../../lib/theme'
 import { ChannelAvatar } from '../brand/ChannelAvatar'
@@ -21,6 +22,15 @@ export function MenuMark({
     const { connection, theme } = useApp()
     const { kind, of } = picture
     const more = of as { readonly profileId?: string; readonly hue?: number | null }
+    if (kind === 'person')
+        return (
+            <ChannelAvatar
+                name={of.name}
+                size={size}
+                backgroundColor={theme.recessed}
+                foregroundColor={theme.ink}
+            />
+        )
     if (kind === 'place')
         return <ProjectMark project={of} hue={more.hue ?? null} server={connection} size={size} />
     const image = channelImageUrl(of)
@@ -60,9 +70,14 @@ export function CountBadge({ count }: { readonly count: number }) {
                     color: theme.highlightInk,
                     fontFamily: fontFor(700, locale),
                     fontSize: 12,
+                    lineHeight: 20,
+                    includeFontPadding: false,
+                    textAlignVertical: 'center',
                     fontVariant: ['tabular-nums'],
                 }}>
-                {count > 99 ? '99+' : count}
+                {count > 99
+                    ? `${formatLocaleNumber(locale, 99)}+`
+                    : formatLocaleNumber(locale, count)}
             </Text>
         </View>
     )

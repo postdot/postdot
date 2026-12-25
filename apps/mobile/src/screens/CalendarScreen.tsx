@@ -64,9 +64,9 @@ import type { NamedOption } from '../lib/queue-filters'
 import { useApp } from '../lib/state'
 import { contentTextStyle } from '../lib/text-direction'
 import { circle, fontFor, type MobileTheme, RADIUS } from '../lib/theme'
+import { useOpenPublication } from '../lib/use-open-publication'
 import { usePlanChoice } from '../lib/use-plan-choice'
 import { useCachedQuery } from '../lib/use-query'
-import { PublicationSheet } from './PublicationSheet'
 
 export type CalendarViewMode = 'week' | 'month'
 
@@ -354,7 +354,7 @@ export function CalendarScreen({
     const todayCivil = useMemo(() => parseDayKey(todayKey), [todayKey])
     const [anchorKey, setAnchorKey] = useState<string | null>(day ?? null)
     const selectedKey = anchorKey ?? todayKey
-    const [selected, setSelected] = useState<QueuePublication | null>(null)
+    const showPost = useOpenPublication()
     const [filters, setFilters] = useState(() => readCalendarFilters(projectId))
     useEffect(() => setFilters(readCalendarFilters(projectId)), [projectId])
     const changeFilters = useCallback(
@@ -425,7 +425,7 @@ export function CalendarScreen({
             : queryKeys.calendar(projectId, monthRange.from, monthRange.to, campaignId),
         loadMonth
     )
-    const { refresh, revalidate } = calendar
+    const { refresh } = calendar
     const everything = calendar.data ?? null
     const items = useMemo(
         () =>
@@ -450,8 +450,6 @@ export function CalendarScreen({
         () => takenOn(takenTimes ?? [], selectedKey, projectTimeZone, filters.channelIds),
         [takenTimes, selectedKey, projectTimeZone, filters.channelIds]
     )
-    const selectedItem =
-        selected === null ? null : (everything?.find(item => item.id === selected.id) ?? selected)
     const error =
         calendar.error === null ? null : isTimeoutError(calendar.error) ? 'timeout' : 'error'
 
@@ -489,9 +487,9 @@ export function CalendarScreen({
     const openPost = useCallback(
         (row: PostRow) => {
             if (choosing) toggleChosen(row)
-            else setSelected(row.lead)
+            else showPost(row)
         },
-        [choosing, toggleChosen]
+        [choosing, toggleChosen, showPost]
     )
     const dayPostIds = useMemo(() => rows.map(({ postId }) => postId), [rows])
 
@@ -850,15 +848,6 @@ export function CalendarScreen({
                     />
                 ) : null}
             </View>
-
-            {selectedItem !== null ? (
-                <PublicationSheet
-                    key={selectedItem.id}
-                    item={selectedItem}
-                    onClose={() => setSelected(null)}
-                    onChanged={revalidate}
-                />
-            ) : null}
         </Screen>
     )
 }

@@ -23,6 +23,7 @@ import { useSending } from '../FormBody'
 import { ActionButton } from '../primitives/ActionButton'
 import { BottomSheet } from '../primitives/BottomSheet'
 import { GroupedSection } from '../primitives/GroupedSection'
+import { SubPage } from '../primitives/SubPage'
 import { TextField } from '../primitives/TextField'
 import { showToast } from '../Toast'
 import { ErrorBanner, MutedText } from '../ui'
@@ -212,7 +213,7 @@ export function BucketSheet({
         (form.secretAccessKey !== '' || bucket?.hasSecret === true) &&
         (confirmation !== 'password' || password !== '')
     return (
-        <BottomSheet
+        <SubPage
             visible
             onClose={onClose}
             canDismiss={() => !busy}
@@ -272,7 +273,7 @@ export function BucketSheet({
                     }
                 />
             </View>
-        </BottomSheet>
+        </SubPage>
     )
 }
 

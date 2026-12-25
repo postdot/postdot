@@ -258,6 +258,10 @@ export const queryKeys = {
         scopeKey === ''
             ? queryKeys.publications(projectId)
             : `${queryKeys.publications(projectId)}:${scopeKey}`,
+    publicationPost: (projectId: string, publicationId: string) =>
+        `${queryKeys.project(projectId)}publication-post:${publicationId}`,
+    postHistory: (projectId: string, postId: string) =>
+        `${queryKeys.project(projectId)}post-history:${postId}`,
     postPublications: (projectId: string, postId: string) =>
         `${queryKeys.project(projectId)}post-publications:${postId}`,
     firstComment: (projectId: string, publicationId: string) =>

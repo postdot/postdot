@@ -64,8 +64,8 @@ import type { QueuePublication } from '../lib/queue'
 import { useApp } from '../lib/state'
 import { contentTextStyle } from '../lib/text-direction'
 import { fontFor, RADIUS } from '../lib/theme'
+import { useOpenPublication } from '../lib/use-open-publication'
 import { useCachedQuery } from '../lib/use-query'
-import { PublicationSheet } from './PublicationSheet'
 
 interface ApprovalRow {
     readonly kind: 'approval'
@@ -84,7 +84,7 @@ function successTick() {
 
 export function ApprovalsScreen() {
     const { locale, t, client, projectId, theme, connection, expireSession } = useApp()
-    const [inspecting, setInspecting] = useState<QueuePublication | null>(null)
+    const openPost = useOpenPublication()
 
     const loadRequests = useCallback(
         async (signal: AbortSignal): Promise<readonly PendingApprovalRequest[]> => {
@@ -195,9 +195,8 @@ export function ApprovalsScreen() {
         [requests, publications]
     )
 
-    const inspectItem = inspecting === null ? null : (publications.get(inspecting.id) ?? inspecting)
     const openInspector = useCallback((item: QueuePublication) => {
-        setInspecting(item)
+        openPost({ lead: item })
     }, [])
 
     const renderRow = useCallback(
@@ -291,14 +290,6 @@ export function ApprovalsScreen() {
                     }
                 />
             </View>
-            {inspectItem !== null ? (
-                <PublicationSheet
-                    key={inspectItem.id}
-                    item={inspectItem}
-                    onClose={() => setInspecting(null)}
-                    onChanged={async () => await revalidatePublications()}
-                />
-            ) : null}
         </Screen>
     )
 }

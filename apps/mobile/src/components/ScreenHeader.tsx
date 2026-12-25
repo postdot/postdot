@@ -60,12 +60,12 @@ export function ScreenHeader({
             </Pressable>
             <Text
                 accessibilityRole="header"
-                numberOfLines={1}
+                numberOfLines={2}
                 style={{
                     flex: 1,
                     color: theme.ink,
                     fontFamily: fontFor(600, locale),
-                    fontSize: 20,
+                    fontSize: title.length > 26 ? 17 : 20,
                 }}>
                 {title}
             </Text>

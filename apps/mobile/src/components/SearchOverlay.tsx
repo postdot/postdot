@@ -240,7 +240,6 @@ export function SearchOverlay({ onClose }: { readonly onClose: () => void }) {
             }
             if (result.kind === 'publication') {
                 openPublication(targetProjectId, result.id)
-                router.dismissTo('/planning')
                 return
             }
             if (result.kind === 'post') {
@@ -252,7 +251,6 @@ export function SearchOverlay({ onClose }: { readonly onClose: () => void }) {
                 const publicationId = publicationForPost(page.publications, result.id)
                 if (publicationId !== null) {
                     openPublication(targetProjectId, publicationId)
-                    router.dismissTo('/planning')
                     return
                 }
                 // Not sent anywhere yet: an idea, or a draft without a channel.
@@ -281,7 +279,6 @@ export function SearchOverlay({ onClose }: { readonly onClose: () => void }) {
             setOpening(first.publicationId)
             try {
                 openPublication(group.projectId, first.publicationId)
-                router.dismissTo('/planning')
             } finally {
                 setOpening(null)
                 onClose()

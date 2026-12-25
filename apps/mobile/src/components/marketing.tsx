@@ -1,6 +1,6 @@
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker'
 import { useCallback, useState } from 'react'
-import { Platform, Pressable, Text, View } from 'react-native'
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native'
 
 import { getProjectMembership, isAuthenticationError } from '../lib/api'
 import { askBefore } from '../lib/ask'
@@ -20,14 +20,13 @@ import {
 import { queryCache, queryKeys } from '../lib/query-cache'
 import { useApp } from '../lib/state'
 import { studioKey } from '../lib/studio-messages'
-import { contentTextStyle } from '../lib/text-direction'
 import { circle, fontFor } from '../lib/theme'
 import { useCachedQuery } from '../lib/use-query'
-import { ChoiceRow } from './ChoiceRow'
 import { SolarIcon } from './Icon'
 import { ActionButton } from './primitives/ActionButton'
 import { BottomSheet } from './primitives/BottomSheet'
 import { GroupedSection } from './primitives/GroupedSection'
+import { MenuRow } from './primitives/MenuRow'
 import { SettingsRow } from './primitives/SettingsRow'
 import { TextField } from './primitives/TextField'
 import { Toggle } from './primitives/Toggle'
@@ -386,10 +385,9 @@ function DayRow({
 
 /** The campaign of one post, and whether its links are tracked. Nothing shows while it is off. */
 export function PostCampaign({ postId }: { readonly postId: string }) {
-    const { say, theme, locale, client, projectId } = useApp()
+    const { say, theme, client, projectId } = useApp()
     const campaigns = useCampaigns()
     const mayEdit = useMayEdit()
-    const [expanded, setExpanded] = useState(false)
     const [busy, setBusy] = useState(false)
     const on = campaigns.data !== undefined && campaigns.data !== null
     const query = useCachedQuery(
@@ -426,48 +424,34 @@ export function PostCampaign({ postId }: { readonly postId: string }) {
     }
 
     return (
-        <View style={{ marginTop: 20 }}>
-            <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`${say('post_campaign_label')}: ${name}`}
-                accessibilityState={{ expanded }}
-                disabled={!mayEdit}
-                onPress={() => setExpanded(now => !now)}
-                style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
-                <Text style={{ color: theme.ink, fontFamily: fontFor(600, locale), fontSize: 16 }}>
-                    {say('post_campaign_label')}
-                </Text>
-                <Text
-                    numberOfLines={1}
-                    style={{
-                        flexShrink: 1,
-                        color: theme.muted,
-                        fontSize: 14,
-                        ...contentTextStyle(name),
-                    }}>
-                    {name}
-                </Text>
-            </Pressable>
-            {mayEdit && expanded ? (
-                <View style={{ marginTop: 6 }}>
-                    {[{ id: null, name: say('post_campaign_none') }, ...list].map(choice => (
-                        <ChoiceRow
-                            key={choice.id ?? 'none'}
-                            only
-                            label={choice.name}
-                            checked={choice.id === marketing.campaignId}
-                            disabled={busy}
-                            onPress={() => void save(choice.id, marketing.utmOptOut)}
-                        />
-                    ))}
-                    <ChoiceRow
-                        label={say('post_utm_opt_out_label')}
-                        checked={marketing.utmOptOut}
-                        disabled={busy}
-                        onPress={() => void save(marketing.campaignId, !marketing.utmOptOut)}
-                    />
-                </View>
-            ) : null}
+        <View
+            style={{
+                borderBottomWidth: StyleSheet.hairlineWidth,
+                borderBottomColor: theme.border,
+            }}>
+            <MenuRow
+                actions
+                icon={<SolarIcon name="flag" color={theme.muted} size={20} />}
+                label={say('post_campaign_label')}
+                value={name}
+                disabled={busy || !mayEdit}
+                groups={[
+                    [{ id: null, name: say('post_campaign_none') }, ...list].map(choice => ({
+                        id: choice.id ?? 'none',
+                        label: choice.name,
+                        selected: choice.id === marketing.campaignId,
+                        onPress: () => void save(choice.id, marketing.utmOptOut),
+                    })),
+                    [
+                        {
+                            id: 'utm',
+                            label: say('post_utm_opt_out_label'),
+                            selected: marketing.utmOptOut,
+                            onPress: () => void save(marketing.campaignId, !marketing.utmOptOut),
+                        },
+                    ],
+                ]}
+            />
         </View>
     )
 }
