@@ -440,6 +440,7 @@
     "channel_name": "チャンネル名",
     "channel_name_placeholder": "コミュニティフォーラム",
     "channel_needs_connection": "未接続",
+    "channel_options": "チャンネルのオプション",
     "channel_platform_manual": "手動で公開",
     "channel_platform_setup_missing": "{platform} は、接続する前にこのインストールで一度だけ設定が必要です。",
     "channel_provider_connection_help": "このチャンネルを追加したら、自動で公開するためにアカウントを接続します。",

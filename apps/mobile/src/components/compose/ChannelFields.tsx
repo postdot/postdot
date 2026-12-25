@@ -128,6 +128,18 @@ export function ChannelFields({
         return map
     }, [issues])
 
+    // The words come first: what a platform adds waits behind one line, unless it is asked for.
+    const [open, setOpen] = useState(false)
+    const asked = issues.length > 0
+    // Open for what is missing, it stays open once that is given.
+    useEffect(() => {
+        if (asked) setOpen(true)
+    }, [asked])
+    const given = fields.filter(({ path }) => {
+        const value = readTargetField(target, path)
+        return value !== undefined && value !== null && value !== '' && value !== false
+    }).length
+
     if (fields.length === 0) return null
 
     // Group consecutive row-like controls (MenuRow / SwitchRow) into one GroupedSection.
@@ -151,7 +163,43 @@ export function ChannelFields({
 
     return (
         <View style={{ gap: 14 }}>
-            {blocks.map((block, blockIndex) => {
+            <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ expanded: open || asked }}
+                onPress={() => setOpen(now => !now)}
+                style={({ pressed }) => ({
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 8,
+                    minHeight: 44,
+                    paddingHorizontal: 4,
+                    opacity: pressed ? 0.6 : 1,
+                })}>
+                <Text
+                    style={{
+                        flex: 1,
+                        color: theme.ink,
+                        fontFamily: fontFor(500, locale),
+                        fontSize: 15,
+                    }}>
+                    {say('channel_options')}
+                </Text>
+                {given === 0 ? null : (
+                    <Text
+                        style={{
+                            color: theme.muted,
+                            fontFamily: fontFor(500, locale),
+                            fontSize: 14,
+                            fontVariant: ['tabular-nums'],
+                        }}>
+                        {formatLocaleNumber(locale, given)}
+                    </Text>
+                )}
+                <View style={open || asked ? { transform: [{ rotate: '180deg' }] } : undefined}>
+                    <SolarIcon name="chevronDown" color={theme.muted} size={16} />
+                </View>
+            </Pressable>
+            {(open || asked ? blocks : []).map((block, blockIndex) => {
                 if (block.kind === 'rows') {
                     const rowErrors = block.fields.flatMap(field => {
                         const error = fieldErrorText(

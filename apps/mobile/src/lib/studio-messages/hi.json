@@ -440,6 +440,7 @@
     "channel_name": "चैनल का नाम",
     "channel_name_placeholder": "समुदाय फ़ोरम",
     "channel_needs_connection": "जुड़ा नहीं",
+    "channel_options": "चैनल विकल्प",
     "channel_platform_manual": "मैन्युअल रूप से प्रकाशित",
     "channel_platform_setup_missing": "{platform} को जुड़ने से पहले इस इंस्टॉलेशन पर एक बार सेटअप करना होगा।",
     "channel_provider_connection_help": "यह चैनल जोड़ने के बाद स्वचालित प्रकाशन के लिए अपना खाता जोड़ें।",

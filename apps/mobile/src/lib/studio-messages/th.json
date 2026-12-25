@@ -440,6 +440,7 @@
     "channel_name": "ชื่อช่องทาง",
     "channel_name_placeholder": "ฟอรัมชุมชน",
     "channel_needs_connection": "ยังไม่เชื่อมต่อ",
+    "channel_options": "ตัวเลือกของช่องทาง",
     "channel_platform_manual": "เผยแพร่ด้วยตัวเอง",
     "channel_platform_setup_missing": "{platform} ต้องตั้งค่าครั้งเดียวในระบบนี้ก่อนจึงจะเชื่อมต่อได้",
     "channel_provider_connection_help": "หลังเพิ่มช่องทางแล้ว ให้เชื่อมต่อบัญชีเพื่อเผยแพร่อัตโนมัติ",

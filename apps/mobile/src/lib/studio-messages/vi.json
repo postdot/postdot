@@ -440,6 +440,7 @@
     "channel_name": "Tên kênh",
     "channel_name_placeholder": "Diễn đàn cộng đồng",
     "channel_needs_connection": "Chưa kết nối",
+    "channel_options": "Tùy chọn kênh",
     "channel_platform_manual": "Đăng thủ công",
     "channel_platform_setup_missing": "{platform} cần được thiết lập một lần trên bản cài này trước khi kết nối.",
     "channel_provider_connection_help": "Sau khi thêm kênh, hãy kết nối tài khoản để đăng tự động.",

@@ -440,6 +440,7 @@
     "channel_name": "Naam van het kanaal",
     "channel_name_placeholder": "Communityforum",
     "channel_needs_connection": "Niet verbonden",
+    "channel_options": "Kanaalopties",
     "channel_platform_manual": "Handmatig gepubliceerd",
     "channel_platform_setup_missing": "{platform} moet eenmalig op deze installatie worden ingesteld voordat het kan verbinden.",
     "channel_provider_connection_help": "Verbind na het toevoegen van dit kanaal je account om automatisch te publiceren.",

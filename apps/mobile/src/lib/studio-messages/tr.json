@@ -440,6 +440,7 @@
     "channel_name": "Kanal adı",
     "channel_name_placeholder": "Topluluk forumu",
     "channel_needs_connection": "Bağlı değil",
+    "channel_options": "Kanal seçenekleri",
     "channel_platform_manual": "Elle yayınlandı",
     "channel_platform_setup_missing": "{platform} bağlanmadan önce bu kurulumda bir kez ayarlanmalıdır.",
     "channel_provider_connection_help": "Bu kanalı ekledikten sonra otomatik yayınlamak için hesabınızı bağlayın.",

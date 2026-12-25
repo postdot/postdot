@@ -440,6 +440,7 @@
     "channel_name": "渠道名称",
     "channel_name_placeholder": "社区论坛",
     "channel_needs_connection": "未连接",
+    "channel_options": "渠道选项",
     "channel_platform_manual": "手动发布",
     "channel_platform_setup_missing": "{platform} 需要先在此安装中完成一次性设置，然后才能连接。",
     "channel_provider_connection_help": "添加此渠道后，连接账户即可自动发布。",

@@ -446,6 +446,7 @@
     "channel_name": "Название канала",
     "channel_name_placeholder": "Городской форум",
     "channel_needs_connection": "Не подключён",
+    "channel_options": "Настройки канала",
     "channel_platform_manual": "Опубликовано вручную",
     "channel_platform_setup_missing": "{platform} требует однократной настройки в этой установке, прежде чем подключиться.",
     "channel_provider_connection_help": "После добавления канала подключите аккаунт, чтобы публиковать автоматически.",

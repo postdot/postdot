@@ -440,6 +440,7 @@
     "channel_name": "채널 이름",
     "channel_name_placeholder": "커뮤니티 포럼",
     "channel_needs_connection": "연결 안 됨",
+    "channel_options": "채널 옵션",
     "channel_platform_manual": "직접 게시",
     "channel_platform_setup_missing": "{platform}은(는) 연결하려면 이 설치에서 한 번 설정해야 합니다.",
     "channel_provider_connection_help": "채널을 추가한 뒤 계정을 연결하면 자동으로 게시됩니다.",

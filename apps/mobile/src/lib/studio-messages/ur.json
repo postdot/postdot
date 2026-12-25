@@ -440,6 +440,7 @@
     "channel_name": "چینل کا نام",
     "channel_name_placeholder": "کمیونٹی فورم",
     "channel_needs_connection": "منسلک نہیں",
+    "channel_options": "چینل کے اختیارات",
     "channel_platform_manual": "ہاتھ سے شائع شدہ",
     "channel_platform_setup_missing": "{platform} کو جڑنے سے پہلے اس انسٹالیشن پر ایک بار سیٹ اپ کرنا ہوگا۔",
     "channel_provider_connection_help": "یہ چینل شامل کرنے کے بعد خودکار اشاعت کے لیے اپنا اکاؤنٹ منسلک کریں۔",

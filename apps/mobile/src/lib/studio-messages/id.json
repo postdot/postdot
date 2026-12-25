@@ -440,6 +440,7 @@
     "channel_name": "Nama kanal",
     "channel_name_placeholder": "Forum komunitas",
     "channel_needs_connection": "Belum terhubung",
+    "channel_options": "Opsi kanal",
     "channel_platform_manual": "Dipublikasikan manual",
     "channel_platform_setup_missing": "{platform} perlu disiapkan sekali di instalasi ini sebelum dapat terhubung.",
     "channel_provider_connection_help": "Setelah menambahkan kanal ini, hubungkan akun Anda agar publikasi berjalan otomatis.",

@@ -440,6 +440,7 @@
     "channel_name": "Kanalname",
     "channel_name_placeholder": "Community-Forum",
     "channel_needs_connection": "Nicht verbunden",
+    "channel_options": "Kanaloptionen",
     "channel_platform_manual": "Manuell veröffentlicht",
     "channel_platform_setup_missing": "{platform} muss auf dieser Installation einmalig eingerichtet werden, bevor es sich verbinden kann.",
     "channel_provider_connection_help": "Verbinden Sie nach dem Hinzufügen Ihr Konto, um automatisch zu veröffentlichen.",

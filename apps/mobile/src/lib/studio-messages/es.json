@@ -443,6 +443,7 @@
     "channel_name": "Nombre del canal",
     "channel_name_placeholder": "Foro comunitario",
     "channel_needs_connection": "Sin conectar",
+    "channel_options": "Opciones del canal",
     "channel_platform_manual": "Publicado a mano",
     "channel_platform_setup_missing": "{platform} necesita una configuración única en esta instalación antes de poder conectarse.",
     "channel_provider_connection_help": "Después de añadir el canal, conecta tu cuenta para publicar automáticamente.",

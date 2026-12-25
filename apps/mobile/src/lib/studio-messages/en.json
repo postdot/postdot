@@ -440,6 +440,7 @@
     "channel_name": "Channel name",
     "channel_name_placeholder": "Community forum",
     "channel_needs_connection": "Not connected",
+    "channel_options": "Channel options",
     "channel_platform_manual": "Published by hand",
     "channel_platform_setup_missing": "{platform} needs a one-time setup on this installation before it can connect.",
     "channel_provider_connection_help": "After adding this channel, connect your account to publish automatically.",

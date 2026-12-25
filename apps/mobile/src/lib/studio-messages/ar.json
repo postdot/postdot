@@ -452,6 +452,7 @@
     "channel_name": "اسم القناة",
     "channel_name_placeholder": "منتدى المجتمع",
     "channel_needs_connection": "غير متصلة",
+    "channel_options": "خيارات القناة",
     "channel_platform_manual": "نشر يدوي",
     "channel_platform_setup_missing": "يحتاج {platform} إلى إعداد لمرة واحدة في هذا التنصيب قبل أن يتصل.",
     "channel_provider_connection_help": "بعد إضافة هذه القناة، اربط حسابك للنشر تلقائيًا.",

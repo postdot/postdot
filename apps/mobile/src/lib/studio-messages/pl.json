@@ -446,6 +446,7 @@
     "channel_name": "Nazwa kanału",
     "channel_name_placeholder": "forum społecznościowe",
     "channel_needs_connection": "Nie podłączony",
+    "channel_options": "Opcje kanału",
     "channel_platform_manual": "Publikowane ręcznie",
     "channel_platform_setup_missing": "{platform} wymaga jednorazowej konfiguracji w tej instalacji, zanim będzie mogła się połączyć.",
     "channel_provider_connection_help": "Po dodaniu tego kanału połącz swoje konto, aby publikować automatycznie.",

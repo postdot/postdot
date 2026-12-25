@@ -440,6 +440,7 @@
     "channel_name": "نام کانال",
     "channel_name_placeholder": "انجمن کاربران",
     "channel_needs_connection": "متصل نیست",
+    "channel_options": "گزینه‌های کانال",
     "channel_platform_manual": "منتشرشده دستی",
     "channel_platform_setup_missing": "{platform} پیش از اتصال، یک بار در این نصب نیاز به پیکربندی دارد.",
     "channel_provider_connection_help": "پس از افزودن این کانال، حساب خود را برای انتشار خودکار متصل کنید.",

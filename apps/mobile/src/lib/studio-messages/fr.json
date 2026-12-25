@@ -443,6 +443,7 @@
     "channel_name": "Nom du canal",
     "channel_name_placeholder": "Forum communautaire",
     "channel_needs_connection": "Non connecté",
+    "channel_options": "Options du canal",
     "channel_platform_manual": "Publié à la main",
     "channel_platform_setup_missing": "{platform} doit être configuré une fois sur cette installation avant de pouvoir se connecter.",
     "channel_provider_connection_help": "Après l’ajout du canal, connectez votre compte pour publier automatiquement.",
