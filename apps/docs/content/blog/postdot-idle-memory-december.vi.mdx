@@ -31,7 +31,7 @@ Bộ nhớ nhích dần lên 92 MiB ở bản 0.8. Sau đó bản 0.9 thay đổ
 
 Image gần như tăng gấp đôi trong cùng phiên bản đó, từ 255 lên 471 MB. Một máy chủ đã biên dịch mang theo bản sao Bun riêng, và image giữ thêm một bản nữa cho các công cụ của nó. Bạn chỉ tải một lần cho mỗi đợt cập nhật, và nó nằm trên đĩa thay vì trong bộ nhớ.
 
-Postdot cũng mất thêm một chút thời gian để sẵn sàng: khoảng 1.7 giây cho một bản cài đặt 0.12 mới, so với 1.0 giây của alpha 7. Cơ sở dữ liệu mới của nó cũng lớn hơn, 6.9 MB thay vì 1.5, vì có nhiều dữ liệu cần theo dõi hơn.
+Postdot cũng mất thêm một chút thời gian để sẵn sàng: khoảng 1,7 giây cho một bản cài đặt 0.12 mới, so với 1,0 giây của alpha 7. Cơ sở dữ liệu mới của nó cũng lớn hơn, 6,9 MB thay vì 1,5, vì có nhiều dữ liệu cần theo dõi hơn.
 
 ## Khi có bài đăng và sau một phiên làm việc
 
@@ -40,7 +40,7 @@ Một bản cài đặt trống là trường hợp dễ, nên chúng tôi thử
 | Bản cài đặt                                   |   0.5.0 | 0.12.0 |
 | --------------------------------------------- | ------: | -----: |
 | Trống                                         |  88 MiB | 39 MiB |
-| 5,000 bài đăng đã lên lịch, sau khởi động lại |       - | 39 MiB |
+| 5.000 bài đăng đã lên lịch, sau khởi động lại |       - | 39 MiB |
 | Tương tự, sau một phiên làm việc              | 106 MiB | 54 MiB |
 
 Năm nghìn bài đăng không làm thay đổi gì khi không tải: chúng nằm yên trong cơ sở dữ liệu cho đến khi có ai yêu cầu. Hàng cuối cùng thì có yêu cầu. Một script mở các tệp của Studio, đọc một nghìn bài đăng đầu tiên mười lần liên tiếp và mỗi lần mở ba mươi bài trong trình soạn thảo. Một phút sau khi dừng, bản 0.12 giữ ở mức 54 MiB.
