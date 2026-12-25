@@ -24,7 +24,7 @@ const entrypoint =
     Bun.env.POSTDOT_E2E_SEPARATE_STUDIO === 'true'
         ? './apps/api/dist/index.js'
         : './apps/api/src/index.ts'
-const server = Bun.spawn(['bun', entrypoint], {
+const server = Bun.spawn(['bun', '--preload', './scripts/e2e-network-preload.ts', entrypoint], {
     env: { ...Bun.env },
     stderr: 'inherit',
     stdout: 'inherit',

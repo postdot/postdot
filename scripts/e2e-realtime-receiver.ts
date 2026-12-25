@@ -1,3 +1,4 @@
+import { answerAsNetwork } from './e2e-fake-networks'
 import { isSafeE2EDataDirectory } from './e2e-runtime'
 
 interface Observation {
@@ -38,6 +39,8 @@ export function createRealtimeReceiver(port: number) {
                     { headers: { 'content-type': 'image/png' } }
                 )
             if (request.method === 'GET' && path === '/ready') return new Response('ready')
+            const network = await answerAsNetwork(request)
+            if (network !== null) return network
             if (request.method === 'GET' && path === '/observations')
                 return Response.json({ requests })
             if (request.method === 'POST' && path === '/release-all') {
