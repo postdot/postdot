@@ -59,7 +59,8 @@ The file is a plain tar: `postdot.json` first, which describes the backup in a f
 then the database, the media, and `manifest.json` with every checksum. Unpacked by hand, it is the
 folder `postdot restore --media` accepts.
 
-With media on S3, the backup holds the database only, and says so.
+With media on S3, the backup holds the database only, and says so. Assistant transcripts are files in
+a folder of their own and are not in it; the guide says how to copy them.
 
 ## Restoring
 
@@ -74,8 +75,8 @@ It replaces everything, for everybody. So:
    types the address of the installation, which has no other name, and gives their password again.
    Somebody who signs in without a password has signed in during the last ten minutes instead.
 3. The present state is backed up first, always, under "before a restore".
-4. Postdot writes what it is about to do in a file beside the database, tells the open pages, and
-   stops. The process that starts next reads that file **before** it opens the database, restores,
+4. Postdot writes what it is about to do in a file beside the database and stops. From step 3 on, a
+   change made in any open page is refused with a sentence that says why, since it would be lost. The process that starts next reads that file **before** it opens the database, restores,
    removes the file, and starts with deliveries on hold, as the command does.
 5. Studio waits for the server to answer, asks to sign in again, and opens the recovery page that
    exists, where deliveries are resumed after a look.
