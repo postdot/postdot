@@ -6360,7 +6360,7 @@
     "capture_missing_title": "Aucun partage en attente",
     "capture_missing_description": "Il a déjà servi, date de plus d’un jour ou n’est pas arrivé. Partagez à nouveau depuis l’autre application.",
     "capture_left_out_title": "Fichiers impossibles à ajouter",
-    "capture_no_room": "Cet appareil n’avait plus de place pour garder certains fichiers.",
+    "capture_no_room_hint": "Cet appareil n’avait plus de place pour garder certains fichiers.",
     "capture_upload_failed": "{filename} n’a pas été envoyé. Réessayez, ou retirez-le pour continuer sans lui.",
     "capture_read_only": "Vous pouvez lire {project}, mais pas y ajouter de contenu.",
     "preferences_device_title": "Cet appareil",

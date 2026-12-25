@@ -6256,7 +6256,7 @@
     "capture_missing_title": "没有待处理的分享",
     "capture_missing_description": "该分享已被使用、超过一天或未送达。请从原应用重新分享。",
     "capture_left_out_title": "无法添加的文件",
-    "capture_no_room": "此设备空间不足，部分文件未能保留。",
+    "capture_no_room_hint": "此设备空间不足，部分文件未能保留。",
     "capture_upload_failed": "{filename} 未上传。请重试，或移除它后继续。",
     "capture_read_only": "你可以查看 {project}，但不能添加内容。",
     "preferences_device_title": "此设备",
