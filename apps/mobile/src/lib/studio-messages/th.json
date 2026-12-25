@@ -2152,6 +2152,8 @@
     "share_links_seven_days": "7 วัน",
     "share_links_thirty_days": "30 วัน",
     "share_links_title": "ลิงก์แชร์",
+    "shared_action_failed": "อัปเดตบทสนทนาไม่ได้ ตรวจสิทธิ์การเข้าถึงแล้วลองอีกครั้ง",
+    "shared_audience_intersection": "ผู้อ่านต้องเข้าเงื่อนไขการเข้าถึงของทุกขอบเขตก่อนหน้าด้วย",
     "shared_former_participant": "ผู้เข้าร่วมเดิม",
     "shared_history": "บทสนทนาที่ใช้ร่วมกัน",
     "shared_key_approve": "อนุมัติการกระทำของผู้ช่วยที่แชร์เอง",
@@ -2160,6 +2162,24 @@
     "shared_labs_description": "ให้สมาชิกโปรเจกต์แชร์ประวัติผู้ช่วย สมาชิกใหม่อ่านข้อความที่เก็บไว้ในขอบเขตของตนได้",
     "shared_labs_name": "บทสนทนาผู้ช่วยที่ใช้ร่วมกัน",
     "shared_participants": "ผู้เข้าร่วม",
+    "shared_pill_project_count": {
+        "by": "count",
+        "forms": {
+            "one": "1 โปรเจกต์",
+            "other": "{count} โปรเจกต์"
+        }
+    },
+    "shared_scope_channel": "ช่องทาง",
+    "shared_scope_cross_project": "หลายโปรเจกต์",
+    "shared_scope_label": "ขอบเขตบทสนทนา",
+    "shared_scope_private": "ส่วนตัว",
+    "shared_scope_project": "โปรเจกต์",
+    "shared_select_two_projects": "เลือกอย่างน้อยสองโปรเจกต์",
+    "shared_start_shared": "เริ่มบทสนทนาที่ใช้ร่วมกัน",
+    "shared_visible_channel": "เห็นได้โดยสมาชิกที่เข้าถึงโปรเจกต์นี้ขณะช่องทางผูกกับโปรเจกต์",
+    "shared_visible_cross": "เห็นได้โดยสมาชิกที่เข้าถึงโปรเจกต์เหล่านี้",
+    "shared_visible_private": "เห็นได้เฉพาะคุณ",
+    "shared_visible_project": "เห็นได้โดยสมาชิกที่เข้าถึงโปรเจกต์นี้",
     "signatures_add": "เพิ่มลายเซ็น",
     "signatures_changed": "ลายเซ็นเปลี่ยนแปลงที่อื่น อ่านใหม่",
     "signatures_default_badge": "ค่าเริ่มต้น",

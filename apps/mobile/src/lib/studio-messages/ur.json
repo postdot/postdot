@@ -2152,6 +2152,8 @@
     "share_links_seven_days": "7 دن",
     "share_links_thirty_days": "30 دن",
     "share_links_title": "شیئر لنکس",
+    "shared_action_failed": "گفتگو تازہ نہیں ہو سکی۔ اپنی رسائی جانچ کر دوبارہ کوشش کریں۔",
+    "shared_audience_intersection": "پڑھنے والوں کو ہر پچھلے دائرے کی رسائی شرطیں بھی پوری کرنی ہوں گی۔",
     "shared_former_participant": "سابق شریک",
     "shared_history": "مشترکہ گفتگو",
     "shared_key_approve": "اپنے مشترکہ معاون اعمال منظور کریں",
@@ -2160,6 +2162,24 @@
     "shared_labs_description": "منصوبے کے ارکان کو معاون کی تاریخ شیئر کرنے دیں۔ نئے ارکان اپنے دائرے میں محفوظ پیغامات پڑھ سکتے ہیں۔",
     "shared_labs_name": "مشترکہ معاون گفتگو",
     "shared_participants": "شریک افراد",
+    "shared_pill_project_count": {
+        "by": "count",
+        "forms": {
+            "one": "1 منصوبہ",
+            "other": "{count} منصوبے"
+        }
+    },
+    "shared_scope_channel": "چینل",
+    "shared_scope_cross_project": "کئی منصوبے",
+    "shared_scope_label": "گفتگو کا دائرہ",
+    "shared_scope_private": "نجی",
+    "shared_scope_project": "منصوبہ",
+    "shared_select_two_projects": "کم از کم دو منصوبے منتخب کریں۔",
+    "shared_start_shared": "مشترکہ گفتگو شروع کریں",
+    "shared_visible_channel": "اس منصوبے تک رسائی رکھنے والے ارکان کو نظر آتی ہے، جب تک چینل اس منصوبے سے منسلک ہے۔",
+    "shared_visible_cross": "ان منصوبوں تک رسائی رکھنے والے ارکان کو نظر آتی ہے۔",
+    "shared_visible_private": "صرف آپ کو نظر آتی ہے۔",
+    "shared_visible_project": "اس منصوبے تک رسائی رکھنے والے ارکان کو نظر آتی ہے۔",
     "signatures_add": "دستخط شامل کریں",
     "signatures_changed": "دستخط کہیں اور بدل گیا ہے۔ دوبارہ پڑھیں۔",
     "signatures_default_badge": "طے شدہ",

@@ -2152,6 +2152,8 @@
     "share_links_seven_days": "7日",
     "share_links_thirty_days": "30日",
     "share_links_title": "共有リンク",
+    "shared_action_failed": "会話を更新できませんでした。アクセス権を確認して、もう一度お試しください。",
+    "shared_audience_intersection": "読むには、以前のすべての範囲のアクセス要件も満たす必要があります。",
     "shared_former_participant": "以前の参加者",
     "shared_history": "共有の会話",
     "shared_key_approve": "自分の共有アシスタント操作を承認",
@@ -2160,6 +2162,24 @@
     "shared_labs_description": "プロジェクトのメンバーがアシスタントの履歴を共有できるようにします。新しいメンバーは、自分の範囲で保持されたメッセージを読めます。",
     "shared_labs_name": "共有アシスタント会話",
     "shared_participants": "参加者",
+    "shared_pill_project_count": {
+        "by": "count",
+        "forms": {
+            "one": "1件のプロジェクト",
+            "other": "{count}件のプロジェクト"
+        }
+    },
+    "shared_scope_channel": "チャンネル",
+    "shared_scope_cross_project": "複数のプロジェクト",
+    "shared_scope_label": "会話の範囲",
+    "shared_scope_private": "非公開",
+    "shared_scope_project": "プロジェクト",
+    "shared_select_two_projects": "プロジェクトを2つ以上選択してください。",
+    "shared_start_shared": "共有の会話を開始",
+    "shared_visible_channel": "チャンネルがこのプロジェクトに紐づいている間、このプロジェクトにアクセスできるメンバーに表示されます。",
+    "shared_visible_cross": "これらのプロジェクトにアクセスできるメンバーに表示されます。",
+    "shared_visible_private": "自分のみに表示されます。",
+    "shared_visible_project": "このプロジェクトにアクセスできるメンバーに表示されます。",
     "signatures_add": "署名を追加",
     "signatures_changed": "署名が別の場所で変更されました。読み込み直してください。",
     "signatures_default_badge": "デフォルト",

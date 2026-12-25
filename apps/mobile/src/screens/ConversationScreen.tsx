@@ -12,6 +12,7 @@ import { Composer } from '../components/assistant/Composer'
 import { Markdown } from '../components/assistant/Markdown'
 import { ModelSheet } from '../components/assistant/ModelSheet'
 import { useDictation } from '../components/assistant/use-dictation'
+import { useScopeChoice, useScopeName } from '../components/assistant/use-scope-choice'
 import { SolarIcon } from '../components/Icon'
 import { ActionButton } from '../components/primitives/ActionButton'
 import { Menu } from '../components/primitives/Menu'
@@ -50,10 +51,12 @@ import {
     type SharedMessage,
     type SharedPersonReference,
     type SharedTurnStatus,
+    type SharedConversationScope,
 } from '../lib/assistant'
 import { parseAssistantBlocks } from '../lib/assistant-blocks'
 import { readChatStatus, type ModelChoice } from '../lib/assistant-chat'
 import { streamSharedEvents } from '../lib/assistant-stream'
+import { sameScope, scopeBody, scopeWords } from '../lib/conversation-scope'
 import { formatLocaleNumber } from '../lib/dates'
 import { replyRandomByte, replyRequestId } from '../lib/inbox'
 import { formatList } from '../lib/list-format'
@@ -470,6 +473,58 @@ export function ConversationScreen({
             ),
     })
 
+    async function changeScope(scope: SharedConversationScope) {
+        if (connection === null || conversation === null || manageBusy) return
+        setManageBusy(true)
+        try {
+            const next = await updateSharedConversation(connection, conversationId, {
+                revision: conversation.revision,
+                ...(scope.kind === 'private' ? { private: true } : scopeBody(scope)),
+            })
+            setConversation(next)
+            if (projectId !== null) {
+                queryCache.invalidate(queryKeys.assistantConversations(projectId))
+            }
+        } catch (caught) {
+            if (isAuthenticationError(caught)) {
+                void expireSession()
+                return
+            }
+            showToast(say('shared_action_failed'))
+            void loadAll()
+        } finally {
+            setManageBusy(false)
+        }
+    }
+    // Readers can be taken away and never given back, so the change is asked first.
+    const askScope = (scope: SharedConversationScope) => {
+        if (conversation === null || sameScope(conversation.scope, scope)) return
+        const words = scopeWords[scope.kind]
+        askBefore(
+            {
+                title: nameOf(scope),
+                detail: [
+                    say(words.readers),
+                    ...(scope.kind === 'private' ? [] : [say('shared_audience_intersection')]),
+                ].join('\n\n'),
+                yes: t('common_save'),
+                no: t('common_cancel'),
+            },
+            () => void changeScope(scope)
+        )
+    }
+    const nameOf = useScopeName()
+    const current = conversation?.scope ?? null
+    const scopes = useScopeChoice({
+        projectId:
+            current === null || current.kind === 'private' || current.kind === 'cross_project'
+                ? projectId
+                : current.projectId,
+        current,
+        submit: t('common_save'),
+        onChoose: askScope,
+    })
+
     const title = conversation?.title ?? t('assistant_title')
     const showMenu = canManage || canDelete
     const menu: MenuProps['groups'] = [
@@ -497,6 +552,25 @@ export function ConversationScreen({
                       label: t('shared_change_model'),
                       onPress: openModelSheet,
                   },
+                  // A private conversation stays private: there is nothing to choose.
+                  ...(current === null || current.kind === 'private'
+                      ? []
+                      : [
+                            {
+                                id: 'scope',
+                                icon: 'key' as const,
+                                label: say('shared_scope_label'),
+                                value: nameOf(current),
+                                items: [
+                                    ...scopes.items,
+                                    {
+                                        id: 'scope-private',
+                                        label: say('shared_scope_private'),
+                                        onPress: () => askScope({ kind: 'private' }),
+                                    },
+                                ],
+                            },
+                        ]),
                   {
                       id: 'archive',
                       icon: archived ? 'restart' : 'folder',
@@ -836,6 +910,7 @@ export function ConversationScreen({
                 onChoose={next => void chooseModel({ ...next, reasoningLevel: null })}
                 onChooseReasoning={reasoningLevel => void chooseModel({ reasoningLevel })}
             />
+            {scopes.sheet}
         </SafeAreaView>
     )
 }

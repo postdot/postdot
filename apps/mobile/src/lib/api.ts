@@ -38,6 +38,7 @@ import type {
     SharedMessage,
     SharedTurnStatus,
 } from './assistant'
+import type { SharedScopeBody } from './conversation-scope'
 import type { ProjectIdea } from './ideas'
 import {
     base64ToBytes,
@@ -1612,17 +1613,18 @@ export async function listProjectSharedConversations(
 }
 
 /**
- * Start a shared conversation in one project on the installation default
- * model. A 503 here means no default is configured (assistantBlockKind).
+ * Start a shared conversation on the installation default model, for the
+ * readers its scope names. A 503 here means no default is configured (assistantBlockKind).
  */
 export async function createSharedConversation(
     client: PostdotClient,
-    input: { readonly title: string; readonly projectId: string }
+    input: { readonly title: string; readonly scope: SharedScopeBody }
 ): Promise<SharedConversation> {
+    const { scope } = input
     return unwrap(
         await client.api.assistant.shared.conversations.post({
             title: input.title,
-            projectId: input.projectId,
+            ...('projectIds' in scope ? { projectIds: [...scope.projectIds] } : scope),
         })
     ).conversation
 }
@@ -1772,7 +1774,7 @@ export async function decideSharedApproval(
     )) as { readonly state: 'allowed' | 'declined' }
 }
 
-/** Rename, re-model or archive one shared conversation. */
+/** Rename one shared conversation, change its model, or narrow who reads it. */
 export async function updateSharedConversation(
     connection: SharedConnection,
     conversationId: string,
@@ -1782,7 +1784,12 @@ export async function updateSharedConversation(
         readonly connectionId?: string
         readonly model?: string
         readonly reasoningLevel?: string | null
-    }
+        readonly private?: true
+    } & Partial<{
+        readonly projectId: string
+        readonly channelId: string
+        readonly projectIds: readonly string[]
+    }>
 ): Promise<SharedConversation> {
     const result = (await sharedJson(connection, sharedConversationPath(conversationId), {
         method: 'PATCH',

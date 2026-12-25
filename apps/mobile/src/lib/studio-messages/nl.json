@@ -2152,6 +2152,8 @@
     "share_links_seven_days": "7 dagen",
     "share_links_thirty_days": "30 dagen",
     "share_links_title": "Deel-links",
+    "shared_action_failed": "Kon het gesprek niet bijwerken. Controleer je toegang en probeer opnieuw.",
+    "shared_audience_intersection": "Lezers moeten ook voldoen aan de toegangseisen van elk eerder bereik.",
     "shared_former_participant": "Voormalige deelnemer",
     "shared_history": "Gedeelde gesprekken",
     "shared_key_approve": "Eigen gedeelde Assistent-acties goedkeuren",
@@ -2160,6 +2162,24 @@
     "shared_labs_description": "Laat projectleden Assistent-geschiedenis delen. Nieuwe leden kunnen bewaarde berichten in hun bereik lezen.",
     "shared_labs_name": "Gedeelde Assistent-gesprekken",
     "shared_participants": "Deelnemers",
+    "shared_pill_project_count": {
+        "by": "count",
+        "forms": {
+            "one": "1 project",
+            "other": "{count} projecten"
+        }
+    },
+    "shared_scope_channel": "Kanaal",
+    "shared_scope_cross_project": "Meerdere projecten",
+    "shared_scope_label": "Gespreksbereik",
+    "shared_scope_private": "Privé",
+    "shared_scope_project": "Project",
+    "shared_select_two_projects": "Selecteer minstens twee projecten.",
+    "shared_start_shared": "Gedeeld gesprek starten",
+    "shared_visible_channel": "Zichtbaar voor leden met toegang tot dit project zolang het kanaal eraan is gekoppeld.",
+    "shared_visible_cross": "Zichtbaar voor leden met toegang tot deze projecten.",
+    "shared_visible_private": "Alleen zichtbaar voor jou.",
+    "shared_visible_project": "Zichtbaar voor leden met toegang tot dit project.",
     "signatures_add": "Handtekening toevoegen",
     "signatures_changed": "De handtekening is ergens anders gewijzigd. Lees hem opnieuw.",
     "signatures_default_badge": "Standaard",
