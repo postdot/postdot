@@ -26,12 +26,13 @@ import { AssistantApproval } from '../components/assistant-approval'
 import { AssistantBlocks } from '../components/assistant-blocks'
 import { Composer } from '../components/assistant/Composer'
 import { CommandPanel, MentionPanel } from '../components/assistant/ComposerPanel'
+import { Gesture } from '../components/assistant/Gesture'
 import { HistoryDrawer } from '../components/assistant/HistoryDrawer'
 import { Markdown } from '../components/assistant/Markdown'
 import { MemoryApproval, memorySnapshot } from '../components/assistant/MemoryApproval'
 import { ModelMark } from '../components/assistant/ModelMark'
 import { ModelSheet, reasoningName } from '../components/assistant/ModelSheet'
-import { LiveStep, ReasoningStep, ToolStep } from '../components/assistant/Steps'
+import { AnswerStep, LiveStep, ReasoningStep, ToolStep } from '../components/assistant/Steps'
 import { UsageKey } from '../components/assistant/Usage'
 import { useDictation } from '../components/assistant/use-dictation'
 import { PostdotLogo } from '../components/brand/PostdotLogo'
@@ -173,6 +174,8 @@ export function AssistantChatScreen({
     const [sending, setSending] = useState(false)
     const [asked, setAsked] = useState<{ readonly text: string; readonly at: number } | null>(null)
     const [stopping, setStopping] = useState(false)
+    /** The person ended this answer: it is over, not done. */
+    const stopped = useRef(false)
     const [problem, setProblem] = useState<string | null>(null)
     const [choice, setChoice] = useState<ModelChoice | null>(null)
     const [drawer, setDrawer] = useState(false)
@@ -186,6 +189,19 @@ export function AssistantChatScreen({
     const [target, setTarget] = useState<string | null>(initialMessageId)
     const list = useRef<FlatList<TranscriptRow>>(null)
     const atEnd = useRef(initialMessageId === null)
+    /** Only a finger leaves the end: an answer that grows or shrinks moves the list too. */
+    const dragged = useRef(false)
+    /**
+     * The new size is told before the native view has it: go to the end now, and once more when it
+     * is on screen. The native view is asked, because the list reckons with its footer of before.
+     */
+    const followEnd = () => {
+        const go = () => {
+            if (atEnd.current) list.current?.getScrollResponder()?.scrollToEnd({ animated: false })
+        }
+        go()
+        setTimeout(go, 60)
+    }
     const appliedInitial = useRef<string | null>(
         initialConversationId === null ? null : `${initialConversationId}:${initialMessageId ?? ''}`
     )
@@ -356,8 +372,10 @@ export function AssistantChatScreen({
         if (text === '') return
         setProblem(null)
         setSending(true)
+        stopped.current = false
         setAsked({ text, at: Date.now() })
         atEnd.current = true
+        dragged.current = false
         try {
             let id = conversationId
             if (id === null) {
@@ -389,6 +407,7 @@ export function AssistantChatScreen({
     async function stop() {
         if (connection === null || conversationId === null || stopping) return
         setStopping(true)
+        stopped.current = true
         await stopAnswer(connection, conversationId).catch(fail)
         setStopping(false)
     }
@@ -655,15 +674,17 @@ export function AssistantChatScreen({
                             onScroll={({ nativeEvent }) => {
                                 const { contentOffset, contentSize, layoutMeasurement } =
                                     nativeEvent
-                                atEnd.current =
-                                    contentSize.height -
-                                        contentOffset.y -
-                                        layoutMeasurement.height <
-                                    120
+                                const left =
+                                    contentSize.height - contentOffset.y - layoutMeasurement.height
+                                if (left < 120) {
+                                    atEnd.current = true
+                                    dragged.current = false
+                                } else if (dragged.current) atEnd.current = false
                             }}
-                            onContentSizeChange={() => {
-                                if (atEnd.current) list.current?.scrollToEnd({ animated: false })
+                            onScrollBeginDrag={() => {
+                                dragged.current = true
                             }}
+                            onContentSizeChange={followEnd}
                             renderItem={({ item: row }) => {
                                 if ('kind' in row)
                                     return (
@@ -740,6 +761,16 @@ export function AssistantChatScreen({
                                     {state.partial === '' ? null : (
                                         <Markdown text={state.partial} />
                                     )}
+                                    <AnswerStep
+                                        conversationId={conversationId}
+                                        running={state.running}
+                                        answering={state.partial !== ''}
+                                        completed={
+                                            state.failure === null &&
+                                            state.approvals.length === 0 &&
+                                            !stopped.current
+                                        }
+                                    />
                                     {/* Said before the message leaves: it would act in this project. */}
                                     {moves.next === undefined || working
                                         ? null
@@ -772,6 +803,9 @@ export function AssistantChatScreen({
                                     {state.failure !== null && !working ? (
                                         <View style={{ gap: 8 }}>
                                             <ErrorBanner
+                                                mark={
+                                                    <Gesture gesture="failed" on={theme.surface} />
+                                                }
                                                 message={
                                                     assistantModelUnavailable(state.failure)
                                                         ? say('assistant_model_unavailable_error')

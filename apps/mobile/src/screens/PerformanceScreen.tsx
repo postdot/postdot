@@ -107,7 +107,7 @@ function DailyBars({ days }: { readonly days: readonly DeliveryDay[] }) {
                             <View
                                 style={{
                                     height: segment(day.ambiguous),
-                                    backgroundColor: theme.attention,
+                                    backgroundColor: theme.draft,
                                 }}
                             />
                             <View

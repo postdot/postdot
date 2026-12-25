@@ -9,6 +9,7 @@ import { fontFor, RADIUS_MD, RADIUS_SHEET } from '../../lib/theme'
 import { SolarIcon, type IconName } from '../Icon'
 import { Menu } from '../primitives/Menu'
 import type { MenuProps } from '../primitives/menu-types'
+import { Gesture } from './Gesture'
 import type { useDictation } from './use-dictation'
 
 /** A round-the-thumb button of the composer: quiet, or the one that sends. */
@@ -135,6 +136,10 @@ export function Composer({
                         alignItems: 'center',
                         gap: 12,
                     }}>
+                    <Gesture
+                        gesture={dictation.step === 'reading' ? 'writing' : 'listening'}
+                        on={theme.surface}
+                    />
                     {dictation.step === 'reading' ? (
                         <Text
                             style={{
@@ -147,9 +152,20 @@ export function Composer({
                         </Text>
                     ) : (
                         <>
+                            <Text
+                                numberOfLines={1}
+                                style={{
+                                    flexShrink: 1,
+                                    color: theme.ink,
+                                    fontFamily: fontFor(400, locale),
+                                    fontSize: 15,
+                                }}>
+                                {say('assistant_dictation_recording')}
+                            </Text>
                             <View
                                 style={{
                                     flex: 1,
+                                    minWidth: 64,
                                     height: 32,
                                     flexDirection: 'row',
                                     alignItems: 'center',

@@ -543,6 +543,7 @@
     "assistant_use_default": "{model}로 계속",
     "assistant_used": "조회: {action}",
     "assistant_using": "조회 중: {action}…",
+    "assistant_writing_label": "작성 중…",
     "auth_hide_password": "비밀번호 숨기기",
     "auth_invalid_credentials": "이메일 또는 비밀번호가 올바르지 않습니다.",
     "auth_password_reset_mismatch": "비밀번호가 일치하지 않습니다.",

@@ -137,16 +137,23 @@ export function TopBar({ onSearch }: { readonly onSearch: () => void }) {
                             <View
                                 style={{
                                     position: 'absolute',
-                                    top: 11,
-                                    end: 11,
-                                    width: 10,
-                                    height: 10,
-                                    borderRadius: 5,
-                                    borderWidth: 2,
-                                    borderColor: theme.background,
-                                    backgroundColor: theme.attention,
-                                }}
-                            />
+                                    top: 9,
+                                    end: 9,
+                                    padding: 1.5,
+                                    borderRadius: 8,
+                                    backgroundColor: theme.background,
+                                }}>
+                                <View
+                                    style={{
+                                        width: 12,
+                                        height: 12,
+                                        borderRadius: 6,
+                                        borderWidth: 1.5,
+                                        borderColor: theme.highlightRing,
+                                        backgroundColor: theme.highlight,
+                                    }}
+                                />
+                            </View>
                         )}
                     </Pressable>
                     <Pressable

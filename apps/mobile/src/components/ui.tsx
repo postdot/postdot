@@ -408,7 +408,10 @@ export function LoadingRow({ label }: { readonly label: string }) {
 export function ErrorBanner({
     message,
     onRetry,
+    mark,
 }: {
+    /** Stands in for the warning sign. */
+    readonly mark?: ReactNode
     readonly message: string
     readonly onRetry?: () => void
 }) {
@@ -424,8 +427,13 @@ export function ErrorBanner({
                 padding: 12,
                 gap: 10,
             }}>
-            <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start' }}>
-                <SolarIcon name="alert" color={theme.danger} size={18} />
+            <View
+                style={{
+                    flexDirection: 'row',
+                    gap: mark === undefined ? 8 : 12,
+                    alignItems: mark === undefined ? 'flex-start' : 'center',
+                }}>
+                {mark ?? <SolarIcon name="alert" color={theme.danger} size={18} />}
                 <Text
                     style={{
                         flex: 1,

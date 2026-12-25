@@ -543,6 +543,7 @@
     "assistant_use_default": "{model} के साथ जारी रखें",
     "assistant_used": "देखा: {action}",
     "assistant_using": "देख रहे हैं: {action}…",
+    "assistant_writing_label": "लिख रहे हैं…",
     "auth_hide_password": "पासवर्ड छिपाएँ",
     "auth_invalid_credentials": "ईमेल या पासवर्ड ग़लत है।",
     "auth_password_reset_mismatch": "पासवर्ड मेल नहीं खाते।",

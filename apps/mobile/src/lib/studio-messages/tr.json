@@ -543,6 +543,7 @@
     "assistant_use_default": "{model} ile devam et",
     "assistant_used": "Bakıldı: {action}",
     "assistant_using": "Bakıyor: {action}…",
+    "assistant_writing_label": "Yazıyor…",
     "auth_hide_password": "Parolayı gizle",
     "auth_invalid_credentials": "E-posta veya şifre yanlış.",
     "auth_password_reset_mismatch": "Parolalar eşleşmiyor.",

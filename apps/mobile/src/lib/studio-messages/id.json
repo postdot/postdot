@@ -543,6 +543,7 @@
     "assistant_use_default": "Lanjutkan dengan {model}",
     "assistant_used": "Mencari: {action}",
     "assistant_using": "Mencari: {action}…",
+    "assistant_writing_label": "Menulis…",
     "auth_hide_password": "Sembunyikan kata sandi",
     "auth_invalid_credentials": "Email atau kata sandi salah.",
     "auth_password_reset_mismatch": "Kata sandi tidak cocok.",

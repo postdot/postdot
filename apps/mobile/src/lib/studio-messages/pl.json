@@ -555,6 +555,7 @@
     "assistant_use_default": "Kontynuuj z {model}",
     "assistant_used": "Sprawdzono: {action}",
     "assistant_using": "Sprawdzanie: {action}…",
+    "assistant_writing_label": "Pisanie…",
     "auth_hide_password": "Ukryj hasło",
     "auth_invalid_credentials": "E-mail albo hasło są nieprawidłowe.",
     "auth_password_reset_mismatch": "Hasła nie pasują.",

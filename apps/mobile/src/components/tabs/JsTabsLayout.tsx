@@ -111,12 +111,12 @@ function NativeFeelingTabBar({ state, descriptors, emitter, navigateToTab }: Tab
                                         alignItems: 'center',
                                         justifyContent: 'center',
                                         paddingHorizontal: 4,
-                                        backgroundColor: theme.attention,
+                                        backgroundColor: theme.highlight,
                                     }}>
                                     <Text
                                         style={{
-                                            color: theme.background,
-                                            fontFamily: fontFor(600, locale),
+                                            color: theme.highlightInk,
+                                            fontFamily: fontFor(700, locale),
                                             fontSize: 11,
                                             fontVariant: ['tabular-nums'],
                                         }}>
