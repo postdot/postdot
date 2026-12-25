@@ -103,6 +103,10 @@ function outgoingFile(fileName: string): File {
     return new File(folder, fileName.replaceAll(/[^\w.-]+/gu, '-'))
 }
 
+/** A spreadsheet reads the mark in front of a CSV to know that the text is UTF-8. */
+export const saveCsv = (fileName: string, csv: string): Promise<boolean> =>
+    saveTextFile(fileName, 'text/csv', `\uFEFF${csv}`)
+
 /** Asks where to keep a text file on the phone. False when the person changed their mind. */
 export async function saveTextFile(
     fileName: string,

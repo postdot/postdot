@@ -153,6 +153,15 @@ versions do the same after a leading tab or carriage return. Postdot writes such
 value with a leading apostrophe. The cell then shows the original text, and a
 title like `=1+1` cannot run as a formula.
 
+## Export performance
+
+**Performance** has its own **Export CSV**, in Studio and in the phone app. The file has one
+row for each number your networks reported, for the period and the channel on screen. A
+number that was never collected has a row that says `not_collected` instead of a zero.
+
+The same file comes from `GET /api/projects/{projectId}/analytics/export.csv`,
+`postdot analytics export-csv` and the `export_project_performance_csv` MCP tool.
+
 ## Reuse an export
 
 The export has its own columns, so import it elsewhere only after renaming `body`

@@ -2173,6 +2173,7 @@ describe('Postdot API', () => {
                 '/api/projects/{projectId}/analytics',
                 '/api/projects/{projectId}/channels/{channelId}/best-time',
                 '/api/projects/{projectId}/analytics/top-publications',
+                '/api/projects/{projectId}/analytics/export.csv',
                 '/api/projects/{projectId}/analytics/engagement',
                 '/api/projects/{projectId}/channels/{channelId}/best-time/matrix',
                 '/api/workspaces/{workspaceId}/analytics',

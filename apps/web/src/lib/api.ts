@@ -14,6 +14,7 @@ import {
     createPostdotClient,
     type EmailSettings,
     type EmailSettingsInput,
+    type PerformanceCsvExportQuery,
     type WebApiRequests,
     type ChannelProfilePreset,
     type ChannelProfilePresets,
@@ -247,6 +248,18 @@ export const api = {
             await deliveryAnalyticsClient.api
                 .projects({ projectId })
                 .analytics['top-publications'].get({ query })
+        )
+    },
+    /** The collected numbers as the server writes them, one row per metric. */
+    async exportProjectPerformanceCsv(
+        projectId: string,
+        query: PerformanceCsvExportQuery = {},
+        signal?: AbortSignal
+    ) {
+        return unwrap(
+            await deliveryAnalyticsClient.api
+                .projects({ projectId })
+                .analytics['export.csv'].get({ query, ...(signal && { fetch: { signal } }) })
         )
     },
     /** The weekday x hour response matrix of one channel, with the band it was pooled at. */
