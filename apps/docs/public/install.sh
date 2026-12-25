@@ -182,7 +182,7 @@ POSTDOT_MEDIA_STORE_ID=local-default
 POSTDOT_DATA_VOLUME=$volume
 LOG_LEVEL=error
 EOF
-        if [ -n "$domain" ]; then say 'POSTDOT_TRUSTED_PROXIES=172.30.77.2/32' >>.env.part; fi
+        if [ -n "$domain" ]; then say 'POSTDOT_TRUSTED_PROXIES=172.30.77.10/32' >>.env.part; fi
     )
     mv .env.part .env
     step "Secrets created in .env"
@@ -235,13 +235,15 @@ services:
             - caddy-config:/config
         networks:
             proxy:
-                ipv4_address: 172.30.77.2
+                ipv4_address: 172.30.77.10
 
 networks:
     proxy:
         ipam:
             config:
                 - subnet: 172.30.77.0/28
+                  # The others are numbered from here, and never take the address of Caddy.
+                  ip_range: 172.30.77.0/29
 
 volumes:
     caddy-data:

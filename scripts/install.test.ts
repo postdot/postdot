@@ -97,8 +97,8 @@ describe('a first installation', () => {
             'https://posts.example.com/setup'
         )
         expect(read('postdot/Caddyfile')).toStartWith('posts.example.com {')
-        expect(settings().POSTDOT_TRUSTED_PROXIES).toBe('172.30.77.2/32')
-        expect(read('postdot/compose.override.yaml')).toContain('172.30.77.2')
+        expect(settings().POSTDOT_TRUSTED_PROXIES).toBe('172.30.77.10/32')
+        expect(read('postdot/compose.override.yaml')).toContain('ipv4_address: 172.30.77.10\n')
     })
 
     const refusals: readonly (readonly [
