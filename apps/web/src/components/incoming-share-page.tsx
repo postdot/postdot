@@ -44,11 +44,12 @@ import * as m from '@/paraglide/messages.js'
 const dashboard = getRouteApi('/dashboard')
 
 /** What another app shared with an installed Studio, waiting to become a post or an idea. */
-export function IncomingSharePage() {
+export function IncomingSharePage({ missed }: { readonly missed: boolean }) {
     useLanguage()
-    const [share, setShare] = useState<IncomingShare | null | undefined>(undefined)
+    const [share, setShare] = useState<IncomingShare | null | undefined>(missed ? null : undefined)
 
     useEffect(() => {
+        if (missed) return
         let live = true
         void readIncomingShare().then(found => {
             if (live) setShare(found)
@@ -56,7 +57,7 @@ export function IncomingSharePage() {
         return () => {
             live = false
         }
-    }, [])
+    }, [missed])
 
     if (share === null)
         return (
