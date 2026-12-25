@@ -634,9 +634,13 @@ function PostQuickActions({
                 channels={(postChannels?.intent === 'delete' ? postChannels.publications : []).map(
                     item => ({ publication: item, channel: identity(item) })
                 )}
-                onConfirm={async publishedIds => {
+                onConfirm={async (publishedIds, scheduledIds) => {
                     if (postChannels === null || !postChannels.complete) return false
-                    const deleted = await actions.onDeletePost(publication.postId, publishedIds)
+                    const deleted = await actions.onDeletePost(
+                        publication.postId,
+                        publishedIds,
+                        scheduledIds
+                    )
                     if (deleted) onClose()
                     return deleted
                 }}

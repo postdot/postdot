@@ -24,7 +24,8 @@ export function assessPostDeletion<T extends { readonly state: PublicationState 
     return {
         sending: byState(['publishing']),
         needsAnswer: byState(['ambiguous']),
-        scheduled: byState(['scheduled', 'ready']),
+        // What the server cancels with the post, a time still to confirm included.
+        scheduled: byState(['planned', 'scheduled', 'ready']),
         published: byState(['published']),
     }
 }
