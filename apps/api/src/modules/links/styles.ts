@@ -160,7 +160,7 @@ h2{font-size:1.375rem;line-height:1.2;font-weight:600;letter-spacing:-.02em;marg
 .places{display:flex;flex-wrap:wrap;gap:.375rem;justify-content:flex-end}
 .credit{margin-top:4rem;font-size:.8125rem;color:var(--soft)}
 .credit a{display:inline-block;padding-block:.5rem}
-.gone{padding-top:30vh;font-size:1.125rem}
+.gone{padding-top:30vh;font-size:1.375rem;line-height:1.3;letter-spacing:-.02em}
 .unseen{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media (hover:hover){
 .links a{transition:background-color .12s}

@@ -288,6 +288,6 @@ export function renderLinksPageNotice(
         direction: isRightToLeftLocale(locale) ? 'rtl' : 'ltr',
         title: words,
         look: linksPageLook('auto', 'ink'),
-        body: `<main><p class="gone">${escapeHtml(words)}</p></main>`,
+        body: `<main><h1 class="gone">${escapeHtml(words)}</h1></main>`,
     })
 }
