@@ -5,8 +5,6 @@ import {
     type PublisherConnection,
     type MediaListOptions,
     type MediaListPage,
-    type PersonalNotificationEventKind,
-    type PersonalNotificationSettings,
     type MediaReference,
     type PostdotClient,
     type PublicationFirstComment,
@@ -30,6 +28,7 @@ import {
     type ProjectMemberSummary,
 } from '@postdot/client'
 import { publishedLinkDecision, type PublishedLinkDecision } from '@postdot/core'
+import type { GifProviderAttribution, GifReference } from '@postdot/core'
 import type { AssistantPickerConnection } from '@postdot/core/assistant-models'
 
 import type {
@@ -50,6 +49,7 @@ import { noteWrite } from './query-cache'
 import { reachability } from './reachability'
 import type { SearchResultItem } from './search'
 import type { ProjectPostPolicy, TrashedPost } from './trash'
+import type { ServerEmojiSet, SuggestedAccount } from './word-suggestions'
 
 /**
  * One pending approval request as the list endpoint sends it: the request
@@ -588,7 +588,7 @@ export interface CodeNeeded {
  */
 const originOf = (serverUrl: string) => ({ origin: new URL(serverUrl).origin })
 
-async function postSignIn(
+export async function postAuth(
     serverUrl: string,
     path: string,
     body: Readonly<Record<string, unknown>>,
@@ -643,7 +643,7 @@ export async function signInWithEmail(
     password: string,
     fetcher: Fetcher = fetch
 ): Promise<EmailSignInResult | CodeNeeded> {
-    const answer = await postSignIn(
+    const answer = await postAuth(
         serverUrl,
         'sign-in/email',
         { email: email.trim(), password },
@@ -667,7 +667,7 @@ export async function signInWithCode(
     email: string,
     fetcher: Fetcher = fetch
 ): Promise<EmailSignInResult> {
-    const answer = await postSignIn(
+    const answer = await postAuth(
         serverUrl,
         kind === 'app' ? 'two-factor/verify-totp' : 'two-factor/verify-backup-code',
         { code: code.trim() },
@@ -1083,7 +1083,7 @@ export interface ListPublicationsPageOptions extends ListPublicationsOptions {
  * carry the caller's signal down to the transport, where `fetchWithTimeout`
  * forwards it to the real request.
  */
-function readOptions(signal: AbortSignal | undefined) {
+export function readOptions(signal: AbortSignal | undefined) {
     return signal === undefined ? {} : { fetch: { signal } }
 }
 
@@ -1142,6 +1142,92 @@ export async function listPublicationsPage(
 }
 
 /** The best-time hint for one channel: ranked weekday and hour slots, or the honest insufficient line. */
+interface ComposerReads {
+    readonly emoji: {
+        get(options?: object): Promise<
+            TreatyLikeResult<{
+                readonly instance: string
+                readonly emojis: ServerEmojiSet['emojis']
+            }>
+        >
+    }
+    readonly mentions: {
+        get(
+            options: object
+        ): Promise<TreatyLikeResult<{ readonly suggestions: readonly SuggestedAccount[] }>>
+    }
+}
+
+/** What a channel's own server offers to whoever writes for it. */
+function composerReads(client: PostdotClient, projectId: string, channelId: string) {
+    return (
+        client.api.projects({ projectId }).channels({ channelId }) as unknown as {
+            readonly composer: ComposerReads
+        }
+    ).composer
+}
+
+export async function listServerEmoji(
+    client: PostdotClient,
+    projectId: string,
+    channelId: string
+): Promise<ServerEmojiSet> {
+    const { emojis, instance } = unwrap(
+        await composerReads(client, projectId, channelId).emoji.get()
+    )
+    return { channelId, instance, emojis }
+}
+
+export async function suggestAccounts(
+    client: PostdotClient,
+    projectId: string,
+    channelId: string,
+    query: string,
+    signal: AbortSignal
+): Promise<readonly SuggestedAccount[]> {
+    return unwrap(
+        await composerReads(client, projectId, channelId).mentions.get({
+            query: { q: query },
+            ...readOptions(signal),
+        })
+    ).suggestions
+}
+
+export interface GifPage {
+    readonly gifs: readonly GifReference[]
+    readonly hasNext: boolean
+    readonly attribution: GifProviderAttribution
+}
+
+interface GifRoutes {
+    readonly availability: { get(): Promise<TreatyLikeResult<{ readonly enabled: boolean }>> }
+    readonly search: { get(options: object): Promise<TreatyLikeResult<GifPage>> }
+    readonly trending: { get(options: object): Promise<TreatyLikeResult<GifPage>> }
+}
+
+const gifRoutes = (client: PostdotClient) =>
+    (client.api as unknown as { readonly gif: GifRoutes }).gif
+
+/** Whether whoever runs this installation offers GIFs. */
+export async function gifsOffered(client: PostdotClient): Promise<boolean> {
+    return unwrap(await gifRoutes(client).availability.get()).enabled
+}
+
+/** What the words find, or what is popular when there are none. */
+export async function findGifs(
+    client: PostdotClient,
+    words: string,
+    page: number,
+    signal: AbortSignal
+): Promise<GifPage> {
+    const { search, trending } = gifRoutes(client)
+    return unwrap(
+        words === ''
+            ? await trending.get({ query: { page }, ...readOptions(signal) })
+            : await search.get({ query: { query: words, page }, ...readOptions(signal) })
+    )
+}
+
 /** The next posting time these channels all have free. */
 export async function findFreeSlot(
     client: PostdotClient,
@@ -1706,7 +1792,11 @@ export async function listSharedMentionCandidates(
 export const readInstallationAccess = (connection: SharedConnection, signal?: AbortSignal) =>
     withReadSignal(signal, () =>
         sharedJson(connection, '/api/access', { method: 'GET' })
-    ) as Promise<{ readonly isAdmin: boolean; readonly enabledLabsFeatures: readonly string[] }>
+    ) as Promise<{
+        readonly isAdmin: boolean
+        readonly enabledLabsFeatures: readonly string[]
+        readonly twoFactorRequired?: boolean
+    }>
 
 /** The models a conversation can use, or null when the installation has none. */
 export async function listAssistantModelChoices(
@@ -1978,28 +2068,6 @@ export async function listUserNotifications(
             })
         )
     )
-}
-
-/** The signed-in user's personal notification settings (session reads only). */
-export async function getPersonalNotificationSettings(
-    client: PostdotClient,
-    signal?: AbortSignal
-): Promise<PersonalNotificationSettings> {
-    return withReadSignal(signal, async () =>
-        unwrap(await client.api.user['notification-settings'].get(readOptions(signal)))
-    )
-}
-
-/** Set one personal notification preference for one channel. */
-export async function setPersonalNotificationPreference(
-    client: PostdotClient,
-    input: {
-        readonly eventKind: PersonalNotificationEventKind
-        readonly channel: string
-        readonly enabled: boolean
-    }
-): Promise<unknown> {
-    return unwrap(await client.api.user['notification-settings'].preferences.patch(input))
 }
 
 /** The shared source of one post with its publications, for the composer edit load. */
@@ -2408,6 +2476,7 @@ export interface CreateMobilePostInput {
     readonly mediaAssetIds?: readonly string[]
     /** Ordered media references with optional accessibility text; supersedes `mediaAssetIds`. */
     readonly media?: readonly CreateMobilePostMediaRef[]
+    readonly gif?: GifReference | null
     /** What a channel publishes when it does not publish the text above. */
     readonly contents?: Readonly<Record<string, Readonly<Record<string, unknown>>>>
     /** The draft shared with Studio that becomes this post: the server removes it in the same act. */
@@ -2436,7 +2505,8 @@ export async function createPost(
             ...(title !== undefined && title.length > 0 ? { title } : {}),
             sourceContent: {
                 ...(title !== undefined && title.length > 0 ? { headline: title } : {}),
-                ...(input.text.trim().length > 0 || media.length === 0
+                ...(input.gif == null ? {} : { gif: input.gif }),
+                ...(input.text.trim().length > 0 || (media.length === 0 && input.gif == null)
                     ? { body: { text: input.text, format: 'plain_text' as const } }
                     : {}),
                 media,

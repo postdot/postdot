@@ -32,6 +32,8 @@ export const mcpExcludedOperationIds: Readonly<Record<string, string>> = {
         'binary: a .postdot file goes from one installation to another through the CLI or Studio, not through a conversation.',
     createImageDesign:
         'studio-only: an open editor keeps its whole document; composeImageDesign begins one from changes.',
+    previewLinksPage:
+        'studio-only: a whole HTML document for the frame beside the form; getLinksPage gives the content and the address.',
     configureChannelGif:
         'session-only: accepting the provider terms for a channel is an installation administrator decision made in the Studio channel menu, never something a delegated token decides.',
     getChannelGif:

@@ -1,12 +1,14 @@
 import type { Channel } from '@postdot/client'
 import {
     adaptSourceContentToProfile,
+    buildComposerAssistantHandoffPrompt,
     collectTargetEditorFields,
     countGraphemes,
     createSubmissionNames,
     isChannelOptionField,
     MAX_THREAD_MESSAGES,
     validateTargetFields,
+    type GifReference,
     type TargetEditorField,
     type TargetFieldIssue,
     type TextMeasure,
@@ -42,14 +44,17 @@ import {
 } from '../components/compose/ChannelFields'
 import { ComposeMediaStrip } from '../components/compose/ComposeMediaStrip'
 import { namedFieldErrorText } from '../components/compose/field-labels'
+import { GifSheet, GifTile } from '../components/compose/GifSheet'
 import {
     MissingFieldsNotice,
     type ComposeFieldJump,
 } from '../components/compose/MissingFieldsNotice'
 import { ChannelPlanRows, FreeSlotButton, useFreeSlot } from '../components/compose/ScheduleChoices'
+import { ServerEmojiSheet } from '../components/compose/ServerEmojiSheet'
 import { TextAction } from '../components/compose/TextAction'
 import { ThreadMessages } from '../components/compose/ThreadMessages'
 import { useSharedDraft } from '../components/compose/use-shared-draft'
+import { useServerEmojis, WordSuggestions } from '../components/compose/WordSuggestions'
 import { useWritingHelp, WritingHelpSheet } from '../components/compose/WritingHelpSheet'
 import { SolarIcon } from '../components/Icon'
 import type { PreviewPicture } from '../components/PostPreview'
@@ -90,6 +95,7 @@ import {
     MobileApiError,
     replacePublicationTags,
     restorePublications,
+    gifsOffered,
     savePostComposition,
     uploadPickedMedia,
     type CadenceConflictError,
@@ -98,6 +104,7 @@ import {
     type PickedMediaFile,
 } from '../lib/api'
 import { askBefore } from '../lib/ask'
+import { forgetComposer, handToAssistant } from '../lib/assistant-handoff'
 import {
     channelTimes,
     plansFor,
@@ -195,6 +202,7 @@ import {
     scheduleDrafts,
     type DraftToSchedule,
 } from '../lib/post-destinations'
+import { profileRemoteTraits } from '../lib/provider-capabilities'
 import { composePostActions } from '../lib/publication-actions'
 import { invalidateProjectQueries, isQueryCanceled, queryKeys } from '../lib/query-cache'
 import { takeSeed } from '../lib/share'
@@ -205,6 +213,7 @@ import { changeSharedPublicationTags, sharedPublicationTags } from '../lib/tags'
 import { contentTextStyle } from '../lib/text-direction'
 import { fontFor, RADIUS_SM } from '../lib/theme'
 import { useCachedQuery } from '../lib/use-query'
+import { completeWord, insertEmoji, wordQueryAt } from '../lib/word-suggestions'
 import { askForAltText, withWording } from '../lib/writing-help'
 import { MediaLibraryPickerSheet } from './MediaScreen'
 
@@ -301,6 +310,8 @@ export function ComposeScreen({
     const [media, setMedia] = useState<readonly PickedMediaFile[]>([])
     const [libraryMedia, setLibraryMedia] = useState<readonly LibraryAttachment[]>([])
     const [mediaOrder, setMediaOrder] = useState<readonly string[]>([])
+    const [gif, setGif] = useState<GifReference | null>(null)
+    const [gifsOpen, setGifsOpen] = useState(false)
     const [activeMediaKey, setActiveMediaKey] = useState<string | null>(null)
     const [generatingAltKey, setGeneratingAltKey] = useState<string | null>(null)
     const [generateAltErrorKey, setGenerateAltErrorKey] = useState<string | null>(null)
@@ -312,6 +323,10 @@ export function ComposeScreen({
     const [previewOpen, setPreviewOpen] = useState(false)
     const [helpOpen, setHelpOpen] = useState(false)
     const helpOffered = useWritingHelp()
+    const gifsAvailable =
+        useCachedQuery(queryKeys.gifsOffered(), async () =>
+            client === null ? false : gifsOffered(client)
+        ).data === true
     const [uploadStatus, setUploadStatus] = useState<{
         readonly current: number
         readonly total: number
@@ -508,6 +523,13 @@ export function ComposeScreen({
     const defaultSignatureText = projectSignatures.find(item => item.isDefault)?.text
     const [signaturesOpen, setSignaturesOpen] = useState(false)
     const [moreOpen, setMoreOpen] = useState(false)
+    const [replyCaret, setReplyCaret] = useState<{
+        readonly index: number
+        readonly start: number
+        readonly end: number
+        readonly placed: boolean
+    } | null>(null)
+    const [emojisOpen, setEmojisOpen] = useState(false)
     const [bodySelection, setBodySelection] = useState<
         { readonly start: number; readonly end: number } | undefined
     >(undefined)
@@ -598,6 +620,7 @@ export function ComposeScreen({
                         setCivil(loadedDraft.civil)
                     }
                     setPlans(loadedDraft.plans ?? {})
+                    setGif(loadedDraft.gif ?? null)
                     setByHand(loadedDraft.byHand === true)
                     initialSnapshotRef.current = composeSnapshot({
                         title: loadedDraft.title,
@@ -611,6 +634,7 @@ export function ComposeScreen({
                         mode: loadedDraft.mode,
                         civil: loadedDraft.civil ?? initialSchedule.civil,
                         plans: loadedDraft.plans ?? {},
+                        gif: loadedDraft.gif ?? null,
                     })
                     setRestored(true)
                 }
@@ -727,6 +751,7 @@ export function ComposeScreen({
             media,
             libraryMedia,
             mediaOrder,
+            gif,
         }),
         [
             title,
@@ -742,6 +767,7 @@ export function ComposeScreen({
             media,
             libraryMedia,
             mediaOrder,
+            gif,
         ]
     )
 
@@ -786,6 +812,7 @@ export function ComposeScreen({
             setCivil(nextCivil)
             setPlans(draft.plans ?? {})
             setByHand(draft.byHand === true)
+            setGif(draft.gif ?? null)
             initialSnapshotRef.current = composeSnapshot({
                 ...draft,
                 libraryMedia: draft.libraryMedia ?? [],
@@ -889,6 +916,7 @@ export function ComposeScreen({
                     plansFromPublications(editPublications, prefill.scheduledAt, projectTimeZone)
                 )
                 setPlans(loadedPlans)
+                setGif((post as SourcePostLike).sourceContent.gif ?? null)
                 const sharedTags = sharedPublicationTags(editable.map(item => item.tagIds))
                 setSelectedTagIds(sharedTags)
                 setByHand(allByHand)
@@ -920,6 +948,7 @@ export function ComposeScreen({
                     mode: loadedMode,
                     civil: loadedCivil,
                     plans: loadedPlans,
+                    gif: (post as SourcePostLike).sourceContent.gif ?? null,
                 })
                 setEditFailed(false)
                 setEditConflict(false)
@@ -968,6 +997,7 @@ export function ComposeScreen({
         mode,
         civil,
         plans: plansFor(plans, selected),
+        gif,
     })
     const hasUnsaved = hasUnsavedComposeChanges(currentSnapshot, initialSnapshotRef.current)
 
@@ -1054,6 +1084,50 @@ export function ComposeScreen({
             label: say('common_undo'),
             run: () => setText(before),
         })
+    }
+
+    const takeAnswer = useRef(takeWhole)
+    takeAnswer.current = takeWhole
+    useEffect(() => forgetComposer, [])
+
+    /** The whole text, whatever was chosen in it when the conversation began. */
+    function takeWhole(answer: string) {
+        const before = text
+        setBodySelection({ start: answer.length, end: answer.length })
+        setText(answer)
+        showToast(say('composer_bridge_replaced_message'), {
+            label: say('common_undo'),
+            run: () => setText(before),
+        })
+    }
+
+    /** Opens the assistant on this draft. The person reads the message before it is sent. */
+    function continueInAssistant(suggestion?: string) {
+        const names = formatList(
+            locale,
+            chosenChannels.map(({ name }) => name)
+        )
+        handToAssistant(
+            buildComposerAssistantHandoffPrompt({
+                intro:
+                    names === ''
+                        ? say('composer_bridge_handoff_intro_no_channels')
+                        : say('composer_bridge_handoff_intro', { channels: names }),
+                titleLabel: say('composer_bridge_handoff_title_label'),
+                title: title.trim(),
+                draftLabel: say('composer_bridge_handoff_draft_label'),
+                body: text.trim(),
+                ...(suggestion === undefined
+                    ? {}
+                    : {
+                          proposalLabel: say('composer_bridge_handoff_proposal_label'),
+                          proposalText: suggestion,
+                      }),
+            }),
+            answer => takeAnswer.current(answer)
+        )
+        setHelpOpen(false)
+        router.push('/assistant')
     }
 
     function takeVersions(wordings: Readonly<Record<string, string>>) {
@@ -1248,7 +1322,7 @@ export function ComposeScreen({
     const emptyChannels = [...selected].filter(id => {
         if (channelMessages(sharedText, versionOf(versions, id))[0] !== '') return false
         const profile = profiles.get(id)
-        if (orderedMedia.length === 0 || profile == null) return true
+        if ((orderedMedia.length === 0 && gif === null) || profile == null) return true
         const primaryField = collectTargetEditorFields(profile).find(
             field => field.semantic === 'primary_text'
         )
@@ -1299,6 +1373,53 @@ export function ComposeScreen({
         if (scopeId !== null || (version !== null && version.text !== null)) {
             changeVersion({ text: next })
         } else setSharedText(next)
+    }
+
+    // The message being written: the first one, or a reply of the thread.
+    const mentionChannelId =
+        [channelId, ...chosenChannels.map(({ id }) => id)].find(
+            id =>
+                id !== null &&
+                profileRemoteTraits(profiles.get(id)).provider?.composerMentions === true
+        ) ?? null
+    const emojiSets = useServerEmojis(
+        chosenChannels
+            .map(({ id }) => id)
+            .filter(id => profileRemoteTraits(profiles.get(id)).provider?.composerEmoji === true)
+    )
+    const emojiImages = useMemo(
+        () =>
+            new Map(
+                emojiSets.flatMap(({ emojis }) =>
+                    emojis.map(({ shortcode, staticImageUrl }) => [shortcode, staticImageUrl])
+                )
+            ),
+        [emojiSets]
+    )
+    const writtenReply = replyCaret === null ? undefined : version?.thread[replyCaret.index]
+    const written =
+        replyCaret !== null && writtenReply !== undefined
+            ? { text: writtenReply, start: replyCaret.start, end: replyCaret.end }
+            : {
+                  text,
+                  start: bodySelection?.start ?? text.length,
+                  end: bodySelection?.end ?? text.length,
+              }
+    const wordQuery =
+        written.start === written.end ? wordQueryAt(written.text, written.start) : null
+
+    function write(next: { readonly text: string; readonly caret: number }) {
+        const caret = { start: next.caret, end: next.caret }
+        if (replyCaret !== null && writtenReply !== undefined && version !== null) {
+            const { index } = replyCaret
+            changeVersion({
+                thread: version.thread.map((reply, at) => (at === index ? next.text : reply)),
+            })
+            setReplyCaret({ index, ...caret, placed: true })
+            return
+        }
+        setText(next.text)
+        setBodySelection(caret)
     }
 
     /** The channels in view whose text is too long, and what a thread makes of it. */
@@ -1368,6 +1489,7 @@ export function ComposeScreen({
         setMode(initialSchedule.mode)
         setCivil(initialSchedule.civil)
         setPlans({})
+        setGif(null)
         setSelectedTagIds([])
         setSelected(new Set(preselectSeedRef.current))
         initialSnapshotRef.current = composeSnapshot({
@@ -1702,6 +1824,7 @@ export function ComposeScreen({
                             key: item.key,
                             alt: item.accessibilityText.trim(),
                         })),
+                        gif: gif?.id ?? null,
                     }),
                     title: postTitle,
                     text: postText,
@@ -1731,6 +1854,7 @@ export function ComposeScreen({
                     intent,
                     cadenceConfirmation,
                     media: resolvedMedia,
+                    gif,
                     ...(composerDraft === undefined ? {} : { composerDraft }),
                 })
                 createdPublicationIdsRef.current = created.publications.map(
@@ -1961,6 +2085,7 @@ export function ComposeScreen({
                 },
                 format: post.sourceContent.body?.format ?? 'plain_text',
                 media: mediaRefs,
+                gif,
                 newTimeOf: ({ channelId: at, scheduledAt: before }) => {
                     const after = timeOf(at)
                     return after === null || sameMinute(after, before) ? null : after
@@ -2457,6 +2582,31 @@ export function ComposeScreen({
                     })}>
                     <SolarIcon name="eye" color={theme.ink} size={20} />
                 </Pressable>
+                {gifsAvailable ? (
+                    <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={say('publication_gif_insert')}
+                        accessibilityState={{ disabled: busy }}
+                        disabled={busy}
+                        onPress={() => {
+                            Keyboard.dismiss()
+                            setGifsOpen(true)
+                        }}
+                        style={({ pressed }) => ({
+                            ...toolbarButtonStyle,
+                            opacity: busy ? 0.45 : pressed ? 0.75 : 1,
+                        })}>
+                        <Text
+                            style={{
+                                color: theme.ink,
+                                fontFamily: fontFor(600, locale),
+                                fontSize: 13,
+                                letterSpacing: 0.4,
+                            }}>
+                            {say('publication_gif_tab')}
+                        </Text>
+                    </Pressable>
+                ) : null}
                 {helpOffered ? (
                     <Pressable
                         accessibilityRole="button"
@@ -2474,6 +2624,20 @@ export function ComposeScreen({
                         <SolarIcon name="magicWand" color={theme.ink} size={20} />
                     </Pressable>
                 ) : null}
+                {emojiSets.length === 0 ? null : (
+                    <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={say('publication_emoji_insert')}
+                        accessibilityState={{ disabled: busy }}
+                        disabled={busy}
+                        onPress={() => setEmojisOpen(true)}
+                        style={({ pressed }) => ({
+                            ...toolbarButtonStyle,
+                            opacity: busy ? 0.45 : pressed ? 0.75 : 1,
+                        })}>
+                        <SolarIcon name="smile" color={theme.ink} size={20} />
+                    </Pressable>
+                )}
                 {projectSignatures.length === 0 ? null : (
                     <Pressable
                         accessibilityRole="button"
@@ -2911,6 +3075,7 @@ export function ComposeScreen({
                                 value={text}
                                 onChangeText={setText}
                                 selection={bodySelection}
+                                onFocus={() => setReplyCaret(null)}
                                 onSelectionChange={event =>
                                     setBodySelection(event.nativeEvent.selection)
                                 }
@@ -2937,6 +3102,14 @@ export function ComposeScreen({
                                     messages={version.thread}
                                     measure={activeRules?.measure ?? null}
                                     disabled={busy}
+                                    placed={
+                                        replyCaret?.placed === true
+                                            ? { index: replyCaret.index, caret: replyCaret.start }
+                                            : null
+                                    }
+                                    onCaret={(index, selection) =>
+                                        setReplyCaret({ index, ...selection, placed: false })
+                                    }
                                     onChange={thread => changeVersion({ thread })}
                                 />
                             )}
@@ -3003,7 +3176,7 @@ export function ComposeScreen({
                             </View>
                         </View>
 
-                        {orderedMedia.length > 0 ? (
+                        {orderedMedia.length > 0 || gif !== null ? (
                             <View
                                 onLayout={event => {
                                     mediaSectionYRef.current = event.nativeEvent.layout.y
@@ -3031,6 +3204,13 @@ export function ComposeScreen({
                                     projectId={projectId}
                                     uploadStatus={uploadStatus}
                                 />
+                                {gif === null ? null : (
+                                    <GifTile
+                                        gif={gif}
+                                        disabled={busy}
+                                        onRemove={() => setGif(null)}
+                                    />
+                                )}
                             </View>
                         ) : null}
 
@@ -3104,6 +3284,15 @@ export function ComposeScreen({
                     </ScrollView>
 
                     <MissingFieldsNotice items={fieldJumps} />
+                    <WordSuggestions
+                        query={wordQuery}
+                        mentionChannelId={mentionChannelId}
+                        emojiSets={emojiSets}
+                        onChoose={chosen => {
+                            if (wordQuery !== null)
+                                write(completeWord(written.text, written.start, wordQuery, chosen))
+                        }}
+                    />
                     {toolbar}
                 </View>
             </KeyboardAvoidingView>
@@ -3233,9 +3422,32 @@ export function ComposeScreen({
                 canAdapt={channelId === null && helpChannels.length > 1 && helpSelection === null}
                 onAccept={takeWording}
                 onAcceptVersions={takeVersions}
+                {...(connection?.credentials.kind === 'cookie'
+                    ? { onContinue: continueInAssistant }
+                    : {})}
+            />
+
+            <GifSheet
+                visible={gifsOpen}
+                onClose={() => setGifsOpen(false)}
+                onChoose={chosen => {
+                    setGif(chosen)
+                    setGifsOpen(false)
+                }}
+            />
+
+            <ServerEmojiSheet
+                visible={emojisOpen}
+                sets={emojiSets}
+                onClose={() => setEmojisOpen(false)}
+                onChoose={shortcode => {
+                    write(insertEmoji(written.text, written, shortcode))
+                    setEmojisOpen(false)
+                }}
             />
 
             <PreviewSheet
+                emojis={emojiImages}
                 visible={previewOpen}
                 onClose={() => setPreviewOpen(false)}
                 channels={(channels ?? [])

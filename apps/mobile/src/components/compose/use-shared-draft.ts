@@ -123,6 +123,7 @@ export function useSharedDraft(input: SharedDraftInput): SharedDraftHandle {
                 versions: {},
                 media: [],
                 libraryMedia: [],
+                gif: null,
             },
         }
     }, [])

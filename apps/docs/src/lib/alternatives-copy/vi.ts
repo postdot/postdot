@@ -22,15 +22,15 @@ const texts: AlternativesTexts = {
             'Một kênh và kết nối được dùng lại qua nhiều dự án, với nhịp đăng chung và khung giờ đã chiếm.',
         manual: 'Chuẩn bị, lên lịch và ghi nhận những bản đăng bạn tự thực hiện.',
         people: 'Chủ sở hữu, quản trị viên hoặc thành viên không gian làm việc; chủ sở hữu, biên tập viên hoặc người xem dự án; nhóm và lời mời.',
-        review: 'Duyệt bản nháp trong Studio, lên lịch rõ ràng và đăng bài theo quyền được kiểm soát.',
+        review: 'Phê duyệt giữ bản đăng lại cho đến khi thành viên có quyền quyết định, cùng liên kết duyệt có thời hạn cho khách hàng không có tài khoản.',
         networks:
-            'Bluesky, Mastodon, DEV.to, Discord, X, LinkedIn, Telegram, Facebook và Instagram; định dạng tùy từng nhà cung cấp.',
+            '26 mạng tích hợp sẵn, từ Bluesky, Mastodon và X đến blog, diễn đàn, nguồn cấp và trò chuyện, cộng thêm nơi đăng thủ công và HTTP tùy chỉnh; định dạng tùy từng nhà cung cấp.',
         languages:
             '21 ngôn ngữ giao diện trong Studio, bao gồm tiếng Ả Rập, tiếng Ba Tư và tiếng Urdu trong bố cục từ phải sang trái.',
-        agents: 'CLI, HTTP API, MCP và các kỹ năng agent cài đặt được.',
+        agents: 'CLI, HTTP API, MCP và kỹ năng agent, cộng thêm một trợ lý trong Studio dùng model bạn kết nối.',
         n8n: 'Node cộng đồng cho n8n tự lưu trữ: liệt kê dự án và kênh, tạo bản nháp văn bản và đọc bản đăng.',
         insights:
-            'Dữ liệu quan sát đã lưu từ nhà cung cấp cho Bluesky, Mastodon và DEV.to; hội thoại trên Bluesky và Mastodon.',
+            'Lịch sử gửi cho mọi bản đăng, tương tác đã lưu và hộp thư bình luận khi nền tảng chia sẻ, như Bluesky, Mastodon, X, LinkedIn, Facebook, Instagram và DEV.to.',
         model: 'Ứng dụng AGPL-3.0-only, không có phiên bản tính năng trả phí hay giấy phép theo người dùng.',
         hosting:
             'Một dịch vụ ứng dụng. SQLite hoặc PostgreSQL; media cục bộ hoặc tương thích S3, chọn độc lập.',
@@ -43,11 +43,11 @@ const texts: AlternativesTexts = {
             postdotFit: [
                 'Dùng lại một nơi đăng cho nhiều dự án mà không nhân đôi kết nối của nó.',
                 'Lên kế hoạch cho những lần gửi thủ công song song với các bản đăng tự động.',
-                'Cấp quyền truy cập theo phạm vi cho cộng sự và dùng Studio bằng tiếng Anh, tiếng Pháp, tiếng Tây Ban Nha, tiếng Đức hoặc tiếng Ý.',
+                'Giữ bản đăng lại cho đến khi có người phê duyệt và chạy tất cả trong một container.',
             ],
             otherFit: [
-                'Đăng lên danh mục mạng rộng hơn, gồm YouTube, TikTok và Pinterest.',
-                'Dùng liên kết xem trước dành cho khách hàng và phân tích cấp tài khoản rộng hơn.',
+                'Đăng lên những nơi Postdot không kết nối, như Google Business Profile, Twitch, Tumblr và VK.',
+                'Theo dõi phân tích cấp tài khoản trên nhiều mạng hơn.',
                 'Chọn dịch vụ Cloud được quản lý thay vì tự vận hành một bản cài đặt.',
             ],
             values: {
@@ -61,7 +61,7 @@ const texts: AlternativesTexts = {
                     'Liên kết xem trước công khai kèm bình luận. Lên lịch vẫn là thao tác riêng; phê duyệt không phải trạng thái chặn.',
                 ],
                 networks: [
-                    'Tài liệu ghi nhận 34 nơi đăng, gồm video, mạng xã hội, cộng đồng và nền tảng đăng bài.',
+                    'Tài liệu ghi nhận hơn 30 nơi đăng, gồm Google Business Profile, Twitch, Kick, Tumblr và VK.',
                 ],
                 languages: [
                     'Tiếng Anh, tiếng Pháp, tiếng Tây Ban Nha, tiếng Đức và các ngôn ngữ bổ sung trong cấu hình locale đang dùng.',
@@ -72,7 +72,9 @@ const texts: AlternativesTexts = {
                     'Phân tích cấp tài khoản và theo từng bài đăng cho các mạng và loại tài khoản được hỗ trợ.',
                 ],
                 model: ['Ứng dụng AGPL tự lưu trữ và các gói Cloud trả phí.'],
-                hosting: ['Tự lưu trữ dùng PostgreSQL, Redis và Temporal; cũng có sẵn bản Cloud.'],
+                hosting: [
+                    'Tự lưu trữ cần PostgreSQL, Redis và Temporal, tối thiểu 2 GB bộ nhớ và khuyến nghị 8 GB; cũng có sẵn bản Cloud.',
+                ],
             },
         },
         mixpost: {
@@ -80,13 +82,13 @@ const texts: AlternativesTexts = {
             summary:
                 'Xem tính năng nào thuộc Mixpost Lite, tính năng nào cần Pro, và Postdot xử lý đội ngũ, nhà cung cấp cùng tích hợp ra sao.',
             postdotFit: [
-                'Dùng cả chín kết nối nhà cung cấp đã được ghi nhận trong cùng một ứng dụng miễn phí.',
+                'Dùng cả 26 kết nối nhà cung cấp đã được ghi nhận trong cùng một ứng dụng miễn phí.',
                 'Giữ dự án, nơi đăng dùng chung và kênh thủ công ở cùng một chỗ.',
-                'Dùng bốn ngôn ngữ của Studio cùng quyền truy cập CLI, API, MCP mà không phải mua phiên bản tính năng.',
+                'Dùng Studio bằng 21 ngôn ngữ cùng quyền truy cập CLI, API, MCP mà không phải mua phiên bản tính năng.',
             ],
             otherFit: [
-                'Dùng quy trình phê duyệt, hộp thư tương tác và báo cáo nâng cao của Pro.',
-                'Làm việc với danh mục nhà cung cấp và ngôn ngữ giao diện trả phí rộng hơn của công cụ này.',
+                'Dùng chuỗi phê duyệt nhiều bước và báo cáo nâng cao của Pro.',
+                'Đăng lên Google Business Profile, nơi Postdot không kết nối.',
                 'Chọn hỗ trợ thương mại, dịch vụ Cloud hoặc các tính năng Enterprise SaaS của họ.',
             ],
             values: {
@@ -108,8 +110,8 @@ const texts: AlternativesTexts = {
                     'Quy trình phê duyệt kèm bình luận duyệt và lịch sử hoạt động.',
                 ],
                 networks: [
-                    'Facebook Pages, X và Mastodon.',
-                    'Danh mục rộng hơn gồm Instagram, LinkedIn, YouTube, TikTok và Pinterest.',
+                    'Facebook Pages, X, Mastodon, Bluesky và Pixelfed.',
+                    'Mười hai mạng, bổ sung Instagram, LinkedIn, Threads, YouTube, TikTok, Pinterest và Google Business Profile.',
                 ],
                 languages: [
                     'Giao diện đa ngôn ngữ được nêu trong Pro.',
@@ -122,8 +124,8 @@ const texts: AlternativesTexts = {
                 n8n: ['Chưa xác nhận.', 'Tài liệu API có node cộng đồng cho n8n.'],
                 insights: ['Phân tích cơ bản.', 'Phân tích nâng cao và hộp thư tương tác.'],
                 model: [
-                    'Kho Lite công khai, miễn phí theo giấy phép MIT.',
-                    'Giấy phép thương mại mua một lần; một năm cập nhật và dùng vĩnh viễn phiên bản đã mua.',
+                    'Kho công khai miễn phí, theo AGPL-3.0 từ phiên bản 3.',
+                    'Giấy phép thương mại $299 mua một lần; một năm cập nhật và dùng lâu dài phiên bản đã mua.',
                 ],
                 hosting: [
                     'Tự lưu trữ: Docker, cài bằng PHP hoặc dùng ứng dụng Laravel sẵn có.',
@@ -138,7 +140,7 @@ const texts: AlternativesTexts = {
             postdotFit: [
                 'Tự vận hành ứng dụng và chọn cách lưu dữ liệu cùng media.',
                 'Dùng lại kênh giữa các dự án và đưa nơi đăng thủ công vào kế hoạch.',
-                'Quản lý không gian làm việc, người và vai trò dự án mà không có ghế phần mềm hay bậc tài khoản.',
+                'Thêm tài khoản, người dùng và dự án mà không có gói nào đếm giới hạn.',
             ],
             otherFit: [
                 'Bắt đầu với một dịch vụ được quản lý và các kết nối nền tảng cấu hình sẵn.',

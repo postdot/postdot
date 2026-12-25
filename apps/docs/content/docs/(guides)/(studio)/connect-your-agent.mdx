@@ -96,6 +96,17 @@ action a key can hold. The [MCP guide](/docs/mcp), [CLI reference](/docs/cli-ref
 [n8n guide](/docs/n8n) and [Grok Bot guide](/docs/grok-bot) describe each
 connection method in detail.
 
+## An agent built into your browser (Labs)
+
+Some browsers are trying an agent of their own, which uses the page in front of you. Studio can
+offer it a few actions through [WebMCP](https://webmachinelearning.github.io/webmcp/), a proposed
+web standard that still changes. It is off until an installation administrator turns on
+**Studio for your browser’s agent** in **Settings → Installation → General → Labs**.
+
+The agent acts as you, in the project you have open. It can search, list posts, open a page, put
+a text in a new post and save an idea. It cannot schedule or publish: the text waits in front of
+you. In browsers without WebMCP, nothing changes.
+
 ## Not connecting?
 
 These checks apply to the API key path:

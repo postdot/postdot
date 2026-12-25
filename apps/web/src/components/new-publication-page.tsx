@@ -36,6 +36,7 @@ import {
     useRef,
     useState,
     type FormEvent,
+    useSyncExternalStore,
 } from 'react'
 
 import { ComposerDraftConflict } from '@/components/composer-draft-conflict'
@@ -70,7 +71,13 @@ import {
 } from '@/lib/composer-schedule'
 import { useDashboardGlobal, useProjectDashboard } from '@/lib/dashboard-context'
 import { useLanguage } from '@/lib/i18n'
-import { discardIncomingShare, takeComposerSeed, withSharedText } from '@/lib/incoming-share'
+import {
+    discardIncomingShare,
+    onComposerSeed,
+    takeComposerSeed,
+    waitingComposerSeed,
+    withSharedText,
+} from '@/lib/incoming-share'
 import { useProjectTagCatalog } from '@/lib/project-tags'
 import {
     createPublicationTarget,
@@ -152,6 +159,7 @@ export function NewPublicationPage({
         postTitle,
         postContent,
         publicationTargets,
+        sourceGif: composition.sourceGif,
         sourceMedia,
     })
     const formRef = useRef<HTMLFormElement | null>(null)
@@ -180,6 +188,7 @@ export function NewPublicationPage({
         activePublicationTabId,
         activeContentScopeId,
         handleDefaultScheduledAtChange,
+        sourceGif,
     } = composition
     const [recovery, setRecovery] = useState<PublicationRecoveryState | null>(() =>
         hasCurrentComposerContent ? null : localRecoveryAtMount
@@ -281,6 +290,7 @@ export function NewPublicationPage({
     const hasDraftContent =
         postContent.trim() !== '' ||
         sourceMedia.length > 0 ||
+        sourceGif != null ||
         publicationTargets.some(target => target.content.trim() !== '')
     const contentBreach = findContentLimitBreach({
         postTitle,
@@ -406,6 +416,7 @@ export function NewPublicationPage({
                         ...(postContent.trim() === ''
                             ? {}
                             : { body: { text: postContent, format: 'plain_text' as const } }),
+                        ...(sourceGif == null ? {} : { gif: sourceGif }),
                         media: sourceMedia,
                     },
                     tagIds: publicationTagIds.length > 0 ? [...publicationTagIds] : undefined,
@@ -667,6 +678,7 @@ export function NewPublicationPage({
             publicationTagIds: [...publicationTagIds],
             publicationTargets: compositionDraftTargets(),
             sourceMedia: sourceMedia.map(selection => ({ ...selection })),
+            ...(sourceGif == null ? {} : { sourceGif }),
         }
     }
 
@@ -979,6 +991,7 @@ export function NewPublicationPage({
         publicationTargets,
         recovery,
         serverDraftReady,
+        sourceGif,
         sourceMedia,
     ])
 
@@ -1004,6 +1017,7 @@ export function NewPublicationPage({
             postTitle,
             publicationTagIds,
             publicationTargets: compositionDraftTargets(),
+            sourceGif,
             sourceMedia,
         })
     }, [
@@ -1018,6 +1032,7 @@ export function NewPublicationPage({
         project.id,
         publicationTagIds,
         publicationTargets,
+        sourceGif,
         sourceMedia,
         userId,
         serverDraft,
@@ -1138,6 +1153,7 @@ export function NewPublicationPage({
         // restoreRecovery reads the same state this effect depends on.
     }, [recovery, autosaveState, serverDraftReady, serverDraftLoadFailed, discardingRecovery])
 
+    const waitingSeed = useSyncExternalStore(onComposerSeed, waitingComposerSeed)
     // Last: the saved draft and the default signature are in place, and what another app
     // shared joins them instead of replacing them or being replaced.
     useEffect(() => {
@@ -1150,6 +1166,7 @@ export function NewPublicationPage({
             autosaveState === 'session'
         )
             return
+        if (waitingSeed === null) return
         const shared = takeComposerSeed(project.id)
         if (shared === null) return
         composition.onPostContentChange(current =>
@@ -1171,6 +1188,7 @@ export function NewPublicationPage({
         recovery,
         serverDraftReady,
         signaturesQuery.isPending,
+        waitingSeed,
     ])
 
     return (

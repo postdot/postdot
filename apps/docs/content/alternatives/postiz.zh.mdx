@@ -1,7 +1,7 @@
 ---
 title: Postdot 与 Postiz 对比
 description: 在两款开源发布工具之间，比较项目、共享渠道、手动发布、团队访问、语言、n8n 和智能体工作流。
-date: '2026-11-12'
+date: '2026-12-25'
 ---
 
 ## 项目与人员
@@ -22,7 +22,9 @@ Postdot 还区分工作区成员资格与项目角色。先用工作区分组和
 
 当一篇公告需要自动 LinkedIn 帖子和一份手动提交的社区版本时，这尤其有用。社区投稿仍是活动的一部分，而不是一条单独的提醒。请阅读[手动发布](/features/manual-publishing)。
 
-Postiz 对外部审阅有一种有用的替代：[公共预览链接](https://docs.postiz.com/general/approvals)让客户无需 Postiz 账号即可阅读帖子并留言。其指南说明这是一种反馈工作流，然后由人将草稿移至已安排状态。当轻量客户签核很重要时，可以选择它。Postdot 的工作流在 Studio 中保留草稿审阅和安排，发布操作由项目访问控制。
+两款工具都允许客户无需账号即可阅读帖子。Postiz 提供带评论的[公共预览链接](https://docs.postiz.com/general/approvals)，Postdot 提供有时效的[审阅链接](/docs/approvals)，客户可以在其中批准或请求修改。
+
+在团队内部，Postdot 增加了阻塞式审批：你决定哪些成员需要审批，他们的发布就会一直等待有权限的人同意。Postiz 的指南说明它没有这种状态，因此帖子会一直保持草稿直到有人安排它。如果任何内容都不能未经第二双眼睛确认就发出，请选择 Postdot。
 
 ## 自动化与 n8n
 
@@ -36,13 +38,13 @@ Postiz 也提供 [CLI 和 MCP 访问](https://docs.postiz.com/mcp/introduction)�
 
 ## 平台、格式与语言
 
-Postdot 记录的服务商连接覆盖 Bluesky、Mastodon、DEV.to、Discord、X、LinkedIn、Telegram、Facebook、Instagram 和 YouTube。它还支持手动渠道和自定义 HTTP 发布器。某个连接的[内容档案](/docs/providers/provider-capabilities)定义其格式：Instagram 接受 JPEG 图片或轮播，Facebook 支持 Page 文本、链接或照片。Telegram 支持多种消息和媒体形式。
+Postdot 连接 26 个网络：社交网络涵盖 Bluesky、Mastodon 和 X 到 LinkedIn、Instagram、Threads、YouTube、TikTok 和 Pinterest，此外还有 WordPress、Ghost 和 DEV.to 等博客，Discourse、Lemmy 和 Reddit 等论坛，以及 Telegram、Discord、Slack 和 Matrix 等聊天工具。其余需求由手动渠道和自定义 HTTP 发布器补足。[能力指南](/docs/providers/provider-capabilities)列出了每个网络接受的格式。
 
-Postiz 的[平台参考](https://docs.postiz.com/general/platforms/overview)覆盖更广的目录，包括 TikTok、Pinterest 和 Threads。如果你的活动依赖这些目标或更丰富的视频格式，这就是选择 Postiz 的实质理由。
+Postiz 的[平台参考](https://docs.postiz.com/general/platforms/overview)记录了超过 30 个目标渠道。Google Business Profile、Twitch、Kick、Tumblr 和 VK 在 Postiz 中可用，但 Postdot 没有。如果你的活动依赖其中之一，请选择 Postiz。
 
-在 Studio 中，Postdot 用户可选择英语、法语、西班牙语、德语、意大利语、葡萄牙语、荷兰语或波兰语。Postiz 的[活跃语言配置](https://github.com/gitroomhq/postiz-app/blob/main/libraries/react-shared-libraries/src/translation/i18n.config.ts)也包含英语、法语、西班牙语、德语和其他语言。两者都能服务多语言团队。
+在 Studio 中，Postdot 用户可以从 21 种语言中选择，包括从右向左布局的阿拉伯语、波斯语和乌尔都语。Postiz 的[活跃语言配置](https://github.com/gitroomhq/postiz-app/blob/main/libraries/react-shared-libraries/src/translation/i18n.config.ts)也包含英语、法语、西班牙语、德语和其他语言。两者都能服务多语言团队。
 
-在报告方面，Postiz 记录了其在多个网络上的[账号级和逐帖分析](https://docs.postiz.com/general/analytics)。Postdot 为 Bluesky、Mastodon、DEV.to、Facebook Pages、Instagram、X 和 LinkedIn 保存了观察数据，并为这七个平台保存评论快照。X 和 LinkedIn 的读取取决于你的服务商应用所拥有的访问权限。请根据你要跟踪的具体账号和结果来选择。
+在报告方面，Postiz 记录了其在多个网络上的[账号级和逐帖分析](https://docs.postiz.com/general/analytics)。Postdot 保存 Bluesky、Mastodon、DEV.to、Facebook Pages、Instagram、X 和 LinkedIn 的数据，并将它们的评论汇集到[同一个收件箱](/docs/inbox)中供你回复。X 和 LinkedIn 取决于你的服务商应用所拥有的访问权限。请比较你需要跟踪的账号和结果。
 
 ## 成本与运维
 

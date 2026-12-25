@@ -1,3 +1,5 @@
+import { gifProviders, type GifReference } from '@postdot/core'
+
 import type { PublicationTargetDraft, DeliveryMode } from '@/lib/publication-authoring'
 import type { MediaSelection } from '@/lib/target-media'
 
@@ -12,6 +14,7 @@ export interface PublicationRecoveryState {
     readonly postTitle: string
     readonly postContent: string
     readonly sourceMedia: MediaSelection[]
+    readonly sourceGif?: GifReference
     readonly publicationTargets: PublicationTargetDraft[]
     readonly publicationTagIds: string[]
     readonly defaultDeliveryMode: DeliveryMode
@@ -34,6 +37,7 @@ export interface PublicationRecoveryInput {
     readonly postTitle: string
     readonly postContent: string
     readonly sourceMedia: readonly MediaSelection[]
+    readonly sourceGif?: GifReference | null
     readonly publicationTargets: readonly PublicationTargetDraft[]
     readonly publicationTagIds: readonly string[]
     readonly defaultDeliveryMode: DeliveryMode
@@ -56,13 +60,14 @@ export function publicationRecoveryKey(projectId: string, userId: string) {
 export function hasRecoverablePublicationContent(
     input: Pick<
         PublicationRecoveryInput,
-        'postTitle' | 'postContent' | 'sourceMedia' | 'publicationTargets'
+        'postTitle' | 'postContent' | 'sourceMedia' | 'sourceGif' | 'publicationTargets'
     >
 ) {
     return (
         input.postTitle.trim() !== '' ||
         input.postContent.trim() !== '' ||
         input.sourceMedia.length > 0 ||
+        input.sourceGif != null ||
         input.publicationTargets.some(target => target.content.trim() !== '')
     )
 }
@@ -104,6 +109,7 @@ export function writePublicationRecovery(
         postTitle: input.postTitle,
         postContent: input.postContent,
         sourceMedia: input.sourceMedia.map(selection => ({ ...selection })),
+        ...(input.sourceGif == null ? {} : { sourceGif: input.sourceGif }),
         publicationTargets: input.publicationTargets.map(target => ({ ...target })),
         publicationTagIds: [...input.publicationTagIds],
         defaultDeliveryMode: input.defaultDeliveryMode,
@@ -174,6 +180,7 @@ export function isPublicationComposerDraftContent(
         typeof value.postTitle === 'string' &&
         typeof value.postContent === 'string' &&
         isMediaSelectionArray(value.sourceMedia) &&
+        (value.sourceGif === undefined || isGifReference(value.sourceGif)) &&
         isPublicationTargetArray(value.publicationTargets) &&
         isStringArray(value.publicationTagIds) &&
         isDeliveryMode(value.defaultDeliveryMode) &&
@@ -182,6 +189,14 @@ export function isPublicationComposerDraftContent(
         isStringArray(value.customizedContentTargetIds) &&
         typeof value.activePublicationTabId === 'string' &&
         (value.activeContentScopeId === undefined || typeof value.activeContentScopeId === 'string')
+    )
+}
+
+function isGifReference(value: unknown): value is GifReference {
+    return (
+        isRecord(value) &&
+        gifProviders.some(provider => provider === value.provider) &&
+        [value.id, value.url, value.title, value.previewUrl].every(part => typeof part === 'string')
     )
 }
 
@@ -253,6 +268,7 @@ export function recoveredComposerContent(
         publicationTagIds: state.publicationTagIds,
         publicationTargets: state.publicationTargets,
         sourceMedia: state.sourceMedia,
+        ...(state.sourceGif === undefined ? {} : { sourceGif: state.sourceGif }),
     }
 }
 

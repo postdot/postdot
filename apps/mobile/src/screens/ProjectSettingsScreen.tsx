@@ -3,7 +3,8 @@ import {
     projectGuidelineTopics,
     type ProjectGuidelineTopic,
 } from '@postdot/core'
-import { useMemo, useState, type ReactNode } from 'react'
+import { useRouter } from 'expo-router'
+import { useMemo, useState } from 'react'
 import {
     Keyboard,
     Pressable,
@@ -24,6 +25,11 @@ import { BottomSheet } from '../components/primitives/BottomSheet'
 import { GroupedSection } from '../components/primitives/GroupedSection'
 import { SettingsRow } from '../components/primitives/SettingsRow'
 import { TextField as LineField } from '../components/primitives/TextField'
+import { Block } from '../components/project/Block'
+import { FeedsBlock } from '../components/project/FeedsBlock'
+import { IdentityBlock } from '../components/project/IdentityBlock'
+import { LifecycleBlock } from '../components/project/LifecycleBlock'
+import { RetentionBlock } from '../components/project/RetentionBlock'
 import { showToast } from '../components/Toast'
 import { ConfirmSubject, ErrorBanner, MutedText, PickerRow, TextField } from '../components/ui'
 import { isAuthenticationError, listChannels, MobileApiError } from '../lib/api'
@@ -91,6 +97,7 @@ type Opened =
 /** How the project is set: its clock, its rules, how it writes and who may look. */
 export function ProjectSettingsScreen({ onClose }: { readonly onClose: () => void }) {
     const app = useApp()
+    const router = useRouter()
     const { say, theme, locale, client, projectId, projectTimeZone, expireSession } = app
     const [opened, setOpened] = useState<Opened | null>(null)
     const [busy, setBusy] = useState(false)
@@ -146,6 +153,7 @@ export function ProjectSettingsScreen({ onClose }: { readonly onClose: () => voi
                             />
                         }>
                         {error === null || inSheet ? null : <ErrorBanner message={error} />}
+                        <IdentityBlock />
                         <Block note={say('project_timezone_description')}>
                             <GroupedSection title={say('project_timezone_title')}>
                                 <SettingsRow
@@ -200,6 +208,15 @@ export function ProjectSettingsScreen({ onClose }: { readonly onClose: () => voi
                                         thumbColor={theme.surface}
                                     />
                                 </View>
+                            </GroupedSection>
+                        </Block>
+                        <Block note={say('links_page_description')}>
+                            <GroupedSection>
+                                <SettingsRow
+                                    icon={<SolarIcon name="link" color={theme.muted} size={22} />}
+                                    label={say('links_page_title')}
+                                    onPress={() => router.push('/links-page')}
+                                />
                             </GroupedSection>
                         </Block>
                         <Block note={say('guideline_description')}>
@@ -277,6 +294,9 @@ export function ProjectSettingsScreen({ onClose }: { readonly onClose: () => voi
                                 </GroupedSection>
                             </Block>
                         )}
+                        <FeedsBlock />
+                        <RetentionBlock />
+                        <LifecycleBlock kind="project" id={projectId} onLeft={onClose} />
                     </ScrollView>
                 )}
             </Page>
@@ -397,18 +417,6 @@ function titleOf(opened: Opened, say: ReturnType<typeof useApp>['say']): string 
         case 'turn-off':
             return say('review_links_turn_off')
     }
-}
-
-/** A group with one quiet sentence below it. */
-function Block({ note, children }: { readonly note: string; readonly children: ReactNode }) {
-    return (
-        <View style={{ gap: 8 }}>
-            {children}
-            <View style={{ paddingHorizontal: 4 }}>
-                <MutedText>{note}</MutedText>
-            </View>
-        </View>
-    )
 }
 
 /** A sentence somebody wrote, whole, with what it applies to. */

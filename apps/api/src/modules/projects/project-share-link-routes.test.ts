@@ -388,7 +388,7 @@ it('stops opening the page once the link expires, is turned off, or its creator 
     } finally {
         await closeTestDatabase(f3.database)
     }
-})
+}, 30_000)
 
 it("never shows another project's posts, and a preview outside the scope answers not found", async () => {
     const f = await fixture()

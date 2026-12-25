@@ -2831,7 +2831,10 @@ export const api = {
     async searchGifs(input: { query?: string; page?: number }, signal?: AbortSignal) {
         return unwrap(
             await client.api.gif.search.get({
-                query: input.query === undefined ? {} : { query: input.query },
+                query: {
+                    ...(input.query === undefined ? {} : { query: input.query }),
+                    ...(input.page === undefined ? {} : { page: input.page }),
+                },
                 fetch: { signal },
             })
         )

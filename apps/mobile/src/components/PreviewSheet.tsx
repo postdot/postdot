@@ -17,6 +17,7 @@ export function PreviewSheet({
     channels,
     first,
     pictures,
+    emojis,
     onClose,
 }: {
     readonly visible: boolean
@@ -24,6 +25,8 @@ export function PreviewSheet({
     /** The channel whose text is on screen, shown first. */
     readonly first: string | null
     readonly pictures: readonly PreviewPicture[]
+    /** Where the servers' own emojis are drawn from, by name. */
+    readonly emojis?: ReadonlyMap<string, string>
     readonly onClose: () => void
 }) {
     const { say } = useApp()
@@ -52,6 +55,7 @@ export function PreviewSheet({
                     title={channel.title}
                     messages={channel.messages}
                     pictures={pictures}
+                    emojis={emojis}
                 />
             )}
         </BottomSheet>

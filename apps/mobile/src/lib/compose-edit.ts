@@ -16,7 +16,7 @@
  * unprojected.
  */
 
-import { mediaAccessibilityRule } from '@postdot/core'
+import { mediaAccessibilityRule, type GifReference } from '@postdot/core'
 
 export type PostTextFormat = 'plain_text' | 'markdown'
 
@@ -33,6 +33,7 @@ export interface SourcePostLike {
         readonly headline?: string
         readonly body?: { readonly text: string; readonly format: PostTextFormat }
         readonly media: readonly SourceMediaRef[]
+        readonly gif?: GifReference
     }
 }
 
@@ -177,6 +178,7 @@ export interface CompositionPayload {
         readonly headline?: string
         readonly body: { readonly text: string; readonly format: PostTextFormat }
         readonly media: readonly SourceMediaRef[]
+        readonly gif?: GifReference
     }
     readonly publications: readonly CompositionPublicationInput[]
 }
@@ -196,6 +198,8 @@ export function buildCompositionPayload(input: {
     readonly text: string
     readonly format: PostTextFormat
     readonly media: readonly SourceMediaRef[]
+    /** The post's GIF. Left out of a save, the server takes it off. */
+    readonly gif: GifReference | null
     /** The time a publication moves to, or null when nobody changed it. */
     readonly newTimeOf: (publication: PostEditPublication) => number | null
     /** Writes the messages a channel has of its own in the content about to be saved. */
@@ -213,6 +217,7 @@ export function buildCompositionPayload(input: {
         ...(headline.length > 0 ? { headline } : {}),
         body: { text: input.text.trim(), format: input.format },
         media: sourceMedia,
+        ...(input.gif === null ? {} : { gif: input.gif }),
     }
     const oldText = input.post.sourceContent.body?.text ?? ''
     const oldHeadline = input.post.sourceContent.headline ?? input.post.title ?? ''

@@ -28,6 +28,25 @@ export async function writingHelpOffered(connection: SharedConnection): Promise<
     }
 }
 
+const PREFERENCE = '/api/assistant/composer-assist/preference'
+
+/** Whether this person wants help to write, or null where nobody may say. */
+export async function readWritingHelpChoice(connection: SharedConnection): Promise<boolean | null> {
+    try {
+        const status = (await sharedJson(connection, '/api/assistant/composer-assist/status', {
+            method: 'GET',
+        })) as { readonly optedOut?: unknown } | null
+        return status?.optedOut !== true
+    } catch (caught) {
+        if (caught instanceof MobileApiError && [401, 403, 404].includes(caught.status)) return null
+        throw caught
+    }
+}
+
+export async function setWritingHelpChoice(connection: SharedConnection, wanted: boolean) {
+    await sharedJson(connection, PREFERENCE, { method: 'PUT', body: { optedOut: !wanted } })
+}
+
 /** Asks for another wording. Nothing changes until the person takes it. */
 export async function askForWording(
     connection: SharedConnection,

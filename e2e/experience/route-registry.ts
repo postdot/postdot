@@ -198,6 +198,14 @@ export const experienceRoutes: readonly ExperienceRoute[] = [
         job: 'Maintain project tags',
     },
     {
+        id: 'project-links-page',
+        path: ({ projectId }) => `/dashboard/projects/${projectId}/links-page`,
+        scope: 'project',
+        shell: 'product',
+        widthClass: 'management-column',
+        job: 'Write the public links page of a project',
+    },
+    {
         id: 'project-people',
         path: ({ projectId }) => `/dashboard/projects/${projectId}/access`,
         scope: 'project',

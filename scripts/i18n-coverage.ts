@@ -41,12 +41,14 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
     [
         'fr',
         new Set([
+            'links_page_orange_label', // Orange is spelled the same in French.
             'assistant_suggestions_label', // The same word in this locale.
             'planning_title', // The same word in this locale.
             'image_blur_pixels_label', // The same word in this locale.
             'image_saturation_label', // The same word in this locale.
             'image_page_label', // The same word in this locale.
             'image_photo_label', // The same word in this locale.
+            'image_path_points_label', // The same word in this locale.
             'image_grain_label', // Grain is the French word English took.
             'image_picture_label', // The same word in this locale.
             'image_position_label', // The same word in this locale.
@@ -290,6 +292,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
         'de',
         new Set([
             'backups_bucket_region', // Region is also the German noun.
+            'links_page_orange_label', // Orange is spelled the same in German.
             'image_position_label', // The same word in this locale.
             'image_text_label', // The same word in this locale.
             'csv_import_mapping_date_format_iso_label', // ISO and its example date are the same in this locale.
@@ -669,6 +672,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
         'nl',
         // Brand names, URLs, units and words spelled the same in Dutch.
         new Set([
+            'image_pen_label', // The same word in this locale.
             'image_filters_label', // Filters is also the Dutch plural.
             'planning_title', // The same word in this locale.
             'image_contrast_label', // The same word in this locale.

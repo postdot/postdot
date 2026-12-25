@@ -1,3 +1,9 @@
+import {
+    cycleMentionIndex,
+    detectMentionQuery,
+    formatMentionInsertion,
+    mentionKeyAction,
+} from '@postdot/core'
 import { Button } from '@postdot/ui/components/button'
 import { IconButton } from '@postdot/ui/components/icon-button'
 import { Input } from '@postdot/ui/components/input'
@@ -22,12 +28,6 @@ import {
     requiresSourceMode,
     type EditorProfile,
 } from '@/lib/editor-experiment/configuration'
-import {
-    cycleMentionIndex,
-    detectMentionQuery,
-    formatMentionInsertion,
-    mentionKeyAction,
-} from '@/lib/mention-autocomplete'
 import type { ChannelCustomEmojiSet } from '@/lib/use-channel-composer-emoji'
 import { useMentionSuggestions } from '@/lib/use-channel-composer-emoji'
 import * as m from '@/paraglide/messages.js'

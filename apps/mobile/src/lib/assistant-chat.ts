@@ -23,6 +23,8 @@ export interface ChatStatus {
     readonly defaultConnectionId?: string
     readonly model?: string
     readonly connections?: readonly AssistantPickerConnection[]
+    /** The assistant has a browser of its own to publish with. */
+    readonly browserEnabled?: boolean
     /** Present when dictation is set up. */
     readonly transcription?: { readonly maxSeconds: number }
 }

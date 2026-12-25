@@ -115,10 +115,20 @@ export interface ComposerSeed {
 }
 
 let seed: ComposerSeed | null = null
+const seedListeners = new Set<() => void>()
 
 export function seedComposer(next: ComposerSeed): void {
     seed = next
+    for (const listener of seedListeners) listener()
 }
+
+/** For a composer that is already open when something is put in it. */
+export function onComposerSeed(listener: () => void): () => void {
+    seedListeners.add(listener)
+    return () => seedListeners.delete(listener)
+}
+
+export const waitingComposerSeed = (): ComposerSeed | null => seed
 
 export function takeComposerSeed(projectId: string): ComposerSeed | null {
     if (seed?.projectId !== projectId) return null

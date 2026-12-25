@@ -44,11 +44,12 @@ test('respects values, equals assignments, cursor position and the option termin
     expect(complete('--base-url', 'https://example.test', 'publications', 'sh')).toEqual(['show'])
     expect(complete('--base-url=https://example.test', 'projects', 'l')).toEqual([
         'lifecycle',
+        'links-page',
         'list',
     ])
     expect(
         complete('--base-url', 'https', ':', '//example.test', ':', '3000', 'projects', 'l')
-    ).toEqual(['lifecycle', 'list'])
+    ).toEqual(['lifecycle', 'links-page', 'list'])
     expect(complete('--profile', 'publications', 'proj')).toEqual(['projects'])
     expect(complete('--profile', 'pub')).toEqual([])
     expect(complete('publications', 'reconcile', '--resolution', 'p')).toEqual(['published'])

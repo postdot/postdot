@@ -68,6 +68,9 @@ export function MoreScreen() {
                         {row('trash', t('trash_title'), '/trash')}
                         {row('settings', say('nav_project_configuration'), '/project-settings')}
                     </GroupedSection>
+                    <GroupedSection title={say('nav_workspace')}>
+                        {row('buildings', say('nav_workspace'), '/workspace')}
+                    </GroupedSection>
                     <GroupedSection title={say('nav_personal_settings')}>
                         {row('settings', t('settings_title'), '/settings')}
                     </GroupedSection>

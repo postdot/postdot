@@ -54,14 +54,19 @@ Reading needs `project:read`; everything that writes needs `media:manage`.
 
 `do` is `page`, `add`, `set`, `place`, `remove`, `order`, `group` or `ungroup`. A layer is a
 `text`, `image` (with the `assetId` of a ready image of the project), `shape`, `vector` (with its
-`svg`), `blur` or `drawing` (with its `strokes`, in page pixels). To make a drawing yourself,
-prefer a `vector`: a `drawing` is what someone drew by hand. The last layer is on top. A new page is 1080 × 1080 and white.
+`svg`), `path` (with its `points`, in page pixels), `blur` or `drawing` (with its `strokes`, in page
+pixels). To make a drawing yourself, prefer a `vector`, or a `path` for a single line or area that
+someone may want to change by hand: a `drawing` is what someone drew. The last layer is on top. A new page is 1080 × 1080 and white.
 
 - Prefer `place` to guessed numbers: only the server knows how wide a text is. The answer says
   where every layer stands. Use those numbers to see what overlaps.
 - Give a `name` to the layers and groups you make (`{ "do": "group", "ids": […], "name": "Header" }`):
   it is what the person reads in their list of layers. A group can hold other groups.
 - A text finds its own height. Give it a `width` to make it wrap.
+- A `path` goes from point to point: `{ "x": 100, "y": 200, "in": null, "out": { "x": 0, "y": -80 } }`.
+  `in` and `out` are the handles of a cubic Bézier curve, given from the point; without them the
+  line is straight. `closed` joins the last point to the first. It takes a `fill`, a `stroke`, a
+  `strokeWidth`, a `cap` (`round`, `butt`, `square`) and a `join` (`round`, `miter`).
 - A wrong value is refused with what is accepted, and nothing is changed.
 
 ## Work well

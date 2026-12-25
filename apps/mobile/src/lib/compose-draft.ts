@@ -1,3 +1,5 @@
+import { gifProviders, type GifReference } from '@postdot/core'
+
 import type { PickedMediaFile } from './api'
 import { parsePlans, type ChannelPlans } from './channel-plans'
 import { parseVersions, type ChannelVersions } from './compose-versions'
@@ -33,6 +35,7 @@ export interface ComposeDraft {
     readonly libraryMedia?: readonly LibraryAttachment[]
     /** Unified display and publish order across local picks and library assets. */
     readonly mediaOrder?: readonly string[]
+    readonly gif?: GifReference | null
 }
 
 export interface ComposeDraftScope {
@@ -68,13 +71,14 @@ export function composeDraftKey(scope: ComposeDraftScope): string {
 
 /** A draft carries content only when there is text, a title or media. */
 export function isEmptyComposeDraft(
-    draft: Pick<ComposeDraft, 'title' | 'text' | 'media' | 'libraryMedia' | 'versions'>
+    draft: Pick<ComposeDraft, 'title' | 'text' | 'media' | 'libraryMedia' | 'versions' | 'gif'>
 ): boolean {
     return (
         draft.text.trim().length === 0 &&
         draft.title.trim().length === 0 &&
         draft.media.length === 0 &&
         (draft.libraryMedia?.length ?? 0) === 0 &&
+        draft.gif == null &&
         Object.keys(draft.versions ?? {}).length === 0
     )
 }
@@ -87,6 +91,15 @@ function stringList(value: unknown): string[] {
     return Array.isArray(value)
         ? value.filter((entry): entry is string => typeof entry === 'string')
         : []
+}
+
+function gifValue(value: unknown): GifReference | null {
+    if (!isRecord(value) || !gifProviders.some(provider => provider === value.provider)) return null
+    return [value.id, value.url, value.title, value.previewUrl].every(
+        part => typeof part === 'string'
+    )
+        ? (value as unknown as GifReference)
+        : null
 }
 
 function civilValue(value: unknown): CivilDateTime | null {
@@ -173,6 +186,7 @@ export function parseComposeDraft(raw: string): ComposeDraft | null {
         civil,
         plans: parsePlans(parsed.plans, civilValue),
         byHand: parsed.byHand === true,
+        gif: gifValue(parsed.gif),
         media: mediaReferences(parsed.media),
         libraryMedia: libraryReferences(parsed.libraryMedia),
         ...(Array.isArray(parsed.mediaOrder) ? { mediaOrder: stringList(parsed.mediaOrder) } : {}),
@@ -192,6 +206,7 @@ function serializeComposeDraft(draft: ComposeDraft): string {
         civil: draft.civil,
         plans: draft.plans ?? {},
         byHand: draft.byHand === true,
+        gif: draft.gif ?? null,
         libraryMedia: (draft.libraryMedia ?? []).map(attachment => ({
             assetId: attachment.assetId,
             fileName: attachment.fileName,
@@ -319,6 +334,7 @@ export interface ComposeSnapshot {
     readonly mode: 'now' | 'later'
     readonly civil: CivilDateTime
     readonly plans: ChannelPlans
+    readonly gifId: string | null
 }
 
 export function composeSnapshot(input: {
@@ -333,6 +349,7 @@ export function composeSnapshot(input: {
     readonly mode: 'now' | 'later'
     readonly civil: CivilDateTime
     readonly plans?: ChannelPlans
+    readonly gif?: GifReference | null
 }): ComposeSnapshot {
     const mediaAltTexts: Record<string, string> = {}
     for (const file of input.media) {
@@ -356,6 +373,7 @@ export function composeSnapshot(input: {
         mode: input.mode,
         civil: input.civil,
         plans: input.plans ?? {},
+        gifId: input.gif?.id ?? null,
     }
 }
 
@@ -413,6 +431,7 @@ export function hasUnsavedComposeChanges(
     // seeded civil value drifts between openings and must not read as an edit.
     if (current.mode === 'later' && !sameCivil(current.civil, initial.civil)) return true
     if (!sameByChannel(current.plans, initial.plans)) return true
+    if (current.gifId !== initial.gifId) return true
     return false
 }
 

@@ -394,6 +394,18 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
     { operationId: 'createSignature', confirm: true },
     { operationId: 'updateSignature', confirm: true },
     { operationId: 'deleteSignature', confirm: true, destructive: true },
+    {
+        operationId: 'getLinksPage',
+        guidance:
+            'The public page of links of a project. Visitors reach it at url only while enabled is true.',
+    },
+    {
+        operationId: 'saveLinksPage',
+        confirm: true,
+        guidance:
+            'Give the revision you last read and only what changes; links are replaced as a whole, so send all of them. enabled true publishes the page for everybody: ask first. Its latest posts come from channelIds, and only posts that are already public appear.',
+    },
+    { operationId: 'listLinksPageChannels' },
     // Agentic automations (issue 573 step 2): a trigger plus a mission the
     // Assistant runs unattended. allowedActions is the owner's setup grant;
     // publish runs directly only when the owner granted it on that record.
