@@ -302,13 +302,11 @@ function SetupSteps({
                 <MutedText>{say(reviewWords[row.review])}</MutedText>
             </Step>
             <Step title={say('provider_setup_step_credentials_heading')}>
-                <MutedText>
-                    {row.credential === 'token'
-                        ? say('provider_setup_credentials_token_note')
-                        : deployed
-                          ? say('provider_setup_credentials_deployment_note')
-                          : say('provider_setup_credentials_application_note')}
-                </MutedText>
+                {row.credential === 'token' ? (
+                    <MutedText>{say('provider_setup_credentials_token_note')}</MutedText>
+                ) : deployed ? (
+                    <MutedText>{say('provider_setup_credentials_deployment_note')}</MutedText>
+                ) : null}
                 {row.credential === 'application' && isPlatform(row.providerId) ? (
                     <ActionButton
                         variant="secondary"

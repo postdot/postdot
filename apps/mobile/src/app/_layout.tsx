@@ -49,6 +49,18 @@ function PublicationDeepLinkGate() {
     return null
 }
 
+/** Every page over the tabs leaves with the session: none of them has anything left to show. */
+function SessionGate() {
+    const { ready, connection } = useApp()
+    const pathname = usePathname()
+    const router = useRouter()
+    const signedOut = ready && connection === null
+    useEffect(() => {
+        if (signedOut && pathname !== '/connect') router.dismissTo('/connect')
+    }, [signedOut, pathname, router])
+    return null
+}
+
 function RootLayout() {
     const { ready, theme, dark, locale } = useApp()
     const direction = localeDirection(locale)
@@ -141,6 +153,7 @@ function RootLayout() {
                 />
             </Stack>
             <PublicationDeepLinkGate />
+            <SessionGate />
             <IncomingShare />
             <AskHost />
             <ToastHost />

@@ -41,7 +41,11 @@ export function FactRow({
                     style={{
                         flex: 1,
                         color: theme.ink,
-                        fontFamily: fontFor(500, locale),
+                        // Alone on its row, it is a sentence and not a name.
+                        fontFamily: fontFor(
+                            word === undefined && text.length === 0 ? 400 : 500,
+                            locale
+                        ),
                         fontSize: 15,
                         ...contentTextStyle(title),
                     }}>

@@ -231,7 +231,7 @@ function TwoFactorRule({
         )
     return (
         <>
-            <GroupedSection title={say('security_policy_title')}>
+            <GroupedSection>
                 <SwitchRow
                     label={say('security_policy_require_two_factor')}
                     hint={say('security_policy_require_two_factor_description')}

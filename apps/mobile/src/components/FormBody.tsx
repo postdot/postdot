@@ -62,7 +62,7 @@ export function FormBody({
                 <View
                     style={{
                         gap: 10,
-                        paddingHorizontal: 20,
+                        paddingHorizontal: 16,
                         paddingTop: 10,
                         paddingBottom: insets.bottom + 12,
                         backgroundColor: theme.background,
