@@ -547,13 +547,8 @@ const en = {
     compose_changed_elsewhere: 'This post changed elsewhere. Reload to see the latest version.',
     notifications_title: 'Notifications',
     notifications_empty: 'No notifications',
-    notifications_load_failed: 'Notifications could not be loaded.',
     notifications_push_unavailable:
         'Push notifications need a store build with push provisioned. This build cannot receive them yet.',
-    notifications_approval_waiting: 'Waiting for approval',
-    notifications_publication_failed: 'Failed publications',
-    notifications_weekly_digest: 'Weekly digest',
-    notifications_client_review: 'Client review decisions',
     compose_edit_load_failed: 'This post could not be loaded.',
     post_comment_thread_title: 'Discussion',
     post_comment_empty: 'No comments yet.',
@@ -567,10 +562,7 @@ const en = {
     post_comment_delete_action: 'Delete',
     post_comment_save_action: 'Save',
     api_request_failed: 'Postdot could not be reached. Check your connection and try again.',
-    personal_notifications_event_post_comment_mention: 'Mentioned in a comment',
-    personal_notifications_event_connection: 'Channel problems',
     channels_needs_attention: 'Needs attention',
-    personal_notifications_event_post_assigned: 'A post is assigned to you',
     post_assignee_label: 'Assignee',
     post_assignee_unassigned_label: 'Unassigned',
     ideas_capture_label: 'New idea',
@@ -582,6 +574,10 @@ const en = {
     feeds_items_title: 'Latest items',
     feeds_items_empty: 'Nothing has come in from this feed yet.',
     feeds_item_open_page: 'Open the web page',
+    totp_open_app: 'Open the authenticator app',
+    totp_no_app: 'No authenticator app opened. Copy the key into yours instead.',
+    totp_steps:
+        'Add Postdot to your authenticator app with the button below, or copy the key into it. Then enter the 6-digit code it shows.',
 } as const
 
 type Catalog = { readonly [Key in keyof typeof en]: string }
@@ -1069,13 +1065,8 @@ const fr: Catalog = {
         'Ce post a été modifié ailleurs. Rechargez pour voir la dernière version.',
     notifications_title: 'Notifications',
     notifications_empty: 'Aucune notification',
-    notifications_load_failed: 'Les notifications n’ont pas pu être chargées.',
     notifications_push_unavailable:
         'Les notifications push requièrent une version du store avec le push configuré. Cette version ne peut pas encore les recevoir.',
-    notifications_approval_waiting: 'En attente d’approbation',
-    notifications_publication_failed: 'Publications en échec',
-    notifications_weekly_digest: 'Résumé hebdomadaire',
-    notifications_client_review: 'Décisions client',
     compose_edit_load_failed: 'Ce post n’a pas pu être chargé.',
     post_comment_thread_title: 'Discussion',
     post_comment_empty: 'Aucun commentaire pour le moment.',
@@ -1089,10 +1080,7 @@ const fr: Catalog = {
     post_comment_delete_action: 'Supprimer',
     post_comment_save_action: 'Enregistrer',
     api_request_failed: 'Impossible de joindre Postdot. Vérifiez votre connexion et réessayez.',
-    personal_notifications_event_post_comment_mention: 'Mentionné dans un commentaire',
-    personal_notifications_event_connection: 'Problèmes de canal',
     channels_needs_attention: 'À vérifier',
-    personal_notifications_event_post_assigned: 'Une publication vous est assignée',
     post_assignee_label: 'Responsable',
     post_assignee_unassigned_label: 'Non assigné',
     ideas_capture_label: 'Nouvelle idée',
@@ -1104,6 +1092,11 @@ const fr: Catalog = {
     feeds_items_title: 'Derniers éléments',
     feeds_items_empty: 'Ce flux n’a encore rien apporté.',
     feeds_item_open_page: 'Ouvrir la page web',
+    totp_open_app: 'Ouvrir l’application d’authentification',
+    totp_no_app:
+        'Aucune application d’authentification ne s’est ouverte. Copiez plutôt la clé dans la vôtre.',
+    totp_steps:
+        'Ajoutez Postdot à votre application d’authentification avec le bouton ci-dessous, ou copiez-y la clé. Saisissez ensuite le code à 6 chiffres qu’elle affiche.',
 }
 
 const de: Catalog = {
@@ -1598,13 +1591,8 @@ const de: Catalog = {
         'Dieser Post wurde andernorts geändert. Laden Sie ihn neu, um die neueste Version zu sehen.',
     notifications_title: 'Benachrichtigungen',
     notifications_empty: 'Keine Benachrichtigungen',
-    notifications_load_failed: 'Die Benachrichtigungen konnten nicht geladen werden.',
     notifications_push_unavailable:
         'Push-Benachrichtigungen brauchen eine Store-Version mit eingerichtetem Push. Diese Version kann sie noch nicht empfangen.',
-    notifications_approval_waiting: 'Freigabe ausstehend',
-    notifications_publication_failed: 'Fehlgeschlagene Veröffentlichungen',
-    notifications_weekly_digest: 'Wochenübersicht',
-    notifications_client_review: 'Kundenentscheidungen',
     compose_edit_load_failed: 'Dieser Post konnte nicht geladen werden.',
     post_comment_thread_title: 'Diskussion',
     post_comment_empty: 'Noch keine Kommentare.',
@@ -1619,10 +1607,7 @@ const de: Catalog = {
     post_comment_save_action: 'Speichern',
     api_request_failed:
         'Postdot ist nicht erreichbar. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.',
-    personal_notifications_event_post_comment_mention: 'In einem Kommentar erwähnt',
-    personal_notifications_event_connection: 'Kanalprobleme',
     channels_needs_attention: 'Prüfen',
-    personal_notifications_event_post_assigned: 'Ein Beitrag wurde Ihnen zugewiesen',
     post_assignee_label: 'Bearbeiter',
     post_assignee_unassigned_label: 'Nicht zugewiesen',
     ideas_capture_label: 'Neue Idee',
@@ -1634,6 +1619,11 @@ const de: Catalog = {
     feeds_items_title: 'Neueste Einträge',
     feeds_items_empty: 'Aus diesem Feed ist noch nichts eingegangen.',
     feeds_item_open_page: 'Webseite öffnen',
+    totp_open_app: 'Authentifizierungs-App öffnen',
+    totp_no_app:
+        'Es hat sich keine Authentifizierungs-App geöffnet. Kopieren Sie den Schlüssel stattdessen in Ihre App.',
+    totp_steps:
+        'Fügen Sie Postdot über die Schaltfläche unten zu Ihrer Authentifizierungs-App hinzu oder kopieren Sie den Schlüssel hinein. Geben Sie dann den angezeigten 6-stelligen Code ein.',
 }
 
 const es: Catalog = {
@@ -2114,13 +2104,8 @@ const es: Catalog = {
         'Este post cambió en otro lugar. Recarga para ver la versión más reciente.',
     notifications_title: 'Notificaciones',
     notifications_empty: 'No hay notificaciones',
-    notifications_load_failed: 'No se pudieron cargar las notificaciones.',
     notifications_push_unavailable:
         'Las notificaciones push necesitan una versión de tienda con push configurado. Esta versión aún no puede recibirlas.',
-    notifications_approval_waiting: 'Esperando aprobación',
-    notifications_publication_failed: 'Publicaciones fallidas',
-    notifications_weekly_digest: 'Resumen semanal',
-    notifications_client_review: 'Decisiones del cliente',
     compose_edit_load_failed: 'No se pudo cargar este post.',
     post_comment_thread_title: 'Conversación',
     post_comment_empty: 'Sin comentarios todavía.',
@@ -2135,10 +2120,7 @@ const es: Catalog = {
     post_comment_save_action: 'Guardar',
     api_request_failed:
         'No se pudo contactar con Postdot. Revisa tu conexión e inténtalo de nuevo.',
-    personal_notifications_event_post_comment_mention: 'Mencionado en un comentario',
-    personal_notifications_event_connection: 'Problemas de canal',
     channels_needs_attention: 'Revisar',
-    personal_notifications_event_post_assigned: 'Se te asignó una publicación',
     post_assignee_label: 'Responsable',
     post_assignee_unassigned_label: 'Sin asignar',
     ideas_capture_label: 'Nueva idea',
@@ -2150,6 +2132,10 @@ const es: Catalog = {
     feeds_items_title: 'Últimos elementos',
     feeds_items_empty: 'Aún no ha llegado nada de este feed.',
     feeds_item_open_page: 'Abrir la página web',
+    totp_open_app: 'Abrir la aplicación de autenticación',
+    totp_no_app: 'No se abrió ninguna aplicación de autenticación. Copia la clave en la tuya.',
+    totp_steps:
+        'Añade Postdot a tu aplicación de autenticación con el botón de abajo o copia la clave en ella. Después escribe el código de 6 dígitos que muestra.',
 }
 
 const it: Catalog = {
@@ -2631,13 +2617,8 @@ const it: Catalog = {
         'Questo post è stato modificato altrove. Ricarica per vedere la versione più recente.',
     notifications_title: 'Notifiche',
     notifications_empty: 'Nessuna notifica',
-    notifications_load_failed: 'Impossibile caricare le notifiche.',
     notifications_push_unavailable:
         'Le notifiche push richiedono una versione dallo store con push configurato. Questa versione non può ancora riceverle.',
-    notifications_approval_waiting: 'In attesa di approvazione',
-    notifications_publication_failed: 'Pubblicazioni non riuscite',
-    notifications_weekly_digest: 'Riepilogo settimanale',
-    notifications_client_review: 'Decisioni del cliente',
     compose_edit_load_failed: 'Impossibile caricare questo post.',
     post_comment_thread_title: 'Discussione',
     post_comment_empty: 'Nessun commento ancora.',
@@ -2651,10 +2632,7 @@ const it: Catalog = {
     post_comment_delete_action: 'Elimina',
     post_comment_save_action: 'Salva',
     api_request_failed: 'Impossibile raggiungere Postdot. Controlla la connessione e riprova.',
-    personal_notifications_event_post_comment_mention: 'Menzionato in un commento',
-    personal_notifications_event_connection: 'Problemi di canale',
     channels_needs_attention: 'Da controllare',
-    personal_notifications_event_post_assigned: 'Ti è stato assegnato un post',
     post_assignee_label: 'Assegnatario',
     post_assignee_unassigned_label: 'Nessuno',
     ideas_capture_label: 'Nuova idea',
@@ -2666,6 +2644,10 @@ const it: Catalog = {
     feeds_items_title: 'Ultimi elementi',
     feeds_items_empty: 'Da questo feed non è ancora arrivato nulla.',
     feeds_item_open_page: 'Apri la pagina web',
+    totp_open_app: 'Apri l’app di autenticazione',
+    totp_no_app: 'Nessuna app di autenticazione si è aperta. Copia invece la chiave nella tua.',
+    totp_steps:
+        'Aggiungi Postdot alla tua app di autenticazione con il pulsante qui sotto, oppure copiaci la chiave. Poi inserisci il codice a 6 cifre che mostra.',
 }
 
 const pt: Catalog = {
@@ -3143,13 +3125,8 @@ const pt: Catalog = {
         'Este post mudou em outro lugar. Recarregue para ver a versão mais recente.',
     notifications_title: 'Notificações',
     notifications_empty: 'Nenhuma notificação',
-    notifications_load_failed: 'Não foi possível carregar as notificações.',
     notifications_push_unavailable:
         'As notificações push precisam de uma versão da loja com push configurado. Esta versão ainda não pode recebê-las.',
-    notifications_approval_waiting: 'Aguardando aprovação',
-    notifications_publication_failed: 'Publicações com falha',
-    notifications_weekly_digest: 'Resumo semanal',
-    notifications_client_review: 'Decisões do cliente',
     compose_edit_load_failed: 'Não foi possível carregar este post.',
     post_comment_thread_title: 'Discussão',
     post_comment_empty: 'Ainda sem comentários.',
@@ -3164,10 +3141,7 @@ const pt: Catalog = {
     post_comment_save_action: 'Salvar',
     api_request_failed:
         'Não foi possível alcançar o Postdot. Verifique a conexão e tente novamente.',
-    personal_notifications_event_post_comment_mention: 'Mencionado em um comentário',
-    personal_notifications_event_connection: 'Problemas de canal',
     channels_needs_attention: 'Verificar',
-    personal_notifications_event_post_assigned: 'Uma publicação foi atribuída a si',
     post_assignee_label: 'Responsável',
     post_assignee_unassigned_label: 'Não atribuído',
     ideas_capture_label: 'Nova ideia',
@@ -3179,6 +3153,10 @@ const pt: Catalog = {
     feeds_items_title: 'Itens mais recentes',
     feeds_items_empty: 'Nada chegou deste feed ainda.',
     feeds_item_open_page: 'Abrir a página da web',
+    totp_open_app: 'Abrir o app autenticador',
+    totp_no_app: 'Nenhum app autenticador foi aberto. Copie a chave para o seu.',
+    totp_steps:
+        'Adicione o Postdot ao seu app autenticador com o botão abaixo ou copie a chave para ele. Depois digite o código de 6 dígitos exibido.',
 }
 
 const ptPt: Catalog = {
@@ -3658,13 +3636,8 @@ const ptPt: Catalog = {
         'Esta publicação foi alterada noutro local. Recarregue para ver a versão mais recente.',
     notifications_title: 'Notificações',
     notifications_empty: 'Sem notificações',
-    notifications_load_failed: 'Não foi possível carregar as notificações.',
     notifications_push_unavailable:
         'As notificações push exigem uma versão da loja com o push configurado. Esta versão ainda não as pode receber.',
-    notifications_approval_waiting: 'A aguardar aprovação',
-    notifications_publication_failed: 'Publicações falhadas',
-    notifications_weekly_digest: 'Resumo semanal',
-    notifications_client_review: 'Decisões do cliente',
     compose_edit_load_failed: 'Não foi possível carregar esta publicação.',
     post_comment_thread_title: 'Discussão',
     post_comment_empty: 'Ainda sem comentários.',
@@ -3679,10 +3652,7 @@ const ptPt: Catalog = {
     post_comment_save_action: 'Guardar',
     api_request_failed:
         'Não foi possível contactar o Postdot. Verifique a ligação e tente novamente.',
-    personal_notifications_event_post_comment_mention: 'Mencionado num comentário',
-    personal_notifications_event_connection: 'Problemas de canal',
     channels_needs_attention: 'Verificar',
-    personal_notifications_event_post_assigned: 'Uma publicação foi-lhe atribuída',
     post_assignee_label: 'Responsável',
     post_assignee_unassigned_label: 'Não atribuído',
     ideas_capture_label: 'Nova ideia',
@@ -3694,6 +3664,10 @@ const ptPt: Catalog = {
     feeds_items_title: 'Itens mais recentes',
     feeds_items_empty: 'Ainda não chegou nada deste feed.',
     feeds_item_open_page: 'Abrir a página Web',
+    totp_open_app: 'Abrir a aplicação de autenticação',
+    totp_no_app: 'Nenhuma aplicação de autenticação foi aberta. Copie antes a chave para a sua.',
+    totp_steps:
+        'Adicione o Postdot à sua aplicação de autenticação com o botão abaixo ou copie a chave para ela. Depois introduza o código de 6 dígitos apresentado.',
 }
 
 const nl: Catalog = {
@@ -4173,13 +4147,8 @@ const nl: Catalog = {
         'Deze post is elders gewijzigd. Herlaad om de nieuwste versie te zien.',
     notifications_title: 'Meldingen',
     notifications_empty: 'Geen meldingen',
-    notifications_load_failed: 'De meldingen konden niet worden geladen.',
     notifications_push_unavailable:
         'Pushmeldingen vereisen een storeversie met ingestelde push. Deze versie kan ze nog niet ontvangen.',
-    notifications_approval_waiting: 'Wacht op goedkeuring',
-    notifications_publication_failed: 'Mislukte publicaties',
-    notifications_weekly_digest: 'Weekoverzicht',
-    notifications_client_review: 'Klantbeslissingen',
     compose_edit_load_failed: 'Dit post kon niet worden geladen.',
     post_comment_thread_title: 'Discussie',
     post_comment_empty: 'Nog geen reacties.',
@@ -4194,10 +4163,7 @@ const nl: Catalog = {
     post_comment_save_action: 'Opslaan',
     api_request_failed:
         'Postdot kon niet worden bereikt. Controleer je verbinding en probeer het opnieuw.',
-    personal_notifications_event_post_comment_mention: 'Vermeld in een reactie',
-    personal_notifications_event_connection: 'Kanaalproblemen',
     channels_needs_attention: 'Controleren',
-    personal_notifications_event_post_assigned: 'Een post is aan jou toegewezen',
     post_assignee_label: 'Verantwoordelijke',
     post_assignee_unassigned_label: 'Niet toegewezen',
     ideas_capture_label: 'Nieuw idee',
@@ -4209,6 +4175,10 @@ const nl: Catalog = {
     feeds_items_title: 'Nieuwste items',
     feeds_items_empty: 'Er is nog niets binnengekomen van deze feed.',
     feeds_item_open_page: 'De webpagina openen',
+    totp_open_app: 'Authenticator-app openen',
+    totp_no_app: 'Er is geen authenticator-app geopend. Kopieer de sleutel naar je eigen app.',
+    totp_steps:
+        'Voeg Postdot met de knop hieronder toe aan je authenticator-app of kopieer de sleutel erin. Voer daarna de 6-cijferige code in die de app toont.',
 }
 
 const pl: Catalog = {
@@ -4685,13 +4655,8 @@ const pl: Catalog = {
         'Ten post został zmieniony w innym miejscu. Przeładuj, aby zobaczyć najnowszą wersję.',
     notifications_title: 'Powiadomienia',
     notifications_empty: 'Brak powiadomień',
-    notifications_load_failed: 'Nie udało się wczytać powiadomień.',
     notifications_push_unavailable:
         'Powiadomienia push wymagają wersji ze sklepu z skonfigurowanym push. Ta wersja nie może ich jeszcze odbierać.',
-    notifications_approval_waiting: 'Oczekujące na akceptację',
-    notifications_publication_failed: 'Nieudane publikacje',
-    notifications_weekly_digest: 'Cotygodniowe podsumowanie',
-    notifications_client_review: 'Decyzje klienta',
     compose_edit_load_failed: 'Nie udało się wczytać tego posta.',
     post_comment_thread_title: 'Dyskusja',
     post_comment_empty: 'Brak komentarzy.',
@@ -4705,10 +4670,7 @@ const pl: Catalog = {
     post_comment_delete_action: 'Usuń',
     post_comment_save_action: 'Zapisz',
     api_request_failed: 'Nie można połączyć się z Postdot. Sprawdź połączenie i spróbuj ponownie.',
-    personal_notifications_event_post_comment_mention: 'Wzmianka w komentarzu',
-    personal_notifications_event_connection: 'Problemy z kanałem',
     channels_needs_attention: 'Sprawdź',
-    personal_notifications_event_post_assigned: 'Przypisano ci post',
     post_assignee_label: 'Osoba odpowiedzialna',
     post_assignee_unassigned_label: 'Nieprzypisane',
     ideas_capture_label: 'Nowy pomysł',
@@ -4720,6 +4682,11 @@ const pl: Catalog = {
     feeds_items_title: 'Najnowsze pozycje',
     feeds_items_empty: 'Z tego kanału nic jeszcze nie przyszło.',
     feeds_item_open_page: 'Otwórz stronę',
+    totp_open_app: 'Otwórz aplikację uwierzytelniającą',
+    totp_no_app:
+        'Nie otwarto żadnej aplikacji uwierzytelniającej. Skopiuj klucz do swojej aplikacji.',
+    totp_steps:
+        'Dodaj Postdot do aplikacji uwierzytelniającej przyciskiem poniżej albo skopiuj do niej klucz. Potem wpisz wyświetlony 6-cyfrowy kod.',
 }
 
 const ja: Catalog = {
@@ -5197,13 +5164,8 @@ const ja: Catalog = {
         'この投稿は別の場所で変更されました。最新の内容を表示するには再読み込みしてください。',
     notifications_title: '通知',
     notifications_empty: '通知はありません',
-    notifications_load_failed: '通知を読み込めませんでした。',
     notifications_push_unavailable:
         'プッシュ通知にはプッシュが設定されたストア版が必要です。このビルドではまだ受け取れません。',
-    notifications_approval_waiting: '承認待ち',
-    notifications_publication_failed: '失敗した公開',
-    notifications_weekly_digest: '週次ダイジェスト',
-    notifications_client_review: 'クライアントの判断',
     compose_edit_load_failed: 'この投稿を読み込めませんでした。',
     post_comment_thread_title: 'ディスカッション',
     post_comment_empty: 'コメントはまだありません。',
@@ -5217,10 +5179,7 @@ const ja: Catalog = {
     post_comment_delete_action: '削除',
     post_comment_save_action: '保存',
     api_request_failed: 'Postdotに接続できませんでした。接続を確認して、もう一度お試しください。',
-    personal_notifications_event_post_comment_mention: 'コメントでメンションされました',
-    personal_notifications_event_connection: 'チャンネルの問題',
     channels_needs_attention: '要確認',
-    personal_notifications_event_post_assigned: '投稿が割り当てられました',
     post_assignee_label: '担当者',
     post_assignee_unassigned_label: '未割り当て',
     ideas_capture_label: '新しいアイデア',
@@ -5232,6 +5191,10 @@ const ja: Catalog = {
     feeds_items_title: '最新の項目',
     feeds_items_empty: 'このフィードからはまだ何も届いていません。',
     feeds_item_open_page: 'ウェブページを開く',
+    totp_open_app: '認証アプリを開く',
+    totp_no_app: '認証アプリが開きませんでした。代わりにキーをお使いのアプリにコピーしてください。',
+    totp_steps:
+        '下のボタンで認証アプリに Postdot を追加するか、キーをアプリにコピーしてください。次に、表示された 6 桁のコードを入力します。',
 }
 
 const zh: Catalog = {
@@ -5687,12 +5650,7 @@ const zh: Catalog = {
     compose_changed_elsewhere: '此帖子已在其他地方更改。请重新加载以查看最新版本。',
     notifications_title: '通知',
     notifications_empty: '没有通知',
-    notifications_load_failed: '无法加载通知。',
     notifications_push_unavailable: '推送通知需要已配置推送的商店版本。此版本尚无法接收。',
-    notifications_approval_waiting: '等待批准',
-    notifications_publication_failed: '发布失败',
-    notifications_weekly_digest: '每周摘要',
-    notifications_client_review: '客户决定',
     compose_edit_load_failed: '无法加载此帖子。',
     post_comment_thread_title: '讨论',
     post_comment_empty: '暂无评论。',
@@ -5706,10 +5664,7 @@ const zh: Catalog = {
     post_comment_delete_action: '删除',
     post_comment_save_action: '保存',
     api_request_failed: '无法连接 Postdot。请检查网络后重试。',
-    personal_notifications_event_post_comment_mention: '在评论中被提及',
-    personal_notifications_event_connection: '渠道问题',
     channels_needs_attention: '需检查',
-    personal_notifications_event_post_assigned: '一个帖子已分配给你',
     post_assignee_label: '负责人',
     post_assignee_unassigned_label: '未分配',
     ideas_capture_label: '新建想法',
@@ -5720,6 +5675,10 @@ const zh: Catalog = {
     feeds_items_title: '最新条目',
     feeds_items_empty: '此订阅源尚未带来任何内容。',
     feeds_item_open_page: '打开网页',
+    totp_open_app: '打开身份验证器应用',
+    totp_no_app: '没有打开任何身份验证器应用。请改为将密钥复制到您的应用中。',
+    totp_steps:
+        '使用下方按钮将 Postdot 添加到您的身份验证器应用，或将密钥复制到其中。然后输入应用显示的 6 位验证码。',
 }
 
 const ko: Catalog = {
@@ -6191,13 +6150,8 @@ const ko: Catalog = {
         '이 게시물이 다른 곳에서 변경되었습니다. 최신 버전을 보려면 다시 불러오세요.',
     notifications_title: '알림',
     notifications_empty: '알림 없음',
-    notifications_load_failed: '알림을 불러오지 못했습니다.',
     notifications_push_unavailable:
         '푸시 알림에는 푸시가 구성된 스토어 버전이 필요합니다. 이 빌드에서는 아직 받을 수 없습니다.',
-    notifications_approval_waiting: '승인 대기 중',
-    notifications_publication_failed: '실패한 게시물',
-    notifications_weekly_digest: '주간 요약',
-    notifications_client_review: '클라이언트 결정',
     compose_edit_load_failed: '이 게시물을 불러오지 못했습니다.',
     post_comment_thread_title: '토론',
     post_comment_empty: '아직 댓글이 없습니다.',
@@ -6211,10 +6165,7 @@ const ko: Catalog = {
     post_comment_delete_action: '삭제',
     post_comment_save_action: '저장',
     api_request_failed: 'Postdot에 연결하지 못했습니다. 연결 상태를 확인하고 다시 시도하세요.',
-    personal_notifications_event_post_comment_mention: '댓글에서 멘션됨',
-    personal_notifications_event_connection: '채널 문제',
     channels_needs_attention: '확인 필요',
-    personal_notifications_event_post_assigned: '게시물이 할당되었습니다',
     post_assignee_label: '담당자',
     post_assignee_unassigned_label: '미할당',
     ideas_capture_label: '새 아이디어',
@@ -6226,6 +6177,10 @@ const ko: Catalog = {
     feeds_items_title: '최신 항목',
     feeds_items_empty: '이 피드에서 아직 들어온 항목이 없습니다.',
     feeds_item_open_page: '웹페이지 열기',
+    totp_open_app: '인증 앱 열기',
+    totp_no_app: '인증 앱이 열리지 않았습니다. 대신 키를 사용 중인 앱에 복사하세요.',
+    totp_steps:
+        '아래 버튼으로 인증 앱에 Postdot을 추가하거나 키를 앱에 복사하세요. 그런 다음 앱에 표시된 6자리 코드를 입력하세요.',
 }
 
 const id: Catalog = {
@@ -6702,13 +6657,8 @@ const id: Catalog = {
         'Postingan ini berubah di tempat lain. Muat ulang untuk melihat versi terbaru.',
     notifications_title: 'Notifikasi',
     notifications_empty: 'Tidak ada notifikasi',
-    notifications_load_failed: 'Notifikasi tidak dapat dimuat.',
     notifications_push_unavailable:
         'Notifikasi push memerlukan versi toko dengan push terkonfigurasi. Versi ini belum dapat menerimanya.',
-    notifications_approval_waiting: 'Menunggu persetujuan',
-    notifications_publication_failed: 'Publikasi gagal',
-    notifications_weekly_digest: 'Ringkasan mingguan',
-    notifications_client_review: 'Keputusan klien',
     compose_edit_load_failed: 'Postingan ini tidak dapat dimuat.',
     post_comment_thread_title: 'Diskusi',
     post_comment_empty: 'Belum ada komentar.',
@@ -6722,10 +6672,7 @@ const id: Catalog = {
     post_comment_delete_action: 'Hapus',
     post_comment_save_action: 'Simpan',
     api_request_failed: 'Postdot tidak dapat dihubungi. Periksa koneksi lalu coba lagi.',
-    personal_notifications_event_post_comment_mention: 'Disebutkan dalam komentar',
-    personal_notifications_event_connection: 'Masalah kanal',
     channels_needs_attention: 'Periksa',
-    personal_notifications_event_post_assigned: 'Sebuah post ditugaskan kepada Anda',
     post_assignee_label: 'Penanggung jawab',
     post_assignee_unassigned_label: 'Belum ditugaskan',
     ideas_capture_label: 'Ide baru',
@@ -6737,6 +6684,10 @@ const id: Catalog = {
     feeds_items_title: 'Item terbaru',
     feeds_items_empty: 'Belum ada yang masuk dari feed ini.',
     feeds_item_open_page: 'Buka halaman web',
+    totp_open_app: 'Buka aplikasi autentikator',
+    totp_no_app: 'Tidak ada aplikasi autentikator yang terbuka. Salin kunci ke aplikasi Anda.',
+    totp_steps:
+        'Tambahkan Postdot ke aplikasi autentikator dengan tombol di bawah, atau salin kuncinya ke sana. Lalu masukkan kode 6 digit yang ditampilkan.',
 }
 
 const ru: Catalog = {
@@ -7211,13 +7162,8 @@ const ru: Catalog = {
         'Этот пост был изменён в другом месте. Перезагрузите, чтобы увидеть последнюю версию.',
     notifications_title: 'Уведомления',
     notifications_empty: 'Уведомлений нет',
-    notifications_load_failed: 'Не удалось загрузить уведомления.',
     notifications_push_unavailable:
         'Для push-уведомлений нужна версия из магазина с настроенным push. Эта сборка пока не может их получать.',
-    notifications_approval_waiting: 'Ожидает одобрения',
-    notifications_publication_failed: 'Неудавшиеся публикации',
-    notifications_weekly_digest: 'Еженедельная сводка',
-    notifications_client_review: 'Решения клиента',
     compose_edit_load_failed: 'Не удалось загрузить этот пост.',
     post_comment_thread_title: 'Обсуждение',
     post_comment_empty: 'Комментариев пока нет.',
@@ -7231,10 +7177,7 @@ const ru: Catalog = {
     post_comment_delete_action: 'Удалить',
     post_comment_save_action: 'Сохранить',
     api_request_failed: 'Postdot недоступен. Проверьте соединение и попробуйте снова.',
-    personal_notifications_event_post_comment_mention: 'Упоминание в комментарии',
-    personal_notifications_event_connection: 'Проблемы с каналом',
     channels_needs_attention: 'Проверить',
-    personal_notifications_event_post_assigned: 'Вам назначили публикацию',
     post_assignee_label: 'Ответственный',
     post_assignee_unassigned_label: 'Не назначен',
     ideas_capture_label: 'Новая идея',
@@ -7246,6 +7189,10 @@ const ru: Catalog = {
     feeds_items_title: 'Последние элементы',
     feeds_items_empty: 'Из этой ленты пока ничего не пришло.',
     feeds_item_open_page: 'Открыть веб-страницу',
+    totp_open_app: 'Открыть приложение-аутентификатор',
+    totp_no_app: 'Приложение-аутентификатор не открылось. Скопируйте ключ в своё приложение.',
+    totp_steps:
+        'Добавьте Postdot в приложение-аутентификатор кнопкой ниже или скопируйте в него ключ. Затем введите показанный 6-значный код.',
 }
 
 const tr: Catalog = {
@@ -7720,13 +7667,8 @@ const tr: Catalog = {
         'Bu gönderi başka bir yerde değişti. En son sürümü görmek için yeniden yükleyin.',
     notifications_title: 'Bildirimler',
     notifications_empty: 'Bildirim yok',
-    notifications_load_failed: 'Bildirimler yüklenemedi.',
     notifications_push_unavailable:
         'Push bildirimleri, push yapılandırılmış bir mağaza sürümü gerektirir. Bu sürüm henüz alamıyor.',
-    notifications_approval_waiting: 'Onay bekleniyor',
-    notifications_publication_failed: 'Başarısız yayınlar',
-    notifications_weekly_digest: 'Haftalık özet',
-    notifications_client_review: 'Müşteri kararları',
     compose_edit_load_failed: 'Bu gönderi yüklenemedi.',
     post_comment_thread_title: 'Tartışma',
     post_comment_empty: 'Henüz yorum yok.',
@@ -7740,10 +7682,7 @@ const tr: Catalog = {
     post_comment_delete_action: 'Sil',
     post_comment_save_action: 'Kaydet',
     api_request_failed: 'Postdot’a ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.',
-    personal_notifications_event_post_comment_mention: 'Bir yorumda bahsedildiniz',
-    personal_notifications_event_connection: 'Kanal sorunları',
     channels_needs_attention: 'Kontrol et',
-    personal_notifications_event_post_assigned: 'Size bir gönderi atandı',
     post_assignee_label: 'Sorumlu',
     post_assignee_unassigned_label: 'Atanmadı',
     ideas_capture_label: 'Yeni fikir',
@@ -7755,6 +7694,11 @@ const tr: Catalog = {
     feeds_items_title: 'Son öğeler',
     feeds_items_empty: 'Bu akıştan henüz bir şey gelmedi.',
     feeds_item_open_page: 'Web sayfasını aç',
+    totp_open_app: 'Kimlik doğrulama uygulamasını aç',
+    totp_no_app:
+        'Hiçbir kimlik doğrulama uygulaması açılmadı. Bunun yerine anahtarı kendi uygulamanıza kopyalayın.',
+    totp_steps:
+        'Aşağıdaki düğmeyle Postdot’u kimlik doğrulama uygulamanıza ekleyin veya anahtarı uygulamaya kopyalayın. Ardından gösterdiği 6 haneli kodu girin.',
 }
 
 const vi: Catalog = {
@@ -8227,13 +8171,8 @@ const vi: Catalog = {
         'Bài viết này đã được thay đổi ở nơi khác. Hãy tải lại để xem phiên bản mới nhất.',
     notifications_title: 'Thông báo',
     notifications_empty: 'Không có thông báo',
-    notifications_load_failed: 'Không tải được thông báo.',
     notifications_push_unavailable:
         'Thông báo đẩy cần bản cửa hàng đã cấu hình đẩy. Bản dựng này chưa nhận được.',
-    notifications_approval_waiting: 'Đang chờ phê duyệt',
-    notifications_publication_failed: 'Bài đăng thất bại',
-    notifications_weekly_digest: 'Bản tin hàng tuần',
-    notifications_client_review: 'Quyết định của khách hàng',
     compose_edit_load_failed: 'Không tải được bài viết này.',
     post_comment_thread_title: 'Thảo luận',
     post_comment_empty: 'Chưa có bình luận.',
@@ -8247,10 +8186,7 @@ const vi: Catalog = {
     post_comment_delete_action: 'Xóa',
     post_comment_save_action: 'Lưu',
     api_request_failed: 'Không kết nối được tới Postdot. Kiểm tra kết nối và thử lại.',
-    personal_notifications_event_post_comment_mention: 'Được nhắc trong bình luận',
-    personal_notifications_event_connection: 'Sự cố kênh',
     channels_needs_attention: 'Cần kiểm tra',
-    personal_notifications_event_post_assigned: 'Một bài đăng đã được giao cho bạn',
     post_assignee_label: 'Người phụ trách',
     post_assignee_unassigned_label: 'Chưa chỉ định',
     ideas_capture_label: 'Ý tưởng mới',
@@ -8262,6 +8198,10 @@ const vi: Catalog = {
     feeds_items_title: 'Mục mới nhất',
     feeds_items_empty: 'Chưa có gì đến từ feed này.',
     feeds_item_open_page: 'Mở trang web',
+    totp_open_app: 'Mở ứng dụng xác thực',
+    totp_no_app: 'Không có ứng dụng xác thực nào mở ra. Hãy sao chép khóa vào ứng dụng của bạn.',
+    totp_steps:
+        'Thêm Postdot vào ứng dụng xác thực bằng nút bên dưới hoặc sao chép khóa vào đó. Sau đó nhập mã 6 chữ số mà ứng dụng hiển thị.',
 }
 
 const th: Catalog = {
@@ -8713,12 +8653,7 @@ const th: Catalog = {
     compose_changed_elsewhere: 'โพสต์นี้ถูกเปลี่ยนแปลงที่อื่น โหลดใหม่เพื่อดูเวอร์ชันล่าสุด',
     notifications_title: 'การแจ้งเตือน',
     notifications_empty: 'ไม่มีการแจ้งเตือน',
-    notifications_load_failed: 'โหลดการแจ้งเตือนไม่ได้',
     notifications_push_unavailable: 'การแจ้งเตือนแบบพุชต้องใช้เวอร์ชันจากสโตร์ที่ตั้งค่าพุชไว้ บิลด์นี้ยังรับไม่ได้',
-    notifications_approval_waiting: 'รอการอนุมัติ',
-    notifications_publication_failed: 'การเผยแพร่ที่ล้มเหลว',
-    notifications_weekly_digest: 'สรุปรายสัปดาห์',
-    notifications_client_review: 'การตัดสินใจของลูกค้า',
     compose_edit_load_failed: 'โหลดโพสต์นี้ไม่ได้',
     post_comment_thread_title: 'การพูดคุย',
     post_comment_empty: 'ยังไม่มีความคิดเห็น',
@@ -8732,10 +8667,7 @@ const th: Catalog = {
     post_comment_delete_action: 'ลบ',
     post_comment_save_action: 'บันทึก',
     api_request_failed: 'เชื่อมต่อ Postdot ไม่ได้ ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง',
-    personal_notifications_event_post_comment_mention: 'ถูกกล่าวถึงในความคิดเห็น',
-    personal_notifications_event_connection: 'ปัญหาของช่องทาง',
     channels_needs_attention: 'ตรวจสอบ',
-    personal_notifications_event_post_assigned: 'โพสต์ถูกมอบหมายให้คุณ',
     post_assignee_label: 'ผู้รับผิดชอบ',
     post_assignee_unassigned_label: 'ยังไม่มอบหมาย',
     ideas_capture_label: 'ไอเดียใหม่',
@@ -8746,6 +8678,10 @@ const th: Catalog = {
     feeds_items_title: 'รายการล่าสุด',
     feeds_items_empty: 'ยังไม่มีรายการเข้ามาจากฟีดนี้',
     feeds_item_open_page: 'เปิดหน้าเว็บ',
+    totp_open_app: 'เปิดแอปยืนยันตัวตน',
+    totp_no_app: 'ไม่มีแอปยืนยันตัวตนเปิดขึ้นมา ให้คัดลอกคีย์ไปใส่ในแอปของคุณแทน',
+    totp_steps:
+        'เพิ่ม Postdot ลงในแอปยืนยันตัวตนด้วยปุ่มด้านล่าง หรือคัดลอกคีย์ไปใส่ในแอป จากนั้นป้อนรหัส 6 หลักที่แอปแสดง',
 }
 
 const hi: Catalog = {
@@ -9212,13 +9148,8 @@ const hi: Catalog = {
     compose_changed_elsewhere: 'यह पोस्ट कहीं और बदला गया है। नवीनतम संस्करण देखने के लिए पुनः लोड करें।',
     notifications_title: 'सूचनाएँ',
     notifications_empty: 'कोई सूचना नहीं',
-    notifications_load_failed: 'सूचनाएँ लोड नहीं हो सकीं।',
     notifications_push_unavailable:
         'पुश सूचनाओं के लिए पुश कॉन्फ़िगर किया हुआ स्टोर संस्करण चाहिए। यह संस्करण अभी उन्हें प्राप्त नहीं कर सकता।',
-    notifications_approval_waiting: 'अनुमोदन की प्रतीक्षा',
-    notifications_publication_failed: 'विफल प्रकाशन',
-    notifications_weekly_digest: 'साप्ताहिक सारांश',
-    notifications_client_review: 'ग्राहक के निर्णय',
     compose_edit_load_failed: 'यह पोस्ट लोड नहीं हो सका।',
     post_comment_thread_title: 'चर्चा',
     post_comment_empty: 'अभी कोई टिप्पणी नहीं।',
@@ -9232,10 +9163,7 @@ const hi: Catalog = {
     post_comment_delete_action: 'हटाएँ',
     post_comment_save_action: 'सहेजें',
     api_request_failed: 'Postdot से कनेक्ट नहीं हो सका। कनेक्शन जाँचकर फिर कोशिश करें।',
-    personal_notifications_event_post_comment_mention: 'टिप्पणी में उल्लेख किया गया',
-    personal_notifications_event_connection: 'चैनल की समस्याएँ',
     channels_needs_attention: 'जाँचें',
-    personal_notifications_event_post_assigned: 'आपको एक पोस्ट सौंपी गई',
     post_assignee_label: 'ज़िम्मेदार',
     post_assignee_unassigned_label: 'असाइन नहीं',
     ideas_capture_label: 'नया विचार',
@@ -9247,6 +9175,10 @@ const hi: Catalog = {
     feeds_items_title: 'नवीनतम आइटम',
     feeds_items_empty: 'इस फ़ीड से अभी तक कुछ नहीं आया है।',
     feeds_item_open_page: 'वेब पेज खोलें',
+    totp_open_app: 'प्रमाणक ऐप खोलें',
+    totp_no_app: 'कोई प्रमाणक ऐप नहीं खुला। इसके बजाय कुंजी को अपने ऐप में कॉपी करें।',
+    totp_steps:
+        'नीचे दिए बटन से Postdot को अपने प्रमाणक ऐप में जोड़ें, या कुंजी को उसमें कॉपी करें। फिर दिखाया गया 6 अंकों का कोड डालें।',
 }
 
 const ar: Catalog = {
@@ -9710,13 +9642,8 @@ const ar: Catalog = {
     compose_changed_elsewhere: 'تم تغيير هذا المنشور في مكان آخر. أعد التحميل لعرض أحدث إصدار.',
     notifications_title: 'الإشعارات',
     notifications_empty: 'لا إشعارات',
-    notifications_load_failed: 'تعذّر تحميل الإشعارات.',
     notifications_push_unavailable:
         'تحتاج إشعارات الدفع إلى إصدار متجر مُعدّ للدفع. لا يستطيع هذا الإصدار تلقّيها بعد.',
-    notifications_approval_waiting: 'بانتظار الموافقة',
-    notifications_publication_failed: 'المنشورات الفاشلة',
-    notifications_weekly_digest: 'الملخص الأسبوعي',
-    notifications_client_review: 'قرارات العميل',
     compose_edit_load_failed: 'تعذّر تحميل هذا المنشور.',
     post_comment_thread_title: 'مناقشة',
     post_comment_empty: 'لا تعليقات بعد.',
@@ -9730,10 +9657,7 @@ const ar: Catalog = {
     post_comment_delete_action: 'حذف',
     post_comment_save_action: 'حفظ',
     api_request_failed: 'تعذّر الوصول إلى Postdot. تحقق من اتصالك وحاول مجددًا.',
-    personal_notifications_event_post_comment_mention: 'تم ذكرك في تعليق',
-    personal_notifications_event_connection: 'مشكلات القنوات',
     channels_needs_attention: 'يجب التحقق',
-    personal_notifications_event_post_assigned: 'تم تعيين منشور لك',
     post_assignee_label: 'المسؤول',
     post_assignee_unassigned_label: 'غير معيّن',
     ideas_capture_label: 'فكرة جديدة',
@@ -9745,6 +9669,10 @@ const ar: Catalog = {
     feeds_items_title: 'أحدث العناصر',
     feeds_items_empty: 'لم يصل شيء من هذه الخلاصة بعد.',
     feeds_item_open_page: 'فتح صفحة الويب',
+    totp_open_app: 'افتح تطبيق المصادقة',
+    totp_no_app: 'لم يُفتح أي تطبيق مصادقة. انسخ المفتاح إلى تطبيقك بدلاً من ذلك.',
+    totp_steps:
+        'أضف Postdot إلى تطبيق المصادقة بالزر أدناه، أو انسخ المفتاح إليه. ثم أدخل الرمز المكوّن من 6 أرقام الذي يعرضه.',
 }
 
 const fa: Catalog = {
@@ -10216,13 +10144,8 @@ const fa: Catalog = {
         'این پست در جای دیگری تغییر کرده است. برای دیدن تازه‌ترین نسخه، دوباره بارگیری کنید.',
     notifications_title: 'اعلان‌ها',
     notifications_empty: 'بدون اعلان',
-    notifications_load_failed: 'بارگیری اعلان‌ها ممکن نشد.',
     notifications_push_unavailable:
         'اعلان‌های فشاری به نسخهٔ فروشگاهی با پیکربندی فشار نیاز دارند. این نسخه هنوز نمی‌تواند آن‌ها را دریافت کند.',
-    notifications_approval_waiting: 'در انتظار تأیید',
-    notifications_publication_failed: 'انتشارهای ناموفق',
-    notifications_weekly_digest: 'خلاصهٔ هفتگی',
-    notifications_client_review: 'تصمیم‌های مشتری',
     compose_edit_load_failed: 'بارگیری این پست ممکن نشد.',
     post_comment_thread_title: 'گفت‌وگو',
     post_comment_empty: 'هنوز دیدگاهی نیست.',
@@ -10236,10 +10159,7 @@ const fa: Catalog = {
     post_comment_delete_action: 'حذف',
     post_comment_save_action: 'ذخیره',
     api_request_failed: 'Postdot در دسترس نبود. اتصال خود را بررسی کنید و دوباره تلاش کنید.',
-    personal_notifications_event_post_comment_mention: 'در یک دیدگاه به شما اشاره شد',
-    personal_notifications_event_connection: 'مشکلات کانال',
     channels_needs_attention: 'بررسی کنید',
-    personal_notifications_event_post_assigned: 'یک نوشته به شما محول شد',
     post_assignee_label: 'مسئول',
     post_assignee_unassigned_label: 'تعیین نشده',
     ideas_capture_label: 'ایده جدید',
@@ -10251,6 +10171,10 @@ const fa: Catalog = {
     feeds_items_title: 'تازه‌ترین موارد',
     feeds_items_empty: 'هنوز چیزی از این فید نرسیده است.',
     feeds_item_open_page: 'باز کردن صفحهٔ وب',
+    totp_open_app: 'باز کردن برنامهٔ احراز هویت',
+    totp_no_app: 'هیچ برنامهٔ احراز هویتی باز نشد. به‌جای آن کلید را در برنامهٔ خود کپی کنید.',
+    totp_steps:
+        'با دکمهٔ زیر Postdot را به برنامهٔ احراز هویت خود اضافه کنید یا کلید را در آن کپی کنید. سپس کد ۶ رقمی نمایش‌داده‌شده را وارد کنید.',
 }
 
 const ur: Catalog = {
@@ -10724,13 +10648,8 @@ const ur: Catalog = {
         'یہ پوسٹ کسی اور جگہ تبدیل ہوئی ہے۔ تازہ ترین ورژن دیکھنے کے لیے دوبارہ لوڈ کریں۔',
     notifications_title: 'اطلاعات',
     notifications_empty: 'کوئی اطلاع نہیں',
-    notifications_load_failed: 'اطلاعات لوڈ نہیں ہو سکیں۔',
     notifications_push_unavailable:
         'پش اطلاعات کے لیے پش ترتیب شدہ اسٹور ورژن درکار ہے۔ یہ ورژن ابھی وصول نہیں کر سکتا۔',
-    notifications_approval_waiting: 'منظوری کا انتظار',
-    notifications_publication_failed: 'ناکام اشاعتیں',
-    notifications_weekly_digest: 'ہفتہ وار خلاصہ',
-    notifications_client_review: 'کلائنٹ کے فیصلے',
     compose_edit_load_failed: 'یہ پوسٹ لوڈ نہیں ہو سکی۔',
     post_comment_thread_title: 'گفتگو',
     post_comment_empty: 'ابھی کوئی تبصرہ نہیں۔',
@@ -10744,10 +10663,7 @@ const ur: Catalog = {
     post_comment_delete_action: 'حذف',
     post_comment_save_action: 'محفوظ کریں',
     api_request_failed: 'Postdot تک رسائی نہیں ہو سکی۔ اپنا کنکشن دیکھیں اور دوبارہ کوشش کریں۔',
-    personal_notifications_event_post_comment_mention: 'تبصرے میں ذکر کیا گیا',
-    personal_notifications_event_connection: 'چینل کے مسائل',
     channels_needs_attention: 'جانچ کریں',
-    personal_notifications_event_post_assigned: 'ایک پوسٹ آپ کو تفویض کی گئی',
     post_assignee_label: 'ذمہ دار',
     post_assignee_unassigned_label: 'تفویض نہیں',
     ideas_capture_label: 'نیا خیال',
@@ -10759,6 +10675,10 @@ const ur: Catalog = {
     feeds_items_title: 'تازہ ترین اشیاء',
     feeds_items_empty: 'اس فیڈ سے ابھی تک کچھ نہیں آیا۔',
     feeds_item_open_page: 'ویب صفحہ کھولیں',
+    totp_open_app: 'توثیقی ایپ کھولیں',
+    totp_no_app: 'کوئی توثیقی ایپ نہیں کھلی۔ اس کے بجائے کلید کو اپنی ایپ میں کاپی کریں۔',
+    totp_steps:
+        'نیچے دیے گئے بٹن سے Postdot کو اپنی توثیقی ایپ میں شامل کریں، یا کلید اس میں کاپی کریں۔ پھر دکھایا گیا 6 ہندسوں کا کوڈ درج کریں۔',
 }
 
 /* cspell:enable */
