@@ -37,7 +37,7 @@ export function Popover({ label, value, trigger, style, children }: PopoverProps
                             // On dark, what stands over a page is lighter than it: a shadow does not show.
                             color={dark ? theme.selected : theme.surface}
                             cornerRadius={14}
-                            shadowElevation={8}>
+                            shadowElevation={4}>
                             <DropdownMenu.Trigger>
                                 <Box modifiers={[fillMaxSize()]} />
                             </DropdownMenu.Trigger>
