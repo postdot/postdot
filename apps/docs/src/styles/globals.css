@@ -160,11 +160,16 @@ samp {
 html:not(.dark) .text-green-600.font-mono {
     color: #047857;
 }
+/* PATCH, which its package paints orange. */
 html:not(.dark) .text-orange-600.font-mono {
-    color: #c2410c;
+    color: #7c3aed;
+}
+.dark .text-orange-600.font-mono,
+.dark .dark\:text-orange-400.font-mono {
+    color: #a78bfa;
 }
 html:not(.dark) .text-yellow-600.font-mono {
-    color: #854d0e;
+    color: #0e7490;
 }
 .dark [style*='6A737D'] {
     --shiki-dark: #8b949e !important;

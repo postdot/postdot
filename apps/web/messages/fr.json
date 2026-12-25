@@ -4731,6 +4731,7 @@
     "assistant_image_requires_project": "Ouvrez un projet pour joindre des images.",
     "assistant_usage_context_percent": "{percent} % du contexte utilisé",
     "assistant_thinking": "Réflexion…",
+    "assistant_writing_label": "Rédaction…",
     "assistant_thinking_elapsed": "Réflexion {duration}",
     "assistant_reasoning_live": "Raisonnement…",
     "assistant_reasoning_elapsed": "Raisonnement {duration}",

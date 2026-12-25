@@ -23,6 +23,7 @@ import { StopIcon } from '@solar-icons/react/linear/stop'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 
+import { AssistantGesture } from '@/components/assistant-gesture'
 import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
 import {
     TranscriptionModelPicker,
@@ -355,10 +356,13 @@ export function AssistantDictation({
                         event.stopPropagation()
                         stop(false)
                     }}>
-                    <span
-                        aria-hidden="true"
-                        className="size-2 shrink-0 animate-pulse rounded-full bg-destructive"
+                    <AssistantGesture
+                        gesture="listening"
+                        className="[--gesture-hole:var(--surface-raised)]"
                     />
+                    <span aria-hidden="true" className="text-xs whitespace-nowrap max-sm:hidden">
+                        {m.assistant_dictation_recording()}
+                    </span>
                     <DictationWaveform stream={activeStream} />
                     <span
                         aria-hidden="true"
@@ -389,7 +393,11 @@ export function AssistantDictation({
         )
     if (phase === 'transcribing')
         return (
-            <span className="text-xs text-muted-foreground" role="status">
+            <span className="flex items-center gap-2 text-xs text-muted-foreground" role="status">
+                <AssistantGesture
+                    gesture="writing"
+                    className="w-7 [--gesture-hole:var(--surface-field)]"
+                />
                 {m.assistant_dictation_transcribing()}
             </span>
         )

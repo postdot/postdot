@@ -14,7 +14,7 @@ const toneClass: Record<StatusTone, string> = {
 
 const chipClass: Record<StatusTone, string> = {
     positive: 'bg-state-published/8',
-    attention: 'bg-state-attention/8',
+    attention: 'rounded-[4px] bg-highlight font-semibold text-highlight-foreground',
     critical: 'bg-state-failed/8',
     neutral: 'bg-surface-control',
     progress: 'bg-state-queued/8',

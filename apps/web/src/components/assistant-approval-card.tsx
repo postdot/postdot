@@ -4,6 +4,7 @@ import { Button } from '@postdot/ui/components/button'
 import { Disclosure } from '@postdot/ui/components/disclosure'
 import type { ReactNode } from 'react'
 
+import { AssistantGesture } from '@/components/assistant-gesture'
 import { ChannelAvatar } from '@/components/identity-visuals'
 import { loadApprovalDetails } from '@/lib/assistant-approval'
 import { assistantProjectPath } from '@/lib/assistant-block-navigation'
@@ -147,8 +148,11 @@ export function ApprovalCard({
     return (
         <section
             aria-label={m.assistant_approval_title()}
-            className="mt-4 rounded-md border border-border bg-surface-raised p-3">
-            <h3 className="text-sm font-medium">{m.assistant_approval_title()}</h3>
+            className="mt-4 rounded-md border border-border bg-surface-raised p-3 [--gesture-hole:var(--surface-raised)]">
+            <div className="flex min-h-9 items-center gap-2.5">
+                <AssistantGesture gesture="waiting" />
+                <h3 className="text-sm font-medium">{m.assistant_approval_title()}</h3>
+            </div>
             <p className="mt-1 text-sm">{label}</p>
             {notice ? <p className="text-sm text-muted-foreground">{notice}</p> : null}
             {project && project.id !== 'browser' ? (

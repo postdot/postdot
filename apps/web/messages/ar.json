@@ -4971,6 +4971,7 @@
     "assistant_image_requires_project": "افتح مشروعًا لإرفاق صور.",
     "assistant_usage_context_percent": "استُخدم {percent}% من السياق",
     "assistant_thinking": "جارٍ التفكير…",
+    "assistant_writing_label": "جارٍ الكتابة…",
     "assistant_thinking_elapsed": "التفكير {duration}",
     "assistant_reasoning_live": "جارٍ الاستدلال…",
     "assistant_reasoning_elapsed": "الاستدلال {duration}",

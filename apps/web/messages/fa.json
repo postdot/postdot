@@ -4651,6 +4651,7 @@
     "assistant_image_requires_project": "برای پیوست تصویر یک پروژه باز کنید.",
     "assistant_usage_context_percent": "{percent}% از بافت استفاده شده",
     "assistant_thinking": "در حال اندیشیدن…",
+    "assistant_writing_label": "در حال نوشتن…",
     "assistant_thinking_elapsed": "اندیشیدن {duration}",
     "assistant_reasoning_live": "استدلال…",
     "assistant_reasoning_elapsed": "استدلال {duration}",

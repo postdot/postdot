@@ -168,8 +168,8 @@
     color: #fff;
 }
 .usage-status[data-status='launch'] {
-    background: #f1e4c8;
-    color: #76531a;
+    background: #d5e9e6;
+    color: #1f5a52;
 }
 .usage-status[data-status='future'] {
     background: #dce2ee;

@@ -836,7 +836,12 @@ const AgendaRow = memo(
                             <TooltipTrigger
                                 render={
                                     <StatusText
-                                        tone="attention"
+                                        // One bright badge in a row, at most.
+                                        tone={
+                                            rowState !== null && attentionRowStates.has(rowState)
+                                                ? 'neutral'
+                                                : 'attention'
+                                        }
                                         variant="chip"
                                         className="max-w-40 truncate">
                                         <span data-browser-signed-out="true">

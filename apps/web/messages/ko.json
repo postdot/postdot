@@ -4645,6 +4645,7 @@
     "assistant_image_requires_project": "이미지를 첨부하려면 프로젝트를 여세요.",
     "assistant_usage_context_percent": "컨텍스트 {percent}% 사용",
     "assistant_thinking": "생각 중…",
+    "assistant_writing_label": "작성 중…",
     "assistant_thinking_elapsed": "생각 중 {duration}",
     "assistant_reasoning_live": "추론 중…",
     "assistant_reasoning_elapsed": "추론 중 {duration}",

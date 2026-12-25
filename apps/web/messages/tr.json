@@ -4651,6 +4651,7 @@
     "assistant_image_requires_project": "Görsel eklemek için bir proje açın.",
     "assistant_usage_context_percent": "Bağlamın {percent}% kadarı kullanıldı",
     "assistant_thinking": "Düşünüyor…",
+    "assistant_writing_label": "Yazıyor…",
     "assistant_thinking_elapsed": "Düşünüyor {duration}",
     "assistant_reasoning_live": "Akıl yürütüyor…",
     "assistant_reasoning_elapsed": "Akıl yürütüyor {duration}",

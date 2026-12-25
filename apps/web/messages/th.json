@@ -4645,6 +4645,7 @@
     "assistant_image_requires_project": "เปิดโปรเจกต์เพื่อแนบรูปภาพ",
     "assistant_usage_context_percent": "ใช้บริบทแล้ว {percent}%",
     "assistant_thinking": "กำลังคิด…",
+    "assistant_writing_label": "กำลังเขียน…",
     "assistant_thinking_elapsed": "กำลังคิด {duration}",
     "assistant_reasoning_live": "กำลังให้เหตุผล…",
     "assistant_reasoning_elapsed": "กำลังให้เหตุผล {duration}",

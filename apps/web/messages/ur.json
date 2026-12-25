@@ -4651,6 +4651,7 @@
     "assistant_image_requires_project": "تصاویر منسلک کرنے کے لیے منصوبہ کھولیں۔",
     "assistant_usage_context_percent": "سیاق کا {percent}% استعمال ہوا",
     "assistant_thinking": "سوچ رہا ہے…",
+    "assistant_writing_label": "لکھ رہا ہے…",
     "assistant_thinking_elapsed": "سوچ {duration}",
     "assistant_reasoning_live": "استدلال…",
     "assistant_reasoning_elapsed": "استدلال {duration}",

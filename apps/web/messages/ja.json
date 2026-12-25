@@ -4645,6 +4645,7 @@
     "assistant_image_requires_project": "画像を添付するにはプロジェクトを開いてください。",
     "assistant_usage_context_percent": "コンテキストの{percent}%を使用",
     "assistant_thinking": "考え中…",
+    "assistant_writing_label": "作成中…",
     "assistant_thinking_elapsed": "考え中 {duration}",
     "assistant_reasoning_live": "推論中…",
     "assistant_reasoning_elapsed": "推論 {duration}",

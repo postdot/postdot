@@ -4651,6 +4651,7 @@
     "assistant_image_requires_project": "छवियाँ अटैच करने के लिए प्रोजेक्ट खोलें।",
     "assistant_usage_context_percent": "कॉन्टेक्स्ट का {percent}% इस्तेमाल हुआ",
     "assistant_thinking": "सोच रहे हैं…",
+    "assistant_writing_label": "लिख रहे हैं…",
     "assistant_thinking_elapsed": "सोच रहे हैं {duration}",
     "assistant_reasoning_live": "तर्क कर रहे हैं…",
     "assistant_reasoning_elapsed": "तर्क कर रहे हैं {duration}",

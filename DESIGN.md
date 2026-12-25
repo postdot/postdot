@@ -56,10 +56,10 @@ below. It changes styling of existing surfaces, not page layouts or workflows.
   color (#2457D6 light, #94B5FF dark), separate from action fills.
 - Colour marks the way (chosen by the owner on 2026-12-23). The neutral
   theme does not change. Each main destination has one stable colour for its icon:
-  Overview orange, Planning blue, Ideas amber, Inbox rose, Performance teal,
+  Overview orange (until the phone changes with it), Planning blue, Ideas amber, Inbox rose, Performance teal,
   Channels violet, Media cyan, Automations green. Planning's blue follows a post
   into the calendar and the next seven days; published turns green and what waits
-  for a person orange. Labels, action fills, page foundations and selected surfaces
+  for a person is said in ink, with one apple green badge. Labels, action fills, page foundations and selected surfaces
   stay neutral. A colour that repeats must keep its meaning.
 - Postdot has one theme, light and dark. No palettes, radius or font choices to set:
   one identity people recognise is worth more than settings (owner, 2026-12-23).
@@ -442,7 +442,17 @@ building it; the current app contract must not silently decide those choices.
   shows (queue states, channel scope, Engagement/Publishing, members/groups);
   a segmented control only switches how the same content is displayed (by
   post/by channel, month/week). Counts in tabs are plain muted numbers.
-- Attention is a warm orange (`--state-attention`), not gold. Reading sizes
+- No orange and no brown (owner, 2026-12-25). What asks for a person is written in ink
+  (`--state-attention`). Apple green (`--highlight`, with dark ink on it) is the one bright
+  mark, used sparingly: the dot of something new, a counter, the small filled badge of a post
+  that waits for a person. Never text, a button, a background or a chart, and at most one
+  badge in a row. `scripts/theme-colors.test.ts` keeps the orange out.
+- The logo says what the Assistant is doing: thinking, reading, searching, writing, waiting
+  for you, done, failed, listening. An accessory gives the action, the face the mood, and the
+  word always stands beside it. Shapes and timings live once in
+  `packages/core/src/assistant-gestures.ts`, for every client; with reduced motion the logo
+  keeps a still pose. No spinner there.
+- Reading sizes
   are a half step above Tailwind (`text-sm` 14.5 px, `text-xs` 12.5 px);
   sidebar rows are 36 px with 18 px icons.
 - A selection never reshapes a toolbar: selection actions float at the bottom

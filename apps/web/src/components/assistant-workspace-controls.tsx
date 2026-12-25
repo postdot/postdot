@@ -121,7 +121,7 @@ export function AssistantLauncher({
             {count > 0 ? (
                 <span
                     aria-hidden="true"
-                    className="pointer-events-none absolute -top-1 -right-1 min-w-4 rounded-full bg-surface-raised px-1 text-xs text-foreground ring-1 ring-foreground/35 tabular-nums">
+                    className="pointer-events-none absolute -top-1 -right-1 min-w-4 rounded-[5px] bg-highlight px-1 text-center text-xs font-bold text-highlight-foreground ring-2 ring-surface-background tabular-nums">
                     {count}
                 </span>
             ) : null}

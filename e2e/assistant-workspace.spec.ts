@@ -2761,12 +2761,14 @@ test('shows live thinking, reasoning summaries, grouped tool calls and survives 
     await expect(thinking).toContainText(/Thinking \d+s/, { timeout: 10_000 })
     await capture(page, 'activity-thinking')
 
-    // Reduced-motion check: shimmer animation stops while the label stays visible.
+    // The logo thinks beside the word, and holds a still pose for whoever asked for less motion.
+    const playing = () =>
+        thinking
+            .locator('[data-assistant-gesture="thinking"]')
+            .evaluate(logo => logo.getAnimations({ subtree: true }).length)
+    await expect.poll(playing).toBeGreaterThan(0)
     await page.emulateMedia({ reducedMotion: 'reduce' })
-    const reducedAnim = await thinking
-        .locator('.assistant-activity-shimmer')
-        .evaluate(node => getComputedStyle(node).animationName)
-    expect(reducedAnim).toBe('none')
+    await expect.poll(playing).toBe(0)
     await page.emulateMedia({ reducedMotion: 'no-preference' })
 
     // Switch to Studio mode: floating launcher agrees the Assistant is working, and side panel agrees.
@@ -2812,12 +2814,19 @@ test('shows live thinking, reasoning summaries, grouped tool calls and survives 
     await capture(page, 'activity-tool-running')
 
     // Release tool completion and final answer.
+    await expect(runningTool.locator('[data-assistant-gesture="reading"]')).toBeVisible()
     toolStreamGate.resolve()
     await expect(
         page.getByText(
             'All three channels have December field notes scheduled for manual publishing.'
         )
     ).toBeVisible({ timeout: 15_000 })
+
+    // The logo says that it is done, then leaves the answer alone.
+    const finished = page.locator('[data-assistant-activity="done"]')
+    await expect(finished).toHaveText(en.common_done)
+    await capture(page, 'activity-done')
+    await expect(finished).toHaveCount(0)
 
     // Grouped done tool row ("Looked up: publications (3×)") and failed tool row.
     const doneTool = page.locator('[data-assistant-tool-status="done"]')
