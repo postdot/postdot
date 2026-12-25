@@ -218,12 +218,14 @@ export function ChannelsScreen({ onClose }: { readonly onClose: () => void }) {
     }, [query.error, expireSession])
 
     /** Without words when the row itself shows what it did. */
-    async function change(work: () => Promise<void>, done: string | null) {
-        if (projectId === null || busy) return
+    /** Tells whether it went through. */
+    async function change(work: () => Promise<void>, done: string | null): Promise<boolean> {
+        if (projectId === null || busy) return false
         setBusy(true)
         try {
             await work()
             if (done !== null) showToast(done)
+            return true
         } catch (caught) {
             if (isAuthenticationError(caught)) void expireSession()
             else
@@ -232,6 +234,7 @@ export function ChannelsScreen({ onClose }: { readonly onClose: () => void }) {
                         .map(key => say(key))
                         .join(' ')
                 )
+            return false
         } finally {
             // Refused because it changed elsewhere, the next try starts from what it is now.
             invalidateProjectQueries(projectId)
@@ -267,8 +270,8 @@ export function ChannelsScreen({ onClose }: { readonly onClose: () => void }) {
                         ...(maximum === undefined ? {} : { maximum }),
                     }),
                 null
-            ).then(() => {
-                awaited.current.add(channel.id)
+            ).then(started => {
+                if (started) awaited.current.add(channel.id)
                 return refreshPast()
             })
         if (status.billed) {
