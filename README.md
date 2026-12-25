@@ -21,8 +21,9 @@ prepare drafts for your review.
 
 ## Start here
 
-1. **Install.** Run one Docker image with Compose, then create your administrator
-   account. Your posts and media stay in one volume you can back up.
+1. **Install.** With Docker on your machine, run
+   `curl -fsSL https://postdot.app/install.sh | sh`, then open the link it prints to create
+   your account. Your posts and media stay in one volume you can back up.
    [Install guide](https://postdot.app/docs/installation)
 2. **Connect your channels.** Sign in to Bluesky, Mastodon, X, LinkedIn, Facebook,
    Instagram, YouTube, Telegram, Discord or DEV.to, or add a channel you publish by hand.

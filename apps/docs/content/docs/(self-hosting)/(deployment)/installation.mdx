@@ -1,6 +1,6 @@
 ---
 title: Installation
-description: Run Postdot on your own machine or server with Docker Compose in a few commands.
+description: Run Postdot on your own machine or server with one command.
 ---
 
 Run Postdot with Docker Compose. Studio, the API, the scheduler and the publication worker
@@ -14,7 +14,48 @@ how things work, with migration notes. Back up before each upgrade and read the
 [release notes](/docs/releases) first. See [stability](/docs/stability) for what each version
 promises. The current release is `0.12.0`.
 
-## First installation
+## Install with one command [#one-command]
+
+```sh
+curl -fsSL https://postdot.app/install.sh | sh
+```
+
+The script creates a `postdot` folder, writes the deployment file and a `.env` file with new
+secrets, starts the published image and prints a link. Open the link to create your
+administrator account. If the page asks for a setup token, it is the end of that link.
+
+It installs nothing else on your machine and never replaces a secret that exists. You can
+[read it](https://postdot.app/install.sh) before you run it.
+
+**On a server, with a domain.** Point the domain at the server, open ports 80 and 443, then:
+
+```sh
+curl -fsSL https://postdot.app/install.sh | sh -s -- --domain postdot.example.com
+```
+
+[Caddy](https://caddyserver.com) runs beside Postdot and takes care of the certificate. If you
+already have a proxy, leave `--domain` out and follow the
+[reverse proxy guide](/docs/reverse-proxy).
+
+| Option          | What it does                                                         |
+| --------------- | -------------------------------------------------------------------- |
+| `--dir FOLDER`  | Where to keep `compose.yaml` and `.env`. The default is `./postdot`. |
+| `--port NUMBER` | Port on this machine. The default is 3000, or the next free one.     |
+| `--domain NAME` | Serve this domain over HTTPS.                                        |
+| `--volume NAME` | Docker volume that holds the data. The default is `postdot-data`.    |
+| `--yes`         | Update without asking.                                               |
+
+**Keep a copy of `.env` somewhere safe and out of Git.** If you lose
+`POSTDOT_PUBLISHER_ENCRYPTION_KEY`, Postdot can no longer read the credentials of your connected
+channels.
+
+**To update,** run the same command from the folder of the installation. It copies the database
+into the data volume first, then changes the image. Your settings stay as they are. Read
+[Upgrade](/docs/upgrade) before you cross several versions.
+
+## Install by hand [#first-installation]
+
+The same installation, one step at a time.
 
 ### 1. Configure the installation
 

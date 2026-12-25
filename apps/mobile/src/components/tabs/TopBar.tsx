@@ -26,7 +26,8 @@ export function TopBar({ onSearch }: { readonly onSearch: () => void }) {
     const insets = useSafeAreaInsets()
     const unread = useNotices().data?.unreadCount ?? 0
     const current = currentProject(projects, projectId)
-    const canSwitch = projects.length > 1
+    // The page of all projects is also where one is made.
+    const canSwitch = projects.length > 0
     const projectLabel = current?.name ?? t('project_label')
     const accessibilityLabel = `${t('project_label')}: ${projectLabel}`
 
@@ -78,6 +79,14 @@ export function TopBar({ onSearch }: { readonly onSearch: () => void }) {
                                     selected: id === projectId,
                                     onPress: () => void setProjectId(id),
                                 })),
+                                [
+                                    {
+                                        id: 'every-project',
+                                        icon: 'layers',
+                                        label: say('nav_all_projects'),
+                                        onPress: () => router.push('/projects'),
+                                    },
+                                ],
                             ]}
                             style={{
                                 flexDirection: 'row',

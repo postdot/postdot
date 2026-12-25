@@ -63,6 +63,7 @@ import {
     withMention,
     type ModelChoice,
 } from '../lib/assistant-chat'
+import { answerComposer, takeAssistantPrompt } from '../lib/assistant-handoff'
 import { streamConversation } from '../lib/assistant-stream'
 import { pickedMediaFile } from '../lib/media-attachments'
 import { chooseFromPhone, takeWithCamera, type PhoneMedia } from '../lib/phone-media'
@@ -331,6 +332,15 @@ export function AssistantChatScreen({
         setMentions([])
         setTarget(messageId ?? null)
         atEnd.current = messageId === undefined
+    }, [])
+
+    // A draft handed over by the composer waits in the field: the person reads it, then sends it.
+    useEffect(() => {
+        const prompt = takeAssistantPrompt()
+        if (prompt === null) return
+        words.current = prompt
+        cursor.current = prompt.length
+        setDraft(prompt)
     }, [])
 
     useEffect(() => {
@@ -1076,6 +1086,11 @@ function AnswerActions({ text }: { readonly text: string }) {
                 void Clipboard.setStringAsync(text).then(() => showToast(say('two_factor_copied')))
             })}
             {key('pen', say('nav_new_publication'), () => {
+                // Asked from a composer: the answer goes back to that one.
+                if (answerComposer(text)) {
+                    router.back()
+                    return
+                }
                 seedComposer({ text, files: [] })
                 router.push({ pathname: '/compose', params: { shared: String(Date.now()) } })
             })}

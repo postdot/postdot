@@ -1,4 +1,5 @@
 import type { PostdotClient } from '@postdot/client'
+import type { GifReference } from '@postdot/core'
 
 import { MobileApiError, unwrap, type TreatyLikeResult } from './api'
 import { sameMinute, withPlan, type ChannelPlans } from './channel-plans'
@@ -22,6 +23,7 @@ export interface SharedDraftContent {
         readonly assetId: string
         readonly accessibilityText?: string
     }[]
+    readonly sourceGif?: GifReference
     readonly publicationTargets: readonly {
         readonly id: string
         readonly channelId: string
@@ -141,6 +143,7 @@ export function contentFromDraft(
         postTitle: draft.title,
         postContent: draft.text,
         sourceMedia: order.flatMap(key => media.get(key) ?? []),
+        ...(draft.gif == null ? {} : { sourceGif: draft.gif }),
         publicationTargets: targets.map(({ target }) => target),
         publicationTagIds: [...(draft.tagIds ?? [])],
         defaultDeliveryMode: byHand ? 'manual' : 'automatic',
@@ -210,6 +213,7 @@ export function draftFromContent(
         plans,
         byHand,
         media: [],
+        gif: content.sourceGif ?? null,
         libraryMedia: content.sourceMedia.map(({ assetId, accessibilityText }) => ({
             assetId,
             fileName: assetId,
@@ -241,6 +245,7 @@ export function sameContent(a: SharedDraftContent, b: SharedDraftContent): boole
                 assetId,
                 accessibilityText?.trim() ?? '',
             ]),
+            gif: content.sourceGif?.id ?? null,
             tags: [...content.publicationTagIds].sort(),
             now: content.publishNow === true,
             // What a post published at once would open a schedule on is nobody's choice.

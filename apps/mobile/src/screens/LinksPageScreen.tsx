@@ -16,6 +16,7 @@ import * as WebBrowser from 'expo-web-browser'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { RefreshControl, ScrollView, Share, Switch, Text, TextInput, View } from 'react-native'
 
+import { ProviderLogo } from '../components/brand/ProviderLogo'
 import { ChoiceRow } from '../components/ChoiceRow'
 import { SolarIcon } from '../components/Icon'
 import { Page } from '../components/PageState'
@@ -480,6 +481,13 @@ function PostsBlock({ view, busy, onSave }: BlockProps) {
                                                             ? say('common_archived')
                                                             : say('links_page_closed_note')
                                                     }`
+                                          }
+                                          mark={
+                                              <ProviderLogo
+                                                  profileId={channel.network ?? ''}
+                                                  size={20}
+                                                  color={theme.ink}
+                                              />
                                           }
                                           checked={checked}
                                           disabled={

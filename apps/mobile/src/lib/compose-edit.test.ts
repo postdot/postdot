@@ -199,6 +199,7 @@ describe('buildCompositionPayload', () => {
             text: 'Edited text',
             format: 'plain_text',
             media: [{ assetId: 'asset-1' }],
+            gif: null,
             newTimeOf: () => null,
         })
         expect(payload.expectedSourceRevision).toBe(4)
@@ -233,6 +234,7 @@ describe('buildCompositionPayload', () => {
             text: 'Edited',
             format: 'markdown',
             media: [],
+            gif: null,
             newTimeOf: () => null,
         })
         expect(payload.sourceContent.headline).toBeUndefined()
@@ -250,6 +252,7 @@ describe('buildCompositionPayload', () => {
             text: 'Edited',
             format: 'plain_text',
             media: [],
+            gif: null,
             newTimeOf: () => 2000,
         })
         expect(payload.publications[0]?.scheduledAt).toBe(2000)
@@ -264,10 +267,24 @@ describe('buildCompositionPayload', () => {
             text: 'Edited',
             format: 'plain_text',
             media: [],
+            gif: null,
             newTimeOf: ({ id }) => (id === 'pub-2' ? 4000 : null),
         })
         expect(payload.publications[0]?.scheduledAt).toBeUndefined()
         expect(payload.publications[1]?.scheduledAt).toBe(4000)
+    })
+
+    it('keeps the GIF of the post', () => {
+        const gif = {
+            provider: 'klipy' as const,
+            id: 'cat',
+            url: 'https://klipy.example/cat.gif',
+            title: 'Cat',
+            previewUrl: 'https://klipy.example/cat-small.gif',
+        }
+        const save = { post, publications: [], title: '', text: 'A', format: 'plain_text' as const }
+        const saved = buildCompositionPayload({ ...save, media: [], gif, newTimeOf: () => null })
+        expect(saved.sourceContent.gif).toEqual(gif)
     })
 
     it('skips publications that are no longer editable', () => {
@@ -278,6 +295,7 @@ describe('buildCompositionPayload', () => {
             text: 'Edited',
             format: 'plain_text',
             media: [],
+            gif: null,
             newTimeOf: () => null,
         })
         expect(payload.publications).toEqual([])

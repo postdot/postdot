@@ -5,7 +5,11 @@ export function identityColors(seed: string): readonly [string, string] {
         hash ^= character.codePointAt(0) ?? 0
         hash = Math.imul(hash, 16777619)
     }
-    const hue = (hash >>> 0) % 360
+    return hueColors((hash >>> 0) % 360)
+}
+
+/** The two ends of the colour somebody chose for it. */
+export function hueColors(hue: number): readonly [string, string] {
     return [oklch(0.64, 0.13, hue), oklch(0.5, 0.14, (hue + 35) % 360)]
 }
 

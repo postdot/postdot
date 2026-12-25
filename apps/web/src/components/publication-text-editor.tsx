@@ -1,3 +1,10 @@
+import {
+    cycleMentionIndex,
+    detectMentionQuery,
+    formatMentionInsertion,
+    mentionKeyAction,
+    replaceMentionRange,
+} from '@postdot/core'
 import { IconButton } from '@postdot/ui/components/icon-button'
 import { Popover, PopoverContent, PopoverTrigger } from '@postdot/ui/components/popover'
 import { Textarea } from '@postdot/ui/components/textarea'
@@ -16,13 +23,6 @@ import {
 } from 'react'
 
 import type { ComposerMentionSuggestion } from '@/lib/channel-composer'
-import {
-    cycleMentionIndex,
-    detectMentionQuery,
-    formatMentionInsertion,
-    mentionKeyAction,
-    replaceMentionRange,
-} from '@/lib/mention-autocomplete'
 import { insertSignatureAtSelection, insertTextAtSelection } from '@/lib/text-insertion'
 import type { ChannelCustomEmojiSet } from '@/lib/use-channel-composer-emoji'
 import { useMentionSuggestions } from '@/lib/use-channel-composer-emoji'

@@ -24,6 +24,8 @@ export interface LinksPageState {
 export interface LinksPageChannel {
     readonly id: string
     readonly name: string
+    /** The platform it publishes on, or null for one Postdot has no name for. */
+    readonly network: string | null
     readonly problem: 'closed_network' | 'archived' | null
 }
 
