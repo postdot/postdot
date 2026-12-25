@@ -15,12 +15,18 @@ export interface Question extends Answers {
     readonly onYes: () => void
 }
 
-/** One name is asked, with the one it begins from. */
+/** One name or single line of text is asked, with the one it begins from. */
 export interface NameQuestion extends Answers {
     readonly kind: 'name'
     readonly value: string
     readonly placeholder?: string
     readonly maxLength: number
+    /** When true, an empty answer is accepted instead of closing without effect. */
+    readonly allowEmpty?: boolean
+    /** Hints a URL keyboard without auto-capitalization. */
+    readonly keyboardType?: 'text' | 'url'
+    /** Returns a message to show when the typed text cannot be accepted. */
+    readonly validate?: (value: string) => string | null
     readonly onName: (name: string) => void
 }
 
@@ -57,26 +63,50 @@ export function askBefore(
     ])
 }
 
-/** Asks for a name, with the dialog of the phone. An empty one changes nothing. */
+/** Asks for a name or one line of text, with the dialog of the phone. */
 export function askName(
     question: Omit<NameQuestion, 'kind' | 'onName'>,
     onName: (name: string) => void
 ): void {
-    const keep = (typed: string | undefined) => {
-        const name = (typed ?? '').trim().slice(0, question.maxLength)
-        if (name !== '') onName(name)
+    const normalize = (typed: string | undefined) =>
+        (typed ?? '').trim().slice(0, question.maxLength)
+    const accept = (typed: string | undefined) => {
+        const value = normalize(typed)
+        if (value === '' && question.allowEmpty !== true) return
+        const problem = question.validate?.(value) ?? null
+        if (problem !== null) {
+            // Keep what was typed and explain what has to change.
+            askName({ ...question, value, detail: problem }, onName)
+            return
+        }
+        onName(value)
     }
-    if (Platform.OS === 'web')
-        return keep(window.prompt(question.title, question.value) ?? undefined)
-    if (Platform.OS === 'android') return show({ kind: 'name', ...question, onName: keep })
+    if (Platform.OS === 'web') {
+        const promptText = [question.title, question.detail].filter(Boolean).join('\n\n')
+        const typed = window.prompt(promptText, question.value)
+        if (typed !== null) accept(typed)
+        return
+    }
+    if (Platform.OS === 'android') {
+        return show({
+            kind: 'name',
+            ...question,
+            onName: typed => {
+                const value = normalize(typed)
+                if (value === '' && question.allowEmpty !== true) return
+                onName(value)
+            },
+        })
+    }
     Alert.prompt(
         question.title,
         question.detail,
         [
             { text: question.no, style: 'cancel' },
-            { text: question.yes, onPress: keep },
+            { text: question.yes, onPress: accept },
         ],
         'plain-text',
-        question.value
+        question.value,
+        question.keyboardType === 'url' ? 'url' : 'default'
     )
 }

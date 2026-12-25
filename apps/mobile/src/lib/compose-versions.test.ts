@@ -4,11 +4,13 @@ import {
     channelIsOver,
     channelRules,
     newChannelContent,
+    parseVersions,
     readVersion,
     splitIntoThread,
     versionOf,
     versionsFor,
     withVersion,
+    withVersionField,
     writeVersion,
     type ChannelRules,
 } from './compose-versions'
@@ -97,6 +99,83 @@ describe('channel versions', () => {
             text: 'The post',
             replySettings: 'everyone',
             thread: [{ text: 'Second', media: [{ assetId: 'a' }] }],
+        })
+    })
+
+    test('tracks, writes and clears platform fields alongside media alt text', () => {
+        const richProfile = {
+            ...profile,
+            fieldBindings: [
+                { id: 'text', semantic: 'primary_text', path: '/text' },
+                {
+                    id: 'media',
+                    semantic: 'ordered_media',
+                    path: '/media',
+                    item: { assetIdPath: '/assetId', accessibilityTextPath: '/accessibilityText' },
+                },
+            ],
+            contentSchema: {
+                type: 'object',
+                properties: {
+                    text: { type: 'string' },
+                    media: { type: 'array', items: { type: 'object' } },
+                    visibility: { enum: ['public', 'unlisted', 'private'] },
+                    sensitive: { type: 'boolean' },
+                    spoilerText: { type: 'string' },
+                },
+            },
+        }
+        const withFields = withVersionField(
+            withVersionField({}, 'mastodon', '/visibility', 'unlisted'),
+            'mastodon',
+            '/sensitive',
+            true
+        )
+        expect(versionOf(withFields, 'mastodon').fields).toEqual({
+            '/visibility': 'unlisted',
+            '/sensitive': true,
+        })
+
+        const built = newChannelContent({
+            profile: richProfile,
+            title: '',
+            shared: 'Hello',
+            media: [{ assetId: 'asset-1', accessibilityText: 'Sunset' }],
+            version: versionOf(withFields, 'mastodon'),
+        })
+        expect(built).toEqual({
+            text: 'Hello',
+            media: [{ assetId: 'asset-1', accessibilityText: 'Sunset' }],
+            visibility: 'unlisted',
+            sensitive: true,
+        })
+
+        const loaded = readVersion(built, channelRules(richProfile), 'Hello', richProfile)
+        expect(loaded.fields).toEqual({ '/visibility': 'unlisted', '/sensitive': true })
+
+        const cleared = withVersionField(withFields, 'mastodon', '/sensitive', undefined)
+        expect(
+            writeVersion(
+                built,
+                channelRules(richProfile),
+                'Hello',
+                versionOf(cleared, 'mastodon'),
+                richProfile
+            )
+        ).toEqual({
+            text: 'Hello',
+            media: [{ assetId: 'asset-1', accessibilityText: 'Sunset' }],
+            visibility: 'unlisted',
+        })
+
+        expect(
+            parseVersions({
+                old: { text: 'Legacy', thread: [] },
+                rich: { text: null, thread: [], fields: { '/visibility': 'private', bad: 1 } },
+            })
+        ).toEqual({
+            old: { text: 'Legacy', thread: [] },
+            rich: { text: null, thread: [], fields: { '/visibility': 'private' } },
         })
     })
 })

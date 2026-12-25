@@ -34,6 +34,7 @@ export interface Channel {
     readonly name: string
     readonly state: 'active' | 'archived'
     readonly profileId: string
+    readonly profileVersionId?: string
     readonly executionMode?: 'automatic' | 'manual'
     /** How a publication on this channel leaves unless it says otherwise. */
     readonly defaultDeliveryMode: 'automatic' | 'manual'
@@ -44,6 +45,14 @@ export interface Channel {
 export interface PublisherConnection {
     readonly channelId: string
     readonly state: 'active' | 'reconnect_required' | 'revoked'
+    readonly scopes?: readonly string[]
+    readonly externalAccountId?: string
+    readonly externalAccountName?: string | null
+    readonly destination?: {
+        readonly type: 'account' | 'member' | 'organization' | 'channel'
+        readonly id: string
+        readonly name: string | null
+    } | null
 }
 
 /** The post a notification is about, when the notice carries one. */
@@ -155,6 +164,16 @@ export interface PublicationClientReview {
  * (kept opaque here; the sheet reads its field bindings structurally, like
  * `getChannelProfile` in the app).
  */
+export interface PublicationRemoteRemoval {
+    readonly state: 'running' | 'removed' | 'failed' | 'ambiguous'
+    readonly removedAt: number | null
+    readonly removedBy: { readonly id: string; readonly displayName: string } | null
+    readonly errorMessage: string | null
+    readonly errorCode?: string | null
+    readonly requiresReconnect: boolean
+    readonly requestedAt: number | null
+}
+
 export interface PublicationEditorState {
     readonly publication: {
         readonly id: string
@@ -162,8 +181,12 @@ export interface PublicationEditorState {
         readonly deliveryMode: 'manual' | 'automatic'
         readonly scheduledAt: number | null
         readonly publishedAt: number | null
+        readonly externalId?: string | null
         readonly externalUrl: string | null
         readonly errorMessage: string | null
+        readonly targetRevisionId?: string | null
+        readonly updatedAt?: number
+        readonly remoteRemoval?: PublicationRemoteRemoval | null
         readonly recurrence?: {
             readonly cadence:
                 | { readonly kind: 'interval'; readonly intervalDays: number }
@@ -178,6 +201,8 @@ export interface PublicationEditorState {
         } | null
     }
     readonly post: {
+        readonly id?: string
+        readonly sourceRevision?: number
         readonly title: string | null
         readonly sourceContent: {
             readonly body?: {
@@ -197,12 +222,28 @@ export interface PublicationEditorState {
         readonly profileId: string
     }
     readonly profile: unknown
+    readonly selectedTargetProfile?: unknown
     readonly draft: {
         readonly content: Readonly<Record<string, unknown>>
         readonly revision?: number
         readonly sourceRevision?: number
     }
     readonly selectedTarget: { readonly content: Readonly<Record<string, unknown>> } | null
+    readonly movement?: {
+        readonly canMove: boolean
+        readonly fromPublicationId: string | null
+        readonly toPublicationId: string | null
+        readonly requestedScheduledAt: number | null
+    }
+    readonly threadMessages?: readonly {
+        readonly executionRevisionId: string
+        readonly position: number
+        readonly state: 'pending' | 'sending' | 'confirmed' | 'failed' | 'ambiguous'
+        readonly externalId: string | null
+        readonly externalUrl: string | null
+        readonly externalCid: string | null
+        readonly errorMessage: string | null
+    }[]
 }
 
 /** The comment Postdot posts under a publication once it is out. */
@@ -635,11 +676,13 @@ export interface CreatePostBody {
     readonly cadenceConfirmation?: string
     readonly title?: string
     readonly sourceContent: {
-        readonly body: { readonly text: string; readonly format: 'plain_text' }
-        readonly media: { readonly assetId: string }[]
+        readonly headline?: string
+        readonly body?: { readonly text: string; readonly format: 'plain_text' }
+        readonly media: { readonly assetId: string; readonly accessibilityText?: string }[]
     }
     readonly publications: {
         readonly channelId: string
+        readonly targetContent?: Readonly<Record<string, unknown>>
         readonly deliveryMode: 'manual' | 'automatic'
         readonly scheduledAt: number | null
         readonly publishNow?: boolean
@@ -1028,6 +1071,8 @@ interface ProjectRoute {
                 readonly membership: {
                     readonly userId: string
                     readonly role: 'owner' | 'editor' | 'viewer'
+                    readonly canApprove?: boolean
+                    readonly requiresApproval?: boolean
                 } | null
             }>
         >

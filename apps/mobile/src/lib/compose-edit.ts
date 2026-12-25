@@ -16,6 +16,8 @@
  * unprojected.
  */
 
+import { mediaAccessibilityRule } from '@postdot/core'
+
 export type PostTextFormat = 'plain_text' | 'markdown'
 
 export interface SourceMediaRef {
@@ -79,6 +81,8 @@ export function projectEditedDraftContent(
         readonly oldHeadline: string
         readonly newHeadline: string
         readonly media: readonly SourceMediaRef[]
+        /** Optional profile used to avoid writing accessibilityText onto profiles that omit it. */
+        readonly profile?: unknown
     }
 ): Readonly<Record<string, unknown>> | null {
     let changed = false
@@ -106,6 +110,8 @@ export function projectEditedDraftContent(
         }
     }
     if (Array.isArray(next.media)) {
+        const altAllowed =
+            input.profile === undefined ? true : mediaAccessibilityRule(input.profile).supported
         const accessibilityByAsset = new Map<string, string>()
         for (const entry of next.media) {
             if (typeof entry !== 'object' || entry === null || Array.isArray(entry)) continue
@@ -121,9 +127,14 @@ export function projectEditedDraftContent(
             }
         }
         next.media = input.media.map(ref => {
-            const accessibilityText = ref.accessibilityText ?? accessibilityByAsset.get(ref.assetId)
-            return accessibilityText !== undefined
-                ? { assetId: ref.assetId, accessibilityText }
+            if (!altAllowed) return { assetId: ref.assetId }
+            // An explicit empty string means the person cleared the alt text; undefined preserves the stored value.
+            const rawAlt =
+                ref.accessibilityText === undefined
+                    ? accessibilityByAsset.get(ref.assetId)
+                    : ref.accessibilityText.trim()
+            return rawAlt !== undefined && rawAlt.length > 0
+                ? { assetId: ref.assetId, accessibilityText: rawAlt }
                 : { assetId: ref.assetId }
         })
         changed = true
@@ -195,10 +206,14 @@ export function buildCompositionPayload(input: {
     ) => Readonly<Record<string, unknown>>
 }): CompositionPayload {
     const headline = input.title.trim()
+    const sourceMedia: SourceMediaRef[] = input.media.map(ref => {
+        const alt = ref.accessibilityText?.trim()
+        return alt ? { assetId: ref.assetId, accessibilityText: alt } : { assetId: ref.assetId }
+    })
     const sourceContent: CompositionPayload['sourceContent'] = {
         ...(headline.length > 0 ? { headline } : {}),
         body: { text: input.text.trim(), format: input.format },
-        media: input.media,
+        media: sourceMedia,
     }
     const oldText = input.post.sourceContent.body?.text ?? ''
     const oldHeadline = input.post.sourceContent.headline ?? input.post.title ?? ''
@@ -217,6 +232,9 @@ export function buildCompositionPayload(input: {
                               oldHeadline,
                               newHeadline: headline,
                               media: input.media,
+                              ...(publication.profile === undefined
+                                  ? {}
+                                  : { profile: publication.profile }),
                           })
                 const targetContent =
                     input.ownContent === undefined || publication.content === null

@@ -22,6 +22,13 @@ import type { MenuItem, MenuProps } from './menu-types'
 const LEAVE_MS = 250
 
 /**
+ * A button that is only an icon is wider than what it shows, and often reaches the edge of the
+ * screen: its menu lines up with the icon, or it would touch that edge.
+ */
+const ICON_BUTTON_MAX = 56
+const ICON_INSET = 10
+
+/**
  * Android's own menu, held to the button that opens it: for a few actions or choices, where a
  * sheet would cover the page. Android places it, over the button when there is no room under it.
  * It is only there while it is open, so a list can have one per row.
@@ -37,6 +44,7 @@ export function Menu({
     const { theme, dark, locale, rtl } = useApp()
     const [open, setOpen] = useState(false)
     const [mounted, setMounted] = useState(false)
+    const [inset, setInset] = useState(0)
     const [submenuId, setSubmenuId] = useState<string | null>(null)
     // A menu that took the focus would put the keyboard away, and the page would move under it.
     const typing = useKeyboardState(state => state.isVisible)
@@ -133,6 +141,9 @@ export function Menu({
                 accessibilityLabel={label}
                 accessibilityState={{ disabled, expanded: open }}
                 disabled={disabled}
+                onLayout={event =>
+                    setInset(event.nativeEvent.layout.width <= ICON_BUTTON_MAX ? ICON_INSET : 0)
+                }
                 onPress={() => {
                     void Haptics.selectionAsync().catch(() => undefined)
                     setKeepsKeyboard(typing && KeyboardController.isVisible())
@@ -150,7 +161,7 @@ export function Menu({
                         position: 'absolute',
                         top: 0,
                         bottom: 0,
-                        ...(wide ? { end: 16, width: 48 } : { start: 0, end: 0 }),
+                        ...(wide ? { end: 16, width: 48 } : { start: inset, end: inset }),
                     }}>
                     <Host
                         colorScheme={dark ? 'dark' : 'light'}
@@ -162,7 +173,8 @@ export function Menu({
                             // On dark, what stands over a page is lighter than it: a shadow does not show.
                             color={dark ? theme.selected : theme.surface}
                             cornerRadius={14}
-                            shadowElevation={8}
+                            // Android leaves 16 points around a menu: a higher shadow is cut under it.
+                            shadowElevation={4}
                             properties={{ focusable: !keepsKeyboard }}>
                             <DropdownMenu.Trigger>
                                 <Box modifiers={[fillMaxSize()]} />

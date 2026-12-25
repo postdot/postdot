@@ -1,17 +1,22 @@
 import type { Channel, PostdotClient } from '@postdot/client'
 import {
+    adaptSourceContentToProfile,
+    collectTargetEditorFields,
     countGraphemes,
     createSubmissionNames,
+    isChannelOptionField,
     MAX_THREAD_MESSAGES,
+    validateTargetFields,
+    type TargetEditorField,
+    type TargetFieldIssue,
     type TextMeasure,
 } from '@postdot/core'
 import * as Haptics from 'expo-haptics'
-import { Image } from 'expo-image'
 import * as Linking from 'expo-linking'
+import { useRouter } from 'expo-router'
 import { usePreventRemove } from 'expo-router/react-navigation'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react'
 import {
-    ActivityIndicator,
     AppState,
     BackHandler,
     Keyboard,
@@ -30,6 +35,17 @@ import { BestTimeLine } from '../components/best-time-line'
 import { channelAvatarSource } from '../components/brand/channel-avatar-source'
 import { ChannelAvatar } from '../components/brand/ChannelAvatar'
 import { ChannelTabs } from '../components/ChannelTabs'
+import {
+    ChannelFields,
+    UPLOAD_CONSENT_PATH,
+    uploadConsentToken,
+} from '../components/compose/ChannelFields'
+import { ComposeMediaStrip } from '../components/compose/ComposeMediaStrip'
+import { namedFieldErrorText } from '../components/compose/field-labels'
+import {
+    MissingFieldsNotice,
+    type ComposeFieldJump,
+} from '../components/compose/MissingFieldsNotice'
 import { TextAction } from '../components/compose/TextAction'
 import { ThreadMessages } from '../components/compose/ThreadMessages'
 import { useWritingHelp, WritingHelpSheet } from '../components/compose/WritingHelpSheet'
@@ -39,6 +55,8 @@ import { assetPicture } from '../components/preview-pictures'
 import { PreviewSheet } from '../components/PreviewSheet'
 import { ActionButton } from '../components/primitives/ActionButton'
 import { BottomSheet } from '../components/primitives/BottomSheet'
+import { Menu } from '../components/primitives/Menu'
+import type { MenuItem } from '../components/primitives/menu-types'
 import { showToast } from '../components/Toast'
 import {
     CadenceConfirm,
@@ -52,7 +70,10 @@ import {
     channelImageUrl,
     createPost,
     createProjectTag,
+    deletePost,
     getChannelProfile,
+    getProjectMembership,
+    getProjectPostPolicy,
     getSourcePost,
     isAuthenticationError,
     isCadenceConflict,
@@ -65,12 +86,13 @@ import {
     listSignatures,
     listProjectTags,
     MobileApiError,
-    mediaThumbnailSource,
     replacePublicationTags,
+    restorePublications,
     savePostComposition,
     uploadPickedMedia,
     type CadenceConflictError,
     type CreateIntent,
+    type CreateMobilePostMediaRef,
     type MobileCredentials,
     type PickedMediaFile,
 } from '../lib/api'
@@ -102,6 +124,15 @@ import {
     seedScheduleFromDay,
 } from '../lib/compose-helpers'
 import {
+    composeMediaAltState,
+    libraryMediaKey,
+    moveComposeMediaKey,
+    orderedComposeMedia,
+    pickedMediaKey,
+    replaceComposeMediaKey,
+    type ComposeMediaItem,
+} from '../lib/compose-media'
+import {
     channelIsOver,
     channelMessages,
     channelRules,
@@ -112,6 +143,7 @@ import {
     versionOf,
     versionsFor,
     withVersion,
+    withVersionField,
     writeVersion,
     type ChannelVersion,
     type ChannelVersions,
@@ -128,12 +160,10 @@ import { replyRandomByte, replyRequestId } from '../lib/inbox'
 import { formatList } from '../lib/list-format'
 import {
     appendPickedMedia,
-    isVideoPickedMedia,
     mediaPermissionDeniedKey,
     removePickedMediaAt,
 } from '../lib/media-attachments'
 import {
-    libraryAttachmentIds,
     removeLibraryAttachment,
     type LibraryAttachment,
     appendLibraryAttachments,
@@ -141,11 +171,19 @@ import {
 } from '../lib/media-library'
 import { chooseFromPhone, takeWithCamera, type PhoneMedia } from '../lib/phone-media'
 import {
+    cancelPost,
+    duplicatePost,
+    postDeletionDetail,
+    stopsWithPost,
+    undoPostDeletion,
+} from '../lib/post-actions-api'
+import {
     addDestinations,
     editPublication,
     scheduleDrafts,
     type DraftToSchedule,
 } from '../lib/post-destinations'
+import { composePostActions } from '../lib/publication-actions'
 import { invalidateProjectQueries, isQueryCanceled, queryKeys } from '../lib/query-cache'
 import { takeSeed } from '../lib/share'
 import { insertSignatureAtSelection } from '../lib/signatures'
@@ -155,7 +193,7 @@ import { changeSharedPublicationTags, sharedPublicationTags } from '../lib/tags'
 import { contentTextStyle } from '../lib/text-direction'
 import { fontFor, RADIUS_SM } from '../lib/theme'
 import { useCachedQuery } from '../lib/use-query'
-import { withWording } from '../lib/writing-help'
+import { askForAltText, withWording } from '../lib/writing-help'
 import { MediaLibraryPickerSheet } from './MediaScreen'
 
 type ScheduleMode = 'now' | 'later'
@@ -179,7 +217,6 @@ const noProfiles: ReadonlyMap<string, unknown> = new Map()
 /** The text every channel follows until it has its own. */
 const EVERY_CHANNEL = 'all'
 const noAttention: ReadonlySet<string> = new Set()
-const MEDIA_THUMB_SIZE = 116
 
 function nativeHaptic(run: () => Promise<void>) {
     if (process.env.EXPO_OS !== 'web') {
@@ -215,6 +252,7 @@ export function ComposeScreen({
     readonly shared?: string | null
 }) {
     const editing = initialPostId !== null
+    const router = useRouter()
     const { say, t, locale, client, projectId, theme, connection, projectTimeZone, expireSession } =
         useApp()
     const insets = useSafeAreaInsets()
@@ -245,6 +283,14 @@ export function ComposeScreen({
     const [draftCivil, setDraftCivil] = useState(civil)
     const [media, setMedia] = useState<readonly PickedMediaFile[]>([])
     const [libraryMedia, setLibraryMedia] = useState<readonly LibraryAttachment[]>([])
+    const [mediaOrder, setMediaOrder] = useState<readonly string[]>([])
+    const [activeMediaKey, setActiveMediaKey] = useState<string | null>(null)
+    const [generatingAltKey, setGeneratingAltKey] = useState<string | null>(null)
+    const [generateAltErrorKey, setGenerateAltErrorKey] = useState<string | null>(null)
+    const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null)
+    const mediaSectionYRef = useRef(0)
+    const fieldsSectionYRef = useRef(0)
+    const fieldOffsetsRef = useRef(new Map<string, number>())
     const [libraryOpen, setLibraryOpen] = useState(false)
     const [previewOpen, setPreviewOpen] = useState(false)
     const [helpOpen, setHelpOpen] = useState(false)
@@ -269,6 +315,21 @@ export function ComposeScreen({
     const [editData, setEditData] = useState<{
         readonly post: SourcePostLike
         readonly publications: readonly PostEditPublication[]
+        /** All publications of the post, for post-level menu permissions and actions. */
+        readonly allPublications: readonly {
+            readonly id: string
+            readonly state:
+                | 'draft'
+                | 'planned'
+                | 'scheduled'
+                | 'ready'
+                | 'publishing'
+                | 'published'
+                | 'failed'
+                | 'ambiguous'
+                | 'cancelled'
+            readonly channelId: string
+        }[]
         /** Channels the post already went out on, or tried to: not written again here. */
         readonly goneOut: ReadonlySet<string>
         readonly initialScheduledAt: number | null
@@ -279,7 +340,6 @@ export function ComposeScreen({
     const [editFailed, setEditFailed] = useState(false)
     const [editConflict, setEditConflict] = useState(false)
     const [editAttempt, setEditAttempt] = useState(0)
-    const editAccessibilityRef = useRef<ReadonlyMap<string, string>>(new Map())
     // Draft autosave and the discard guard. `initialSnapshotRef` is the state
     // the composer opened (or restored) on; exits compare against it.
     const [restored, setRestored] = useState(false)
@@ -378,7 +438,15 @@ export function ComposeScreen({
         loadCatalog
     )
     const channels = catalog.data?.channels ?? null
-    const profiles = catalog.data?.profiles ?? noProfiles
+    const catalogProfiles = catalog.data?.profiles ?? noProfiles
+    const profiles = useMemo(() => {
+        if (editData === null) return catalogProfiles
+        const merged = new Map(catalogProfiles)
+        for (const publication of editData.publications) {
+            if (publication.profile != null) merged.set(publication.channelId, publication.profile)
+        }
+        return merged
+    }, [catalogProfiles, editData])
     const rules = useMemo(
         () => new Map([...profiles].map(([id, profile]) => [id, channelRules(profile)])),
         [profiles]
@@ -484,6 +552,7 @@ export function ComposeScreen({
                     setVersions(loadedDraft.versions ?? {})
                     setMedia(loadedDraft.media)
                     setLibraryMedia(loadedDraft.libraryMedia ?? [])
+                    setMediaOrder(loadedDraft.mediaOrder ?? [])
                     if (loadedDraft.mode === 'later' && loadedDraft.civil !== null) {
                         setMode('later')
                         setCivil(loadedDraft.civil)
@@ -493,6 +562,7 @@ export function ComposeScreen({
                         text: loadedDraft.text,
                         media: loadedDraft.media,
                         libraryMedia: loadedDraft.libraryMedia ?? [],
+                        mediaOrder: loadedDraft.mediaOrder ?? [],
                         channelIds: loadedDraft.channelIds,
                         versions: loadedDraft.versions ?? {},
                         tagIds: loadedDraft.tagIds ?? [],
@@ -615,6 +685,7 @@ export function ComposeScreen({
             civil,
             media,
             libraryMedia,
+            mediaOrder,
         })
     }, [
         draftLoaded,
@@ -630,6 +701,7 @@ export function ComposeScreen({
         civil,
         media,
         libraryMedia,
+        mediaOrder,
     ])
 
     // Edit mode load: the server post, its editable publications and each
@@ -667,21 +739,23 @@ export function ComposeScreen({
                             readVersion(
                                 publication.content,
                                 channelRules(publication.profile),
-                                prefill.text
+                                prefill.text,
+                                publication.profile,
+                                prefill.title
                             )
                         ),
                     {}
                 )
                 setVersions(loadedVersions)
                 setMedia([])
-                const attachments = prefill.media.map(ref => ({
+                const attachments: LibraryAttachment[] = prefill.media.map(ref => ({
                     assetId: ref.assetId,
                     fileName: ref.assetId,
+                    ...(ref.accessibilityText ? { accessibilityText: ref.accessibilityText } : {}),
                 }))
+                const loadedOrder = attachments.map(item => libraryMediaKey(item.assetId))
                 setLibraryMedia(attachments)
-                editAccessibilityRef.current = new Map(
-                    prefill.media.map(ref => [ref.assetId, ref.accessibilityText ?? ''])
-                )
+                setMediaOrder(loadedOrder)
                 void listMediaPage(client, projectId, { limit: 100 })
                     .then(page => {
                         if (!live) return
@@ -707,6 +781,11 @@ export function ComposeScreen({
                 setEditData({
                     post,
                     publications: editPublications,
+                    allPublications: publications.map(item => ({
+                        id: item.id,
+                        state: item.state,
+                        channelId: item.channelId,
+                    })),
                     goneOut: new Set(
                         publications
                             .filter(item => !isEditablePublicationState(item.state))
@@ -721,6 +800,7 @@ export function ComposeScreen({
                     text: prefill.text,
                     media: [],
                     libraryMedia: attachments,
+                    mediaOrder: loadedOrder,
                     channelIds: prefill.channelIds,
                     versions: loadedVersions,
                     tagIds: sharedTags,
@@ -766,6 +846,7 @@ export function ComposeScreen({
         text: sharedText,
         media,
         libraryMedia,
+        mediaOrder,
         channelIds: selected,
         versions: versionsFor(versions, selected),
         tagIds: selectedTagIds,
@@ -847,32 +928,217 @@ export function ComposeScreen({
             run: () => setVersions(before),
         })
     }
-    const emptyChannels = [...selected].filter(
-        id => channelMessages(sharedText, versionOf(versions, id))[0] === ''
+    const orderedMedia = useMemo(
+        () => orderedComposeMedia(media, libraryMedia, mediaOrder),
+        [media, libraryMedia, mediaOrder]
     )
+    const mediaAltState = useMemo(
+        () => composeMediaAltState(orderedMedia, selected, profiles),
+        [orderedMedia, selected, profiles]
+    )
+    const consentMediaId =
+        orderedMedia.length === 1
+            ? orderedMedia[0]!.kind === 'library'
+                ? orderedMedia[0]!.attachment.assetId
+                : orderedMedia[0]!.key
+            : null
+
+    // Per-channel schema fields, assembled target document, and validation issues.
+    const channelFieldStates = useMemo(() => {
+        const result = new Map<
+            string,
+            {
+                readonly builtIn: boolean
+                readonly fields: readonly TargetEditorField[]
+                readonly target: Record<string, unknown>
+                readonly issues: readonly TargetFieldIssue[]
+            }
+        >()
+        const previewMedia = orderedMedia.map(item => {
+            const assetId = item.kind === 'library' ? item.attachment.assetId : item.key
+            const alt = item.accessibilityText.trim()
+            return alt ? { assetId, accessibilityText: alt } : { assetId }
+        })
+        for (const id of selected) {
+            const profile = profiles.get(id)
+            if (profile == null) continue
+            const builtIn =
+                typeof profile === 'object' &&
+                'origin' in profile &&
+                (profile as { readonly origin?: unknown }).origin === 'built_in'
+            const allFields = collectTargetEditorFields(profile, { groupOptionalObjects: true })
+            const optionFields = allFields.filter(field =>
+                isChannelOptionField(field, { includeHeadline: true })
+            )
+            const own = versionOf(versions, id)
+            const editedPub = editData?.publications.find(pub => pub.channelId === id)
+            let baseTarget: Record<string, unknown>
+            if (editedPub?.content != null) {
+                baseTarget = { ...editedPub.content }
+            } else {
+                const channelText = own.text ?? sharedText
+                baseTarget = {
+                    ...adaptSourceContentToProfile(
+                        {
+                            ...(title.trim() === '' ? {} : { headline: title.trim() }),
+                            ...(channelText.trim() === ''
+                                ? {}
+                                : { body: { text: channelText, format: 'plain_text' } }),
+                            media: previewMedia,
+                        },
+                        profile as Parameters<typeof adaptSourceContentToProfile>[1]
+                    ),
+                }
+            }
+            const target = writeVersion(baseTarget, channelRules(profile), sharedText, own, profile)
+            // Keep preview media in sync for edit mode validation (poll/media conflicts, consent).
+            const mediaField = allFields.find(field => field.semantic === 'ordered_media')
+            if (mediaField !== undefined && editedPub?.content != null) {
+                target[mediaField.path.slice(1)] = previewMedia
+            }
+            const rawIssues = validateTargetFields(profile, target, allFields).filter(issue => {
+                if (issue.field?.semantic === 'primary_text') return false
+                if (issue.code.startsWith('media.accessibility_text_')) return false
+                return true
+            })
+            const issues: TargetFieldIssue[] = [...rawIssues]
+            const consentField = optionFields.find(field => field.path === UPLOAD_CONSENT_PATH)
+            if (consentField !== undefined) {
+                const expected = uploadConsentToken(target, consentMediaId)
+                const currentConsent = target.agreeToYouTubeUploadTerms
+                const consentValid = expected !== null && currentConsent === expected
+                if (!consentValid && !issues.some(issue => issue.path === UPLOAD_CONSENT_PATH)) {
+                    issues.push({
+                        path: UPLOAD_CONSENT_PATH,
+                        code: 'schema.required',
+                        message: 'Confirm upload terms',
+                        field: consentField,
+                        missingRequired: true,
+                    })
+                }
+            }
+            result.set(id, { builtIn, fields: optionFields, target, issues })
+        }
+        return result
+    }, [selected, profiles, versions, editData, sharedText, title, orderedMedia, consentMediaId])
+
+    const activeChannelFields =
+        channelId === null ? null : (channelFieldStates.get(channelId) ?? null)
+    const activeChannelHasHeadline =
+        activeChannelFields?.fields.some(field => field.semantic === 'headline') === true
+
+    const jumpToMedia = useCallback((key: string) => {
+        setActiveMediaKey(key)
+        scrollRef.current?.scrollTo({
+            y: Math.max(0, mediaSectionYRef.current - 12),
+            animated: true,
+        })
+    }, [])
+
+    const jumpToChannelField = useCallback(
+        (targetChannelId: string, path: string) => {
+            if (selected.size > 1) setScope(targetChannelId)
+            requestAnimationFrame(() => {
+                const offset = fieldOffsetsRef.current.get(path) ?? 0
+                scrollRef.current?.scrollTo({
+                    y: Math.max(0, fieldsSectionYRef.current + offset - 12),
+                    animated: true,
+                })
+            })
+        },
+        [selected.size]
+    )
+
+    const fieldJumps = useMemo((): readonly ComposeFieldJump[] => {
+        const jumps: ComposeFieldJump[] = []
+        const channelNameById = new Map((channels ?? []).map(ch => [ch.id, ch.name]))
+
+        const firstAltIssueKey = mediaAltState.missingKeys[0] ?? mediaAltState.overLimitKeys[0]
+        if (firstAltIssueKey !== undefined) {
+            const names = mediaAltState.requiredChannelIds
+                .map(id => channelNameById.get(id))
+                .filter((name): name is string => name !== undefined)
+            const detail =
+                mediaAltState.missingKeys.length > 0
+                    ? say('editor_field_required', { field: say('media_accessibility_text') })
+                    : say('editor_field_max_length', {
+                          count: String(mediaAltState.maxLength ?? 0),
+                      })
+            const prefix = selected.size > 1 && names.length > 0 ? `${names.join(', ')}: ` : ''
+            jumps.push({
+                id: `media-alt:${firstAltIssueKey}`,
+                label: `${prefix}${detail}`,
+                onJump: () => jumpToMedia(firstAltIssueKey),
+            })
+        }
+
+        for (const id of selected) {
+            const state = channelFieldStates.get(id)
+            if (state === undefined) continue
+            const name = channelNameById.get(id) ?? ''
+            const seenPaths = new Set<string>()
+            for (const issue of state.issues) {
+                const field = issue.field
+                if (field === undefined || field.kind === 'media') continue
+                if (seenPaths.has(field.path)) continue
+                seenPaths.add(field.path)
+                const detail = namedFieldErrorText(field, issue, state.builtIn, locale, say)
+                if (detail === undefined) continue
+                jumps.push({
+                    id: `${id}:${field.path}`,
+                    label: selected.size > 1 && name !== '' ? `${name}: ${detail}` : detail,
+                    onJump: () => jumpToChannelField(id, field.path),
+                })
+            }
+        }
+        return jumps
+    }, [
+        channels,
+        mediaAltState,
+        selected,
+        channelFieldStates,
+        locale,
+        say,
+        jumpToMedia,
+        jumpToChannelField,
+    ])
+
+    const emptyChannels = [...selected].filter(id => {
+        if (channelMessages(sharedText, versionOf(versions, id))[0] !== '') return false
+        const profile = profiles.get(id)
+        if (orderedMedia.length === 0 || profile == null) return true
+        const primaryField = collectTargetEditorFields(profile).find(
+            field => field.semantic === 'primary_text'
+        )
+        return primaryField?.required !== false
+    })
     const anyOver = [...selected].some(id =>
         channelIsOver(sharedText, versionOf(versions, id), rules.get(id))
     )
 
     const previewPictures = useMemo(
-        (): readonly PreviewPicture[] => [
-            ...media.map(file => ({
-                id: file.uri,
-                source: { uri: file.uri },
-                kind: isVideoPickedMedia(file) ? ('video' as const) : ('image' as const),
-            })),
-            ...(connection === null || projectId === null
-                ? []
-                : libraryMedia.map(({ assetId, fileName }) =>
-                      assetPicture(
-                          connection,
-                          projectId,
-                          assetId,
-                          isVideoPickedMedia({ uri: '', fileName }) ? 'video' : 'image'
-                      )
-                  )),
-        ],
-        [media, libraryMedia, connection, projectId]
+        (): readonly PreviewPicture[] =>
+            orderedMedia.flatMap(item => {
+                if (item.kind === 'picked') {
+                    return [
+                        {
+                            id: item.file.uri,
+                            source: { uri: item.file.uri },
+                            kind: item.isVideo ? ('video' as const) : ('image' as const),
+                        },
+                    ]
+                }
+                if (connection === null || projectId === null) return []
+                return [
+                    assetPicture(
+                        connection,
+                        projectId,
+                        item.attachment.assetId,
+                        item.isVideo ? 'video' : 'image'
+                    ),
+                ]
+            }),
+        [orderedMedia, connection, projectId]
     )
 
     function changeVersion(change: Partial<ChannelVersion>) {
@@ -880,6 +1146,11 @@ export function ComposeScreen({
         setVersions(current =>
             withVersion(current, channelId, { ...versionOf(current, channelId), ...change })
         )
+    }
+
+    function changeChannelField(path: string, value: unknown | undefined) {
+        if (channelId === null) return
+        setVersions(current => withVersionField(current, channelId, path, value))
     }
 
     function setText(next: string) {
@@ -944,6 +1215,8 @@ export function ComposeScreen({
         setVersions({})
         setMedia([])
         setLibraryMedia([])
+        setMediaOrder([])
+        setActiveMediaKey(null)
         setMode(initialSchedule.mode)
         setCivil(initialSchedule.civil)
         setSelectedTagIds([])
@@ -953,6 +1226,7 @@ export function ComposeScreen({
             text: '',
             media: [],
             libraryMedia: [],
+            mediaOrder: [],
             channelIds: preselectSeedRef.current,
             mode: initialSchedule.mode,
             civil: initialSchedule.civil,
@@ -1033,16 +1307,116 @@ export function ComposeScreen({
             mimeType: file.mimeType ?? null,
         })
         if (saved === null) return
+        const alt = file.accessibilityText
+        const nextSaved: LibraryAttachment = alt ? { ...saved, accessibilityText: alt } : saved
+        const oldKey = pickedMediaKey(file.uri)
+        const newKey = libraryMediaKey(nextSaved.assetId)
         setMedia(current => current.filter(item => item.uri !== file.uri))
-        setLibraryMedia(current => [...current, saved])
+        setLibraryMedia(current => [...current, nextSaved])
+        setMediaOrder(current => {
+            const base = current.length > 0 ? current : orderedMedia.map(entry => entry.key)
+            return replaceComposeMediaKey(base, oldKey, newKey)
+        })
+        setActiveMediaKey(current => (current === oldKey ? newKey : current))
     }
 
     async function editAttached(attachment: LibraryAttachment) {
         const saved = await editImage({ kind: 'asset', assetId: attachment.assetId })
         if (saved === null) return
+        const alt = attachment.accessibilityText
+        const nextSaved: LibraryAttachment = alt ? { ...saved, accessibilityText: alt } : saved
+        const oldKey = libraryMediaKey(attachment.assetId)
+        const newKey = libraryMediaKey(nextSaved.assetId)
         setLibraryMedia(current =>
-            current.map(item => (item.assetId === attachment.assetId ? saved : item))
+            current.map(item => (item.assetId === attachment.assetId ? nextSaved : item))
         )
+        setMediaOrder(current => replaceComposeMediaKey(current, oldKey, newKey))
+        setActiveMediaKey(current => (current === oldKey ? newKey : current))
+    }
+
+    function changeMediaAltText(item: ComposeMediaItem, value: string) {
+        if (item.kind === 'picked') {
+            setMedia(current =>
+                current.map(entry =>
+                    entry.uri === item.file.uri ? { ...entry, accessibilityText: value } : entry
+                )
+            )
+        } else {
+            setLibraryMedia(current =>
+                current.map(entry =>
+                    entry.assetId === item.attachment.assetId
+                        ? { ...entry, accessibilityText: value }
+                        : entry
+                )
+            )
+        }
+    }
+
+    function moveMedia(key: string, direction: 'earlier' | 'later') {
+        nativeHaptic(() => Haptics.selectionAsync())
+        const currentKeys = orderedMedia.map(item => item.key)
+        setMediaOrder(moveComposeMediaKey(currentKeys, key, direction))
+    }
+
+    function removeMedia(item: ComposeMediaItem) {
+        if (item.kind === 'picked') {
+            setMedia(current => {
+                const index = current.findIndex(entry => entry.uri === item.file.uri)
+                return index < 0 ? current : removePickedMediaAt(current, index)
+            })
+        } else {
+            setLibraryMedia(current => removeLibraryAttachment(current, item.attachment.assetId))
+        }
+        setMediaOrder(current => current.filter(entry => entry !== item.key))
+        setActiveMediaKey(current => (current === item.key ? null : current))
+    }
+
+    async function generateAltTextForItem(item: ComposeMediaItem) {
+        if (client === null || projectId === null || connection === null) return
+        setGeneratingAltKey(item.key)
+        setGenerateAltErrorKey(null)
+        try {
+            let assetId: string
+            let mimeType: string | undefined
+            if (item.kind === 'library') {
+                assetId = item.attachment.assetId
+            } else {
+                const cacheKey = `${projectId}:${item.file.uri}`
+                const cached = uploadedAssetIds.current.get(cacheKey)
+                if (cached !== undefined) {
+                    assetId = cached
+                } else {
+                    assetId = await uploadPickedMedia(
+                        connection.serverUrl,
+                        client,
+                        connection.credentials,
+                        projectId,
+                        item.file
+                    )
+                    uploadedAssetIds.current.set(cacheKey, assetId)
+                }
+                mimeType = item.file.mimeType ?? undefined
+            }
+            const proposal = await askForAltText(connection, {
+                projectId,
+                assetId,
+                ...(item.fileName.trim() ? { filename: item.fileName.trim() } : {}),
+                ...(mimeType?.trim() ? { mimeType: mimeType.trim() } : {}),
+                ...(item.accessibilityText.trim()
+                    ? { accessibilityText: item.accessibilityText.trim() }
+                    : {}),
+                ...(text.trim() ? { postText: text.trim() } : {}),
+            })
+            changeMediaAltText(item, proposal.proposedText)
+        } catch (caught) {
+            if (isAuthenticationError(caught)) {
+                void expireSession()
+                return
+            }
+            setGenerateAltErrorKey(item.key)
+        } finally {
+            setGeneratingAltKey(current => (current === item.key ? null : current))
+        }
     }
 
     function insertSignature(signatureText: string) {
@@ -1132,9 +1506,30 @@ export function ComposeScreen({
         return selectedTagIds.filter(id => known.has(id))
     }, [selectedTagIds, tagCatalog.data])
 
+    /** Re-signs upload consent with the real uploaded assetId when the person confirmed it pre-upload. */
+    function resolveUploadConsent(
+        content: Record<string, unknown>,
+        realMediaId: string | null
+    ): Record<string, unknown> {
+        if (
+            realMediaId === null ||
+            consentMediaId === null ||
+            realMediaId === consentMediaId ||
+            typeof content.agreeToYouTubeUploadTerms !== 'string'
+        ) {
+            return content
+        }
+        const preUploadToken = uploadConsentToken(content, consentMediaId)
+        if (preUploadToken === null || content.agreeToYouTubeUploadTerms !== preUploadToken) {
+            return content
+        }
+        const realToken = uploadConsentToken(content, realMediaId)
+        return realToken === null ? content : { ...content, agreeToYouTubeUploadTerms: realToken }
+    }
+
     async function attemptCreate(
         intent: CreateIntent,
-        assetIds: readonly string[],
+        resolvedMedia: readonly CreateMobilePostMediaRef[],
         cadenceConfirmation?: string
     ): Promise<boolean> {
         if (client === null || projectId === null) return false
@@ -1146,21 +1541,32 @@ export function ComposeScreen({
                 const postText =
                     sharedText.trim() ||
                     (channelMessages(sharedText, versionOf(versions, channelIds[0]!))[0] ?? '')
+                const singleHeadline =
+                    channelIds.length === 1 && title.trim() === ''
+                        ? versionOf(versions, channelIds[0]!).fields?.['/title']
+                        : undefined
+                const postTitle =
+                    title.trim() ||
+                    (typeof singleHeadline === 'string' ? singleHeadline.trim() : '')
+                const realConsentMediaId =
+                    resolvedMedia.length === 1 ? (resolvedMedia[0]?.assetId ?? null) : null
                 const created = await createPost(client, projectId, {
                     // Pictures are named by the files picked, not by their uploads: a retry
                     // after a lost answer is the same post.
                     submissionId: submissions.current.nameFor({
                         projectId,
-                        title,
+                        title: postTitle,
                         text: postText,
                         versions: sentVersions,
                         channelIds,
                         delivery: channelIds.map(deliveryOf),
                         intent,
-                        media: media.map(file => file.uri),
-                        libraryMedia: libraryAttachmentIds(libraryMedia),
+                        media: orderedMedia.map(item => ({
+                            key: item.key,
+                            alt: item.accessibilityText.trim(),
+                        })),
                     }),
-                    title,
+                    title: postTitle,
                     text: postText,
                     channelIds,
                     contents: Object.fromEntries(
@@ -1170,13 +1576,16 @@ export function ComposeScreen({
                                 : [
                                       [
                                           id,
-                                          newChannelContent({
-                                              profile: profiles.get(id),
-                                              title,
-                                              shared: postText,
-                                              mediaAssetIds: assetIds,
-                                              version: own,
-                                          }),
+                                          resolveUploadConsent(
+                                              newChannelContent({
+                                                  profile: profiles.get(id),
+                                                  title: postTitle,
+                                                  shared: postText,
+                                                  media: resolvedMedia,
+                                                  version: own,
+                                              }),
+                                              realConsentMediaId
+                                          ),
                                       ],
                                   ]
                         )
@@ -1184,7 +1593,7 @@ export function ComposeScreen({
                     delivery: deliveryOf,
                     intent,
                     cadenceConfirmation,
-                    mediaAssetIds: assetIds,
+                    media: resolvedMedia,
                 })
                 createdPublicationIdsRef.current = created.publications.map(
                     publication => publication.id
@@ -1243,7 +1652,7 @@ export function ComposeScreen({
             if (isCadenceConflict(caught)) {
                 setCadence({
                     conflict: caught,
-                    retry: confirmation => attemptCreate(intent, assetIds, confirmation),
+                    retry: confirmation => attemptCreate(intent, resolvedMedia, confirmation),
                 })
                 return false
             }
@@ -1252,30 +1661,41 @@ export function ComposeScreen({
         }
     }
 
-    /** Send the picks that are not on the server yet; a retry skips the ones that are. */
-    async function uploadPicks(
+    /** Send the picks that are not on the server yet and preserve unified media order + alt text. */
+    async function resolveOrderedMedia(
         api: PostdotClient,
         server: { readonly serverUrl: string; readonly credentials: MobileCredentials },
         targetProjectId: string
-    ): Promise<string[]> {
-        const assetIds: string[] = []
-        for (const [index, file] of media.entries()) {
-            const key = `${targetProjectId}:${file.uri}`
+    ): Promise<CreateMobilePostMediaRef[]> {
+        const picked = orderedMedia.filter(
+            (item): item is Extract<ComposeMediaItem, { readonly kind: 'picked' }> =>
+                item.kind === 'picked'
+        )
+        const uploadedByUri = new Map<string, string>()
+        for (const [index, item] of picked.entries()) {
+            const key = `${targetProjectId}:${item.file.uri}`
             let assetId = uploadedAssetIds.current.get(key)
             if (assetId === undefined) {
-                setUploadStatus({ current: index + 1, total: media.length })
+                setUploadStatus({ current: index + 1, total: picked.length })
                 assetId = await uploadPickedMedia(
                     server.serverUrl,
                     api,
                     server.credentials,
                     targetProjectId,
-                    file
+                    item.file
                 )
                 uploadedAssetIds.current.set(key, assetId)
             }
-            assetIds.push(assetId)
+            uploadedByUri.set(item.file.uri, assetId)
         }
-        return assetIds
+        return orderedMedia.map(item => {
+            const assetId =
+                item.kind === 'library'
+                    ? item.attachment.assetId
+                    : uploadedByUri.get(item.file.uri)!
+            const alt = item.accessibilityText.trim()
+            return { assetId, accessibilityText: alt }
+        })
     }
 
     function finishEdit(scheduledAt: number | null) {
@@ -1336,7 +1756,7 @@ export function ComposeScreen({
         setEditConflict(false)
         let uploading = true
         try {
-            const uploaded = await uploadPicks(client, connection, projectId)
+            const resolvedMedia = await resolveOrderedMedia(client, connection, projectId)
             uploading = false
             let scheduledAt: number | null = null
             if (mode === 'later') {
@@ -1377,27 +1797,32 @@ export function ComposeScreen({
                 setError(t('compose_tags_failed'))
                 return
             }
-            const mediaRefs: SourceMediaRef[] = [
-                ...libraryMedia.map(item => {
-                    const accessibilityText = editAccessibilityRef.current.get(item.assetId)
-                    return accessibilityText
-                        ? { assetId: item.assetId, accessibilityText }
-                        : { assetId: item.assetId }
-                }),
-                ...uploaded.map(assetId => ({ assetId })),
-            ]
+            const mediaRefs: SourceMediaRef[] = resolvedMedia.map(ref => ({
+                assetId: ref.assetId,
+                accessibilityText: ref.accessibilityText ?? '',
+            }))
+            const realConsentMediaId =
+                resolvedMedia.length === 1 ? (resolvedMedia[0]?.assetId ?? null) : null
             const payload = buildCompositionPayload({
                 post,
                 publications,
                 title,
                 text: sharedText,
-                ownContent: (id, content) =>
-                    writeVersion(
-                        content,
-                        channelRules(publications.find(({ channelId: at }) => at === id)?.profile),
-                        sharedText,
-                        versionOf(versions, id)
-                    ),
+                ownContent: (id, content) => {
+                    const pubProfile =
+                        publications.find(({ channelId: at }) => at === id)?.profile ??
+                        profiles.get(id)
+                    return resolveUploadConsent(
+                        writeVersion(
+                            content,
+                            channelRules(pubProfile),
+                            sharedText,
+                            versionOf(versions, id),
+                            pubProfile
+                        ),
+                        realConsentMediaId
+                    )
+                },
                 format: post.sourceContent.body?.format ?? 'plain_text',
                 media: mediaRefs,
                 scheduledAt,
@@ -1454,6 +1879,10 @@ export function ComposeScreen({
             setError(t('compose_text_too_long'))
             return
         }
+        if (fieldJumps.length > 0) {
+            fieldJumps[0]!.onJump()
+            return
+        }
         if (editing) {
             await submitEdit()
             return
@@ -1480,10 +1909,9 @@ export function ComposeScreen({
         setBusy(true)
         let uploading = true
         try {
-            const assetIds = await uploadPicks(client, connection, projectId)
-            assetIds.push(...libraryAttachmentIds(libraryMedia))
+            const resolvedMedia = await resolveOrderedMedia(client, connection, projectId)
             uploading = false
-            await attemptCreate(intent, assetIds)
+            await attemptCreate(intent, resolvedMedia)
         } catch (caught) {
             if (isAuthenticationError(caught)) {
                 void expireSession()
@@ -1534,6 +1962,220 @@ export function ComposeScreen({
         setScheduleOpen(false)
     }
 
+    const loadMembership = useCallback(
+        async (signal: AbortSignal) => {
+            if (client === null || projectId === null) return null
+            return getProjectMembership(client, projectId, signal)
+        },
+        [client, projectId]
+    )
+    const membershipQuery = useCachedQuery(
+        editing && client !== null && projectId !== null
+            ? queryKeys.projectMembership(projectId)
+            : null,
+        loadMembership
+    )
+
+    const loadPolicy = useCallback(
+        async (signal: AbortSignal) => {
+            if (client === null || projectId === null) return null
+            return getProjectPostPolicy(client, projectId, signal)
+        },
+        [client, projectId]
+    )
+    const policyQuery = useCachedQuery(
+        editing && client !== null && projectId !== null
+            ? queryKeys.projectPolicy(projectId)
+            : null,
+        loadPolicy
+    )
+
+    const editPostActions = useMemo(
+        () =>
+            editData === null
+                ? null
+                : composePostActions({
+                      role: membershipQuery.data?.role ?? null,
+                      canRemovePublishedPosts:
+                          policyQuery.data?.permissions.canRemovePublishedPosts ?? false,
+                      policyLoaded: policyQuery.data !== undefined,
+                      publications: editData.allPublications,
+                  }),
+        [editData, membershipQuery.data?.role, policyQuery.data]
+    )
+
+    const editMenuGroups = useMemo<readonly (readonly MenuItem[])[]>(() => {
+        if (
+            !editing ||
+            editData === null ||
+            editPostActions === null ||
+            client === null ||
+            projectId === null
+        )
+            return []
+        const postGroup: MenuItem[] = []
+        if (editPostActions.canDuplicatePost) {
+            postGroup.push({
+                id: 'duplicate-post',
+                label: say('post_duplicate_as_draft'),
+                icon: 'copy',
+                onPress: () => {
+                    if (busy || submitting.current) return
+                    setBusy(true)
+                    setError(null)
+                    void duplicatePost(client, projectId, editData.post.id, locale)
+                        .then(created => {
+                            invalidateProjectQueries(projectId)
+                            router.replace(`/compose?postId=${encodeURIComponent(created.post.id)}`)
+                        })
+                        .catch(caught => {
+                            if (isAuthenticationError(caught)) void expireSession()
+                            else setError(t('pub_action_failed'))
+                        })
+                        .finally(() => setBusy(false))
+                },
+            })
+        }
+        if (editPostActions.canShareForReview && editPostActions.reviewPublicationId !== null) {
+            const reviewPubId = editPostActions.reviewPublicationId
+            postGroup.push({
+                id: 'share-review',
+                label: say('approval_share_for_review'),
+                icon: 'share',
+                onPress: () =>
+                    router.push(
+                        `/publication-review-links?publicationId=${encodeURIComponent(reviewPubId)}&postId=${encodeURIComponent(editData.post.id)}`
+                    ),
+            })
+        }
+        const destructiveGroup: MenuItem[] = []
+        if (editPostActions.canCancelAllScheduled) {
+            const scheduledIds = editPostActions.scheduledPublicationIds
+            destructiveGroup.push({
+                id: 'cancel-all',
+                label: say('post_cancel_all'),
+                icon: 'close',
+                destructive: true,
+                onPress: () =>
+                    askBefore(
+                        {
+                            title: say('post_cancel_all_title', { count: scheduledIds.length }),
+                            detail: say('post_cancel_all_description', {
+                                count: scheduledIds.length,
+                            }),
+                            yes: say('post_cancel_all_submit', { count: scheduledIds.length }),
+                            no: say('post_cancel_all_keep'),
+                        },
+                        () => {
+                            if (busy || submitting.current) return
+                            setBusy(true)
+                            setError(null)
+                            void cancelPost(client, projectId, editData.post.id, scheduledIds)
+                                .then(() => {
+                                    invalidateProjectQueries(projectId)
+                                    showToast(
+                                        say('post_cancel_all_done', { count: scheduledIds.length }),
+                                        {
+                                            label: say('publication_restore'),
+                                            run: () =>
+                                                void restorePublications(
+                                                    client,
+                                                    projectId,
+                                                    scheduledIds
+                                                )
+                                                    .then(() => {
+                                                        invalidateProjectQueries(projectId)
+                                                        showToast(say('publication_restored'))
+                                                    })
+                                                    .catch(() => showToast(t('pub_action_failed'))),
+                                        }
+                                    )
+                                    setLeaving('created')
+                                })
+                                .catch(caught => {
+                                    if (isAuthenticationError(caught)) void expireSession()
+                                    else setError(t('pub_action_failed'))
+                                })
+                                .finally(() => setBusy(false))
+                        }
+                    ),
+            })
+        }
+        if (editPostActions.canDeletePost) {
+            const publishedIds = editPostActions.publishedPublicationIds
+            const scheduledIds = editData.allPublications
+                .filter(pub => stopsWithPost(pub.state))
+                .map(pub => pub.id)
+            destructiveGroup.push({
+                id: 'delete-post',
+                label: say('post_move_to_trash'),
+                icon: 'trash',
+                destructive: true,
+                onPress: () =>
+                    askBefore(
+                        {
+                            title: say('post_delete_title'),
+                            detail: postDeletionDetail(
+                                editData.allPublications.map(({ state, channelId }) => ({
+                                    state,
+                                    channelName:
+                                        channels?.find(({ id }) => id === channelId)?.name ?? '',
+                                })),
+                                publishedIds.length,
+                                say
+                            ),
+                            yes: say('post_delete_submit'),
+                            no: say('common_cancel'),
+                        },
+                        () => {
+                            if (busy || submitting.current) return
+                            setBusy(true)
+                            setError(null)
+                            const targetPost = editData.post.id
+                            void deletePost(client, projectId, targetPost, publishedIds)
+                                .then(() => {
+                                    invalidateProjectQueries(projectId)
+                                    showToast(say('post_delete_done'), {
+                                        label: say('common_undo'),
+                                        run: () =>
+                                            void undoPostDeletion(
+                                                client,
+                                                projectId,
+                                                targetPost,
+                                                scheduledIds
+                                            )
+                                                .then(message => {
+                                                    invalidateProjectQueries(projectId)
+                                                    showToast(say(message))
+                                                })
+                                                .catch(() => showToast(t('pub_action_failed'))),
+                                    })
+                                    setLeaving('created')
+                                })
+                                .catch(caught => {
+                                    if (isAuthenticationError(caught)) void expireSession()
+                                    else setError(t('pub_action_failed'))
+                                })
+                                .finally(() => setBusy(false))
+                        }
+                    ),
+            })
+        }
+        return [postGroup, destructiveGroup].filter(group => group.length > 0)
+    }, [
+        busy,
+        client,
+        editData,
+        editPostActions,
+        editing,
+        expireSession,
+        locale,
+        projectId,
+        router,
+        say,
+        t,
+    ])
+
     const scheduled = mode === 'later'
     const tightest = tightestFor(text)
     const textCount = tightest?.count(text) ?? countGraphemes(text)
@@ -1541,14 +2183,12 @@ export function ComposeScreen({
     const counterState = characterCounterState(textCount, textLimit)
     const counterColor = counterState === 'over' ? theme.danger : theme.muted
     const counterText = formatCharacterCounter(textCount, textLimit, locale)
-    const submitDisabled = busy || selected.size === 0 || emptyChannels.length > 0 || anyOver
+    const submitDisabled =
+        busy || selected.size === 0 || emptyChannels.length > 0 || anyOver || fieldJumps.length > 0
     const primaryAction = composePrimaryAction(scheduled)
     const scheduleSummary = scheduled ? formatScheduleSummary(locale, civil, projectTimeZone) : null
-    const titleVisible = showTitle || title.length > 0
-    const uploadFraction =
-        uploadStatus === null || uploadStatus.total === 0
-            ? 0
-            : uploadStatus.current / uploadStatus.total
+    const titleVisible =
+        (showTitle || title.length > 0) && !(selected.size === 1 && activeChannelHasHeadline)
 
     if (editing && !editLoaded) {
         return (
@@ -1814,15 +2454,33 @@ export function ComposeScreen({
                         paddingHorizontal: 16,
                         paddingVertical: 6,
                         flexShrink: 0,
-                        marginEnd: 8,
+                        marginEnd: editMenuGroups.length > 0 ? 4 : 8,
                     }}
                 />
+                {editMenuGroups.length > 0 ? (
+                    <Menu
+                        label={t('pub_more_actions')}
+                        groups={editMenuGroups}
+                        disabled={busy}
+                        style={{
+                            width: 44,
+                            height: 44,
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            borderRadius: RADIUS_SM,
+                            marginEnd: 4,
+                            opacity: busy ? 0.45 : 1,
+                        }}>
+                        <SolarIcon name="dots" color={theme.ink} size={20} />
+                    </Menu>
+                ) : null}
             </View>
             {/* The docked toolbar lives inside the avoiding view, so it rides
                 above the keyboard and the text scrolls over what is left. */}
             <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
                 <View style={{ flex: 1 }}>
                     <ScrollView
+                        ref={scrollRef}
                         contentContainerStyle={{ padding: 16, paddingBottom: 24, gap: 20 }}
                         keyboardShouldPersistTaps="handled"
                         showsVerticalScrollIndicator={false}>
@@ -1981,6 +2639,12 @@ export function ComposeScreen({
                                                 own,
                                                 rules.get(channel.id)
                                             )
+                                            const hasFieldIssues =
+                                                (channelFieldStates.get(channel.id)?.issues
+                                                    .length ?? 0) > 0
+                                            const hasCustomFields =
+                                                own.fields !== undefined &&
+                                                Object.keys(own.fields).length > 0
                                             return {
                                                 id: channel.id,
                                                 label: channel.name,
@@ -1990,12 +2654,21 @@ export function ComposeScreen({
                                                           tone: 'danger' as const,
                                                           note: t('compose_text_too_long'),
                                                       }
-                                                    : own.text !== null || own.thread.length > 0
+                                                    : hasFieldIssues
                                                       ? {
-                                                            tone: 'quiet' as const,
-                                                            note: say('composer_channel_own_text'),
+                                                            tone: 'danger' as const,
+                                                            note: say('builder_required'),
                                                         }
-                                                      : {}),
+                                                      : own.text !== null ||
+                                                          own.thread.length > 0 ||
+                                                          hasCustomFields
+                                                        ? {
+                                                              tone: 'quiet' as const,
+                                                              note: say(
+                                                                  'composer_channel_own_text'
+                                                              ),
+                                                          }
+                                                        : {}),
                                             }
                                         }),
                                 ]}
@@ -2103,7 +2776,9 @@ export function ComposeScreen({
                                         }
                                     />
                                 ) : null}
-                                {title.length === 0 && scopeId === null ? (
+                                {title.length === 0 &&
+                                scopeId === null &&
+                                !(selected.size === 1 && activeChannelHasHeadline) ? (
                                     <TextAction
                                         icon="pen"
                                         label={
@@ -2125,262 +2800,64 @@ export function ComposeScreen({
                             </View>
                         </View>
 
-                        {media.length > 0 || libraryMedia.length > 0 ? (
-                            <View style={{ gap: 8 }}>
-                                <ScrollView
-                                    horizontal
-                                    keyboardShouldPersistTaps="handled"
-                                    showsHorizontalScrollIndicator={false}
-                                    contentContainerStyle={{ gap: 10, paddingEnd: 4 }}>
-                                    {media.map((file, index) => {
-                                        const isVideo = isVideoPickedMedia(file)
-                                        return (
-                                            <View
-                                                key={`${file.uri}-${index}`}
-                                                {...(isVideo
-                                                    ? {
-                                                          accessible: true,
-                                                          accessibilityLabel: file.fileName,
-                                                      }
-                                                    : {})}
-                                                style={{
-                                                    width: MEDIA_THUMB_SIZE,
-                                                    height: MEDIA_THUMB_SIZE,
-                                                    borderRadius: RADIUS_SM,
-                                                    borderCurve: 'continuous',
-                                                    borderWidth: 1,
-                                                    borderColor: theme.border,
-                                                    backgroundColor: theme.recessed,
-                                                    overflow: 'hidden',
-                                                    alignItems: 'center',
-                                                    justifyContent: 'center',
-                                                }}>
-                                                {isVideo ? (
-                                                    <SolarIcon
-                                                        name="gallery"
-                                                        color={theme.muted}
-                                                        size={28}
-                                                    />
-                                                ) : (
-                                                    <Pressable
-                                                        accessibilityRole="button"
-                                                        accessibilityLabel={`${say('media_edit_image')}: ${file.fileName}`}
-                                                        disabled={busy}
-                                                        onPress={() => void editPicked(file)}>
-                                                        <Image
-                                                            source={{ uri: file.uri }}
-                                                            cachePolicy="memory-disk"
-                                                            contentFit="cover"
-                                                            style={{
-                                                                width: MEDIA_THUMB_SIZE,
-                                                                height: MEDIA_THUMB_SIZE,
-                                                            }}
-                                                        />
-                                                    </Pressable>
-                                                )}
-                                                {isVideo ? (
-                                                    <View
-                                                        style={{
-                                                            position: 'absolute',
-                                                            start: 6,
-                                                            bottom: 6,
-                                                            flexDirection: 'row',
-                                                            alignItems: 'center',
-                                                            gap: 4,
-                                                            paddingHorizontal: 7,
-                                                            paddingVertical: 3,
-                                                            borderRadius: 2,
-                                                            backgroundColor: 'rgba(0, 0, 0, 0.65)',
-                                                        }}>
-                                                        <SolarIcon
-                                                            name="gallery"
-                                                            color="#ffffff"
-                                                            size={11}
-                                                        />
-                                                        <Text
-                                                            style={{
-                                                                color: '#ffffff',
-                                                                fontFamily: fontFor(600, locale),
-                                                                fontSize: 10,
-                                                            }}>
-                                                            {t('compose_video_badge')}
-                                                        </Text>
-                                                    </View>
-                                                ) : null}
-                                                <Pressable
-                                                    accessibilityRole="button"
-                                                    accessibilityLabel={t('media_remove')}
-                                                    disabled={busy}
-                                                    hitSlop={6}
-                                                    onPress={() =>
-                                                        setMedia(current =>
-                                                            removePickedMediaAt(current, index)
-                                                        )
-                                                    }
-                                                    style={({ pressed }) => ({
-                                                        position: 'absolute',
-                                                        top: 4,
-                                                        end: 4,
-                                                        width: 32,
-                                                        height: 32,
-                                                        borderRadius: RADIUS_SM,
-                                                        backgroundColor: 'rgba(0, 0, 0, 0.55)',
-                                                        alignItems: 'center',
-                                                        justifyContent: 'center',
-                                                        opacity: busy ? 0.45 : pressed ? 0.8 : 1,
-                                                    })}>
-                                                    <SolarIcon
-                                                        name="close"
-                                                        color="#ffffff"
-                                                        size={16}
-                                                    />
-                                                </Pressable>
-                                            </View>
-                                        )
-                                    })}
-                                </ScrollView>
-                                {libraryMedia.length > 0 ? (
-                                    <ScrollView
-                                        horizontal
-                                        keyboardShouldPersistTaps="handled"
-                                        showsHorizontalScrollIndicator={false}
-                                        contentContainerStyle={{ gap: 10, paddingEnd: 4 }}>
-                                        {libraryMedia.map(attachment => {
-                                            const isVideo = isVideoPickedMedia({
-                                                uri: '',
-                                                fileName: attachment.fileName,
-                                            })
-                                            const source =
-                                                connection !== null && projectId !== null
-                                                    ? mediaThumbnailSource(
-                                                          connection.serverUrl,
-                                                          connection.credentials,
-                                                          projectId,
-                                                          attachment.assetId
-                                                      )
-                                                    : null
-                                            return (
-                                                <View
-                                                    key={attachment.assetId}
-                                                    style={{
-                                                        width: MEDIA_THUMB_SIZE,
-                                                        height: MEDIA_THUMB_SIZE,
-                                                        borderRadius: RADIUS_SM,
-                                                        borderCurve: 'continuous',
-                                                        borderWidth: 1,
-                                                        borderColor: theme.border,
-                                                        backgroundColor: theme.recessed,
-                                                        overflow: 'hidden',
-                                                        alignItems: 'center',
-                                                        justifyContent: 'center',
-                                                    }}>
-                                                    {isVideo || source === null ? (
-                                                        <SolarIcon
-                                                            name="gallery"
-                                                            color={theme.muted}
-                                                            size={28}
-                                                        />
-                                                    ) : (
-                                                        <Pressable
-                                                            accessibilityRole="button"
-                                                            accessibilityLabel={`${say('media_edit_image')}: ${attachment.fileName}`}
-                                                            disabled={busy}
-                                                            onPress={() =>
-                                                                void editAttached(attachment)
-                                                            }>
-                                                            <Image
-                                                                source={source}
-                                                                cachePolicy="memory-disk"
-                                                                contentFit="cover"
-                                                                style={{
-                                                                    width: MEDIA_THUMB_SIZE,
-                                                                    height: MEDIA_THUMB_SIZE,
-                                                                }}
-                                                            />
-                                                        </Pressable>
-                                                    )}
-                                                    <Pressable
-                                                        accessibilityRole="button"
-                                                        accessibilityLabel={t('media_remove')}
-                                                        disabled={busy}
-                                                        hitSlop={6}
-                                                        onPress={() =>
-                                                            setLibraryMedia(current =>
-                                                                removeLibraryAttachment(
-                                                                    current,
-                                                                    attachment.assetId
-                                                                )
-                                                            )
-                                                        }
-                                                        style={({
-                                                            pressed,
-                                                        }: {
-                                                            pressed: boolean
-                                                        }) => ({
-                                                            position: 'absolute',
-                                                            top: 4,
-                                                            end: 4,
-                                                            width: 32,
-                                                            height: 32,
-                                                            borderRadius: RADIUS_SM,
-                                                            backgroundColor: 'rgba(0, 0, 0, 0.55)',
-                                                            alignItems: 'center',
-                                                            justifyContent: 'center',
-                                                            opacity: busy
-                                                                ? 0.45
-                                                                : pressed
-                                                                  ? 0.8
-                                                                  : 1,
-                                                        })}>
-                                                        <SolarIcon
-                                                            name="close"
-                                                            color="#ffffff"
-                                                            size={16}
-                                                        />
-                                                    </Pressable>
-                                                </View>
-                                            )
-                                        })}
-                                    </ScrollView>
-                                ) : null}
-                                {uploadStatus !== null ? (
-                                    <View style={{ gap: 6 }}>
-                                        <View
-                                            style={{
-                                                flexDirection: 'row',
-                                                alignItems: 'center',
-                                                gap: 8,
-                                            }}>
-                                            <ActivityIndicator color={theme.action} size="small" />
-                                            <Text
-                                                accessibilityLiveRegion="polite"
-                                                style={{
-                                                    color: theme.muted,
-                                                    fontFamily: fontFor(500, locale),
-                                                    fontSize: 13,
-                                                    fontVariant: ['tabular-nums'],
-                                                }}>
-                                                {`${t('compose_uploading')} ${uploadStatus.current}/${uploadStatus.total}`}
-                                            </Text>
-                                        </View>
-                                        <View
-                                            style={{
-                                                height: 4,
-                                                borderRadius: 2,
-                                                backgroundColor: theme.recessed,
-                                                overflow: 'hidden',
-                                            }}>
-                                            <View
-                                                style={{
-                                                    width: `${Math.round(uploadFraction * 100)}%`,
-                                                    height: 4,
-                                                    borderRadius: 2,
-                                                    backgroundColor: theme.action,
-                                                }}
-                                            />
-                                        </View>
-                                    </View>
-                                ) : null}
+                        {orderedMedia.length > 0 ? (
+                            <View
+                                onLayout={event => {
+                                    mediaSectionYRef.current = event.nativeEvent.layout.y
+                                }}>
+                                <ComposeMediaStrip
+                                    items={orderedMedia}
+                                    altState={mediaAltState}
+                                    activeKey={activeMediaKey}
+                                    onSelectKey={setActiveMediaKey}
+                                    onChangeAltText={changeMediaAltText}
+                                    onMove={moveMedia}
+                                    onEdit={item =>
+                                        void (item.kind === 'picked'
+                                            ? editPicked(item.file)
+                                            : editAttached(item.attachment))
+                                    }
+                                    onRemove={removeMedia}
+                                    helpOffered={helpOffered}
+                                    generatingKey={generatingAltKey}
+                                    generateErrorKey={generateAltErrorKey}
+                                    onGenerateAltText={item => void generateAltTextForItem(item)}
+                                    busy={busy}
+                                    serverUrl={connection?.serverUrl ?? null}
+                                    credentials={connection?.credentials ?? null}
+                                    projectId={projectId}
+                                    uploadStatus={uploadStatus}
+                                />
+                            </View>
+                        ) : null}
+
+                        {channelId !== null &&
+                        activeChannelFields !== null &&
+                        activeChannelFields.fields.length > 0 ? (
+                            <View
+                                onLayout={event => {
+                                    fieldsSectionYRef.current = event.nativeEvent.layout.y
+                                }}
+                                style={{
+                                    paddingTop: 12,
+                                    borderTopWidth: StyleSheet.hairlineWidth,
+                                    borderTopColor: theme.border,
+                                }}>
+                                <ChannelFields
+                                    builtIn={activeChannelFields.builtIn}
+                                    channelId={channelId}
+                                    fields={activeChannelFields.fields}
+                                    target={activeChannelFields.target}
+                                    issues={activeChannelFields.issues}
+                                    sourceText={text}
+                                    mediaCount={orderedMedia.length}
+                                    consentMediaId={consentMediaId}
+                                    disabled={busy}
+                                    onChangeField={changeChannelField}
+                                    onFieldLayout={(path, y) => {
+                                        fieldOffsetsRef.current.set(path, y)
+                                    }}
+                                />
                             </View>
                         ) : null}
 
@@ -2423,6 +2900,7 @@ export function ComposeScreen({
                         ) : null}
                     </ScrollView>
 
+                    <MissingFieldsNotice items={fieldJumps} />
                     {toolbar}
                 </View>
             </KeyboardAvoidingView>

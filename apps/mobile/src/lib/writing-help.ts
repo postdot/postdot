@@ -1,4 +1,9 @@
-import type { ComposerAssistProposal, ComposerAssistRequest } from '@postdot/core'
+import type {
+    ComposerAssistAltTextProposal,
+    ComposerAssistAltTextRequest,
+    ComposerAssistProposal,
+    ComposerAssistRequest,
+} from '@postdot/core'
 
 import { MobileApiError, sharedJson, type SharedConnection } from './api'
 import { studioKey, type StudioMessageKey } from './studio-messages'
@@ -34,6 +39,19 @@ export async function askForWording(
         { method: 'POST', body: request },
         PATIENCE_MS
     )) as ComposerAssistProposal
+}
+
+/** Asks for alt text for an uploaded image. The person reviews it in place. */
+export async function askForAltText(
+    connection: SharedConnection,
+    request: ComposerAssistAltTextRequest
+): Promise<ComposerAssistAltTextProposal> {
+    return (await sharedJson(
+        connection,
+        '/api/assistant/composer-assist/alt-text',
+        { method: 'POST', body: request },
+        PATIENCE_MS
+    )) as ComposerAssistAltTextProposal
 }
 
 export type InboxTriageCategory = 'question' | 'praise' | 'feedback' | 'issue' | 'spam'

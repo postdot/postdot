@@ -1,4 +1,9 @@
-import { detectStructuredText, plainStructuredText, profileSupportsThread } from '@postdot/core'
+import {
+    canSharePublicationForReview,
+    detectStructuredText,
+    plainStructuredText,
+    profileSupportsThread,
+} from '@postdot/core'
 import { Button, buttonVariants } from '@postdot/ui/components/button'
 import { Dialog, DialogContent, DialogTitle, DialogFooter } from '@postdot/ui/components/dialog'
 import { Disclosure } from '@postdot/ui/components/disclosure'
@@ -181,11 +186,7 @@ function ExistingPostEditor({
     // Destinations a review link can be shared for: the post's unpublished publications,
     // in project channel order, each with its provider mark.
     const reviewDestinations: ReviewLinkDestination[] = data.editors
-        .filter(editor =>
-            (['draft', 'planned', 'scheduled', 'ready', 'failed'] as readonly string[]).includes(
-                editor.publication.state
-            )
-        )
+        .filter(editor => canSharePublicationForReview(editor.publication.state))
         .map(editor => ({
             publicationId: editor.publication.id,
             channelName: editor.channel.name,

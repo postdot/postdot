@@ -917,7 +917,16 @@ export function MediaLibraryPickerSheet({
         setSelection(current =>
             current.some(attachment => attachment.assetId === item.assetId)
                 ? removeLibraryAttachment(current, item.assetId)
-                : [...current, { assetId: item.assetId, fileName: item.fileName }]
+                : [
+                      ...current,
+                      {
+                          assetId: item.assetId,
+                          fileName: item.fileName,
+                          ...(item.accessibilityText?.trim()
+                              ? { accessibilityText: item.accessibilityText.trim() }
+                              : {}),
+                      },
+                  ]
         )
     }
 
