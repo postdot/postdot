@@ -1,6 +1,8 @@
 import type { Channel, PostdotClient, PublisherConnection } from '@postdot/client'
+import type { AssistantBrowserAutonomyMode } from '@postdot/core'
 
 import { MobileApiError, parseApiError, unwrap } from './api'
+import { refusalWord } from './refusals'
 import { studioKey, type StudioMessageKey } from './studio-messages'
 
 export type ChannelHealth = 'healthy' | 'expires_soon' | 'reconnect_required' | 'failing'
@@ -82,6 +84,25 @@ interface ChannelRoutes {
             body: Omit<PostingRhythm, 'revision'> & { readonly expectedRevision: number }
         ): Promise<Answer<unknown>>
     }
+    readonly 'assistant-instruction': {
+        get(): Promise<Answer<{ readonly settings: AssistantInstruction | null }>>
+        put(body: { readonly settings: AssistantInstruction | null }): Promise<Answer<unknown>>
+    }
+    readonly gif: {
+        get(): Promise<Answer<{ readonly reupload: boolean }>>
+        put(body: { readonly reupload: boolean }): Promise<Answer<unknown>>
+    }
+    readonly publisher: { delete(): Promise<Answer<unknown>> }
+    readonly profile: {
+        readonly upgrade: {
+            post(body: {
+                readonly profile: string
+            }): Promise<
+                Answer<{ readonly assessment: { readonly hasReviewRequired: boolean } | null }>
+            >
+        }
+    }
+    delete(body: Revision): Promise<Answer<unknown>>
     readonly archive: { post(body: Revision): Promise<Answer<unknown>> }
     readonly restore: { post(body: Revision): Promise<Answer<unknown>> }
     patch(body: Revision & { readonly name: string }): Promise<Answer<unknown>>
@@ -154,12 +175,113 @@ export async function setChannelArchived(
     settled(await (archived ? route.archive.post(body) : route.restore.post(body)))
 }
 
-/** Why the server left a channel as it was, or null when it did not say. */
-export function channelRefusal(error: unknown): StudioMessageKey | null {
-    if (!(error instanceof MobileApiError) || error.status !== 409) return null
-    if (error.blockers.includes('active_work')) return studioKey('channel_blocked_work')
-    if (error.blockers.includes('pending_authorization'))
-        return studioKey('channel_blocked_authorization')
-    if (error.blockers.includes('shared')) return studioKey('channel_blocked_shared')
-    return studioKey('channel_blocked_generic')
+/** What stands in the way of archiving, restoring or deleting. */
+const blockers: Readonly<Record<string, StudioMessageKey>> = {
+    publications: studioKey('channel_blocked_publications'),
+    publisher: studioKey('channel_blocked_publisher'),
+    pending_authorization: studioKey('channel_blocked_authorization'),
+    shared: studioKey('channel_blocked_shared'),
+    must_be_archived: studioKey('channel_blocked_archive'),
+    active_work: studioKey('channel_blocked_work'),
+}
+
+/** Why a channel stayed as it was: every reason the server gave, as Studio lists them. */
+export function channelRefusal(error: unknown): readonly StudioMessageKey[] {
+    if (!(error instanceof MobileApiError) || error.code !== 'channel_lifecycle_conflict')
+        return [refusalWord(error)]
+    const generic = studioKey('channel_blocked_generic')
+    if (error.blockers.length === 0) return [generic]
+    return [...new Set(error.blockers.map(blocker => blockers[blocker] ?? generic))]
+}
+
+/** What Postdot does by itself when a post is due on a channel kept by hand. */
+export interface AssistantInstruction {
+    readonly instruction: string
+    readonly browserProfile: string
+    readonly autonomyMode: AssistantBrowserAutonomyMode
+    readonly allowedDomains: readonly string[]
+}
+
+export async function getInstruction(
+    client: PostdotClient,
+    projectId: string,
+    channelId: string
+): Promise<{ readonly settings: AssistantInstruction | null }> {
+    return unwrap(await routes(client, projectId, channelId)['assistant-instruction'].get())
+}
+
+export async function saveInstruction(
+    client: PostdotClient,
+    projectId: string,
+    channelId: string,
+    settings: AssistantInstruction | null
+): Promise<void> {
+    settled(await routes(client, projectId, channelId)['assistant-instruction'].put({ settings }))
+}
+
+/** One host per line, or several on a line with commas. */
+export const typedDomains = (text: string): readonly string[] =>
+    text
+        .split(/[\n,]+/u)
+        .map(entry => entry.trim())
+        .filter(Boolean)
+
+/** Which of these channels take a GIF as a file of their own. */
+export async function readGifUploads(
+    client: PostdotClient,
+    projectId: string,
+    channelIds: readonly string[]
+): Promise<Readonly<Record<string, boolean>>> {
+    const read = await Promise.all(
+        channelIds.map(async id => {
+            const { reupload } = unwrap(await routes(client, projectId, id).gif.get())
+            return [id, reupload] as const
+        })
+    )
+    return Object.fromEntries(read)
+}
+
+export async function setGifUpload(
+    client: PostdotClient,
+    projectId: string,
+    channelId: string,
+    reupload: boolean
+): Promise<void> {
+    settled(await routes(client, projectId, channelId).gif.put({ reupload }))
+}
+
+/** Lets go of the connected account, and keeps the channel. */
+export async function disconnectChannel(
+    client: PostdotClient,
+    projectId: string,
+    channelId: string
+): Promise<void> {
+    settled(await routes(client, projectId, channelId).publisher.delete())
+}
+
+/** For good, and only once it is archived. */
+export async function deleteChannel(
+    client: PostdotClient,
+    projectId: string,
+    channel: KeptChannel
+): Promise<void> {
+    settled(
+        await routes(client, projectId, channel.id).delete({ expectedRevision: channel.revision })
+    )
+}
+
+/**
+ * Gives a channel kept by hand the rules of a platform. Answers whether some posts no longer fit
+ * and need a look.
+ */
+export async function followPlatform(
+    client: PostdotClient,
+    projectId: string,
+    channelId: string,
+    platform: string
+): Promise<boolean> {
+    const { assessment } = unwrap(
+        await routes(client, projectId, channelId).profile.upgrade.post({ profile: platform })
+    )
+    return assessment?.hasReviewRequired === true
 }

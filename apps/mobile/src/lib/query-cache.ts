@@ -266,6 +266,12 @@ export const queryKeys = {
     channelCare: (projectId: string) => `${queryKeys.channels(projectId)}:care`,
     channelRhythm: (projectId: string, channelId: string) =>
         `${queryKeys.channels(projectId)}:rhythm:${channelId}`,
+    channelSharing: (projectId: string, channelId: string) =>
+        `${queryKeys.channels(projectId)}:sharing:${channelId}`,
+    channelInstruction: (projectId: string, channelId: string) =>
+        `${queryKeys.channels(projectId)}:instruction:${channelId}`,
+    channelGifs: (projectId: string, channelIds: readonly string[]) =>
+        `${queryKeys.channels(projectId)}:gifs:${channelIds.join(',')}`,
     composeCatalog: (projectId: string) => `${queryKeys.project(projectId)}compose-catalog`,
     inbox: (projectId: string) => `${queryKeys.project(projectId)}inbox`,
     inboxFilter: (

@@ -576,6 +576,9 @@ const en = {
     ideas_capture_label: 'New idea',
     ideas_capture_placeholder: 'Write the idea down',
     ideas_saved_message: 'Idea saved',
+    channel_disconnect_title: 'Disconnect this account?',
+    channel_disconnect_detail:
+        'Postdot can no longer publish here until an account is connected again. The channel and its posts stay.',
 } as const
 
 type Catalog = { readonly [Key in keyof typeof en]: string }
@@ -1092,6 +1095,9 @@ const fr: Catalog = {
     ideas_capture_label: 'Nouvelle idée',
     ideas_capture_placeholder: 'Notez l’idée',
     ideas_saved_message: 'Idée enregistrée',
+    channel_disconnect_title: 'Déconnecter ce compte ?',
+    channel_disconnect_detail:
+        'Postdot ne pourra plus publier ici tant qu’un compte n’est pas reconnecté. Le canal et ses publications restent.',
 }
 
 const de: Catalog = {
@@ -1616,6 +1622,9 @@ const de: Catalog = {
     ideas_capture_label: 'Neue Idee',
     ideas_capture_placeholder: 'Idee notieren',
     ideas_saved_message: 'Idee gespeichert',
+    channel_disconnect_title: 'Dieses Konto trennen?',
+    channel_disconnect_detail:
+        'Postdot kann hier erst wieder veröffentlichen, wenn erneut ein Konto verbunden wird. Der Kanal und seine Beiträge bleiben erhalten.',
 }
 
 const es: Catalog = {
@@ -2126,6 +2135,9 @@ const es: Catalog = {
     ideas_capture_label: 'Nueva idea',
     ideas_capture_placeholder: 'Escribe la idea',
     ideas_saved_message: 'Idea guardada',
+    channel_disconnect_title: '¿Desconectar esta cuenta?',
+    channel_disconnect_detail:
+        'Postdot no podrá publicar aquí hasta que se vuelva a conectar una cuenta. El canal y sus publicaciones se conservan.',
 }
 
 const it: Catalog = {
@@ -2636,6 +2648,9 @@ const it: Catalog = {
     ideas_capture_label: 'Nuova idea',
     ideas_capture_placeholder: 'Scrivi l’idea',
     ideas_saved_message: 'Idea salvata',
+    channel_disconnect_title: 'Scollegare questo account?',
+    channel_disconnect_detail:
+        'Postdot non potrà più pubblicare qui finché non viene ricollegato un account. Il canale e i suoi post restano.',
 }
 
 const pt: Catalog = {
@@ -3143,6 +3158,9 @@ const pt: Catalog = {
     ideas_capture_label: 'Nova ideia',
     ideas_capture_placeholder: 'Escreva a ideia',
     ideas_saved_message: 'Ideia guardada',
+    channel_disconnect_title: 'Desconectar esta conta?',
+    channel_disconnect_detail:
+        'O Postdot não poderá publicar aqui até que uma conta seja conectada novamente. O canal e seus posts permanecem.',
 }
 
 const ptPt: Catalog = {
@@ -3652,6 +3670,9 @@ const ptPt: Catalog = {
     ideas_capture_label: 'Nova ideia',
     ideas_capture_placeholder: 'Escreva a ideia',
     ideas_saved_message: 'Ideia guardada',
+    channel_disconnect_title: 'Desligar esta conta?',
+    channel_disconnect_detail:
+        'O Postdot não poderá publicar aqui até que uma conta seja ligada novamente. O canal e as suas publicações mantêm-se.',
 }
 
 const nl: Catalog = {
@@ -4161,6 +4182,9 @@ const nl: Catalog = {
     ideas_capture_label: 'Nieuw idee',
     ideas_capture_placeholder: 'Schrijf het idee op',
     ideas_saved_message: 'Idee vastgelegd',
+    channel_disconnect_title: 'Dit account loskoppelen?',
+    channel_disconnect_detail:
+        'Postdot kan hier pas weer publiceren als er opnieuw een account is gekoppeld. Het kanaal en de berichten blijven bestaan.',
 }
 
 const pl: Catalog = {
@@ -4666,6 +4690,9 @@ const pl: Catalog = {
     ideas_capture_label: 'Nowy pomysł',
     ideas_capture_placeholder: 'Zapisz pomysł',
     ideas_saved_message: 'Zapisano pomysł',
+    channel_disconnect_title: 'Odłączyć to konto?',
+    channel_disconnect_detail:
+        'Postdot nie będzie mógł tu publikować, dopóki konto nie zostanie ponownie połączone. Kanał i jego posty pozostaną.',
 }
 
 const ja: Catalog = {
@@ -5172,6 +5199,9 @@ const ja: Catalog = {
     ideas_capture_label: '新しいアイデア',
     ideas_capture_placeholder: 'アイデアを書く',
     ideas_saved_message: 'アイデアを保存しました',
+    channel_disconnect_title: 'このアカウントの接続を解除しますか？',
+    channel_disconnect_detail:
+        'アカウントを再接続するまで、Postdot はここに投稿できません。チャンネルと投稿は残ります。',
 }
 
 const zh: Catalog = {
@@ -5655,6 +5685,8 @@ const zh: Catalog = {
     ideas_capture_label: '新建想法',
     ideas_capture_placeholder: '写下想法',
     ideas_saved_message: '已保存想法',
+    channel_disconnect_title: '断开此账号的连接？',
+    channel_disconnect_detail: '在重新连接账号之前，Postdot 无法在此发布。渠道及其帖子会保留。',
 }
 
 const ko: Catalog = {
@@ -6155,6 +6187,9 @@ const ko: Catalog = {
     ideas_capture_label: '새 아이디어',
     ideas_capture_placeholder: '아이디어 적기',
     ideas_saved_message: '아이디어가 저장되었습니다',
+    channel_disconnect_title: '이 계정의 연결을 해제할까요?',
+    channel_disconnect_detail:
+        '계정을 다시 연결할 때까지 Postdot이 여기에 게시할 수 없습니다. 채널과 게시물은 그대로 남습니다.',
 }
 
 const id: Catalog = {
@@ -6660,6 +6695,9 @@ const id: Catalog = {
     ideas_capture_label: 'Ide baru',
     ideas_capture_placeholder: 'Tulis idenya',
     ideas_saved_message: 'Ide tersimpan',
+    channel_disconnect_title: 'Putuskan akun ini?',
+    channel_disconnect_detail:
+        'Postdot tidak dapat menerbitkan di sini sampai akun dihubungkan lagi. Kanal dan postingannya tetap ada.',
 }
 
 const ru: Catalog = {
@@ -7163,6 +7201,9 @@ const ru: Catalog = {
     ideas_capture_label: 'Новая идея',
     ideas_capture_placeholder: 'Запишите идею',
     ideas_saved_message: 'Идея сохранена',
+    channel_disconnect_title: 'Отключить этот аккаунт?',
+    channel_disconnect_detail:
+        'Postdot не сможет публиковать здесь, пока аккаунт не будет подключён снова. Канал и его публикации останутся.',
 }
 
 const tr: Catalog = {
@@ -7666,6 +7707,9 @@ const tr: Catalog = {
     ideas_capture_label: 'Yeni fikir',
     ideas_capture_placeholder: 'Fikri yazın',
     ideas_saved_message: 'Fikir kaydedildi',
+    channel_disconnect_title: 'Bu hesabın bağlantısı kesilsin mi?',
+    channel_disconnect_detail:
+        'Bir hesap yeniden bağlanana kadar Postdot burada yayın yapamaz. Kanal ve gönderileri kalır.',
 }
 
 const vi: Catalog = {
@@ -8167,6 +8211,9 @@ const vi: Catalog = {
     ideas_capture_label: 'Ý tưởng mới',
     ideas_capture_placeholder: 'Viết ý tưởng',
     ideas_saved_message: 'Đã lưu ý tưởng',
+    channel_disconnect_title: 'Ngắt kết nối tài khoản này?',
+    channel_disconnect_detail:
+        'Postdot không thể đăng ở đây cho đến khi một tài khoản được kết nối lại. Kênh và các bài đăng vẫn được giữ.',
 }
 
 const th: Catalog = {
@@ -8646,6 +8693,8 @@ const th: Catalog = {
     ideas_capture_label: 'ไอเดียใหม่',
     ideas_capture_placeholder: 'เขียนไอเดีย',
     ideas_saved_message: 'บันทึกไอเดียแล้ว',
+    channel_disconnect_title: 'ยกเลิกการเชื่อมต่อบัญชีนี้ไหม',
+    channel_disconnect_detail: 'Postdot จะเผยแพร่ที่นี่ไม่ได้จนกว่าจะเชื่อมต่อบัญชีอีกครั้ง ช่องทางและโพสต์ยังคงอยู่',
 }
 
 const hi: Catalog = {
@@ -9141,6 +9190,9 @@ const hi: Catalog = {
     ideas_capture_label: 'नया विचार',
     ideas_capture_placeholder: 'विचार लिखें',
     ideas_saved_message: 'विचार सहेजा गया',
+    channel_disconnect_title: 'इस खाते को डिसकनेक्ट करें?',
+    channel_disconnect_detail:
+        'जब तक कोई खाता फिर से कनेक्ट नहीं होता, Postdot यहाँ प्रकाशित नहीं कर सकता। चैनल और उसकी पोस्ट बनी रहती हैं।',
 }
 
 const ar: Catalog = {
@@ -9633,6 +9685,9 @@ const ar: Catalog = {
     ideas_capture_label: 'فكرة جديدة',
     ideas_capture_placeholder: 'اكتب الفكرة',
     ideas_saved_message: 'تم حفظ الفكرة',
+    channel_disconnect_title: 'هل تريد قطع اتصال هذا الحساب؟',
+    channel_disconnect_detail:
+        'لن يتمكن Postdot من النشر هنا حتى يُعاد ربط حساب. تبقى القناة ومنشوراتها.',
 }
 
 const fa: Catalog = {
@@ -10133,6 +10188,9 @@ const fa: Catalog = {
     ideas_capture_label: 'ایده جدید',
     ideas_capture_placeholder: 'ایده را بنویسید',
     ideas_saved_message: 'ایده ذخیره شد',
+    channel_disconnect_title: 'اتصال این حساب قطع شود؟',
+    channel_disconnect_detail:
+        'تا وقتی حسابی دوباره متصل نشود، Postdot نمی‌تواند اینجا منتشر کند. کانال و پست‌هایش می‌مانند.',
 }
 
 const ur: Catalog = {
@@ -10635,6 +10693,9 @@ const ur: Catalog = {
     ideas_capture_label: 'نیا خیال',
     ideas_capture_placeholder: 'خیال لکھیں',
     ideas_saved_message: 'خیال محفوظ ہوا',
+    channel_disconnect_title: 'اس اکاؤنٹ کا کنکشن منقطع کریں؟',
+    channel_disconnect_detail:
+        'جب تک کوئی اکاؤنٹ دوبارہ منسلک نہ ہو، Postdot یہاں شائع نہیں کر سکتا۔ چینل اور اس کی پوسٹس برقرار رہتی ہیں۔',
 }
 
 /* cspell:enable */
