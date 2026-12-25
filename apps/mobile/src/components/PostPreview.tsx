@@ -438,7 +438,7 @@ export function PostPreview({
                             key={index}
                             accessibilityLabel={`:${segment.shortcode}:`}
                             source={{ uri: segment.imageUrl }}
-                            style={{ width: 20, height: 20 }}
+                            style={{ width: 17, height: 17 }}
                         />
                     )
                 )}

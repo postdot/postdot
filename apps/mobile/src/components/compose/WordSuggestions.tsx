@@ -129,7 +129,7 @@ export function WordSuggestions({
                     ? say('publication_emoji_insert')
                     : say('publication_mention_suggestions_label')
             }
-            style={{ flexGrow: 0, backgroundColor: theme.surface }}
+            style={{ flexGrow: 0, flexShrink: 0, backgroundColor: theme.surface }}
             contentContainerStyle={{ gap: 4, paddingHorizontal: 8, paddingVertical: 4 }}>
             {shown.map(account => (
                 <Pressable
