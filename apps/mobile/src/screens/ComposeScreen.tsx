@@ -47,9 +47,11 @@ import {
     type ComposeFieldJump,
 } from '../components/compose/MissingFieldsNotice'
 import { ChannelPlanRows, FreeSlotButton, useFreeSlot } from '../components/compose/ScheduleChoices'
+import { ServerEmojiSheet } from '../components/compose/ServerEmojiSheet'
 import { TextAction } from '../components/compose/TextAction'
 import { ThreadMessages } from '../components/compose/ThreadMessages'
 import { useSharedDraft } from '../components/compose/use-shared-draft'
+import { useServerEmojis, WordSuggestions } from '../components/compose/WordSuggestions'
 import { useWritingHelp, WritingHelpSheet } from '../components/compose/WritingHelpSheet'
 import { SolarIcon } from '../components/Icon'
 import type { PreviewPicture } from '../components/PostPreview'
@@ -195,6 +197,7 @@ import {
     scheduleDrafts,
     type DraftToSchedule,
 } from '../lib/post-destinations'
+import { profileRemoteTraits } from '../lib/provider-capabilities'
 import { composePostActions } from '../lib/publication-actions'
 import { invalidateProjectQueries, isQueryCanceled, queryKeys } from '../lib/query-cache'
 import { takeSeed } from '../lib/share'
@@ -205,6 +208,7 @@ import { changeSharedPublicationTags, sharedPublicationTags } from '../lib/tags'
 import { contentTextStyle } from '../lib/text-direction'
 import { fontFor, RADIUS_SM } from '../lib/theme'
 import { useCachedQuery } from '../lib/use-query'
+import { completeWord, insertEmoji, wordQueryAt } from '../lib/word-suggestions'
 import { askForAltText, withWording } from '../lib/writing-help'
 import { MediaLibraryPickerSheet } from './MediaScreen'
 
@@ -508,6 +512,13 @@ export function ComposeScreen({
     const defaultSignatureText = projectSignatures.find(item => item.isDefault)?.text
     const [signaturesOpen, setSignaturesOpen] = useState(false)
     const [moreOpen, setMoreOpen] = useState(false)
+    const [replyCaret, setReplyCaret] = useState<{
+        readonly index: number
+        readonly start: number
+        readonly end: number
+        readonly placed: boolean
+    } | null>(null)
+    const [emojisOpen, setEmojisOpen] = useState(false)
     const [bodySelection, setBodySelection] = useState<
         { readonly start: number; readonly end: number } | undefined
     >(undefined)
@@ -1299,6 +1310,53 @@ export function ComposeScreen({
         if (scopeId !== null || (version !== null && version.text !== null)) {
             changeVersion({ text: next })
         } else setSharedText(next)
+    }
+
+    // The message being written: the first one, or a reply of the thread.
+    const mentionChannelId =
+        [channelId, ...chosenChannels.map(({ id }) => id)].find(
+            id =>
+                id !== null &&
+                profileRemoteTraits(profiles.get(id)).provider?.composerMentions === true
+        ) ?? null
+    const emojiSets = useServerEmojis(
+        chosenChannels
+            .map(({ id }) => id)
+            .filter(id => profileRemoteTraits(profiles.get(id)).provider?.composerEmoji === true)
+    )
+    const emojiImages = useMemo(
+        () =>
+            new Map(
+                emojiSets.flatMap(({ emojis }) =>
+                    emojis.map(({ shortcode, staticImageUrl }) => [shortcode, staticImageUrl])
+                )
+            ),
+        [emojiSets]
+    )
+    const writtenReply = replyCaret === null ? undefined : version?.thread[replyCaret.index]
+    const written =
+        replyCaret !== null && writtenReply !== undefined
+            ? { text: writtenReply, start: replyCaret.start, end: replyCaret.end }
+            : {
+                  text,
+                  start: bodySelection?.start ?? text.length,
+                  end: bodySelection?.end ?? text.length,
+              }
+    const wordQuery =
+        written.start === written.end ? wordQueryAt(written.text, written.start) : null
+
+    function write(next: { readonly text: string; readonly caret: number }) {
+        const caret = { start: next.caret, end: next.caret }
+        if (replyCaret !== null && writtenReply !== undefined && version !== null) {
+            const { index } = replyCaret
+            changeVersion({
+                thread: version.thread.map((reply, at) => (at === index ? next.text : reply)),
+            })
+            setReplyCaret({ index, ...caret, placed: true })
+            return
+        }
+        setText(next.text)
+        setBodySelection(caret)
     }
 
     /** The channels in view whose text is too long, and what a thread makes of it. */
@@ -2474,6 +2532,20 @@ export function ComposeScreen({
                         <SolarIcon name="magicWand" color={theme.ink} size={20} />
                     </Pressable>
                 ) : null}
+                {emojiSets.length === 0 ? null : (
+                    <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={say('publication_emoji_insert')}
+                        accessibilityState={{ disabled: busy }}
+                        disabled={busy}
+                        onPress={() => setEmojisOpen(true)}
+                        style={({ pressed }) => ({
+                            ...toolbarButtonStyle,
+                            opacity: busy ? 0.45 : pressed ? 0.75 : 1,
+                        })}>
+                        <SolarIcon name="smile" color={theme.ink} size={20} />
+                    </Pressable>
+                )}
                 {projectSignatures.length === 0 ? null : (
                     <Pressable
                         accessibilityRole="button"
@@ -2911,6 +2983,7 @@ export function ComposeScreen({
                                 value={text}
                                 onChangeText={setText}
                                 selection={bodySelection}
+                                onFocus={() => setReplyCaret(null)}
                                 onSelectionChange={event =>
                                     setBodySelection(event.nativeEvent.selection)
                                 }
@@ -2937,6 +3010,14 @@ export function ComposeScreen({
                                     messages={version.thread}
                                     measure={activeRules?.measure ?? null}
                                     disabled={busy}
+                                    placed={
+                                        replyCaret?.placed === true
+                                            ? { index: replyCaret.index, caret: replyCaret.start }
+                                            : null
+                                    }
+                                    onCaret={(index, selection) =>
+                                        setReplyCaret({ index, ...selection, placed: false })
+                                    }
                                     onChange={thread => changeVersion({ thread })}
                                 />
                             )}
@@ -3104,6 +3185,15 @@ export function ComposeScreen({
                     </ScrollView>
 
                     <MissingFieldsNotice items={fieldJumps} />
+                    <WordSuggestions
+                        query={wordQuery}
+                        mentionChannelId={mentionChannelId}
+                        emojiSets={emojiSets}
+                        onChoose={chosen => {
+                            if (wordQuery !== null)
+                                write(completeWord(written.text, written.start, wordQuery, chosen))
+                        }}
+                    />
                     {toolbar}
                 </View>
             </KeyboardAvoidingView>
@@ -3235,7 +3325,18 @@ export function ComposeScreen({
                 onAcceptVersions={takeVersions}
             />
 
+            <ServerEmojiSheet
+                visible={emojisOpen}
+                sets={emojiSets}
+                onClose={() => setEmojisOpen(false)}
+                onChoose={shortcode => {
+                    write(insertEmoji(written.text, written, shortcode))
+                    setEmojisOpen(false)
+                }}
+            />
+
             <PreviewSheet
+                emojis={emojiImages}
                 visible={previewOpen}
                 onClose={() => setPreviewOpen(false)}
                 channels={(channels ?? [])

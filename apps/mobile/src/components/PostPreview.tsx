@@ -11,14 +11,16 @@ import {
 } from '@postdot/post-look'
 import { Image, type ImageSource } from 'expo-image'
 import { useMemo, useState, type ReactNode } from 'react'
-import { ScrollView, Text, View } from 'react-native'
+import { Image as InlineImage, ScrollView, Text, View } from 'react-native'
 import Svg, { Path } from 'react-native-svg'
 
 import { formatLocaleNumber } from '../lib/dates'
 import { formatList } from '../lib/list-format'
+import { profileRemoteTraits } from '../lib/provider-capabilities'
 import { useApp } from '../lib/state'
 import { contentTextStyle } from '../lib/text-direction'
 import { fontFor } from '../lib/theme'
+import { emojiSegments } from '../lib/word-suggestions'
 import { ChannelAvatar } from './brand/ChannelAvatar'
 import { SolarIcon, type IconName } from './Icon'
 
@@ -341,6 +343,8 @@ function Pictures({
     )
 }
 
+const noEmojis: ReadonlyMap<string, string> = new Map()
+
 /**
  * The post as one channel shows it, drawn from the same look and the same rules as Studio's
  * preview. The text uses the phone's own typeface, as the networks do.
@@ -351,6 +355,7 @@ export function PostPreview({
     messages,
     pictures,
     threadPictures,
+    emojis,
 }: {
     readonly channel: PreviewChannel
     /** What the channel publishes as a title, empty when it takes none. */
@@ -360,6 +365,8 @@ export function PostPreview({
     readonly pictures: readonly PreviewPicture[]
     /** What each reply attaches, by reply. */
     readonly threadPictures?: readonly (readonly PreviewPicture[])[]
+    /** Where the server's own emojis are drawn from, by name. */
+    readonly emojis?: ReadonlyMap<string, string>
 }) {
     const { say, dark, locale, theme } = useApp()
     const look = postLookFor(
@@ -394,6 +401,12 @@ export function PostPreview({
     const column = !edgeToEdge && !article
     const actions = look !== null && !article && look.layout !== 'message' && look.actions !== false
 
+    // A network that has no emojis of its own shows the name as it is written.
+    const drawn =
+        profileRemoteTraits(channel.profile, network).provider?.composerEmoji === true
+            ? (emojis ?? noEmojis)
+            : noEmojis
+
     const words = (text: string) => {
         const cut = unfolded.has(text) ? undefined : fold?.(text)
         const folded = cut?.folded === true
@@ -416,7 +429,19 @@ export function PostPreview({
                 {look?.captionAuthor === true ? (
                     <Text style={{ fontWeight: '600' }}>{`${channel.name} `}</Text>
                 ) : null}
-                {folded ? cut.shown : text}
+                {emojiSegments(folded ? cut.shown : text, drawn).map((segment, index) =>
+                    segment.kind === 'text' ? (
+                        segment.value
+                    ) : (
+                        // Inside a line of text only the platform's own image lays out.
+                        <InlineImage
+                            key={index}
+                            accessibilityLabel={`:${segment.shortcode}:`}
+                            source={{ uri: segment.imageUrl }}
+                            style={{ width: 20, height: 20 }}
+                        />
+                    )
+                )}
                 {folded ? <Text style={{ color: colors.muted }}>{'… '}</Text> : null}
             </Text>
         )

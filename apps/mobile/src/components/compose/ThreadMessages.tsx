@@ -12,11 +12,16 @@ export function ThreadMessages({
     messages,
     measure,
     disabled,
+    placed,
+    onCaret,
     onChange,
 }: {
     readonly messages: readonly string[]
     readonly measure: TextMeasure | null
     readonly disabled: boolean
+    /** Where the caret was put for the person, in one message, until they move it. */
+    readonly placed?: { readonly index: number; readonly caret: number } | null
+    readonly onCaret?: (index: number, selection: { start: number; end: number }) => void
     readonly onChange: (messages: readonly string[]) => void
 }) {
     const { say, theme, locale } = useApp()
@@ -80,6 +85,12 @@ export function ThreadMessages({
                     value={message}
                     editable={!disabled}
                     autoFocus={message === ''}
+                    selection={
+                        placed?.index === index
+                            ? { start: placed.caret, end: placed.caret }
+                            : undefined
+                    }
+                    onSelectionChange={event => onCaret?.(index, event.nativeEvent.selection)}
                     onChangeText={next =>
                         onChange(messages.map((text, at) => (at === index ? next : text)))
                     }

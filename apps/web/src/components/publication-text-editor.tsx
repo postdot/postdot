@@ -22,7 +22,7 @@ import {
     formatMentionInsertion,
     mentionKeyAction,
     replaceMentionRange,
-} from '@/lib/mention-autocomplete'
+} from '@postdot/core'
 import { insertSignatureAtSelection, insertTextAtSelection } from '@/lib/text-insertion'
 import type { ChannelCustomEmojiSet } from '@/lib/use-channel-composer-emoji'
 import { useMentionSuggestions } from '@/lib/use-channel-composer-emoji'

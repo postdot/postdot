@@ -50,6 +50,7 @@ import { noteWrite } from './query-cache'
 import { reachability } from './reachability'
 import type { SearchResultItem } from './search'
 import type { ProjectPostPolicy, TrashedPost } from './trash'
+import type { ServerEmojiSet, SuggestedAccount } from './word-suggestions'
 
 /**
  * One pending approval request as the list endpoint sends it: the request
@@ -1142,6 +1143,57 @@ export async function listPublicationsPage(
 }
 
 /** The best-time hint for one channel: ranked weekday and hour slots, or the honest insufficient line. */
+interface ComposerReads {
+    readonly emoji: {
+        get(options?: object): Promise<
+            TreatyLikeResult<{
+                readonly instance: string
+                readonly emojis: ServerEmojiSet['emojis']
+            }>
+        >
+    }
+    readonly mentions: {
+        get(
+            options: object
+        ): Promise<TreatyLikeResult<{ readonly suggestions: readonly SuggestedAccount[] }>>
+    }
+}
+
+/** What a channel's own server offers to whoever writes for it. */
+function composerReads(client: PostdotClient, projectId: string, channelId: string) {
+    return (
+        client.api.projects({ projectId }).channels({ channelId }) as unknown as {
+            readonly composer: ComposerReads
+        }
+    ).composer
+}
+
+export async function listServerEmoji(
+    client: PostdotClient,
+    projectId: string,
+    channelId: string
+): Promise<ServerEmojiSet> {
+    const { emojis, instance } = unwrap(
+        await composerReads(client, projectId, channelId).emoji.get()
+    )
+    return { channelId, instance, emojis }
+}
+
+export async function suggestAccounts(
+    client: PostdotClient,
+    projectId: string,
+    channelId: string,
+    query: string,
+    signal: AbortSignal
+): Promise<readonly SuggestedAccount[]> {
+    return unwrap(
+        await composerReads(client, projectId, channelId).mentions.get({
+            query: { q: query },
+            ...readOptions(signal),
+        })
+    ).suggestions
+}
+
 /** The next posting time these channels all have free. */
 export async function findFreeSlot(
     client: PostdotClient,

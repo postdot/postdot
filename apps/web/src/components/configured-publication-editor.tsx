@@ -27,7 +27,7 @@ import {
     detectMentionQuery,
     formatMentionInsertion,
     mentionKeyAction,
-} from '@/lib/mention-autocomplete'
+} from '@postdot/core'
 import type { ChannelCustomEmojiSet } from '@/lib/use-channel-composer-emoji'
 import { useMentionSuggestions } from '@/lib/use-channel-composer-emoji'
 import * as m from '@/paraglide/messages.js'

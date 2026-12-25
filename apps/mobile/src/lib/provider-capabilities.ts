@@ -11,6 +11,9 @@ const TELEGRAM_REMOVAL_WINDOW_MS = 48 * 60 * 60 * 1000
 export interface ProviderRemoteCapabilities {
     readonly id: string
     readonly name: string
+    /** The network suggests accounts for an @mention, and draws its own emojis in a post. */
+    readonly composerMentions?: boolean
+    readonly composerEmoji?: boolean
     readonly supportsRemoteEdit?: boolean
     readonly supportsRemotePin?: boolean
     readonly supportsRemoteRemoval?: boolean
@@ -26,6 +29,7 @@ const providers: Readonly<Record<string, ProviderRemoteCapabilities>> = {
     bluesky: {
         id: 'bluesky',
         name: 'Bluesky',
+        composerMentions: true,
         supportsRemoteRemoval: true,
         supportsRemotePin: true,
         threadReceiptNeedsCid: true,
@@ -66,10 +70,23 @@ const providers: Readonly<Record<string, ProviderRemoteCapabilities>> = {
     mastodon: {
         id: 'mastodon',
         name: 'Mastodon',
+        composerMentions: true,
+        composerEmoji: true,
         supportsRemoteRemoval: true,
         supportsRemotePin: true,
         supportsRemoteEdit: true,
         removalNoteKey: studioKey('publication_remote_removal_mastodon_note'),
+    },
+    misskey: {
+        id: 'misskey',
+        name: 'Misskey',
+        composerEmoji: true,
+    },
+    pixelfed: {
+        id: 'pixelfed',
+        name: 'Pixelfed',
+        composerMentions: true,
+        composerEmoji: true,
     },
     telegram: {
         id: 'telegram',
