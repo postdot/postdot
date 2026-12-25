@@ -34,9 +34,9 @@ export type MenuIcon =
     | 'trash'
     | 'upload'
 
-/** Something with a picture of its own: a project, a workspace, a client, a channel or a person. */
+/** Something with a picture: a project, a workspace, a client, a channel, a person, a platform. */
 export interface MenuPicture {
-    readonly kind: 'place' | 'channel' | 'person'
+    readonly kind: 'place' | 'channel' | 'person' | 'platform'
     /** As the server gave it, with its picture. */
     readonly of: { readonly id: string; readonly name: string }
 }
@@ -45,6 +45,8 @@ export const placePicture = (of: MenuPicture['of']): MenuPicture => ({ kind: 'pl
 export const channelPicture = (of: MenuPicture['of']): MenuPicture => ({ kind: 'channel', of })
 
 export const personPicture = (of: MenuPicture['of']): MenuPicture => ({ kind: 'person', of })
+
+export const platformPicture = (of: MenuPicture['of']): MenuPicture => ({ kind: 'platform', of })
 
 export interface MenuItem {
     readonly id: string

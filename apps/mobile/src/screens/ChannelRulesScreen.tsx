@@ -16,9 +16,8 @@ import { isAuthenticationError } from '../lib/api'
 import {
     applyRules,
     readRules,
-    refusedLines,
-    RulesRefusedError,
     rulesChanges,
+    rulesFailure,
     storeRules,
     weighRules,
     type ChannelRules,
@@ -27,7 +26,6 @@ import {
 } from '../lib/channel-rules'
 import { formatLocaleNumber } from '../lib/dates'
 import { invalidateProjectQueries, queryKeys } from '../lib/query-cache'
-import { refusalWord } from '../lib/refusals'
 import { useApp } from '../lib/state'
 import { fontFor } from '../lib/theme'
 import { useCachedQuery } from '../lib/use-query'
@@ -133,14 +131,7 @@ function RulesForm({
             await run()
         } catch (caught) {
             if (isAuthenticationError(caught)) void expireSession()
-            else
-                setError(
-                    caught instanceof RulesRefusedError
-                        ? [say('profile_definition_invalid'), ...refusedLines(caught, say)].join(
-                              '\n'
-                          )
-                        : say(refusalWord(caught))
-                )
+            else setError(rulesFailure(caught, say))
         } finally {
             setBusy(false)
         }

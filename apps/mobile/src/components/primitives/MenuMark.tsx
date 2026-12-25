@@ -6,6 +6,7 @@ import { useApp } from '../../lib/state'
 import { fontFor, RADIUS } from '../../lib/theme'
 import { ChannelAvatar } from '../brand/ChannelAvatar'
 import { ProjectMark } from '../brand/ProjectMark'
+import { ProviderLogo } from '../brand/ProviderLogo'
 import type { MenuPicture } from './menu-types'
 
 /** As wide as the place of an icon, so the names of a menu stay in line. */
@@ -31,6 +32,8 @@ export function MenuMark({
                 foregroundColor={theme.ink}
             />
         )
+    if (kind === 'platform')
+        return <ProviderLogo profileId={of.id} size={size - 4} color={theme.ink} />
     if (kind === 'place')
         return <ProjectMark project={of} hue={more.hue ?? null} server={connection} size={size} />
     const image = channelImageUrl(of)

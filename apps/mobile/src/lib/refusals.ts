@@ -3,11 +3,14 @@ import { studioKey, type StudioMessageKey } from './studio-messages'
 
 /** What each refusal of the server means, in Studio's words (`apiErrorMessage` there). */
 const reasons: Readonly<Record<string, StudioMessageKey>> = {
+    credential_exists: studioKey('api_credential_exists'),
     forbidden: studioKey('api_forbidden'),
+    invalid_connection: studioKey('api_invalid_connection'),
     invalid_input: studioKey('api_invalid_input'),
     network_policy_denied: studioKey('api_network_policy_denied'),
     network_resolution_failed: studioKey('api_network_resolution_failed'),
     not_found: studioKey('api_not_found'),
+    publisher_exists: studioKey('api_publisher_exists'),
     publisher_has_active_work: studioKey('api_publisher_has_active_work'),
     resource_read_only: studioKey('lifecycle_error_read_only'),
     retirement_required: studioKey('api_retirement_required'),

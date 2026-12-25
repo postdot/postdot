@@ -3,9 +3,8 @@ import { expect, test } from 'bun:test'
 import {
     validateCustomHttpAuthenticationBinding,
     type DeclarativeHttpExecutionContract,
-} from '@postdot/core'
-
-import { customHttpAuthenticationKinds } from './custom-http-authentication'
+} from '../channel-transport'
+import { customHttpAuthenticationKinds } from './connection'
 
 const webhook: DeclarativeHttpExecutionContract = {
     kind: 'declarative_http',
