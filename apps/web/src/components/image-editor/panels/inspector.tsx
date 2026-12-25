@@ -10,6 +10,7 @@ import {
     isOpenShape,
     type Layer,
     type LayerPatch,
+    type PathLayer,
     matchPreset,
     MAX_FONT_SIZE,
     MAX_PAGE_SIZE,
@@ -49,6 +50,7 @@ import { AlignRightIcon } from '@solar-icons/react/linear/align-right'
 import { AlignTopIcon } from '@solar-icons/react/linear/align-top'
 import { AlignVerticalCenterIcon } from '@solar-icons/react/linear/align-vertical-center'
 import { CropMinimalisticIcon } from '@solar-icons/react/linear/crop-minimalistic'
+import { PenToolIcon } from '@solar-icons/react/linear/pen-tool'
 import { TextAlignCenterIcon } from '@solar-icons/react/linear/text-align-center'
 import { TextAlignLeftIcon } from '@solar-icons/react/linear/text-align-left'
 import { TextAlignRightIcon } from '@solar-icons/react/linear/text-align-right'
@@ -62,6 +64,7 @@ import { boxOf } from '../canvas/image-canvas'
 import type { LayerImages } from '../canvas/layer-images'
 import { fitText, layerHeight, loadFont } from '../model/text-layout'
 import type { History } from '../model/use-history'
+import type { Pen } from '../model/use-pen'
 import { AdjustSection } from './adjust-section'
 import { ColorField } from './color-picker'
 import {
@@ -76,6 +79,7 @@ import { EffectsSection } from './effects-section'
 import { FontPicker } from './font-picker'
 import { NumberField } from './number-field'
 import { colors, OptionalColor } from './optional-color'
+import { LineLook, PointsSection } from './path-panel'
 import { row, Section, segment, segments, ShapeRow } from './section'
 
 interface InspectorProps {
@@ -85,7 +89,9 @@ interface InspectorProps {
     readonly original: Size | null
     readonly used: readonly string[]
     readonly ink: string
+    readonly pen: Pen
     readonly onCrop: (id: string) => void
+    readonly onEditPoints: (id: string) => void
 }
 
 /** The properties of what is selected, or of the page when nothing is. */
@@ -96,11 +102,22 @@ export function Inspector({
     original,
     used,
     ink,
+    pen,
     onCrop,
+    onEditPoints,
 }: InspectorProps) {
     const single = selected.length === 1 ? selected[0]! : null
     if (selected.length === 0)
         return <PageProperties {...{ history, images, original, used, onCrop }} />
+    const shaped = pen.shaped !== null && pen.shaped.id === single?.id ? pen.shaped : null
+    // While its points are moved or drawn, a path is not placed as a whole.
+    if (single?.kind === 'path' && (shaped !== null || pen.draft !== null))
+        return (
+            <>
+                {shaped ? <PointsSection history={history} pen={pen} layer={shaped} /> : null}
+                <ShapeProperties {...{ history, used }} layer={single} />
+            </>
+        )
     return (
         <>
             <Arrange history={history} selected={selected} />
@@ -109,8 +126,19 @@ export function Inspector({
                     <Placement history={history} layer={single} />
                     {single.kind === 'text' ? (
                         <TextProperties {...{ history, used, ink }} layer={single} />
-                    ) : single.kind === 'shape' ? (
-                        <ShapeProperties {...{ history, used }} layer={single} />
+                    ) : single.kind === 'shape' || single.kind === 'path' ? (
+                        <>
+                            {single.kind === 'path' && !single.locked ? (
+                                <Button
+                                    type="button"
+                                    variant="secondary"
+                                    onClick={() => onEditPoints(single.id)}>
+                                    <PenToolIcon aria-hidden="true" />
+                                    {m.image_path_edit_label()}
+                                </Button>
+                            ) : null}
+                            <ShapeProperties {...{ history, used }} layer={single} />
+                        </>
                     ) : single.kind === 'blur' ? (
                         <BlurProperties history={history} layer={single} />
                     ) : single.kind === 'drawing' ? (
@@ -588,10 +616,10 @@ function ShapeProperties({
     used,
 }: {
     readonly history: History<ImageDocument>
-    readonly layer: ShapeLayer
+    readonly layer: ShapeLayer | PathLayer
     readonly used: readonly string[]
 }) {
-    if (isOpenShape(layer.shape)) {
+    if (layer.kind === 'shape' && isOpenShape(layer.shape)) {
         return (
             <Section>
                 <div className={row}>
@@ -633,6 +661,9 @@ function ShapeProperties({
                 onColor={stroke => edit(history, layer, { stroke })}
                 onWidth={strokeWidth => edit(history, layer, { strokeWidth }, 'thickness')}
             />
+            {layer.kind === 'path' && layer.stroke !== null ? (
+                <LineLook layer={layer} onChange={look => edit(history, layer, look)} />
+            ) : null}
         </>
     )
 }
@@ -718,7 +749,7 @@ function PageProperties({
     original,
     used,
     onCrop,
-}: Omit<InspectorProps, 'selected' | 'ink'>) {
+}: Pick<InspectorProps, 'history' | 'images' | 'original' | 'used' | 'onCrop'>) {
     const { page } = history.document
     const photo = basePhoto(history.document)
     const current = matchPreset(page, original)

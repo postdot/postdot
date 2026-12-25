@@ -278,6 +278,27 @@ test('an agent composes a design, sees it, corrects it and exports it', async ()
         })
         expect(await right.json()).toMatchObject({ design: { revision: 2 } })
 
+        // A path is written by its points, and says what is wrong with them.
+        const drawn = async (points: unknown) =>
+            call(`${root}/image-designs/compose`, 'POST', {
+                name: 'Wave',
+                changes: [
+                    {
+                        do: 'add',
+                        layer: { kind: 'path', points, stroke: '#0b3d3a', cap: 'butt' },
+                    },
+                ],
+            })
+        const wave = await drawn([
+            { x: 100, y: 200, out: { x: 0, y: -100 } },
+            { x: 300, y: 200, in: { x: 0, y: -100 } },
+        ])
+        expect(await wave.json()).toMatchObject({
+            layers: [{ kind: 'path', x: 100, y: 125, width: 200, height: 75 }],
+        })
+        expect((await drawn([{ x: 100, y: 200 }])).status).toBe(400)
+        expect((await drawn([{ x: 100, y: 'low' }])).status).toBe(422)
+
         const undone = await call(`${root}/image-designs/${design.id}/undo`, 'POST', {
             revision: 2,
         })

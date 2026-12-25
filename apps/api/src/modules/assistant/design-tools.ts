@@ -68,9 +68,10 @@ const changesParameter = {
         'page: width, height, color.',
         'add: layer, place. set: id, layer with only the fields to change, place. place: id, place.',
         'remove, ungroup: ids. group: ids, name; groups can hold groups. order: ids, to front, forward, backward or back.',
-        'layer.kind is text, image, shape, vector or blur. Every layer has name, x, y, width, height (a text finds its own), rotation, opacity, as numbers in page pixels.',
+        'layer.kind is text, image, shape, path, vector or blur. Every layer has name, x, y, width, height (a text finds its own), rotation, opacity, as numbers in page pixels.',
         `text: text, fontSize, typeface (${FONTS.map(({ id }) => id).join(', ')}), weight (100 to 900), italic, align, color, background. image: assetId, radius.`,
         'shape: shape (rect, ellipse, line, arrow), fill, stroke, strokeWidth, radius. vector: svg.',
+        'path: points [{x, y, in, out}] in page pixels, in and out being {x, y} from their point to bend the line; closed, fill, stroke, strokeWidth.',
         'place: {x: left, center or right, y: top, middle or bottom, margin}; prefer it to guessed numbers.',
         'Colors are #rrggbb. The last layer is on top. A new page is 1080 × 1080 and white.',
     ].join(' '),
@@ -86,6 +87,9 @@ async function listDesigns(api: AssistantApi, project: Project): Promise<Organiz
 const link = (project: Project, id: string) =>
     `${studioProjectPath(project.id)}/media?designId=${encode(id)}`
 
+/** A longer path is a drawing: its numbers would tell a model nothing. */
+const MAX_POINTS_READ = 60
+
 /** What a layer says, without what it leaves at rest or what no model needs to read. */
 function layerSummary(layer: Json): Json {
     return Object.fromEntries(
@@ -98,6 +102,8 @@ function layerSummary(layer: Json): Json {
                 return Object.keys(inner).length === 0 ? [] : [[name, inner]]
             }
             if (Array.isArray(value) && value.length === 0) return []
+            if (name === 'points' && Array.isArray(value) && value.length > MAX_POINTS_READ)
+                return [[name, `(${value.length} points)`]]
             if (name === 'svg') return [[name, `(${String(value).length} characters)`]]
             if (typeof value === 'number') return [[name, Math.round(value * 100) / 100]]
             if (typeof value === 'string' && value.length > 300)

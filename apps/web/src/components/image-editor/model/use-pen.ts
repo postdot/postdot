@@ -1,0 +1,134 @@
+import {
+    isSmooth,
+    pagePath,
+    patchLayers,
+    pathFromShape,
+    withJoint,
+    withPagePath,
+    type ImageDocument,
+    type PathLayer,
+    type PathPoint,
+    type Point,
+} from '@postdot/image-model'
+import { useState } from 'react'
+
+import type { History } from './use-history'
+
+const pathIn = (document: ImageDocument, id: string | undefined): PathLayer | null => {
+    const layer = document.layers.find(item => item.id === id)
+    return layer?.kind === 'path' && !layer.hidden && !layer.locked ? layer : null
+}
+
+/**
+ * The path being drawn, or the one whose points are being moved. The document holds the path from
+ * its first point on: each point is a step of the history, and undoing takes them back one by one.
+ */
+export function usePen(history: History<ImageDocument>) {
+    const [drawing, setDrawing] = useState<{ id: string; before: ImageDocument } | null>(null)
+    const [shaping, setShaping] = useState<{ id: string; picked: readonly number[] } | null>(null)
+    const draft = pathIn(history.document, drawing?.id)
+    const shaped = pathIn(history.document, shaping?.id)
+    // Undoing can leave fewer points than were picked.
+    const picked = shaped
+        ? shaping!.picked.filter(index => index < shaped.points.length)
+        : ([] as number[])
+
+    const drop = (id: string) =>
+        history.update(current => ({
+            ...current,
+            layers: current.layers.filter(layer => layer.id !== id),
+        }))
+
+    /** Changes the points of the path being shaped, given on the page. */
+    const change = (
+        next: (points: PathPoint[], layer: PathLayer) => readonly PathPoint[],
+        key?: string
+    ) =>
+        history.apply(
+            current =>
+                patchLayers(current, shaped ? [shaped.id] : [], layer =>
+                    layer.kind === 'path' ? withPagePath(layer, next(pagePath(layer), layer)) : {}
+                ),
+            key && shaped ? `${key} ${shaped.id}` : undefined
+        )
+
+    /** Keeps what is drawn as it is. A point alone is not a path, and leaves no trace. */
+    function finish() {
+        if (drawing === null) return
+        setDrawing(null)
+        const layer = pathIn(history.read(), drawing.id)
+        if (layer === null || layer.points.length > 1) return
+        if (pathIn(drawing.before, drawing.id)) drop(drawing.id)
+        else history.rewind(drawing.before)
+    }
+
+    return {
+        draft,
+        /** Draws on from the last point of this path, or from a first one about to be added. */
+        begin: (id: string, before: ImageDocument) => setDrawing({ id, before }),
+        finish,
+        /** Takes the last point back. */
+        shorten() {
+            if (draft === null) return
+            if (draft.points.length < 2) return finish()
+            history.update(current =>
+                patchLayers(current, [draft.id], layer =>
+                    layer.kind === 'path' ? withPagePath(layer, pagePath(layer).slice(0, -1)) : {}
+                )
+            )
+        },
+
+        shaped,
+        picked,
+        /** Opens the points of a path. A shape becomes one. */
+        shape(id: string) {
+            history.update(current => {
+                const layer = current.layers.find(item => item.id === id)
+                return layer?.kind === 'shape'
+                    ? patchLayers(current, [id], () => pathFromShape(layer))
+                    : current
+            })
+            setShaping({ id, picked: [] })
+        },
+        leave: () => setShaping(null),
+        pick: (points: readonly number[]) =>
+            setShaping(now => now && { ...now, picked: [...points].sort((a, b) => a - b) }),
+        removePicked() {
+            if (shaped === null || picked.length === 0) return
+            setShaping({ id: shaped.id, picked: [] })
+            if (shaped.points.length - picked.length < 2) {
+                setShaping(null)
+                drop(shaped.id)
+                return
+            }
+            change(points => points.filter((_, index) => !picked.includes(index)))
+        },
+        move: (by: Point, key: string) =>
+            change(
+                points =>
+                    points.map((point, index) =>
+                        picked.includes(index)
+                            ? { ...point, x: point.x + by.x, y: point.y + by.y }
+                            : point
+                    ),
+                key
+            ),
+        place: (index: number, to: Partial<Point>, key: string) =>
+            change(
+                points => points.map((point, at) => (at === index ? { ...point, ...to } : point)),
+                key
+            ),
+        join: (points: readonly number[], smooth: boolean) =>
+            change((all, layer) =>
+                points.reduce((now, index) => withJoint(now, layer.closed, index, smooth), all)
+            ),
+        /** Whether every picked point is smooth, or a corner; null when they differ. */
+        smooth(): boolean | null {
+            if (shaped === null || picked.length === 0) return null
+            const found = new Set(picked.map(index => isSmooth(shaped.points[index]!)))
+            return found.size === 1 ? [...found][0]! : null
+        },
+    }
+}
+
+export type Pen = ReturnType<typeof usePen>
