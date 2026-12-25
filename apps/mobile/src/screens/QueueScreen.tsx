@@ -18,6 +18,7 @@ import { LinearTransition } from 'react-native-reanimated'
 import { SolarIcon } from '../components/Icon'
 import { PostRowItem } from '../components/PostRowItem'
 import { ActionButton } from '../components/primitives/ActionButton'
+import { Menu } from '../components/primitives/Menu'
 import { PlanActions } from '../components/queue/PlanActions'
 import { hasCardThumbnail } from '../components/queue/publication-card'
 import { LIST_END } from '../components/tabs/list-end'
@@ -26,24 +27,45 @@ import {
     isAuthenticationError,
     isTimeoutError,
     listAllPublications,
+    listChannels,
+    listProjectMembers,
+    listProjectTags,
     listPublicationsPage,
     type PublicationsPage,
 } from '../lib/api'
 import { parseDateTimeLocal } from '../lib/date-time'
 import { formatDay, formatLocaleNumber } from '../lib/dates'
 import type { MessageKey } from '../lib/i18n'
+import { formatList } from '../lib/list-format'
+import { readCampaigns } from '../lib/marketing'
 import { selectionOf } from '../lib/plan-selection'
 import type { PostRow } from '../lib/post-rows'
 import { isQueryCanceled, queryCache, queryKeys } from '../lib/query-cache'
 import { dayKey, groupQueue, mergePage, tomorrowDayKey, type QueuePublication } from '../lib/queue'
 import {
     flattenQueue,
+    flattenSortedQueue,
     queueFilterCounts,
     queueRowType,
     type QueueFilter,
     type QueueRow,
     type QueueSectionId,
 } from '../lib/queue-feed'
+import {
+    applyClientQueueFilters,
+    buildQueueFilterMenu,
+    clearQueueRefinements,
+    DEFAULT_QUEUE_FILTERS,
+    hasQueueNarrowingFilters,
+    hasQueueRefinements,
+    queueFilterSummary,
+    queueQueryScopeKey,
+    queueServerParams,
+    readQueueFilters,
+    writeQueueFilters,
+    type QueueFilterCatalog,
+    type QueueFilterState,
+} from '../lib/queue-filters'
 import { useApp } from '../lib/state'
 import { fontFor, RADIUS_SM } from '../lib/theme'
 import { useCachedQuery } from '../lib/use-query'
@@ -62,6 +84,7 @@ const filterKeys: Record<Exclude<QueueFilter, 'all'>, MessageKey> = {
     planned: 'state_planned',
     drafts: 'queue_filter_drafts',
     attention: 'queue_attention',
+    published: 'queue_published',
     cancelled: 'publication_state_cancelled',
 }
 
@@ -71,6 +94,7 @@ const filterOrder: readonly QueueFilter[] = [
     'planned',
     'drafts',
     'attention',
+    'published',
     'cancelled',
 ]
 
@@ -177,30 +201,143 @@ export function QueueScreen({
     const [loadingMore, setLoadingMore] = useState(false)
     const [loadMoreFailed, setLoadMoreFailed] = useState<'error' | 'timeout' | null>(null)
     const [selected, setSelected] = useState<QueuePublication | null>(null)
-    const [filter, setFilter] = useState<QueueFilter>(initialFilter)
+    const [filterState, setFilterState] = useState<QueueFilterState>(() =>
+        readQueueFilters(projectId, initialFilter)
+    )
+    useEffect(() => {
+        setFilterState(readQueueFilters(projectId, initialFilter))
+    }, [projectId, initialFilter])
+    const updateFilters = useCallback(
+        (next: QueueFilterState) => {
+            setFilterState(next)
+            writeQueueFilters(projectId, next)
+        },
+        [projectId]
+    )
+    const filter = filterState.tab
+    const setFilter = useCallback(
+        (tab: QueueFilter) => {
+            updateFilters({ ...filterState, tab })
+        },
+        [filterState, updateFilters]
+    )
     // Where the sheet rises from.
     const [sheetOriginY, setSheetOriginY] = useState<number | null>(null)
     // The posts chosen for one action; null while nothing is being chosen.
     const [chosen, setChosen] = useState<ReadonlySet<string> | null>(null)
+    const serverParams = useMemo(() => queueServerParams(filterState), [filterState])
+    const scopeKey = useMemo(() => queueQueryScopeKey(filterState), [filterState])
+    const queryKey = projectId === null ? null : queryKeys.publicationsFiltered(projectId, scopeKey)
     const loadPage = useCallback(
         async (signal: AbortSignal): Promise<PublicationsPage> => {
             if (client === null || projectId === null) return { publications: [], nextCursor: null }
             // The queue reads rows only, never the page summary.
-            return listPublicationsPage(client, projectId, { signal, includeSummary: false })
+            return listPublicationsPage(client, projectId, {
+                ...serverParams,
+                signal,
+                includeSummary: false,
+            })
         },
-        [client, projectId]
+        [client, projectId, serverParams]
     )
-    const queue = useCachedQuery(
-        projectId === null ? null : queryKeys.publications(projectId),
-        loadPage
-    )
+    const queue = useCachedQuery(queryKey, loadPage)
     const { refresh, revalidate, mutate } = queue
-    const page = queue.data ?? null
-    const items = page === null ? null : page.publications
+    // Keep the previous page on screen while a new filter loads so the list never blinks to a spinner.
+    const [keptPage, setKeptPage] = useState<{
+        readonly projectId: string
+        readonly page: PublicationsPage
+    } | null>(null)
+    useEffect(() => {
+        if (projectId !== null && queue.data !== undefined) {
+            setKeptPage({ projectId, page: queue.data })
+        }
+    }, [projectId, queue.data])
+    const page =
+        queue.data ?? (keptPage !== null && keptPage.projectId === projectId ? keptPage.page : null)
+    const filterUpdating = queue.isLoading && page !== null
+    const rawItems = page === null ? null : page.publications
+    const items = useMemo(
+        () => (rawItems === null ? null : applyClientQueueFilters(rawItems, filterState)),
+        [rawItems, filterState]
+    )
     const nextCursor = page === null ? null : page.nextCursor
     const error = queue.error === null ? null : isTimeoutError(queue.error) ? 'timeout' : 'error'
     const selectedItem =
         selected === null ? null : (items?.find(item => item.id === selected.id) ?? selected)
+
+    const loadChannels = useCallback(
+        async (signal: AbortSignal) => {
+            if (client === null || projectId === null) return []
+            return listChannels(client, projectId, signal)
+        },
+        [client, projectId]
+    )
+    const channelQuery = useCachedQuery(
+        projectId === null ? null : queryKeys.channels(projectId),
+        loadChannels
+    )
+    const loadTags = useCallback(
+        async (signal: AbortSignal) => {
+            if (client === null || projectId === null) return []
+            return listProjectTags(client, projectId, signal)
+        },
+        [client, projectId]
+    )
+    const tagsQuery = useCachedQuery(
+        projectId === null ? null : queryKeys.projectTags(projectId),
+        loadTags
+    )
+    const loadCampaigns = useCallback(async () => {
+        if (client === null || projectId === null) return null
+        return readCampaigns(client, projectId)
+    }, [client, projectId])
+    const campaignsQuery = useCachedQuery(
+        projectId === null ? null : queryKeys.campaigns(projectId),
+        loadCampaigns
+    )
+    const loadMembers = useCallback(
+        async (signal: AbortSignal) => {
+            if (client === null || projectId === null) return []
+            return listProjectMembers(client, projectId, signal)
+        },
+        [client, projectId]
+    )
+    const membersQuery = useCachedQuery(
+        projectId === null ? null : queryKeys.people(projectId),
+        loadMembers
+    )
+    const catalog = useMemo<QueueFilterCatalog>(
+        () => ({
+            channels: (channelQuery.data ?? []).map(ch => ({ id: ch.id, name: ch.name })),
+            tags: (tagsQuery.data ?? []).map(tag => ({ id: tag.id, name: tag.name })),
+            campaigns:
+                campaignsQuery.data === undefined || campaignsQuery.data === null
+                    ? null
+                    : campaignsQuery.data.map(campaign => ({
+                          id: campaign.id,
+                          name: campaign.name,
+                      })),
+            teamProject: (membersQuery.data?.length ?? 0) > 1,
+        }),
+        [channelQuery.data, tagsQuery.data, campaignsQuery.data, membersQuery.data]
+    )
+    const filterMenuGroups = useMemo(
+        () =>
+            buildQueueFilterMenu({
+                state: filterState,
+                catalog,
+                locale,
+                say,
+                onChange: updateFilters,
+            }),
+        [filterState, catalog, locale, say, updateFilters]
+    )
+    const filterSummary = useMemo(
+        () => queueFilterSummary(filterState, catalog, locale, say),
+        [filterState, catalog, locale, say]
+    )
+    const refinementsActive = hasQueueRefinements(filterState)
+    const narrowingActive = hasQueueNarrowingFilters(filterState)
 
     useEffect(() => {
         if (isAuthenticationError(queue.error)) void expireSession()
@@ -270,13 +407,13 @@ export function QueueScreen({
     }, [client, projectId])
 
     const loadMore = useCallback(async () => {
-        if (client === null || projectId === null) return
+        if (client === null || projectId === null || queryKey === null) return
         const current = queue.data
         if (current === undefined || current.nextCursor === null) return
         loadMoreRequest.current?.abort()
         const controller = new AbortController()
         loadMoreRequest.current = controller
-        const key = queryKeys.publications(projectId)
+        const key = queryKey
         // A mutation makes this page stale while it is in flight, so the read
         // stops instead of merging into an answer that moved on.
         const stopOnInvalidate = queryCache.subscribe(prefix => {
@@ -286,6 +423,7 @@ export function QueueScreen({
         setLoadMoreFailed(null)
         try {
             const next = await listPublicationsPage(client, projectId, {
+                ...serverParams,
                 cursor: current.nextCursor,
                 signal: controller.signal,
                 // The merged page keeps the first page's shape; the phone
@@ -312,7 +450,7 @@ export function QueueScreen({
             if (loadMoreRequest.current === controller) loadMoreRequest.current = null
             setLoadingMore(false)
         }
-    }, [client, projectId, queue.data, mutate, expireSession])
+    }, [client, projectId, queryKey, serverParams, queue.data, mutate, expireSession])
 
     const groups = useMemo(
         () => (items === null ? null : groupQueue(items, Date.now(), projectTimeZone)),
@@ -321,15 +459,26 @@ export function QueueScreen({
     const counts = useMemo(
         () =>
             groups === null
-                ? { all: 0, scheduled: 0, planned: 0, drafts: 0, attention: 0, cancelled: 0 }
-                : queueFilterCounts(groups),
-        [groups]
+                ? {
+                      all: 0,
+                      scheduled: 0,
+                      planned: 0,
+                      drafts: 0,
+                      attention: 0,
+                      published: 0,
+                      cancelled: 0,
+                  }
+                : queueFilterCounts(groups, filterState.view),
+        [groups, filterState.view]
     )
-    const rows = useMemo(
-        () => (groups === null ? [] : flattenQueue(groups, filter)),
-        [groups, filter]
-    )
-    const isEmptyAll = groups !== null && counts.all === 0 && filter !== 'cancelled'
+    const rows = useMemo(() => {
+        if (groups === null || items === null) return []
+        return filterState.sort === 'queue'
+            ? flattenQueue(groups, filter, filterState.view)
+            : flattenSortedQueue(items, filter, filterState.view, Date.now())
+    }, [groups, items, filter, filterState.sort, filterState.view])
+    const isEmptyAll =
+        groups !== null && counts.all === 0 && filter !== 'cancelled' && !narrowingActive
     const isFilterEmpty = groups !== null && !isEmptyAll && rows.length === 0
 
     // As in Studio, this tab appears only when there is something to find in it.
@@ -423,7 +572,8 @@ export function QueueScreen({
                     onLongPress={toggleChosen}
                     chosen={chosen?.has(row.post.postId)}
                     waiting={row.section === 'attention'}
-                    clockOnly={row.section === 'day'}
+                    clockOnly={row.section === 'day' && filterState.sort === 'queue'}
+                    showChannelName={filterState.view === 'channels'}
                 />
             )
         },
@@ -437,6 +587,8 @@ export function QueueScreen({
             chosen,
             projectTimeZone,
             locale,
+            filterState.sort,
+            filterState.view,
         ]
     )
 
@@ -479,6 +631,16 @@ export function QueueScreen({
             )
         }
         if (isFilterEmpty) {
+            const title =
+                !narrowingActive && filter === 'published'
+                    ? say('queue_no_published_title')
+                    : t('queue_filter_empty_title')
+            const description =
+                narrowingActive && filterSummary !== null
+                    ? filterSummary
+                    : !narrowingActive && filter === 'published'
+                      ? say('queue_no_published_description')
+                      : t('queue_filter_empty_description')
             return (
                 <View
                     style={{
@@ -496,7 +658,7 @@ export function QueueScreen({
                             fontSize: 17,
                             textAlign: 'center',
                         }}>
-                        {t('queue_filter_empty_title')}
+                        {title}
                     </Text>
                     <Text
                         style={{
@@ -505,18 +667,30 @@ export function QueueScreen({
                             fontSize: 14,
                             textAlign: 'center',
                         }}>
-                        {t('queue_filter_empty_description')}
+                        {description}
                     </Text>
                     <ActionButton
-                        label={t('queue_filter_all')}
+                        label={narrowingActive ? say('filter_clear_all') : t('queue_filter_all')}
                         variant="ghost"
-                        onPress={() => setFilter('all')}
+                        onPress={() => updateFilters(DEFAULT_QUEUE_FILTERS)}
                     />
                 </View>
             )
         }
         return null
-    }, [isEmptyAll, isFilterEmpty, theme, t, router])
+    }, [
+        isEmptyAll,
+        isFilterEmpty,
+        narrowingActive,
+        filter,
+        filterSummary,
+        theme,
+        locale,
+        t,
+        say,
+        router,
+        updateFilters,
+    ])
 
     const renderFooter = useCallback(() => {
         if (nextCursor === null && loadMoreFailed === null) return null
@@ -571,6 +745,25 @@ export function QueueScreen({
                             />
                         ))}
                     </ScrollView>
+                    <Menu
+                        label={
+                            filterSummary === null
+                                ? say('filter_label')
+                                : formatList(locale, [say('filter_label'), filterSummary])
+                        }
+                        groups={filterMenuGroups}
+                        style={{
+                            width: 48,
+                            height: 48,
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                        }}>
+                        <SolarIcon
+                            name="sliders"
+                            color={refinementsActive ? theme.accent : theme.muted}
+                            size={20}
+                        />
+                    </Menu>
                     <Pressable
                         accessibilityRole="button"
                         accessibilityLabel={say('calendar_select')}
@@ -591,6 +784,52 @@ export function QueueScreen({
                         />
                     </Pressable>
                 </View>
+
+                {filterSummary !== null ? (
+                    <View
+                        style={{
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            gap: 8,
+                            minHeight: 40,
+                            paddingStart: 16,
+                            paddingEnd: 8,
+                            backgroundColor: theme.surface,
+                            borderBottomWidth: StyleSheet.hairlineWidth,
+                            borderBottomColor: theme.border,
+                        }}>
+                        <Text
+                            numberOfLines={1}
+                            style={{
+                                flex: 1,
+                                color: theme.muted,
+                                fontFamily: fontFor(500, locale),
+                                fontSize: 13,
+                            }}>
+                            {filterSummary}
+                        </Text>
+                        <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel={say('filter_clear_all')}
+                            hitSlop={8}
+                            onPress={() => updateFilters(clearQueueRefinements(filterState))}
+                            style={({ pressed }) => ({
+                                minHeight: 36,
+                                justifyContent: 'center',
+                                paddingHorizontal: 8,
+                                opacity: pressed ? 0.6 : 1,
+                            })}>
+                            <Text
+                                style={{
+                                    color: theme.accent,
+                                    fontFamily: fontFor(600, locale),
+                                    fontSize: 13,
+                                }}>
+                                {say('common_clear')}
+                            </Text>
+                        </Pressable>
+                    </View>
+                ) : null}
 
                 {deepLinkNotice !== null ? (
                     <View
@@ -677,6 +916,7 @@ export function QueueScreen({
                         itemLayoutAnimation={ROW_CLOSE}
                         ListEmptyComponent={renderEmpty}
                         ListFooterComponent={renderFooter}
+                        style={filterUpdating ? { opacity: 0.7 } : undefined}
                         contentContainerStyle={{ paddingBottom: LIST_END }}
                         refreshControl={
                             <RefreshControl

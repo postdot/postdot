@@ -252,6 +252,10 @@ export const queryKeys = {
     project: (projectId: string) => `project:${projectId}:`,
     approvalRequests: (projectId: string) => `${queryKeys.project(projectId)}approval-requests`,
     publications: (projectId: string) => `${queryKeys.project(projectId)}publications`,
+    publicationsFiltered: (projectId: string, scopeKey: string) =>
+        scopeKey === ''
+            ? queryKeys.publications(projectId)
+            : `${queryKeys.publications(projectId)}:${scopeKey}`,
     postPublications: (projectId: string, postId: string) =>
         `${queryKeys.project(projectId)}post-publications:${postId}`,
     firstComment: (projectId: string, publicationId: string) =>
@@ -264,8 +268,16 @@ export const queryKeys = {
         `${queryKeys.channels(projectId)}:rhythm:${channelId}`,
     composeCatalog: (projectId: string) => `${queryKeys.project(projectId)}compose-catalog`,
     inbox: (projectId: string) => `${queryKeys.project(projectId)}inbox`,
-    inboxFilter: (projectId: string, status: 'all' | 'unreplied') =>
-        `${queryKeys.inbox(projectId)}:${status}`,
+    inboxFilter: (
+        projectId: string,
+        status: 'all' | 'unreplied',
+        channelId: string | null = null,
+        q = ''
+    ) => {
+        const base = `${queryKeys.inbox(projectId)}:${status}`
+        if (channelId === null && q === '') return base
+        return `${base}:${channelId ?? ''}:${q}`
+    },
     inboxCount: (projectId: string) => `${queryKeys.inbox(projectId)}-count`,
     /** One read of the Performance page: `part` names it, `channelId` narrows it. */
     performance: (

@@ -5,6 +5,7 @@ import type { QueueGroups, QueuePublication } from './queue'
 import {
     filterGroups,
     flattenQueue,
+    flattenSortedQueue,
     queueFilterCounts,
     queueRowType,
     scheduledCount,
@@ -62,9 +63,27 @@ describe('queueFilterCounts', () => {
             planned: 1,
             drafts: 1,
             attention: 1,
+            published: 1,
             cancelled: 1,
         })
         expect(scheduledCount(groups)).toBe(3)
+    })
+
+    it('counts each channel row separately in channels view', () => {
+        const shared: QueueGroups = {
+            ...groups,
+            days: [
+                {
+                    dayKey: '2026-12-16',
+                    items: [
+                        publication({ id: 'x', postId: 'p' }),
+                        publication({ id: 'linkedin', postId: 'p' }),
+                    ],
+                },
+            ],
+        }
+        expect(queueFilterCounts(shared, 'posts').scheduled).toBe(1)
+        expect(queueFilterCounts(shared, 'channels').scheduled).toBe(2)
     })
 
     it('reports zero for an empty queue', () => {
@@ -83,6 +102,7 @@ describe('queueFilterCounts', () => {
             planned: 0,
             drafts: 0,
             attention: 0,
+            published: 0,
             cancelled: 0,
         })
     })
@@ -120,6 +140,13 @@ describe('filterGroups', () => {
         const filtered = filterGroups(groups, 'attention')
         expect(filtered.attention.map(item => item.id)).toEqual(['failed-1'])
         expect(filtered.days).toHaveLength(0)
+    })
+
+    it('keeps only published work for the published tab', () => {
+        const filtered = filterGroups(groups, 'published')
+        expect(filtered.published.map(item => item.id)).toEqual(['pub-1'])
+        expect(filtered.days).toHaveLength(0)
+        expect(filtered.attention).toHaveLength(0)
     })
 
     it('keeps cancelled work in its own tab, never in the whole queue', () => {
@@ -172,6 +199,30 @@ describe('flattenQueue', () => {
         )
         expect(posts).toEqual([['x', 'linkedin']])
         expect(queueFilterCounts(shared).scheduled).toBe(1)
+
+        const channels = flattenQueue(shared, 'scheduled', 'channels').flatMap(row =>
+            row.kind === 'post' ? [row.post.publications.map(item => item.id)] : []
+        )
+        expect(channels).toEqual([['x'], ['linkedin']])
+    })
+
+    it('preserves explicit server sort order without day headers', () => {
+        const items = [
+            publication({ id: 'newer', postId: 'p2', state: 'scheduled', scheduledAt: 2000 }),
+            publication({ id: 'older', postId: 'p1', state: 'draft', scheduledAt: null }),
+            publication({ id: 'gone', postId: 'p3', state: 'cancelled', scheduledAt: 3000 }),
+        ]
+        const rows = flattenSortedQueue(items, 'all', 'posts', 1000)
+        expect(rows.every(row => row.kind === 'post')).toBe(true)
+        expect(rows.map(row => (row.kind === 'post' ? row.post.lead.id : ''))).toEqual([
+            'newer',
+            'older',
+        ])
+
+        const draftsOnly = flattenSortedQueue(items, 'drafts', 'channels', 1000)
+        expect(draftsOnly.map(row => (row.kind === 'post' ? row.post.lead.id : ''))).toEqual([
+            'older',
+        ])
     })
 
     it('emits no header for a section the filter hides', () => {

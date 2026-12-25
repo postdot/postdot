@@ -4,6 +4,8 @@ import type { StyleProp, ViewStyle } from 'react-native'
 export type MenuIcon =
     | 'camera'
     | 'check'
+    | 'chevronLeft'
+    | 'chevronRight'
     | 'close'
     | 'copy'
     | 'cpu'
@@ -26,12 +28,16 @@ export type MenuIcon =
 export interface MenuItem {
     readonly id: string
     readonly label: string
+    /** Current value shown on a submenu entry. */
+    readonly value?: string
     readonly icon?: MenuIcon
     /** One of several choices: the chosen one is marked. */
     readonly selected?: boolean
     readonly destructive?: boolean
     readonly disabled?: boolean
-    readonly onPress: () => void
+    /** Nested choices opened from this item instead of acting immediately. */
+    readonly items?: readonly MenuItem[]
+    readonly onPress?: () => void
 }
 
 export interface MenuProps {
