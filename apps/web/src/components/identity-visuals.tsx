@@ -176,11 +176,13 @@ export function UserAvatar({
                 {generatedImage ? (
                     <img alt="" className="size-full object-cover" src={generatedImage} />
                 ) : (
+                    // Drawn, not written: a letter standing in for a picture until it is ready is
+                    // no part of the words of the button that holds it.
                     <span
                         aria-hidden="true"
-                        className="flex size-full items-center justify-center font-semibold">
-                        {initial}
-                    </span>
+                        className="flex size-full items-center justify-center font-semibold before:content-[attr(data-initial)]"
+                        data-initial={initial}
+                    />
                 )}
             </AvatarFallback>
         </Avatar>
