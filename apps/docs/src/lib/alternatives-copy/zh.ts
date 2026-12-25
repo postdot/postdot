@@ -21,13 +21,14 @@ const texts: AlternativesTexts = {
         sharing: '一个渠道和一次连接可在多个项目间复用，共享节奏并占用时段。',
         manual: '准备、排期并记录由你亲自交付的发布。',
         people: '工作区所有者、管理员或成员；项目所有者、编辑者或读者；分组与邀请。',
-        review: '在 Studio 中审阅草稿，显式排期，并按权限控制发布。',
+        review: '在有权限的成员决定前暂停发布的审批机制，以及面向无账号客户的有时效审阅链接。',
         networks:
-            'Bluesky、Mastodon、DEV.to、Discord、X、LinkedIn、Telegram、Facebook 和 Instagram；格式因提供方而异。',
+            '内置 26 个网络，涵盖 Bluesky、Mastodon 和 X 到博客、论坛、订阅源与聊天工具，另有手动和自定义 HTTP 目标渠道；格式因提供方而异。',
         languages: 'Studio 提供 21 种界面语言，包括从右向左布局的阿拉伯语、波斯语和乌尔都语。',
-        agents: 'CLI、HTTP API、MCP 和可安装的智能体技能。',
+        agents: 'CLI、HTTP API、MCP 和智能体技能，以及 Studio 内使用你所连接模型的助手。',
         n8n: '面向自托管 n8n 的社区节点：列出项目和渠道，创建文本草稿并读取发布。',
-        insights: '记录了 Bluesky、Mastodon 和 DEV.to 的提供方观察数据；Bluesky 和 Mastodon 对话。',
+        insights:
+            '每次发布的投递历史、已保存的互动数据，以及在平台支持分享时的评论收件箱，例如 Bluesky、Mastodon、X、LinkedIn、Facebook、Instagram 和 DEV.to。',
         model: 'AGPL-3.0-only 应用，没有付费版本，也没有按席位授权。',
         hosting: '单个应用服务。SQLite 或 PostgreSQL；本地存储或兼容 S3 的存储，可独立选择。',
     },
@@ -38,11 +39,11 @@ const texts: AlternativesTexts = {
             postdotFit: [
                 '在多个项目间复用同一个目标渠道，无需复制它的连接。',
                 '把手动提交和自动发布并排排期。',
-                '给协作者限定访问，并用英语、法语、西班牙语、德语或意大利语使用 Studio。',
+                '在有人批准前暂停发布，并把一切运行在同一个容器中。',
             ],
             otherFit: [
-                '发布到更广的网络目录，包括 YouTube、TikTok 和 Pinterest。',
-                '使用客户预览链接和更广的账号分析。',
+                '发布到 Postdot 未覆盖的目标渠道，例如 Google Business Profile、Twitch、Tumblr 和 VK。',
+                '在更多网络上跟踪账号级分析。',
                 '选择托管的云服务，而不是自己运营部署。',
             ],
             values: {
@@ -51,13 +52,17 @@ const texts: AlternativesTexts = {
                 manual: ['未确认。'],
                 people: ['User、Admin 和 Super Admin 角色。自托管部署包含团队成员。'],
                 review: ['带评论的公开预览链接。排期仍是独立操作；批准不是阻塞状态。'],
-                networks: ['文档记录了 34 个目标渠道，包括视频、社交网络、社区和发布平台。'],
+                networks: [
+                    '文档记录了超过 30 个目标渠道，包括 Google Business Profile、Twitch、Kick、Tumblr 和 VK。',
+                ],
                 languages: ['在当前启用的语言环境配置中提供英语、法语、西班牙语、德语和其他语言。'],
                 agents: ['CLI、REST API 和 MCP，并有智能体配置指南。'],
                 n8n: ['从 n8n 工作流排期发布的社区节点。'],
                 insights: ['针对受支持的网络和账号类型，提供按账号和按帖子的分析。'],
                 model: ['自托管 AGPL 应用和付费云套餐。'],
-                hosting: ['自托管使用 PostgreSQL、Redis 和 Temporal；也提供云服务。'],
+                hosting: [
+                    '自托管需要 PostgreSQL、Redis 和 Temporal，内存至少 2 GB，建议 8 GB；也提供云服务。',
+                ],
             },
         },
         mixpost: {
@@ -65,13 +70,13 @@ const texts: AlternativesTexts = {
             summary:
                 '看看哪些功能属于 Mixpost Lite，哪些需要 Pro，以及 Postdot 如何处理团队、提供方和集成。',
             postdotFit: [
-                '在同一个免费应用里使用文档记录的九个提供方连接。',
+                '在同一个免费应用里使用文档记录的 26 个提供方连接。',
                 '把项目、共享目标渠道和手动渠道放在一起。',
-                '使用四种 Studio 语言，并无需购买付费版本即可访问 CLI、API 和 MCP。',
+                '使用 21 种 Studio 语言，并无需购买付费版本即可访问 CLI、API 和 MCP。',
             ],
             otherFit: [
-                '使用 Pro 的批准工作流、互动收件箱和高级报告。',
-                '使用其更广的付费提供方目录和界面语言。',
+                '使用 Pro 的多步审批链和高级报告。',
+                '发布到 Postdot 未覆盖的 Google Business Profile。',
                 '选择其商业支持、云服务或 Enterprise SaaS 功能。',
             ],
             values: {
@@ -81,8 +86,8 @@ const texts: AlternativesTexts = {
                 people: ['定价页把团队协作放在 Pro 中。', '各工作区的用户、角色和批准权限。'],
                 review: ['批准工作流列在 Pro 中。', '带审阅评论和活动历史的批准工作流。'],
                 networks: [
-                    'Facebook 页面、X 和 Mastodon。',
-                    '更广的目录，包括 Instagram、LinkedIn、YouTube、TikTok 和 Pinterest。',
+                    'Facebook 页面、X、Mastodon、Bluesky 和 Pixelfed。',
+                    '十二个网络，增加了 Instagram、LinkedIn、Threads、YouTube、TikTok、Pinterest 和 Google Business Profile。',
                 ],
                 languages: [
                     '多语言界面列在 Pro 中。',
@@ -95,8 +100,8 @@ const texts: AlternativesTexts = {
                 n8n: ['未确认。', 'API 文档包含 n8n 社区节点。'],
                 insights: ['基础分析。', '高级分析和互动收件箱。'],
                 model: [
-                    'MIT 许可证的免费公开仓库 Lite。',
-                    '单一商业许可证；一年更新，购买版本可永久使用。',
+                    '免费公开仓库，自版本 3 起采用 AGPL-3.0。',
+                    '一次性 $299 商业许可证；一年更新，购买版本可长期使用。',
                 ],
                 hosting: [
                     '自托管：Docker、PHP 安装或已有 Laravel 应用。',
@@ -111,7 +116,7 @@ const texts: AlternativesTexts = {
             postdotFit: [
                 '运营这个应用，并自己决定如何存储数据和媒体。',
                 '在项目间复用渠道，并把手动目标渠道纳入计划。',
-                '管理工作区、人员和项目角色，没有软件席位，也没有账号等级。',
+                '添加账号、成员和项目，没有按数量计费的套餐限制。',
             ],
             otherFit: [
                 '从托管服务和预配置的平台连接开始。',
