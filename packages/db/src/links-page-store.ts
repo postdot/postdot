@@ -187,7 +187,8 @@ export function createLinksPageStore(database: DatabaseHandle) {
                 and t.id = p.target_revision_id
             join project_channel_contexts c on c.project_id = p.project_id and c.id = p.channel_id
                 and c.state = 'active' and c.attachment_state = 'active'
-         where p.project_id = ?1 and p.state = 'published' and p.external_url is not null`
+         where p.project_id = ?1 and p.state = 'published' and p.external_url is not null
+            and coalesce(p.imported_visibility, 'public') = 'public'`
     // The chosen channels are few and vary from page to page: a statement for each count.
     const chosen = (count: number, first: number) =>
         `p.channel_id in (${Array.from({ length: count }, (_, at) => `?${first + at}`).join(', ')})`

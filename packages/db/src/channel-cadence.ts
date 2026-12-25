@@ -64,7 +64,7 @@ export function cadenceEligibleAtSql(dialect: SqlDialect): string {
         'coalesce(r.last_effect_at, 0)',
         `coalesce((
         select max(p.published_at) from publications p where p.channel_id = publications.channel_id
-        and p.state = 'published'
+        and p.state = 'published' and p.imported_at is null
     ), 0)`
     )
     return maximum(
@@ -74,7 +74,7 @@ export function cadenceEligibleAtSql(dialect: SqlDialect): string {
         select 1 from publication_cadence_overrides o
         where o.publication_id = publications.id and o.rules_revision = r.revision
           and o.scheduled_at = publications.scheduled_at
-    ) then 0 else case when r.last_effect_at is null and not exists (select 1 from publications p where p.channel_id=publications.channel_id and p.state='published') then 0 else ${lastEffectAt} + r.minimum_interval_ms end end
+    ) then 0 else case when r.last_effect_at is null and not exists (select 1 from publications p where p.channel_id=publications.channel_id and p.state='published' and p.imported_at is null) then 0 else ${lastEffectAt} + r.minimum_interval_ms end end
     from channel_cadence r where r.channel_id = publications.channel_id
 ), 0)`
     )
@@ -236,7 +236,7 @@ export function createChannelCadenceStore(database: DatabaseHandle) {
                                 [string, number, number]
                             >(`
                     select p.id, coalesce(p.published_at,p.scheduled_at,p.updated_at) as at,p.state,p.updated_at as updatedAt, (select max(e.sequence) from audit_events e where e.entity_id=p.id and e.project_id=p.project_id) as journalRevision
-                    from publications p where p.channel_id=?1
+                    from publications p where p.channel_id=?1 and p.imported_at is null
                     and p.state in ('scheduled','ready','publishing','published','ambiguous')
                     and coalesce(p.published_at,p.scheduled_at,p.updated_at) between ?2 and ?3
                     and (p.state in ('published','ambiguous') or exists (

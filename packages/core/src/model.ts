@@ -175,6 +175,8 @@ export interface Publication extends ProjectEntity {
     readonly profileAssessmentIssues: readonly Record<string, unknown>[]
     readonly remoteRemoval?: PublicationRemoteRemoval | null
     readonly recurrence?: PublicationRecurrence | null
+    /** When it was read from its network; null for what went out through Postdot (SPEC-030). */
+    readonly importedAt?: Timestamp | null
 }
 
 export interface PublicationApprovalRequest extends ProjectEntity {

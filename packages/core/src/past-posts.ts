@@ -78,6 +78,8 @@ export interface PastMessage {
     readonly options: Readonly<Record<string, unknown>>
     /** The counts that came with it, under the names the usual collection gives them. */
     readonly metrics: Readonly<Record<string, number>>
+    /** What the usual collection calls this message, when that is not its identifier. */
+    readonly metricsSubject?: string
 }
 
 export const pastLeftOutReasons = ['direct', 'repost', 'reply', 'empty'] as const

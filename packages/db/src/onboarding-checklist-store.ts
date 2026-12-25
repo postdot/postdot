@@ -158,6 +158,7 @@ export function createOnboardingChecklistStore(database: DatabaseHandle): Onboar
                 scheduledProjects = await projectIdsWhere(
                     `select distinct project_id as "projectId" from publications
                      where state in ('scheduled', 'ready', 'publishing', 'published')
+                       and imported_at is null
                        and project_id in (${placeholders})`,
                     unique
                 )

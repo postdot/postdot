@@ -162,6 +162,9 @@ export function toPublication(row: PublicationRow): Publication {
                   requestedAt: row.remoteRemovalRequestedAt ?? null,
               }
             : null,
+        ...(row.importedAt === null || row.importedAt === undefined
+            ? {}
+            : { importedAt: Number(row.importedAt) }),
         // Rows read without the recurrence columns keep no key at all, so their
         // shape stays exactly what those readers have always returned.
         ...(row.recurrenceCadenceKind === undefined
