@@ -25,6 +25,9 @@ interface NativeShare {
         }[]
         readonly missed?: number
     } | null>
+    /** Android only: an iPhone saves a file from its share sheet. */
+    save?(uri: string, name: string, mimeType: string): Promise<boolean>
+    nameOf?(uri: string): string | null
     addListener(event: 'onShared', listener: () => void): { remove(): void }
 }
 
@@ -92,14 +95,49 @@ export async function shareOut({
     )
 }
 
+/** An empty place for a file about to leave. The last one that left is no longer needed. */
+function outgoingFile(fileName: string): File {
+    const folder = new Directory(Paths.cache, 'outgoing')
+    if (folder.exists) folder.delete()
+    folder.create()
+    return new File(folder, fileName.replaceAll(/[^\w.-]+/gu, '-'))
+}
+
+/** Asks where to keep a text file on the phone. False when the person changed their mind. */
+export async function saveTextFile(
+    fileName: string,
+    mimeType: string,
+    text: string
+): Promise<boolean> {
+    const module = native()
+    if (module === null) throw new Error('This build cannot save a file')
+    const file = outgoingFile(fileName)
+    file.write(text)
+    if (module.save !== undefined) return module.save(file.uri, fileName, mimeType)
+    await module.send(null, [file.uri], mimeType)
+    // The share sheet says itself what became of the file.
+    return false
+}
+
+/** One text file of the phone, or null when the picker was closed. */
+export async function pickTextFile(
+    mimeTypes: string[],
+    maxBytes: number
+): Promise<{ readonly name: string; readonly text: string | 'too_large' } | null> {
+    const picked = await File.pickFileAsync({ mimeTypes })
+    if (picked.canceled) return null
+    const { uri, name, size } = picked.result
+    return {
+        name: native()?.nameOf?.(uri) ?? name,
+        text: size > maxBytes ? 'too_large' : await picked.result.text(),
+    }
+}
+
 /** Opens the phone's share sheet with a file the app just made, before it goes anywhere else. */
 export async function shareFile({ uri, fileName, mimeType }: PickedMediaFile): Promise<void> {
     const module = native()
     if (module === null) throw new Error('This build cannot share')
-    const folder = new Directory(Paths.cache, 'outgoing')
-    if (folder.exists) folder.delete()
-    folder.create()
-    const target = new File(folder, fileName.replaceAll(/[^\w.-]+/gu, '-'))
+    const target = outgoingFile(fileName)
     new File(uri).copy(target)
     await module.send(null, [target.uri], mimeType ?? 'image/*')
 }

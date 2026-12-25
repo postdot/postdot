@@ -33,10 +33,10 @@ import {
     type CsvFile,
 } from '../lib/csv-posts'
 import { formatDateTime } from '../lib/dates'
-import { pickTextFile, saveToFolder } from '../lib/files'
 import { replyRandomByte, replyRequestId } from '../lib/inbox'
 import { formatList } from '../lib/list-format'
 import { invalidateProjectQueries, queryKeys } from '../lib/query-cache'
+import { pickTextFile, saveTextFile } from '../lib/share'
 import { useApp } from '../lib/state'
 import { studioKey } from '../lib/studio-messages'
 import { contentTextStyle } from '../lib/text-direction'
@@ -159,7 +159,7 @@ function Import({
 
     async function saveTemplate() {
         try {
-            const saved = await saveToFolder(
+            const saved = await saveTextFile(
                 'postdot-posts-template.csv',
                 'text/csv',
                 buildCsvTemplate(channels[0]?.name)
