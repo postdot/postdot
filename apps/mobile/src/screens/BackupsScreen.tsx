@@ -24,6 +24,7 @@ import { Block } from '../components/project/Block'
 import { useChange } from '../components/project/use-project-change'
 import { showToast } from '../components/Toast'
 import { EmptyState, ErrorBanner, LoadingRow, MutedText } from '../components/ui'
+import { isAuthenticationError } from '../lib/api'
 import { askBefore } from '../lib/ask'
 import {
     backupFacts,
@@ -117,6 +118,7 @@ function BackupList({
             try {
                 await work()
             } catch (caught) {
+                if (isAuthenticationError(caught)) throw caught
                 return showToast(backupRefusal(caught, say, locale))
             }
             if (done !== undefined) showToast(done)
