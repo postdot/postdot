@@ -15,7 +15,7 @@ const emoji = (shortcode: string) => ({
     category: null,
 })
 const sets = [
-    { channelId: 'a', instance: 'one', emojis: ['blobcat', 'cat_happy', 'dog'].map(emoji) },
+    { channelId: 'a', instance: 'one', emojis: ['bigcat', 'cat_happy', 'dog'].map(emoji) },
     { channelId: 'b', instance: 'two', emojis: ['cat_happy', 'wildcat'].map(emoji) },
 ]
 
@@ -42,7 +42,7 @@ describe('server emojis', () => {
     it('puts names that start with the words first, and each name once', () => {
         const names = (query: string, limit = 9) =>
             matchingEmojis(sets, query, limit).map(({ shortcode }) => shortcode)
-        expect(names('cat')).toEqual(['cat_happy', 'blobcat', 'wildcat'])
+        expect(names('cat')).toEqual(['cat_happy', 'bigcat', 'wildcat'])
         expect(names('', 2)).toHaveLength(2)
     })
 
