@@ -15,6 +15,8 @@ export interface LayerActions {
     readonly canUngroup: boolean
     /** What is picked is one thing, with a name. */
     readonly canRename: boolean
+    /** What is picked is a path already, which Enter opens. */
+    readonly pathPicked: boolean
     /** Everything picked is hidden, or locked: the action then undoes it. */
     readonly hidden: boolean
     readonly locked: boolean
@@ -22,6 +24,8 @@ export interface LayerActions {
     readonly paste: () => void
     readonly duplicate: () => void
     readonly rename: () => void
+    /** Null when what is picked has no points. A shape becomes a path for it. */
+    readonly editPoints: (() => void) | null
     readonly group: () => void
     readonly ungroup: () => void
     readonly toggle: (what: 'hidden' | 'locked') => void
@@ -34,7 +38,7 @@ export function LayerMenu({ actions }: { readonly actions: LayerActions }) {
     const item = (label: string, keys: string, onClick: () => void) => (
         <DropdownMenuItem onClick={onClick}>
             {label}
-            <DropdownMenuShortcut>{keys}</DropdownMenuShortcut>
+            {keys ? <DropdownMenuShortcut>{keys}</DropdownMenuShortcut> : null}
         </DropdownMenuItem>
     )
     const paste = actions.canPaste ? item(m.image_paste_label(), 'Ctrl V', actions.paste) : null
@@ -45,6 +49,13 @@ export function LayerMenu({ actions }: { readonly actions: LayerActions }) {
             {item(m.common_copy(), 'Ctrl C', () => actions.copy(false))}
             {paste}
             {item(m.queue_duplicate_draft(), 'Ctrl D', actions.duplicate)}
+            {actions.editPoints
+                ? item(
+                      m.image_path_edit_label(),
+                      actions.pathPicked ? 'Enter' : '',
+                      actions.editPoints
+                  )
+                : null}
             {actions.canRename ? item(m.channel_rename(), 'F2', actions.rename) : null}
             <DropdownMenuSeparator />
             {actions.canGroup ? item(m.image_group_action(), 'Ctrl G', actions.group) : null}

@@ -17,6 +17,10 @@ import {
     isFilled,
     traceStroke,
     type DrawingLayer,
+    boxPath,
+    PATH_MITER,
+    tracePath,
+    type PathLayer,
     type BlurLayer,
     type CropState,
     type Frame,
@@ -182,7 +186,28 @@ function paintLayer(canvas: SkCanvas, layer: Exclude<Layer, BlurLayer>, imageFor
     else if (layer.kind === 'shape') paintShape(canvas, layer)
     else if (layer.kind === 'vector') paintVector(canvas, layer)
     else if (layer.kind === 'drawing') paintDrawing(canvas, layer)
+    else if (layer.kind === 'path') paintPath(canvas, layer)
     else paintImage(canvas, layer, imageFor(layer.assetId))
+}
+
+const CAPS = { round: StrokeCap.Round, butt: StrokeCap.Butt, square: StrokeCap.Square }
+
+function paintPath(canvas: SkCanvas, layer: PathLayer): void {
+    const outline = Skia.PathBuilder.Make()
+    tracePath(boxPath(layer), layer.closed, {
+        moveTo: (x, y) => void outline.moveTo(x, y),
+        lineTo: (x, y) => void outline.lineTo(x, y),
+        bezierCurveTo: (ax, ay, bx, by, x, y) => void outline.cubicTo(ax, ay, bx, by, x, y),
+        closePath: () => void outline.close(),
+    })
+    const path = outline.build()
+    if (layer.fill !== null) canvas.drawPath(path, fillPaint(layer.fill))
+    if (layer.stroke === null || layer.strokeWidth <= 0) return
+    const paint = strokePaint(layer.stroke, layer.strokeWidth)
+    paint.setStrokeCap(CAPS[layer.cap])
+    paint.setStrokeJoin(layer.join === 'round' ? StrokeJoin.Round : StrokeJoin.Miter)
+    paint.setStrokeMiter(PATH_MITER)
+    canvas.drawPath(path, paint)
 }
 
 function paintDrawing(canvas: SkCanvas, { view, strokes, width, height }: DrawingLayer): void {
