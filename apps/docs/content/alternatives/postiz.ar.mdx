@@ -1,7 +1,7 @@
 ---
 title: Postdot مقابل Postiz
 description: قارن المشاريع والقنوات المشتركة والنشر اليدوي ووصول الفريق واللغات وتدفقات n8n والوكلاء بين أداتي نشر مفتوحتي المصدر.
-date: '2026-11-12'
+date: '2026-12-25'
 ---
 
 ## المشاريع والأشخاص
@@ -39,11 +39,13 @@ date: '2026-11-12'
 المجتمعي جزءًا من الحملة بدلًا من أن يصبح تذكيرًا منفصلًا. اقرأ عن
 [النشر اليدوي](/features/manual-publishing).
 
-لـ Postiz بديل مفيد للمراجعة الخارجية:
-[روابط المعاينة العامة](https://docs.postiz.com/general/approvals) تتيح لعميل قراءة منشور وترك
-تعليقات دون حساب Postiz. ويشرح دليله أن هذا تدفق ملاحظات؛ ثم ينقل شخص المسودة إلى مجدولة. اختره
-عندما تكون موافقة العميل الخفيفة مهمة. ويحفظ تدفق Postdot مراجعة المسودات والجدولة في Studio،
-بإجراءات نشر يتحكم فيها وصول المشروع.
+يتيح كل من الأداتين للعميل قراءة منشور دون حساب. لدى Postiz
+[روابط معاينة عامة](https://docs.postiz.com/general/approvals) مع تعليقات، ولدى Postdot
+[روابط مراجعة](/ar/docs/approvals) تنتهي صلاحيتها، يوافق فيها العميل أو يطلب تعديلًا.
+
+داخل الفريق، يضيف Postdot موافقة مانعة: تقرر من هم الأعضاء الذين يحتاجون إليها، وتنتظر منشوراتهم
+حتى يوافق شخص يملك الصلاحية. ويشرح دليل Postiz أنه لا يملك هذه الحالة، فيبقى المنشور مسودة حتى
+يجدوله شخص. اختر Postdot عندما لا ينبغي لشيء أن يُنشر دون عين ثانية تراجعه.
 
 ## الأتمتة و n8n
 
@@ -65,27 +67,25 @@ date: '2026-11-12'
 
 ## المنصات والصيغ واللغات
 
-تغطي اتصالات المزوّدين الموثقة في Postdot كلاً من Bluesky وMastodon وDEV.to وDiscord وX وLinkedIn
-وTelegram وFacebook وInstagram وYouTube. ويدعم أيضًا القنوات اليدوية وناشري HTTP المخصصين.
-و[ملف تعريف المحتوى](/ar/docs/providers/provider-capabilities) للاتصال يعرّف صيغه: Instagram يقبل
-صورة JPEG أو عرضًا متعدد الصور، وFacebook يدعم نص الصفحة أو رابطًا أو صورة. وTelegram يدعم عدة
-أشكال من الرسائل والوسائط.
+يربط Postdot 26 شبكة: الشبكات الاجتماعية، من Bluesky وMastodon وX إلى LinkedIn وInstagram وThreads
+وYouTube وTikTok وPinterest، ثم المدونات مثل WordPress وGhost وDEV.to، والمنتديات مثل Discourse
+وLemmy وReddit، والدردشة مع Telegram وDiscord وSlack وMatrix. وتغطي القنوات اليدوية وناشرو HTTP
+المخصصون الباقي. ويسرد [دليل القدرات](/ar/docs/providers/provider-capabilities) ما يقبله كل منها.
 
-[مرجع المنصات](https://docs.postiz.com/general/platforms/overview) في Postiz يغطي كتالوجًا أوسع، بما
-في ذلك TikTok وPinterest وThreads. وإذا كانت حملتك تعتمد على تلك الوجهات أو صيغ فيديو أغنى، فهذا
-سبب جوهري لاختيار Postiz.
+يوثّق [مرجع المنصات](https://docs.postiz.com/general/platforms/overview) في Postiz أكثر من 30 وجهة.
+وتوجد فيه Google Business Profile وTwitch وKick وTumblr وVK وليست في Postdot. وإذا كانت حملتك
+تعتمد على إحدى هذه الوجهات، فاختر Postiz.
 
-في Studio، يمكن لمستخدمي Postdot اختيار الإنجليزية أو الفرنسية أو الإسبانية أو الألمانية أو
-الإيطالية أو البرتغالية أو الهولندية أو البولندية.
-و[تهيئة اللغات النشطة](https://github.com/gitroomhq/postiz-app/blob/main/libraries/react-shared-libraries/src/translation/i18n.config.ts)
+في Studio، يمكن لمستخدمي Postdot الاختيار بين 21 لغة، منها العربية والفارسية والأردية من اليمين إلى
+اليسار. و[تهيئة اللغات النشطة](https://github.com/gitroomhq/postiz-app/blob/main/libraries/react-shared-libraries/src/translation/i18n.config.ts)
 في Postiz تشمل أيضًا الإنجليزية والفرنسية والإسبانية والألمانية وغيرها. وكلاهما يخدم الفرق متعددة
 اللغات.
 
 للإبلاغ، يوثّق Postiz
 [تحليلات على مستوى الحساب ولكل منشور](https://docs.postiz.com/general/analytics) عبر عدة شبكات.
-ويحفظ Postdot ملاحظات محفوظة لـ Bluesky وMastodon وDEV.to وصفحات Facebook وInstagram وX وLinkedIn،
-مع لقطات تعليقات من السبعة كلها. وقراءات X وLinkedIn تعتمد على الوصول الذي يملكه تطبيق مزوّدك.
-اختر بناءً على الحسابات والنتائج التي تحتاج إلى متابعتها.
+ويحفظ Postdot أرقام Bluesky وMastodon وDEV.to وصفحات Facebook وInstagram وX وLinkedIn، ويجمع
+تعليقاتها في [صندوق وارد واحد](/ar/docs/inbox) ترد عليها منه. وتعتمد X وLinkedIn على الوصول الذي
+يملكه تطبيق مزوّدك. قارن الحسابات والنتائج التي تحتاج إلى متابعتها.
 
 ## التكلفة والتشغيل
 

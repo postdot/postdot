@@ -12,103 +12,54 @@ curl und OpenSSL. Sie benötigen weder Bun noch eine Kopie des Quellcodes.
 Postdot ist auf 0.x: Jede Version wird beim Upgrade getestet, und eine Nebenversion kann
 dennoch ändern, wie Dinge funktionieren, mit Migrations-Hinweisen. Sichern Sie vor jedem
 Upgrade und lesen Sie zuerst die [Release-Hinweise](/de/docs/releases). Siehe
-[Stabilität](/de/docs/stability), was jede Version verspricht. Die aktuelle Version ist
-`0.5.0`.
+[Stabilität](/de/docs/stability), was jede Version verspricht.
 
-## Erste Installation [#first-installation]
-
-### 1. Konfigurieren Sie die Installation
-
-Erstellen Sie einen Ordner, laden Sie die zwei Bereitstellungs-Dateien dieser Version
-herunter und schreiben Sie eine `.env`-Datei mit drei neuen Geheimnissen:
+## Mit einem Befehl installieren [#one-command]
 
 ```sh
-mkdir postdot && cd postdot
-POSTDOT_SOURCE=1392fef1a717cdeedd99389b55b8cc02c3095fe1
-curl --fail --location --output compose.yaml "https://raw.githubusercontent.com/postdot/postdot/$POSTDOT_SOURCE/compose.yaml"
-curl --fail --location --output compose.env.example "https://raw.githubusercontent.com/postdot/postdot/$POSTDOT_SOURCE/compose.env.example"
-cp compose.env.example .env
-for key in BETTER_AUTH_SECRET POSTDOT_MEDIA_PUBLIC_URL_SECRET POSTDOT_PUBLISHER_ENCRYPTION_KEY; do
-  sed "s/^$key=\$/$key=$(openssl rand -hex 32)/" .env > .env.new && mv .env.new .env
-done
-chmod 600 .env
+curl -fsSL https://postdot.app/install.sh | sh
 ```
 
-Führen Sie die nächsten Befehle aus diesem Ordner aus. Bewahren Sie eine Kopie von `.env`
-an einem sicheren Ort außerhalb von Git auf. Falls Sie `POSTDOT_PUBLISHER_ENCRYPTION_KEY`
-verlieren, kann Postdot die Anmeldedaten Ihrer verbundenen Kanäle nicht mehr lesen. Teilen
-Sie niemals die Ausgabe von `docker compose config`: Sie gibt diese Geheimnisse aus.
+Das Skript erstellt einen Ordner `postdot`, schreibt die Bereitstellungs-Datei und eine
+`.env`-Datei mit neuen Geheimnissen, startet das veröffentlichte Image und gibt einen Link
+aus. Öffnen Sie den Link, um Ihr Administratorkonto zu erstellen. Wenn die Seite nach
+einem Einrichtungs-Token fragt, steht es am Ende dieses Links.
 
-Postdot antwortet auf [http://127.0.0.1:3000](http://127.0.0.1:3000). Falls dieser Port
-belegt ist, ändern Sie `POSTDOT_HTTP_PORT` und den Port in **beiden**
-Ursprungs-Variablen in `.env`.
+Es installiert nichts weiter auf Ihrer Maschine und ersetzt niemals ein bestehendes
+Geheimnis. Sie können [es lesen](https://postdot.app/install.sh), bevor Sie es ausführen.
 
-### 2. Laden, starten und Bereitschaft prüfen
+**Auf einem Server, mit einer Domain.** Zeigen Sie mit der Domain auf den Server, öffnen
+Sie die Ports 80 und 443 und führen Sie dann aus:
 
 ```sh
-printf '\nPOSTDOT_IMAGE=ghcr.io/postdot/postdot:0.5.0\n' >> .env
-docker compose config --quiet
-docker compose pull
-docker compose up -d --no-build --wait
-curl --fail http://127.0.0.1:3000/ready
+curl -fsSL https://postdot.app/install.sh | sh -s -- --domain postdot.example.com
 ```
 
-Wenn der letzte Befehl erfolgreich ist, läuft Postdot. Falls der Start fehlschlägt, lesen
-Sie `docker compose logs --tail 100 postdot`, bevor Sie die Konfiguration ändern. Immer
-noch festgefahren? [Öffnen Sie ein Issue](https://github.com/postdot/postdot/issues/new/choose)
-mit dieser Ausgabe. Wir tun unser Bestes, um schnell zu helfen, und [Hilfe erhalten](/de/docs/help)
-führt auf, was Sie sonst einschließen sollten.
+[Caddy](https://caddyserver.com) läuft neben Postdot und kümmert sich um das Zertifikat.
+Wenn Sie bereits einen Proxy haben, lassen Sie `--domain` weg und folgen Sie der
+[Reverse-Proxy-Anleitung](/de/docs/reverse-proxy).
 
-### 3. Erstellen Sie das Administratorkonto [#create-the-administrator-account]
+| Option          | Was sie bewirkt                                                         |
+| --------------- | ----------------------------------------------------------------------- |
+| `--dir FOLDER`  | Wo `compose.yaml` und `.env` abgelegt werden. Standard ist `./postdot`. |
+| `--port NUMBER` | Port auf dieser Maschine. Standard ist 3000 oder der nächste freie.     |
+| `--domain NAME` | Diese Domain über HTTPS bereitstellen.                                  |
+| `--volume NAME` | Docker-Volume für die Daten. Standard ist `postdot-data`.               |
+| `--yes`         | Ohne Nachfrage aktualisieren.                                           |
 
-Öffnen Sie [http://127.0.0.1:3000](http://127.0.0.1:3000) und erstellen Sie das erste Konto.
-Die Einrichtungs-Seite fragt nach einem einmaligen Token, das Postdot beim ersten Start in
-sein Daten-Volume geschrieben hat:
+**Bewahren Sie eine Kopie von `.env` an einem sicheren Ort außerhalb von Git auf.** Wenn
+Sie `POSTDOT_PUBLISHER_ENCRYPTION_KEY` verlieren, kann Postdot die Zugangsdaten Ihrer
+verbundenen Kanäle nicht mehr lesen.
 
-```sh
-docker compose exec postdot cat /data/bootstrap-token
-```
+**Zum Aktualisieren** führen Sie denselben Befehl aus dem Installationsordner aus. Er
+kopiert zuerst die Datenbank in das Daten-Volume und wechselt dann das Image. Ihre
+Einstellungen bleiben erhalten. Lesen Sie [Aktualisieren](/de/docs/upgrade), bevor Sie
+mehrere Versionen überspringen.
 
-Dieses Konto wird zum Administrator, die Registrierung schließt und das Token hört auf zu
-funktionieren. Postdot erstellt diese Datei beim ersten Start mit Berechtigungen nur für
-den Eigentümer (0600) und gibt das Token einmal im Start-Protokoll mit der Beschriftung
-`[postdot-bootstrap]` aus; es wird bei späteren Starts niemals wieder ausgegeben, und die
-Installation löscht die Datei. Diese eine Start-Zeile bleibt in den aggregierten
-Container-Protokollen, bis die Installation abgeschlossen ist und die Protokolle
-wegrotiert sind, also behandeln Sie Protokolle vom ersten Start als Geheimnis-Material. Um
-das Token selbst zu wählen, setzen Sie `POSTDOT_BOOTSTRAP_TOKEN` (oder
-`POSTDOT_BOOTSTRAP_TOKEN_FILE`) in `.env` vor dem ersten Start.
+## Von Hand installieren [#first-installation]
 
-Erstellen Sie dann ein Projekt und einen Kanal. Ein manueller Kanal lässt Sie Beiträge
-planen und terminieren, bevor Sie ein Social-Media-Konto verbinden; [Ihre erste
-Veröffentlichung](/de/docs/first-publication) führt Sie hindurch. Laden Sie andere Personen
-aus Studio ein.
-
-### Fixieren und prüfen Sie diese Version
-
-Das Image `ghcr.io/postdot/postdot:0.5.0` wird für Linux AMD64 und ARM64 veröffentlicht,
-und jede Version wird auf beiden geprüft, indem die Daten der vorherigen Version
-aktualisiert und ihre Sicherung wiederhergestellt werden. Die
-[Release-Hinweise](/de/docs/releases) verlinken auf diese Läufe.
-
-Um den genauen Inhalt zu fixieren, ersetzen Sie den Tag in `POSTDOT_IMAGE` durch
-`ghcr.io/postdot/postdot@sha256:706619a949e0f2229da46fe9d88af86263cdc214642e3d31b7b6aff1c55839d2`.
-Die Bereitstellungs-Dateien oben stammen aus der
-[Quell-Revision](https://github.com/postdot/postdot/tree/1392fef1a717cdeedd99389b55b8cc02c3095fe1)
-des Images.
-
-Um das Image selbst zu bauen, klonen Sie das Repository in einen separaten Ordner:
-
-```sh
-git clone https://github.com/postdot/postdot.git postdot-source
-cd postdot-source
-git checkout 1392fef1a717cdeedd99389b55b8cc02c3095fe1
-```
-
-Erstellen Sie `.env` dort wie in Schritt 1, lassen Sie `POSTDOT_IMAGE` ungesetzt, führen Sie
-`docker compose build` aus und dann `docker compose up -d --wait`. Das Image erhält den Tag
-`postdot:local`. Zu einem Cluster siehe die Anleitungen zu [Kubernetes](/de/docs/kubernetes)
-und [Docker Swarm](/de/docs/docker-swarm).
+Dieselbe Installation lässt sich Schritt für Schritt von Hand in der
+[englischen Anleitung](/docs/installation#first-installation) durchführen.
 
 ### Offline-Administrations-Bereitstellung [#offline-administrator-provisioning]
 
@@ -190,7 +141,7 @@ oder säen Sie es mit den auskommentierten `POSTDOT_ASSISTANT_*`-Einstellungen i
 `compose.env.example`. Der Dienst kann einen gehosteten Anbieter oder einen erreichbaren
 OpenAI-kompatiblen Modell-Server nutzen. Ein Compose-Dienst kann Unterhaltungen mit jedem
 Speicher-Profil hosten. Mit PostgreSQL- und S3-Medien hostet der gewählte Server
-Unterhaltungen und die anderen leiten dorthin weiter, verfügbar ab `0.1.0-alpha.13`.
+Unterhaltungen und die anderen leiten dorthin weiter.
 
 Ab alpha.11 ist [Diktieren](/de/docs/assistant-setup#set-up-dictation) ein separates,
 optionales Transkriptions-Modell, standardmäßig aus. Säen Sie es mit den auskommentierten
@@ -386,8 +337,8 @@ Um eine vorhandene Installation zwischen SQLite und PostgreSQL zu verschieben, s
 ## Ressourcen-Verwendung
 
 Mit SQLite und lokalem Medien-Speicher benötigt Postdot keinen Datenbank-Server, Cache,
-Queue oder Objekt-Speicher. Gestartet und im Leerlauf ohne konfiguriertes Konto hielt der
-`0.4.0`-Build etwa 126 MiB Speicher (Median aus fünf Läufen, 126 bis 127 MiB). Wir maßen
+Queue oder Objekt-Speicher. Gestartet und im Leerlauf ohne konfiguriertes Konto hielt ein
+frischer Build etwa 126 MiB Speicher (Median aus fünf Läufen, 126 bis 127 MiB). Wir maßen
 dies im Dezember 2026 mit dem Footprint-Skript im Postdot-Quellcode (`bun run
 measure:footprint`), das die gebaute API gegen eine leere SQLite-Datenbank auf einem Linux-
 x64-Host startet und ihren residenten Speicher liest. Die Verwendung unter Last, mit vielen
@@ -411,7 +362,7 @@ Die Anleitung behandelt auch das Zurückrollen.
 
 ## Umstieg von den Postbot-Namen [#move-from-the-postbot-names]
 
-Versionen bis `0.1.0-alpha.3` hießen Postbot. Das Aktualisieren behält Ihre Daten, Ihren
+Frühe Versionen hießen Postbot. Das Aktualisieren behält Ihre Daten, Ihren
 Verschlüsselungs-Schlüssel, Ihre API-Schlüssel und Ihre Anbieter-Verbindungen. Nur Namen
 ändern sich:
 
