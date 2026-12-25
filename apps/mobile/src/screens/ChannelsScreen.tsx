@@ -2,26 +2,23 @@ import type { Channel } from '@postdot/client'
 import { gifUploadSupported } from '@postdot/core'
 import { useRouter } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
-import { FlatList, RefreshControl, Text, View } from 'react-native'
+import { FlatList, RefreshControl, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
-import { channelAvatarSource } from '../components/brand/channel-avatar-source'
-import { ChannelAvatar } from '../components/brand/ChannelAvatar'
 import { providerLabel } from '../components/brand/provider-brand-marks'
+import { ChannelLine } from '../components/channels/ChannelLine'
 import { ConnectPanel } from '../components/channels/ConnectPanel'
 import { PlatformPanel } from '../components/channels/PlatformPanel'
 import { RhythmPanel } from '../components/channels/RhythmPanel'
 import { SharingPanel } from '../components/channels/SharingPanel'
 import { ToolsSections } from '../components/channels/ToolsSections'
 import { BottomSheet } from '../components/primitives/BottomSheet'
-import { Menu } from '../components/primitives/Menu'
 import type { MenuItem, MenuProps } from '../components/primitives/menu-types'
 import { ScreenHeader } from '../components/ScreenHeader'
 import { showToast } from '../components/Toast'
 import { EmptyState, ErrorBanner, LoadingRow } from '../components/ui'
 import { useIdentityImage } from '../components/use-identity-image'
 import {
-    channelImageUrl,
     getProjectMembership,
     isAuthenticationError,
     isTimeoutError,
@@ -45,8 +42,6 @@ import {
 } from '../lib/channel-care'
 import { invalidateProjectQueries, queryKeys } from '../lib/query-cache'
 import { useApp } from '../lib/state'
-import { contentTextStyle } from '../lib/text-direction'
-import { fontFor } from '../lib/theme'
 import { useCachedQuery } from '../lib/use-query'
 
 /** What the server says of a channel and the shared client type leaves out. */
@@ -452,7 +447,8 @@ export function ChannelsScreen({ onClose }: { readonly onClose: () => void }) {
                     }
                     renderItem={({ item }) => (
                         <ChannelLine
-                            item={item}
+                            channel={item.channel}
+                            standing={item.standing}
                             groups={menuOf(item)}
                             disabled={busy || identity.busy}
                         />
@@ -468,85 +464,6 @@ export function ChannelsScreen({ onClose }: { readonly onClose: () => void }) {
                 />
             )}
         </SafeAreaView>
-    )
-}
-
-function ChannelLine({
-    item: { channel, standing },
-    groups,
-    disabled,
-}: {
-    readonly item: CaredChannel
-    readonly groups: MenuProps['groups']
-    readonly disabled: boolean
-}) {
-    const { say, theme, locale, connection } = useApp()
-    const network = providerLabel(channel.profileId)
-    // "Field Notes on LinkedIn" needs no "LinkedIn" under it.
-    const second =
-        network === null || channel.name.toLowerCase().endsWith(network.toLowerCase())
-            ? null
-            : network
-    return (
-        <Menu
-            row
-            label={[channel.name, second, standing && say(standing.word)]
-                .filter(Boolean)
-                .join(', ')}
-            groups={groups}
-            disabled={disabled || groups.every(items => items.length === 0)}
-            style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 14,
-                minHeight: 72,
-                paddingHorizontal: 20,
-                paddingVertical: 10,
-                opacity: channel.state === 'archived' ? 0.55 : 1,
-            }}>
-            <ChannelAvatar
-                name={channel.name}
-                imageSource={channelAvatarSource({
-                    channelId: channel.id,
-                    imageUrl: channelImageUrl(channel),
-                    serverUrl: connection?.serverUrl ?? null,
-                    credentials: connection?.credentials ?? null,
-                })}
-                profileId={channel.profileId}
-                size={44}
-                showBadge
-                backgroundColor={theme.recessed}
-                foregroundColor={theme.ink}
-            />
-            <View style={{ flex: 1, gap: 2 }}>
-                <Text
-                    numberOfLines={1}
-                    style={{
-                        color: theme.ink,
-                        fontFamily: fontFor(600, locale),
-                        fontSize: 15,
-                        ...contentTextStyle(channel.name),
-                    }}>
-                    {channel.name}
-                </Text>
-                <StandingLine standing={standing} />
-            </View>
-        </Menu>
-    )
-}
-
-function StandingLine({ standing }: { readonly standing: ChannelStanding | null }) {
-    const { say, theme, locale } = useApp()
-    const tones = { quiet: theme.muted, attention: theme.attention, danger: theme.danger }
-    return (
-        <Text
-            style={{
-                color: tones[standing?.tone ?? 'quiet'],
-                fontFamily: fontFor(standing?.reconnect === true ? 500 : 400, locale),
-                fontSize: 13,
-            }}>
-            {standing === null ? say('publication_new_manual_publication') : say(standing.word)}
-        </Text>
     )
 }
 

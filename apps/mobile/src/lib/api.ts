@@ -5,8 +5,6 @@ import {
     type PublisherConnection,
     type MediaListOptions,
     type MediaListPage,
-    type PersonalNotificationEventKind,
-    type PersonalNotificationSettings,
     type MediaReference,
     type PostdotClient,
     type PublicationFirstComment,
@@ -590,7 +588,7 @@ export interface CodeNeeded {
  */
 const originOf = (serverUrl: string) => ({ origin: new URL(serverUrl).origin })
 
-async function postSignIn(
+export async function postAuth(
     serverUrl: string,
     path: string,
     body: Readonly<Record<string, unknown>>,
@@ -645,7 +643,7 @@ export async function signInWithEmail(
     password: string,
     fetcher: Fetcher = fetch
 ): Promise<EmailSignInResult | CodeNeeded> {
-    const answer = await postSignIn(
+    const answer = await postAuth(
         serverUrl,
         'sign-in/email',
         { email: email.trim(), password },
@@ -669,7 +667,7 @@ export async function signInWithCode(
     email: string,
     fetcher: Fetcher = fetch
 ): Promise<EmailSignInResult> {
-    const answer = await postSignIn(
+    const answer = await postAuth(
         serverUrl,
         kind === 'app' ? 'two-factor/verify-totp' : 'two-factor/verify-backup-code',
         { code: code.trim() },
@@ -1794,7 +1792,11 @@ export async function listSharedMentionCandidates(
 export const readInstallationAccess = (connection: SharedConnection, signal?: AbortSignal) =>
     withReadSignal(signal, () =>
         sharedJson(connection, '/api/access', { method: 'GET' })
-    ) as Promise<{ readonly isAdmin: boolean; readonly enabledLabsFeatures: readonly string[] }>
+    ) as Promise<{
+        readonly isAdmin: boolean
+        readonly enabledLabsFeatures: readonly string[]
+        readonly twoFactorRequired?: boolean
+    }>
 
 /** The models a conversation can use, or null when the installation has none. */
 export async function listAssistantModelChoices(
@@ -2066,28 +2068,6 @@ export async function listUserNotifications(
             })
         )
     )
-}
-
-/** The signed-in user's personal notification settings (session reads only). */
-export async function getPersonalNotificationSettings(
-    client: PostdotClient,
-    signal?: AbortSignal
-): Promise<PersonalNotificationSettings> {
-    return withReadSignal(signal, async () =>
-        unwrap(await client.api.user['notification-settings'].get(readOptions(signal)))
-    )
-}
-
-/** Set one personal notification preference for one channel. */
-export async function setPersonalNotificationPreference(
-    client: PostdotClient,
-    input: {
-        readonly eventKind: PersonalNotificationEventKind
-        readonly channel: string
-        readonly enabled: boolean
-    }
-): Promise<unknown> {
-    return unwrap(await client.api.user['notification-settings'].preferences.patch(input))
 }
 
 /** The shared source of one post with its publications, for the composer edit load. */

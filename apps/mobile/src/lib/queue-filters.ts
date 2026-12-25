@@ -200,7 +200,7 @@ export function queueFilterSummary(
     return parts.length === 0 ? null : formatList(locale, parts)
 }
 
-interface FilterKind {
+export interface FilterKind {
     readonly id: string
     readonly section: 'filter' | 'display'
     readonly label: string
@@ -394,6 +394,14 @@ export function buildQueueFilterMenu(input: {
         ],
     })
 
+    return foldFilterKinds(kinds, flatLimit)
+}
+
+/** One group per kind when they all fit, or one line per kind that opens its choices. */
+export function foldFilterKinds(
+    kinds: readonly FilterKind[],
+    flatLimit = MENU_FLAT_LIMIT
+): readonly (readonly MenuItem[])[] {
     const totalItems = kinds.reduce((sum, kind) => sum + kind.items.length, 0)
     if (totalItems <= flatLimit) {
         return kinds.map(kind => kind.items)

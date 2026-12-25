@@ -98,6 +98,8 @@ function RootLayout() {
                 <Stack.Screen name="assistant/memory-edit" />
                 <Stack.Screen name="assistant/[conversationId]" />
                 <Stack.Screen name="settings" options={{ presentation: 'modal' }} />
+                <Stack.Screen name="notification-settings" />
+                <Stack.Screen name="api-keys" />
                 <Stack.Screen name="trash" />
                 <Stack.Screen name="ideas" />
                 <Stack.Screen name="channels" />
@@ -111,6 +113,9 @@ function RootLayout() {
                 <Stack.Screen name="project-settings" />
                 <Stack.Screen name="feed-items" />
                 <Stack.Screen name="people" />
+                <Stack.Screen name="workspace" />
+                <Stack.Screen name="workspace-people" />
+                <Stack.Screen name="workspace-channels" />
                 <Stack.Screen name="automations" />
                 <Stack.Screen name="performance" />
                 <Stack.Screen name="approvals" />

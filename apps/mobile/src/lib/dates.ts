@@ -207,6 +207,23 @@ export function formatDay(locale: MobileLocale, timestamp: number, timeZone?: st
     ).format(new Date(timestamp))
 }
 
+const dateFormatters = new Map<string, Intl.DateTimeFormat>()
+
+/** A day with its year, for what may be long past or far ahead. */
+export function formatDate(locale: MobileLocale, timestamp: number): string {
+    return cachedFormatter(
+        dateFormatters,
+        localeTag(locale),
+        () =>
+            new Intl.DateTimeFormat(localeTag(locale), {
+                day: 'numeric',
+                month: 'short',
+                year: 'numeric',
+                numberingSystem: numberingSystemForLocale(locale),
+            })
+    ).format(new Date(timestamp))
+}
+
 export function formatMonth(locale: MobileLocale, year: number, month: number): string {
     return cachedFormatter(
         monthFormatters,
@@ -243,6 +260,35 @@ export function weekdayLabels(locale: MobileLocale, timeZone?: string): readonly
     }
     weekdayLabelCache.set(cacheKey, labels)
     return labels
+}
+
+const longWeekdayFormatters = new Map<string, Intl.DateTimeFormat>()
+const clockHourFormatters = new Map<string, Intl.DateTimeFormat>()
+/** A Sunday, which the server counts as day 0. */
+const SUNDAY = Date.UTC(2024, 0, 7)
+
+/** The full name of a day of the week, Sunday being 0. */
+export function formatWeekday(locale: MobileLocale, weekday: number): string {
+    return cachedFormatter(
+        longWeekdayFormatters,
+        localeTag(locale),
+        () => new Intl.DateTimeFormat(localeTag(locale), { weekday: 'long', timeZone: 'UTC' })
+    ).format(new Date(SUNDAY + weekday * 86_400_000))
+}
+
+/** An hour of the day as the language reads a clock: `09:00` or `9:00 AM`. */
+export function formatHour(locale: MobileLocale, hour: number): string {
+    return cachedFormatter(
+        clockHourFormatters,
+        localeTag(locale),
+        () =>
+            new Intl.DateTimeFormat(localeTag(locale), {
+                hour: 'numeric',
+                minute: '2-digit',
+                timeZone: 'UTC',
+                numberingSystem: numberingSystemForLocale(locale),
+            })
+    ).format(new Date(SUNDAY + hour * 3_600_000))
 }
 
 /** Parse a `YYYY-MM-DD HH:mm` (or with a T separator) value in the project zone. */

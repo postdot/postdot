@@ -196,7 +196,7 @@ export function ProjectsScreen({ onClose }: { readonly onClose: () => void }) {
                                 ))}
                             </GroupedSection>
                         ))}
-                        <ArchiveBlock />
+                        <ArchiveBlock kind="project" current={projectId ?? ''} />
                     </ScrollView>
                 )
             }}

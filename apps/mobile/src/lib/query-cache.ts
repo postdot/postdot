@@ -305,6 +305,11 @@ export const queryKeys = {
     assistantConversations: (projectId: string) =>
         `${queryKeys.project(projectId)}assistant-conversations`,
     writingHelp: () => 'user:writing-help',
+    writingHelpChoice: () => `${queryKeys.writingHelp()}:choice`,
+    account: () => 'user:account',
+    apiKeys: () => 'user:api-keys',
+    inAppNotices: () => 'user:in-app-notices',
+    emailAlerts: (projectId: string) => `${queryKeys.project(projectId)}email-alerts`,
     assistantModels: () => 'user:assistant-models',
     chatStatus: () => 'user:chat-status',
     chats: () => 'user:chats',
@@ -334,9 +339,17 @@ export const queryKeys = {
         `${queryKeys.projectFeeds(projectId)}:items:${feedId}`,
     videoRetention: (projectId: string) => `${queryKeys.project(projectId)}video-retention`,
     projectImpact: (projectId: string) => `${queryKeys.project(projectId)}impact`,
-    archivedProjects: () => 'user:archived-projects',
-    workspaceClients: (workspaceId: string) => `user:workspace-clients:${workspaceId}`,
-    people: (projectId: string) => `${queryKeys.project(projectId)}people-and-groups`,
+    archives: () => 'user:archives',
+    /** Everything read about workspaces: a change to one can show in another list. */
+    workspaces: () => 'user:workspace',
+    workspaceList: () => `${queryKeys.workspaces()}-list`,
+    workspacePeople: (workspaceId: string) => `${queryKeys.workspaces()}-people:${workspaceId}`,
+    workspaceChannels: (workspaceId: string) => `${queryKeys.workspaces()}-channels:${workspaceId}`,
+    workspaceImpact: (workspaceId: string) => `${queryKeys.workspaces()}-impact:${workspaceId}`,
+    workspaceClients: (workspaceId: string) => `${queryKeys.workspaces()}-clients:${workspaceId}`,
+    clientLinks: (clientId: string) => `${queryKeys.workspaces()}-client-links:${clientId}`,
+    projectMembers: (projectId: string) => `${queryKeys.project(projectId)}members`,
+    people: (projectId: string) => `${queryKeys.project(projectId)}people-and-access`,
     activity: (projectId: string, kind: string) =>
         `${queryKeys.project(projectId)}activity:${kind}`,
     ideas: (projectId: string) => `${queryKeys.project(projectId)}ideas`,
@@ -360,8 +373,10 @@ export const queryKeys = {
         `${queryKeys.project(projectId)}best-time:${channelId}`,
     assistantBlock: (projectId: string, name: string) =>
         `${queryKeys.project(projectId)}assistant-block:${name}`,
-    calendar: (projectId: string, from: number, to: number) =>
-        `${queryKeys.project(projectId)}calendar:${from}:${to}`,
+    calendar: (projectId: string, from: number, to: number, campaignId: string | null = null) =>
+        `${queryKeys.project(projectId)}calendar:${from}:${to}${campaignId === null ? '' : `:${campaignId}`}`,
+    takenTimes: (projectId: string, from: number, to: number) =>
+        `${queryKeys.project(projectId)}taken:${from}:${to}`,
 } as const
 
 /** One cache for the app: screens share entries, and sign-out clears it. */

@@ -15,19 +15,24 @@ export function MenuRow({
     icon,
     groups,
     detail,
+    detailLines = 2,
+    actions = false,
     disabled = false,
 }: {
     readonly label: string
     /** What is chosen, at the end of the row; a longer one goes under the label as `detail`. */
     readonly value?: string
     readonly detail?: string
+    readonly detailLines?: number
     readonly icon?: ReactNode
     readonly groups: MenuProps['groups']
+    /** What the menu holds is done, not chosen: a single one is still worth opening. */
+    readonly actions?: boolean
     readonly disabled?: boolean
 }) {
     const { locale, theme } = useApp()
     // One choice is no choice.
-    const alone = groups.flat().length < 2
+    const alone = groups.flat().length < (actions ? 1 : 2)
     return (
         <Menu
             row
@@ -59,7 +64,7 @@ export function MenuRow({
                 </Text>
                 {detail === undefined ? null : (
                     <Text
-                        numberOfLines={2}
+                        numberOfLines={detailLines}
                         style={{
                             color: theme.muted,
                             fontFamily: fontFor(400, locale),
