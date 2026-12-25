@@ -334,7 +334,7 @@ export const queryKeys = {
     projectImpact: (projectId: string) => `${queryKeys.project(projectId)}impact`,
     archivedProjects: () => 'user:archived-projects',
     workspaceClients: (workspaceId: string) => `user:workspace-clients:${workspaceId}`,
-    people: (projectId: string) => `${queryKeys.project(projectId)}people`,
+    people: (projectId: string) => `${queryKeys.project(projectId)}people-and-groups`,
     activity: (projectId: string, kind: string) =>
         `${queryKeys.project(projectId)}activity:${kind}`,
     ideas: (projectId: string) => `${queryKeys.project(projectId)}ideas`,
