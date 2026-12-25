@@ -47,6 +47,7 @@ export function WritingHelpSheet({
     onClose,
     onAccept,
     onAcceptVersions,
+    onContinue,
 }: {
     readonly visible: boolean
     readonly subject: WritingSubject
@@ -55,6 +56,8 @@ export function WritingHelpSheet({
     readonly onClose: () => void
     readonly onAccept: (wording: string) => void
     readonly onAcceptVersions: (versions: Readonly<Record<string, string>>) => void
+    /** Goes on with the assistant, taking along the suggestion on screen. */
+    readonly onContinue?: (suggestion?: string) => void
 }) {
     const { say, t, theme, locale, connection, projectId, expireSession } = useApp()
     const [page, setPage] = useState<'main' | 'tone' | 'translate'>('main')
@@ -226,6 +229,12 @@ export function WritingHelpSheet({
                         label={say('composer_assist_translate_label')}
                         onPress={() => setPage('translate')}
                     />
+                    {onContinue === undefined ? null : (
+                        <SettingsRow
+                            label={say('composer_bridge_continue_in_assistant')}
+                            onPress={() => onContinue()}
+                        />
+                    )}
                 </>
             ) : page === 'tone' ? (
                 tones.map(([tone, label]) => (
@@ -340,6 +349,14 @@ export function WritingHelpSheet({
                             }}
                         />
                     )}
+                    {proposal?.kind === 'single' && onContinue !== undefined ? (
+                        <ActionButton
+                            label={say('composer_bridge_continue_in_assistant')}
+                            icon="bot"
+                            variant="secondary"
+                            onPress={() => onContinue(proposal.proposedText)}
+                        />
+                    ) : null}
                     {proposal === null && error === null ? null : (
                         <ActionButton
                             label={say('composer_assist_try_again')}

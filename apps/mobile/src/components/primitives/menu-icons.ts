@@ -2,10 +2,12 @@ import type { MenuIcon } from './menu-types'
 
 /** Solar's glyphs as Android draws them. `scripts/mobile-menu-icons.ts` writes them from `Icon.tsx`. */
 export const MENU_ICONS: Record<MenuIcon, number> = {
+    bot: require('../../../assets/menu/bot.xml'),
     camera: require('../../../assets/menu/camera.xml'),
     check: require('../../../assets/menu/check.xml'),
     chevronLeft: require('../../../assets/menu/chevronLeft.xml'),
     chevronRight: require('../../../assets/menu/chevronRight.xml'),
+    clock: require('../../../assets/menu/clock.xml'),
     close: require('../../../assets/menu/close.xml'),
     cpu: require('../../../assets/menu/cpu.xml'),
     folder: require('../../../assets/menu/folder.xml'),
@@ -16,6 +18,7 @@ export const MENU_ICONS: Record<MenuIcon, number> = {
     gallery: require('../../../assets/menu/gallery.xml'),
     layers: require('../../../assets/menu/layers.xml'),
     lightbulb: require('../../../assets/menu/lightbulb.xml'),
+    link: require('../../../assets/menu/link.xml'),
     mention: require('../../../assets/menu/mention.xml'),
     pen: require('../../../assets/menu/pen.xml'),
     pin: require('../../../assets/menu/pin.xml'),

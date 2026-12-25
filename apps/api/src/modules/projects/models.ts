@@ -1,6 +1,7 @@
 import {
     campaignNameLimit,
     createPublicationTagFilter,
+    gifReferenceSchema,
     publicationTagFilterMaximumIds,
     sourceContentSchema,
     taxonomyLabelMaximumLength,
@@ -977,6 +978,7 @@ export const publicationComposerDraftContentSchema = Type.Object({
     postTitle: Type.String(),
     postContent: Type.String(),
     sourceMedia: Type.Array(publicationComposerMediaSelectionSchema),
+    sourceGif: Type.Optional(gifReferenceSchema),
     publicationTargets: Type.Array(publicationComposerTargetSchema),
     publicationTagIds: Type.Array(Type.String()),
     defaultDeliveryMode: Type.Union([Type.Literal('manual'), Type.Literal('automatic')]),

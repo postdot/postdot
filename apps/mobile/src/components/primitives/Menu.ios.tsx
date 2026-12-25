@@ -7,10 +7,12 @@ import { useApp } from '../../lib/state'
 import type { MenuIcon, MenuItem, MenuProps } from './menu-types'
 
 const SYMBOLS = {
+    bot: 'sparkles',
     camera: 'camera',
     check: 'checkmark',
     chevronLeft: 'chevron.left',
     chevronRight: 'chevron.right',
+    clock: 'clock',
     close: 'xmark',
     copy: 'doc.on.doc',
     cpu: 'cpu',
@@ -21,6 +23,7 @@ const SYMBOLS = {
     gallery: 'photo',
     layers: 'square.stack',
     lightbulb: 'lightbulb',
+    link: 'link',
     mention: 'at',
     pen: 'pencil',
     pin: 'pin',

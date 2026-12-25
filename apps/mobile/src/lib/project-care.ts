@@ -38,7 +38,12 @@ export interface Invitation {
 export interface UserGrant {
     readonly userId: string
     readonly role: 'owner' | ShareableRole
+    readonly canApprove: boolean
+    readonly requiresApproval: boolean
 }
+
+/** What an editor may approve, and whether their own posts wait for somebody. */
+export type ApprovalRights = Pick<UserGrant, 'canApprove' | 'requiresApproval'>
 
 interface TagRoutes {
     (args: { readonly tagId: string }): {
@@ -51,14 +56,20 @@ interface TagRoutes {
 
 interface GrantRoutes {
     (args: { readonly userId: string }): {
-        patch(body: { readonly role: ShareableRole }): Promise<Answer<unknown>>
+        patch(
+            body: { readonly role: ShareableRole } & Partial<ApprovalRights>
+        ): Promise<Answer<unknown>>
         delete(): Promise<Answer<unknown>>
     }
     get(): Promise<Answer<{ readonly grants: readonly UserGrant[] }>>
+    post(body: { readonly userId: string; readonly role: ShareableRole }): Promise<Answer<unknown>>
 }
 
 interface InvitationRoutes {
-    (args: { readonly invitationId: string }): { delete(): Promise<Answer<unknown>> }
+    (args: { readonly invitationId: string }): {
+        delete(): Promise<Answer<unknown>>
+        readonly resend: { post(): Promise<Answer<unknown>> }
+    }
     get(): Promise<Answer<{ readonly invitations: readonly Invitation[] }>>
     post(body: {
         readonly email: string
@@ -128,9 +139,24 @@ export async function setRole(
     client: PostdotClient,
     projectId: string,
     userId: string,
+    role: ShareableRole,
+    rights: Partial<ApprovalRights> = {}
+) {
+    settled(
+        await project(client, projectId)
+            ['user-grants']({ userId })
+            .patch({ role, ...rights })
+    )
+}
+
+/** For somebody who is already in the workspace: no invitation, the access is there at once. */
+export async function giveAccess(
+    client: PostdotClient,
+    projectId: string,
+    userId: string,
     role: ShareableRole
 ) {
-    settled(await project(client, projectId)['user-grants']({ userId }).patch({ role }))
+    settled(await project(client, projectId)['user-grants'].post({ userId, role }))
 }
 
 export async function removePerson(client: PostdotClient, projectId: string, userId: string) {
@@ -158,6 +184,14 @@ export async function cancelInvitation(
     invitationId: string
 ) {
     settled(await project(client, projectId).invitations({ invitationId }).delete())
+}
+
+export async function resendInvitation(
+    client: PostdotClient,
+    projectId: string,
+    invitationId: string
+) {
+    settled(await project(client, projectId).invitations({ invitationId }).resend.post())
 }
 
 /** The page where the person invited joins, on the installation itself. */

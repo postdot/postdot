@@ -30,6 +30,7 @@ import {
     type ProjectMemberSummary,
 } from '@postdot/client'
 import { publishedLinkDecision, type PublishedLinkDecision } from '@postdot/core'
+import type { GifProviderAttribution, GifReference } from '@postdot/core'
 import type { AssistantPickerConnection } from '@postdot/core/assistant-models'
 
 import type {
@@ -50,6 +51,7 @@ import { noteWrite } from './query-cache'
 import { reachability } from './reachability'
 import type { SearchResultItem } from './search'
 import type { ProjectPostPolicy, TrashedPost } from './trash'
+import type { ServerEmojiSet, SuggestedAccount } from './word-suggestions'
 
 /**
  * One pending approval request as the list endpoint sends it: the request
@@ -1083,7 +1085,7 @@ export interface ListPublicationsPageOptions extends ListPublicationsOptions {
  * carry the caller's signal down to the transport, where `fetchWithTimeout`
  * forwards it to the real request.
  */
-function readOptions(signal: AbortSignal | undefined) {
+export function readOptions(signal: AbortSignal | undefined) {
     return signal === undefined ? {} : { fetch: { signal } }
 }
 
@@ -1142,6 +1144,92 @@ export async function listPublicationsPage(
 }
 
 /** The best-time hint for one channel: ranked weekday and hour slots, or the honest insufficient line. */
+interface ComposerReads {
+    readonly emoji: {
+        get(options?: object): Promise<
+            TreatyLikeResult<{
+                readonly instance: string
+                readonly emojis: ServerEmojiSet['emojis']
+            }>
+        >
+    }
+    readonly mentions: {
+        get(
+            options: object
+        ): Promise<TreatyLikeResult<{ readonly suggestions: readonly SuggestedAccount[] }>>
+    }
+}
+
+/** What a channel's own server offers to whoever writes for it. */
+function composerReads(client: PostdotClient, projectId: string, channelId: string) {
+    return (
+        client.api.projects({ projectId }).channels({ channelId }) as unknown as {
+            readonly composer: ComposerReads
+        }
+    ).composer
+}
+
+export async function listServerEmoji(
+    client: PostdotClient,
+    projectId: string,
+    channelId: string
+): Promise<ServerEmojiSet> {
+    const { emojis, instance } = unwrap(
+        await composerReads(client, projectId, channelId).emoji.get()
+    )
+    return { channelId, instance, emojis }
+}
+
+export async function suggestAccounts(
+    client: PostdotClient,
+    projectId: string,
+    channelId: string,
+    query: string,
+    signal: AbortSignal
+): Promise<readonly SuggestedAccount[]> {
+    return unwrap(
+        await composerReads(client, projectId, channelId).mentions.get({
+            query: { q: query },
+            ...readOptions(signal),
+        })
+    ).suggestions
+}
+
+export interface GifPage {
+    readonly gifs: readonly GifReference[]
+    readonly hasNext: boolean
+    readonly attribution: GifProviderAttribution
+}
+
+interface GifRoutes {
+    readonly availability: { get(): Promise<TreatyLikeResult<{ readonly enabled: boolean }>> }
+    readonly search: { get(options: object): Promise<TreatyLikeResult<GifPage>> }
+    readonly trending: { get(options: object): Promise<TreatyLikeResult<GifPage>> }
+}
+
+const gifRoutes = (client: PostdotClient) =>
+    (client.api as unknown as { readonly gif: GifRoutes }).gif
+
+/** Whether whoever runs this installation offers GIFs. */
+export async function gifsOffered(client: PostdotClient): Promise<boolean> {
+    return unwrap(await gifRoutes(client).availability.get()).enabled
+}
+
+/** What the words find, or what is popular when there are none. */
+export async function findGifs(
+    client: PostdotClient,
+    words: string,
+    page: number,
+    signal: AbortSignal
+): Promise<GifPage> {
+    const { search, trending } = gifRoutes(client)
+    return unwrap(
+        words === ''
+            ? await trending.get({ query: { page }, ...readOptions(signal) })
+            : await search.get({ query: { query: words, page }, ...readOptions(signal) })
+    )
+}
+
 /** The next posting time these channels all have free. */
 export async function findFreeSlot(
     client: PostdotClient,
@@ -2408,6 +2496,7 @@ export interface CreateMobilePostInput {
     readonly mediaAssetIds?: readonly string[]
     /** Ordered media references with optional accessibility text; supersedes `mediaAssetIds`. */
     readonly media?: readonly CreateMobilePostMediaRef[]
+    readonly gif?: GifReference | null
     /** What a channel publishes when it does not publish the text above. */
     readonly contents?: Readonly<Record<string, Readonly<Record<string, unknown>>>>
     /** The draft shared with Studio that becomes this post: the server removes it in the same act. */
@@ -2436,7 +2525,8 @@ export async function createPost(
             ...(title !== undefined && title.length > 0 ? { title } : {}),
             sourceContent: {
                 ...(title !== undefined && title.length > 0 ? { headline: title } : {}),
-                ...(input.text.trim().length > 0 || media.length === 0
+                ...(input.gif == null ? {} : { gif: input.gif }),
+                ...(input.text.trim().length > 0 || (media.length === 0 && input.gif == null)
                     ? { body: { text: input.text, format: 'plain_text' as const } }
                     : {}),
                 media,
