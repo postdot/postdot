@@ -25,7 +25,7 @@ export interface ProviderRemoteCapabilities {
     readonly removalNoteKey?: StudioMessageKey
 }
 
-const providers: Readonly<Record<string, ProviderRemoteCapabilities>> = {
+export const providerRemoteCapabilities: Readonly<Record<string, ProviderRemoteCapabilities>> = {
     bluesky: {
         id: 'bluesky',
         name: 'Bluesky',
@@ -132,7 +132,7 @@ export function profileRemoteTraits(
     if (execution !== null && execution.kind === 'built_in') {
         const contractId = typeof execution.contractId === 'string' ? execution.contractId : ''
         return {
-            provider: providers[contractId] ?? null,
+            provider: providerRemoteCapabilities[contractId] ?? null,
             isCustomRetraction: false,
         }
     }
@@ -144,7 +144,7 @@ export function profileRemoteTraits(
     }
     if (fallbackProfileId !== undefined) {
         return {
-            provider: providers[fallbackProfileId] ?? null,
+            provider: providerRemoteCapabilities[fallbackProfileId] ?? null,
             isCustomRetraction: false,
         }
     }

@@ -319,6 +319,31 @@ export interface ChannelResult {
     readonly interactions: number | null
 }
 
+/** One project in a period, as the server rolls a workspace up. */
+export interface WorkspaceProjectResult {
+    readonly projectId: string
+    readonly projectName: string
+    readonly published: number
+    readonly failed: number
+    readonly ambiguous: number
+    readonly interactions: number
+    readonly measuredPublications: number
+}
+
+/** The projects that did something in the period, the busiest first. */
+export function projectResults(projects: readonly WorkspaceProjectResult[]): ChannelResult[] {
+    return projects
+        .map(project => ({
+            key: project.projectId,
+            name: project.projectName,
+            published: project.published,
+            troubled: project.failed + project.ambiguous,
+            interactions: project.measuredPublications === 0 ? null : project.interactions,
+        }))
+        .filter(({ published, troubled }) => published + troubled > 0)
+        .sort((one, two) => two.published - one.published || one.name.localeCompare(two.name))
+}
+
 export function channelResults(
     destinations: readonly DeliveryDestination[],
     engagement: {

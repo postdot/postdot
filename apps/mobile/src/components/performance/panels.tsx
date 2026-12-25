@@ -204,11 +204,20 @@ export function TopPosts({
 }
 
 /** Where it went: one bar per channel, with what came back when somebody measured it. */
-export function ChannelResults({ channels }: { readonly channels: readonly ChannelResult[] }) {
+export function ChannelResults({
+    title,
+    channels,
+    onOpen,
+}: {
+    readonly title: string
+    readonly channels: readonly ChannelResult[]
+    /** Where a row leads, when it leads somewhere. */
+    readonly onOpen?: (key: string) => void
+}) {
     const { say, theme, locale } = useApp()
     const most = Math.max(1, ...channels.map(({ published }) => published))
     return (
-        <Panel title={say('performance_where_it_went_heading')}>
+        <Panel title={title}>
             <View
                 style={{
                     gap: 14,
@@ -218,7 +227,12 @@ export function ChannelResults({ channels }: { readonly channels: readonly Chann
                     borderCurve: 'continuous',
                 }}>
                 {channels.map(channel => (
-                    <View key={channel.key} style={{ gap: 6 }}>
+                    <Pressable
+                        key={channel.key}
+                        accessibilityRole={onOpen === undefined ? undefined : 'button'}
+                        disabled={onOpen === undefined}
+                        onPress={() => onOpen?.(channel.key)}
+                        style={({ pressed }) => ({ gap: 6, opacity: pressed ? 0.6 : 1 })}>
                         <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 12 }}>
                             <Text
                                 numberOfLines={1}
@@ -271,7 +285,7 @@ export function ChannelResults({ channels }: { readonly channels: readonly Chann
                                     .join('   ')}
                             </Note>
                         )}
-                    </View>
+                    </Pressable>
                 ))}
             </View>
         </Panel>

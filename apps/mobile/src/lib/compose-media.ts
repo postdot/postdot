@@ -160,3 +160,10 @@ export function composeMediaAltState(
 
     return { required, requiredChannelIds, maxLength, missingKeys, overLimitKeys }
 }
+
+/** The one attached file, for a network that asks consent for exactly that file. */
+export function onlyMediaId(items: readonly ComposeMediaItem[]): string | null {
+    const only = items.length === 1 ? items[0]! : null
+    if (only === null) return null
+    return only.kind === 'library' ? only.attachment.assetId : only.key
+}

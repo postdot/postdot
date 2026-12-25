@@ -1,0 +1,95 @@
+import { expect, test } from 'bun:test'
+
+import { metricsHelp, postMetrics } from '../../../mobile/src/lib/post-results'
+import { providerRemoteCapabilities } from '../../../mobile/src/lib/provider-capabilities'
+import phoneWords from '../../../mobile/src/lib/studio-messages/en.json'
+import type { ProviderDefinition } from './contract'
+import { providerMetaTable } from './meta'
+import { installedProviders } from './registry'
+
+// The phone cannot load Studio's definitions, which carry React components of the web. It keeps
+// a copy of what each network can do with a published post: this is what keeps the copy true.
+
+const definitions: readonly ProviderDefinition[] = installedProviders
+const metaOf = (id: string) => providerMetaTable.find(meta => meta.id === id)
+const nothing = {
+    edit: false,
+    pin: false,
+    removal: false,
+    unpublishes: false,
+    needsCid: false,
+    window: null as number | null,
+    note: null as string | null,
+    mentions: false,
+    emoji: false,
+}
+
+test('the phone offers on each network what Studio offers', () => {
+    const studio = Object.fromEntries(
+        definitions.map(definition => [
+            definition.id,
+            {
+                edit: definition.supportsRemoteEdit === true,
+                pin: definition.supportsRemotePin === true,
+                removal: definition.supportsRemoteRemoval === true,
+                unpublishes: definition.unpublishesOnRemoteRemoval === true,
+                needsCid: definition.threadReceiptNeedsCid === true,
+                window: definition.remoteRemovalWindow?.durationMs ?? null,
+                note: definition.remoteRemovalNote?.() ?? null,
+                mentions: metaOf(definition.id)?.composerMentions === true,
+                emoji: metaOf(definition.id)?.composerEmoji === true,
+            },
+        ])
+    )
+    const phone = Object.fromEntries(
+        definitions.map(({ id }) => {
+            const known = providerRemoteCapabilities[id]
+            return [
+                id,
+                known === undefined
+                    ? nothing
+                    : {
+                          edit: known.supportsRemoteEdit === true,
+                          pin: known.supportsRemotePin === true,
+                          removal: known.supportsRemoteRemoval === true,
+                          unpublishes: known.unpublishesOnRemoteRemoval === true,
+                          needsCid: known.threadReceiptNeedsCid === true,
+                          window: known.removalWindowMs ?? null,
+                          note:
+                              known.removalNoteKey === undefined
+                                  ? null
+                                  : phoneWords[known.removalNoteKey],
+                          mentions: known.composerMentions === true,
+                          emoji: known.composerEmoji === true,
+                      },
+            ]
+        })
+    )
+    expect(phone).toEqual(studio)
+})
+
+test('the phone gives each network the name Studio gives it', () => {
+    for (const [id, { name }] of Object.entries(providerRemoteCapabilities))
+        expect(definitions.find(definition => definition.id === id)?.name).toBe(name)
+})
+
+test('the phone counts for a post what Studio counts, in the same words and order', () => {
+    const studio = definitions.flatMap(({ id, analytics }) =>
+        analytics === undefined
+            ? []
+            : [
+                  {
+                      id,
+                      metrics: analytics.metrics.map(({ key, label }) => [key, label()]),
+                      help: analytics.disabledHelp?.() ?? null,
+                  },
+              ]
+    )
+    const phone = studio.map(({ id }) => ({
+        id,
+        metrics: (postMetrics[id] ?? []).map(({ key, label }) => [key, phoneWords[label]]),
+        help: metricsHelp[id] === undefined ? null : phoneWords[metricsHelp[id]],
+    }))
+    expect(phone).toEqual(studio)
+    expect(Object.keys(postMetrics).sort()).toEqual(studio.map(({ id }) => id).sort())
+})

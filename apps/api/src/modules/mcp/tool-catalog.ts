@@ -992,7 +992,7 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
         operationId: 'savePostComposition',
         confirm: input =>
             publicationsOf(input).some(publication => publication.scheduledAt != null),
-        guidance: `Saves drafts without promotion. Pass confirm:true when rescheduling existing work. ${structuredText}`,
+        guidance: `Saves drafts without promotion: a scheduled post still publishes its former version until promote_publication_draft. Pass confirm:true when rescheduling existing work. ${structuredText}`,
     },
     { operationId: 'addPostDestinationDrafts', guidance: structuredText },
     { operationId: 'listPostPendingQuotes' },

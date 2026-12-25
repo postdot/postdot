@@ -863,9 +863,31 @@ export interface BestTimeResponse {
     readonly slots: readonly BestTimeSlot[]
 }
 
+/** Each project of a workspace the person may see, over one period. */
+export interface WorkspaceAnalytics {
+    readonly projects: readonly {
+        readonly projectId: string
+        readonly projectName: string
+        readonly published: number
+        readonly failed: number
+        readonly ambiguous: number
+        readonly interactions: number
+        readonly measuredPublications: number
+    }[]
+    readonly totals: {
+        readonly published: number
+        readonly failed: number
+        readonly ambiguous: number
+        readonly interactions: number
+        readonly measuredPublications: number
+    }
+}
+
 export interface ProviderAnalyticsObservation {
     readonly id: string
     readonly metricName: string
+    /** `measured`, or why there is no value. */
+    readonly availability: string
     readonly value: number | null
     readonly unit: string
     readonly observedAt: number | null
@@ -1014,6 +1036,12 @@ interface ProjectRoute {
         }
         readonly provider: {
             readonly [provider: string]: {
+                readonly collect: {
+                    post(body: {
+                        readonly channelId: string
+                        readonly publicationId: string
+                    }): Promise<TreatyResult<unknown>>
+                }
                 get(
                     args?: {
                         readonly query?: {
@@ -1259,6 +1287,13 @@ export interface PostdotClient {
     readonly api: {
         readonly projects: ProjectsRoute
         readonly workspaces: (args: { readonly workspaceId: string }) => {
+            readonly analytics: {
+                get(
+                    args?: {
+                        readonly query?: { readonly days?: number }
+                    } & ReadOptions
+                ): Promise<TreatyResult<WorkspaceAnalytics>>
+            }
             readonly 'connection-health': {
                 get(
                     args?: ReadOptions

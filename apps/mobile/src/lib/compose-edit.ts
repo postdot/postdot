@@ -12,11 +12,14 @@
  * the new value, and the media list is replaced preserving each
  * asset's accessibility text. A draft whose text differs from the old
  * source carries its own override; the shared edit leaves that field
- * alone (media still syncs). Shapes with no such field are preserved
+ * alone. Media follow the same rule: a channel with a list of its own
+ * keeps it, and an alt text written for one channel stays there. Shapes with no such field are preserved
  * unprojected.
  */
 
 import { mediaAccessibilityRule, type GifReference } from '@postdot/core'
+
+import { contentMedia, hasOwnMedia } from './compose-channel-media'
 
 export type PostTextFormat = 'plain_text' | 'markdown'
 
@@ -82,6 +85,8 @@ export function projectEditedDraftContent(
         readonly oldHeadline: string
         readonly newHeadline: string
         readonly media: readonly SourceMediaRef[]
+        /** The post's media before the edit, to tell an alt text written for this channel. */
+        readonly oldMedia?: readonly SourceMediaRef[]
         /** Optional profile used to avoid writing accessibilityText onto profiles that omit it. */
         readonly profile?: unknown
     }
@@ -129,11 +134,15 @@ export function projectEditedDraftContent(
         }
         next.media = input.media.map(ref => {
             if (!altAllowed) return { assetId: ref.assetId }
+            const stored = accessibilityByAsset.get(ref.assetId)
+            const old = input.oldMedia?.find(({ assetId }) => assetId === ref.assetId)
+            const untouched =
+                ref.accessibilityText === undefined ||
+                (old !== undefined &&
+                    (old.accessibilityText ?? '').trim() === ref.accessibilityText.trim())
             // An explicit empty string means the person cleared the alt text; undefined preserves the stored value.
             const rawAlt =
-                ref.accessibilityText === undefined
-                    ? accessibilityByAsset.get(ref.assetId)
-                    : ref.accessibilityText.trim()
+                untouched && stored !== undefined ? stored : ref.accessibilityText?.trim()
             return rawAlt !== undefined && rawAlt.length > 0
                 ? { assetId: ref.assetId, accessibilityText: rawAlt }
                 : { assetId: ref.assetId }
@@ -198,6 +207,8 @@ export function buildCompositionPayload(input: {
     readonly text: string
     readonly format: PostTextFormat
     readonly media: readonly SourceMediaRef[]
+    /** The media of a channel that has its own; undefined for one that follows the post. */
+    readonly mediaOf?: (channelId: string) => readonly SourceMediaRef[] | undefined
     /** The post's GIF. Left out of a save, the server takes it off. */
     readonly gif: GifReference | null
     /** The time a publication moves to, or null when nobody changed it. */
@@ -219,6 +230,14 @@ export function buildCompositionPayload(input: {
         media: sourceMedia,
         ...(input.gif === null ? {} : { gif: input.gif }),
     }
+    const oldMedia = input.post.sourceContent.media
+    /** Without a word about it, a channel that already had its own media keeps them. */
+    const mediaFor = ({ channelId, content }: PostEditPublication): readonly SourceMediaRef[] =>
+        input.mediaOf !== undefined
+            ? (input.mediaOf(channelId) ?? input.media)
+            : hasOwnMedia(content, oldMedia)
+              ? (contentMedia(content) ?? input.media)
+              : input.media
     const oldText = input.post.sourceContent.body?.text ?? ''
     const oldHeadline = input.post.sourceContent.headline ?? input.post.title ?? ''
     return {
@@ -235,7 +254,8 @@ export function buildCompositionPayload(input: {
                               newText: sourceContent.body.text,
                               oldHeadline,
                               newHeadline: headline,
-                              media: input.media,
+                              media: mediaFor(publication),
+                              oldMedia,
                               ...(publication.profile === undefined
                                   ? {}
                                   : { profile: publication.profile }),
