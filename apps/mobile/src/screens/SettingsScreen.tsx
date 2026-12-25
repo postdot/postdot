@@ -60,7 +60,7 @@ export function SettingsScreen({ onClose }: { readonly onClose: () => void }) {
     const access = useCachedQuery(connection === null ? null : queryKeys.access(), signal =>
         readInstallationAccess(connection!, signal)
     )
-    const canManageAssistant = access.data?.isAdmin === true
+    const isAdministrator = access.data?.isAdmin === true
     const assistantState =
         assistant.data === undefined
             ? ''
@@ -176,7 +176,7 @@ export function SettingsScreen({ onClose }: { readonly onClose: () => void }) {
                 </GroupedSection>
 
                 <GroupedSection title={t('assistant_title')}>
-                    {canManageAssistant ? (
+                    {isAdministrator ? (
                         <SettingsRow
                             label={say('assistant_title')}
                             value={assistantState}
@@ -211,6 +211,16 @@ export function SettingsScreen({ onClose }: { readonly onClose: () => void }) {
                         onPress={() => router.push('/api-keys')}
                     />
                 </GroupedSection>
+
+                {isAdministrator ? (
+                    <GroupedSection>
+                        <SettingsRow
+                            icon={<SolarIcon name="settings" color={theme.muted} size={20} />}
+                            label={say('nav_installation')}
+                            onPress={() => router.push('/installation')}
+                        />
+                    </GroupedSection>
+                ) : null}
 
                 <HelpBlock />
 
