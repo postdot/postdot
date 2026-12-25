@@ -173,7 +173,8 @@ export function Menu({
                             // On dark, what stands over a page is lighter than it: a shadow does not show.
                             color={dark ? theme.selected : theme.surface}
                             cornerRadius={14}
-                            shadowElevation={8}
+                            // Android leaves 16 points around a menu: a higher shadow is cut under it.
+                            shadowElevation={4}
                             properties={{ focusable: !keepsKeyboard }}>
                             <DropdownMenu.Trigger>
                                 <Box modifiers={[fillMaxSize()]} />
