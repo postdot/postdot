@@ -40,8 +40,18 @@ the prefix differs.
 
 The database and the media, and never the encryption key. The page explains it once, where it
 matters: without `POSTDOT_PUBLISHER_ENCRYPTION_KEY`, a restored Postdot has the posts but asks to
-connect the accounts again. The manifest names the identifier of the key, never the key, so a
-restore says before it starts whether the accounts will still be connected.
+connect the accounts again. The manifest names the identifier of the key and a fingerprint
+of it, never the key: every installation calls its first key `v1`, so the identifier alone would
+say nothing. A restore says before it starts whether the accounts will still be connected. When
+they will not, their secrets are replaced by unusable ones before the server starts, because a
+server refuses to start on secrets that another key wrote.
+
+A media file the storage had already lost is counted in the backup and does not stop it.
+Otherwise one lost picture would end every later backup.
+
+The file is a plain tar: `postdot.json` first, which describes the backup in a few hundred bytes,
+then the database, the media, and `manifest.json` with every checksum. Unpacked by hand, it is the
+folder `postdot restore --media` accepts.
 
 With media on S3, the backup holds the database only, and says so.
 

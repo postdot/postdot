@@ -28,6 +28,20 @@ export type {
 } from './sql/port'
 export { backupDatabase, backupWithMedia, restoreDatabase, restoreWithMedia } from './backup'
 export {
+    BackupArchiveError,
+    createBackupArchive,
+    estimateBackupSize,
+    looksLikeBackupArchive,
+    prepareBackupRestore,
+    readBackupAbout,
+    restoreBackupArchive,
+    verifyBackupArchive,
+    type BackupAbout,
+    type BackupArchiveErrorCode,
+    type BackupOrigin,
+    type BackupProgress,
+} from './backup-archive'
+export {
     recoverAccountPasswordInDatabase,
     recoverLocalAccountPassword,
     resetAccountTwoFactorInDatabase,
@@ -186,12 +200,14 @@ export type {
     SecretKeyOptions,
 } from './encrypted-secret-crypto'
 export {
+    holdsStoredSecretKey,
     initializeStoredSecretKey,
     resolveStoredSecretKey,
     rotateStoredSecrets,
     storedSecretGroups,
     verifyStoredSecrets,
     type StoredSecretGroup,
+    type StoredSecretKeySource,
 } from './stored-secret-rotation'
 export {
     createProviderMediaDeliveryStore,

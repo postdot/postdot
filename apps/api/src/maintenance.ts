@@ -2,6 +2,10 @@ import { statSync } from 'node:fs'
 
 import {
     acquireRuntimeQuiescenceLock,
+    createBackupArchive,
+    looksLikeBackupArchive,
+    restoreBackupArchive,
+    type StoredSecretKeySource,
     createDatabase,
     closeDatabase,
     createMediaAssetStore,
@@ -20,6 +24,7 @@ import {
     runLocalAccountPasswordRecovery,
     runLocalAccountTwoFactorReset,
 } from './local-account-recovery'
+import { readReleaseInfo } from './release'
 import { transferUsage } from './transfer'
 
 const maintenanceUsage = {
@@ -29,14 +34,18 @@ const maintenanceUsage = {
 Stop every Postdot server first. Load extra keys from POSTDOT_SECRET_KEYRING_FILE.
 Verify authenticates every stored secret and counts groups outside the active key.
 Repeat rotate with the same key ID to resume.`,
-    backup: `Usage: postdot backup --output <path> [--media] [--database <path>]
+    backup: `Usage: postdot backup --output <file.tar> [--database <path>]
+       postdot backup --output <path> [--media] [--database <path>]
 
-Create a database backup, or a database and media bundle with --media.
+A name ending in .tar creates the one-file backup Studio makes and restores: the
+database and the media, or the database alone when the media are kept in a bucket.
+Any other name creates a copy of the database, or a folder with the media too with --media.
 The output path must not already exist. Backups may run while the server is running.
 Retain deployment secrets separately; the backup does not include them.`,
-    restore: `Usage: postdot restore --input <path> [--media] [--database <path>]
+    restore: `Usage: postdot restore --input <file.tar> [--database <path>]
+       postdot restore --input <path> [--media] [--database <path>]
 
-Restore a database backup, or a database and media bundle with --media.
+Restore a one-file backup, a copy of the database, or a folder made with --media.
 Stop the server first. Restoration enables recovery hold; review before resuming.`,
     recovery: `Usage: postdot recovery <hold|status|resume> [--database <path>] [--confirm]
 
@@ -93,6 +102,11 @@ export async function runMaintenanceCommand(
     options: {
         readonly databaseFileName?: string
         readonly mediaStore?: MediaStore
+        /** The media are in a bucket: a one-file backup then holds the database alone. */
+        readonly mediaInBucket?: boolean
+        readonly migrationsDirectory?: string
+        /** Read only when a one-file backup is restored. */
+        readonly secretKeys?: () => StoredSecretKeySource | undefined
     } = {}
 ) {
     if (printMaintenanceHelp(args)) return true
@@ -180,29 +194,67 @@ export async function runMaintenanceCommand(
     }
 
     if (command === 'backup') {
-        if (args.includes('--media')) {
+        const output = requiredOption(args, '--output')
+        if (output.endsWith('.tar')) {
+            const created = await createBackupArchive({
+                databaseFilename,
+                destinationFilename: output,
+                ...(options.mediaInBucket ? {} : { mediaStore: requireMediaStore(options) }),
+                origin: 'command',
+                postdotVersion: readReleaseInfo().version,
+            })
+            console.log(
+                options.mediaInBucket
+                    ? 'Database backup created. The media stay in their bucket.'
+                    : 'Complete backup created.'
+            )
+            const { missingMediaFiles } = created.about.counts
+            if (missingMediaFiles + created.damagedMediaFiles > 0)
+                console.warn(
+                    `[postdot-maintenance] ${missingMediaFiles} media files are missing and ` +
+                        `${created.damagedMediaFiles} differ from what the database remembers`
+                )
+        } else if (args.includes('--media')) {
             await backupWithMedia({
                 databaseFilename,
-                destinationDirectory: requiredOption(args, '--output'),
+                destinationDirectory: output,
                 mediaStore: requireMediaStore(options),
             })
             console.log('Complete media backup created.')
         } else {
-            backupDatabase(databaseFilename, requiredOption(args, '--output'))
+            backupDatabase(databaseFilename, output)
             console.log('Database backup created.')
         }
         return true
     }
 
-    if (args.includes('--media')) {
+    const input = requiredOption(args, '--input')
+    if (await looksLikeBackupArchive(input)) {
+        const secretKeys = options.secretKeys?.()
+        const restored = await restoreBackupArchive({
+            archiveFilename: input,
+            databaseFilename,
+            mediaStore: requireMediaStore(options),
+            ...(options.migrationsDirectory === undefined
+                ? {}
+                : { migrationsFolder: options.migrationsDirectory }),
+            ...(secretKeys === undefined ? {} : { secretKeys }),
+        })
+        console.log('Backup restored.')
+        if (restored.secrets === 'lost')
+            console.warn(
+                '[postdot-maintenance] this server has another encryption key than the backup: ' +
+                    'connect the accounts again'
+            )
+    } else if (args.includes('--media')) {
         await restoreWithMedia({
-            sourceDirectory: requiredOption(args, '--input'),
+            sourceDirectory: input,
             databaseFilename,
             mediaStore: requireMediaStore(options),
         })
         console.log('Complete media backup restored.')
     } else {
-        restoreDatabase(requiredOption(args, '--input'), databaseFilename)
+        restoreDatabase(input, databaseFilename)
         console.log('Database restored.')
     }
     return true

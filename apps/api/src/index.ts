@@ -83,6 +83,7 @@ import { initializeInstanceBootstrapGuard } from './bootstrap-token'
 import {
     createPostdotConfig,
     createPostdotMaintenanceConfig,
+    readMaintenanceSecurity,
     createPostdotTransferConfig,
     defaultMaxMediaObjectBytes,
     type PostdotConfig,
@@ -1874,9 +1875,15 @@ export async function runProductionMain(
         const config = createPostdotMaintenanceConfig()
         await runMaintenanceCommand(args, {
             databaseFileName: config.databaseFileName,
-            ...(args.includes('--media') || args[0] === 'media-previews'
-                ? { mediaStore: createConfiguredMediaStore(config.media) }
-                : {}),
+            ...(args[0] === 'recovery'
+                ? {}
+                : { mediaStore: createConfiguredMediaStore(config.media) }),
+            mediaInBucket: config.media.driver === 's3',
+            migrationsDirectory: config.migrationsDirectory,
+            secretKeys: () => {
+                const security = readMaintenanceSecurity()
+                return security === undefined ? undefined : loadStoredSecretKeys(security)
+            },
         })
     } else {
         await startServer(undefined, options)

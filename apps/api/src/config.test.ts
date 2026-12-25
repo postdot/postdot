@@ -682,6 +682,7 @@ describe('Postdot maintenance configuration', () => {
             })
         ).toEqual({
             databaseFileName: '/data/postdot.sqlite',
+            migrationsDirectory: expect.any(String),
             media: {
                 driver: 'local',
                 directory: defaultMediaDirectory,
