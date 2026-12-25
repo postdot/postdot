@@ -34,7 +34,7 @@ import {
     type CsvDateFormatChoice,
     type CsvImportResult,
     type CsvImportRowResult,
-} from '@/lib/post-csv-import'
+} from '@postdot/core/csv-import'
 import { refreshPublicationResources } from '@/lib/project-query-invalidation'
 import { randomId } from '@/lib/random-id'
 import * as m from '@/paraglide/messages.js'

@@ -115,6 +115,7 @@ function RootLayout() {
                 <Stack.Screen name="feed-items" />
                 <Stack.Screen name="webhook" />
                 <Stack.Screen name="installation" />
+                <Stack.Screen name="import-posts" />
                 <Stack.Screen name="webhook-deliveries" />
                 <Stack.Screen name="people" />
                 <Stack.Screen name="workspace" />

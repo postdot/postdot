@@ -7,7 +7,7 @@ import {
     excludeCsvRows,
     parseCsvText,
     remapCsvRowNumbers,
-} from './post-csv-import'
+} from './csv-import'
 
 describe('CSV import template', () => {
     it('offers the documented headers and quotes fields that need it', () => {
