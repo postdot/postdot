@@ -56,7 +56,7 @@ import {
 } from '@/lib/backups'
 import { formatClockTime, formatViewerDateTime, getBrowserTimeZone } from '@/lib/date-time'
 import { buildDocsUrl, DOCS_PATHS } from '@/lib/docs-links'
-import { formatBytes, formatList, formatNumber } from '@/lib/format'
+import { formatBytes, formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
 
@@ -374,7 +374,14 @@ function BackupRow({
                         </DropdownMenu>
                     </div>
                 }
-                description={formatList(facts, locale, 'unit')}
+                description={
+                    // Spacing separates the facts: no language needs a comma or a word for it.
+                    <span className="flex flex-wrap gap-x-3">
+                        {facts.map(fact => (
+                            <bdi key={fact}>{fact} </bdi>
+                        ))}
+                    </span>
+                }
                 icon={
                     backup.contents?.origin === 'before_restore' ? (
                         <RestartIcon />
