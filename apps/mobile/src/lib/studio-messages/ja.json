@@ -856,7 +856,6 @@
     "project_tags_empty_title": "タグはまだありません",
     "project_tags_error_duplicate": "この名前のタグはすでに存在します。アーカイブ済みのタグも対象です。",
     "project_tags_error_network": "Postdotに接続できませんでした。接続を確認して、もう一度お試しください。",
-    "project_tags_name": "タグ名",
     "project_tags_name_placeholder": "例：製品アップデート",
     "project_tags_post_count": {
         "by": "count",

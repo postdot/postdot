@@ -1,5 +1,4 @@
 import { useRouter } from 'expo-router'
-import { useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
@@ -9,8 +8,7 @@ import { fontFor, RADIUS_SM } from '../../lib/theme'
 import { ProjectMark } from '../brand/ProjectMark'
 import { SolarIcon } from '../Icon'
 import { OfflineBanner } from '../OfflineBanner'
-import { ProjectOptions } from '../pickers'
-import { BottomSheet } from '../primitives/BottomSheet'
+import { Menu } from '../primitives/Menu'
 import { Edge } from './Edge'
 import { currentProject } from './tabs-logic'
 import { useNotices } from './use-notices'
@@ -22,12 +20,11 @@ const HIT = 48
  * project when there is one to make, then search and the assistant. The name
  * shrinks to fit a narrow phone instead of truncating.
  */
-export function TopBar() {
+export function TopBar({ onSearch }: { readonly onSearch: () => void }) {
     const router = useRouter()
     const { locale, say, t, theme, projects, projectId, connection, setProjectId } = useApp()
     const insets = useSafeAreaInsets()
     const unread = useNotices().data?.unreadCount ?? 0
-    const [menuOpen, setMenuOpen] = useState(false)
     const current = currentProject(projects, projectId)
     const canSwitch = projects.length > 1
     const projectLabel = current?.name ?? t('project_label')
@@ -70,29 +67,34 @@ export function TopBar() {
                         minHeight: 52,
                         paddingHorizontal: 12,
                     }}>
-                    <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel={accessibilityLabel}
-                        accessibilityState={{ expanded: menuOpen, disabled: !canSwitch }}
-                        disabled={!canSwitch}
-                        onPress={() => setMenuOpen(true)}
-                        style={({ pressed }) => ({
-                            flexShrink: 1,
-                            flexDirection: 'row',
-                            alignItems: 'center',
-                            gap: 10,
-                            minHeight: HIT,
-                            paddingHorizontal: 4,
-                            borderRadius: RADIUS_SM,
-                            opacity: pressed ? 0.6 : 1,
-                        })}>
-                        {identity}
-                    </Pressable>
+                    <View style={{ flexShrink: 1 }}>
+                        <Menu
+                            label={accessibilityLabel}
+                            disabled={!canSwitch}
+                            groups={[
+                                projects.map(({ id, name }) => ({
+                                    id,
+                                    label: name,
+                                    selected: id === projectId,
+                                    onPress: () => void setProjectId(id),
+                                })),
+                            ]}
+                            style={{
+                                flexDirection: 'row',
+                                alignItems: 'center',
+                                gap: 10,
+                                minHeight: HIT,
+                                paddingHorizontal: 4,
+                                borderRadius: RADIUS_SM,
+                            }}>
+                            {identity}
+                        </Menu>
+                    </View>
                     <View style={{ flex: 1 }} />
                     <Pressable
                         accessibilityRole="button"
                         accessibilityLabel={t('search_open')}
-                        onPress={() => router.push('/search')}
+                        onPress={onSearch}
                         hitSlop={4}
                         style={({ pressed }) => ({
                             width: HIT,
@@ -157,20 +159,6 @@ export function TopBar() {
                 <OfflineBanner />
                 <Edge side="bottom" />
             </View>
-            <BottomSheet
-                visible={menuOpen}
-                onClose={() => setMenuOpen(false)}
-                title={t('project_label')}>
-                <ProjectOptions
-                    projects={projects}
-                    projectId={projectId}
-                    server={connection}
-                    onSelect={nextProjectId => {
-                        setMenuOpen(false)
-                        void setProjectId(nextProjectId)
-                    }}
-                />
-            </BottomSheet>
         </>
     )
 }

@@ -1,7 +1,9 @@
 import { Redirect } from 'expo-router'
 import { NativeTabs } from 'expo-router/native-tabs'
+import { useState } from 'react'
 import { View } from 'react-native'
 
+import { SearchOverlay } from '../../components/SearchOverlay'
 import { CreateButton } from '../../components/tabs/CreateButton'
 import { approvalBadgeText } from '../../components/tabs/tabs-logic'
 import { TopBar } from '../../components/tabs/TopBar'
@@ -17,6 +19,7 @@ export default function TabsLayout() {
     const { say, t, theme, connection, projectId, locale } = useApp()
     const approvalCount = useApprovalCount()
     const inboxCount = useInboxCount()
+    const [searching, setSearching] = useState(false)
     const badge = approvalBadgeText(approvalCount, locale)
     const inboxBadge = approvalBadgeText(inboxCount, locale)
 
@@ -24,7 +27,7 @@ export default function TabsLayout() {
 
     return (
         <View style={{ flex: 1, backgroundColor: theme.background }}>
-            <TopBar />
+            <TopBar onSearch={() => setSearching(true)} />
             <NativeTabs tintColor={theme.ink} backgroundColor={theme.background}>
                 <NativeTabs.Trigger name="index">
                     <NativeTabs.Trigger.Icon sf="house" />
@@ -52,6 +55,7 @@ export default function TabsLayout() {
                 </NativeTabs.Trigger>
             </NativeTabs>
             <CreateButton />
+            {searching ? <SearchOverlay onClose={() => setSearching(false)} /> : null}
         </View>
     )
 }

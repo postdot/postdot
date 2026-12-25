@@ -856,7 +856,6 @@
     "project_tags_empty_title": "Noch keine Tags",
     "project_tags_error_duplicate": "Ein Tag mit diesem Namen existiert bereits, auch unter archivierten Tags.",
     "project_tags_error_network": "Postdot konnte nicht erreicht werden. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
-    "project_tags_name": "Tag-Name",
     "project_tags_name_placeholder": "z. B. Produkt-Update",
     "project_tags_post_count": {
         "by": "count",

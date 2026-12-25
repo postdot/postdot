@@ -10,6 +10,7 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context'
 
 import '../global.css'
 
+import { AskHost } from '../components/AskHost'
 import { PostdotLogo } from '../components/brand/PostdotLogo'
 import { IncomingShare } from '../components/IncomingShare'
 import { ToastHost } from '../components/Toast'
@@ -82,7 +83,6 @@ function RootLayout() {
                 <Stack.Screen name="(tabs)" />
                 <Stack.Screen name="compose" />
                 <Stack.Screen name="media" />
-                <Stack.Screen name="search" />
                 <Stack.Screen name="assistant/index" />
                 <Stack.Screen name="assistant/shared" />
                 <Stack.Screen name="assistant/settings" />
@@ -109,6 +109,7 @@ function RootLayout() {
             </Stack>
             <PublicationDeepLinkGate />
             <IncomingShare />
+            <AskHost />
             <ToastHost />
             <StatusBar style={dark ? 'light' : 'dark'} />
             {/* Phones with buttons under the page: they stand on the page's own color. */}

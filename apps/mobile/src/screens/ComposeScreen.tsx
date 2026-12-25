@@ -43,7 +43,6 @@ import { showToast } from '../components/Toast'
 import {
     CadenceConfirm,
     Segmented,
-    ConfirmSubject,
     DateTimePickerFields,
     ErrorBanner,
     LoadingRow,
@@ -75,6 +74,7 @@ import {
     type MobileCredentials,
     type PickedMediaFile,
 } from '../lib/api'
+import { askBefore } from '../lib/ask'
 import { channelIdsForSet } from '../lib/channel-sets'
 import {
     composeSnapshot,
@@ -282,7 +282,6 @@ export function ComposeScreen({
     const editAccessibilityRef = useRef<ReadonlyMap<string, string>>(new Map())
     // Draft autosave and the discard guard. `initialSnapshotRef` is the state
     // the composer opened (or restored) on; exits compare against it.
-    const [discardOpen, setDiscardOpen] = useState(false)
     const [restored, setRestored] = useState(false)
     const [draftLoaded, setDraftLoaded] = useState(false)
     const initialSnapshotRef = useRef<ComposeSnapshot>(
@@ -911,18 +910,24 @@ export function ComposeScreen({
     function askDiscardIfUnsaved(): boolean {
         if (leaving !== null || !hasUnsaved) return false
         void draftStore.flush().catch(() => undefined)
-        setDiscardOpen(true)
+        askBefore(
+            {
+                title: t('compose_discard_title'),
+                detail: t('compose_discard_detail'),
+                yes: t('common_discard'),
+                no: t('common_keep_editing'),
+            },
+            confirmDiscard
+        )
         return true
     }
 
     function requestClose() {
         if (busy || submitting.current) return
-        if (discardOpen) return
         if (!askDiscardIfUnsaved()) onClose()
     }
 
     function confirmDiscard() {
-        setDiscardOpen(false)
         if (!editing && draftScope !== null)
             void draftStore.clear(draftScope).catch(() => undefined)
         setLeaving('discarded')
@@ -954,8 +959,7 @@ export function ComposeScreen({
         })
     }
 
-    // Android Back: an open schedule sheet closes first, an open discard
-    // question cancels, and with the keyboard up Back only hides it, as the
+    // Android Back: an open schedule sheet closes first, and with the keyboard up Back only hides it, as the
     // system does, before it can ever leave the composer.
     useEffect(() => {
         const show = Keyboard.addListener('keyboardDidShow', () => {
@@ -976,10 +980,6 @@ export function ComposeScreen({
                 setScheduleOpen(false)
                 return true
             }
-            if (discardOpen) {
-                setDiscardOpen(false)
-                return true
-            }
             if (keyboardVisibleRef.current) {
                 Keyboard.dismiss()
                 return true
@@ -989,11 +989,11 @@ export function ComposeScreen({
             return false
         })
         return () => subscription.remove()
-    }, [scheduleOpen, discardOpen, busy, hasUnsaved, leaving])
+    }, [scheduleOpen, busy, hasUnsaved, leaving])
 
     // The stack swipe-back asks the same question: hold the screen, then ask.
     usePreventRemove(leaving === null && hasUnsaved, () => {
-        if (!busy && !submitting.current && !discardOpen) askDiscardIfUnsaved()
+        if (!busy && !submitting.current) askDiscardIfUnsaved()
     })
     useEffect(() => {
         if (leaving === 'created') onCreated()
@@ -2492,27 +2492,6 @@ export function ComposeScreen({
                         ) : null}
                     </>
                 )}
-            </BottomSheet>
-
-            <BottomSheet visible={discardOpen} onClose={() => setDiscardOpen(false)}>
-                <ConfirmSubject
-                    title={t('compose_discard_title')}
-                    detail={t('compose_discard_detail')}
-                />
-                {/* Stacked full-width actions: long locales ("Keep editing"
-                    in French or Russian) must never squeeze "Discard" out. */}
-                <View style={{ gap: 10 }}>
-                    <ActionButton
-                        label={t('common_keep_editing')}
-                        variant="secondary"
-                        onPress={() => setDiscardOpen(false)}
-                    />
-                    <ActionButton
-                        label={t('common_discard')}
-                        variant="destructive"
-                        onPress={confirmDiscard}
-                    />
-                </View>
             </BottomSheet>
 
             <WritingHelpSheet

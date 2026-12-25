@@ -11,6 +11,7 @@ import {
     restoreMedia,
     type MediaReference,
 } from '../lib/api'
+import { askBefore } from '../lib/ask'
 import { formatDay } from '../lib/dates'
 import { isLibraryImage, libraryMediaItem } from '../lib/media-library'
 import { invalidateProjectQueries, queryKeys } from '../lib/query-cache'
@@ -19,10 +20,8 @@ import { contentTextStyle } from '../lib/text-direction'
 import { fontFor, RADIUS_SM } from '../lib/theme'
 import { useCachedQuery } from '../lib/use-query'
 import { SolarIcon } from './Icon'
-import { ActionButton } from './primitives/ActionButton'
-import { BottomSheet } from './primitives/BottomSheet'
 import { showToast } from './Toast'
-import { ConfirmSubject, EmptyState, ErrorBanner, IconButton, LoadingRow } from './ui'
+import { EmptyState, ErrorBanner, IconButton, LoadingRow } from './ui'
 
 interface Discarded {
     readonly items: readonly MediaReference[]
@@ -37,7 +36,6 @@ export function MediaTrash() {
         useApp()
     const [older, setOlder] = useState<Discarded | null>(null)
     const [busyId, setBusyId] = useState<string | null>(null)
-    const [doomed, setDoomed] = useState<MediaReference | null>(null)
     const [problem, setProblem] = useState<string | null>(null)
     const read = useCallback(
         async (cursor?: string, signal?: AbortSignal): Promise<Discarded | null> => {
@@ -85,7 +83,6 @@ export function MediaTrash() {
         setProblem(null)
         try {
             showToast(await work())
-            setDoomed(null)
             setOlder(null)
             invalidateProjectQueries(projectId)
         } catch (caught) {
@@ -103,6 +100,18 @@ export function MediaTrash() {
         }
     }
 
+    const purge = (id: string) =>
+        void act(
+            id,
+            async () =>
+                client !== null &&
+                projectId !== null &&
+                (await purgeMedia(client, projectId, id)) === 'cleanup_pending'
+                    ? say('media_trash_delete_permanently_pending')
+                    : say('media_trash_delete_permanently_success'),
+            say('media_trash_delete_permanently_failed')
+        )
+
     async function more() {
         if (next === null) return
         const page = await read(next).catch(() => null)
@@ -116,7 +125,7 @@ export function MediaTrash() {
 
     return (
         <>
-            {problem !== null && doomed === null ? (
+            {problem !== null ? (
                 <View style={{ paddingHorizontal: 20, paddingBottom: 12 }}>
                     <ErrorBanner message={problem} />
                 </View>
@@ -231,44 +240,24 @@ export function MediaTrash() {
                                 icon="trash"
                                 label={`${say('media_trash_delete_permanently')}, ${item.fileName}`}
                                 disabled={busyId !== null}
-                                onPress={() => {
-                                    setProblem(null)
-                                    setDoomed(reference)
-                                }}
+                                onPress={() =>
+                                    askBefore(
+                                        {
+                                            title: say('media_trash_delete_permanently_title'),
+                                            detail: say(
+                                                'media_trash_delete_permanently_description'
+                                            ),
+                                            yes: say('media_trash_delete_permanently'),
+                                            no: t('common_cancel'),
+                                        },
+                                        () => purge(reference.asset.id)
+                                    )
+                                }
                             />
                         </View>
                     )
                 }}
             />
-            <BottomSheet
-                visible={doomed !== null}
-                onClose={() => setDoomed(null)}
-                canDismiss={() => busyId === null}>
-                {problem === null ? null : <ErrorBanner message={problem} />}
-                <ConfirmSubject
-                    title={say('media_trash_delete_permanently_title')}
-                    detail={say('media_trash_delete_permanently_description')}
-                />
-                <ActionButton
-                    label={say('media_trash_delete_permanently')}
-                    variant="destructive"
-                    loading={busyId !== null}
-                    onPress={() => {
-                        if (doomed === null) return
-                        const { id } = doomed.asset
-                        void act(
-                            id,
-                            async () =>
-                                client !== null &&
-                                projectId !== null &&
-                                (await purgeMedia(client, projectId, id)) === 'cleanup_pending'
-                                    ? say('media_trash_delete_permanently_pending')
-                                    : say('media_trash_delete_permanently_success'),
-                            say('media_trash_delete_permanently_failed')
-                        )
-                    }}
-                />
-            </BottomSheet>
         </>
     )
 }

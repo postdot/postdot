@@ -2,7 +2,7 @@ import { displayAssistantReferences } from '@postdot/core'
 import { modelLabel, type AssistantPickerConnection } from '@postdot/core/assistant-models'
 import { useRouter } from 'expo-router'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { FlatList, Pressable, Text, TextInput, View } from 'react-native'
+import { FlatList, Pressable, Text, View } from 'react-native'
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
@@ -13,7 +13,9 @@ import { Markdown } from '../components/assistant/Markdown'
 import { ModelSheet } from '../components/assistant/ModelSheet'
 import { SolarIcon } from '../components/Icon'
 import { ActionButton } from '../components/primitives/ActionButton'
-import { BottomSheet } from '../components/primitives/BottomSheet'
+import { Menu } from '../components/primitives/Menu'
+import type { MenuProps } from '../components/primitives/menu-types'
+import { showToast } from '../components/Toast'
 import { EmptyState, ErrorBanner, LoadingRow } from '../components/ui'
 import {
     decideSharedApproval,
@@ -29,6 +31,7 @@ import {
     stopSharedTurn,
     updateSharedConversation,
 } from '../lib/api'
+import { askBefore, askName } from '../lib/ask'
 import {
     applyMentionTokens,
     assistantBlockKind,
@@ -90,19 +93,13 @@ export function ConversationScreen({
     const [stopping, setStopping] = useState(false)
     const [approvalBusy, setApprovalBusy] = useState<string | null>(null)
     const [approvalFailed, setApprovalFailed] = useState<string | null>(null)
-    const [menuOpen, setMenuOpen] = useState(false)
     const [modelOpen, setModelOpen] = useState(false)
     const [models, setModels] = useState<
         readonly AssistantPickerConnection[] | 'failed' | 'none' | null
     >(null)
-    const [mentionOpen, setMentionOpen] = useState(false)
     const [people, setPeople] = useState<readonly SharedPersonReference[] | null>(null)
     const [mentionRefs, setMentionRefs] = useState<readonly SharedPersonReference[]>([])
-    const [renameOpen, setRenameOpen] = useState(false)
-    const [deleteOpen, setDeleteOpen] = useState(false)
-    const [renameDraft, setRenameDraft] = useState('')
     const [manageBusy, setManageBusy] = useState(false)
-    const [manageFailed, setManageFailed] = useState(false)
     const listRef = useRef<FlatList<SharedMessage>>(null)
     const stickRef = useRef(true)
     const cursorRef = useRef(0)
@@ -303,24 +300,15 @@ export function ConversationScreen({
         }
     }
 
-    const openMenu = useCallback(() => {
-        setManageFailed(false)
-        setMenuOpen(true)
-    }, [])
-
-    async function rename() {
+    async function rename(title: string) {
         if (connection === null || conversation === null || manageBusy) return
-        const title = renameDraft.trim()
-        if (title.length === 0) return
         setManageBusy(true)
-        setManageFailed(false)
         try {
             const next = await updateSharedConversation(connection, conversationId, {
                 revision: conversation.revision,
                 title,
             })
             setConversation(next)
-            setRenameOpen(false)
             if (projectId !== null) {
                 queryCache.invalidate(queryKeys.assistantConversations(projectId))
             }
@@ -329,7 +317,7 @@ export function ConversationScreen({
                 void expireSession()
                 return
             }
-            setManageFailed(true)
+            showToast(t('pub_action_failed'))
             void loadAll()
         } finally {
             setManageBusy(false)
@@ -339,7 +327,6 @@ export function ConversationScreen({
     async function toggleArchive() {
         if (connection === null || conversation === null || manageBusy) return
         setManageBusy(true)
-        setManageFailed(false)
         try {
             const next = await setSharedConversationState(
                 connection,
@@ -353,7 +340,7 @@ export function ConversationScreen({
                 void expireSession()
                 return
             }
-            setManageFailed(true)
+            showToast(t('pub_action_failed'))
             void loadAll()
         } finally {
             setManageBusy(false)
@@ -363,20 +350,18 @@ export function ConversationScreen({
     async function remove() {
         if (connection === null || conversation === null || manageBusy) return
         setManageBusy(true)
-        setManageFailed(false)
         try {
             await deleteSharedConversation(connection, conversationId, conversation.revision)
             if (projectId !== null) {
                 queryCache.invalidate(queryKeys.assistantConversations(projectId))
             }
-            setDeleteOpen(false)
             onClose()
         } catch (caught) {
             if (isAuthenticationError(caught)) {
                 void expireSession()
                 return
             }
-            setManageFailed(true)
+            showToast(t('pub_action_failed'))
             void loadAll()
         } finally {
             setManageBusy(false)
@@ -393,10 +378,10 @@ export function ConversationScreen({
     useEffect(loadModels, [loadModels])
 
     const openModelSheet = useCallback(() => {
-        setMenuOpen(false)
-        setModelOpen(true)
+        if (Array.isArray(models)) return setModelOpen(true)
         if (models === 'failed') loadModels()
-    }, [models, loadModels])
+        showToast(models === 'none' ? t('assistant_not_configured_title') : t('common_loading'))
+    }, [models, loadModels, t])
     const choices = models === null || typeof models === 'string' ? [] : models
     const provider = choices.find(({ id }) => id === conversation?.connectionId)
     const known = provider?.models.find(({ id }) => id === conversation?.model)
@@ -405,7 +390,6 @@ export function ConversationScreen({
     async function chooseModel(choice: Partial<ModelChoice>) {
         if (connection === null || conversation === null || manageBusy) return
         setManageBusy(true)
-        setManageFailed(false)
         try {
             const next = await updateSharedConversation(connection, conversationId, {
                 revision: conversation.revision,
@@ -418,20 +402,24 @@ export function ConversationScreen({
                 void expireSession()
                 return
             }
-            setManageFailed(true)
+            showToast(t('pub_action_failed'))
             void loadAll()
         } finally {
             setManageBusy(false)
         }
     }
 
-    const openMentionSheet = useCallback(() => {
-        setMentionOpen(true)
-        if (connection === null || people !== null) return
-        void listSharedMentionCandidates(connection, conversationId)
-            .then(result => setPeople(result))
-            .catch(() => setPeople([]))
-    }, [connection, conversationId, people])
+    useEffect(() => {
+        if (connection === null) return
+        let live = true
+        listSharedMentionCandidates(connection, conversationId).then(
+            found => live && setPeople(found),
+            () => live && setPeople([])
+        )
+        return () => {
+            live = false
+        }
+    }, [connection, conversationId])
 
     function mention(person: SharedPersonReference) {
         setDraft(current => {
@@ -441,7 +429,6 @@ export function ConversationScreen({
         setMentionRefs(current =>
             current.some(entry => entry.id === person.id) ? current : [...current, person]
         )
-        setMentionOpen(false)
     }
 
     function openBlockPublication(blockProjectId: string, publicationId: string) {
@@ -457,6 +444,62 @@ export function ConversationScreen({
 
     const title = conversation?.title ?? t('assistant_title')
     const showMenu = canManage || canDelete
+    const menu: MenuProps['groups'] = [
+        canManage
+            ? [
+                  {
+                      id: 'rename',
+                      icon: 'pen',
+                      label: t('assistant_rename'),
+                      onPress: () =>
+                          askName(
+                              {
+                                  title: t('assistant_rename'),
+                                  value: title,
+                                  maxLength: 200,
+                                  yes: t('common_save'),
+                                  no: t('common_cancel'),
+                              },
+                              typed => void rename(typed)
+                          ),
+                  },
+                  {
+                      id: 'model',
+                      icon: 'cpu',
+                      label: t('shared_change_model'),
+                      onPress: openModelSheet,
+                  },
+                  {
+                      id: 'archive',
+                      icon: archived ? 'restart' : 'folder',
+                      label: archived ? t('common_restore') : t('shared_archive'),
+                      onPress: () => void toggleArchive(),
+                  },
+              ]
+            : [],
+        canDelete
+            ? [
+                  {
+                      id: 'delete',
+                      icon: 'trash',
+                      destructive: true,
+                      label: t('common_delete'),
+                      onPress: () =>
+                          askBefore(
+                              {
+                                  title: t('assistant_delete_conversation'),
+                                  detail: fillPlaceholders(t('shared_delete_description'), {
+                                      title,
+                                  }),
+                                  yes: t('common_delete'),
+                                  no: t('common_cancel'),
+                              },
+                              () => void remove()
+                          ),
+                  },
+              ]
+            : [],
+    ]
 
     return (
         <SafeAreaView
@@ -522,21 +565,18 @@ export function ConversationScreen({
                     ) : null}
                 </View>
                 {showMenu ? (
-                    <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel={t('assistant_title')}
-                        onPress={openMenu}
-                        hitSlop={6}
-                        style={({ pressed }) => ({
+                    <Menu
+                        label={t('assistant_title')}
+                        groups={menu}
+                        style={{
                             width: 48,
                             height: 48,
                             alignItems: 'center',
                             justifyContent: 'center',
                             borderRadius: RADIUS_SM,
-                            opacity: pressed ? 0.6 : 1,
-                        })}>
+                        }}>
                         <SolarIcon name="dots" color={theme.ink} size={22} />
-                    </Pressable>
+                    </Menu>
                 ) : null}
             </View>
 
@@ -721,112 +761,19 @@ export function ConversationScreen({
                             stopping={stopping}
                             canSend={draft.trim() !== ''}
                             attachLabel={t('shared_mention_people')}
-                            onAttach={openMentionSheet}
+                            attach={[
+                                (people ?? []).map(person => ({
+                                    id: person.id,
+                                    label: person.name,
+                                    onPress: () => mention(person),
+                                })),
+                            ]}
                             onSend={() => void send()}
                             onStop={() => void stop()}
                         />
                     )}
                 </KeyboardAvoidingView>
             )}
-
-            <BottomSheet visible={menuOpen} onClose={() => setMenuOpen(false)}>
-                {canManage ? (
-                    <SheetRow
-                        label={t('assistant_rename')}
-                        onPress={() => {
-                            setRenameDraft(title)
-                            setMenuOpen(false)
-                            setRenameOpen(true)
-                        }}
-                    />
-                ) : null}
-                {canManage ? (
-                    <SheetRow label={t('shared_change_model')} onPress={openModelSheet} />
-                ) : null}
-                {canManage ? (
-                    <SheetRow
-                        label={archived ? t('common_restore') : t('shared_archive')}
-                        onPress={() => {
-                            setMenuOpen(false)
-                            void toggleArchive()
-                        }}
-                    />
-                ) : null}
-                {canDelete ? (
-                    <SheetRow
-                        label={t('assistant_delete_conversation')}
-                        destructive
-                        onPress={() => {
-                            setMenuOpen(false)
-                            setDeleteOpen(true)
-                        }}
-                    />
-                ) : null}
-                {manageFailed ? <ManageFailure /> : null}
-            </BottomSheet>
-
-            <BottomSheet
-                visible={renameOpen}
-                onClose={() => setRenameOpen(false)}
-                title={t('assistant_rename')}>
-                <TextInput
-                    accessibilityLabel={t('assistant_rename')}
-                    value={renameDraft}
-                    onChangeText={setRenameDraft}
-                    maxLength={200}
-                    autoFocus
-                    style={{
-                        color: theme.ink,
-                        fontFamily: fontFor(400, locale),
-                        fontSize: 16,
-                        backgroundColor: theme.recessed,
-                        borderRadius: RADIUS_SM,
-                        paddingHorizontal: 12,
-                        paddingVertical: 10,
-                        ...contentTextStyle(renameDraft),
-                    }}
-                />
-                {manageFailed ? <ManageFailure /> : null}
-                <ActionButton
-                    label={t('common_save')}
-                    loading={manageBusy}
-                    disabled={manageBusy || renameDraft.trim().length === 0}
-                    onPress={() => void rename()}
-                />
-                <ActionButton
-                    label={t('common_cancel')}
-                    variant="secondary"
-                    onPress={() => setRenameOpen(false)}
-                />
-            </BottomSheet>
-
-            <BottomSheet
-                visible={deleteOpen}
-                onClose={() => setDeleteOpen(false)}
-                title={t('assistant_delete_conversation')}>
-                <Text
-                    style={{
-                        color: theme.muted,
-                        fontFamily: fontFor(400, locale),
-                        fontSize: 14,
-                        lineHeight: 20,
-                    }}>
-                    {fillPlaceholders(t('shared_delete_description'), { title })}
-                </Text>
-                {manageFailed ? <ManageFailure /> : null}
-                <ActionButton
-                    label={t('common_delete')}
-                    variant="destructive"
-                    loading={manageBusy}
-                    disabled={manageBusy}
-                    onPress={() => void remove()}
-                />
-                <ActionButton
-                    label={t('common_cancel')}
-                    variant="secondary"
-                    onPress={() => setDeleteOpen(false)}
-                />
-            </BottomSheet>
 
             <ModelSheet
                 visible={modelOpen && choices.length > 0}
@@ -845,105 +792,6 @@ export function ConversationScreen({
                 onChoose={next => void chooseModel({ ...next, reasoningLevel: null })}
                 onChooseReasoning={reasoningLevel => void chooseModel({ reasoningLevel })}
             />
-            <BottomSheet
-                visible={modelOpen && choices.length === 0}
-                onClose={() => setModelOpen(false)}
-                title={t('shared_change_model')}>
-                {models === null ? <LoadingRow label={t('common_loading')} /> : null}
-                {models === 'failed' ? (
-                    <ErrorBanner message={t('api_request_failed')} onRetry={loadModels} />
-                ) : null}
-                {models === 'none' ? (
-                    <Text
-                        style={{
-                            color: theme.muted,
-                            fontFamily: fontFor(400, locale),
-                            fontSize: 14,
-                        }}>
-                        {t('assistant_not_configured_title')}
-                    </Text>
-                ) : null}
-            </BottomSheet>
-
-            <BottomSheet
-                visible={mentionOpen}
-                onClose={() => setMentionOpen(false)}
-                title={t('shared_mention_people')}>
-                {people === null ? <LoadingRow label={t('common_loading')} /> : null}
-                {people?.length === 0 ? (
-                    <Text
-                        style={{
-                            color: theme.muted,
-                            fontFamily: fontFor(400, locale),
-                            fontSize: 14,
-                            ...contentTextStyle(t('shared_mention_empty')),
-                        }}>
-                        {t('shared_mention_empty')}
-                    </Text>
-                ) : null}
-                {(people ?? []).map(person => (
-                    <Pressable
-                        key={person.id}
-                        accessibilityRole="button"
-                        accessibilityLabel={person.name}
-                        onPress={() => mention(person)}
-                        style={({ pressed }) => ({
-                            paddingVertical: 10,
-                            opacity: pressed ? 0.6 : 1,
-                        })}>
-                        <Text
-                            style={{
-                                color: theme.ink,
-                                fontFamily: fontFor(400, locale),
-                                fontSize: 15,
-                                ...contentTextStyle(person.name),
-                            }}>
-                            {person.name}
-                        </Text>
-                    </Pressable>
-                ))}
-            </BottomSheet>
         </SafeAreaView>
-    )
-}
-
-function SheetRow({
-    label,
-    onPress,
-    destructive = false,
-}: {
-    readonly label: string
-    readonly onPress: () => void
-    readonly destructive?: boolean
-}) {
-    const { theme, locale } = useApp()
-    return (
-        <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={label}
-            onPress={onPress}
-            style={({ pressed }) => ({
-                paddingVertical: 12,
-                opacity: pressed ? 0.6 : 1,
-            })}>
-            <Text
-                style={{
-                    color: destructive ? theme.danger : theme.ink,
-                    fontFamily: fontFor(400, locale),
-                    fontSize: 16,
-                    ...contentTextStyle(label),
-                }}>
-                {label}
-            </Text>
-        </Pressable>
-    )
-}
-
-function ManageFailure() {
-    const { t, theme, locale } = useApp()
-    return (
-        <Text style={{ color: theme.danger, fontFamily: fontFor(400, locale), fontSize: 12 }}>
-            {t('pub_action_failed')}
-        </Text>
     )
 }

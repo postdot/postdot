@@ -856,7 +856,6 @@
     "project_tags_empty_title": "هنوز برچسبی نیست",
     "project_tags_error_duplicate": "برچسبی با این نام از قبل وجود دارد، از جمله در برچسب‌های بایگانی‌شده.",
     "project_tags_error_network": "Postdot در دسترس نبود. اتصال خود را بررسی و دوباره تلاش کنید.",
-    "project_tags_name": "نام برچسب",
     "project_tags_name_placeholder": "مثلا به‌روزرسانی محصول",
     "project_tags_post_count": {
         "by": "count",

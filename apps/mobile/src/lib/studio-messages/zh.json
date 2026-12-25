@@ -856,7 +856,6 @@
     "project_tags_empty_title": "还没有标签",
     "project_tags_error_duplicate": "已存在同名标签，已归档的标签也算在内。",
     "project_tags_error_network": "无法连接 Postdot。请检查网络后重试。",
-    "project_tags_name": "标签名称",
     "project_tags_name_placeholder": "例如：产品更新",
     "project_tags_post_count": {
         "by": "count",

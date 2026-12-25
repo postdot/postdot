@@ -19,10 +19,9 @@ import { DesignsLibrary } from '../components/image-editor/designs'
 import { ActionButton } from '../components/primitives/ActionButton'
 import { BottomSheet } from '../components/primitives/BottomSheet'
 import { SearchField } from '../components/primitives/SearchField'
-import { SettingsRow } from '../components/primitives/SettingsRow'
 import { ScreenHeader } from '../components/ScreenHeader'
 import { showToast } from '../components/Toast'
-import { ConfirmSubject, ErrorBanner, IconButton, LoadingRow, Segmented } from '../components/ui'
+import { ErrorBanner, IconButton, LoadingRow, Segmented } from '../components/ui'
 import {
     deleteMedia,
     getMediaUsage,
@@ -36,6 +35,7 @@ import {
     type MediaListPage,
     type PickedMediaFile,
 } from '../lib/api'
+import { askBefore } from '../lib/ask'
 import { formatLocaleNumber } from '../lib/dates'
 import { editImage } from '../lib/image-editing'
 import { formatList } from '../lib/list-format'
@@ -357,8 +357,6 @@ function LibraryStates({
     )
 }
 
-type Panel = 'add' | 'confirm' | null
-
 /**
  * The project media library as a three-column grid: find a file, add some
  * from the phone, open one, or choose several to post or delete.
@@ -369,7 +367,6 @@ export function MediaScreen({ onClose }: { readonly onClose: () => void }) {
     const { library, loadMore, loadingMore, loadMoreFailed, filter, filtered } = useMediaLibrary()
     const [selected, setSelected] = useState<LibraryMediaItem | null>(null)
     const [chosen, setChosen] = useState<readonly LibraryMediaItem[] | null>(null)
-    const [panel, setPanel] = useState<Panel>(null)
     const [place, setPlace] = useState<'files' | 'designs'>('files')
     const [busy, setBusy] = useState(false)
     const [adding, setAdding] = useState<{ readonly at: number; readonly of: number } | null>(null)
@@ -427,7 +424,6 @@ export function MediaScreen({ onClose }: { readonly onClose: () => void }) {
     }
 
     async function add(from: () => Promise<PhoneMedia>) {
-        setPanel(null)
         const answer = await from()
         if (answer.kind === 'chosen') await send(appendPickedMedia([], answer.assets))
         else if (answer.kind === 'failed') setProblem({ text: t('media_pick_failed'), left: [] })
@@ -479,14 +475,22 @@ export function MediaScreen({ onClose }: { readonly onClose: () => void }) {
             else setProblem({ text: t('pub_action_failed'), left: [] })
         } finally {
             setBusy(false)
-            setPanel(null)
         }
     }
 
     /** Where nothing can be brought back, deleting is asked about first. */
     const askToRemove = (targets: readonly LibraryMediaItem[]) => {
         if (retentionMs > 0) void remove(targets)
-        else setPanel('confirm')
+        else
+            askBefore(
+                {
+                    title: say('media_bulk_delete_title', { count: targets.length }),
+                    detail: say('media_delete_immediate'),
+                    yes: say('common_delete'),
+                    no: t('common_cancel'),
+                },
+                () => void remove(targets)
+            )
     }
 
     function post(targets: readonly LibraryMediaItem[]) {
@@ -505,8 +509,6 @@ export function MediaScreen({ onClose }: { readonly onClose: () => void }) {
         )
     }
 
-    const targets = chosen ?? (selected === null ? [] : [selected])
-
     return (
         <SafeAreaView
             style={{ flex: 1, backgroundColor: theme.background }}
@@ -517,7 +519,30 @@ export function MediaScreen({ onClose }: { readonly onClose: () => void }) {
                 action={{
                     icon: 'plus',
                     label: say('media_upload'),
-                    onPress: () => setPanel('add'),
+                    groups: [
+                        [
+                            {
+                                id: 'phone',
+                                icon: 'gallery',
+                                label: t('media_add'),
+                                onPress: () => void add(chooseFromPhone),
+                            },
+                            {
+                                id: 'camera',
+                                icon: 'camera',
+                                label: say('media_webcam_title'),
+                                onPress: () => void add(takeWithCamera),
+                            },
+                        ],
+                        [
+                            {
+                                id: 'blank',
+                                icon: 'palette',
+                                label: say('media_source_blank_image_label'),
+                                onPress: () => void editImage({ kind: 'blank' }),
+                            },
+                        ],
+                    ],
                 }}
             />
             <View style={{ paddingHorizontal: 16, paddingBottom: 12, gap: 12 }}>
@@ -669,7 +694,7 @@ export function MediaScreen({ onClose }: { readonly onClose: () => void }) {
                 </View>
             )}
 
-            {selected === null || panel === 'confirm' ? null : (
+            {selected === null ? null : (
                 <MediaSheet
                     item={selected}
                     busy={busy}
@@ -678,60 +703,6 @@ export function MediaScreen({ onClose }: { readonly onClose: () => void }) {
                     onRemove={() => askToRemove([selected])}
                 />
             )}
-
-            <BottomSheet
-                visible={panel === 'add'}
-                onClose={() => setPanel(null)}
-                title={say('media_upload')}>
-                <View>
-                    <SettingsRow
-                        icon={<SolarIcon name="gallery" color={theme.ink} size={24} />}
-                        label={t('media_add')}
-                        showChevron={false}
-                        onPress={() => void add(chooseFromPhone)}
-                    />
-                    <SettingsRow
-                        icon={<SolarIcon name="camera" color={theme.ink} size={24} />}
-                        label={say('media_webcam_title')}
-                        showChevron={false}
-                        onPress={() => void add(takeWithCamera)}
-                    />
-                    <SettingsRow
-                        icon={<SolarIcon name="palette" color={theme.ink} size={24} />}
-                        label={say('media_source_blank_image_label')}
-                        showChevron={false}
-                        onPress={() => {
-                            setPanel(null)
-                            void editImage({ kind: 'blank' })
-                        }}
-                    />
-                </View>
-            </BottomSheet>
-
-            <BottomSheet
-                visible={panel === 'confirm'}
-                onClose={() => setPanel(null)}
-                canDismiss={() => !busy}>
-                <ConfirmSubject
-                    title={say('media_bulk_delete_title', { count: targets.length })}
-                    detail={say('media_delete_immediate')}
-                />
-                <View style={{ gap: 10 }}>
-                    <ActionButton
-                        label={say('common_delete')}
-                        variant="destructive"
-                        loading={busy}
-                        disabled={busy}
-                        onPress={() => void remove(targets)}
-                    />
-                    <ActionButton
-                        label={t('common_cancel')}
-                        variant="ghost"
-                        disabled={busy}
-                        onPress={() => setPanel(null)}
-                    />
-                </View>
-            </BottomSheet>
         </SafeAreaView>
     )
 }

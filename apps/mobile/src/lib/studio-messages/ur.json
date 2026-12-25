@@ -856,7 +856,6 @@
     "project_tags_empty_title": "ابھی کوئی ٹیگ نہیں",
     "project_tags_error_duplicate": "اس نام کا ٹیگ پہلے سے موجود ہے، ارشیو شدہ ٹیگز میں بھی۔",
     "project_tags_error_network": "Postdot تک رسائی نہیں ہو سکی۔ اپنا کنکشن جانچ کر دوبارہ کوشش کریں۔",
-    "project_tags_name": "ٹیگ کا نام",
     "project_tags_name_placeholder": "جیسے مصنوع کی تازہ کاری",
     "project_tags_post_count": {
         "by": "count",

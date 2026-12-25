@@ -1,10 +1,10 @@
 import type { ImageDesign } from '@postdot/core'
-import * as Haptics from 'expo-haptics'
 import { Image } from 'expo-image'
 import { useState, type ReactNode } from 'react'
 import { FlatList, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native'
 
 import { isAuthenticationError } from '../../lib/api'
+import { askBefore } from '../../lib/ask'
 import {
     deleteDesign,
     designPreviewSource,
@@ -19,11 +19,11 @@ import { fontFor, RADIUS_SM } from '../../lib/theme'
 import { useCachedQuery } from '../../lib/use-query'
 import { SolarIcon } from '../Icon'
 import { ActionButton } from '../primitives/ActionButton'
-import { BottomSheet } from '../primitives/BottomSheet'
+import { Menu } from '../primitives/Menu'
+import type { MenuProps } from '../primitives/menu-types'
 import { SearchField } from '../primitives/SearchField'
-import { SettingsRow } from '../primitives/SettingsRow'
 import { showToast } from '../Toast'
-import { ConfirmSubject, EmptyState, ErrorBanner, LoadingRow } from '../ui'
+import { EmptyState, ErrorBanner, LoadingRow } from '../ui'
 
 function useDesignsQuery(wanted = true) {
     const { client, projectId } = useApp()
@@ -41,13 +41,14 @@ function DesignTile({
     design,
     width,
     onPress,
-    onLongPress,
+    menu,
 }: {
     readonly design: ImageDesign
     /** In a row that slides. In a grid it takes its share. */
     readonly width?: number
     readonly onPress: () => void
-    readonly onLongPress?: () => void
+    /** What else can be done with it, beside its name. */
+    readonly menu?: MenuProps['groups']
 }) {
     const { say, theme, locale, connection } = useApp()
     if (connection === null) return null
@@ -58,16 +59,6 @@ function DesignTile({
                 design.isTemplate ? `${design.name}, ${say('image_template_label')}` : design.name
             }
             onPress={onPress}
-            {...(onLongPress === undefined
-                ? {}
-                : {
-                      onLongPress: () => {
-                          void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(
-                              () => undefined
-                          )
-                          onLongPress()
-                      },
-                  })}
             style={({ pressed }) => ({
                 ...(width === undefined ? { flex: 1 } : { width }),
                 gap: 6,
@@ -83,27 +74,43 @@ function DesignTile({
                     backgroundColor: theme.recessed,
                 }}
             />
-            <View>
-                <Text
-                    numberOfLines={1}
-                    style={{
-                        color: theme.ink,
-                        fontFamily: fontFor(500, locale),
-                        fontSize: 13,
-                        ...contentTextStyle(design.name),
-                    }}>
-                    {design.name}
-                </Text>
-                {design.isTemplate ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                <View style={{ flex: 1 }}>
                     <Text
+                        numberOfLines={1}
                         style={{
-                            color: theme.muted,
-                            fontFamily: fontFor(400, locale),
-                            fontSize: 12,
+                            color: theme.ink,
+                            fontFamily: fontFor(500, locale),
+                            fontSize: 13,
+                            ...contentTextStyle(design.name),
                         }}>
-                        {say('image_template_label')}
+                        {design.name}
                     </Text>
-                ) : null}
+                    {design.isTemplate ? (
+                        <Text
+                            style={{
+                                color: theme.muted,
+                                fontFamily: fontFor(400, locale),
+                                fontSize: 12,
+                            }}>
+                            {say('image_template_label')}
+                        </Text>
+                    ) : null}
+                </View>
+                {menu === undefined ? null : (
+                    <Menu
+                        label={say('assistant_history_actions', { title: design.name })}
+                        groups={menu}
+                        style={{
+                            width: 40,
+                            height: 40,
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            marginEnd: -8,
+                        }}>
+                        <SolarIcon name="dots" color={theme.muted} size={18} />
+                    </Menu>
+                )}
             </View>
         </Pressable>
     )
@@ -151,19 +158,16 @@ export function DesignRow({
 }
 
 /**
- * The designs of the project, a place of their own beside its files. A press opens one, a long
- * press says what else it can do.
+ * The designs of the project, a place of their own beside its files. A press opens one, and the
+ * menu beside its name says what else it can do.
  */
 export function DesignsLibrary() {
     const { say, t, theme, client, projectId, expireSession } = useApp()
     const query = useDesignsQuery()
     const [search, setSearch] = useState('')
-    const [held, setHeld] = useState<ImageDesign | null>(null)
-    const [deleting, setDeleting] = useState(false)
     const [busy, setBusy] = useState(false)
 
     const open = (design: ImageDesign, asCopy: boolean) => {
-        setHeld(null)
         void editImage({ kind: 'design', designId: design.id, asCopy })
     }
 
@@ -172,7 +176,6 @@ export function DesignsLibrary() {
         setBusy(true)
         try {
             await work()
-            setHeld(null)
         } catch (caught) {
             if (isAuthenticationError(caught)) void expireSession()
             else showToast(say('image_design_save_error'))
@@ -248,71 +251,66 @@ export function DesignsLibrary() {
                             <DesignTile
                                 design={design}
                                 onPress={() => open(design, design.isTemplate)}
-                                onLongPress={() => {
-                                    setDeleting(false)
-                                    setHeld(design)
-                                }}
+                                menu={[
+                                    [
+                                        {
+                                            id: 'edit',
+                                            icon: 'pen',
+                                            label: design.isTemplate
+                                                ? say('image_template_edit_label')
+                                                : say('common_edit'),
+                                            onPress: () => open(design, false),
+                                        },
+                                        {
+                                            id: 'template',
+                                            icon: 'copy',
+                                            label: design.isTemplate
+                                                ? say('image_template_undo_label')
+                                                : say('image_template_make_label'),
+                                            onPress: () =>
+                                                void change(() =>
+                                                    setDesignTemplate(
+                                                        client,
+                                                        projectId,
+                                                        design,
+                                                        !design.isTemplate
+                                                    )
+                                                ),
+                                        },
+                                    ],
+                                    [
+                                        {
+                                            id: 'delete',
+                                            icon: 'trash',
+                                            destructive: true,
+                                            label: say('common_delete'),
+                                            onPress: () =>
+                                                askBefore(
+                                                    {
+                                                        title: say('image_design_delete_title'),
+                                                        detail: say(
+                                                            'image_design_delete_description'
+                                                        ),
+                                                        yes: say('common_delete'),
+                                                        no: t('common_cancel'),
+                                                    },
+                                                    () =>
+                                                        void change(() =>
+                                                            deleteDesign(
+                                                                client,
+                                                                projectId,
+                                                                design.id
+                                                            )
+                                                        )
+                                                ),
+                                        },
+                                    ],
+                                ]}
                             />
                         </View>
                     )}
                 />
             )}
-            <BottomSheet
-                visible={held !== null}
-                onClose={() => setHeld(null)}
-                canDismiss={() => !busy}
-                title={deleting ? '' : (held?.name ?? '')}>
-                {held === null ? null : deleting ? (
-                    <View style={{ gap: 12 }}>
-                        <ConfirmSubject
-                            title={say('image_design_delete_title')}
-                            detail={say('image_design_delete_description')}
-                        />
-                        <ActionButton
-                            variant="destructive"
-                            label={say('common_delete')}
-                            loading={busy}
-                            onPress={() =>
-                                void change(() => deleteDesign(client, projectId, held.id))
-                            }
-                        />
-                    </View>
-                ) : (
-                    <View>
-                        <SettingsRow
-                            icon={<SolarIcon name="pen" color={theme.muted} size={22} />}
-                            label={
-                                held.isTemplate
-                                    ? say('image_template_edit_label')
-                                    : say('common_edit')
-                            }
-                            showChevron={false}
-                            onPress={() => open(held, false)}
-                        />
-                        <SettingsRow
-                            icon={<SolarIcon name="copy" color={theme.muted} size={22} />}
-                            label={
-                                held.isTemplate
-                                    ? say('image_template_undo_label')
-                                    : say('image_template_make_label')
-                            }
-                            showChevron={false}
-                            onPress={() =>
-                                void change(() =>
-                                    setDesignTemplate(client, projectId, held, !held.isTemplate)
-                                )
-                            }
-                        />
-                        <SettingsRow
-                            destructive
-                            icon={<SolarIcon name="trash" color={theme.danger} size={22} />}
-                            label={say('common_delete')}
-                            showChevron={false}
-                            onPress={() => setDeleting(true)}
-                        />
-                    </View>
-                )}
-            </BottomSheet>
         </View>
     )
 }

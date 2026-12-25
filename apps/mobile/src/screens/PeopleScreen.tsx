@@ -1,21 +1,22 @@
 import { useCallback, useState } from 'react'
-import { FlatList, Pressable, RefreshControl, Share, Text, View } from 'react-native'
+import { FlatList, RefreshControl, Share, Text, View } from 'react-native'
 
 import { ChannelAvatar } from '../components/brand/ChannelAvatar'
-import { SolarIcon } from '../components/Icon'
 import { Page } from '../components/PageState'
 import { ActionButton } from '../components/primitives/ActionButton'
 import { BottomSheet } from '../components/primitives/BottomSheet'
-import { SettingsRow } from '../components/primitives/SettingsRow'
+import { Menu } from '../components/primitives/Menu'
+import type { MenuProps } from '../components/primitives/menu-types'
 import { TextField } from '../components/primitives/TextField'
 import { showToast } from '../components/Toast'
-import { ConfirmSubject, ErrorBanner, MutedText, Segmented } from '../components/ui'
+import { ErrorBanner, Segmented } from '../components/ui'
 import {
     getProjectMembership,
     isAuthenticationError,
     listProjectMembers,
     MobileApiError,
 } from '../lib/api'
+import { askBefore } from '../lib/ask'
 import {
     cancelInvitation,
     invitationLink,
@@ -58,16 +59,10 @@ interface People {
     readonly canManage: boolean
 }
 
-type Opened =
-    | { readonly kind: 'invite' }
-    | { readonly kind: 'person'; readonly person: Person }
-    | { readonly kind: 'remove'; readonly person: Person }
-    | { readonly kind: 'invitation'; readonly invitation: Invitation }
-
 /** Who works on the project, and with which rights. */
 export function PeopleScreen({ onClose }: { readonly onClose: () => void }) {
     const { say, t, theme, locale, client, connection, projectId, expireSession } = useApp()
-    const [opened, setOpened] = useState<Opened | null>(null)
+    const [inviting, setInviting] = useState(false)
     const [email, setEmail] = useState('')
     const [role, setInviteRole] = useState<ShareableRole>('editor')
     const [busy, setBusy] = useState(false)
@@ -105,21 +100,24 @@ export function PeopleScreen({ onClose }: { readonly onClose: () => void }) {
     )
     const query = useCachedQuery(projectId === null ? null : queryKeys.people(projectId), load)
 
+    /** Beside the form when one is open, else over the list. */
+    const report = (message: string) => (inviting ? setError(message) : showToast(message))
+
     async function change(work: () => Promise<void>) {
         if (projectId === null || busy) return
         setBusy(true)
         setError(null)
         try {
             await work()
-            setOpened(null)
+            setInviting(false)
         } catch (caught) {
             if (isAuthenticationError(caught)) void expireSession()
             else if (
                 caught instanceof MobileApiError &&
                 caught.code === 'workspace_member_requires_grant'
             )
-                setError(say('access_project_workspace_member_requires_grant'))
-            else setError(t('pub_action_failed'))
+                report(say('access_project_workspace_member_requires_grant'))
+            else report(t('pub_action_failed'))
         } finally {
             setBusy(false)
             queryCache.invalidate(queryKeys.people(projectId))
@@ -134,10 +132,10 @@ export function PeopleScreen({ onClose }: { readonly onClose: () => void }) {
         }).catch(() => undefined)
     }
 
-    function open(next: Opened) {
+    function openInvite() {
         setError(null)
-        if (next.kind === 'invite') setEmail('')
-        setOpened(next)
+        setEmail('')
+        setInviting(true)
     }
 
     const row = (
@@ -145,22 +143,21 @@ export function PeopleScreen({ onClose }: { readonly onClose: () => void }) {
         name: string,
         second: string,
         word: string,
-        onPress: (() => void) | undefined
+        groups: MenuProps['groups'] | undefined
     ) => (
-        <Pressable
+        <Menu
+            row
             key={key}
-            accessibilityRole={onPress === undefined ? 'text' : 'button'}
-            accessibilityLabel={[name, second, word].filter(Boolean).join(', ')}
-            disabled={onPress === undefined}
-            onPress={onPress}
-            style={({ pressed }) => ({
+            label={[name, second, word].filter(Boolean).join(', ')}
+            disabled={busy || groups === undefined}
+            groups={groups ?? []}
+            style={{
                 flexDirection: 'row',
                 alignItems: 'center',
                 gap: 14,
                 minHeight: 68,
                 paddingHorizontal: 20,
-                backgroundColor: pressed ? theme.recessed : 'transparent',
-            })}>
+            }}>
             <ChannelAvatar
                 name={name}
                 size={40}
@@ -194,9 +191,69 @@ export function PeopleScreen({ onClose }: { readonly onClose: () => void }) {
             <Text style={{ color: theme.muted, fontFamily: fontFor(400, locale), fontSize: 13 }}>
                 {word}
             </Text>
-        </Pressable>
+        </Menu>
     )
     const roleWord = (value: string) => say(roles[value] ?? studioKey('access_project_role_viewer'))
+    const personMenu = (person: Person): MenuProps['groups'] => [
+        (['editor', 'viewer'] as const).map(value => ({
+            id: value,
+            label: roleWord(value),
+            selected: person.role === value,
+            onPress: () => {
+                if (value === person.role) return
+                void change(async () => {
+                    if (client === null || projectId === null) return
+                    await setRole(client, projectId, person.userId, value)
+                    showToast(say('access_project_member_updated'))
+                })
+            },
+        })),
+        [
+            {
+                id: 'remove',
+                icon: 'trash',
+                destructive: true,
+                label: say('access_project_remove_member'),
+                onPress: () =>
+                    askBefore(
+                        {
+                            title: say('access_project_remove_title'),
+                            detail: `${person.name}\n\n${say('access_project_remove_description')}`,
+                            yes: say('access_project_remove_member'),
+                            no: t('common_cancel'),
+                        },
+                        () =>
+                            void change(async () => {
+                                if (client === null || projectId === null) return
+                                await removePerson(client, projectId, person.userId)
+                                showToast(say('access_project_member_updated'))
+                            })
+                    ),
+            },
+        ],
+    ]
+    const invitationMenu = (invitation: Invitation): MenuProps['groups'] => [
+        [
+            {
+                id: 'share',
+                icon: 'share',
+                label: say('manual_kit_share'),
+                onPress: () => sendLink(invitation),
+            },
+            {
+                id: 'revoke',
+                icon: 'close',
+                destructive: true,
+                label: say('access_workspace_invite_revoke'),
+                onPress: () =>
+                    void change(async () => {
+                        if (client === null || projectId === null) return
+                        await cancelInvitation(client, projectId, invitation.id)
+                        showToast(say('access_project_invitation_canceled'))
+                    }),
+            },
+        ],
+    ]
     const canInvite = query.data?.invitations != null
     const typed = email.trim().toLowerCase()
 
@@ -211,7 +268,7 @@ export function PeopleScreen({ onClose }: { readonly onClose: () => void }) {
                           action: {
                               icon: 'plus' as const,
                               label: say('access_project_invite_button'),
-                              onPress: () => open({ kind: 'invite' }),
+                              onPress: openInvite,
                           },
                       }
                     : {})}>
@@ -237,7 +294,7 @@ export function PeopleScreen({ onClose }: { readonly onClose: () => void }) {
                                     person.direct &&
                                     person.role !== 'owner' &&
                                     person.userId !== me
-                                    ? () => open({ kind: 'person', person })
+                                    ? personMenu(person)
                                     : undefined
                             )
                         }
@@ -264,7 +321,7 @@ export function PeopleScreen({ onClose }: { readonly onClose: () => void }) {
                                                 ? say('access_project_invitation_expired')
                                                 : say('people_invited'),
                                             roleWord(invitation.role),
-                                            () => open({ kind: 'invitation', invitation })
+                                            invitationMenu(invitation)
                                         )
                                     )}
                                 </View>
@@ -274,129 +331,44 @@ export function PeopleScreen({ onClose }: { readonly onClose: () => void }) {
                 )}
             </Page>
             <BottomSheet
-                visible={opened !== null}
-                onClose={() => setOpened(null)}
+                visible={inviting}
+                onClose={() => setInviting(false)}
                 canDismiss={() => !busy}
-                title={
-                    opened === null || opened.kind === 'remove'
-                        ? ''
-                        : opened.kind === 'invite'
-                          ? say('access_project_invite_button')
-                          : opened.kind === 'person'
-                            ? opened.person.name
-                            : opened.invitation.email
-                }>
+                title={say('access_project_invite_button')}>
                 {error === null ? null : <ErrorBanner message={error} />}
-                {opened?.kind === 'invite' ? (
-                    <View style={{ gap: 14 }}>
-                        <TextField
-                            label={say('access_project_invite_email')}
-                            value={email}
-                            onChangeText={setEmail}
-                            placeholder={say('access_invite_email_placeholder')}
-                            keyboardType="email-address"
-                            autoComplete="email"
-                            editable={!busy}
-                            ltr
-                        />
-                        <Segmented<ShareableRole>
-                            label={say('access_project_invite_role')}
-                            value={role}
-                            options={[
-                                { value: 'editor', label: roleWord('editor') },
-                                { value: 'viewer', label: roleWord('viewer') },
-                            ]}
-                            onChange={setInviteRole}
-                        />
-                        <ActionButton
-                            label={say('access_project_invite_button')}
-                            loading={busy}
-                            disabled={busy || !/^\S+@\S+$/u.test(typed)}
-                            onPress={() =>
-                                void change(async () => {
-                                    if (client === null || projectId === null) return
-                                    sendLink(await invite(client, projectId, typed, role))
-                                    showToast(say('access_project_invitation_created'))
-                                })
-                            }
-                        />
-                    </View>
-                ) : opened?.kind === 'person' ? (
-                    <View style={{ gap: 14 }}>
-                        <Segmented<ShareableRole>
-                            label={say('access_project_invite_role')}
-                            value={opened.person.role === 'editor' ? 'editor' : 'viewer'}
-                            options={[
-                                { value: 'editor', label: roleWord('editor') },
-                                { value: 'viewer', label: roleWord('viewer') },
-                            ]}
-                            onChange={next => {
-                                if (next === opened.person.role) return
-                                void change(async () => {
-                                    if (client === null || projectId === null) return
-                                    await setRole(client, projectId, opened.person.userId, next)
-                                    showToast(say('access_project_member_updated'))
-                                })
-                            }}
-                        />
-                        <SettingsRow
-                            icon={<SolarIcon name="trash" color={theme.danger} size={22} />}
-                            label={say('access_project_remove_member')}
-                            destructive
-                            showChevron={false}
-                            onPress={() => open({ kind: 'remove', person: opened.person })}
-                        />
-                    </View>
-                ) : opened?.kind === 'remove' ? (
-                    <View style={{ gap: 12 }}>
-                        <ConfirmSubject
-                            title={say('access_project_remove_title')}
-                            detail={opened.person.name}
-                        />
-                        <MutedText>{say('access_project_remove_description')}</MutedText>
-                        <ActionButton
-                            label={say('access_project_remove_member')}
-                            variant="destructive"
-                            loading={busy}
-                            disabled={busy}
-                            onPress={() =>
-                                void change(async () => {
-                                    if (client === null || projectId === null) return
-                                    await removePerson(client, projectId, opened.person.userId)
-                                    showToast(say('access_project_member_updated'))
-                                })
-                            }
-                        />
-                        <ActionButton
-                            label={t('common_cancel')}
-                            variant="ghost"
-                            disabled={busy}
-                            onPress={() => setOpened(null)}
-                        />
-                    </View>
-                ) : opened?.kind === 'invitation' ? (
-                    <View>
-                        <SettingsRow
-                            icon={<SolarIcon name="share" color={theme.muted} size={22} />}
-                            label={say('manual_kit_share')}
-                            showChevron={false}
-                            onPress={() => sendLink(opened.invitation)}
-                        />
-                        <SettingsRow
-                            icon={<SolarIcon name="close" color={theme.danger} size={22} />}
-                            label={say('access_workspace_invite_revoke')}
-                            destructive
-                            showChevron={false}
-                            onPress={() =>
-                                void change(async () => {
-                                    if (client === null || projectId === null) return
-                                    await cancelInvitation(client, projectId, opened.invitation.id)
-                                    showToast(say('access_project_invitation_canceled'))
-                                })
-                            }
-                        />
-                    </View>
-                ) : null}
+                <View style={{ gap: 14 }}>
+                    <TextField
+                        label={say('access_project_invite_email')}
+                        value={email}
+                        onChangeText={setEmail}
+                        placeholder={say('access_invite_email_placeholder')}
+                        keyboardType="email-address"
+                        autoComplete="email"
+                        editable={!busy}
+                        ltr
+                    />
+                    <Segmented<ShareableRole>
+                        label={say('access_project_invite_role')}
+                        value={role}
+                        options={[
+                            { value: 'editor', label: roleWord('editor') },
+                            { value: 'viewer', label: roleWord('viewer') },
+                        ]}
+                        onChange={setInviteRole}
+                    />
+                    <ActionButton
+                        label={say('access_project_invite_button')}
+                        loading={busy}
+                        disabled={busy || !/^\S+@\S+$/u.test(typed)}
+                        onPress={() =>
+                            void change(async () => {
+                                if (client === null || projectId === null) return
+                                sendLink(await invite(client, projectId, typed, role))
+                                showToast(say('access_project_invitation_created'))
+                            })
+                        }
+                    />
+                </View>
             </BottomSheet>
         </>
     )

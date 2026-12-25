@@ -1,11 +1,9 @@
 import { useRouter } from 'expo-router'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
+import { BackHandler, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import Animated, { FadeIn, FadeOut } from 'react-native-reanimated'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
-import { ChannelAvatar } from '../components/brand/ChannelAvatar'
-import { SolarIcon } from '../components/Icon'
-import { EmptyState, ErrorBanner, LoadingRow } from '../components/ui'
 import { isAuthenticationError, listPublicationsPage, searchPostdot } from '../lib/api'
 import {
     groupSearchResults,
@@ -21,6 +19,9 @@ import {
 import { useApp } from '../lib/state'
 import { contentTextStyle } from '../lib/text-direction'
 import { fontFor, RADIUS_SM } from '../lib/theme'
+import { ChannelAvatar } from './brand/ChannelAvatar'
+import { SolarIcon } from './Icon'
+import { EmptyState, ErrorBanner, LoadingRow } from './ui'
 
 const DEBOUNCE_MS = 250
 
@@ -32,7 +33,7 @@ const DEBOUNCE_MS = 250
  * the Queue sheet. Channels and projects open their Queue, media opens
  * the library.
  */
-export function SearchScreen({ onClose }: { readonly onClose: () => void }) {
+export function SearchOverlay({ onClose }: { readonly onClose: () => void }) {
     const {
         t,
         client,
@@ -45,6 +46,7 @@ export function SearchScreen({ onClose }: { readonly onClose: () => void }) {
         expireSession,
     } = useApp()
     const router = useRouter()
+    const insets = useSafeAreaInsets()
     const [query, setQuery] = useState('')
     const [results, setResults] = useState<readonly SearchResultItem[] | null>(null)
     const [failed, setFailed] = useState(false)
@@ -56,6 +58,14 @@ export function SearchScreen({ onClose }: { readonly onClose: () => void }) {
     const requestRef = useRef(0)
 
     const ready = searchQueryReady(query)
+
+    useEffect(() => {
+        const back = BackHandler.addEventListener('hardwareBackPress', () => {
+            onClose()
+            return true
+        })
+        return () => back.remove()
+    }, [onClose])
 
     useEffect(() => {
         if (client === null || !ready) {
@@ -175,6 +185,7 @@ export function SearchScreen({ onClose }: { readonly onClose: () => void }) {
             }
         } finally {
             setOpening(null)
+            onClose()
         }
     }
 
@@ -188,6 +199,7 @@ export function SearchScreen({ onClose }: { readonly onClose: () => void }) {
                 router.dismissTo('/planning')
             } finally {
                 setOpening(null)
+                onClose()
             }
             return
         }
@@ -287,16 +299,34 @@ export function SearchScreen({ onClose }: { readonly onClose: () => void }) {
     }
 
     return (
-        <SafeAreaView
-            style={{ flex: 1, backgroundColor: theme.background }}
-            edges={['top', 'bottom', 'left', 'right']}>
+        <Animated.View
+            entering={FadeIn.duration(140)}
+            exiting={FadeOut.duration(120)}
+            accessibilityViewIsModal
+            style={{ position: 'absolute', top: 0, bottom: 0, start: 0, end: 0 }}>
+            {/* The page stays where it was: nothing typed yet, it is only dimmed. */}
+            <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t('common_close')}
+                onPress={onClose}
+                style={{
+                    position: 'absolute',
+                    top: 0,
+                    bottom: 0,
+                    start: 0,
+                    end: 0,
+                    backgroundColor: ready ? theme.background : 'rgba(0, 0, 0, 0.35)',
+                }}
+            />
             <View
                 style={{
                     flexDirection: 'row',
                     alignItems: 'center',
                     gap: 8,
+                    minHeight: 52,
+                    paddingTop: insets.top,
                     paddingHorizontal: 12,
-                    paddingVertical: 6,
+                    backgroundColor: theme.background,
                 }}>
                 <Pressable
                     accessibilityRole="button"
@@ -317,18 +347,6 @@ export function SearchScreen({ onClose }: { readonly onClose: () => void }) {
                         size={24}
                     />
                 </Pressable>
-                <Text
-                    accessibilityRole="header"
-                    style={{
-                        color: theme.ink,
-                        fontFamily: fontFor(600, locale),
-                        fontSize: 20,
-                    }}>
-                    {t('search_open')}
-                </Text>
-            </View>
-
-            <View style={{ paddingHorizontal: 16, paddingTop: 8 }}>
                 <TextInput
                     testID="search-input"
                     accessibilityLabel={t('search_open')}
@@ -339,14 +357,9 @@ export function SearchScreen({ onClose }: { readonly onClose: () => void }) {
                     autoFocus
                     autoCorrect={false}
                     style={{
-                        backgroundColor: theme.surface,
+                        flex: 1,
                         color: theme.ink,
-                        borderWidth: 1,
-                        borderColor: theme.border,
-                        borderRadius: RADIUS_SM,
-                        paddingHorizontal: 12,
-                        paddingVertical: 12,
-                        minHeight: 48,
+                        minHeight: 52,
                         fontFamily: fontFor(400, locale),
                         fontSize: 16,
                         ...contentTextStyle(query.length > 0 ? query : t('search_placeholder')),
@@ -354,9 +367,7 @@ export function SearchScreen({ onClose }: { readonly onClose: () => void }) {
                 />
             </View>
 
-            {!ready ? (
-                <EmptyState icon="magnifier" title={t('search_hint')} />
-            ) : failed ? (
+            {!ready ? null : failed ? (
                 <View style={{ paddingHorizontal: 16, paddingTop: 16 }}>
                     <ErrorBanner
                         message={t('search_load_failed')}
@@ -515,6 +526,6 @@ export function SearchScreen({ onClose }: { readonly onClose: () => void }) {
                     ) : null}
                 </ScrollView>
             )}
-        </SafeAreaView>
+        </Animated.View>
     )
 }

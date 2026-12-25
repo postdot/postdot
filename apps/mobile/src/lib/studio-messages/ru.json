@@ -872,7 +872,6 @@
     "project_tags_empty_title": "Тегов пока нет",
     "project_tags_error_duplicate": "Тег с таким названием уже есть, в том числе среди архивных.",
     "project_tags_error_network": "Не удалось связаться с Postdot. Проверьте соединение и попробуйте снова.",
-    "project_tags_name": "Название тега",
     "project_tags_name_placeholder": "например, Обновление продукта",
     "project_tags_post_count": {
         "by": "count",

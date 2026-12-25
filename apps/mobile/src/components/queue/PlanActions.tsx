@@ -11,6 +11,7 @@ import {
     restorePublications,
     type CadenceConflictError,
 } from '../../lib/api'
+import { askBefore } from '../../lib/ask'
 import { civilFromTimestamp, timestampFromCivil, type CivilDateTime } from '../../lib/dates'
 import {
     formerTimes,
@@ -33,10 +34,10 @@ import { SolarIcon, type IconName } from '../Icon'
 import { ActionButton } from '../primitives/ActionButton'
 import { BottomSheet } from '../primitives/BottomSheet'
 import { showToast } from '../Toast'
-import { CadenceConfirm, ConfirmSubject, DateTimePickerFields, ErrorBanner, MutedText } from '../ui'
+import { CadenceConfirm, DateTimePickerFields, ErrorBanner, MutedText } from '../ui'
 import { CheckMark } from './CheckMark'
 
-type Panel = 'time' | 'tags' | 'cancel' | 'refused'
+type Panel = 'time' | 'tags' | 'refused'
 
 interface Refused {
     readonly title: string
@@ -98,6 +99,7 @@ export function PlanActions({
             await work()
         } catch (caught) {
             if (isAuthenticationError(caught)) void expireSession()
+            else if (panel === null) showToast(t('pub_action_failed'))
             else setError(t('pub_action_failed'))
         } finally {
             setBusy(false)
@@ -185,6 +187,34 @@ export function PlanActions({
         )
     }
 
+    const askToCancel = () =>
+        askBefore(
+            {
+                title: say('queue_cancel_title', { count: waiting.length }),
+                detail: say('queue_cancel_description'),
+                yes: say('queue_cancel_submit'),
+                no: t('common_keep_editing'),
+            },
+            () =>
+                void change(async () => {
+                    if (client === null || projectId === null) return
+                    const ids = waiting.map(({ id }) => id)
+                    await cancelPublications(client, projectId, ids)
+                    invalidateProjectQueries(projectId)
+                    onDone()
+                    showToast(say('queue_cancelled'), {
+                        label: say('publication_restore'),
+                        run: () =>
+                            void restorePublications(client, projectId, ids)
+                                .then(() => {
+                                    invalidateProjectQueries(projectId)
+                                    showToast(say('publication_restored'))
+                                })
+                                .catch(() => showToast(t('pub_action_failed'))),
+                    })
+                })
+        )
+
     function open(next: Panel) {
         setError(null)
         setCadence(null)
@@ -270,7 +300,7 @@ export function PlanActions({
                     open('time')
                 )}
                 {action('tag', say('queue_bulk_edit_tags_label'), none, () => open('tags'))}
-                {action('trash', say('queue_cancel'), waiting.length === 0, () => open('cancel'))}
+                {action('trash', say('queue_cancel'), waiting.length === 0, askToCancel)}
             </View>
 
             <BottomSheet
@@ -386,51 +416,6 @@ export function PlanActions({
                             </Pressable>
                         )
                     })}
-                </View>
-            </BottomSheet>
-
-            <BottomSheet
-                visible={panel === 'cancel'}
-                onClose={() => setPanel(null)}
-                canDismiss={() => !busy}>
-                <ConfirmSubject
-                    title={say('queue_cancel_title', { count: waiting.length })}
-                    detail={say('queue_cancel_description')}
-                />
-                {error === null ? null : <ErrorBanner message={error} />}
-                <View style={{ gap: 10 }}>
-                    <ActionButton
-                        label={say('queue_cancel_submit')}
-                        variant="destructive"
-                        loading={busy}
-                        disabled={busy}
-                        onPress={() =>
-                            void change(async () => {
-                                if (client === null || projectId === null) return
-                                const ids = waiting.map(({ id }) => id)
-                                await cancelPublications(client, projectId, ids)
-                                invalidateProjectQueries(projectId)
-                                setPanel(null)
-                                onDone()
-                                showToast(say('queue_cancelled'), {
-                                    label: say('publication_restore'),
-                                    run: () =>
-                                        void restorePublications(client, projectId, ids)
-                                            .then(() => {
-                                                invalidateProjectQueries(projectId)
-                                                showToast(say('publication_restored'))
-                                            })
-                                            .catch(() => showToast(t('pub_action_failed'))),
-                                })
-                            })
-                        }
-                    />
-                    <ActionButton
-                        label={t('common_keep_editing')}
-                        variant="ghost"
-                        disabled={busy}
-                        onPress={() => setPanel(null)}
-                    />
                 </View>
             </BottomSheet>
 

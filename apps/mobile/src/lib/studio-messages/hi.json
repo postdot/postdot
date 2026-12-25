@@ -856,7 +856,6 @@
     "project_tags_empty_title": "अभी कोई टैग नहीं",
     "project_tags_error_duplicate": "इस नाम का टैग पहले से मौजूद है, आर्काइव किए गए टैग में भी।",
     "project_tags_error_network": "Postdot से संपर्क नहीं हो सका। अपना कनेक्शन जाँचें और फिर कोशिश करें।",
-    "project_tags_name": "टैग का नाम",
     "project_tags_name_placeholder": "जैसे प्रोडक्ट अपडेट",
     "project_tags_post_count": {
         "by": "count",

@@ -856,7 +856,6 @@
     "project_tags_empty_title": "Chưa có thẻ",
     "project_tags_error_duplicate": "Đã có thẻ trùng tên này, kể cả trong thẻ đã lưu trữ.",
     "project_tags_error_network": "Không kết nối được tới Postdot. Kiểm tra kết nối và thử lại.",
-    "project_tags_name": "Tên thẻ",
     "project_tags_name_placeholder": "ví dụ: Cập nhật sản phẩm",
     "project_tags_post_count": {
         "by": "count",

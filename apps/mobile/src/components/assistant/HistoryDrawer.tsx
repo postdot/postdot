@@ -2,16 +2,17 @@ import { useRouter } from 'expo-router'
 import { useEffect, useState, type ReactNode } from 'react'
 import {
     BackHandler,
-    Keyboard,
     Pressable,
     ScrollView,
     Text,
+    TextInput,
     useWindowDimensions,
     View,
 } from 'react-native'
 import { Drawer } from 'react-native-drawer-layout'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
+import { askBefore } from '../../lib/ask'
 import type { SharedConversationListItem } from '../../lib/assistant'
 import {
     changeConversation,
@@ -29,13 +30,12 @@ import { studioKey, type StudioMessageKey } from '../../lib/studio-messages'
 import { contentTextStyle } from '../../lib/text-direction'
 import { fontFor, RADIUS_SM } from '../../lib/theme'
 import { SolarIcon, type IconName } from '../Icon'
-import { NameSheet } from '../NameSheet'
 import { ActionButton } from '../primitives/ActionButton'
-import { BottomSheet } from '../primitives/BottomSheet'
+import { Menu } from '../primitives/Menu'
 import { SearchField } from '../primitives/SearchField'
 import { SettingsRow } from '../primitives/SettingsRow'
 import { showToast } from '../Toast'
-import { ConfirmSubject, LoadingRow } from '../ui'
+import { LoadingRow } from '../ui'
 
 const PARTS: Record<HistoryPart, StudioMessageKey> = {
     pinned: studioKey('assistant_history_pinned'),
@@ -84,9 +84,10 @@ export function HistoryDrawer({
     const [search, setSearch] = useState('')
     const [found, setFound] = useState<readonly FoundConversation[] | null>(null)
     const [foundShared, setFoundShared] = useState<readonly FoundConversation[]>([])
-    const [held, setHeld] = useState<Pick<Conversation, 'id' | 'title' | 'pinned'> | null>(null)
-    const [step, setStep] = useState<'menu' | 'name' | 'delete'>('menu')
-    const [busy, setBusy] = useState(false)
+    /** Renamed where it is, in its own row. */
+    const [naming, setNaming] = useState<{ readonly id: string; readonly name: string } | null>(
+        null
+    )
 
     // The back key puts the drawer away before it leaves the conversation.
     useEffect(() => {
@@ -123,16 +124,27 @@ export function HistoryDrawer({
     }, [words, connection, sharing])
 
     async function change(work: () => Promise<unknown>) {
-        setBusy(true)
         try {
             await work()
-            setHeld(null)
         } catch {
             showToast(t('pub_action_failed'))
         } finally {
-            setBusy(false)
             queryCache.invalidate(queryKeys.chats())
         }
+    }
+
+    function rename() {
+        const title = naming?.name.trim() ?? ''
+        const id = naming?.id
+        setNaming(null)
+        if (connection === null || id === undefined || title === '') return
+        if (title === conversations?.find(item => item.id === id)?.title) return
+        // The row reads its new name at once.
+        queryCache.set(
+            queryKeys.chats(),
+            (conversations ?? []).map(item => (item.id === id ? { ...item, title } : item))
+        )
+        void change(() => changeConversation(connection, id, { title }))
     }
 
     const row = (
@@ -145,11 +157,31 @@ export function HistoryDrawer({
     ) => {
         const name = title || say('assistant_untitled_conversation')
         // The search answers from everything ever said; what it finds can be managed too.
-        const open = () => {
-            Keyboard.dismiss()
-            setStep('menu')
-            setHeld(conversations?.find(item => item.id === id) ?? { id, title, pinned: 0 })
-        }
+        const pinned = (conversations?.find(item => item.id === id)?.pinned ?? 0) !== 0
+        if (naming?.id === id)
+            return (
+                <TextInput
+                    key={id}
+                    autoFocus
+                    selectTextOnFocus
+                    accessibilityLabel={t('assistant_rename')}
+                    value={naming.name}
+                    maxLength={120}
+                    returnKeyType="done"
+                    onChangeText={typed => setNaming({ id, name: typed })}
+                    onBlur={rename}
+                    style={{
+                        minHeight: 46,
+                        paddingHorizontal: 12,
+                        borderRadius: RADIUS_SM,
+                        backgroundColor: theme.recessed,
+                        color: theme.ink,
+                        fontFamily: fontFor(400, locale),
+                        fontSize: 16,
+                        ...contentTextStyle(naming.name),
+                    }}
+                />
+            )
         return (
             <View
                 key={id}
@@ -163,7 +195,6 @@ export function HistoryDrawer({
                     accessibilityRole="button"
                     accessibilityState={{ selected: id === current }}
                     onPress={onPress}
-                    {...(menu ? { onLongPress: open } : {})}
                     style={({ pressed }) => ({
                         flex: 1,
                         minHeight: 46,
@@ -211,20 +242,58 @@ export function HistoryDrawer({
                         </Text>
                     )}
                 </Pressable>
-                {menu ? (
-                    <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel={say('assistant_history_actions', { title: name })}
-                        onPress={open}
-                        style={({ pressed }) => ({
+                {menu && connection !== null ? (
+                    <Menu
+                        label={say('assistant_history_actions', { title: name })}
+                        style={{
                             width: 46,
                             height: 46,
                             alignItems: 'center',
                             justifyContent: 'center',
-                            opacity: pressed ? 0.6 : 1,
-                        })}>
+                        }}
+                        groups={[
+                            [
+                                {
+                                    id: 'pin',
+                                    icon: 'pin',
+                                    label: pinned ? say('assistant_unpin') : say('assistant_pin'),
+                                    onPress: () =>
+                                        void change(() =>
+                                            changeConversation(connection, id, { pinned: !pinned })
+                                        ),
+                                },
+                                {
+                                    id: 'rename',
+                                    icon: 'pen',
+                                    label: t('assistant_rename'),
+                                    onPress: () => setNaming({ id, name: title }),
+                                },
+                            ],
+                            [
+                                {
+                                    id: 'delete',
+                                    icon: 'trash',
+                                    destructive: true,
+                                    label: say('common_delete'),
+                                    onPress: () =>
+                                        askBefore(
+                                            {
+                                                title: t('assistant_delete_conversation'),
+                                                detail: name,
+                                                yes: say('common_delete'),
+                                                no: t('common_cancel'),
+                                            },
+                                            () =>
+                                                void change(async () => {
+                                                    await deleteConversation(connection, id)
+                                                    if (id === current) onSelect(null)
+                                                })
+                                        ),
+                                },
+                            ],
+                        ]}>
                         <SolarIcon name="dots" color={theme.muted} size={20} />
-                    </Pressable>
+                    </Menu>
                 ) : null}
             </View>
         )
@@ -395,66 +464,6 @@ export function HistoryDrawer({
             swipeEdgeWidth={96}
             renderDrawerContent={() => content}>
             {children}
-            <BottomSheet
-                visible={held !== null && step !== 'name'}
-                onClose={() => setHeld(null)}
-                canDismiss={() => !busy}
-                title={step === 'delete' ? '' : (held?.title ?? '')}>
-                {held === null || connection === null ? null : step === 'delete' ? (
-                    <View style={{ gap: 12 }}>
-                        <ConfirmSubject
-                            title={t('assistant_delete_conversation')}
-                            detail={held.title}
-                        />
-                        <ActionButton
-                            variant="destructive"
-                            label={t('common_delete')}
-                            loading={busy}
-                            onPress={() =>
-                                void change(async () => {
-                                    await deleteConversation(connection, held.id)
-                                    if (held.id === current) onSelect(null)
-                                })
-                            }
-                        />
-                    </View>
-                ) : (
-                    <View>
-                        {leave('pen', t('assistant_rename'), () => setStep('name'))}
-                        {leave(
-                            'pin',
-                            held.pinned !== 0 ? say('assistant_unpin') : say('assistant_pin'),
-                            () =>
-                                void change(() =>
-                                    changeConversation(connection, held.id, {
-                                        pinned: held.pinned === 0,
-                                    })
-                                )
-                        )}
-                        <SettingsRow
-                            destructive
-                            icon={<SolarIcon name="trash" color={theme.danger} size={22} />}
-                            label={t('assistant_delete_conversation')}
-                            showChevron={false}
-                            onPress={() => setStep('delete')}
-                        />
-                    </View>
-                )}
-            </BottomSheet>
-            <NameSheet
-                visible={held !== null && step === 'name'}
-                title={t('assistant_rename')}
-                label={t('assistant_rename')}
-                name={held?.title ?? ''}
-                maxLength={120}
-                onClose={() => setHeld(null)}
-                onSave={typed => {
-                    if (held === null || connection === null || typed.trim() === '') return
-                    void change(() =>
-                        changeConversation(connection, held.id, { title: typed.trim() })
-                    )
-                }}
-            />
         </Drawer>
     )
 }

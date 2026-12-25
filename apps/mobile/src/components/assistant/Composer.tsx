@@ -7,6 +7,8 @@ import { useApp } from '../../lib/state'
 import { contentTextStyle } from '../../lib/text-direction'
 import { fontFor, RADIUS_MD, RADIUS_SHEET } from '../../lib/theme'
 import { SolarIcon, type IconName } from '../Icon'
+import { Menu } from '../primitives/Menu'
+import type { MenuProps } from '../primitives/menu-types'
 import type { useDictation } from './use-dictation'
 
 /** A round-the-thumb button of the composer: quiet, or the one that sends. */
@@ -73,6 +75,7 @@ export function Composer({
     attached,
     dictation,
     onAttach,
+    attach,
     attachLabel,
     onSend,
     onStop,
@@ -95,7 +98,9 @@ export function Composer({
     readonly attached?: ReactNode
     /** Absent when this installation writes no speech down. */
     readonly dictation?: ReturnType<typeof useDictation> | null
-    readonly onAttach: () => void
+    readonly onAttach?: () => void
+    /** What can go in the message, when there is more than one thing. */
+    readonly attach?: MenuProps['groups']
     readonly attachLabel: string
     readonly onSend: () => void
     readonly onStop: () => void
@@ -226,8 +231,26 @@ export function Composer({
                         disabled={dictation.step === 'reading'}
                         onPress={() => void dictation.cancel()}
                     />
+                ) : attach === undefined ? (
+                    <Key
+                        icon="plus"
+                        label={attachLabel}
+                        disabled={sending}
+                        onPress={() => onAttach?.()}
+                    />
                 ) : (
-                    <Key icon="plus" label={attachLabel} disabled={sending} onPress={onAttach} />
+                    <Menu
+                        label={attachLabel}
+                        disabled={sending}
+                        groups={attach}
+                        style={{
+                            width: 40,
+                            height: 40,
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                        }}>
+                        <SolarIcon name="plus" color={theme.ink} size={22} />
+                    </Menu>
                 )}
                 <View style={{ flex: 1 }} />
                 {listening ? null : usage}

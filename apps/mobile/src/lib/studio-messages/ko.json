@@ -856,7 +856,6 @@
     "project_tags_empty_title": "아직 태그가 없습니다",
     "project_tags_error_duplicate": "보관된 태그를 포함해 같은 이름의 태그가 이미 있습니다.",
     "project_tags_error_network": "Postdot에 연결하지 못했습니다. 연결 상태를 확인하고 다시 시도하세요.",
-    "project_tags_name": "태그 이름",
     "project_tags_name_placeholder": "예: 제품 업데이트",
     "project_tags_post_count": {
         "by": "count",

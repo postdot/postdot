@@ -15,8 +15,7 @@ import {
     WhenItLands,
     type Figure,
 } from '../components/performance/panels'
-import { BottomSheet } from '../components/primitives/BottomSheet'
-import { SettingsRow } from '../components/primitives/SettingsRow'
+import { Menu } from '../components/primitives/Menu'
 import { ErrorBanner, LoadingRow, Screen, Segmented } from '../components/ui'
 import {
     getBestTimeMatrix,
@@ -178,7 +177,6 @@ export function PerformanceScreen() {
     const [days, setDays] = useState<(typeof PERIODS)[number]>('30')
     const [channelId, setChannelId] = useState<string | null>(null)
     const [timedChannelId, setTimedChannelId] = useState<string | null>(null)
-    const [choosing, setChoosing] = useState<'filter' | 'time' | null>(null)
 
     const period: PerformanceQuery = {
         days: Number(days),
@@ -346,17 +344,30 @@ export function PerformanceScreen() {
                         }))}
                     />
                     {channelOptions.length < 2 ? null : (
-                        <Pressable
-                            accessibilityRole="button"
-                            accessibilityLabel={say('delivery_destination')}
-                            onPress={() => setChoosing('filter')}
-                            style={({ pressed }) => ({
+                        <Menu
+                            label={say('delivery_destination')}
+                            groups={[
+                                [
+                                    {
+                                        id: 'all',
+                                        label: say('delivery_all_destinations'),
+                                        selected: channelId === null,
+                                        onPress: () => setChannelId(null),
+                                    },
+                                    ...channelOptions.map(({ id }) => ({
+                                        id,
+                                        label: nameOf(id),
+                                        selected: id === channelId,
+                                        onPress: () => setChannelId(id),
+                                    })),
+                                ],
+                            ]}
+                            style={{
                                 flexDirection: 'row',
                                 alignItems: 'center',
                                 gap: 6,
                                 minHeight: 44,
-                                opacity: pressed ? 0.6 : 1,
-                            })}>
+                            }}>
                             <Text
                                 numberOfLines={1}
                                 style={{
@@ -372,7 +383,7 @@ export function PerformanceScreen() {
                                     : nameOf(channelId)}
                             </Text>
                             <SolarIcon name="chevronDown" color={theme.muted} size={16} />
-                        </Pressable>
+                        </Menu>
                     )}
                 </View>
 
@@ -452,46 +463,19 @@ export function PerformanceScreen() {
                                 channelName={nameOf(timedChannel.channelId)}
                                 {...(timed.length < 2
                                     ? {}
-                                    : { onChooseChannel: () => setChoosing('time') })}
+                                    : {
+                                          channels: timed.map(({ channelId: id }) => ({
+                                              id,
+                                              label: nameOf(id),
+                                              selected: id === timedChannel?.channelId,
+                                              onPress: () => setTimedChannelId(id),
+                                          })),
+                                      })}
                             />
                         )}
                     </>
                 )}
             </ScrollView>
-            <BottomSheet
-                visible={choosing !== null}
-                onClose={() => setChoosing(null)}
-                title={say('delivery_destination')}>
-                {choosing === 'filter' ? (
-                    <SettingsRow
-                        label={say('delivery_all_destinations')}
-                        selected={channelId === null}
-                        showChevron={false}
-                        onPress={() => {
-                            setChannelId(null)
-                            setChoosing(null)
-                        }}
-                    />
-                ) : null}
-                {(choosing === 'time'
-                    ? timed.map(channel => channel.channelId)
-                    : channelOptions.map(channel => channel.id)
-                ).map(id => (
-                    <SettingsRow
-                        key={id}
-                        label={nameOf(id)}
-                        selected={
-                            id === (choosing === 'time' ? timedChannel?.channelId : channelId)
-                        }
-                        showChevron={false}
-                        onPress={() => {
-                            if (choosing === 'time') setTimedChannelId(id)
-                            else setChannelId(id)
-                            setChoosing(null)
-                        }}
-                    />
-                ))}
-            </BottomSheet>
         </Screen>
     )
 }

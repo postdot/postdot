@@ -888,7 +888,6 @@
     "project_tags_empty_title": "لا وسوم بعد",
     "project_tags_error_duplicate": "يوجد وسم بهذا الاسم بالفعل، بما في ذلك بين الوسوم المؤرشفة.",
     "project_tags_error_network": "تعذّر الوصول إلى Postdot. تحقق من اتصالك وحاول مرة أخرى.",
-    "project_tags_name": "اسم الوسم",
     "project_tags_name_placeholder": "مثل تحديث المنتج",
     "project_tags_post_count": {
         "by": "count",
