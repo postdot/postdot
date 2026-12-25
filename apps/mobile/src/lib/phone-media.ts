@@ -20,7 +20,8 @@ async function photosRefused(): Promise<PhoneMedia | null> {
     return granted ? null : { kind: 'refused', of: 'photos', canAskAgain }
 }
 
-export async function chooseFromPhone(): Promise<PhoneMedia> {
+/** `onePicture` for what shows a single one, such as an avatar. */
+export async function chooseFromPhone(onePicture = false): Promise<PhoneMedia> {
     try {
         // The system pickers of iOS and Android 13 need no permission: only
         // older Android versions ask first.
@@ -30,8 +31,8 @@ export async function chooseFromPhone(): Promise<PhoneMedia> {
         }
         return given(
             await ImagePicker.launchImageLibraryAsync({
-                mediaTypes: ['images', 'videos'],
-                allowsMultipleSelection: true,
+                mediaTypes: onePicture ? ['images'] : ['images', 'videos'],
+                allowsMultipleSelection: !onePicture,
                 quality: 0.85,
             })
         )

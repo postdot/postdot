@@ -268,6 +268,14 @@ export const queryKeys = {
     channelCare: (projectId: string) => `${queryKeys.channels(projectId)}:care`,
     channelRhythm: (projectId: string, channelId: string) =>
         `${queryKeys.channels(projectId)}:rhythm:${channelId}`,
+    channelSharing: (projectId: string, channelId: string) =>
+        `${queryKeys.channels(projectId)}:sharing:${channelId}`,
+    channelTools: (projectId: string) => `${queryKeys.project(projectId)}channel-tools`,
+    channelSetEditor: (projectId: string) => `${queryKeys.channelTools(projectId)}:editor`,
+    channelInstruction: (projectId: string, channelId: string) =>
+        `${queryKeys.channels(projectId)}:instruction:${channelId}`,
+    channelGifs: (projectId: string, channelIds: readonly string[]) =>
+        `${queryKeys.channels(projectId)}:gifs:${channelIds.join(',')}`,
     composeCatalog: (projectId: string) => `${queryKeys.project(projectId)}compose-catalog`,
     inbox: (projectId: string) => `${queryKeys.project(projectId)}inbox`,
     inboxFilter: (
@@ -321,7 +329,14 @@ export const queryKeys = {
         `${queryKeys.automations(projectId)}:runs:${automationId}`,
     imageDesigns: (projectId: string) => `${queryKeys.project(projectId)}image-designs`,
     projectSettings: (projectId: string) => `${queryKeys.project(projectId)}settings`,
-    people: (projectId: string) => `${queryKeys.project(projectId)}people`,
+    projectFeeds: (projectId: string) => `${queryKeys.project(projectId)}feeds`,
+    feedItems: (projectId: string, feedId: string) =>
+        `${queryKeys.projectFeeds(projectId)}:items:${feedId}`,
+    videoRetention: (projectId: string) => `${queryKeys.project(projectId)}video-retention`,
+    projectImpact: (projectId: string) => `${queryKeys.project(projectId)}impact`,
+    archivedProjects: () => 'user:archived-projects',
+    workspaceClients: (workspaceId: string) => `user:workspace-clients:${workspaceId}`,
+    people: (projectId: string) => `${queryKeys.project(projectId)}people-and-groups`,
     activity: (projectId: string, kind: string) =>
         `${queryKeys.project(projectId)}activity:${kind}`,
     ideas: (projectId: string) => `${queryKeys.project(projectId)}ideas`,

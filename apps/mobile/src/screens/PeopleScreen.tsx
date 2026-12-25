@@ -3,13 +3,14 @@ import { FlatList, RefreshControl, Share, Text, View } from 'react-native'
 
 import { ChannelAvatar } from '../components/brand/ChannelAvatar'
 import { Page } from '../components/PageState'
+import { GiveAccessSheet, type Choice } from '../components/people/GiveAccessSheet'
 import { ActionButton } from '../components/primitives/ActionButton'
 import { BottomSheet } from '../components/primitives/BottomSheet'
 import { Menu } from '../components/primitives/Menu'
-import type { MenuProps } from '../components/primitives/menu-types'
+import type { MenuItem, MenuProps } from '../components/primitives/menu-types'
 import { TextField } from '../components/primitives/TextField'
 import { showToast } from '../components/Toast'
-import { ErrorBanner, Segmented } from '../components/ui'
+import { ErrorBanner, MutedText, Segmented } from '../components/ui'
 import {
     getProjectMembership,
     isAuthenticationError,
@@ -17,16 +18,31 @@ import {
     MobileApiError,
 } from '../lib/api'
 import { askBefore } from '../lib/ask'
+import { formatList } from '../lib/list-format'
+import {
+    accessRefusal,
+    giveTeamAccess,
+    listTeamGrants,
+    readWorkspace,
+    removeTeam,
+    seededGroupWord,
+    setTeamRole,
+    type TeamGrant,
+} from '../lib/project-access'
 import {
     cancelInvitation,
+    giveAccess,
     invitationLink,
     invite,
     listGrants,
     listInvitations,
     removePerson,
+    resendInvitation,
     setRole,
+    type ApprovalRights,
     type Invitation,
     type ShareableRole,
+    type UserGrant,
 } from '../lib/project-care'
 import { queryCache, queryKeys } from '../lib/query-cache'
 import { useApp } from '../lib/state'
@@ -47,8 +63,8 @@ interface Person {
     readonly name: string
     readonly email: string
     readonly role: string
-    /** Its own access can be changed here, and not one that comes from a group. */
-    readonly direct: boolean
+    /** Its own access, which can be changed here. Null for one that comes from a group. */
+    readonly direct: UserGrant | null
 }
 
 interface People {
@@ -57,11 +73,26 @@ interface People {
     readonly invitations: readonly Invitation[] | null
     readonly me: string | null
     readonly canManage: boolean
+    readonly teams: readonly (TeamGrant & { readonly name: string })[]
+    /** Who and which groups of the workspace could be given access. */
+    readonly choices: { readonly person: readonly Choice[]; readonly team: readonly Choice[] }
+}
+
+const nobody: People = {
+    people: [],
+    invitations: null,
+    me: null,
+    canManage: false,
+    teams: [],
+    choices: { person: [], team: [] },
 }
 
 /** Who works on the project, and with which rights. */
 export function PeopleScreen({ onClose }: { readonly onClose: () => void }) {
-    const { say, t, theme, locale, client, connection, projectId, expireSession } = useApp()
+    const { say, t, theme, locale, client, connection, projectId, projects, expireSession } =
+        useApp()
+    const workspaceId = projects.find(({ id }) => id === projectId)?.workspaceId ?? null
+    const [giving, setGiving] = useState<'person' | 'team' | null>(null)
     const [inviting, setInviting] = useState(false)
     const [email, setEmail] = useState('')
     const [role, setInviteRole] = useState<ShareableRole>('editor')
@@ -70,38 +101,57 @@ export function PeopleScreen({ onClose }: { readonly onClose: () => void }) {
 
     const load = useCallback(
         async (signal: AbortSignal): Promise<People> => {
-            if (client === null || projectId === null)
-                return { people: [], invitations: null, me: null, canManage: false }
-            const [members, membership, grants, invitations] = await Promise.all([
-                listProjectMembers(client, projectId, signal),
-                getProjectMembership(client, projectId, signal),
-                listGrants(client, projectId).catch(() => []),
-                // Only administrators of the workspace read them.
-                listInvitations(client, projectId).catch((caught: unknown) => {
-                    if (caught instanceof MobileApiError && caught.status === 403) return null
-                    throw caught
-                }),
-            ])
-            const own = new Set(grants.map(({ userId }) => userId))
+            if (client === null || projectId === null) return nobody
+            const [members, membership, grants, invitations, teamGrants, workspace] =
+                await Promise.all([
+                    listProjectMembers(client, projectId, signal),
+                    getProjectMembership(client, projectId, signal),
+                    listGrants(client, projectId).catch(() => []),
+                    // Only administrators of the workspace read them.
+                    listInvitations(client, projectId).catch((caught: unknown) => {
+                        if (caught instanceof MobileApiError && caught.status === 403) return null
+                        throw caught
+                    }),
+                    listTeamGrants(client, projectId).catch(() => []),
+                    workspaceId === null ? null : readWorkspace(client, workspaceId),
+                ])
+            const groupName = (id: string, stored: string) => {
+                const team = workspace?.teams.find(one => one.id === id)
+                const word = team === undefined ? null : seededGroupWord(workspaceId ?? '', team)
+                return word === null ? stored : say(word)
+            }
             return {
                 people: members.map(member => ({
                     userId: member.userId,
                     name: member.name,
                     email: (member as { readonly email?: string }).email ?? '',
                     role: (member as { readonly role?: string }).role ?? 'viewer',
-                    direct: own.has(member.userId),
+                    direct: grants.find(({ userId }) => userId === member.userId) ?? null,
                 })),
                 invitations,
                 me: membership?.userId ?? null,
                 canManage: membership?.role === 'owner' || invitations !== null,
+                teams: teamGrants.map(grant => ({
+                    ...grant,
+                    name: groupName(grant.teamId, grant.teamName),
+                })),
+                choices: {
+                    person: (workspace?.members ?? [])
+                        .filter(({ userId }) => !grants.some(grant => grant.userId === userId))
+                        .map(({ userId, name, email }) => ({ id: userId, name, second: email })),
+                    team: (workspace?.teams ?? [])
+                        .filter(({ id }) => !teamGrants.some(grant => grant.teamId === id))
+                        .map(({ id, name }) => ({ id, name: groupName(id, name), second: '' })),
+                },
             }
         },
-        [client, projectId]
+        [client, projectId, workspaceId, say]
     )
     const query = useCachedQuery(projectId === null ? null : queryKeys.people(projectId), load)
 
     /** Beside the form when one is open, else over the list. */
-    const report = (message: string) => (inviting ? setError(message) : showToast(message))
+    const report = (message: string) =>
+        inviting || giving !== null ? setError(message) : showToast(message)
 
     async function change(work: () => Promise<void>) {
         if (projectId === null || busy) return
@@ -110,14 +160,10 @@ export function PeopleScreen({ onClose }: { readonly onClose: () => void }) {
         try {
             await work()
             setInviting(false)
+            setGiving(null)
         } catch (caught) {
             if (isAuthenticationError(caught)) void expireSession()
-            else if (
-                caught instanceof MobileApiError &&
-                caught.code === 'workspace_member_requires_grant'
-            )
-                report(say('access_project_workspace_member_requires_grant'))
-            else report(t('pub_action_failed'))
+            else report(say(accessRefusal(caught)))
         } finally {
             setBusy(false)
             queryCache.invalidate(queryKeys.people(projectId))
@@ -143,12 +189,13 @@ export function PeopleScreen({ onClose }: { readonly onClose: () => void }) {
         name: string,
         second: string,
         word: string,
+        note: string,
         groups: MenuProps['groups'] | undefined
     ) => (
         <Menu
             row
             key={key}
-            label={[name, second, word].filter(Boolean).join(', ')}
+            label={[name, second, note, word].filter(Boolean).join(', ')}
             disabled={busy || groups === undefined}
             groups={groups ?? []}
             style={{
@@ -187,6 +234,7 @@ export function PeopleScreen({ onClose }: { readonly onClose: () => void }) {
                         {second}
                     </Text>
                 )}
+                {note === '' ? null : <MutedText>{note}</MutedText>}
             </View>
             <Text style={{ color: theme.muted, fontFamily: fontFor(400, locale), fontSize: 13 }}>
                 {word}
@@ -194,44 +242,107 @@ export function PeopleScreen({ onClose }: { readonly onClose: () => void }) {
         </Menu>
     )
     const roleWord = (value: string) => say(roles[value] ?? studioKey('access_project_role_viewer'))
-    const personMenu = (person: Person): MenuProps['groups'] => [
+    const updated = () => showToast(say('access_project_member_updated'))
+    const roleItems = (current: string, set: (role: ShareableRole) => Promise<void>): MenuItem[] =>
         (['editor', 'viewer'] as const).map(value => ({
             id: value,
             label: roleWord(value),
-            selected: person.role === value,
+            selected: current === value,
             onPress: () => {
-                if (value === person.role) return
+                if (value === current) return
                 void change(async () => {
-                    if (client === null || projectId === null) return
-                    await setRole(client, projectId, person.userId, value)
-                    showToast(say('access_project_member_updated'))
+                    await set(value)
+                    updated()
                 })
             },
-        })),
-        [
+        }))
+    const removeItem = (detail: string, remove: () => Promise<void>): MenuItem => ({
+        id: 'remove',
+        icon: 'trash',
+        destructive: true,
+        label: say('access_project_remove_access_button'),
+        onPress: () =>
+            askBefore(
+                {
+                    title: say('access_project_remove_title'),
+                    detail,
+                    yes: say('access_project_remove_access_button'),
+                    no: t('common_cancel'),
+                },
+                () =>
+                    void change(async () => {
+                        await remove()
+                        updated()
+                    })
+            ),
+    })
+    /** The two rights are for editors: owners approve anyway, and viewers write nothing. */
+    const rightItems = ({ userId, canApprove, requiresApproval }: UserGrant): MenuItem[] => {
+        const set = (rights: ApprovalRights) =>
+            void change(async () => {
+                await setRole(client!, projectId!, userId, 'editor', rights)
+                updated()
+            })
+        return [
             {
-                id: 'remove',
-                icon: 'trash',
-                destructive: true,
-                label: say('access_project_remove_member'),
-                onPress: () =>
-                    askBefore(
-                        {
-                            title: say('access_project_remove_title'),
-                            detail: `${person.name}\n\n${say('access_project_remove_description')}`,
-                            yes: say('access_project_remove_member'),
-                            no: t('common_cancel'),
-                        },
-                        () =>
-                            void change(async () => {
-                                if (client === null || projectId === null) return
-                                await removePerson(client, projectId, person.userId)
-                                showToast(say('access_project_member_updated'))
-                            })
-                    ),
+                id: 'can-approve',
+                label: say('people_approval_can_approve'),
+                selected: canApprove,
+                onPress: () => set({ canApprove: !canApprove, requiresApproval }),
             },
+            {
+                id: 'needs-approval',
+                label: say('people_approval_needs_approval'),
+                selected: requiresApproval,
+                onPress: () => set({ canApprove, requiresApproval: !requiresApproval }),
+            },
+        ]
+    }
+    const personMenu = (person: Person, me: string | null): MenuProps['groups'] => {
+        const { direct } = person
+        if (direct === null || direct.role === 'owner') return []
+        const rights = direct.role === 'editor' ? rightItems(direct) : []
+        // Nobody changes or removes their own access.
+        if (person.userId === me) return [rights]
+        return [
+            roleItems(direct.role, role => setRole(client!, projectId!, person.userId, role)),
+            rights,
+            [
+                removeItem(`${person.name}\n\n${say('access_project_remove_description')}`, () =>
+                    removePerson(client!, projectId!, person.userId)
+                ),
+            ],
+        ]
+    }
+    const teamMenu = (team: People['teams'][number]): MenuProps['groups'] => [
+        roleItems(team.role, role => setTeamRole(client!, projectId!, team.teamId, role)),
+        [
+            removeItem(say('access_project_remove_group_description', { name: team.name }), () =>
+                removeTeam(client!, projectId!, team.teamId)
+            ),
         ],
     ]
+    const rightsNote = ({ direct }: Person) =>
+        direct?.role !== 'editor'
+            ? ''
+            : formatList(locale, [
+                  ...(direct.canApprove ? [say('people_approval_can_approve')] : []),
+                  ...(direct.requiresApproval ? [say('people_approval_needs_approval')] : []),
+              ])
+    const heading = (title: string) => (
+        <Text
+            accessibilityRole="header"
+            style={{
+                paddingHorizontal: 20,
+                paddingTop: 24,
+                paddingBottom: 4,
+                color: theme.ink,
+                fontFamily: fontFor(600, locale),
+                fontSize: 15,
+            }}>
+            {title}
+        </Text>
+    )
     const invitationMenu = (invitation: Invitation): MenuProps['groups'] => [
         [
             {
@@ -241,20 +352,78 @@ export function PeopleScreen({ onClose }: { readonly onClose: () => void }) {
                 onPress: () => sendLink(invitation),
             },
             {
+                id: 'resend',
+                icon: 'restart',
+                label: say('access_project_invitation_resend'),
+                onPress: () =>
+                    void change(async () => {
+                        await resendInvitation(client!, projectId!, invitation.id)
+                        showToast(say('access_project_invitation_resent'))
+                    }),
+            },
+        ],
+        [
+            {
                 id: 'revoke',
                 icon: 'close',
                 destructive: true,
                 label: say('access_workspace_invite_revoke'),
                 onPress: () =>
-                    void change(async () => {
-                        if (client === null || projectId === null) return
-                        await cancelInvitation(client, projectId, invitation.id)
-                        showToast(say('access_project_invitation_canceled'))
-                    }),
+                    askBefore(
+                        {
+                            title: say('access_invitation_revoke_title'),
+                            detail: say('access_invitation_revoke_description', {
+                                email: invitation.email,
+                            }),
+                            yes: say('access_invitation_revoke'),
+                            no: t('common_cancel'),
+                        },
+                        () =>
+                            void change(async () => {
+                                await cancelInvitation(client!, projectId!, invitation.id)
+                                showToast(say('access_project_invitation_canceled'))
+                            })
+                    ),
             },
         ],
     ]
-    const canInvite = query.data?.invitations != null
+    const open = (next: 'person' | 'team') => () => {
+        setError(null)
+        setGiving(next)
+    }
+    const choices = query.data?.canManage === true ? query.data.choices : nobody.choices
+    const additions: MenuItem[] = [
+        ...(query.data?.invitations == null
+            ? []
+            : [
+                  {
+                      id: 'invite',
+                      icon: 'share' as const,
+                      label: say('access_project_invite_button'),
+                      onPress: openInvite,
+                  },
+              ]),
+        ...(choices.person.length === 0
+            ? []
+            : [
+                  {
+                      id: 'person',
+                      icon: 'plus' as const,
+                      label: say('access_project_add_member'),
+                      onPress: open('person'),
+                  },
+              ]),
+        ...(choices.team.length === 0
+            ? []
+            : [
+                  {
+                      id: 'team',
+                      icon: 'layers' as const,
+                      label: say('access_project_add_group'),
+                      onPress: open('team'),
+                  },
+              ]),
+    ]
     const typed = email.trim().toLowerCase()
 
     return (
@@ -263,16 +432,16 @@ export function PeopleScreen({ onClose }: { readonly onClose: () => void }) {
                 title={say('access_members_title')}
                 onClose={onClose}
                 query={query}
-                {...(canInvite
-                    ? {
+                {...(additions.length === 0
+                    ? {}
+                    : {
                           action: {
                               icon: 'plus' as const,
-                              label: say('access_project_invite_button'),
-                              onPress: openInvite,
+                              label: say('people_add'),
+                              groups: [additions],
                           },
-                      }
-                    : {})}>
-                {({ people, invitations, me, canManage }) => (
+                      })}>
+                {({ people, invitations, me, canManage, teams }) => (
                     <FlatList
                         data={people}
                         keyExtractor={person => person.userId}
@@ -290,42 +459,47 @@ export function PeopleScreen({ onClose }: { readonly onClose: () => void }) {
                                 person.name,
                                 person.email,
                                 roleWord(person.role),
-                                canManage &&
-                                    person.direct &&
-                                    person.role !== 'owner' &&
-                                    person.userId !== me
-                                    ? personMenu(person)
-                                    : undefined
+                                canManage ? rightsNote(person) : '',
+                                canManage ? menuOrNone(personMenu(person, me)) : undefined
                             )
                         }
                         ListFooterComponent={
-                            invitations === null || invitations.length === 0 ? undefined : (
-                                <View>
-                                    <Text
-                                        accessibilityRole="header"
-                                        style={{
-                                            paddingHorizontal: 20,
-                                            paddingTop: 24,
-                                            paddingBottom: 4,
-                                            color: theme.ink,
-                                            fontFamily: fontFor(600, locale),
-                                            fontSize: 15,
-                                        }}>
-                                        {say('access_project_invitations_title')}
-                                    </Text>
-                                    {invitations.map(invitation =>
-                                        row(
-                                            invitation.id,
-                                            invitation.email,
-                                            invitation.expiresAt <= Date.now()
-                                                ? say('access_project_invitation_expired')
-                                                : say('people_invited'),
-                                            roleWord(invitation.role),
-                                            invitationMenu(invitation)
-                                        )
-                                    )}
-                                </View>
-                            )
+                            <View>
+                                {invitations === null || invitations.length === 0 ? null : (
+                                    <>
+                                        {heading(say('access_project_invitations_title'))}
+                                        {invitations.map(invitation =>
+                                            row(
+                                                invitation.id,
+                                                invitation.email,
+                                                invitation.expiresAt <= Date.now()
+                                                    ? say('access_project_invitation_expired')
+                                                    : say('people_invited'),
+                                                roleWord(invitation.role),
+                                                '',
+                                                invitationMenu(invitation)
+                                            )
+                                        )}
+                                    </>
+                                )}
+                                {teams.length === 0 ? null : (
+                                    <>
+                                        {heading(say('access_project_groups_title'))}
+                                        {teams.map(team =>
+                                            row(
+                                                team.teamId,
+                                                team.name,
+                                                '',
+                                                roleWord(team.role),
+                                                '',
+                                                canManage && team.role !== 'owner'
+                                                    ? teamMenu(team)
+                                                    : undefined
+                                            )
+                                        )}
+                                    </>
+                                )}
+                            </View>
                         }
                     />
                 )}
@@ -370,6 +544,34 @@ export function PeopleScreen({ onClose }: { readonly onClose: () => void }) {
                     />
                 </View>
             </BottomSheet>
+            {giving === null ? null : (
+                <GiveAccessSheet
+                    title={
+                        giving === 'person'
+                            ? say('access_project_add_member')
+                            : say('access_project_add_group')
+                    }
+                    choices={choices[giving]}
+                    busy={busy}
+                    error={error}
+                    onClose={() => setGiving(null)}
+                    onGive={(id, chosenRole) =>
+                        void change(async () => {
+                            await (giving === 'person' ? giveAccess : giveTeamAccess)(
+                                client!,
+                                projectId!,
+                                id,
+                                chosenRole
+                            )
+                            updated()
+                        })
+                    }
+                />
+            )}
         </>
     )
 }
+
+/** A row without anything to change opens nothing. */
+const menuOrNone = (groups: MenuProps['groups']): MenuProps['groups'] | undefined =>
+    groups.flat().length === 0 ? undefined : groups

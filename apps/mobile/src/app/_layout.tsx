@@ -102,11 +102,14 @@ function RootLayout() {
                 <Stack.Screen name="ideas" />
                 <Stack.Screen name="channels" />
                 <Stack.Screen name="channel-new" />
+                <Stack.Screen name="channel-instruction" />
+                <Stack.Screen name="channel-set" />
                 <Stack.Screen name="notifications" />
                 <Stack.Screen name="activity" />
                 <Stack.Screen name="projects" />
                 <Stack.Screen name="tags" />
                 <Stack.Screen name="project-settings" />
+                <Stack.Screen name="feed-items" />
                 <Stack.Screen name="people" />
                 <Stack.Screen name="automations" />
                 <Stack.Screen name="performance" />

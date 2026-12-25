@@ -23,8 +23,8 @@ export interface NameQuestion extends Answers {
     readonly maxLength: number
     /** When true, an empty answer is accepted instead of closing without effect. */
     readonly allowEmpty?: boolean
-    /** Hints a URL keyboard without auto-capitalization. */
-    readonly keyboardType?: 'text' | 'url'
+    /** Hints a URL keyboard without auto-capitalization, or the digits alone. */
+    readonly keyboardType?: 'text' | 'url' | 'number'
     /** Returns a message to show when the typed text cannot be accepted. */
     readonly validate?: (value: string) => string | null
     readonly onName: (name: string) => void
@@ -107,6 +107,10 @@ export function askName(
         ],
         'plain-text',
         question.value,
-        question.keyboardType === 'url' ? 'url' : 'default'
+        question.keyboardType === 'url'
+            ? 'url'
+            : question.keyboardType === 'number'
+              ? 'number-pad'
+              : 'default'
     )
 }
