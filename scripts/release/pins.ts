@@ -51,6 +51,7 @@ const WORKFLOW_PREVIOUS_IMAGE =
     /^\s*previous_image:\n(?:\s+(?:description|required|type):.*\n)*\s+default:\s*ghcr\.io\/postdot\/postdot@(sha256:[0-9a-f]{64})\s*$/gm
 const SKILL_FILES = 'skills/*/SKILL.md'
 const DEPLOYMENT = 'apps/docs/content/docs/(self-hosting)/(deployment)'
+const INSTALLER = 'apps/docs/public/install.sh'
 const SELF_HOST_INSTALL = 'skills/postdot-self-host/references/installation.md'
 
 export const PIN_RULES: readonly PinRule[] = [
@@ -121,6 +122,10 @@ export const PIN_RULES: readonly PinRule[] = [
         kind: 'source',
         pattern: /^git checkout ([0-9a-f]{40})$/gm,
     },
+    { file: INSTALLER, kind: 'tag', pattern: /^VERSION=(.+)$/gm },
+    { file: INSTALLER, kind: 'tag', pattern: /^IMAGE=ghcr\.io\/postdot\/postdot:([^@\s]+)@/gm },
+    { file: INSTALLER, kind: 'digest', pattern: /^IMAGE=.*@(sha256:[0-9a-f]{64})$/gm },
+    { file: INSTALLER, kind: 'source', pattern: /^POSTDOT_SOURCE=([0-9a-f]{40})$/gm },
     { file: `${DEPLOYMENT}/docker-swarm.mdx`, kind: 'tag', pattern: IMAGE_TAG },
     { file: `${DEPLOYMENT}/docker-swarm.mdx`, kind: 'digest', pattern: IMAGE_DIGEST },
     { file: `${DEPLOYMENT}/kubernetes.mdx`, kind: 'tag', pattern: IMAGE_TAG },
