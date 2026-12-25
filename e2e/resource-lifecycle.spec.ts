@@ -267,6 +267,7 @@ test('moves posts to the trash, restores them and deletes them permanently', asy
         }
     }
     const scheduled = await createPost('The spring catalogue opens on Monday.')
+    const undone = await createPost('The catalogue needs one more proof.')
     const published = await createPost('Our spring catalogue is live.')
     const publishedUrl = 'https://social.example/@postdot/spring'
     const recorded = await page.request.post(
@@ -274,6 +275,27 @@ test('moves posts to the trash, restores them and deletes them permanently', asy
         { data: { externalUrl: publishedUrl } }
     )
     expect(recorded.ok()).toBe(true)
+
+    // Undoing right away brings back what was scheduled as drafts, never as cancelled in silence.
+    await page.goto(`/dashboard/projects/${project.id}/posts/${undone.post.id}`)
+    await page.getByRole('button', { name: 'Post actions', exact: true }).click()
+    await page.getByRole('menuitem', { name: 'Move to trash', exact: true }).click()
+    await page
+        .locator('[data-post-delete-dialog]')
+        .getByRole('button', { name: 'Move to trash', exact: true })
+        .click()
+    await page
+        .locator('[data-slot="toast"]')
+        .getByRole('button', { name: 'Undo', exact: true })
+        .click()
+    await expect(
+        page.locator('[data-slot="toast"]').getByText(en.publication_restored)
+    ).toBeVisible()
+    const back = await page.request.get(`${api}/publications?limit=100`)
+    const states = ((await back.json()).publications as { postId: string; state: string }[])
+        .filter(item => item.postId === undone.post.id)
+        .map(item => item.state)
+    expect(states).toEqual(['draft', 'draft'])
 
     // The post page names the scheduled channels the deletion cancels.
     await page.goto(`/dashboard/projects/${project.id}/posts/${scheduled.post.id}`)

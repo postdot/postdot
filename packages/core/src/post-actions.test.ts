@@ -28,10 +28,11 @@ describe('assessPostDeletion and postDeletionRefusal', () => {
             { id: '4', state: 'published' as const },
             { id: '5', state: 'ambiguous' as const },
             { id: '6', state: 'publishing' as const },
+            { id: '7', state: 'planned' as const },
         ])
         expect(assessment.sending.map(item => item.id)).toEqual(['6'])
         expect(assessment.needsAnswer.map(item => item.id)).toEqual(['5'])
-        expect(assessment.scheduled.map(item => item.id)).toEqual(['2', '3'])
+        expect(assessment.scheduled.map(item => item.id)).toEqual(['2', '3', '7'])
         expect(assessment.published.map(item => item.id)).toEqual(['4'])
         expect(postDeletionRefusal(assessment, false)).toBe('sending')
         expect(postDeletionRefusal(assessment, true)).toBe('sending')

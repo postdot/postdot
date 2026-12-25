@@ -58,7 +58,10 @@ export function PostDeletionDialog({
     /** False while the post's channels load; the confirmation waits for all of them. */
     readonly complete?: boolean
     readonly error?: string | null
-    readonly onConfirm: (publishedPublicationIds: readonly string[]) => Promise<boolean>
+    readonly onConfirm: (
+        publishedPublicationIds: readonly string[],
+        scheduledPublicationIds: readonly string[]
+    ) => Promise<boolean>
     readonly onOpenChange: (open: boolean) => void
     readonly open: boolean
     readonly pending: boolean
@@ -143,11 +146,12 @@ export function PostDeletionDialog({
                             variant="destructive"
                             data-post-delete-confirm="true"
                             onClick={() => {
-                                void onConfirm(published.map(item => item.publication.id)).then(
-                                    succeeded => {
-                                        if (succeeded) onOpenChange(false)
-                                    }
-                                )
+                                void onConfirm(
+                                    published.map(item => item.publication.id),
+                                    scheduled.map(item => item.publication.id)
+                                ).then(succeeded => {
+                                    if (succeeded) onOpenChange(false)
+                                })
                             }}
                             disabled={pending || !complete}
                             aria-busy={pending}>

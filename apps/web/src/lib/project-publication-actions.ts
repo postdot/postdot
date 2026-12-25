@@ -290,19 +290,33 @@ export function useProjectPublicationActions({
      * Moves a post to the trash (ADR-107). The toast offers Undo, as for any one-click change
      * from a list (ADR-103 §6); the trash keeps it for the retention period after that.
      */
+    /**
+     * `undone` names what a deletion undone from its toast had stopped. It is never rescheduled by
+     * itself: it comes back as drafts, where it is seen, rather than cancelled.
+     */
     const handleRestorePost = useCallback(
-        async (postId: string, fromToast = false): Promise<boolean> => {
-            const restored = await (fromToast ? runAnnounced : runInPlace)(async () => {
+        async (postId: string, undone?: readonly string[]): Promise<boolean> => {
+            const drafts = undone !== undefined && undone.length > 0
+            const restored = await (undone === undefined ? runInPlace : runAnnounced)(async () => {
                 await api.restorePost(project.id, postId)
+                if (drafts) await api.restorePublications(project.id, undone)
                 await refreshProject()
             })
-            if (restored) toast.add({ title: m.post_restore_done(), type: 'success' })
+            if (restored)
+                toast.add({
+                    title: drafts ? m.publication_restored() : m.post_restore_done(),
+                    type: 'success',
+                })
             return restored
         },
         [project.id, refreshProject, runAnnounced, runInPlace]
     )
     const handleDeletePost = useCallback(
-        async (postId: string, publishedPublicationIds: readonly string[]): Promise<boolean> => {
+        async (
+            postId: string,
+            publishedPublicationIds: readonly string[],
+            scheduledPublicationIds: readonly string[]
+        ): Promise<boolean> => {
             const deleted = await runInPlace(async () => {
                 await api.deletePost(project.id, postId, publishedPublicationIds)
                 await refreshProject()
@@ -311,7 +325,7 @@ export function useProjectPublicationActions({
                 toast.add({
                     actionProps: {
                         children: m.common_undo(),
-                        onClick: () => void handleRestorePost(postId, true),
+                        onClick: () => void handleRestorePost(postId, scheduledPublicationIds),
                     },
                     timeout: 10_000,
                     title: m.post_delete_done(),

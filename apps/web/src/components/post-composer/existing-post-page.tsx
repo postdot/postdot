@@ -766,8 +766,12 @@ function ExistingPostEditor({
                     publication: editor.publication,
                     channel: editor.channel,
                 }))}
-                onConfirm={async publishedIds => {
-                    const deleted = await postActions.onDeletePost(data.post.id, publishedIds)
+                onConfirm={async (publishedIds, scheduledIds) => {
+                    const deleted = await postActions.onDeletePost(
+                        data.post.id,
+                        publishedIds,
+                        scheduledIds
+                    )
                     if (deleted)
                         await navigate({
                             to: '/dashboard/projects/$projectId/queue',

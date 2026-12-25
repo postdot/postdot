@@ -1286,9 +1286,13 @@ export function PublicationQueuePage({
                             imageUrl: null,
                         },
                     }))}
-                    onConfirm={async publishedIds => {
+                    onConfirm={async (publishedIds, scheduledIds) => {
                         if (postToDelete === null || !postToDelete.complete) return false
-                        const succeeded = await onDeletePost(postToDelete.postId, publishedIds)
+                        const succeeded = await onDeletePost(
+                            postToDelete.postId,
+                            publishedIds,
+                            scheduledIds
+                        )
                         if (succeeded) clearPublicationSelection()
                         return succeeded
                     }}
