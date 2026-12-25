@@ -4645,6 +4645,7 @@
     "assistant_image_requires_project": "打开项目后才能附加图片。",
     "assistant_usage_context_percent": "已用上下文 {percent}%",
     "assistant_thinking": "思考中…",
+    "assistant_writing": "撰写中…",
     "assistant_thinking_elapsed": "思考 {duration}",
     "assistant_reasoning_live": "推理中…",
     "assistant_reasoning_elapsed": "推理 {duration}",

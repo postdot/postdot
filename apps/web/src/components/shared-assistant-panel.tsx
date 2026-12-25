@@ -34,6 +34,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'rea
 
 import { ApprovalCard } from '@/components/assistant-approval-card'
 import { AssistantDictation } from '@/components/assistant-dictation'
+import { AssistantGesture } from '@/components/assistant-gesture'
 import { AssistantModelPicker } from '@/components/assistant-model-picker'
 import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
 import { ApplyToComposerButton } from '@/components/composer-assistant-actions'
@@ -717,6 +718,9 @@ export default function SharedAssistantPanel({
                                             )}
                                             {active || queue ? (
                                                 <div className="flex items-center gap-2 px-3 text-sm text-muted-foreground">
+                                                    {active && !cards.length ? (
+                                                        <AssistantGesture gesture="thinking" />
+                                                    ) : null}
                                                     <span
                                                         role={
                                                             message.author?.userId ===

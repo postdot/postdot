@@ -11,6 +11,7 @@
         "./assistant-commands": "./src/assistant-commands.ts",
         "./assistant-connection-form": "./src/assistant-connection-form.ts",
         "./assistant-conversation": "./src/assistant-conversation.ts",
+        "./assistant-gestures": "./src/assistant-gestures.ts",
         "./assistant-models": "./src/assistant-models.ts",
         "./assistant-settings-forms": "./src/assistant-settings-forms.ts",
         "./channel-rules": "./src/channel-rules/index.ts",

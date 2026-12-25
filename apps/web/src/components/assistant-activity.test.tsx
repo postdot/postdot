@@ -17,7 +17,7 @@ test('formats activity durations in seconds and minutes', () => {
     expect(formatActivityDuration(125)).toBe('2m 5s')
 })
 
-test('renders Thinking shimmer and adds elapsed timer after three seconds', () => {
+test('shows the logo thinking beside its word, and adds an elapsed timer after three seconds', () => {
     const fresh = renderToStaticMarkup(
         <AssistantLiveActivity
             running
@@ -29,7 +29,7 @@ test('renders Thinking shimmer and adds elapsed timer after three seconds', () =
         />
     )
     expect(fresh).toContain('data-assistant-activity="thinking"')
-    expect(fresh).toContain('assistant-activity-shimmer')
+    expect(fresh).toContain('data-assistant-gesture="thinking"')
     expect(fresh).toContain('Thinking…')
 
     const elapsed = renderToStaticMarkup(
@@ -79,6 +79,7 @@ test('renders live Reasoning expandable when summaries exist and collapsed after
 test('renders live, done and failed tool rows with grouping count', () => {
     const running = renderToStaticMarkup(
         <AssistantToolRow
+            name="list_channels"
             label="publications"
             isReadTool
             count={3}
@@ -89,10 +90,11 @@ test('renders live, done and failed tool rows with grouping count', () => {
     expect(running).toContain('data-assistant-tool-status="running"')
     expect(running).toContain('Looking up: publications…')
     expect(running).toContain('(3×)')
-    expect(running).toContain('assistant-activity-shimmer')
+    expect(running).toContain('data-assistant-gesture="reading"')
 
     const done = renderToStaticMarkup(
         <AssistantToolRow
+            name="list_channels"
             label="publications"
             isReadTool
             count={3}
@@ -106,6 +108,7 @@ test('renders live, done and failed tool rows with grouping count', () => {
 
     const failed = renderToStaticMarkup(
         <AssistantToolRow
+            name="list_channels"
             label="publications"
             isReadTool
             count={1}

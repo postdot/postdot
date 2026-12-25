@@ -4811,6 +4811,7 @@
     "assistant_image_requires_project": "Откройте проект, чтобы прикреплять изображения.",
     "assistant_usage_context_percent": "{percent}% контекста использовано",
     "assistant_thinking": "Думает…",
+    "assistant_writing": "Пишет…",
     "assistant_thinking_elapsed": "Думает {duration}",
     "assistant_reasoning_live": "Рассуждение…",
     "assistant_reasoning_elapsed": "Рассуждение {duration}",

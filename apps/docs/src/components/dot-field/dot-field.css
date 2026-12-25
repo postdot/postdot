@@ -6,7 +6,7 @@
     --field-muted: #666666;
     --field-published: oklch(0.5 0.11 150);
     --field-queued: oklch(0.5 0.09 195);
-    --field-attention: oklch(0.5 0.11 75);
+    --field-attention: #5b6785;
     --field-draft: oklch(0.48 0.006 95);
     position: relative;
     isolation: isolate;
@@ -23,7 +23,7 @@
     --field-muted: #aaaaaa;
     --field-published: oklch(0.72 0.12 150);
     --field-queued: oklch(0.74 0.1 195);
-    --field-attention: oklch(0.77 0.13 75);
+    --field-attention: #a9b3c9;
     --field-draft: oklch(0.68 0.004 95);
 }
 .dot-field-bare {

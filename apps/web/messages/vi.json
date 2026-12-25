@@ -4651,6 +4651,7 @@
     "assistant_image_requires_project": "Mở một dự án để đính kèm hình ảnh.",
     "assistant_usage_context_percent": "Đã dùng {percent}% ngữ cảnh",
     "assistant_thinking": "Đang nghĩ…",
+    "assistant_writing": "Đang viết…",
     "assistant_thinking_elapsed": "Đang nghĩ {duration}",
     "assistant_reasoning_live": "Đang suy luận…",
     "assistant_reasoning_elapsed": "Đang suy luận {duration}",

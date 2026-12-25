@@ -190,7 +190,6 @@ function ToastIcon({ type }: { type: string | undefined }) {
                 'flex shrink-0 self-start [&_svg]:pointer-events-none [&_svg]:size-5',
                 type === 'success' && 'text-green-300 dark:text-green-700',
                 type === 'error' && 'text-red-300 dark:text-red-700',
-                type === 'warning' && 'text-amber-300 dark:text-amber-700',
                 type === 'info' && 'text-blue-300 dark:text-blue-700'
             )}>
             {icon}

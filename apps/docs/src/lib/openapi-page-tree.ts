@@ -19,7 +19,7 @@ const methodColor: Record<string, string> = {
     QUERY: 'text-cyan-600 dark:text-cyan-400',
     POST: 'text-blue-600 dark:text-blue-400',
     PUT: 'text-yellow-600 dark:text-yellow-400',
-    PATCH: 'text-orange-600 dark:text-orange-400',
+    PATCH: 'text-violet-600 dark:text-violet-400',
     DELETE: 'text-red-600 dark:text-red-400',
 }
 

@@ -4731,6 +4731,7 @@
     "assistant_image_requires_project": "Apri un progetto per allegare immagini.",
     "assistant_usage_context_percent": "{percent}% del contesto usato",
     "assistant_thinking": "Sto pensando…",
+    "assistant_writing": "Sto scrivendo…",
     "assistant_thinking_elapsed": "Sto pensando {duration}",
     "assistant_reasoning_live": "Ragionamento…",
     "assistant_reasoning_elapsed": "Ragionamento {duration}",

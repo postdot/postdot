@@ -4416,6 +4416,7 @@
     "assistant_image_requires_project": "Open een project om afbeeldingen toe te voegen.",
     "assistant_usage_context_percent": "{percent}% van de context gebruikt",
     "assistant_thinking": "Nadenken…",
+    "assistant_writing": "Schrijven…",
     "assistant_thinking_elapsed": "Nadenken {duration}",
     "assistant_reasoning_live": "Redeneren…",
     "assistant_reasoning_elapsed": "Redeneren {duration}",

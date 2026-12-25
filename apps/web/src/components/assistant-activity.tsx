@@ -3,13 +3,15 @@ import {
     type ActivityView,
     type ToolRowStatus,
 } from '@postdot/core/assistant-conversation'
+import { gestureOfTool } from '@postdot/core/assistant-gestures'
 import { m as motion } from '@postdot/ui/motion'
 import { AltArrowRightIcon } from '@solar-icons/react/linear/alt-arrow-right'
 import { CheckIcon } from '@solar-icons/react/linear/check'
 import { ClockCircleIcon } from '@solar-icons/react/linear/clock-circle'
 import { DangerTriangleIcon } from '@solar-icons/react/linear/danger-triangle'
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 
+import { AssistantGesture } from '@/components/assistant-gesture'
 import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 
@@ -42,6 +44,9 @@ function useElapsedSeconds(startedAt: number | null): number {
     }, [startedAt])
     return startedAt === null ? 0 : elapsedSecondsSince(startedAt)
 }
+
+/** Its rows take `layout="position"`: the list stretches as it grows, the logo must not. */
+const GESTURE_LINE = 'flex min-h-9 min-w-0 items-center gap-2.5 text-sm text-muted-foreground'
 
 /** The expanded reasoning text; committed reasoning may arrive shortened by the server. */
 export function AssistantReasoningContent({
@@ -128,12 +133,14 @@ export function AssistantReasoningBlock({
 }
 
 export function AssistantToolRow({
+    name,
     label,
     isReadTool,
     count,
     formattedCount,
     status,
 }: {
+    readonly name: string
     readonly label: string
     readonly isReadTool: boolean
     readonly count: number
@@ -150,12 +157,12 @@ export function AssistantToolRow({
             ? m.assistant_using({ action: label })
             : m.assistant_doing({ action: label })
         return (
-            <motion.li
-                layout
-                data-assistant-tool-status="running"
-                className="flex min-w-0 items-center text-xs text-muted-foreground">
-                <span className="assistant-activity-shimmer">{text}</span>
-                {suffix}
+            <motion.li layout data-assistant-tool-status="running" className={GESTURE_LINE}>
+                <AssistantGesture gesture={gestureOfTool(name, isReadTool)} />
+                <span className="min-w-0 break-words">
+                    {text}
+                    {suffix}
+                </span>
             </motion.li>
         )
     }
@@ -260,30 +267,36 @@ export function AssistantLiveActivity({
             : m.assistant_reasoning_live()
         const trimmed = reasoningPartial.trim()
         return (
-            <motion.li layout={false} data-assistant-activity="reasoning" className="min-w-0">
+            <motion.li layout="position" data-assistant-activity="reasoning" className="min-w-0">
                 {trimmed.length > 0 ? (
                     <>
-                        <button
-                            type="button"
-                            aria-expanded={expanded}
-                            aria-controls={panelId}
-                            onClick={() => setExpanded(open => !open)}
-                            className="inline-flex max-w-full cursor-pointer items-center gap-1 rounded-[3px] py-0.5 text-start text-xs text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
-                            <span className="assistant-activity-shimmer tabular-nums">{text}</span>
-                            <AltArrowRightIcon
-                                aria-hidden="true"
-                                className={
-                                    'size-3.5 shrink-0 text-muted-foreground/70 transition-transform duration-150 motion-reduce:transition-none ' +
-                                    (expanded ? 'rotate-90' : '')
-                                }
-                            />
-                        </button>
+                        <div className={GESTURE_LINE}>
+                            <AssistantGesture gesture="thinking" />
+                            <button
+                                type="button"
+                                aria-expanded={expanded}
+                                aria-controls={panelId}
+                                onClick={() => setExpanded(open => !open)}
+                                className="inline-flex max-w-full cursor-pointer items-center gap-1 rounded-[3px] py-0.5 text-start focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+                                <span className="tabular-nums">{text}</span>
+                                <AltArrowRightIcon
+                                    aria-hidden="true"
+                                    className={
+                                        'size-3.5 shrink-0 text-muted-foreground/70 transition-transform duration-150 motion-reduce:transition-none ' +
+                                        (expanded ? 'rotate-90' : '')
+                                    }
+                                />
+                            </button>
+                        </div>
                         {expanded ? (
                             <AssistantReasoningContent id={panelId} text={trimmed} />
                         ) : null}
                     </>
                 ) : (
-                    <span className="assistant-activity-shimmer text-xs tabular-nums">{text}</span>
+                    <span className={GESTURE_LINE}>
+                        <AssistantGesture gesture="thinking" />
+                        <span className="tabular-nums">{text}</span>
+                    </span>
                 )}
             </motion.li>
         )
@@ -291,8 +304,53 @@ export function AssistantLiveActivity({
 
     const text = showTimer ? m.assistant_thinking_elapsed({ duration }) : m.assistant_thinking()
     return (
-        <motion.li layout={false} data-assistant-activity="thinking" className="min-w-0">
-            <span className="assistant-activity-shimmer text-xs tabular-nums">{text}</span>
+        <motion.li layout="position" data-assistant-activity="thinking" className={GESTURE_LINE}>
+            <AssistantGesture gesture="thinking" />
+            <span className="tabular-nums">{text}</span>
+        </motion.li>
+    )
+}
+
+/** One turn of the smile, as long as its gesture. */
+const DONE_MS = 3_400
+
+/**
+ * Under the answer: the logo writes while the words arrive, then says that it is done and leaves.
+ * An answer that was stopped, failed or waits for a decision is not done.
+ */
+export function AssistantAnswerActivity({
+    conversationId,
+    running,
+    answering,
+    completed,
+}: {
+    readonly conversationId: string | null
+    readonly running: boolean
+    readonly answering: boolean
+    /** Whether a run that is over went to its end. */
+    readonly completed: boolean
+}) {
+    const [done, setDone] = useState(false)
+    const last = useRef({ conversationId, running })
+    useEffect(() => {
+        const before = last.current
+        last.current = { conversationId, running }
+        const finished =
+            before.running && !running && before.conversationId === conversationId && completed
+        setDone(finished)
+        if (!finished) return
+        const timer = setTimeout(() => setDone(false), DONE_MS)
+        return () => clearTimeout(timer)
+        // `completed` is read when the run ends; a later change says nothing of that run.
+    }, [conversationId, running])
+    if (!done && !(running && answering)) return null
+    return (
+        <motion.li
+            layout="position"
+            data-assistant-activity={done ? 'done' : 'writing'}
+            className={GESTURE_LINE}>
+            <AssistantGesture gesture={done ? 'done' : 'writing'} />
+            <span>{done ? m.common_done() : m.assistant_writing()}</span>
         </motion.li>
     )
 }

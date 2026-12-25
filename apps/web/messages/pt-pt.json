@@ -4731,6 +4731,7 @@
     "assistant_image_requires_project": "Abra um projeto para anexar imagens.",
     "assistant_usage_context_percent": "{percent}% do contexto utilizado",
     "assistant_thinking": "A pensar…",
+    "assistant_writing": "A escrever…",
     "assistant_thinking_elapsed": "A pensar {duration}",
     "assistant_reasoning_live": "A raciocinar…",
     "assistant_reasoning_elapsed": "A raciocinar {duration}",
