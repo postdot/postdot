@@ -308,6 +308,16 @@ export const queryKeys = {
     postComments: (projectId: string, postId: string) =>
         `${queryKeys.project(projectId)}post-comments:${postId}`,
     projectMembership: (projectId: string) => `${queryKeys.project(projectId)}membership`,
+    projectPolicy: (projectId: string) => `${queryKeys.project(projectId)}policy`,
+    publisherConnections: (projectId: string) => `${queryKeys.project(projectId)}publishers`,
+    publicationPin: (projectId: string, publicationId: string) =>
+        `${queryKeys.project(projectId)}publication-pin:${publicationId}`,
+    publicationPlatformReview: (projectId: string, publicationId: string) =>
+        `${queryKeys.project(projectId)}platform-review:${publicationId}`,
+    publicationRemoteEdit: (projectId: string, publicationId: string) =>
+        `${queryKeys.project(projectId)}remote-edit:${publicationId}`,
+    publicationReviewLinks: (projectId: string, publicationId: string) =>
+        `${queryKeys.project(projectId)}review-links:${publicationId}`,
     bestTime: (projectId: string, channelId: string) =>
         `${queryKeys.project(projectId)}best-time:${channelId}`,
     assistantBlock: (projectId: string, name: string) =>

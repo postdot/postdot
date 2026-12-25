@@ -1,9 +1,10 @@
-import type { PublicationEditorState } from '@postdot/client'
+import type { PublicationEditorState, PublicationRemoteRemoval } from '@postdot/client'
+import { isRemoteRemovalRunning } from '@postdot/core'
 import * as Clipboard from 'expo-clipboard'
 import * as Haptics from 'expo-haptics'
 import { useRouter } from 'expo-router'
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
-import { AccessibilityInfo, ActivityIndicator, Linking, Pressable, Text, View } from 'react-native'
+import { AccessibilityInfo, Linking, Pressable, Text, View } from 'react-native'
 
 import { ChannelTabs } from '../components/ChannelTabs'
 import { FirstCommentPanel } from '../components/first-comment-panel'
@@ -15,7 +16,15 @@ import { PostPreview } from '../components/PostPreview'
 import { assetPicture } from '../components/preview-pictures'
 import { ActionButton } from '../components/primitives/ActionButton'
 import { BottomSheet } from '../components/primitives/BottomSheet'
+import { Menu } from '../components/primitives/Menu'
+import type { MenuItem } from '../components/primitives/menu-types'
 import { TextField } from '../components/primitives/TextField'
+import {
+    AmbiguousOutcomePanel,
+    MoveChannelPanel,
+    SubmitApprovalPanel,
+    UncertainPlatformActionsPanel,
+} from '../components/publication-actions-panels'
 import { RecurrencePanel } from '../components/recurrence-panel'
 import { showToast } from '../components/Toast'
 import {
@@ -28,24 +37,32 @@ import {
 } from '../components/ui'
 import {
     cancelPublication,
-    restorePublications,
+    channelImageSource,
+    channelImageUrl,
     confirmPlannedPublication,
+    deletePost,
+    getProjectMembership,
+    getProjectPostPolicy,
     getPublicationEditor,
     isAuthenticationError,
     isCadenceConflict,
     isTimeoutError,
     lifecycleErrorKind,
+    listChannels,
     listProjectTags,
     listPublicationsPage,
-    channelImageSource,
-    channelImageUrl,
+    listPublisherConnections,
+    MobileApiError,
     publishedUrlDecision,
     publishManualPublication,
     reschedulePublication,
+    restorePost,
+    restorePublications,
     retryPublication,
     undoManualPublication,
     type CadenceConflictError,
 } from '../lib/api'
+import { askBefore } from '../lib/ask'
 import {
     clientReviewCommentIsTruncated,
     clientReviewCommentPreview,
@@ -60,14 +77,32 @@ import {
     type CivilDateTime,
 } from '../lib/dates'
 import type { MessageKey } from '../lib/i18n'
+import { replyRandomByte, replyRequestId } from '../lib/inbox'
+import {
+    cancelPost,
+    deleteDraftPublication,
+    duplicateDraftPublication,
+    duplicatePost,
+    getPublicationPlatformPin,
+    listUncertainPlatformActions,
+    movePublication,
+    reconcileAmbiguousPublication,
+    removePublicationFromPlatform,
+    resolveUncertainPlatformAction,
+    setPublicationPlatformPin,
+    submitPublicationForApproval,
+    type ReconcileAmbiguousInput,
+    type UncertainPlatformActionKind,
+} from '../lib/post-actions-api'
+import { profileRemoteTraits } from '../lib/provider-capabilities'
+import { publicationSheetActions } from '../lib/publication-actions'
 import {
     channelMediaAssetIds,
     channelMessageMedia,
-    profileDefinition,
     channelTextBlocks,
     channelVersionText,
     editorDraftRevision,
-    publicationActionFlags,
+    profileDefinition,
     type ChannelTextBlock,
 } from '../lib/publication-detail'
 import { localizedPublicationFailure } from '../lib/publication-failure'
@@ -77,7 +112,7 @@ import { canShareOut, shareOut } from '../lib/share'
 import { useApp } from '../lib/state'
 import { tagNamesFor } from '../lib/tags'
 import { contentTextStyle } from '../lib/text-direction'
-import { fontFor } from '../lib/theme'
+import { fontFor, RADIUS_SM } from '../lib/theme'
 import { useCachedQuery } from '../lib/use-query'
 
 const stateKeys: Record<string, MessageKey> = {
@@ -92,7 +127,25 @@ const stateKeys: Record<string, MessageKey> = {
     cancelled: 'state_cancelled',
 }
 
-type ActionKind = 'publish' | 'undo' | 'retry' | 'reschedule' | 'cancel' | 'confirm' | 'restore'
+type ActionKind =
+    | 'publish'
+    | 'undo'
+    | 'retry'
+    | 'reschedule'
+    | 'cancel'
+    | 'cancelAll'
+    | 'confirm'
+    | 'restore'
+    | 'duplicatePost'
+    | 'duplicateDraft'
+    | 'deleteDraft'
+    | 'deletePost'
+    | 'pin'
+    | 'removeRemote'
+    | 'reconcile'
+    | 'platformReview'
+    | 'approval'
+    | 'move'
 
 type CivilParts = CivilDateTime
 
@@ -111,6 +164,87 @@ function initialCivil(timestamp: number | null, timeZone: string): CivilParts {
         hour: parts.hour,
         minute: parts.minute,
     }
+}
+
+function pinFailureMessage(
+    say: ReturnType<typeof useApp>['say'],
+    code: string | null | undefined
+): string {
+    switch (code) {
+        case 'authentication_required':
+        case 'platform_review_required':
+            return say('platform_review_instruction')
+        case 'reconnect_required':
+            return say('publication_pin_reconnect')
+        case 'pin_permission_required':
+            return say('publication_pin_permission')
+        case 'destination_changed':
+            return say('publication_pin_destination_changed')
+        case 'pin_limit':
+            return say('publication_pin_limit')
+        case 'profile_unavailable':
+            return say('publication_pin_profile')
+        case 'profile_changed':
+        case 'in_progress':
+        case 'write_conflict':
+            return say('publication_pin_conflict')
+        default:
+            return say('publication_pin_failed')
+    }
+}
+
+function remoteRemovalStatusText(
+    say: ReturnType<typeof useApp>['say'],
+    removal: PublicationRemoteRemoval,
+    options: {
+        readonly platformName: string
+        readonly unpublish: boolean
+        readonly retraction: boolean
+        readonly formatDate: (timestamp: number) => string
+    }
+): string | null {
+    const { platformName, unpublish, retraction, formatDate } = options
+    if (removal.state === 'removed') {
+        if (unpublish) return say('publication_remote_removal_dev_unpublished')
+        if (retraction) return say('publication_remote_removal_custom_completed')
+        if (removal.removedAt !== null) {
+            return removal.removedBy !== null
+                ? say('publication_remote_removal_removed_by', {
+                      platform: platformName,
+                      name: removal.removedBy.displayName,
+                      date: formatDate(removal.removedAt),
+                  })
+                : say('publication_remote_removal_removed_at', {
+                      platform: platformName,
+                      date: formatDate(removal.removedAt),
+                  })
+        }
+        return say('publication_remote_removal_removed_status', { platform: platformName })
+    }
+    if (removal.state === 'ambiguous') {
+        if (unpublish) return say('publication_remote_removal_dev_ambiguous')
+        if (retraction) return say('publication_remote_removal_custom_ambiguous')
+        return say('publication_remote_removal_ambiguous', { platform: platformName })
+    }
+    if (isRemoteRemovalRunning(removal)) {
+        if (unpublish) return say('publication_remote_removal_dev_pending')
+        if (retraction) return say('publication_remote_removal_custom_pending')
+        return say('publication_remote_removal_removing', { platform: platformName })
+    }
+    if (removal.state === 'failed') {
+        if (removal.errorCode === 'removal_window_expired') {
+            return say('publication_telegram_removal_unavailable')
+        }
+        if (removal.requiresReconnect) {
+            return removal.errorCode === 'delete_permission_required'
+                ? say('publication_remote_removal_reconnect', { platform: platformName })
+                : say('publication_remote_removal_reconnect_continue')
+        }
+        if (unpublish) return say('publication_remote_removal_dev_failed')
+        if (retraction) return say('publication_remote_removal_custom_failed')
+        return say('publication_remote_removal_failed', { platform: platformName })
+    }
+    return null
 }
 
 interface SheetGuard {
@@ -156,6 +290,10 @@ export function PublicationSheet({
         projectId === null ? null : queryKeys.postPublications(projectId, item.postId),
         loadChannels
     )
+    const allPostPublications = useMemo<readonly QueuePublication[]>(
+        () => post.data ?? [item],
+        [post.data, item]
+    )
     // The channel opened stays first, so nothing moves when the others arrive.
     const siblings = useMemo(() => {
         const loaded: readonly QueuePublication[] = post.data ?? []
@@ -168,7 +306,10 @@ export function PublicationSheet({
             ),
         ]
     }, [post.data, item])
-    const shown = siblings.find(({ id }) => id === shownId) ?? item
+    const shown =
+        siblings.find(({ id }) => id === shownId) ??
+        allPostPublications.find(({ id }) => id === shownId) ??
+        item
     return (
         <BottomSheet
             visible
@@ -181,7 +322,10 @@ export function PublicationSheet({
                 key={shown.id}
                 item={shown}
                 siblings={siblings}
+                allPostPublications={allPostPublications}
+                postLoaded={post.data !== undefined}
                 onShow={setShownId}
+                onRefreshPost={() => post.refresh()}
                 onClose={onClose}
                 onChanged={onChanged}
                 onAsking={setAsking}
@@ -192,13 +336,16 @@ export function PublicationSheet({
 }
 
 /**
- * One channel of a post: the full text to copy by hand, its media, and the
- * actions its state allows.
+ * One channel of a post: the full text to copy by hand, its media, one
+ * contextual primary action, and one overflow menu for everything else.
  */
 function PublicationDetail({
     item,
     siblings,
+    allPostPublications,
+    postLoaded,
     onShow,
+    onRefreshPost,
     onClose,
     onChanged,
     onAsking,
@@ -206,7 +353,10 @@ function PublicationDetail({
 }: {
     readonly item: QueuePublication
     readonly siblings: readonly QueuePublication[]
+    readonly allPostPublications: readonly QueuePublication[]
+    readonly postLoaded: boolean
     readonly onShow: (publicationId: string) => void
+    readonly onRefreshPost: () => Promise<boolean>
     /** A question opened below the content, which has to come into view. */
     readonly onAsking: (asking: boolean) => void
     readonly guard: RefObject<SheetGuard | null>
@@ -225,6 +375,7 @@ function PublicationDetail({
         projectTimeZone,
         expireSession,
     } = useApp()
+    const router = useRouter()
     const [editor, setEditor] = useState<PublicationEditorState | null>(null)
     const [loadState, setLoadState] = useState<'loading' | 'ready' | 'failed' | 'timeout'>(
         'loading'
@@ -232,7 +383,7 @@ function PublicationDetail({
     const [busy, setBusy] = useState<ActionKind | null>(null)
     const busyRef = useRef(false)
     const [listRefreshFailed, setListRefreshFailed] = useState(false)
-    const [actionError, setActionError] = useState<MessageKey | null>(null)
+    const [actionError, setActionError] = useState<string | null>(null)
     const [notice, setNotice] = useState<MessageKey | null>(null)
     const [copied, setCopied] = useState<'headline' | 'body' | null>(null)
     const [publishedNow, setPublishedNow] = useState(false)
@@ -243,12 +394,49 @@ function PublicationDetail({
     const [handedOver, setHandedOver] = useState(false)
     const [handing, setHanding] = useState(false)
     const [unsavedComment, setUnsavedComment] = useState(false)
-    const unsaved = unsavedComment || hasDiscardableInput(publishedUrl)
+    const [unsavedReconcile, setUnsavedReconcile] = useState(false)
+    const unsaved = unsavedComment || unsavedReconcile || hasDiscardableInput(publishedUrl)
     const [publishConfirmOpen, setPublishConfirmOpen] = useState(false)
-    const [cancelConfirmOpen, setCancelConfirmOpen] = useState(false)
     const [rescheduleOpen, setRescheduleOpen] = useState(false)
-    const [overflowOpen, setOverflowOpen] = useState(false)
+    const [approvalOpen, setApprovalOpen] = useState(false)
+    const [moveOpen, setMoveOpen] = useState(false)
     const [reviewExpanded, setReviewExpanded] = useState(false)
+    const [cadence, setCadence] = useState<{
+        readonly kind: 'retry' | 'reschedule' | 'confirm' | 'move'
+        readonly conflict: CadenceConflictError
+    } | null>(null)
+    const [civil, setCivil] = useState<CivilParts>(() =>
+        initialCivil(item.scheduledAt, projectTimeZone)
+    )
+    const [approvalCivil, setApprovalCivil] = useState<CivilParts>(() =>
+        initialCivil(null, projectTimeZone)
+    )
+    const [scheduleError, setScheduleError] = useState<MessageKey | null>(null)
+
+    const loadMembership = useCallback(
+        async (signal: AbortSignal) => {
+            if (client === null || projectId === null) return null
+            return getProjectMembership(client, projectId, signal)
+        },
+        [client, projectId]
+    )
+    const membershipQuery = useCachedQuery(
+        client === null || projectId === null ? null : queryKeys.projectMembership(projectId),
+        loadMembership
+    )
+
+    const loadPolicy = useCallback(
+        async (signal: AbortSignal) => {
+            if (client === null || projectId === null) return null
+            return getProjectPostPolicy(client, projectId, signal)
+        },
+        [client, projectId]
+    )
+    const policyQuery = useCachedQuery(
+        client === null || projectId === null ? null : queryKeys.projectPolicy(projectId),
+        loadPolicy
+    )
+
     const loadTags = useCallback(
         async (signal: AbortSignal) => {
             if (client === null || projectId === null) return []
@@ -260,14 +448,30 @@ function PublicationDetail({
         client === null || projectId === null ? null : queryKeys.projectTags(projectId),
         loadTags
     )
-    const [cadence, setCadence] = useState<{
-        readonly kind: 'retry' | 'reschedule' | 'confirm'
-        readonly conflict: CadenceConflictError
-    } | null>(null)
-    const [civil, setCivil] = useState<CivilParts>(() =>
-        initialCivil(item.scheduledAt, projectTimeZone)
+
+    const loadProjectChannels = useCallback(
+        async (signal: AbortSignal) => {
+            if (client === null || projectId === null) return []
+            return listChannels(client, projectId, signal)
+        },
+        [client, projectId]
     )
-    const [scheduleError, setScheduleError] = useState<MessageKey | null>(null)
+    const channelsQuery = useCachedQuery(
+        client === null || projectId === null ? null : queryKeys.channels(projectId),
+        loadProjectChannels
+    )
+
+    const loadConnections = useCallback(
+        async (signal: AbortSignal) => {
+            if (client === null || projectId === null) return []
+            return listPublisherConnections(client, projectId, signal)
+        },
+        [client, projectId]
+    )
+    const connectionsQuery = useCachedQuery(
+        client === null || projectId === null ? null : queryKeys.publisherConnections(projectId),
+        loadConnections
+    )
 
     // One read at a time: closing the sheet, opening another publication or a
     // reload after an action cancels the previous request instead of leaving
@@ -290,7 +494,6 @@ function PublicationDetail({
                 if (controller.signal.aborted) return
                 setEditor(loaded)
                 setCopied(null)
-                setOverflowOpen(false)
                 setLoadState('ready')
             } catch (caught) {
                 if (controller.signal.aborted || isQueryCanceled(caught)) return
@@ -311,6 +514,92 @@ function PublicationDetail({
         }
     }, [loadEditor])
 
+    const activeState = editor?.publication.state ?? item.state
+    const activeDeliveryMode = editor?.publication.deliveryMode ?? item.deliveryMode
+    const activeScheduledAt = editor?.publication.scheduledAt ?? item.scheduledAt
+    const activePublishedAt = editor?.publication.publishedAt ?? item.publishedAt
+    const activeExternalId = editor?.publication.externalId ?? null
+    const activeExternalUrl = editor?.publication.externalUrl ?? item.externalUrl
+    const activeErrorMessage = editor?.publication.errorMessage ?? item.errorMessage
+    const activeRemoteRemoval = editor?.publication.remoteRemoval ?? null
+
+    const traits = useMemo(
+        () =>
+            profileRemoteTraits(
+                editor?.selectedTargetProfile ?? editor?.profile,
+                editor?.channel.profileId ?? item.channelProfileId
+            ),
+        [
+            editor?.selectedTargetProfile,
+            editor?.profile,
+            editor?.channel.profileId,
+            item.channelProfileId,
+        ]
+    )
+
+    const channelContent = useMemo(
+        () => editor?.selectedTarget?.content ?? editor?.draft.content ?? null,
+        [editor]
+    )
+    const uncertainThread = useMemo(() => {
+        const found = editor?.threadMessages?.find(message =>
+            ['sending', 'ambiguous'].includes(message.state)
+        )
+        if (found === undefined) return null
+        return {
+            position: found.position,
+            needsCid: traits.provider?.threadReceiptNeedsCid === true,
+        }
+    }, [editor?.threadMessages, traits.provider?.threadReceiptNeedsCid])
+
+    const quoteNeedsReview =
+        activeState === 'ambiguous' &&
+        typeof channelContent?.quoteUrl === 'string' &&
+        uncertainThread === null
+
+    const liveOnPlatform =
+        activeState === 'published' &&
+        activeDeliveryMode === 'automatic' &&
+        activeRemoteRemoval?.state !== 'removed'
+
+    const loadPin = useCallback(
+        async (signal: AbortSignal) => {
+            if (client === null || projectId === null) return null
+            return getPublicationPlatformPin(client, projectId, item.id, { signal })
+        },
+        [client, projectId, item.id]
+    )
+    const pinQuery = useCachedQuery(
+        client !== null &&
+            projectId !== null &&
+            liveOnPlatform &&
+            traits.provider?.supportsRemotePin === true
+            ? queryKeys.publicationPin(projectId, item.id)
+            : null,
+        loadPin
+    )
+
+    const role = membershipQuery.data?.role ?? null
+    const canWriteRole = role === 'owner' || role === 'editor'
+
+    const loadPlatformReview = useCallback(
+        async (signal: AbortSignal) => {
+            if (client === null || projectId === null) return []
+            return listUncertainPlatformActions(client, projectId, item.id, signal)
+        },
+        [client, projectId, item.id]
+    )
+    const platformReviewQuery = useCachedQuery(
+        client !== null &&
+            projectId !== null &&
+            canWriteRole &&
+            activeDeliveryMode === 'automatic' &&
+            (liveOnPlatform || quoteNeedsReview)
+            ? queryKeys.publicationPlatformReview(projectId, item.id)
+            : null,
+        loadPlatformReview
+    )
+
     const announce = useCallback(
         (key: MessageKey) => {
             AccessibilityInfo.announceForAccessibility(t(key))
@@ -318,15 +607,8 @@ function PublicationDetail({
         [t]
     )
 
-    /**
-     * After a successful action the sheet snapshot is stale, so reload it,
-     * then refresh the list behind it. A list refresh that fails is named
-     * inside the sheet, where the person can see it past the modal.
-     */
     const refreshAfterAction = useCallback(
         async (reloadEditor = true): Promise<void> => {
-            // This action changed the project's publications, so every cached list
-            // that reads them is stale: the queue, the calendar and the badge.
             if (projectId !== null) invalidateProjectQueries(projectId)
             if (reloadEditor) await loadEditor(false)
             let refreshed = false
@@ -373,11 +655,91 @@ function PublicationDetail({
         }
     }, [editor, text, connection, projectId, item.channelProfileId])
     const mediaIds = useMemo(() => (editor === null ? [] : channelMediaAssetIds(editor)), [editor])
-    const flags = publicationActionFlags(item, textBlocks.length > 0)
-    const router = useRouter()
-    // Drafts, scheduled and planned posts open in the composer for editing;
-    // published and terminal posts stay read-only here.
-    const canEdit = item.state === 'draft' || item.state === 'scheduled' || item.state === 'planned'
+
+    const channelConnection = useMemo(
+        () => (connectionsQuery.data ?? []).find(conn => conn.channelId === item.channelId) ?? null,
+        [connectionsQuery.data, item.channelId]
+    )
+
+    const moveTargets = useMemo(() => {
+        const taken = new Set(allPostPublications.map(pub => pub.channelId))
+        taken.add(item.channelId)
+        return (channelsQuery.data ?? []).filter(
+            channel => channel.state === 'active' && !taken.has(channel.id)
+        )
+    }, [channelsQuery.data, allPostPublications, item.channelId])
+
+    const actions = useMemo(
+        () =>
+            publicationSheetActions({
+                role,
+                canRemovePublishedPosts:
+                    policyQuery.data?.permissions.canRemovePublishedPosts ?? false,
+                postContextComplete: postLoaded && policyQuery.data !== undefined,
+                publication: {
+                    id: item.id,
+                    state: activeState,
+                    deliveryMode: activeDeliveryMode,
+                    scheduledAt: activeScheduledAt,
+                    publishedAt: activePublishedAt,
+                    externalId: activeExternalId,
+                    reviewState: item.reviewState,
+                    remoteRemoval: activeRemoteRemoval,
+                },
+                postPublications: allPostPublications.map(pub => ({
+                    id: pub.id,
+                    state: pub.id === item.id ? activeState : pub.state,
+                    channelId: pub.channelId,
+                })),
+                hasHeadline: headlineBlock !== null,
+                canShareOut: canShareOut(),
+                handedOver,
+                canMove: editor?.movement?.canMove === true,
+                hasMoveTargets: moveTargets.length > 0,
+                traits,
+                content: channelContent,
+                connectionScopes: channelConnection?.scopes,
+                pin: pinQuery.data ?? null,
+                quoteNeedsReview,
+            }),
+        [
+            role,
+            policyQuery.data,
+            postLoaded,
+            item.id,
+            item.reviewState,
+            activeState,
+            activeDeliveryMode,
+            activeScheduledAt,
+            activePublishedAt,
+            activeExternalId,
+            activeRemoteRemoval,
+            allPostPublications,
+            headlineBlock,
+            handedOver,
+            editor?.movement?.canMove,
+            moveTargets.length,
+            traits,
+            channelContent,
+            channelConnection?.scopes,
+            pinQuery.data,
+            quoteNeedsReview,
+        ]
+    )
+
+    const platformName =
+        traits.provider?.name ??
+        (traits.isCustomRetraction
+            ? say('publication_remote_removal_custom_http')
+            : say('publication_pin_platform_fallback'))
+    const channelName = editor?.channel.name ?? item.channelName
+    const accountLabel =
+        channelConnection?.destination?.name ??
+        channelConnection?.externalAccountName ??
+        channelConnection?.externalAccountId ??
+        null
+    const channelLabel = accountLabel !== null ? `${channelName} (${accountLabel})` : channelName
+    const isThread = (editor?.threadMessages?.length ?? 0) > 1
 
     const failWith = useCallback(
         (caught: unknown): boolean => {
@@ -396,13 +758,12 @@ function PublicationDetail({
                         : kind === 'timeout'
                           ? 'request_timeout'
                           : 'pub_action_failed'
-            setActionError(key)
+            setActionError(t(key))
             announce(key)
-            // The publication moved underneath this sheet: reload it and the list.
             if (kind === 'changed') void refreshAfterAction()
             return false
         },
-        [expireSession, announce, refreshAfterAction]
+        [expireSession, announce, refreshAfterAction, t]
     )
 
     function beginAction(kind: ActionKind): boolean {
@@ -423,8 +784,6 @@ function PublicationDetail({
 
     function handleClose(): void {
         if (busyRef.current) return
-        // A typed published link is worth asking about before it is lost:
-        // the close button cancels an open question first, then asks.
         if (urlDiscardOpen) {
             setUrlDiscardOpen(false)
             return
@@ -439,21 +798,16 @@ function PublicationDetail({
     function discardUrlAndClose(): void {
         setUrlDiscardOpen(false)
         setPublishedUrl('')
+        setUnsavedReconcile(false)
         onClose()
     }
 
     async function runAction(
         kind: ActionKind,
         action: () => Promise<unknown>,
-        /** Null when the caller says it itself, once the sheet is closed. */
         successKey: MessageKey | null,
         options: {
             readonly afterSuccess?: () => Promise<void> | void
-            /**
-             * A cancel closes the sheet, so reloading the editor snapshot it is
-             * about to unmount throws the read away. False keeps the cache
-             * invalidation and the list refresh without that wasted round trip.
-             */
             readonly reloadEditor?: boolean
         } = {}
     ): Promise<boolean> {
@@ -476,10 +830,6 @@ function PublicationDetail({
         }
     }
 
-    /**
-     * One text block at a time, as Studio copies a hand-published channel:
-     * the clipboard never carries a headline inside the body.
-     */
     async function copyBlock(block: ChannelTextBlock) {
         if (busyRef.current) return
         setNotice(null)
@@ -490,16 +840,11 @@ function PublicationDetail({
             setCopied(block.kind)
             announce('pub_copied')
         } catch {
-            setActionError('pub_copy_failed')
+            setActionError(t('pub_copy_failed'))
             announce('pub_copy_failed')
         }
     }
 
-    /**
-     * Publishing by hand in two gestures: the text and the media leave together
-     * for the app chosen, and coming back asks whether the post is out. Some apps
-     * drop the text that comes with a picture, so it is copied as well.
-     */
     async function handOver() {
         if (client === null || connection === null || projectId === null || text === null) return
         if (busyRef.current || handing) return
@@ -530,11 +875,6 @@ function PublicationDetail({
         }
     }
 
-    /**
-     * The shared published-link rule, applied to the typed value as it
-     * stands. A refusal marks the field itself and stops before any
-     * confirm step or request, so the person fixes the address they typed.
-     */
     function publishedUrlRefused(): boolean {
         if (publishedUrlDecision(publishedUrl).kind !== 'refuse') return false
         setUrlInvalid(true)
@@ -587,11 +927,13 @@ function PublicationDetail({
     }
 
     function openReschedule() {
-        setCivil(initialCivil(item.scheduledAt, projectTimeZone))
+        setCivil(initialCivil(activeScheduledAt, projectTimeZone))
         setScheduleError(null)
         setNotice(null)
         setCopied(null)
         setListRefreshFailed(false)
+        setApprovalOpen(false)
+        setMoveOpen(false)
         setRescheduleOpen(true)
     }
 
@@ -667,33 +1009,77 @@ function PublicationDetail({
         }
     }
 
-    async function doCancel() {
-        await runAction(
-            'cancel',
-            () => cancelPublication(client!, projectId!, item.id),
-            'pub_cancelled',
-            {
-                afterSuccess: () => {
-                    onClose()
-                    offerRestore(projectId!, item.id)
-                },
-                reloadEditor: false,
-            }
-        )
-    }
-
-    /** The sheet is gone by then, so the way back is in the notice at the bottom. */
-    function offerRestore(project: string, publicationId: string) {
-        showToast(t('pub_cancelled'), {
+    function offerRestore(project: string, publicationIds: readonly string[], toastText: string) {
+        showToast(toastText, {
             label: say('publication_restore'),
             run: () =>
-                void restorePublications(client!, project, [publicationId])
+                void restorePublications(client!, project, publicationIds)
                     .then(() => {
                         invalidateProjectQueries(project)
                         showToast(say('publication_restored'))
                     })
                     .catch(() => showToast(t('pub_action_failed'))),
         })
+    }
+
+    function askCancelPublication() {
+        const detail =
+            activeScheduledAt !== null
+                ? `${channelName}, ${formatScheduledDateTime(locale, activeScheduledAt, projectTimeZone)}\n${t('pub_cancel_confirm')}`
+                : t('pub_cancel_confirm')
+        askBefore(
+            {
+                title: say('publication_cancel_submit'),
+                detail,
+                yes: say('publication_cancel_submit'),
+                no: t('pub_keep_publication'),
+            },
+            () => {
+                void runAction(
+                    'cancel',
+                    () => cancelPublication(client!, projectId!, item.id),
+                    null,
+                    {
+                        afterSuccess: () => {
+                            onClose()
+                            offerRestore(projectId!, [item.id], t('pub_cancelled'))
+                        },
+                        reloadEditor: false,
+                    }
+                )
+            }
+        )
+    }
+
+    function askCancelAllScheduled() {
+        const ids = actions.scheduledPostPublicationIds
+        if (ids.length === 0) return
+        askBefore(
+            {
+                title: say('post_cancel_all_title', { count: ids.length }),
+                detail: say('post_cancel_all_description', { count: ids.length }),
+                yes: say('post_cancel_all_submit', { count: ids.length }),
+                no: say('post_cancel_all_keep'),
+            },
+            () => {
+                void runAction(
+                    'cancelAll',
+                    () => cancelPost(client!, projectId!, item.postId, ids),
+                    null,
+                    {
+                        afterSuccess: () => {
+                            onClose()
+                            offerRestore(
+                                projectId!,
+                                ids,
+                                say('post_cancel_all_done', { count: ids.length })
+                            )
+                        },
+                        reloadEditor: false,
+                    }
+                )
+            }
+        )
     }
 
     async function doRestore() {
@@ -711,13 +1097,371 @@ function PublicationDetail({
         )
     }
 
-    const stateKey = stateKeys[item.state] ?? 'state_draft'
-    const channelName = editor?.channel.name ?? item.channelName
+    async function doDuplicatePost() {
+        if (!beginAction('duplicatePost')) return
+        try {
+            const created = await duplicatePost(client!, projectId!, item.postId, locale)
+            notifySuccess()
+            await refreshAfterAction(false)
+            onClose()
+            router.push(`/compose?postId=${encodeURIComponent(created.post.id)}`)
+        } catch (caught) {
+            failWith(caught)
+        } finally {
+            endAction()
+        }
+    }
+
+    async function doDuplicateDraft() {
+        if (!beginAction('duplicateDraft')) return
+        try {
+            const created = await duplicateDraftPublication(client!, projectId!, item.id, locale)
+            notifySuccess()
+            await refreshAfterAction(false)
+            onClose()
+            router.push(`/compose?postId=${encodeURIComponent(created.post.id)}`)
+        } catch (caught) {
+            failWith(caught)
+        } finally {
+            endAction()
+        }
+    }
+
+    function askDeleteDraft() {
+        askBefore(
+            {
+                title: say('queue_delete_draft_title'),
+                detail: say('queue_delete_draft_description'),
+                yes: say('queue_delete_draft_submit'),
+                no: say('common_cancel'),
+            },
+            () => {
+                void (async () => {
+                    if (!beginAction('deleteDraft')) return
+                    try {
+                        const result = await deleteDraftPublication(client!, projectId!, item.id)
+                        notifySuccess()
+                        const nextSibling = siblings.find(other => other.id !== item.id)
+                        await refreshAfterAction(false)
+                        if (result.postDeleted || nextSibling === undefined) {
+                            onClose()
+                        } else {
+                            await onRefreshPost()
+                            onShow(nextSibling.id)
+                        }
+                    } catch (caught) {
+                        failWith(caught)
+                    } finally {
+                        endAction()
+                    }
+                })()
+            }
+        )
+    }
+
+    function askDeletePost() {
+        const publishedIds = actions.publishedPostPublicationIds
+        const scheduledCount = allPostPublications.filter(
+            pub => pub.state === 'scheduled' || pub.state === 'ready'
+        ).length
+        const detailParts = [say('post_delete_description_default')]
+        if (scheduledCount > 0) {
+            detailParts.push(say('post_delete_scheduled_label', { count: scheduledCount }))
+        }
+        if (publishedIds.length > 0) {
+            detailParts.push(say('post_delete_published_stays'))
+        }
+        askBefore(
+            {
+                title: say('post_delete_title'),
+                detail: detailParts.join('\n\n'),
+                yes: say('post_delete_submit'),
+                no: say('common_cancel'),
+            },
+            () => {
+                const targetProject = projectId!
+                const targetPost = item.postId
+                void runAction(
+                    'deletePost',
+                    () => deletePost(client!, targetProject, targetPost, publishedIds),
+                    null,
+                    {
+                        afterSuccess: () => {
+                            onClose()
+                            showToast(say('post_delete_done'), {
+                                label: say('common_undo'),
+                                run: () =>
+                                    void restorePost(client!, targetProject, targetPost)
+                                        .then(() => {
+                                            invalidateProjectQueries(targetProject)
+                                            showToast(say('post_restore_done'))
+                                        })
+                                        .catch(() => showToast(t('pub_action_failed'))),
+                            })
+                        },
+                        reloadEditor: false,
+                    }
+                )
+            }
+        )
+    }
+
+    function askTogglePin() {
+        const pinDetails = pinQuery.data
+        if (pinDetails === undefined || pinDetails === null || pinDetails.externalId === null)
+            return
+        const unpin = pinDetails.pinned
+        const title = unpin
+            ? say('publication_pin_unpin_action', { platform: platformName })
+            : say('publication_pin_action', { platform: platformName })
+        const parts = [
+            unpin
+                ? say('publication_pin_confirm_unpin', { channel: channelLabel })
+                : say('publication_pin_confirm_pin', { channel: channelLabel }),
+        ]
+        if (isThread) parts.push(say('publication_pin_thread'))
+        if (!unpin && pinDetails.replacesPrevious) parts.push(say('publication_pin_replace'))
+        const requestId = replyRequestId(replyRandomByte)
+        askBefore(
+            {
+                title,
+                detail: parts.join('\n\n'),
+                yes: title,
+                no: say('common_cancel'),
+                destructive: false,
+            },
+            () => {
+                void (async () => {
+                    if (!beginAction('pin')) return
+                    try {
+                        const outcome = await setPublicationPlatformPin(
+                            client!,
+                            projectId!,
+                            item.id,
+                            {
+                                requestId,
+                                expectedExternalId: pinDetails.externalId!,
+                                expectedRevision: pinDetails.revision,
+                                pinned: !unpin,
+                            }
+                        )
+                        if (outcome.state === 'updated') {
+                            notifySuccess()
+                            showToast(
+                                outcome.pinned
+                                    ? say('publication_pin_pinned', { platform: platformName })
+                                    : say('publication_pin_unpinned', { platform: platformName })
+                            )
+                        } else {
+                            setActionError(
+                                outcome.state === 'uncertain'
+                                    ? say('publication_pin_uncertain')
+                                    : pinFailureMessage(say, outcome.code)
+                            )
+                        }
+                        await refreshAfterAction(true)
+                        await Promise.all([pinQuery.refresh(), platformReviewQuery.refresh()])
+                    } catch (caught) {
+                        if (isAuthenticationError(caught)) {
+                            void expireSession()
+                            return
+                        }
+                        setActionError(
+                            caught instanceof MobileApiError
+                                ? pinFailureMessage(say, caught.code)
+                                : say('publication_pin_uncertain')
+                        )
+                        await pinQuery.refresh()
+                    } finally {
+                        endAction()
+                    }
+                })()
+            }
+        )
+    }
+
+    function askRemoveRemote() {
+        const unpublish = traits.provider?.unpublishesOnRemoteRemoval === true
+        const retraction = traits.isCustomRetraction
+        const title = unpublish
+            ? say('publication_remote_removal_dev_title')
+            : retraction
+              ? say('publication_remote_removal_custom_title')
+              : say('publication_remote_removal_title', { platform: platformName })
+        const description = unpublish
+            ? say('publication_remote_removal_dev_description', { channel: channelLabel })
+            : retraction
+              ? say('publication_remote_removal_custom_description', { channel: channelLabel })
+              : say('publication_remote_removal_description', {
+                    platform: platformName,
+                    channel: channelLabel,
+                })
+        const yes = unpublish
+            ? say('publication_remote_removal_dev_action')
+            : retraction
+              ? say('publication_remote_removal_custom_action')
+              : say('publication_remote_removal_confirm', { platform: platformName })
+        const parts = [description]
+        if (isThread) {
+            parts.push(say('publication_remote_removal_thread_note', { platform: platformName }))
+        }
+        if (traits.provider?.removalNoteKey !== undefined) {
+            parts.push(say(traits.provider.removalNoteKey))
+        }
+        askBefore(
+            {
+                title,
+                detail: parts.join('\n\n'),
+                yes,
+                no: say('common_cancel'),
+            },
+            () => {
+                void (async () => {
+                    if (!beginAction('removeRemote')) return
+                    try {
+                        const response = await removePublicationFromPlatform(
+                            client!,
+                            projectId!,
+                            item.id,
+                            activeExternalId ?? undefined
+                        )
+                        await refreshAfterAction(true)
+                        await platformReviewQuery.refresh()
+                        const removal = response.remoteRemoval
+                        if (removal.state === 'removed') {
+                            notifySuccess()
+                            showToast(
+                                unpublish
+                                    ? say('publication_remote_removal_dev_unpublished')
+                                    : retraction
+                                      ? say('publication_remote_removal_custom_completed')
+                                      : say('publication_remote_removal_toast_removed', {
+                                            platform: platformName,
+                                        })
+                            )
+                            return
+                        }
+                        const statusText = remoteRemovalStatusText(say, removal, {
+                            platformName,
+                            unpublish,
+                            retraction,
+                            formatDate: ts => formatScheduledDateTime(locale, ts, projectTimeZone),
+                        })
+                        setActionError(statusText ?? t('pub_action_failed'))
+                    } catch (caught) {
+                        failWith(caught)
+                    } finally {
+                        endAction()
+                    }
+                })()
+            }
+        )
+    }
+
+    async function doReconcile(input: ReconcileAmbiguousInput) {
+        if (!beginAction('reconcile')) return
+        try {
+            await reconcileAmbiguousPublication(client!, projectId!, item.id, input)
+            notifySuccess()
+            setUnsavedReconcile(false)
+            await refreshAfterAction(true)
+            await onRefreshPost()
+        } catch (caught) {
+            failWith(caught)
+        } finally {
+            endAction()
+        }
+    }
+
+    async function doResolvePlatformAction(input: {
+        readonly action: UncertainPlatformActionKind
+        readonly attemptId: string
+        readonly observed: 'done' | 'not_done'
+        readonly externalId?: string
+        readonly externalUrl?: string
+    }) {
+        if (!beginAction('platformReview')) return
+        try {
+            await resolveUncertainPlatformAction(client!, projectId!, item.id, input)
+            notifySuccess()
+            await refreshAfterAction(true)
+            await Promise.all([platformReviewQuery.refresh(), pinQuery.refresh()])
+        } catch (caught) {
+            failWith(caught)
+        } finally {
+            endAction()
+        }
+    }
+
+    async function doSubmitApproval(proposedScheduledAt: number) {
+        if (!beginAction('approval')) return
+        try {
+            await submitPublicationForApproval(client!, projectId!, item.id, {
+                expectedDraftRevision: editorDraftRevision(editor) ?? item.draftRevision ?? 1,
+                proposedScheduledAt,
+            })
+            notifySuccess()
+            setApprovalOpen(false)
+            showToast(say('notification_approval_title'))
+            await refreshAfterAction(true)
+        } catch (caught) {
+            failWith(caught)
+        } finally {
+            endAction()
+        }
+    }
+
+    async function doMoveChannel(
+        target: { readonly id: string; readonly profileVersionId?: string },
+        deliveryMode: 'manual' | 'automatic',
+        cadenceConfirmation?: string
+    ) {
+        if (editor === null || target.profileVersionId === undefined) {
+            setActionError(t('pub_action_failed'))
+            return
+        }
+        if (!beginAction('move')) return
+        try {
+            const moved = await movePublication(client!, projectId!, item.id, {
+                targetChannelId: target.id,
+                deliveryMode,
+                expectedTargetProfileVersionId: target.profileVersionId,
+                expectedPublicationUpdatedAt: editor.publication.updatedAt ?? 0,
+                expectedDraftRevision: editorDraftRevision(editor) ?? item.draftRevision ?? 1,
+                expectedSourceRevision: editor.post.sourceRevision ?? 1,
+                expectedTargetRevisionId: editor.publication.targetRevisionId ?? null,
+                expectedScheduledAt: editor.publication.scheduledAt,
+                ...(cadenceConfirmation === undefined ? {} : { cadenceConfirmation }),
+            })
+            notifySuccess()
+            setCadence(null)
+            setMoveOpen(false)
+            showToast(say('publication_move_event'))
+            await refreshAfterAction(false)
+            await onRefreshPost()
+            onShow(moved.publication.id)
+        } catch (caught) {
+            if (isCadenceConflict(caught)) {
+                setCadence({ kind: 'move', conflict: caught })
+            } else {
+                failWith(caught)
+            }
+        } finally {
+            endAction()
+        }
+    }
+
+    const stateKey = stateKeys[activeState] ?? 'state_draft'
     const postTitle = item.postTitle || item.sourceExcerpt || t('search_untitled_post')
-    const shownAt = deliveredAt(item)
+    const shownAt = deliveredAt({
+        ...item,
+        state: activeState,
+        scheduledAt: activeScheduledAt,
+        publishedAt: activePublishedAt,
+    })
     const storedLink =
-        item.externalUrl !== null && item.externalUrl.length > 0
-            ? publishedUrlDecision(item.externalUrl)
+        activeExternalUrl !== null && activeExternalUrl.length > 0
+            ? publishedUrlDecision(activeExternalUrl)
             : null
     const externalUrl =
         storedLink !== null && storedLink.kind === 'record'
@@ -730,16 +1474,18 @@ function PublicationDetail({
         try {
             await Linking.openURL(url)
         } catch {
-            setActionError('pub_link_open_failed')
+            setActionError(t('pub_link_open_failed'))
             announce('pub_link_open_failed')
         }
     }
 
     const needsReviewRow =
-        flags.needsReview && item.state !== 'published' && item.state !== 'cancelled'
+        item.reviewState !== 'compatible' &&
+        activeState !== 'published' &&
+        activeState !== 'cancelled'
     const failedReason =
-        item.state === 'failed' || item.state === 'ambiguous'
-            ? (localizedPublicationFailure(locale, item.errorMessage) ?? t(stateKey))
+        activeState === 'failed' || activeState === 'ambiguous'
+            ? (localizedPublicationFailure(locale, activeErrorMessage) ?? t(stateKey))
             : null
     const clientReview = item.clientReview
     const clientReviewLine =
@@ -757,30 +1503,221 @@ function PublicationDetail({
     const clientReviewFullComment = (clientReview?.comment ?? '').trim()
     const tagNames = tagNamesFor(item.tagIds, tagCatalog.data ?? [])
     const stateLineText =
-        item.state === 'published' && shownAt !== null
+        activeState === 'published' && shownAt !== null
             ? `${t('pub_published_on')} ${formatScheduledDateTime(locale, shownAt, projectTimeZone)}`
-            : item.state === 'scheduled' && shownAt !== null
+            : activeState === 'scheduled' && shownAt !== null
               ? `${t('pub_scheduled_for')} ${formatScheduledDateTime(locale, shownAt, projectTimeZone)}`
-              : item.state === 'planned' && shownAt !== null
+              : activeState === 'planned' && shownAt !== null
                 ? `${t('state_planned')}, ${formatScheduledDateTime(locale, shownAt, projectTimeZone)}`
                 : t(stateKey)
-    // Undo sits with the outcome it reverses: marking published is one tap, so
-    // taking it back is one tap too, even before the list behind the sheet
-    // has caught up (a failed list refresh must not strand the change).
-    const undoOffered = notice === 'pub_marked_published' && (publishedNow || flags.canUndoPublish)
+    const undoOffered =
+        notice === 'pub_marked_published' &&
+        (publishedNow ||
+            (actions.canWrite && activeDeliveryMode === 'manual' && activeState === 'published'))
+
+    const remoteRemovalLine =
+        activeState === 'published' && activeRemoteRemoval !== null
+            ? remoteRemovalStatusText(say, activeRemoteRemoval, {
+                  platformName,
+                  unpublish: traits.provider?.unpublishesOnRemoteRemoval === true,
+                  retraction: traits.isCustomRetraction,
+                  formatDate: ts => formatScheduledDateTime(locale, ts, projectTimeZone),
+              })
+            : null
+
+    const removeMenuLabel =
+        traits.provider?.unpublishesOnRemoteRemoval === true
+            ? say('publication_remote_removal_dev_action')
+            : traits.isCustomRetraction
+              ? say('publication_remote_removal_custom_action')
+              : activeRemoteRemoval?.state === 'failed'
+                ? say('publication_remote_removal_retry_action', { platform: platformName })
+                : say('publication_remote_removal_action', { platform: platformName })
+
+    const menuGroups = useMemo<readonly (readonly MenuItem[])[]>(() => {
+        const postGroup: MenuItem[] = []
+        if (actions.canEditInMenu) {
+            postGroup.push({
+                id: 'edit-post',
+                label: t('compose_edit'),
+                icon: 'pen',
+                onPress: () => {
+                    onClose()
+                    router.push(`/compose?postId=${encodeURIComponent(item.postId)}`)
+                },
+            })
+        }
+        if (actions.canDuplicatePost) {
+            postGroup.push({
+                id: 'duplicate-post',
+                label: say('post_duplicate_as_draft'),
+                icon: 'copy',
+                onPress: () => void doDuplicatePost(),
+            })
+        }
+        if (actions.canShareForReview) {
+            postGroup.push({
+                id: 'share-review',
+                label: say('approval_share_for_review'),
+                icon: 'share',
+                onPress: () => {
+                    onClose()
+                    router.push(
+                        `/publication-review-links?publicationId=${encodeURIComponent(item.id)}&postId=${encodeURIComponent(item.postId)}`
+                    )
+                },
+            })
+        }
+
+        const channelGroup: MenuItem[] = []
+        if (actions.canCopyTitle && headlineBlock !== null) {
+            channelGroup.push({
+                id: 'copy-title',
+                label: t('pub_copy_title'),
+                icon: 'copy',
+                onPress: () => void copyBlock(headlineBlock),
+            })
+        }
+        if (actions.canMarkPublishedInMenu) {
+            channelGroup.push({
+                id: 'mark-published',
+                label: t('pub_mark_published'),
+                icon: 'check',
+                onPress: () => setHandedOver(true),
+            })
+        }
+        if (actions.canDuplicateDraft) {
+            channelGroup.push({
+                id: 'duplicate-draft',
+                label: say('queue_duplicate_draft'),
+                icon: 'copy',
+                onPress: () => void doDuplicateDraft(),
+            })
+        }
+        if (actions.canSubmitForApproval) {
+            channelGroup.push({
+                id: 'submit-approval',
+                label: say('assistant_action_submit_for_approval'),
+                icon: 'check',
+                onPress: () => {
+                    setRescheduleOpen(false)
+                    setMoveOpen(false)
+                    setApprovalCivil(initialCivil(null, projectTimeZone))
+                    setApprovalOpen(true)
+                },
+            })
+        }
+        if (actions.canMoveChannel) {
+            channelGroup.push({
+                id: 'move-channel',
+                label: say('publication_move_action'),
+                icon: 'repeat',
+                onPress: () => {
+                    setRescheduleOpen(false)
+                    setApprovalOpen(false)
+                    setCadence(null)
+                    setMoveOpen(true)
+                },
+            })
+        }
+        if (actions.canRemoteEdit) {
+            channelGroup.push({
+                id: 'edit-remote',
+                label: say('publication_edit_action', { platform: platformName }),
+                icon: 'pen',
+                onPress: () => {
+                    onClose()
+                    router.push(
+                        `/publication-edit?publicationId=${encodeURIComponent(item.id)}&platform=${encodeURIComponent(platformName)}&channel=${encodeURIComponent(channelLabel)}&thread=${isThread ? '1' : '0'}`
+                    )
+                },
+            })
+        }
+        if (actions.canRemotePin) {
+            channelGroup.push({
+                id: 'pin-remote',
+                label: actions.remotePinned
+                    ? say('publication_pin_unpin_action', { platform: platformName })
+                    : say('publication_pin_action', { platform: platformName }),
+                icon: 'pin',
+                onPress: askTogglePin,
+            })
+        }
+
+        const destructiveGroup: MenuItem[] = []
+        if (actions.canCancelPublication) {
+            destructiveGroup.push({
+                id: 'cancel-publication',
+                label: say('publication_cancel_submit'),
+                icon: 'close',
+                destructive: true,
+                onPress: askCancelPublication,
+            })
+        }
+        if (actions.canCancelAllScheduled) {
+            destructiveGroup.push({
+                id: 'cancel-all',
+                label: say('post_cancel_all'),
+                icon: 'close',
+                destructive: true,
+                onPress: askCancelAllScheduled,
+            })
+        }
+        if (actions.canDeleteDraft) {
+            destructiveGroup.push({
+                id: 'delete-draft',
+                label: say('queue_delete_draft_submit'),
+                icon: 'trash',
+                destructive: true,
+                onPress: askDeleteDraft,
+            })
+        }
+        if (actions.canRemoteRemove) {
+            destructiveGroup.push({
+                id: 'remove-remote',
+                label: removeMenuLabel,
+                icon: 'trash',
+                destructive: true,
+                onPress: askRemoveRemote,
+            })
+        }
+        if (actions.canDeletePost) {
+            destructiveGroup.push({
+                id: 'delete-post',
+                label: say('post_move_to_trash'),
+                icon: 'trash',
+                destructive: true,
+                onPress: askDeletePost,
+            })
+        }
+
+        return [postGroup, channelGroup, destructiveGroup].filter(group => group.length > 0)
+    }, [
+        actions,
+        channelLabel,
+        headlineBlock,
+        isThread,
+        item.id,
+        item.postId,
+        platformName,
+        projectTimeZone,
+        removeMenuLabel,
+        router,
+        say,
+        t,
+    ])
 
     const asking =
         publishConfirmOpen ||
-        cancelConfirmOpen ||
         cadence !== null ||
         rescheduleOpen ||
+        approvalOpen ||
+        moveOpen ||
         urlDiscardOpen
     useEffect(() => onAsking(asking), [asking, onAsking])
     useEffect(() => {
         guard.current = {
             canDismiss: () => {
-                // Drag and backdrop dismissals pass here before animating
-                // away: a typed link holds the sheet back and asks instead.
                 if (busyRef.current) return false
                 if (urlDiscardOpen) return false
                 if (unsaved) {
@@ -790,8 +1727,6 @@ function PublicationDetail({
                 return true
             },
             onCloseRequest: () => {
-                // Hardware back steps out of the confirm that is open
-                // first; only a back with nothing open closes the sheet.
                 if (cadence !== null) {
                     setCadence(null)
                     return true
@@ -800,16 +1735,16 @@ function PublicationDetail({
                     setPublishConfirmOpen(false)
                     return true
                 }
-                if (cancelConfirmOpen) {
-                    setCancelConfirmOpen(false)
-                    return true
-                }
                 if (rescheduleOpen) {
                     setRescheduleOpen(false)
                     return true
                 }
-                if (overflowOpen) {
-                    setOverflowOpen(false)
+                if (approvalOpen) {
+                    setApprovalOpen(false)
+                    return true
+                }
+                if (moveOpen) {
+                    setMoveOpen(false)
                     return true
                 }
                 if (urlDiscardOpen) {
@@ -824,6 +1759,8 @@ function PublicationDetail({
             },
         }
     })
+
+    const platformReviewActions = platformReviewQuery.data ?? []
 
     return (
         <>
@@ -909,7 +1846,7 @@ function PublicationDetail({
                         ) : null}
                     </Text>
                 )}
-                {item.deliveryMode === 'manual' && failedReason === null ? (
+                {activeDeliveryMode === 'manual' && failedReason === null ? (
                     <Text
                         style={{
                             color: theme.muted,
@@ -917,6 +1854,47 @@ function PublicationDetail({
                             fontSize: 13,
                         }}>
                         {t('pub_delivery_manual')}
+                    </Text>
+                ) : null}
+                {pinQuery.data?.pinned === true && liveOnPlatform ? (
+                    <Text
+                        style={{
+                            color: theme.muted,
+                            fontFamily: fontFor(400, locale),
+                            fontSize: 13,
+                        }}>
+                        {say('publication_pin_pinned', { platform: platformName })}
+                    </Text>
+                ) : null}
+                {remoteRemovalLine !== null ? (
+                    <Text
+                        style={{
+                            color:
+                                activeRemoteRemoval?.state === 'failed'
+                                    ? theme.danger
+                                    : activeRemoteRemoval?.state === 'ambiguous'
+                                      ? theme.attention
+                                      : theme.muted,
+                            fontFamily: fontFor(400, locale),
+                            fontSize: 13,
+                        }}>
+                        {remoteRemovalLine}
+                    </Text>
+                ) : null}
+                {activeState === 'draft' && editor?.movement?.requestedScheduledAt != null ? (
+                    <Text
+                        style={{
+                            color: theme.muted,
+                            fontFamily: fontFor(400, locale),
+                            fontSize: 13,
+                        }}>
+                        {say('publication_move_requested', {
+                            time: formatScheduledDateTime(
+                                locale,
+                                editor.movement.requestedScheduledAt,
+                                projectTimeZone
+                            ),
+                        })}
                     </Text>
                 ) : null}
             </View>
@@ -988,27 +1966,27 @@ function PublicationDetail({
                             color: theme.accent,
                             fontFamily: fontFor(400, locale),
                             fontSize: 14,
-                            ...contentTextStyle(item.externalUrl),
+                            ...contentTextStyle(activeExternalUrl),
                         }}>
-                        {item.externalUrl}
+                        {activeExternalUrl}
                     </Text>
                 </Pressable>
-            ) : item.externalUrl !== null && item.externalUrl.length > 0 ? (
+            ) : activeExternalUrl !== null && activeExternalUrl.length > 0 ? (
                 <Text
                     numberOfLines={2}
                     style={{
                         color: theme.muted,
                         fontFamily: fontFor(400, locale),
                         fontSize: 14,
-                        ...contentTextStyle(item.externalUrl),
+                        ...contentTextStyle(activeExternalUrl),
                     }}>
-                    {item.externalUrl}
+                    {activeExternalUrl}
                 </Text>
             ) : null}
 
             {editor !== null && preview !== null ? <PostPreview {...preview} /> : null}
 
-            {actionError !== null ? <ErrorBanner message={t(actionError)} /> : null}
+            {actionError !== null ? <ErrorBanner message={actionError} /> : null}
             {listRefreshFailed ? <ErrorBanner message={t('pub_list_refresh_failed')} /> : null}
             {notice !== null ? (
                 <View style={{ gap: 8 }}>
@@ -1043,7 +2021,27 @@ function PublicationDetail({
                 />
             ) : null}
 
-            {handedOver && flags.canMarkPublished ? (
+            {actions.canReconcileAmbiguous ? (
+                <AmbiguousOutcomePanel
+                    busy={busy === 'reconcile'}
+                    error={null}
+                    threadMessage={uncertainThread}
+                    onResolve={doReconcile}
+                    onDirtyChange={setUnsavedReconcile}
+                />
+            ) : null}
+
+            {actions.canWrite && platformReviewActions.length > 0 ? (
+                <UncertainPlatformActionsPanel
+                    actions={platformReviewActions}
+                    externalUrl={externalUrl}
+                    busy={busy === 'platformReview'}
+                    error={null}
+                    onResolve={doResolvePlatformAction}
+                />
+            ) : null}
+
+            {handedOver && actions.primary === 'mark_published' ? (
                 <Text
                     accessibilityRole="header"
                     accessibilityLiveRegion="polite"
@@ -1055,14 +2053,14 @@ function PublicationDetail({
                     {t('share_is_published')}
                 </Text>
             ) : null}
-            {flags.canMarkPublished && (handedOver || !canShareOut()) ? (
+            {actions.primary === 'mark_published' ? (
                 <TextField
                     label={t('pub_published_url_label')}
                     value={publishedUrl}
                     onChangeText={value => {
                         setPublishedUrl(value)
                         setUrlInvalid(false)
-                        if (actionError === 'pub_url_invalid') {
+                        if (actionError === t('pub_url_invalid')) {
                             setActionError(null)
                         }
                     }}
@@ -1082,7 +2080,7 @@ function PublicationDetail({
                             unsavedComment ? say('first_comment_title') : t('pub_discard_url_title')
                         }
                         detail={
-                            unsavedComment
+                            unsavedComment || unsavedReconcile
                                 ? say('common_unsaved_changes')
                                 : t('pub_discard_url_detail')
                         }
@@ -1102,13 +2100,13 @@ function PublicationDetail({
                 </View>
             ) : null}
 
-            {publishConfirmOpen && flags.needsMarkConfirm ? (
+            {publishConfirmOpen && actions.needsMarkConfirm ? (
                 <View style={{ gap: 8 }}>
                     <ConfirmSubject
                         title={channelName}
                         detail={
-                            item.scheduledAt !== null
-                                ? `${t('pub_scheduled_for')} ${formatScheduledDateTime(locale, item.scheduledAt, projectTimeZone)}`
+                            activeScheduledAt !== null
+                                ? `${t('pub_scheduled_for')} ${formatScheduledDateTime(locale, activeScheduledAt, projectTimeZone)}`
                                 : undefined
                         }
                     />
@@ -1123,10 +2121,10 @@ function PublicationDetail({
                 </View>
             ) : null}
 
-            {!flags.canMarkPublished &&
-            flags.needsReview &&
-            item.deliveryMode === 'manual' &&
-            item.state === 'scheduled' ? (
+            {actions.canWrite &&
+            item.reviewState !== 'compatible' &&
+            activeDeliveryMode === 'manual' &&
+            activeState === 'scheduled' ? (
                 <Text
                     style={{
                         color: theme.ink,
@@ -1137,49 +2135,29 @@ function PublicationDetail({
                 </Text>
             ) : null}
 
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                {/* A draft has nothing else to do here: editing takes the main place. */}
-                {canEdit && item.state === 'draft' ? (
-                    <ActionButton
-                        label={t('compose_edit')}
-                        icon="pen"
-                        style={{ flex: 1, minHeight: 44 }}
-                        disabled={busy !== null}
-                        onPress={() => {
-                            onClose()
-                            router.push(`/compose?postId=${encodeURIComponent(item.postId)}`)
-                        }}
-                    />
-                ) : null}
-                {flags.canRetry ? (
-                    <ActionButton
-                        label={t('pub_retry_delivery')}
-                        icon="restart"
-                        loading={busy === 'retry'}
-                        disabled={busy !== null}
-                        onPress={() => void doRetry()}
-                        style={{ flex: 1, minHeight: 44 }}
-                    />
-                ) : flags.canMarkPublished ? (
-                    publishConfirmOpen && flags.needsMarkConfirm ? (
-                        <>
-                            <ActionButton
-                                label={t('pub_mark_published')}
-                                icon="check"
-                                loading={busy === 'publish'}
-                                disabled={busy !== null}
-                                onPress={() => void doPublish()}
-                                style={{ flex: 1, minHeight: 44 }}
-                            />
-                            <ActionButton
-                                label={t('common_cancel')}
-                                variant="ghost"
-                                disabled={busy !== null}
-                                onPress={() => setPublishConfirmOpen(false)}
-                                style={{ minHeight: 44 }}
-                            />
-                        </>
-                    ) : canShareOut() && !handedOver ? (
+            {actions.primary !== null || bodyBlock !== null || menuGroups.length > 0 ? (
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                    {actions.primary === 'edit_post' ? (
+                        <ActionButton
+                            label={t('compose_edit')}
+                            icon="pen"
+                            style={{ flex: 1, minHeight: 44 }}
+                            disabled={busy !== null}
+                            onPress={() => {
+                                onClose()
+                                router.push(`/compose?postId=${encodeURIComponent(item.postId)}`)
+                            }}
+                        />
+                    ) : actions.primary === 'retry' ? (
+                        <ActionButton
+                            label={t('pub_retry_delivery')}
+                            icon="restart"
+                            loading={busy === 'retry'}
+                            disabled={busy !== null}
+                            onPress={() => void doRetry()}
+                            style={{ flex: 1, minHeight: 44 }}
+                        />
+                    ) : actions.primary === 'share_manual' ? (
                         <ActionButton
                             label={say('manual_kit_share')}
                             icon="share"
@@ -1188,140 +2166,113 @@ function PublicationDetail({
                             onPress={() => void handOver()}
                             style={{ flex: 1, minHeight: 44 }}
                         />
-                    ) : (
+                    ) : actions.primary === 'mark_published' ? (
+                        publishConfirmOpen && actions.needsMarkConfirm ? (
+                            <>
+                                <ActionButton
+                                    label={t('pub_mark_published')}
+                                    icon="check"
+                                    loading={busy === 'publish'}
+                                    disabled={busy !== null}
+                                    onPress={() => void doPublish()}
+                                    style={{ flex: 1, minHeight: 44 }}
+                                />
+                                <ActionButton
+                                    label={t('common_cancel')}
+                                    variant="ghost"
+                                    disabled={busy !== null}
+                                    onPress={() => setPublishConfirmOpen(false)}
+                                    style={{ minHeight: 44 }}
+                                />
+                            </>
+                        ) : (
+                            <ActionButton
+                                label={t('pub_mark_published')}
+                                icon="check"
+                                loading={busy === 'publish'}
+                                disabled={busy !== null}
+                                onPress={() => {
+                                    if (actions.needsMarkConfirm) {
+                                        if (!publishedUrlRefused()) setPublishConfirmOpen(true)
+                                    } else {
+                                        void doPublish()
+                                    }
+                                }}
+                                style={{ flex: 1, minHeight: 44 }}
+                            />
+                        )
+                    ) : actions.primary === 'confirm_planned' ? (
                         <ActionButton
-                            label={t('pub_mark_published')}
+                            label={t('pub_confirm_schedule')}
                             icon="check"
-                            loading={busy === 'publish'}
+                            loading={busy === 'confirm'}
+                            disabled={busy !== null}
+                            onPress={() => void doConfirmPlanned()}
+                            style={{ flex: 1, minHeight: 44 }}
+                        />
+                    ) : actions.primary === 'reschedule' ? (
+                        <ActionButton
+                            label={t('pub_reschedule')}
+                            icon="calendar"
                             disabled={busy !== null}
                             onPress={() => {
-                                if (flags.needsMarkConfirm) {
-                                    if (!publishedUrlRefused()) setPublishConfirmOpen(true)
-                                } else {
-                                    void doPublish()
-                                }
+                                if (rescheduleOpen) setRescheduleOpen(false)
+                                else openReschedule()
                             }}
                             style={{ flex: 1, minHeight: 44 }}
                         />
-                    )
-                ) : flags.canConfirmPlanned ? (
-                    <ActionButton
-                        label={t('pub_confirm_schedule')}
-                        icon="check"
-                        loading={busy === 'confirm'}
-                        disabled={busy !== null}
-                        onPress={() => void doConfirmPlanned()}
-                        style={{ flex: 1, minHeight: 44 }}
-                    />
-                ) : flags.canReschedule ? (
-                    <ActionButton
-                        label={t('pub_reschedule')}
-                        icon="calendar"
-                        disabled={busy !== null}
-                        onPress={() => {
-                            if (rescheduleOpen) {
-                                setRescheduleOpen(false)
-                            } else {
-                                openReschedule()
-                            }
-                        }}
-                        style={{ flex: 1, minHeight: 44 }}
-                    />
-                ) : item.state === 'cancelled' ? (
-                    <ActionButton
-                        label={say('publication_restore')}
-                        variant="secondary"
-                        icon="undoLeft"
-                        iconMirrored={rtl}
-                        loading={busy === 'restore'}
-                        disabled={busy !== null}
-                        onPress={() => void doRestore()}
-                        style={{ flex: 1, minHeight: 44 }}
-                    />
-                ) : flags.canUndoPublish && !undoOffered ? (
-                    <ActionButton
-                        label={t('pub_undo_publish')}
-                        variant="secondary"
-                        icon="undoLeft"
-                        iconMirrored={rtl}
-                        disabled={busy !== null}
-                        onPress={() => void doUndo()}
-                        style={{ flex: 1, minHeight: 44 }}
-                    />
-                ) : null}
-                {bodyBlock !== null ? (
-                    <IconButton
-                        icon={copied === 'body' ? 'check' : 'copy'}
-                        label={t('pub_copy_text')}
-                        disabled={busy !== null}
-                        onPress={() => void copyBlock(bodyBlock)}
-                    />
-                ) : null}
-                {headlineBlock !== null ? (
-                    <IconButton
-                        icon="dots"
-                        label={t('pub_more_actions')}
-                        disabled={busy !== null}
-                        onPress={() => setOverflowOpen(open => !open)}
-                    />
-                ) : null}
-            </View>
-
-            {/* Published some other way: the same question, without sharing first. */}
-            {flags.canMarkPublished && canShareOut() && !handedOver ? (
-                <ActionButton
-                    label={t('pub_mark_published')}
-                    icon="check"
-                    variant="ghost"
-                    disabled={busy !== null || handing}
-                    onPress={() => setHandedOver(true)}
-                />
-            ) : null}
-
-            {canEdit && item.state !== 'draft' ? (
-                <ActionButton
-                    label={t('compose_edit')}
-                    icon="pen"
-                    variant="secondary"
-                    disabled={busy !== null}
-                    onPress={() => {
-                        onClose()
-                        router.push(`/compose?postId=${encodeURIComponent(item.postId)}`)
-                    }}
-                />
-            ) : null}
-
-            {overflowOpen && headlineBlock !== null ? (
-                <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={t('pub_copy_title')}
-                    accessibilityState={{ disabled: busy !== null }}
-                    disabled={busy !== null}
-                    onPress={() => {
-                        setOverflowOpen(false)
-                        void copyBlock(headlineBlock)
-                    }}
-                    style={{
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        gap: 10,
-                        minHeight: 44,
-                        opacity: busy !== null ? 0.5 : 1,
-                    }}>
-                    <SolarIcon
-                        name={copied === 'headline' ? 'check' : 'copy'}
-                        color={theme.ink}
-                        size={18}
-                    />
-                    <Text
-                        style={{
-                            color: theme.ink,
-                            fontFamily: fontFor(500, locale),
-                            fontSize: 15,
-                        }}>
-                        {t('pub_copy_title')}
-                    </Text>
-                </Pressable>
+                    ) : actions.primary === 'restore' ? (
+                        <ActionButton
+                            label={say('publication_restore')}
+                            variant="secondary"
+                            icon="undoLeft"
+                            iconMirrored={rtl}
+                            loading={busy === 'restore'}
+                            disabled={busy !== null}
+                            onPress={() => void doRestore()}
+                            style={{ flex: 1, minHeight: 44 }}
+                        />
+                    ) : actions.primary === 'undo_publish' && !undoOffered ? (
+                        <ActionButton
+                            label={t('pub_undo_publish')}
+                            variant="secondary"
+                            icon="undoLeft"
+                            iconMirrored={rtl}
+                            loading={busy === 'undo'}
+                            disabled={busy !== null}
+                            onPress={() => void doUndo()}
+                            style={{ flex: 1, minHeight: 44 }}
+                        />
+                    ) : (
+                        <View style={{ flex: 1 }} />
+                    )}
+                    {bodyBlock !== null ? (
+                        <IconButton
+                            icon={copied === 'body' ? 'check' : 'copy'}
+                            label={t('pub_copy_text')}
+                            disabled={busy !== null}
+                            onPress={() => void copyBlock(bodyBlock)}
+                        />
+                    ) : null}
+                    {menuGroups.length > 0 ? (
+                        <Menu
+                            label={t('pub_more_actions')}
+                            groups={menuGroups}
+                            disabled={busy !== null}
+                            style={{
+                                width: 44,
+                                height: 44,
+                                borderRadius: RADIUS_SM,
+                                borderCurve: 'continuous',
+                                backgroundColor: theme.recessed,
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                opacity: busy !== null ? 0.45 : 1,
+                            }}>
+                            <SolarIcon name="dots" color={theme.ink} size={20} />
+                        </Menu>
+                    ) : null}
+                </View>
             ) : null}
 
             {cadence?.kind === 'retry' ? (
@@ -1333,7 +2284,7 @@ function PublicationDetail({
                 />
             ) : null}
 
-            {flags.canReschedule && rescheduleOpen ? (
+            {actions.primary === 'reschedule' && rescheduleOpen ? (
                 <View style={{ gap: 10 }}>
                     <DateTimePickerFields
                         civil={civil}
@@ -1378,106 +2329,32 @@ function PublicationDetail({
                 />
             ) : null}
 
-            {flags.canCancel ? (
-                cancelConfirmOpen ? (
-                    <View style={{ gap: 8 }}>
-                        <ConfirmSubject
-                            title={channelName}
-                            detail={
-                                item.scheduledAt !== null
-                                    ? formatScheduledDateTime(
-                                          locale,
-                                          item.scheduledAt,
-                                          projectTimeZone
-                                      )
-                                    : undefined
-                            }
-                        />
-                        <Text
-                            style={{
-                                color: theme.ink,
-                                fontFamily: fontFor(400, locale),
-                                fontSize: 14,
-                            }}>
-                            {t('pub_cancel_confirm')}
-                        </Text>
-                        <View
-                            style={{
-                                flexDirection: 'row',
-                                alignItems: 'center',
-                                gap: 20,
-                            }}>
-                            <Pressable
-                                accessibilityRole="button"
-                                accessibilityLabel={t('pub_cancel_publication')}
-                                accessibilityState={{ disabled: busy !== null }}
-                                disabled={busy !== null}
-                                onPress={() => void doCancel()}
-                                style={{
-                                    flexDirection: 'row',
-                                    alignItems: 'center',
-                                    gap: 8,
-                                    minHeight: 48,
-                                    justifyContent: 'center',
-                                    opacity: busy !== null && busy !== 'cancel' ? 0.5 : 1,
-                                }}>
-                                {busy === 'cancel' ? (
-                                    <ActivityIndicator color={theme.danger} size="small" />
-                                ) : null}
-                                <Text
-                                    style={{
-                                        color: theme.danger,
-                                        fontFamily: fontFor(600, locale),
-                                        fontSize: 15,
-                                    }}>
-                                    {t('pub_cancel_publication')}
-                                </Text>
-                            </Pressable>
-                            <Pressable
-                                accessibilityRole="button"
-                                accessibilityLabel={t('pub_keep_publication')}
-                                accessibilityState={{ disabled: busy !== null }}
-                                disabled={busy !== null}
-                                onPress={() => setCancelConfirmOpen(false)}
-                                style={{
-                                    minHeight: 48,
-                                    justifyContent: 'center',
-                                    opacity: busy !== null ? 0.5 : 1,
-                                }}>
-                                <Text
-                                    style={{
-                                        color: theme.ink,
-                                        fontFamily: fontFor(500, locale),
-                                        fontSize: 15,
-                                    }}>
-                                    {t('pub_keep_publication')}
-                                </Text>
-                            </Pressable>
-                        </View>
-                    </View>
-                ) : (
-                    <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel={t('pub_cancel_publication')}
-                        accessibilityState={{ disabled: busy !== null }}
-                        disabled={busy !== null}
-                        onPress={() => setCancelConfirmOpen(true)}
-                        style={{
-                            minHeight: 44,
-                            justifyContent: 'center',
-                            opacity: busy !== null ? 0.5 : 1,
-                        }}>
-                        <Text
-                            style={{
-                                color: theme.danger,
-                                fontFamily: fontFor(500, locale),
-                                fontSize: 15,
-                            }}>
-                            {t('pub_cancel_publication')}
-                        </Text>
-                    </Pressable>
-                )
+            {approvalOpen && actions.canSubmitForApproval ? (
+                <SubmitApprovalPanel
+                    civil={approvalCivil}
+                    onChangeCivil={setApprovalCivil}
+                    busy={busy === 'approval'}
+                    projectTimeZone={projectTimeZone}
+                    onSubmit={doSubmitApproval}
+                    onCancel={() => setApprovalOpen(false)}
+                />
             ) : null}
+
+            {moveOpen && actions.canMoveChannel ? (
+                <MoveChannelPanel
+                    targets={moveTargets}
+                    initialMode={activeDeliveryMode}
+                    busy={busy === 'move'}
+                    cadenceConflict={cadence?.kind === 'move' ? cadence.conflict : null}
+                    onMove={doMoveChannel}
+                    onDismissCadence={() => setCadence(null)}
+                    onCancel={() => {
+                        setCadence(null)
+                        setMoveOpen(false)
+                    }}
+                />
+            ) : null}
+
             {/* A question opens at the end of the sheet: these step aside, and keep what was typed. */}
             <View style={asking ? { display: 'none' } : { gap: 16 }}>
                 {editor !== null ? (
@@ -1500,9 +2377,3 @@ function PublicationDetail({
         </>
     )
 }
-
-/**
- * One media tile. A thumbnail that cannot be shown as an image (a non-image
- * asset, or the web preview, whose image requests carry no auth headers)
- * falls back to a media icon instead of a broken frame.
- */

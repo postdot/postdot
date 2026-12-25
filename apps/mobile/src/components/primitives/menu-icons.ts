@@ -8,6 +8,7 @@ export const MENU_ICONS: Record<MenuIcon, number> = {
     cpu: require('../../../assets/menu/cpu.xml'),
     folder: require('../../../assets/menu/folder.xml'),
     palette: require('../../../assets/menu/palette.xml'),
+    repeat: require('../../../assets/menu/repeat.xml'),
     restart: require('../../../assets/menu/restart.xml'),
     copy: require('../../../assets/menu/copy.xml'),
     gallery: require('../../../assets/menu/gallery.xml'),

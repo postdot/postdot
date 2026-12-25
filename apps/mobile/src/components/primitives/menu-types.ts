@@ -17,6 +17,7 @@ export type MenuIcon =
     | 'pin'
     | 'plug'
     | 'plus'
+    | 'repeat'
     | 'restart'
     | 'settings'
     | 'share'

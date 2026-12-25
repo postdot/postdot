@@ -19,6 +19,8 @@ export function TextField({
     invalid = false,
     placeholder,
     secureTextEntry = false,
+    multiline = false,
+    maxLength,
     editable = true,
     keyboardType,
     autoCapitalize = 'none',
@@ -43,6 +45,8 @@ export function TextField({
     readonly invalid?: boolean
     readonly placeholder?: string
     readonly secureTextEntry?: boolean
+    readonly multiline?: boolean
+    readonly maxLength?: number
     readonly editable?: boolean
     readonly keyboardType?: 'default' | 'email-address' | 'url' | 'number-pad'
     readonly autoCapitalize?: 'none' | 'sentences'
@@ -83,11 +87,13 @@ export function TextField({
                 placeholder={placeholder}
                 placeholderTextColor={theme.muted}
                 secureTextEntry={secureTextEntry}
+                multiline={multiline}
+                maxLength={maxLength}
                 editable={editable}
                 keyboardType={keyboardType}
                 autoCapitalize={autoCapitalize}
                 autoComplete={autoComplete}
-                autoCorrect={false}
+                autoCorrect={multiline}
                 onFocus={() => setFocused(true)}
                 onBlur={() => setFocused(false)}
                 style={{
@@ -98,7 +104,13 @@ export function TextField({
                     borderRadius: RADIUS_SM,
                     borderCurve: 'continuous',
                     paddingHorizontal: 16,
-                    minHeight: 52,
+                    ...(multiline
+                        ? {
+                              paddingVertical: 14,
+                              minHeight: 148,
+                              textAlignVertical: 'top' as const,
+                          }
+                        : { minHeight: 52 }),
                     fontFamily: fontFor(400, locale),
                     fontSize: 16,
                     // Content direction follows the typed text (or its

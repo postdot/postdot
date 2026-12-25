@@ -6,7 +6,7 @@ import {
     TextButton,
     useNativeState,
 } from '@expo/ui/jetpack-compose'
-import { useSyncExternalStore } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 
 import { askedNow, closeQuestion, onAsk, type Asked } from '../lib/ask'
 import { useApp } from '../lib/state'
@@ -24,6 +24,7 @@ function Dialog({ asked }: { readonly asked: Asked }) {
     const start = asked.kind === 'name' ? asked.value : ''
     const typed = useNativeState(start)
     const selection = useNativeState({ start: 0, end: start.length })
+    const [validationError, setValidationError] = useState<string | null>(null)
     const words = (text: string, weight: 400 | 500 | 600, size: number, color?: string) => (
         <Text
             {...(color === undefined ? {} : { color })}
@@ -32,11 +33,26 @@ function Dialog({ asked }: { readonly asked: Asked }) {
         </Text>
     )
     function agree() {
+        if (asked.kind === 'name') {
+            const value = typed.get().trim().slice(0, asked.maxLength)
+            if (value === '' && asked.allowEmpty !== true) {
+                closeQuestion()
+                return
+            }
+            const problem = asked.validate?.(value) ?? null
+            if (problem !== null) {
+                setValidationError(problem)
+                return
+            }
+            closeQuestion()
+            asked.onName(value)
+            return
+        }
         closeQuestion()
-        if (asked.kind === 'name') asked.onName(typed.get())
-        else asked.onYes()
+        asked.onYes()
     }
     const loses = asked.kind === 'confirm' && asked.destructive
+    const supporting = validationError ?? (asked.kind === 'name' ? asked.detail : undefined)
     return (
         <Host
             colorScheme={dark ? 'dark' : 'light'}
@@ -56,22 +72,45 @@ function Dialog({ asked }: { readonly asked: Asked }) {
                         <OutlinedTextField
                             autoFocus
                             singleLine
+                            isError={validationError !== null}
+                            maxLength={asked.maxLength}
                             value={typed}
                             selection={selection}
+                            onValueChange={() => {
+                                if (validationError !== null) setValidationError(null)
+                            }}
                             textStyle={{ fontFamily: fontFor(400, locale), fontSize: 16 }}
-                            keyboardOptions={{ imeAction: 'done', capitalization: 'sentences' }}
+                            keyboardOptions={{
+                                imeAction: 'done',
+                                keyboardType: asked.keyboardType === 'url' ? 'uri' : 'text',
+                                capitalization: asked.keyboardType === 'url' ? 'none' : 'sentences',
+                            }}
                             keyboardActions={{ onDone: agree }}
                             colors={{
                                 focusedTextColor: theme.ink,
                                 unfocusedTextColor: theme.ink,
                                 focusedIndicatorColor: theme.ink,
                                 unfocusedIndicatorColor: theme.border,
+                                errorIndicatorColor: theme.danger,
+                                errorSupportingTextColor: theme.danger,
+                                focusedSupportingTextColor: theme.muted,
+                                unfocusedSupportingTextColor: theme.muted,
                                 cursorColor: theme.accent,
                             }}>
                             {asked.placeholder === undefined ? null : (
                                 <OutlinedTextField.Placeholder>
                                     {words(asked.placeholder, 400, 16, theme.muted)}
                                 </OutlinedTextField.Placeholder>
+                            )}
+                            {supporting === undefined ? null : (
+                                <OutlinedTextField.SupportingText>
+                                    {words(
+                                        supporting,
+                                        400,
+                                        13,
+                                        validationError !== null ? theme.danger : theme.muted
+                                    )}
+                                </OutlinedTextField.SupportingText>
                             )}
                         </OutlinedTextField>
                     </AlertDialog.Text>

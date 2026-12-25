@@ -1,3 +1,4 @@
+import { isRemoteRemovalRunning } from '@postdot/core'
 import { Button, buttonVariants } from '@postdot/ui/components/button'
 import { CheckIcon } from '@solar-icons/react/linear/check'
 import { RestartIcon } from '@solar-icons/react/linear/restart'
@@ -13,8 +14,6 @@ import {
     needsManualPublishConfirmation,
 } from '@/lib/publication-lifecycle'
 import * as m from '@/paraglide/messages.js'
-
-const REMOTE_REMOVAL_STALE_AFTER_MS = 2 * 60_000
 
 /**
  * The channel's next action and anything that blocks it, above the content (UX-774). The
@@ -69,10 +68,7 @@ export function PublicationLifecyclePanel({
     const remoteRemoval = publication.remoteRemoval ?? null
     // A claim outlives its lease only when the server stopped mid-removal; the next attempt
     // recovers it from the channel menu.
-    const remoteRemovalRunning =
-        remoteRemoval?.state === 'running' &&
-        remoteRemoval.requestedAt !== null &&
-        Date.now() - remoteRemoval.requestedAt < REMOTE_REMOVAL_STALE_AFTER_MS
+    const remoteRemovalRunning = isRemoteRemovalRunning(remoteRemoval)
     const showRemoteReconnect =
         !remoteRemovalUnavailable &&
         publication.state === 'published' &&
