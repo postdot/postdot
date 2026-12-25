@@ -628,6 +628,18 @@ channel. Edit the rows, check them with `posts import-csv --file posts.csv
 stdout unless `--output` names a file, and `--json` returns the filename and the
 document together.
 
+### Export performance as CSV
+
+```sh
+postdot analytics export-csv --project "$PROJECT_ID" --output performance.csv
+postdot analytics export-csv --project "$PROJECT_ID" --channel "$CHANNEL_ID" --tag "$TAG_ID"
+```
+
+One row per collected number of each published publication: likes, replies, impressions
+and what else the network reports. A number that was never collected has a row with the
+availability `not_collected` and no value. `--from` and `--to` are epoch milliseconds on
+the publish time, both inclusive, and `--tag` keeps publications carrying every given tag.
+
 ### Export publications as CSV
 
 ```sh

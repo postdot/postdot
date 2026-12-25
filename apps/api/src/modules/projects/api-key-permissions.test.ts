@@ -96,6 +96,7 @@ describe('user API-key capability policy', () => {
         ['POST', '/api/projects/project-1/posts', 'publication:manage'],
         ['POST', '/api/projects/project-1/posts/import-csv', 'publication:manage'],
         ['GET', '/api/projects/project-1/posts/import/template.csv', 'project:read'],
+        ['GET', '/api/projects/project-1/analytics/export.csv', 'project:read'],
         ['GET', '/api/projects/project-1/publications/export.csv', 'project:read'],
         ['PATCH', '/api/projects/project-1/posts/post-1', 'publication:manage'],
         ['PUT', '/api/projects/project-1/posts/post-1/composition', 'publication:manage'],

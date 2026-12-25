@@ -50,6 +50,45 @@ export interface TopPublicationsResult extends RankedAnalyticsPublications {
     readonly lastCollectedAt: number | null
 }
 
+export interface PerformanceReadingsInput {
+    readonly projectId: string
+    readonly subjectId: string
+    /** Both bounds are inclusive and on the publish time; an absent one leaves its side open. */
+    readonly from?: number | null
+    readonly to?: number | null
+    readonly channelId?: string | null
+    /** Only publications carrying every one of these tags. */
+    readonly tagIds?: readonly string[]
+    readonly limit: number
+}
+
+/** The latest stored reading of one metric. */
+export interface PerformanceReading {
+    readonly metricName: string
+    readonly value: number | null
+    readonly unit: string
+    readonly aggregation: string
+    readonly availability: string
+    readonly freshness: string
+    readonly observedAt: number | null
+    readonly fetchedAt: number
+}
+
+/** One published destination with every metric last collected for it. */
+export interface PerformancePublication {
+    readonly publicationId: string
+    readonly postId: string
+    readonly title: string | null
+    readonly channelId: string
+    readonly channelName: string
+    /** Who is asked for the numbers; null for a channel no network answers for. */
+    readonly provider: string | null
+    readonly publishedAt: number | null
+    readonly externalId: string | null
+    readonly externalUrl: string | null
+    readonly readings: readonly PerformanceReading[]
+}
+
 export interface WorkspaceAnalyticsInput extends AnalyticsRange {
     readonly workspaceId: string
     /** Projects of the workspace the caller may see, resolved by the API's visibility rules. */
@@ -169,6 +208,13 @@ interface ObservationRow {
     readonly value: number | null
     readonly availability: string
     readonly fetchedAt: number
+}
+
+type PerformancePublicationRow = Omit<PerformancePublication, 'readings'>
+
+interface PerformanceReadingRow extends PerformanceReading {
+    readonly publicationId: string
+    readonly provider: string
 }
 
 interface DeliveryRow {
@@ -397,6 +443,83 @@ export function createAnalyticsInsightsStore(
             select publicationId, metricName, value, availability, fetchedAt
             from ranked
             where rowRank = 1
+        `)
+
+    const performancePublicationRowsStatement = (tagIds: readonly string[]) =>
+        sql.statement<
+            PerformancePublicationRow,
+            [string, number | null, number | null, string | null, number, ...string[]]
+        >(String.raw`
+            select publications.id as publicationId,
+                   publications.post_id as postId,
+                   posts.title as title,
+                   publications.channel_id as channelId,
+                   channels.name as channelName,
+                   (
+                       select publishers.kind
+                       from project_publisher_contexts as publishers
+                       where publishers.project_id = publications.project_id
+                         and publishers.channel_id = publications.channel_id
+                       limit 1
+                   ) as provider,
+                   publications.published_at as publishedAt,
+                   publications.external_id as externalId,
+                   publications.external_url as externalUrl
+            from publications
+            inner join posts
+                on posts.project_id = publications.project_id
+               and posts.id = publications.post_id
+            inner join channels
+                on channels.id = publications.channel_id
+            where publications.project_id = ?1
+              and publications.state = 'published'
+              and (cast(?2 as bigint) is null or publications.published_at >= ?2)
+              and (cast(?3 as bigint) is null or publications.published_at <= ?3)
+              and (cast(?4 as text) is null or publications.channel_id = ?4)
+              and posts.deleted_at is null
+              ${tagIds
+                  .map(
+                      (_, index) => String.raw`and exists (
+                  select 1
+                  from publication_tags
+                  where publication_tags.project_id = publications.project_id
+                    and publication_tags.publication_id = publications.id
+                    and publication_tags.tag_id = ?${index + 6}
+              )`
+                  )
+                  .join('\n              ')}
+            order by publications.published_at desc, publications.id desc
+            limit ?5
+        `)
+
+    const latestReadingsStatement = (ids: readonly string[]) =>
+        sql.statement<PerformanceReadingRow, [string, ...string[]]>(String.raw`
+            with ranked as (
+                select postdot_entity_id as publicationId,
+                       provider,
+                       metric_name as metricName,
+                       value,
+                       unit,
+                       aggregation,
+                       availability,
+                       freshness,
+                       observed_at as observedAt,
+                       fetched_at as fetchedAt,
+                       row_number() over (
+                           partition by postdot_entity_id, metric_name
+                           order by fetched_at desc, id desc
+                       ) as rowRank
+                from provider_analytics_observations
+                where project_id = ?1
+                  and subject_type = 'content'
+                  and postdot_entity_type = 'publication'
+                  and postdot_entity_id in (${ids.map((_, index) => `?${index + 2}`).join(', ')})
+            )
+            select publicationId, provider, metricName, value, unit, aggregation,
+                   availability, freshness, observedAt, fetchedAt
+            from ranked
+            where rowRank = 1
+            order by metricName
         `)
 
     const projectRowsStatement = (ids: readonly string[]) =>
@@ -1038,6 +1161,66 @@ export function createAnalyticsInsightsStore(
          * The workspace roll-up. Visibility is resolved before the read, so a project the
          * caller cannot open is absent rather than zeroed.
          */
+        /**
+         * The numbers behind the period as they were collected, for an export: nothing is
+         * added up, and a publication without a reading is still listed.
+         */
+        async listPerformanceReadings(
+            input: PerformanceReadingsInput
+        ): Promise<readonly PerformancePublication[] | null> {
+            const projectId = requireNonBlank(input.projectId, 'projectId')
+            const subjectId = requireNonBlank(input.subjectId, 'subjectId')
+            const from = input.from == null ? null : requireTimestamp(input.from, 'from')
+            const to = input.to == null ? null : requireTimestamp(input.to, 'to')
+            if (from !== null && to !== null && to < from) {
+                throw new DomainInvariantError(
+                    'invalid_time',
+                    'analytics to must not precede analytics from'
+                )
+            }
+            const tagIds = [...new Set(input.tagIds ?? [])]
+
+            return database.sql.transaction(async () => {
+                if ((await projectAccessStatement.get(projectId, subjectId)) === null) return null
+                if (
+                    input.channelId != null &&
+                    (await channelExistsStatement.get(projectId, input.channelId)) === null
+                )
+                    return null
+
+                const rows = await performancePublicationRowsStatement(tagIds).all(
+                    projectId,
+                    from,
+                    to,
+                    input.channelId ?? null,
+                    input.limit,
+                    ...tagIds
+                )
+                const readings = new Map<string, PerformanceReadingRow[]>()
+                for (const chunk of chunksOf(rows.map(row => row.publicationId))) {
+                    for (const row of await latestReadingsStatement(chunk).all(
+                        projectId,
+                        ...chunk
+                    )) {
+                        const list = readings.get(row.publicationId) ?? []
+                        list.push(row)
+                        readings.set(row.publicationId, list)
+                    }
+                }
+                return rows.map(row => {
+                    const own = readings.get(row.publicationId) ?? []
+                    return {
+                        ...row,
+                        // A channel disconnected since then keeps the numbers it has.
+                        provider: row.provider ?? own[0]?.provider ?? null,
+                        readings: own.map(
+                            ({ publicationId: _, provider: __, ...reading }) => reading
+                        ),
+                    }
+                })
+            }, 'deferred')
+        },
+
         async getWorkspaceAnalytics(
             input: WorkspaceAnalyticsInput
         ): Promise<WorkspaceAnalyticsResult> {

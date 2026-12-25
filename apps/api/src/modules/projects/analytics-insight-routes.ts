@@ -18,7 +18,14 @@ import {
     type ProviderMetricAvailability,
 } from '../../providers/analytics-metrics'
 import { canReadProject } from './authorization'
-import { errorResponse, projectParams } from './models'
+import {
+    errorResponse,
+    parsePublicationTagFilter,
+    projectParams,
+    publicationCsvExportMaximumRows,
+    publicationListQuery,
+} from './models'
+import { performanceCsvDocument } from './performance-export'
 import type { ManualStore } from './types'
 import type { AuthenticatedElysia } from './types'
 
@@ -358,6 +365,71 @@ export function registerAnalyticsInsightRoutes<const Routes extends Record<strin
                 return result === null
                     ? status(404, { error: { code: 'not_found', message: 'Project not found' } })
                     : result
+            }
+        )
+        .get(
+            '/api/projects/:projectId/analytics/export.csv',
+            {
+                auth: true,
+                params: projectParams,
+                query: Type.Object({
+                    from: periodQuery.from,
+                    to: periodQuery.to,
+                    channelId: Type.Optional(Type.String({ minLength: 1 })),
+                    tagIds: publicationListQuery.properties.tagIds,
+                }),
+                response: {
+                    200: Type.String(),
+                    400: errorResponse,
+                    401: errorResponse,
+                    403: errorResponse,
+                    404: errorResponse,
+                    422: errorResponse,
+                },
+                detail: {
+                    operationId: 'exportProjectPerformanceCsv',
+                    summary: 'Download the collected engagement numbers as a CSV file',
+                    description:
+                        'Returns one RFC 4180 CSV row per metric of each published publication, from the latest collection: post, channel, provider, publish time, metric_name, value, unit, availability and when it was read. Nothing is added up. A metric that was never collected has a row with the availability not_collected and no value. from and to are inclusive epoch-millisecond bounds on the publish time, channelId keeps one channel, and tagIds keeps publications carrying every given tag; the selection is repeated in each row. Covers the 5000 most recent publications of the selection. Timestamps are ISO 8601 in UTC. A cell that a spreadsheet could read as a formula is written as plain text. The file is UTF-8, sent as text/csv; charset=utf-8, and is never cached. Reading needs project:read access.',
+                    tags: ['Analytics'],
+                },
+            },
+            async ({ params, query, set, status, user, apiKeyProjectIds }) => {
+                const hidden = { error: { code: 'not_found', message: 'Project not found' } }
+                if (
+                    !(await canReadProject({
+                        access: options.access,
+                        apiKeyProjectIds,
+                        projectId: params.projectId,
+                        userId: user.id,
+                    }))
+                ) {
+                    return status(404, hidden)
+                }
+                const { tagIds } = parsePublicationTagFilter(query.tagIds)
+                const publications = await options.insights.listPerformanceReadings({
+                    projectId: params.projectId,
+                    subjectId: user.id,
+                    from: query.from,
+                    to: query.to,
+                    channelId: query.channelId,
+                    tagIds,
+                    limit: publicationCsvExportMaximumRows,
+                })
+                if (publications === null) return status(404, hidden)
+                const exportedAt = now()
+                set.headers['content-type'] = 'text/csv; charset=utf-8'
+                set.headers['content-disposition'] =
+                    `attachment; filename="postdot-performance-${new Date(exportedAt).toISOString().slice(0, 10)}.csv"`
+                set.headers['cache-control'] = 'no-store'
+                return performanceCsvDocument(publications, {
+                    exportedAt,
+                    projectId: params.projectId,
+                    tagIds,
+                    channelId: query.channelId,
+                    from: query.from,
+                    to: query.to,
+                })
             }
         )
         .get(

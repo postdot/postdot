@@ -1462,6 +1462,11 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
             'Ranked published posts of a period, by the same shared engagement signal the weekly digest uses. A post the providers did not measure is counted in unmeasured and never ranked as zero. Pass channelId or tagId to narrow, limit defaults to 8 and accepts at most 50.',
     },
     {
+        operationId: 'exportProjectPerformanceCsv',
+        guidance:
+            'Returns the collected engagement numbers as CSV text, not JSON: one row per metric of each published publication, never added up. A row with the availability not_collected has no value and is not a zero. Narrow with from and to (epoch milliseconds), channelId or tagIds. Hand the text to the person as a file; to answer a question about performance, prefer list_project_top_publications.',
+    },
+    {
         operationId: 'getChannelBestTimeMatrix',
         guidance:
             'Weekday x hour response matrix for one channel over the last 180 days. status is insufficient below 20 measured posts. bucketHours pools the hour dimension and is stated in the response; cells under three posts are absent, never zero.',

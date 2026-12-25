@@ -21,6 +21,7 @@ import { WhenPanel } from '@/components/performance/performance-when-panel'
 import { WherePanel } from '@/components/performance/performance-where-panel'
 import { QueryErrorState } from '@/components/query-error-state'
 import { api } from '@/lib/api'
+import { downloadCsv, performanceCsvName } from '@/lib/csv-download'
 import { useProjectDashboard } from '@/lib/dashboard-context'
 import { formatDate, formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
@@ -44,7 +45,6 @@ import {
 } from '@/lib/performance-dashboard'
 import { projectQueryKeys } from '@/lib/project-query-keys'
 import { performanceProviderForChannel } from '@/lib/publication-performance'
-import { readPerformanceCsv } from '@/lib/publication-performance-export'
 import * as m from '@/paraglide/messages.js'
 
 /**
@@ -411,33 +411,18 @@ export function ProjectPerformanceDashboard({
         const controller = new AbortController()
         exportAbort.current = controller
         setExporting(true)
-        const exportedAt = Date.now()
         try {
-            const csv = await readPerformanceCsv(
+            const csv = await api.exportProjectPerformanceCsv(
+                project.id,
                 {
-                    projectId: project.id,
-                    tagIds: [],
-                    channels: projectChannels,
-                    signal: controller.signal,
-                    exportedAt,
                     ...(channelId === null ? {} : { channelId }),
                     from: exportWindow.from,
                     to: exportWindow.to,
                 },
-                api
+                controller.signal
             )
             if (controller.signal.aborted) return
-            const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
-            try {
-                const link = document.createElement('a')
-                link.href = url
-                link.download = `postdot-performance-${project.id}-${new Date(exportedAt).toISOString().slice(0, 10)}.csv`
-                document.body.append(link)
-                link.click()
-                link.remove()
-            } finally {
-                window.setTimeout(() => URL.revokeObjectURL(url), 1000)
-            }
+            downloadCsv(performanceCsvName(project.id, Date.now()), csv)
             toast.add({ type: 'success', title: m.performance_export_done() })
         } catch {
             if (!controller.signal.aborted)

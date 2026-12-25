@@ -154,6 +154,7 @@ export const cliCoveredOperationIds: readonly string[] = [
     'editPublicationOnPlatform',
     'eraseAssistantMemories',
     'exportAssistantMemories',
+    'exportProjectPerformanceCsv',
     'exportProjectPublicationsCsv',
     'finalizeMediaUpload',
     'findFreeChannelSlots',

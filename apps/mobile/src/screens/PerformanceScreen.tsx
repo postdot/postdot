@@ -1,4 +1,4 @@
-import type { TopPublications } from '@postdot/client'
+import { exportProjectPerformanceCsv, type TopPublications } from '@postdot/client'
 import { delta, engagementComparisonIsHonest } from '@postdot/core'
 import * as Haptics from 'expo-haptics'
 import { useRouter } from 'expo-router'
@@ -16,7 +16,9 @@ import {
     type Figure,
 } from '../components/performance/panels'
 import { WorkspaceResults } from '../components/performance/WorkspaceResults'
+import { ActionButton } from '../components/primitives/ActionButton'
 import { Menu } from '../components/primitives/Menu'
+import { showToast } from '../components/Toast'
 import { ErrorBanner, LoadingRow, Screen, Segmented } from '../components/ui'
 import {
     getBestTimeMatrix,
@@ -28,6 +30,7 @@ import {
     listProjectInboxPage,
     listTopPublications,
     type PerformanceQuery,
+    unwrap,
 } from '../lib/api'
 import {
     channelResults,
@@ -44,6 +47,7 @@ import {
     type DeliveryDay,
 } from '../lib/performance'
 import { queryCache, queryKeys } from '../lib/query-cache'
+import { saveCsv } from '../lib/share'
 import { useApp } from '../lib/state'
 import { contentTextStyle } from '../lib/text-direction'
 import { fontFor } from '../lib/theme'
@@ -328,6 +332,26 @@ export function PerformanceScreen() {
         : channelId === null
           ? say('delivery_all_destinations')
           : nameOf(channelId)
+    const [exporting, setExporting] = useState(false)
+    async function exportCsv() {
+        if (client === null || report === null || exporting) return
+        setExporting(true)
+        try {
+            const { csv, filename } = unwrap(
+                await exportProjectPerformanceCsv(client, project, {
+                    from: report.range.from,
+                    to: report.range.to,
+                    ...(channelId === null ? {} : { channelId }),
+                })
+            )
+            if (await saveCsv(filename, csv)) showToast(say('performance_export_done'))
+        } catch (caught) {
+            if (isAuthenticationError(caught)) void expireSession()
+            else showToast(say('performance_export_failed'))
+        } finally {
+            setExporting(false)
+        }
+    }
     const choose = (channel: string | null) => {
         setEverything(false)
         setChannelId(channel)
@@ -515,6 +539,17 @@ export function PerformanceScreen() {
                                       })}
                             />
                         )}
+                        <ActionButton
+                            variant="secondary"
+                            label={
+                                exporting
+                                    ? say('performance_export_pending')
+                                    : say('performance_export_csv')
+                            }
+                            loading={exporting}
+                            disabled={exporting || report === null}
+                            onPress={() => void exportCsv()}
+                        />
                     </>
                 )}
             </ScrollView>

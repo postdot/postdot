@@ -164,6 +164,25 @@ export const providerMetricCatalog: readonly ProviderMetricAvailability[] = [
     }),
 ]
 
+/**
+ * Every number an export lists for one publication, in the order Studio shows them. A metric
+ * that was not collected is still listed, so a gap is seen instead of missed.
+ */
+export const publicationMetricNames: Readonly<Record<string, readonly string[]>> = {
+    bluesky: blueskyContentMetricNames,
+    mastodon: ['favourites_count', 'reblogs_count', 'replies_count'],
+    x: xPostMetrics,
+    linkedin: linkedInPostMetrics,
+    instagram: instagramMediaMetricNames,
+    facebook: [
+        'post_media_view',
+        'post_total_media_view_unique',
+        'post_reactions_by_type_total',
+        'post_clicks',
+    ],
+    devto: ['page_views', 'reactions', 'comments'],
+}
+
 export function providerMetrics(provider: string): ProviderMetricAvailability | null {
     return providerMetricCatalog.find(entry => entry.provider === provider) ?? null
 }

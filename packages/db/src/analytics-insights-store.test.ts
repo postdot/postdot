@@ -118,7 +118,7 @@ async function seedPublication(
     await database.sql
         .statement(
             `insert into publications (id, project_id, post_id, channel_id, delivery_mode, review_state, state, published_at, published_by_actor_id, error_message, created_by_actor_id, state_changed_by_actor_id, updated_at)
-             values (?1, ?2, ?3, ?4, 'manual', 'compatible', ?5, ?6, ?7, ?8, ?9, ?9, ?6)`
+             values (?1, ?2, ?3, ?4, 'manual', 'compatible', ?5, ?6, ?7, ?8, ?9, ?9, ?10)`
         )
         .run(
             input.id,
@@ -129,7 +129,8 @@ async function seedPublication(
             published ? input.publishedAt : null,
             published ? actorId : null,
             published ? null : 'Delivery failed while the test ran',
-            actorId
+            actorId,
+            input.publishedAt
         )
 }
 
@@ -213,6 +214,108 @@ describe('analytics insights store', () => {
             expect(result!.unmeasured).toBe(1)
             expect(result!.measured).toBe(2)
             expect(result!.lastCollectedAt).toBe(now - day)
+        } finally {
+            await close()
+        }
+    })
+
+    it('lists the latest reading of each metric, and the posts nobody measured', async () => {
+        const { database, close } = await openTestDatabase()
+        try {
+            const fixture = await seedFixture(database)
+            await seedChannel(database, fixture, 'channel-other', 'Other')
+            await seedPublication(database, fixture, { id: 'read', publishedAt: now - 2 * day })
+            await seedPublication(database, fixture, { id: 'silent', publishedAt: now - 3 * day })
+            await seedPublication(database, fixture, {
+                id: 'elsewhere',
+                publishedAt: now - 40 * day,
+                channelId: 'channel-other',
+            })
+            await seedPublication(database, fixture, {
+                id: 'failed',
+                publishedAt: now - day,
+                state: 'failed',
+            })
+            for (const [value, fetchedAt] of [
+                [3, now - day],
+                [8, now],
+            ] as const)
+                await seedObservation(database, fixture, {
+                    publicationId: 'read',
+                    metricName: 'likeCount',
+                    value,
+                    fetchedAt,
+                })
+            const store = createAnalyticsInsightsStore(database, { now: () => now })
+            const list = async (more: { from?: number; to?: number; channelId?: string } = {}) =>
+                (
+                    await store.listPerformanceReadings({
+                        projectId: fixture.projectId,
+                        subjectId: fixture.subjectId,
+                        limit: 100,
+                        ...more,
+                    })
+                )?.map(({ publicationId, provider, readings }) => [
+                    publicationId,
+                    provider,
+                    readings.map(({ metricName, value }) => [metricName, value]),
+                ])
+            expect(await list()).toEqual([
+                ['read', 'bluesky', [['likeCount', 8]]],
+                ['silent', null, []],
+                ['elsewhere', null, []],
+            ])
+            expect((await list({ from: now - 3 * day }))?.map(([id]) => id)).toEqual([
+                'read',
+                'silent',
+            ])
+            expect((await list({ to: now - 3 * day }))?.map(([id]) => id)).toEqual([
+                'silent',
+                'elsewhere',
+            ])
+            expect((await list({ channelId: 'channel-other' }))?.map(([id]) => id)).toEqual([
+                'elsewhere',
+            ])
+            expect(await list({ channelId: 'unknown' })).toBeUndefined()
+        } finally {
+            await close()
+        }
+    })
+
+    it('keeps the publications that carry every chosen tag', async () => {
+        const { database, close } = await openTestDatabase()
+        try {
+            const fixture = await seedFixture(database)
+            for (const id of ['news', 'sea'])
+                await database.sql
+                    .statement(
+                        `insert into project_tags (id, project_id, name, normalized_name, created_at, updated_at)
+                         values (?1, ?2, ?1, ?1, ?3, ?3)`
+                    )
+                    .run(id, fixture.projectId, now)
+            for (const [id, tags] of [
+                ['both', ['news', 'sea']],
+                ['one', ['news']],
+            ] as const) {
+                await seedPublication(database, fixture, { id, publishedAt: now })
+                for (const tag of tags)
+                    await database.sql
+                        .statement(
+                            `insert into publication_tags (project_id, publication_id, tag_id, created_at)
+                             values (?1, ?2, ?3, ?4)`
+                        )
+                        .run(fixture.projectId, id, tag, now)
+            }
+            const store = createAnalyticsInsightsStore(database, { now: () => now })
+            const withTags = async (tagIds: string[]) =>
+                (await store.listPerformanceReadings({
+                    projectId: fixture.projectId,
+                    subjectId: fixture.subjectId,
+                    limit: 100,
+                    tagIds,
+                }))!.map(({ publicationId }) => publicationId)
+            expect(await withTags(['news'])).toEqual(['one', 'both'])
+            expect(await withTags(['news', 'sea'])).toEqual(['both'])
         } finally {
             await close()
         }

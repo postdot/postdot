@@ -1349,3 +1349,14 @@ export declare function createPostdotClient(
     baseURL: string,
     options?: PostdotClientOptions
 ): PostdotClient
+
+/** One downloaded document and the name the server gave it, or why it was refused. */
+export function exportProjectPerformanceCsv(
+    client: PostdotClient,
+    projectId: string,
+    query?: { readonly from?: number; readonly to?: number; readonly channelId?: string }
+): Promise<{
+    readonly data: { readonly csv: string; readonly filename: string } | null
+    readonly error: unknown
+    readonly status: number
+}>
