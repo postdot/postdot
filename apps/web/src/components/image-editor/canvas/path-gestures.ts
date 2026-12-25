@@ -166,7 +166,7 @@ export function pathGestures({
     }
 
     /** The last point is pressed again: its line leaves straight, or as it is pulled. */
-    function releave(layer: PathLayer): Gesture {
+    function leaveAgain(layer: PathLayer): Gesture {
         const points = pagePath(layer)
         const last = points.at(-1)!
         const pull = (out: Point | null) =>
@@ -191,7 +191,7 @@ export function pathGestures({
             const open = resumed(point, touch)
             if (open !== null) {
                 pen.begin(open.id, before)
-                const again = releave(open)
+                const again = leaveAgain(open)
                 // It may have been turned around, to go on from its first point.
                 show(open)
                 return again
@@ -200,7 +200,8 @@ export function pathGestures({
         }
         const { at, closes, points } = aim(point, event, touch)
         if (layer !== null && closes) return close(layer, points, point)
-        if (layer !== null && away(points.at(-1)!, point) <= reachOf(touch)) return releave(layer)
+        if (layer !== null && away(points.at(-1)!, point) <= reachOf(touch))
+            return leaveAgain(layer)
         if (points.length >= MAX_PATH_POINTS) return null
         const id = layer?.id ?? layerId()
         let added: PathPoint = cornerPoint(at)
