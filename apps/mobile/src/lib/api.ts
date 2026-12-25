@@ -73,13 +73,22 @@ export class MobileApiError extends Error {
     readonly code: string
     /** What has to be settled first, when the server names it. */
     readonly blockers: readonly string[]
+    /** What the server's disk needed and has, when that is why it refused. */
+    readonly disk: { readonly neededBytes: number; readonly freeBytes: number } | null
 
-    constructor(status: number, code: string, message: string, blockers: readonly string[] = []) {
+    constructor(
+        status: number,
+        code: string,
+        message: string,
+        blockers: readonly string[] = [],
+        disk: MobileApiError['disk'] = null
+    ) {
         super(message)
         this.name = 'MobileApiError'
         this.status = status
         this.code = code
         this.blockers = blockers
+        this.disk = disk
     }
 }
 
@@ -409,7 +418,11 @@ export function parseApiError(status: number, value: unknown): MobileApiError {
     const blockers = Array.isArray(details?.blockers)
         ? details.blockers.filter((blocker): blocker is string => typeof blocker === 'string')
         : []
-    return new MobileApiError(status, code, message, blockers)
+    const disk =
+        typeof details?.neededBytes === 'number' && typeof details.freeBytes === 'number'
+            ? { neededBytes: details.neededBytes, freeBytes: details.freeBytes }
+            : null
+    return new MobileApiError(status, code, message, blockers, disk)
 }
 
 function parseCadenceWarnings(value: unknown): readonly CadenceWarning[] {

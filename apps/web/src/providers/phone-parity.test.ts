@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test'
 
+import { applicationPlatforms } from '../../../mobile/src/lib/application-platforms'
 import { metricsHelp, postMetrics } from '../../../mobile/src/lib/post-results'
 import {
     providerEditors,
@@ -103,4 +104,16 @@ test('the phone counts for a post what Studio counts, in the same words and orde
     }))
     expect(phone).toEqual(studio)
     expect(Object.keys(postMetrics).sort()).toEqual(studio.map(({ id }) => id).sort())
+})
+
+test('the phone sets up the applications of the same networks as Studio', () => {
+    const studio = definitions.flatMap(({ application, applicationProvider }) =>
+        application === undefined || applicationProvider === undefined ? [] : [applicationProvider]
+    )
+    expect(Object.keys(applicationPlatforms).sort()).toEqual([...studio].sort())
+    for (const { application, applicationProvider } of definitions) {
+        if (application === undefined || applicationProvider === undefined) continue
+        const phone = applicationPlatforms[applicationProvider as keyof typeof applicationPlatforms]
+        expect(phone.options.length > 0).toBe(application.Options !== undefined)
+    }
 })

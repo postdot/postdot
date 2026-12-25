@@ -49,6 +49,18 @@ function PublicationDeepLinkGate() {
     return null
 }
 
+/** Every page over the tabs leaves with the session: none of them has anything left to show. */
+function SessionGate() {
+    const { ready, connection } = useApp()
+    const pathname = usePathname()
+    const router = useRouter()
+    const signedOut = ready && connection === null
+    useEffect(() => {
+        if (signedOut && pathname !== '/connect') router.dismissTo('/connect')
+    }, [signedOut, pathname, router])
+    return null
+}
+
 function RootLayout() {
     const { ready, theme, dark, locale } = useApp()
     const direction = localeDirection(locale)
@@ -116,6 +128,13 @@ function RootLayout() {
                 <Stack.Screen name="feed-items" />
                 <Stack.Screen name="webhook" />
                 <Stack.Screen name="installation" />
+                <Stack.Screen name="installation-email" />
+                <Stack.Screen name="installation-sign-in" />
+                <Stack.Screen name="installation-people" />
+                <Stack.Screen name="installation-applications" />
+                <Stack.Screen name="installation-application" />
+                <Stack.Screen name="installation-backups" />
+                <Stack.Screen name="diagnostics" />
                 <Stack.Screen name="import-posts" />
                 <Stack.Screen name="webhook-deliveries" />
                 <Stack.Screen name="people" />
@@ -134,6 +153,7 @@ function RootLayout() {
                 />
             </Stack>
             <PublicationDeepLinkGate />
+            <SessionGate />
             <IncomingShare />
             <AskHost />
             <ToastHost />

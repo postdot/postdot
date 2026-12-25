@@ -27,6 +27,9 @@ export type StudioMessageKey = keyof typeof en
 
 export type StudioMessageParams = Readonly<Record<string, string | number>>
 
+/** What `useApp().say` is, for the words worked out outside a component. */
+export type Say = (key: StudioMessageKey, params?: StudioMessageParams) => string
+
 type SharedMessage =
     | string
     | { readonly by: string; readonly forms: Readonly<Record<string, string | undefined>> }

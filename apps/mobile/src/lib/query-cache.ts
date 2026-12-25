@@ -352,6 +352,13 @@ export const queryKeys = {
     /** Everything read about workspaces: a change to one can show in another list. */
     workspaces: () => 'user:workspace',
     installation: () => 'installation:general',
+    installationEmail: () => 'installation:email',
+    installationSignIn: () => 'installation:sign-in',
+    installationPeople: () => 'installation:people',
+    installationApplications: () => 'installation:applications',
+    installationProblems: () => 'installation:problems',
+    backups: () => 'installation:backups',
+    backupHistory: () => 'installation:backup-history',
     workspaceList: () => `${queryKeys.workspaces()}-list`,
     workspaceResults: (workspaceId: string, days: string) =>
         `${queryKeys.workspaces()}-results:${workspaceId}:${days}`,
