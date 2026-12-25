@@ -45,30 +45,41 @@ export function Menu({
     const [open, setOpen] = useState(false)
     const [mounted, setMounted] = useState(false)
     const [inset, setInset] = useState(0)
+    const [submenuId, setSubmenuId] = useState<string | null>(null)
     // A menu that took the focus would put the keyboard away, and the page would move under it.
     const typing = useKeyboardState(state => state.isVisible)
     const [keepsKeyboard, setKeepsKeyboard] = useState(false)
+    const closeMenu = () => {
+        setOpen(false)
+        setSubmenuId(null)
+    }
     useEffect(() => {
         if (open || !mounted) return
         const timer = setTimeout(() => setMounted(false), LEAVE_MS)
         return () => clearTimeout(timer)
     }, [open, mounted])
     useEffect(() => {
-        if (!open || !keepsKeyboard) return
+        if (!open || (!keepsKeyboard && submenuId === null)) return
         const back = BackHandler.addEventListener('hardwareBackPress', () => {
-            setOpen(false)
+            if (submenuId !== null) setSubmenuId(null)
+            else closeMenu()
             return true
         })
         return () => back.remove()
-    }, [open, keepsKeyboard])
+    }, [open, keepsKeyboard, submenuId])
 
     // The button moves down with the keyboard: a menu opened over it has lost its place.
     useEffect(() => {
-        if (keepsKeyboard && !typing) setOpen(false)
+        if (keepsKeyboard && !typing) closeMenu()
     }, [keepsKeyboard, typing])
 
     const shown = groups.filter(items => items.length > 0)
+    const submenu =
+        submenuId === null
+            ? undefined
+            : shown.flat().find(item => item.id === submenuId && (item.items?.length ?? 0) > 0)
     const row = (item: MenuItem) => {
+        const hasChildren = item.items !== undefined && item.items.length > 0
         const color =
             item.disabled === true
                 ? theme.muted
@@ -81,8 +92,12 @@ export function Menu({
                 enabled={item.disabled !== true}
                 modifiers={[defaultMinSize({ minWidth: 200, minHeight: 48 })]}
                 onClick={() => {
-                    setOpen(false)
-                    item.onPress()
+                    if (hasChildren) {
+                        setSubmenuId(item.id)
+                        return
+                    }
+                    closeMenu()
+                    item.onPress?.()
                 }}>
                 <DropdownMenuItem.Text>
                     <Text color={color} style={{ fontFamily: fontFor(500, locale), fontSize: 15 }}>
@@ -97,6 +112,22 @@ export function Menu({
                 {item.selected === true ? (
                     <DropdownMenuItem.TrailingIcon>
                         <Icon source={MENU_ICONS.check} size={20} tint={theme.ink} />
+                    </DropdownMenuItem.TrailingIcon>
+                ) : hasChildren ? (
+                    <DropdownMenuItem.TrailingIcon>
+                        {item.value !== undefined && item.value.length > 0 ? (
+                            <Text
+                                color={theme.muted}
+                                style={{ fontFamily: fontFor(400, locale), fontSize: 13 }}>
+                                {item.value}
+                            </Text>
+                        ) : (
+                            <Icon
+                                source={MENU_ICONS[rtl ? 'chevronLeft' : 'chevronRight']}
+                                size={18}
+                                tint={theme.muted}
+                            />
+                        )}
                     </DropdownMenuItem.TrailingIcon>
                 ) : null}
             </DropdownMenuItem>
@@ -116,6 +147,7 @@ export function Menu({
                 onPress={() => {
                     void Haptics.selectionAsync().catch(() => undefined)
                     setKeepsKeyboard(typing && KeyboardController.isVisible())
+                    setSubmenuId(null)
                     setMounted(true)
                     setOpen(true)
                 }}
@@ -137,7 +169,7 @@ export function Menu({
                         style={{ flex: 1 }}>
                         <DropdownMenu
                             expanded={open}
-                            onDismissRequest={() => setOpen(false)}
+                            onDismissRequest={closeMenu}
                             // On dark, what stands over a page is lighter than it: a shadow does not show.
                             color={dark ? theme.selected : theme.surface}
                             cornerRadius={14}
@@ -147,17 +179,55 @@ export function Menu({
                                 <Box modifiers={[fillMaxSize()]} />
                             </DropdownMenu.Trigger>
                             <DropdownMenu.Items>
-                                {shown.map((items, index) => (
-                                    <Fragment key={items[0]!.id}>
-                                        {index === 0 ? null : (
-                                            <HorizontalDivider
-                                                color={theme.border}
-                                                modifiers={[padding(0, 6, 0, 6)]}
-                                            />
-                                        )}
-                                        {items.map(row)}
-                                    </Fragment>
-                                ))}
+                                {submenu !== undefined ? (
+                                    <>
+                                        <DropdownMenuItem
+                                            key="__back__"
+                                            modifiers={[
+                                                defaultMinSize({ minWidth: 200, minHeight: 48 }),
+                                            ]}
+                                            onClick={() => setSubmenuId(null)}>
+                                            <DropdownMenuItem.LeadingIcon>
+                                                <Icon
+                                                    source={
+                                                        MENU_ICONS[
+                                                            rtl ? 'chevronRight' : 'chevronLeft'
+                                                        ]
+                                                    }
+                                                    size={18}
+                                                    tint={theme.muted}
+                                                />
+                                            </DropdownMenuItem.LeadingIcon>
+                                            <DropdownMenuItem.Text>
+                                                <Text
+                                                    color={theme.muted}
+                                                    style={{
+                                                        fontFamily: fontFor(600, locale),
+                                                        fontSize: 14,
+                                                    }}>
+                                                    {submenu.label}
+                                                </Text>
+                                            </DropdownMenuItem.Text>
+                                        </DropdownMenuItem>
+                                        <HorizontalDivider
+                                            color={theme.border}
+                                            modifiers={[padding(0, 6, 0, 6)]}
+                                        />
+                                        {(submenu.items ?? []).map(row)}
+                                    </>
+                                ) : (
+                                    shown.map((items, index) => (
+                                        <Fragment key={items[0]!.id}>
+                                            {index === 0 ? null : (
+                                                <HorizontalDivider
+                                                    color={theme.border}
+                                                    modifiers={[padding(0, 6, 0, 6)]}
+                                                />
+                                            )}
+                                            {items.map(row)}
+                                        </Fragment>
+                                    ))
+                                )}
                             </DropdownMenu.Items>
                         </DropdownMenu>
                     </Host>

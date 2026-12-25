@@ -1045,6 +1045,9 @@ export interface PublicationsPage {
 
 export interface ListPublicationsOptions {
     readonly channelId?: string
+    readonly tagIds?: readonly string[]
+    readonly campaignId?: string
+    readonly assignee?: string
     readonly limit?: number
     readonly sort?: PublicationSortValue
     readonly state?: PublicationSummary['state']
@@ -1120,6 +1123,11 @@ export async function listPublicationsPage(
                     ...(options.cursor === undefined ? {} : { cursor: options.cursor }),
                     ...(options.state === undefined ? {} : { state: options.state }),
                     ...(options.channelId === undefined ? {} : { channelId: options.channelId }),
+                    ...(options.tagIds !== undefined && options.tagIds.length > 0
+                        ? { tagIds: [...options.tagIds] }
+                        : {}),
+                    ...(options.campaignId === undefined ? {} : { campaignId: options.campaignId }),
+                    ...(options.assignee === undefined ? {} : { assignee: options.assignee }),
                     ...(options.postId === undefined ? {} : { postId: options.postId }),
                     ...(options.from === undefined ? {} : { from: options.from }),
                     ...(options.to === undefined ? {} : { to: options.to }),
