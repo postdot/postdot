@@ -244,10 +244,9 @@ const copy: SiteCopy = {
         ],
     },
     closing: {
-        heading: 'Jalankan Postdot di server Anda sendiri.',
-        text: 'Satu image Docker, dengan SQLite atau PostgreSQL dan media Anda dalam volume yang Anda cadangkan. CLI, API, dan MCP siap untuk agen Anda.',
+        heading: ['Postingan Anda.', 'Server Anda.'],
+        cta: 'Instal Postdot',
         agentLabel: 'Atau serahkan ke agen Anda',
-        copy: 'Salin',
         copied: 'Disalin',
     },
 }

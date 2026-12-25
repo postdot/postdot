@@ -197,7 +197,7 @@ const demoPosts: readonly DemoPost[] = [
     },
     {
         title: 'Reader mail, February',
-        text: 'Your replies to the winter issue, with our answers. Thank you to everyone who wrote about the lighthouse piece.',
+        text: 'Your replies to the winter issue, with our answers. Thank you to everyone who wrote about the tide tables.',
         day: 7,
         hour: 10,
         channels: ['mastodon', 'bluesky'],

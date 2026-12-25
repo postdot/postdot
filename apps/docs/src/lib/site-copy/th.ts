@@ -241,10 +241,9 @@ const copy: SiteCopy = {
         ],
     },
     closing: {
-        heading: 'รัน Postdot บนเซิร์ฟเวอร์ของคุณเอง',
-        text: 'อิมเมจ Docker เดียว พร้อม SQLite หรือ PostgreSQL และสื่อของคุณในวอลุ่มที่คุณสำรองข้อมูล CLI, API และ MCP พร้อมสำหรับเอเจนต์ของคุณ',
+        heading: ['โพสต์ของคุณ', 'เซิร์ฟเวอร์ของคุณ'],
+        cta: 'ติดตั้ง Postdot',
         agentLabel: 'หรือให้เอเจนต์ของคุณทำแทน',
-        copy: 'คัดลอก',
         copied: 'คัดลอกแล้ว',
     },
 }
