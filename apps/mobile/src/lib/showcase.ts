@@ -525,6 +525,17 @@ export function createShowcaseFetcher(initial: ShowcaseData = showcaseData): Sho
         if (rest === 'channels' && method === 'GET') {
             return jsonResponse(200, { channels })
         }
+        if (rest === 'publishers' && method === 'GET')
+            return jsonResponse(200, {
+                connections: channels.map(({ id }) => ({
+                    id: `connection-${id}`,
+                    channelId: id,
+                    state: 'active',
+                    createdAt: 1,
+                })),
+            })
+        if (rest === 'membership' && method === 'GET')
+            return jsonResponse(200, { membership: { role: 'owner' } })
         if (rest === 'past-posts')
             return jsonResponse(200, {
                 channels: [...pastPosts.keys()].map(channelId => ({
