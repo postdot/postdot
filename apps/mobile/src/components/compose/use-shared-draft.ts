@@ -46,8 +46,8 @@ interface SharedDraftInput {
 }
 
 export interface SharedDraftHandle {
-    /** Both sides changed the post: the person says which one stays. */
-    readonly choice: boolean
+    /** Both sides changed the post: the other one, until the person says which stays. */
+    readonly choice: SharedDraftContent | null
     readonly keepMine: () => void
     readonly takeOther: () => void
     /** Throws the post away on both sides. */
@@ -69,7 +69,7 @@ const targetIdsOf = (content: SharedDraftContent | undefined) =>
  */
 export function useSharedDraft(input: SharedDraftInput): SharedDraftHandle {
     const { client, projectId, projectTimeZone } = useApp()
-    const [choice, setChoice] = useState(false)
+    const [choice, setChoice] = useState<SharedDraftContent | null>(null)
     const latest = useRef<SharedDraftInput>(input)
     latest.current = input
     const base = useRef<SharedDraftBase>(EMPTY_BASE)
@@ -164,7 +164,7 @@ export function useSharedDraft(input: SharedDraftInput): SharedDraftHandle {
         })
         if (resolution === 'ask') {
             other.current = remote
-            setChoice(true)
+            setChoice(remote?.content ?? null)
             return
         }
         if (resolution === 'remote' && remote !== null) await take(remote)
@@ -264,7 +264,7 @@ export function useSharedDraft(input: SharedDraftInput): SharedDraftHandle {
         choice,
         keepMine() {
             const theirs = other.current
-            setChoice(false)
+            setChoice(null)
             void enqueue(async () => {
                 other.current = null
                 await remember({ draft: theirs })
@@ -274,7 +274,7 @@ export function useSharedDraft(input: SharedDraftInput): SharedDraftHandle {
         },
         takeOther() {
             const theirs = other.current
-            setChoice(false)
+            setChoice(null)
             void enqueue(async () => {
                 other.current = null
                 if (theirs !== null) await take(theirs)
@@ -283,7 +283,7 @@ export function useSharedDraft(input: SharedDraftInput): SharedDraftHandle {
         },
         discard() {
             forgetTimer()
-            setChoice(false)
+            setChoice(null)
             void enqueue(async () => {
                 const known = base.current.draft
                 // The other version was never shown: throwing this one away leaves it there.

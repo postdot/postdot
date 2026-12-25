@@ -797,6 +797,12 @@ export function ComposeScreen({
         },
         clear: startEmpty,
     })
+    const otherWords =
+        [
+            sharedDraft.choice?.postTitle.trim(),
+            sharedDraft.choice?.postContent.trim(),
+            ...(sharedDraft.choice?.publicationTargets.map(({ content }) => content.trim()) ?? []),
+        ].find(words => words !== undefined && words !== '') ?? ''
 
     /** A picture attached by its id gets the name the library gives it. */
     const nameLibraryMedia = useCallback(() => {
@@ -1018,9 +1024,13 @@ export function ComposeScreen({
             ? null
             : departure === null
               ? formatScheduleSummary(locale, civil, projectTimeZone)
-              : `${formatScheduledDateTime(locale, departure.first, projectTimeZone)}${
-                    departure.others === 0 ? '' : ` +${departure.others}`
-                }`
+              : `${formatScheduledDateTime(
+                    locale,
+                    departure.first,
+                    projectTimeZone,
+                    // Beside other times there is no room for the zone, which the sheet says.
+                    departure.others === 0 ? undefined : projectTimeZone
+                )}${departure.others === 0 ? '' : ` +${departure.others}`}`
     const activeChannelName = chosenChannels.find(({ id }) => id === channelId)?.name
     const helpChannels = (
         channelId === null ? chosenChannels : chosenChannels.filter(({ id }) => id === channelId)
@@ -2626,7 +2636,7 @@ export function ComposeScreen({
                         contentContainerStyle={{ padding: 16, paddingBottom: 24, gap: 20 }}
                         keyboardShouldPersistTaps="handled"
                         showsVerticalScrollIndicator={false}>
-                        {sharedDraft.choice ? (
+                        {sharedDraft.choice !== null ? (
                             <View
                                 style={{
                                     gap: 4,
@@ -2647,6 +2657,19 @@ export function ComposeScreen({
                                     }}>
                                     {t('compose_draft_both_changed')}
                                 </Text>
+                                {otherWords === '' ? null : (
+                                    <Text
+                                        numberOfLines={3}
+                                        style={{
+                                            color: theme.muted,
+                                            fontFamily: fontFor(400, locale),
+                                            fontSize: 14,
+                                            lineHeight: 19,
+                                            ...contentTextStyle(otherWords),
+                                        }}>
+                                        {otherWords}
+                                    </Text>
+                                )}
                                 <View style={{ flexDirection: 'row', gap: 20 }}>
                                     <TextAction
                                         icon="check"
