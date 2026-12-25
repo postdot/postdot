@@ -10,7 +10,10 @@ configuração de implantação.
 
 ## Prepare
 
-Crie e verifique um conjunto de recuperação antes de mudar a imagem. Inclua o banco de dados e
+Com SQLite, selecione **Fazer backup agora** em **Configurações → Instalação → Backups** e baixe o
+arquivo. Isso basta para a maioria das instalações.
+
+Para um conjunto de recuperação completo, crie-o e verifique-o antes de mudar a imagem. Inclua o banco de dados e
 a mídia, transcrições do Assistente se você precisar delas, configuração de implantação e segredos
 exigidos. Siga [Backups e recuperação](/pt/docs/operations) para as etapas de captura e restauração.
 
@@ -52,7 +55,11 @@ normal. Após uma restauração, confira também se a retenção de recuperaçã
 
 ## Reverta
 
-Pare ou reduza cada servidor Postdot antes de restaurar dados. Siga o
+Com SQLite e um backup do Studio, defina a imagem anterior primeiro e depois
+[restaure o arquivo com o comando](/pt/docs/operations#back-up-from-a-terminal). Uma restauração no
+Studio atualizaria os dados para o lançamento que você está deixando.
+
+Caso contrário, pare ou reduza cada servidor Postdot antes de restaurar dados. Siga o
 [procedimento de restauração](/pt/docs/operations#verify-a-restore) com o banco de dados e a mídia anterior à atualização.
 Restaure também a cópia da transcrição do Assistente se você a salvou separadamente. Restaure a
 configuração de implantação e os segredos correspondentes e depois defina a tag ou o digest da imagem anterior.

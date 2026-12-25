@@ -7,7 +7,9 @@ Baca [catatan rilis](/id/docs/releases) sebelum setiap peningkatan. Periksa vers
 
 ## Siapkan
 
-Buat dan verifikasi set pemulihan sebelum mengubah image. Sertakan database dan media, transkrip Assistant jika Anda membutuhkannya, konfigurasi penerapan dan secret yang diperlukan. Ikuti [Pencadangan dan pemulihan](/id/docs/operations) untuk langkah pengambilan dan pemulihan.
+Dengan SQLite, pilih **Cadangkan sekarang** di **Pengaturan → Instalasi → Cadangan** lalu unduh berkasnya. Itu cukup untuk sebagian besar instalasi.
+
+Untuk set pemulihan lengkap, buat dan verifikasi sebelum mengubah image. Sertakan database dan media, transkrip Assistant jika Anda membutuhkannya, konfigurasi penerapan dan secret yang diperlukan. Ikuti [Pencadangan dan pemulihan](/id/docs/operations) untuk langkah pengambilan dan pemulihan.
 
 Postdot menerapkan migrasi saat mulai. Rollback image tidak membalik migrasi atau memulihkan data yang berubah. Catatan rilis menyebutkan image lama mana yang tetap kompatibel dengan skema baru. Untuk rollback penuh, pulihkan pencadangan pra-peningkatan sebelum Anda memulai image sebelumnya.
 
@@ -39,6 +41,8 @@ Tunggu `GET /ready` mengembalikan HTTP `200` dengan `"status":"ready"`. Periksa 
 
 ## Roll back
 
-Hentikan atau turunkan skala setiap server Postdot sebelum memulihkan data. Ikuti [prosedur pemulihan](/id/docs/operations#verify-a-restore) dengan database dan media pra-peningkatan. Pulihkan salinan transkrip Assistant juga jika Anda mencadangkannya secara terpisah. Pulihkan konfigurasi penerapan dan secret yang cocok, lalu tetapkan tag atau digest image sebelumnya. Mulai Postdot dan tunggu `/ready` sebelum mengarahkan pekerjaan ke sana. Periksa status pemulihan sebelum melanjutkan pengiriman.
+Dengan SQLite dan cadangan dari Studio, pasang image sebelumnya terlebih dahulu, lalu [pulihkan berkas dengan perintah](/id/docs/operations#back-up-from-a-terminal). Pemulihan di Studio akan memperbarui data ke rilis yang sedang Anda tinggalkan.
+
+Jika tidak, hentikan atau turunkan skala setiap server Postdot sebelum memulihkan data. Ikuti [prosedur pemulihan](/id/docs/operations#verify-a-restore) dengan database dan media pra-peningkatan. Pulihkan salinan transkrip Assistant juga jika Anda mencadangkannya secara terpisah. Pulihkan konfigurasi penerapan dan secret yang cocok, lalu tetapkan tag atau digest image sebelumnya. Mulai Postdot dan tunggu `/ready` sebelum mengarahkan pekerjaan ke sana. Periksa status pemulihan sebelum melanjutkan pengiriman.
 
 Untuk instalasi Compose yang dibangun dari sumber, tetapkan `POSTDOT_IMAGE=postdot:before-update` untuk menggunakan image yang disimpan, atau bangun ulang revisi sumber yang tercatat.

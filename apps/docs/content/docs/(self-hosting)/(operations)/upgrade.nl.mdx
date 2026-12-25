@@ -10,7 +10,10 @@ implementatieconfiguratie.
 
 ## Voorbereiden
 
-Maak en verifieer een herstelset voordat je de image wijzigt. Neem de database en media op,
+Selecteer met SQLite **Nu een back-up maken** in **Instellingen → Installatie → Back-ups** en
+download het bestand. Voor de meeste installaties is dat genoeg.
+
+Maak en verifieer voor een volledige herstelset eerst die set voordat je de image wijzigt. Neem de database en media op,
 Assistant-transcripties als je ze nodig hebt, de implementatieconfiguratie en vereiste geheimen.
 Volg [Back-ups en herstel](/nl/docs/operations) voor de stappen om vast te leggen en te herstellen.
 
@@ -52,7 +55,11 @@ hervat. Controleer na een herstel ook of de herstelblokkering actief is.
 
 ## Terugdraaien
 
-Stop of schaal elke Postdot-server terug voordat je gegevens herstelt. Volg de
+Stel met SQLite en een back-up uit Studio eerst de vorige image in en
+[herstel het bestand met het commando](/nl/docs/operations#back-up-from-a-terminal). Een herstel in
+Studio zou de gegevens bijwerken naar de release die je verlaat.
+
+Stop of schaal anders elke Postdot-server terug voordat je gegevens herstelt. Volg de
 [herstelprocedure](/nl/docs/operations#verify-a-restore) met de database en media van vóór de
 upgrade. Herstel ook de kopie van de Assistanttranscriptie als je die apart hebt gebackupt. Herstel
 de passende implementatieconfiguratie en geheimen en zet daarna de vorige imagetag of digest. Start

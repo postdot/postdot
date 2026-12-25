@@ -10,7 +10,10 @@ immuable. Gardez l’image précédente et la configuration de déploiement.
 
 ## Préparer
 
-Créez et vérifiez un jeu de récupération avant de changer l’image. Incluez la base de données et les
+Avec SQLite, sélectionnez **Sauvegarder maintenant** dans **Réglages → Installation → Sauvegardes**
+et téléchargez le fichier. Cela suffit pour la plupart des installations.
+
+Pour un jeu de récupération complet, créez-le et vérifiez-le avant de changer l’image. Incluez la base de données et les
 médias, les transcriptions de l’Assistant si vous en avez besoin, la configuration de déploiement et
 les secrets requis. Suivez [Sauvegarde et récupération](/fr/docs/operations) pour les étapes de capture
 et de restauration.
@@ -53,7 +56,11 @@ normal. Après une restauration, vérifiez aussi si la retenue de récupération
 
 ## Revenir en arrière
 
-Arrêtez ou réduisez tous les serveurs Postdot avant de restaurer les données. Suivez la
+Avec SQLite et une sauvegarde de Studio, définissez d’abord l’image précédente, puis
+[restaurez le fichier avec la commande](/fr/docs/operations#back-up-from-a-terminal). Une
+restauration dans Studio mettrait les données à jour vers la version que vous quittez.
+
+Sinon, arrêtez ou réduisez tous les serveurs Postdot avant de restaurer les données. Suivez la
 [procédure de restauration](/fr/docs/operations#verify-a-restore) avec la base de données et les médias
 d’avant la mise à niveau. Restaurez aussi la copie des transcriptions de l’Assistant si vous l’avez
 sauvegardée séparément. Restaurez la configuration de déploiement et les secrets correspondants, puis

@@ -10,7 +10,10 @@ dağıtım yapılandırmasını saklayın.
 
 ## Hazırlanın
 
-İmajı değiştirmeden önce bir kurtarma kümesi oluşturun ve doğrulayın. Veritabanını ve medyayı,
+SQLite ile **Ayarlar → Kurulum → Yedekler** altında **Şimdi yedekle** seçeneğini seçin ve dosyayı
+indirin. Çoğu kurulum için bu yeterlidir.
+
+Tam bir kurtarma kümesi için, imajı değiştirmeden önce onu oluşturun ve doğrulayın. Veritabanını ve medyayı,
 ihtiyaç duyuyorsanız Assistant dökümlerini, dağıtım yapılandırmasını ve gerekli sırları ekleyin.
 Toplama ve geri yükleme adımları için [Yedekleme ve kurtarma](/tr/docs/operations) sayfasını izleyin.
 
@@ -52,7 +55,11 @@ da kontrol edin.
 
 ## Geri alın
 
-Verileri geri yüklemeden önce her Postdot sunucusunu durdurun veya ölçeğini küçültün. Yükseltme
+SQLite ve Studio’dan alınan bir yedekle önce önceki imajı ayarlayın, ardından
+[dosyayı komutla geri yükleyin](/tr/docs/operations#back-up-from-a-terminal). Studio’da geri yükleme,
+verileri ayrıldığınız sürüme günceller.
+
+Aksi halde, verileri geri yüklemeden önce her Postdot sunucusunu durdurun veya ölçeğini küçültün. Yükseltme
 öncesi veritabanı ve medyayla [geri yükleme yordamını](/tr/docs/operations#verify-a-restore)
 izleyin. Assistant döküm kopyasını ayrıca yedeklediyseniz onu da geri yükleyin. Eşleşen dağıtım
 yapılandırmasını ve sırları geri yükleyin, sonra önceki imaj etiketini veya özetini ayarlayın.
