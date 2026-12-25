@@ -62,6 +62,13 @@ export const labsFeatures = [
             'Project members share one Assistant conversation, its history and its project memory. New members who can read the project can read its retained history.',
         status: 'experimental',
     },
+    {
+        id: 'studio-page-tools',
+        name: 'Studio for the agent of a browser',
+        description:
+            'Studio offers a few actions to an agent built into the browser, through WebMCP, a proposed web standard that still changes. The agent acts as the person signed in. It can search, open pages, fill the new-post page and save an idea. It cannot schedule or publish.',
+        status: 'experimental',
+    },
 ] as const satisfies readonly LabsFeatureDefinition[]
 
 export type LabsFeatureId = (typeof labsFeatures)[number] extends never

@@ -5097,6 +5097,8 @@
     "labs_feature_assistant_browser_description": "ウェブサイトを閲覧し、保存したセッションを再利用し、予定どおりに公開します。ページは信頼できません。オンにするとそのリスクを承諾したことになります。",
     "labs_feature_image_generation_title": "アシスタントの画像生成",
     "labs_feature_image_generation_description": "メディアライブラリに画像を生成します。各画像はあなたの承認が必要で、プロバイダーのクレジットを使用します。",
+    "labs_feature_page_tools_title": "ブラウザのエージェント用のStudio",
+    "labs_feature_page_tools_description": "ブラウザ内蔵のエージェントに、検索、ページの表示、投稿の下書き、アイデアの保存を許可します（WebMCP）。公開はできません。",
     "labs_browser_connected": "ブラウザサービスに接続済み",
     "labs_browser_not_configured": "ブラウザ未設定",
     "labs_browser_unreachable": "接続できません",

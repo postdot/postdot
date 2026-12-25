@@ -5097,6 +5097,8 @@
     "labs_feature_assistant_browser_description": "ท่องเว็บ ใช้เซสชันที่บันทึกไว้ซ้ำ และเผยแพร่ตามกำหนด หน้าเว็บไม่น่าเชื่อถือ การเปิดหมายถึงการยอมรับความเสี่ยวนั้น",
     "labs_feature_image_generation_title": "สร้างภาพด้วยผู้ช่วย",
     "labs_feature_image_generation_description": "สร้างภาพในคลังสื่อ คุณอนุมัติแต่ละภาพ และใช้เครดิตของผู้ให้บริการ",
+    "labs_feature_page_tools_title": "Studio สำหรับเอเจนต์ของเบราว์เซอร์",
+    "labs_feature_page_tools_description": "ให้เอเจนต์ในตัวเบราว์เซอร์ค้นหา เปิดหน้า เตรียมโพสต์ และบันทึกไอเดีย (WebMCP) แต่เผยแพร่ไม่ได้",
     "labs_browser_connected": "เชื่อมต่อบริการเบราว์เซอร์แล้ว",
     "labs_browser_not_configured": "ยังไม่ได้ตั้งค่าเบราว์เซอร์",
     "labs_browser_unreachable": "เข้าถึงไม่ได้",
