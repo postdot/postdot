@@ -247,10 +247,9 @@ const copy: SiteCopy = {
         ],
     },
     closing: {
-        heading: 'Execute o Postdot no seu próprio servidor.',
-        text: 'Uma imagem Docker, com SQLite ou PostgreSQL e suas mídias em um volume do qual você faz backup. A CLI, a API e o MCP estão prontos para seus agentes.',
+        heading: ['Suas publicações.', 'Seu servidor.'],
+        cta: 'Instalar o Postdot',
         agentLabel: 'Ou deixe com seu agente',
-        copy: 'Copiar',
         copied: 'Copiado',
     },
 }

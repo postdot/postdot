@@ -244,10 +244,9 @@ const copy: SiteCopy = {
         ],
     },
     closing: {
-        heading: 'Kendi sunucunuzda Postdot çalıştırın.',
-        text: 'SQLite veya PostgreSQL ile tek Docker imajı ve yedeklediğiniz bir birimde medya. CLI, API ve MCP ajanlarınız için hazır.',
+        heading: ['Gönderileriniz.', 'Sunucunuz.'],
+        cta: 'Postdot’u kurun',
         agentLabel: 'Ya da temsilcinize bırakın',
-        copy: 'Kopyala',
         copied: 'Kopyalandı',
     },
 }

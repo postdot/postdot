@@ -246,10 +246,9 @@ const copy: SiteCopy = {
         ],
     },
     closing: {
-        heading: 'Запускайте Postdot на своём сервере.',
-        text: 'Один образ Docker с SQLite или PostgreSQL и медиа в томе, резервную копию которого вы делаете. CLI, API и MCP готовы для ваших агентов.',
+        heading: ['Ваши посты.', 'Ваш сервер.'],
+        cta: 'Установить Postdot',
         agentLabel: 'Или поручите это своему агенту',
-        copy: 'Копировать',
         copied: 'Скопировано',
     },
 }

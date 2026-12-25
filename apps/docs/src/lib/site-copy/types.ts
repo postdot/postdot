@@ -168,10 +168,10 @@ export interface SiteCopy {
         items: { question: string; answer: string }[]
     }
     closing: {
-        heading: string
-        text: string
+        /** Two short lines, one over the other. */
+        heading: readonly [string, string]
+        cta: string
         agentLabel: string
-        copy: string
         copied: string
     }
 }

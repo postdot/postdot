@@ -245,10 +245,9 @@ const copy: SiteCopy = {
         ],
     },
     closing: {
-        heading: 'Chạy Postdot trên máy chủ của bạn.',
-        text: 'Một image Docker, với SQLite hoặc PostgreSQL và phương tiện của bạn trong một volume bạn sao lưu. CLI, API và MCP sẵn sàng cho các tác nhân của bạn.',
+        heading: ['Bài đăng của bạn.', 'Máy chủ của bạn.'],
+        cta: 'Cài đặt Postdot',
         agentLabel: 'Hoặc giao cho tác nhân của bạn',
-        copy: 'Sao chép',
         copied: 'Đã sao chép',
     },
 }

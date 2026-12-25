@@ -244,10 +244,9 @@ const copy: SiteCopy = {
         ],
     },
     closing: {
-        heading: 'اپنا Postdot اپنے سرور پر چلائیں۔',
-        text: 'ایک Docker امیج، SQLite یا PostgreSQL کے ساتھ اور آپ کا میڈیا اس والیوم میں جس کا آپ بیک اپ لیتے ہیں۔ CLI، API اور MCP آپ کے ایجنٹس کے لیے تیار ہیں۔',
+        heading: ['آپ کی پوسٹس۔', 'آپ کا سرور۔'],
+        cta: 'Postdot انسٹال کریں',
         agentLabel: 'یا اپنے ایجنٹ کے سپرد کریں',
-        copy: 'کاپی کریں',
         copied: 'کاپی ہو گیا',
     },
 }

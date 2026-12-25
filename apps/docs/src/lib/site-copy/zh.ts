@@ -241,10 +241,9 @@ const copy: SiteCopy = {
         ],
     },
     closing: {
-        heading: '在您自己的服务器上运行 Postdot。',
-        text: '一个 Docker 镜像，支持 SQLite 或 PostgreSQL，媒体存放在您备份的卷中。CLI、API 和 MCP 已为您的智能体准备就绪。',
+        heading: ['您的帖子。', '您的服务器。'],
+        cta: '安装 Postdot',
         agentLabel: '或者交给你的代理',
-        copy: '复制',
         copied: '已复制',
     },
 }
