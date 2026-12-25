@@ -19,7 +19,7 @@ export function SegmentedControl<T extends string>({
     readonly onChange: (value: T) => void
     readonly label: string
 }) {
-    const { locale, theme } = useApp()
+    const { locale, theme, dark } = useApp()
 
     function select(next: T) {
         if (next === value) return
@@ -59,7 +59,11 @@ export function SegmentedControl<T extends string>({
                             paddingHorizontal: 8,
                             borderRadius: RADIUS,
                             borderCurve: 'continuous',
-                            backgroundColor: selected ? theme.surface : 'transparent',
+                            backgroundColor: selected
+                                ? dark
+                                    ? theme.selected
+                                    : theme.surface
+                                : 'transparent',
                             opacity: pressed && !selected ? 0.6 : 1,
                         })}>
                         <Text

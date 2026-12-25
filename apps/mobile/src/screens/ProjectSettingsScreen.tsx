@@ -5,7 +5,7 @@ import {
 } from '@postdot/core'
 import { useRouter } from 'expo-router'
 import { useMemo, useState } from 'react'
-import { Keyboard, Pressable, RefreshControl, Share, Switch, Text, View } from 'react-native'
+import { Keyboard, Pressable, RefreshControl, Share, Text, View } from 'react-native'
 
 import { ChoiceRow } from '../components/ChoiceRow'
 import { SolarIcon } from '../components/Icon'
@@ -17,6 +17,7 @@ import { GroupedSection } from '../components/primitives/GroupedSection'
 import { PageScroll } from '../components/primitives/PageScroll'
 import { SettingsRow } from '../components/primitives/SettingsRow'
 import { TextField as LineField } from '../components/primitives/TextField'
+import { Toggle } from '../components/primitives/Toggle'
 import { Block } from '../components/project/Block'
 import { FeedsBlock } from '../components/project/FeedsBlock'
 import { IdentityBlock } from '../components/project/IdentityBlock'
@@ -185,7 +186,7 @@ export function ProjectSettingsScreen({ onClose }: { readonly onClose: () => voi
                                         }}>
                                         {say('project_policy_editors_remove_published')}
                                     </Text>
-                                    <Switch
+                                    <Toggle
                                         accessibilityLabel={say(
                                             'project_policy_editors_remove_published'
                                         )}
@@ -197,8 +198,6 @@ export function ProjectSettingsScreen({ onClose }: { readonly onClose: () => voi
                                                 return null
                                             })
                                         }
-                                        trackColor={{ false: theme.border, true: theme.action }}
-                                        thumbColor={theme.surface}
                                     />
                                 </View>
                             </GroupedSection>

@@ -1,6 +1,6 @@
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker'
 import { useCallback, useState } from 'react'
-import { Platform, Pressable, Switch, Text, View } from 'react-native'
+import { Platform, Pressable, Text, View } from 'react-native'
 
 import { getProjectMembership, isAuthenticationError } from '../lib/api'
 import { askBefore } from '../lib/ask'
@@ -30,6 +30,7 @@ import { BottomSheet } from './primitives/BottomSheet'
 import { GroupedSection } from './primitives/GroupedSection'
 import { SettingsRow } from './primitives/SettingsRow'
 import { TextField } from './primitives/TextField'
+import { Toggle } from './primitives/Toggle'
 import { ErrorBanner, IconButton, MutedText, PickerRow } from './ui'
 
 const colorKeys = {
@@ -144,15 +145,13 @@ export function MarketingBlock() {
                         }}>
                         {say('marketing_tools_enable_label')}
                     </Text>
-                    <Switch
+                    <Toggle
                         accessibilityLabel={say('marketing_tools_enable_label')}
                         value={on}
                         disabled={busy}
                         onValueChange={enabled =>
                             void change(() => setMarketing(client, projectId, enabled))
                         }
-                        trackColor={{ false: theme.border, true: theme.action }}
-                        thumbColor={theme.surface}
                     />
                 </View>
                 {(list ?? []).map(campaign => (

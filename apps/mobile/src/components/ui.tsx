@@ -214,7 +214,7 @@ export function Segmented<T extends string>({
     readonly onChange: (value: T) => void
     readonly label: string
 }) {
-    const { locale, theme } = useApp()
+    const { locale, theme, dark } = useApp()
     return (
         <View
             accessibilityLabel={label}
@@ -245,7 +245,11 @@ export function Segmented<T extends string>({
                             alignItems: 'center',
                             justifyContent: 'center',
                             borderRadius: RADIUS,
-                            backgroundColor: selected ? theme.surface : 'transparent',
+                            backgroundColor: selected
+                                ? dark
+                                    ? theme.selected
+                                    : theme.surface
+                                : 'transparent',
                         }}>
                         <Text
                             style={{

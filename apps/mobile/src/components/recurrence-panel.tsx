@@ -1,6 +1,6 @@
 import { nextRecurrenceInstants } from '@postdot/core'
 import { useEffect, useState } from 'react'
-import { Switch, Text, TextInput, View } from 'react-native'
+import { Text, TextInput, View } from 'react-native'
 
 import { isAuthenticationError, setPublicationRecurrence } from '../lib/api'
 import {
@@ -17,6 +17,7 @@ import { contentTextStyle } from '../lib/text-direction'
 import { fontFor, RADIUS } from '../lib/theme'
 import { fillTrashTemplate } from '../lib/trash'
 import { ActionButton } from './primitives/ActionButton'
+import { Toggle } from './primitives/Toggle'
 import { ErrorBanner } from './ui'
 
 const editableStates = ['draft', 'scheduled', 'ready', 'failed']
@@ -108,7 +109,7 @@ export function RecurrencePanel({
     return (
         <View style={{ gap: 10, paddingVertical: 4 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 }}>
-                <Switch
+                <Toggle
                     accessibilityLabel={t('publication_recurrence_title')}
                     accessibilityHint={
                         repeatDisabled
@@ -118,8 +119,6 @@ export function RecurrencePanel({
                     value={draft.enabled}
                     disabled={!editable || pending || repeatDisabled}
                     onValueChange={value => setDraft(current => ({ ...current, enabled: value }))}
-                    trackColor={{ false: theme.border, true: theme.action }}
-                    thumbColor={theme.surface}
                 />
                 <Text
                     style={{
@@ -315,15 +314,13 @@ export function RecurrencePanel({
                             }}>
                             {t('publication_recurrence_paused_label')}
                         </Text>
-                        <Switch
+                        <Toggle
                             accessibilityLabel={t('publication_recurrence_paused_label')}
                             value={draft.paused}
                             disabled={!editable || pending}
                             onValueChange={value =>
                                 setDraft(current => ({ ...current, paused: value }))
                             }
-                            trackColor={{ false: theme.border, true: theme.action }}
-                            thumbColor={theme.surface}
                         />
                     </View>
                     <Text

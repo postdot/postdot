@@ -14,7 +14,7 @@ import {
 import * as Clipboard from 'expo-clipboard'
 import * as WebBrowser from 'expo-web-browser'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { RefreshControl, ScrollView, Share, Switch, Text, TextInput, View } from 'react-native'
+import { RefreshControl, ScrollView, Share, Text, TextInput, View } from 'react-native'
 
 import { ProviderLogo } from '../components/brand/ProviderLogo'
 import { ChoiceRow } from '../components/ChoiceRow'
@@ -24,6 +24,7 @@ import { GroupedSection } from '../components/primitives/GroupedSection'
 import { Menu } from '../components/primitives/Menu'
 import type { MenuItem } from '../components/primitives/menu-types'
 import { SettingsRow } from '../components/primitives/SettingsRow'
+import { Toggle } from '../components/primitives/Toggle'
 import { showToast } from '../components/Toast'
 import { MutedText } from '../components/ui'
 import { isAuthenticationError } from '../lib/api'
@@ -738,13 +739,11 @@ function SwitchRow({
                 </Text>
                 {note === undefined ? null : <MutedText>{note}</MutedText>}
             </View>
-            <Switch
+            <Toggle
                 accessibilityLabel={label}
                 value={value}
                 disabled={disabled}
                 onValueChange={onChange}
-                trackColor={{ false: theme.border, true: theme.action }}
-                thumbColor={theme.surface}
             />
         </View>
     )
