@@ -12,6 +12,7 @@ import { ConnectPanel } from '../components/channels/ConnectPanel'
 import { PlatformPanel } from '../components/channels/PlatformPanel'
 import { RhythmPanel } from '../components/channels/RhythmPanel'
 import { SharingPanel } from '../components/channels/SharingPanel'
+import { ToolsSections } from '../components/channels/ToolsSections'
 import { BottomSheet } from '../components/primitives/BottomSheet'
 import { Menu } from '../components/primitives/Menu'
 import type { MenuItem, MenuProps } from '../components/primitives/menu-types'
@@ -445,6 +446,9 @@ export function ChannelsScreen({ onClose }: { readonly onClose: () => void }) {
                             title={say('channels_empty_title')}
                             description={say('channels_empty_description')}
                         />
+                    }
+                    ListFooterComponent={
+                        <ToolsSections channels={query.data.map(({ channel }) => channel)} />
                     }
                     renderItem={({ item }) => (
                         <ChannelLine

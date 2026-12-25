@@ -268,6 +268,8 @@ export const queryKeys = {
         `${queryKeys.channels(projectId)}:rhythm:${channelId}`,
     channelSharing: (projectId: string, channelId: string) =>
         `${queryKeys.channels(projectId)}:sharing:${channelId}`,
+    channelTools: (projectId: string) => `${queryKeys.project(projectId)}channel-tools`,
+    channelSetEditor: (projectId: string) => `${queryKeys.channelTools(projectId)}:editor`,
     channelInstruction: (projectId: string, channelId: string) =>
         `${queryKeys.channels(projectId)}:instruction:${channelId}`,
     channelGifs: (projectId: string, channelIds: readonly string[]) =>
