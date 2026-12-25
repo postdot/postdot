@@ -1234,6 +1234,7 @@
     "notifications_open": "알림 열기",
     "notifications_open_unread": "알림 열기, 읽지 않음 {count}개",
     "notifications_title": "알림",
+    "overview_create_first_project_description": "프로젝트를 추가해 채널과 게시물, 일정을 정리하세요.",
     "people_add": "추가",
     "people_approval_can_approve": "승인 가능",
     "people_approval_needs_approval": "승인 필요",

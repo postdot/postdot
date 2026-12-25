@@ -10,7 +10,7 @@ import { GroupedSection } from '../components/primitives/GroupedSection'
 import { MenuRow } from '../components/primitives/MenuRow'
 import { ArchiveBlock } from '../components/project/LifecycleBlock'
 import { showToast } from '../components/Toast'
-import { MutedText } from '../components/ui'
+import { EmptyState, MutedText } from '../components/ui'
 import { isAuthenticationError } from '../lib/api'
 import { askName } from '../lib/ask'
 import { formatScheduledDateTime } from '../lib/dates'
@@ -134,12 +134,14 @@ export function ProjectsScreen({ onClose }: { readonly onClose: () => void }) {
                                 tintColor={theme.action}
                             />
                         }>
-                        <MutedText style={{ paddingHorizontal: 4 }}>
-                            {summaryOf(
-                                groups.flatMap(group => group.projects),
-                                home
-                            )}
-                        </MutedText>
+                        {projects.length === 0 ? null : (
+                            <MutedText style={{ paddingHorizontal: 4 }}>
+                                {summaryOf(
+                                    groups.flatMap(group => group.projects),
+                                    home
+                                )}
+                            </MutedText>
+                        )}
                         {home.clients.length > 0 ? (
                             <GroupedSection>
                                 <MenuRow
@@ -169,6 +171,13 @@ export function ProjectsScreen({ onClose }: { readonly onClose: () => void }) {
                                     )}
                                 />
                             </GroupedSection>
+                        ) : null}
+                        {projects.length === 0 ? (
+                            <EmptyState
+                                icon="folder"
+                                title={say('nav_create_project')}
+                                description={say('overview_create_first_project_description')}
+                            />
                         ) : null}
                         {groups.map(({ place, projects: found }) => (
                             <GroupedSection

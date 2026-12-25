@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { Text, View } from 'react-native'
 
@@ -226,6 +227,7 @@ function LifecycleSheet({
 
 /** Archive and deletion close the page. Absent for whoever may do neither. */
 export function LifecycleBlock({ onLeft }: { readonly onLeft: () => void }) {
+    const router = useRouter()
     const { say, theme, client, projectId, projects, setProjectId } = useApp()
     const query = useCachedQuery(
         client === null || projectId === null ? null : queryKeys.projectImpact(projectId),
@@ -235,9 +237,10 @@ export function LifecycleBlock({ onLeft }: { readonly onLeft: () => void }) {
         if (action === 'restore') return
         // The page of a project that is put away has nothing left to set.
         const next = projects.find(({ id }) => id !== project.id)
-        if (next === undefined) return
         onLeft()
-        void setProjectId(next.id)
+        // It was the only one: the page of all projects brings one back, or makes another.
+        if (next === undefined) router.push('/projects')
+        else void setProjectId(next.id)
     })
     const state = query.data?.state
     const moving = state !== undefined && isMoving(state)

@@ -1234,6 +1234,7 @@
     "notifications_open": "打开通知",
     "notifications_open_unread": "打开通知，{count} 条未读",
     "notifications_title": "通知",
+    "overview_create_first_project_description": "添加项目，用于整理渠道、帖子和排期。",
     "people_add": "添加",
     "people_approval_can_approve": "可以审批",
     "people_approval_needs_approval": "需要审批",

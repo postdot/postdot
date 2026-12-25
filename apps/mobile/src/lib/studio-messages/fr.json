@@ -1253,6 +1253,7 @@
     "notifications_open": "Ouvrir les notifications",
     "notifications_open_unread": "Ouvrir les notifications, {count} non lue(s)",
     "notifications_title": "Notifications",
+    "overview_create_first_project_description": "Ajoutez un projet pour organiser vos canaux, vos posts et votre planning.",
     "people_add": "Ajouter",
     "people_approval_can_approve": "Peut approuver",
     "people_approval_needs_approval": "Doit être approuvé",

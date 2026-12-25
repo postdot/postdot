@@ -1234,6 +1234,7 @@
     "notifications_open": "通知を開く",
     "notifications_open_unread": "通知を開く、未読{count}件",
     "notifications_title": "通知",
+    "overview_create_first_project_description": "プロジェクトを追加すると、チャンネル、投稿、スケジュールを整理できます。",
     "people_add": "追加",
     "people_approval_can_approve": "承認できる",
     "people_approval_needs_approval": "承認が必要",

@@ -1272,6 +1272,7 @@
     "notifications_open": "Открыть уведомления",
     "notifications_open_unread": "Открыть уведомления, непрочитанных: {count}",
     "notifications_title": "Уведомления",
+    "overview_create_first_project_description": "Добавьте проект, чтобы упорядочить каналы, посты и расписание.",
     "people_add": "Добавить",
     "people_approval_can_approve": "Может одобрять",
     "people_approval_needs_approval": "Нужно одобрение",

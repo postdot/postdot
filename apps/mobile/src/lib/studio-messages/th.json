@@ -1234,6 +1234,7 @@
     "notifications_open": "เปิดการแจ้งเตือน",
     "notifications_open_unread": "เปิดการแจ้งเตือน มี {count} รายการที่ยังไม่ได้อ่าน",
     "notifications_title": "การแจ้งเตือน",
+    "overview_create_first_project_description": "เพิ่มโปรเจกต์เพื่อจัดการช่องทาง โพสต์ และกำหนดการ",
     "people_add": "เพิ่ม",
     "people_approval_can_approve": "อนุมัติได้",
     "people_approval_needs_approval": "ต้องอนุมัติ",

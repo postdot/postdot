@@ -1310,6 +1310,7 @@
     "notifications_open": "فتح الإشعارات",
     "notifications_open_unread": "فتح الإشعارات، {count} غير مقروء",
     "notifications_title": "الإشعارات",
+    "overview_create_first_project_description": "أضف مشروعًا لتنظيم قنواتك ومنشوراتك وجدولك.",
     "people_add": "إضافة",
     "people_approval_can_approve": "يمكنه الموافقة",
     "people_approval_needs_approval": "يحتاج إلى موافقة",

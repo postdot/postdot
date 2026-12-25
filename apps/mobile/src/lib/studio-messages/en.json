@@ -1234,6 +1234,7 @@
     "notifications_open": "Open notifications",
     "notifications_open_unread": "Open notifications, {count} unread",
     "notifications_title": "Notifications",
+    "overview_create_first_project_description": "Add a project to organize your channels, posts and schedule.",
     "people_add": "Add",
     "people_approval_can_approve": "Can approve",
     "people_approval_needs_approval": "Needs approval",
