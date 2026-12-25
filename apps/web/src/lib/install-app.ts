@@ -29,10 +29,10 @@ export async function installApp(): Promise<void> {
 
 /** Shares can only arrive in an installed Studio, so no one else gets the worker. */
 function receiveShares() {
-    // Absent over plain HTTP.
+    // Absent over plain HTTP. The file is not named `/share…`: proxies send that path to the API.
     if (!('serviceWorker' in navigator)) return
     navigator.serviceWorker
-        .register('/share-worker.js', { scope: '/dashboard/share' })
+        .register('/incoming-share-worker.js', { scope: '/dashboard/share' })
         .catch(() => undefined)
 }
 

@@ -6267,6 +6267,6 @@
     "capture_read_only": "{project} projesini okuyabilirsiniz ama ekleme yapamazsınız.",
     "preferences_device_title": "Bu cihaz",
     "preferences_install_title": "Postdot’u yükle",
-    "preferences_install_description": "Studio kendi penceresinde açılır; diğer uygulamalar ona bağlantı, metin ve görsel paylaşabilir.",
+    "preferences_install_description": "Studio kendi penceresinde açılır ve diğer uygulamalar ona bağlantı, metin ve görsel paylaşabilir.",
     "preferences_install_action": "Yükle"
 }

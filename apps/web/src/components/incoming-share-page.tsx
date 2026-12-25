@@ -22,7 +22,7 @@ import { EmptyState } from '@/components/empty-state'
 import { PageFrame } from '@/components/page-frame'
 import { ProjectCreationDialog } from '@/components/project-creation-dialog'
 import { api } from '@/lib/api'
-import { formatApiError } from '@/lib/api-error'
+import { ApiError, formatApiError } from '@/lib/api-error'
 import { isAuthenticationRequiredError, loginPath } from '@/lib/auth-required'
 import { useDashboardGlobal } from '@/lib/dashboard-context'
 import { detectDefaultProjectTimeZone } from '@/lib/date-time'
@@ -35,11 +35,9 @@ import {
     sharePath,
     type IncomingShare,
 } from '@/lib/incoming-share'
+import { MediaVerificationError } from '@/lib/media-errors'
 import { mediaRestrictionMessage, mediaUploadErrorMessage } from '@/lib/media-upload-messages'
-import {
-    defaultPostdotMediaUploadPolicy,
-    uploadPostdotMediaFile,
-} from '@/lib/postdot-media-upload'
+import { defaultPostdotMediaUploadPolicy, uploadPostdotMediaFile } from '@/lib/postdot-media-upload'
 import type { MediaSelection } from '@/lib/target-media'
 import * as m from '@/paraglide/messages.js'
 
@@ -158,8 +156,13 @@ function ShareForm({ share }: { readonly share: IncomingShare }) {
                     selection = { assetId: asset.id }
                 } catch (error) {
                     if (signal.aborted || isAuthenticationRequiredError(error)) throw error
+                    // A lost connection has nothing to add to "try again"; a refusal has its reason.
+                    const reason =
+                        error instanceof ApiError || error instanceof MediaVerificationError
+                            ? `${mediaUploadErrorMessage(error)} `
+                            : ''
                     throw new Error(
-                        `${m.capture_upload_failed({ filename: file.name })} ${mediaUploadErrorMessage(error)}`,
+                        `${reason}${m.capture_upload_failed({ filename: file.name })}`,
                         { cause: 'upload' }
                     )
                 }

@@ -15,7 +15,9 @@ interface SharedFile {
 /** Installing Studio is the browser's part; its event is what gives Studio the share worker. */
 async function installStudio(page: Page) {
     await page.goto('/login')
-    await expect(page.getByRole('button', { name: en.auth_sign_in_button })).toBeVisible()
+    await expect(
+        page.getByRole('button', { name: en.auth_sign_in_button, exact: true })
+    ).toBeVisible()
     await page.evaluate(async () => {
         window.dispatchEvent(new Event('appinstalled'))
         while (
@@ -47,7 +49,8 @@ async function shareToStudio(
             }
             const bytes = Uint8Array.from(atob(png), character => character.charCodeAt(0))
             const transfer = new DataTransfer()
-            for (const { name, type } of files) transfer.items.add(new File([bytes], name, { type }))
+            for (const { name, type } of files)
+                transfer.items.add(new File([bytes], name, { type }))
             const input = document.createElement('input')
             input.type = 'file'
             input.name = 'files'
@@ -83,7 +86,7 @@ test('a link and a picture shared while signed out fill the composer after sign-
     await expect(page).toHaveURL(/\/login\?continue=/)
     await page.getByLabel(en.auth_email, { exact: true }).fill(account.email)
     await page.getByLabel(en.auth_password, { exact: true }).fill(account.password)
-    await page.getByRole('button', { name: en.auth_sign_in_button }).click()
+    await page.getByRole('button', { name: en.auth_sign_in_button, exact: true }).click()
 
     await expect(page).toHaveURL(/\/dashboard\/share$/)
     const words = 'A morning at sea\nhttps://example.test/sea'
@@ -102,7 +105,7 @@ test('a link and a picture shared while signed out fill the composer after sign-
     const body = page.getByRole('textbox', { name: en.publication_new_source_content, exact: true })
     await expect(body).toContainText('A morning at sea')
     await expect(body).toContainText('https://example.test/sea')
-    await expect(page.locator('main').getByRole('img', { name: /sea\.png/ }).first()).toBeVisible()
+    await expect(page.getByRole('button', { name: 'View sea.png' })).toBeVisible()
 
     // Used once: the page has nothing more to offer.
     await page.goto('/dashboard/share')

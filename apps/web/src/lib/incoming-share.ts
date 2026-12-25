@@ -1,7 +1,7 @@
 import type { PostdotMediaUploadPolicy } from '@/lib/postdot-media-upload'
 import type { MediaSelection } from '@/lib/target-media'
 
-/** The page that receives a share. `public/share-worker.js` and the manifest name the same path. */
+/** The page that receives a share. `public/incoming-share-worker.js` and the manifest name the same path. */
 export const sharePath = '/dashboard/share'
 const shareCache = 'postdot-share'
 /** Time to sign in, or to come back after lunch; then the files leave this device. */

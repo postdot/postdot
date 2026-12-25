@@ -3,7 +3,9 @@ ANMF
 annwriter
 anonymization
 anthropics
+appinstalled
 appview
+beforeinstallprompt
 automations
 Autonomos
 avifenc

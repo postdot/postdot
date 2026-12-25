@@ -59,12 +59,12 @@ import { useDashboardUserId } from '@/lib/dashboard-context'
 import { useLanguage } from '@/lib/i18n'
 import type { ImageDesign } from '@/lib/image-designs'
 import { MediaVerificationError } from '@/lib/media-errors'
-import { mediaRestrictionMessage, mediaUploadErrorMessage } from '@/lib/media-upload-messages'
 import {
     readMediaLibraryViewMode,
     type MediaLibraryViewMode,
     writeMediaLibraryViewMode,
 } from '@/lib/media-library-view'
+import { mediaRestrictionMessage, mediaUploadErrorMessage } from '@/lib/media-upload-messages'
 import {
     completePostdotMediaUpload,
     createPostdotMediaUploadController,
