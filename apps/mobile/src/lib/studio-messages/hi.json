@@ -1550,6 +1550,8 @@
     "performance_what_worked_heading": "क्या काम आया",
     "performance_when_it_lands_heading": "कब जाता है",
     "performance_where_it_went_heading": "कहाँ गया",
+    "performance_workspace_empty": "इस अवधि में कोई प्रोजेक्ट प्रकाशित नहीं हुआ",
+    "performance_workspace_projects": "प्रकाशित करने वाले प्रोजेक्ट",
     "performance_x_metered_reads_required": "मेट्रिक्स जमा करने के लिए सेटिंग्स में इस X एप्लिकेशन के लिए शुल्क वाली रीड चालू करें। X हर रीड का शुल्क लेता है।",
     "personal_notifications_channel_email": "ईमेल",
     "personal_notifications_channel_mobile_label": "मोबाइल ऐप",

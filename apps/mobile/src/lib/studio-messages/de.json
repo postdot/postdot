@@ -1550,6 +1550,8 @@
     "performance_what_worked_heading": "Was gewirkt hat",
     "performance_when_it_lands_heading": "Wann es ankommt",
     "performance_where_it_went_heading": "Wohin es ging",
+    "performance_workspace_empty": "In diesem Zeitraum hat kein Projekt veröffentlicht",
+    "performance_workspace_projects": "Projekte, die veröffentlichen",
     "performance_x_metered_reads_required": "Aktivieren Sie kostenpflichtige Lesezugriffe für diese X-Anwendung in den Einstellungen, um Statistiken zu erfassen. X berechnet jeden Lesezugriff.",
     "personal_notifications_channel_email": "E-Mail",
     "personal_notifications_channel_mobile_label": "Mobile App",

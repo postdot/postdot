@@ -1550,6 +1550,8 @@
     "performance_what_worked_heading": "What worked",
     "performance_when_it_lands_heading": "When it lands",
     "performance_where_it_went_heading": "Where it went",
+    "performance_workspace_empty": "No project published in this period",
+    "performance_workspace_projects": "Projects publishing",
     "performance_x_metered_reads_required": "Turn on Metered reads for this X application in Settings to collect metrics. X charges for each read.",
     "personal_notifications_channel_email": "Email",
     "personal_notifications_channel_mobile_label": "Mobile app",

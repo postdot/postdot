@@ -1574,6 +1574,8 @@
     "performance_what_worked_heading": "O que funcionou",
     "performance_when_it_lands_heading": "Quando chega",
     "performance_where_it_went_heading": "Para onde foi",
+    "performance_workspace_empty": "Nenhum projeto publicou neste período",
+    "performance_workspace_projects": "Projetos a publicar",
     "performance_x_metered_reads_required": "Ative as Leituras tarifadas para esta aplicação X nas Definições para recolher métricas. O X cobra por cada leitura.",
     "personal_notifications_channel_email": "E-mail",
     "personal_notifications_channel_mobile_label": "Aplicação móvel",

@@ -1550,6 +1550,8 @@
     "performance_what_worked_heading": "Điều gì hiệu quả",
     "performance_when_it_lands_heading": "Khi nào đến",
     "performance_where_it_went_heading": "Đã đi đâu",
+    "performance_workspace_empty": "Không dự án nào đăng trong kỳ này",
+    "performance_workspace_projects": "Dự án đang đăng",
     "performance_x_metered_reads_required": "Bật Lượt đọc tính phí cho ứng dụng X này trong Cài đặt để thu thập chỉ số. X tính phí mỗi lượt đọc.",
     "personal_notifications_channel_email": "Thư",
     "personal_notifications_channel_mobile_label": "Ứng dụng di động",

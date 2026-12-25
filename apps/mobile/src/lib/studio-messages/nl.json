@@ -1550,6 +1550,8 @@
     "performance_what_worked_heading": "Wat werkte",
     "performance_when_it_lands_heading": "Wanneer het landt",
     "performance_where_it_went_heading": "Waar het heen ging",
+    "performance_workspace_empty": "Geen project publiceerde in deze periode",
+    "performance_workspace_projects": "Projecten die publiceren",
     "performance_x_metered_reads_required": "Zet Betaalde leesacties voor deze X-applicatie aan bij Instellingen om statistieken te verzamelen. X rekent per leesactie.",
     "personal_notifications_channel_email": "E-mail",
     "personal_notifications_channel_mobile_label": "Mobiele app",

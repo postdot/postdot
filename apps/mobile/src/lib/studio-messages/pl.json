@@ -1598,6 +1598,8 @@
     "performance_what_worked_heading": "Co zadziałało",
     "performance_when_it_lands_heading": "Kiedy trafia",
     "performance_where_it_went_heading": "Dokąd trafiło",
+    "performance_workspace_empty": "Żaden projekt nie opublikował w tym okresie",
+    "performance_workspace_projects": "Projekty publikujące",
     "performance_x_metered_reads_required": "Włącz Rozliczne odczyty dla tej aplikacji X w Ustawieniach, aby zbierać metryki. X pobiera opłatę za każdy odczyt.",
     "personal_notifications_channel_email": "E-mail",
     "personal_notifications_channel_mobile_label": "Aplikacja mobilna",

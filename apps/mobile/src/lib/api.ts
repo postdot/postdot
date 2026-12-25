@@ -21,6 +21,7 @@ import {
     type ProjectEngagement,
     type BestTimeResponse,
     type ProviderAnalyticsPage,
+    type WorkspaceAnalytics,
     type ProjectInboxComment,
     type ProjectInboxPage,
     type SendPublicationReplyBody,
@@ -1906,6 +1907,22 @@ export async function getProjectEngagement(
         unwrap(
             await client.api.projects({ projectId }).analytics.engagement.get({
                 query: performanceQuery(options),
+                ...readOptions(options.signal),
+            })
+        )
+    )
+}
+
+/** How each project of a workspace did. */
+export async function getWorkspaceAnalytics(
+    client: PostdotClient,
+    workspaceId: string,
+    options: { readonly days: number; readonly signal?: AbortSignal }
+): Promise<WorkspaceAnalytics> {
+    return withReadSignal(options.signal, async () =>
+        unwrap(
+            await client.api.workspaces({ workspaceId }).analytics.get({
+                query: { days: options.days },
                 ...readOptions(options.signal),
             })
         )

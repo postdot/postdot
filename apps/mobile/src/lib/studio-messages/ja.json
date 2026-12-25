@@ -1550,6 +1550,8 @@
     "performance_what_worked_heading": "成果",
     "performance_when_it_lands_heading": "届く時間",
     "performance_where_it_went_heading": "配信先",
+    "performance_workspace_empty": "この期間に公開したプロジェクトはありません",
+    "performance_workspace_projects": "公開中のプロジェクト",
     "performance_x_metered_reads_required": "指標を集めるには、設定でこのXのアプリの従量制の読み取りをオンにしてください。Xは読み取りごとに課金します。",
     "personal_notifications_channel_email": "メール",
     "personal_notifications_channel_mobile_label": "モバイルアプリ",

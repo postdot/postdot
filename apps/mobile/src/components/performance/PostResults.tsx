@@ -18,7 +18,7 @@ import {
 } from '../../lib/post-results'
 import { queryKeys } from '../../lib/query-cache'
 import { useApp } from '../../lib/state'
-import { fontFor, RADIUS_MD, RADIUS_SM } from '../../lib/theme'
+import { fontFor, RADIUS_SM } from '../../lib/theme'
 import { useCachedQuery } from '../../lib/use-query'
 import { SolarIcon } from '../Icon'
 import { showToast } from '../Toast'
@@ -63,10 +63,11 @@ export function PostResults({
         if (signedOut) void expireSession()
     }, [signedOut, expireSession])
 
-    if (postMetrics[provider] === undefined || client === null) return null
-
     const observations = query.data ?? []
     const { results, readAt } = postResults(provider, observations)
+    if (postMetrics[provider] === undefined || client === null) return null
+    // Nobody can ask the network about this post, and nobody did.
+    if (!canRefresh && observations.length === 0) return null
     const chosen = results.find(({ key }) => key === opened)
     const newest = observations.reduce<PostReading | null>(
         (last, item) => (last === null || item.fetchedAt > last.fetchedAt ? item : last),
@@ -106,14 +107,7 @@ export function PostResults({
                   : say('performance_no_reading_yet')
 
     return (
-        <View
-            style={{
-                gap: 14,
-                padding: 16,
-                backgroundColor: theme.surface,
-                borderRadius: RADIUS_MD,
-                borderCurve: 'continuous',
-            }}>
+        <View style={{ gap: 12 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                 <View style={{ flex: 1, gap: 2 }}>
                     <Text
@@ -151,7 +145,9 @@ export function PostResults({
                 ) : null}
             </View>
             {results.length === 0 ? null : (
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                <View
+                    // The numbers stand under the title; what a press colors goes a little beyond.
+                    style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -12 }}>
                     {results.map(({ key, label, value }) => {
                         const selected = key === chosen?.key
                         return (

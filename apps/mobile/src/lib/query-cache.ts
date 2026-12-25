@@ -346,6 +346,8 @@ export const queryKeys = {
     /** Everything read about workspaces: a change to one can show in another list. */
     workspaces: () => 'user:workspace',
     workspaceList: () => `${queryKeys.workspaces()}-list`,
+    workspaceResults: (workspaceId: string, days: string) =>
+        `${queryKeys.workspaces()}-results:${workspaceId}:${days}`,
     workspacePeople: (workspaceId: string) => `${queryKeys.workspaces()}-people:${workspaceId}`,
     workspaceChannels: (workspaceId: string) => `${queryKeys.workspaces()}-channels:${workspaceId}`,
     workspaceImpact: (workspaceId: string) => `${queryKeys.workspaces()}-impact:${workspaceId}`,

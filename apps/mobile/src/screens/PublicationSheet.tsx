@@ -1996,7 +1996,8 @@ function PublicationDetail({
                     channelId={editor.channel.id}
                     publicationId={editor.publication.id}
                     provider={traits.provider.id}
-                    canRefresh={canWriteRole}
+                    // The network knows a post published by hand under no name Postdot has.
+                    canRefresh={canWriteRole && activeDeliveryMode === 'automatic'}
                 />
             ) : null}
 

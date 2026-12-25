@@ -16,6 +16,7 @@ import {
     interactionWeeks,
     isEmptyDeliveryReport,
     previousDeliveryRange,
+    projectResults,
 } from './performance'
 
 type BucketMetrics = ProjectAnalytics['historical']['buckets'][number]['metrics']
@@ -280,5 +281,32 @@ describe('what the panels say', () => {
         expect(formatChange('en', 0)).toBe('0%')
         expect(formatChange('fa', 0.25)).toContain('۲۵')
         expect(hourLabel('en', 9)).toBe('09:00')
+    })
+})
+
+describe('the projects of a workspace', () => {
+    const project = (projectId: string, published: number, more = {}) => ({
+        projectId,
+        projectName: projectId,
+        published,
+        failed: 0,
+        ambiguous: 0,
+        interactions: 0,
+        measuredPublications: 0,
+        ...more,
+    })
+
+    it('puts the busiest first and leaves out those with nothing to tell', () => {
+        const results = projectResults([
+            project('quiet', 0),
+            project('small', 2, { measuredPublications: 1, interactions: 0 }),
+            project('busy', 9, { failed: 1, ambiguous: 1 }),
+            project('stuck', 0, { failed: 3 }),
+        ])
+        expect(results).toEqual([
+            { key: 'busy', name: 'busy', published: 9, troubled: 2, interactions: null },
+            { key: 'small', name: 'small', published: 2, troubled: 0, interactions: 0 },
+            { key: 'stuck', name: 'stuck', published: 0, troubled: 3, interactions: null },
+        ])
     })
 })

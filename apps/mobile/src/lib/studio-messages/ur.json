@@ -1550,6 +1550,8 @@
     "performance_what_worked_heading": "کیا کارآمد رہا",
     "performance_when_it_lands_heading": "کب جاتا ہے",
     "performance_where_it_went_heading": "کہاں گیا",
+    "performance_workspace_empty": "اس مدت میں کوئی پروجیکٹ شائع نہیں ہوا",
+    "performance_workspace_projects": "شائع کرنے والے پروجیکٹس",
     "performance_x_metered_reads_required": "میٹرکس جمع کرنے کے لیے ترتیبات میں اس X ایپلیکیشن کی پیمائشی قراءتیں فعال کریں۔ X ہر قراءت کا معاوضہ لیتا ہے۔",
     "personal_notifications_channel_email": "ای میل",
     "personal_notifications_channel_mobile_label": "موبائل ایپ",

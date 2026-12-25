@@ -1550,6 +1550,8 @@
     "performance_what_worked_heading": "효과가 있었던 것",
     "performance_when_it_lands_heading": "게시 시점",
     "performance_where_it_went_heading": "게시 위치",
+    "performance_workspace_empty": "이 기간에 발행한 프로젝트가 없습니다",
+    "performance_workspace_projects": "발행 중인 프로젝트",
     "performance_x_metered_reads_required": "지표를 수집하려면 설정에서 이 X 애플리케이션의 유료 읽기를 켜세요. X는 읽기마다 요금을 부과합니다.",
     "personal_notifications_channel_email": "이메일",
     "personal_notifications_channel_mobile_label": "모바일 앱",

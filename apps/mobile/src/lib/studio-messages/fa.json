@@ -1550,6 +1550,8 @@
     "performance_what_worked_heading": "چه چیزی جواب داد",
     "performance_when_it_lands_heading": "چه زمانی منتشر می‌شود",
     "performance_where_it_went_heading": "کجا رفت",
+    "performance_workspace_empty": "هیچ پروژه‌ای در این دوره منتشر نکرد",
+    "performance_workspace_projects": "پروژه‌های در حال انتشار",
     "performance_x_metered_reads_required": "برای گردآوری سنجه‌ها، خوانش‌های صورت‌حسابی را برای این برنامه X در تنظیمات روشن کنید. X برای هر خوانش هزینه می‌گیرد.",
     "personal_notifications_channel_email": "ایمیل",
     "personal_notifications_channel_mobile_label": "برنامه موبایل",
