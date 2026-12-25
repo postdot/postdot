@@ -327,6 +327,13 @@ export const queryKeys = {
         `${queryKeys.automations(projectId)}:runs:${automationId}`,
     imageDesigns: (projectId: string) => `${queryKeys.project(projectId)}image-designs`,
     projectSettings: (projectId: string) => `${queryKeys.project(projectId)}settings`,
+    projectFeeds: (projectId: string) => `${queryKeys.project(projectId)}feeds`,
+    feedItems: (projectId: string, feedId: string) =>
+        `${queryKeys.projectFeeds(projectId)}:items:${feedId}`,
+    videoRetention: (projectId: string) => `${queryKeys.project(projectId)}video-retention`,
+    projectImpact: (projectId: string) => `${queryKeys.project(projectId)}impact`,
+    archivedProjects: () => 'user:archived-projects',
+    workspaceClients: (workspaceId: string) => `user:workspace-clients:${workspaceId}`,
     people: (projectId: string) => `${queryKeys.project(projectId)}people`,
     activity: (projectId: string, kind: string) =>
         `${queryKeys.project(projectId)}activity:${kind}`,

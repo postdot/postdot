@@ -94,6 +94,7 @@ export type IconName =
     | 'cpu'
     | 'mention'
     | 'smile'
+    | 'rss'
 
 interface IconGlyph {
     readonly paths?: readonly string[]
@@ -106,6 +107,13 @@ interface IconGlyph {
 }
 
 const glyphs: Record<IconName, IconGlyph> = {
+    rss: {
+        paths: [
+            'M4 20H4.0001',
+            'M4 12C8.4183 12 12 15.5817 12 20',
+            'M4 4C12.8366 4 20 11.1634 20 20',
+        ],
+    },
     cpu: {
         paths: [
             'M10 17H14C15.4142 17 16.1213 17 16.5607 16.5607C17 16.1213 17 15.4142 17 14V10C17 8.58579 17 7.87868 16.5607 7.43934C16.1213 7 15.4142 7 14 7H10C8.58579 7 7.87868 7 7.43934 7.43934C7 7.87868 7 8.58579 7 10V14C7 15.4142 7 16.1213 7.43934 16.5607C7.87868 17 8.58579 17 10 17Z',

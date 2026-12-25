@@ -579,6 +579,9 @@ const en = {
     channel_disconnect_title: 'Disconnect this account?',
     channel_disconnect_detail:
         'Postdot can no longer publish here until an account is connected again. The channel and its posts stay.',
+    feeds_items_title: 'Latest items',
+    feeds_items_empty: 'Nothing has come in from this feed yet.',
+    feeds_item_open_page: 'Open the web page',
 } as const
 
 type Catalog = { readonly [Key in keyof typeof en]: string }
@@ -1098,6 +1101,9 @@ const fr: Catalog = {
     channel_disconnect_title: 'Déconnecter ce compte ?',
     channel_disconnect_detail:
         'Postdot ne pourra plus publier ici tant qu’un compte n’est pas reconnecté. Le canal et ses publications restent.',
+    feeds_items_title: 'Derniers éléments',
+    feeds_items_empty: 'Ce flux n’a encore rien apporté.',
+    feeds_item_open_page: 'Ouvrir la page web',
 }
 
 const de: Catalog = {
@@ -1625,6 +1631,9 @@ const de: Catalog = {
     channel_disconnect_title: 'Dieses Konto trennen?',
     channel_disconnect_detail:
         'Postdot kann hier erst wieder veröffentlichen, wenn erneut ein Konto verbunden wird. Der Kanal und seine Beiträge bleiben erhalten.',
+    feeds_items_title: 'Neueste Einträge',
+    feeds_items_empty: 'Aus diesem Feed ist noch nichts eingegangen.',
+    feeds_item_open_page: 'Webseite öffnen',
 }
 
 const es: Catalog = {
@@ -2138,6 +2147,9 @@ const es: Catalog = {
     channel_disconnect_title: '¿Desconectar esta cuenta?',
     channel_disconnect_detail:
         'Postdot no podrá publicar aquí hasta que se vuelva a conectar una cuenta. El canal y sus publicaciones se conservan.',
+    feeds_items_title: 'Últimos elementos',
+    feeds_items_empty: 'Aún no ha llegado nada de este feed.',
+    feeds_item_open_page: 'Abrir la página web',
 }
 
 const it: Catalog = {
@@ -2651,6 +2663,9 @@ const it: Catalog = {
     channel_disconnect_title: 'Scollegare questo account?',
     channel_disconnect_detail:
         'Postdot non potrà più pubblicare qui finché non viene ricollegato un account. Il canale e i suoi post restano.',
+    feeds_items_title: 'Ultimi elementi',
+    feeds_items_empty: 'Da questo feed non è ancora arrivato nulla.',
+    feeds_item_open_page: 'Apri la pagina web',
 }
 
 const pt: Catalog = {
@@ -3161,6 +3176,9 @@ const pt: Catalog = {
     channel_disconnect_title: 'Desconectar esta conta?',
     channel_disconnect_detail:
         'O Postdot não poderá publicar aqui até que uma conta seja conectada novamente. O canal e seus posts permanecem.',
+    feeds_items_title: 'Itens mais recentes',
+    feeds_items_empty: 'Nada chegou deste feed ainda.',
+    feeds_item_open_page: 'Abrir a página da web',
 }
 
 const ptPt: Catalog = {
@@ -3673,6 +3691,9 @@ const ptPt: Catalog = {
     channel_disconnect_title: 'Desligar esta conta?',
     channel_disconnect_detail:
         'O Postdot não poderá publicar aqui até que uma conta seja ligada novamente. O canal e as suas publicações mantêm-se.',
+    feeds_items_title: 'Itens mais recentes',
+    feeds_items_empty: 'Ainda não chegou nada deste feed.',
+    feeds_item_open_page: 'Abrir a página Web',
 }
 
 const nl: Catalog = {
@@ -4185,6 +4206,9 @@ const nl: Catalog = {
     channel_disconnect_title: 'Dit account loskoppelen?',
     channel_disconnect_detail:
         'Postdot kan hier pas weer publiceren als er opnieuw een account is gekoppeld. Het kanaal en de berichten blijven bestaan.',
+    feeds_items_title: 'Nieuwste items',
+    feeds_items_empty: 'Er is nog niets binnengekomen van deze feed.',
+    feeds_item_open_page: 'De webpagina openen',
 }
 
 const pl: Catalog = {
@@ -4693,6 +4717,9 @@ const pl: Catalog = {
     channel_disconnect_title: 'Odłączyć to konto?',
     channel_disconnect_detail:
         'Postdot nie będzie mógł tu publikować, dopóki konto nie zostanie ponownie połączone. Kanał i jego posty pozostaną.',
+    feeds_items_title: 'Najnowsze pozycje',
+    feeds_items_empty: 'Z tego kanału nic jeszcze nie przyszło.',
+    feeds_item_open_page: 'Otwórz stronę',
 }
 
 const ja: Catalog = {
@@ -5202,6 +5229,9 @@ const ja: Catalog = {
     channel_disconnect_title: 'このアカウントの接続を解除しますか？',
     channel_disconnect_detail:
         'アカウントを再接続するまで、Postdot はここに投稿できません。チャンネルと投稿は残ります。',
+    feeds_items_title: '最新の項目',
+    feeds_items_empty: 'このフィードからはまだ何も届いていません。',
+    feeds_item_open_page: 'ウェブページを開く',
 }
 
 const zh: Catalog = {
@@ -5687,6 +5717,9 @@ const zh: Catalog = {
     ideas_saved_message: '已保存想法',
     channel_disconnect_title: '断开此账号的连接？',
     channel_disconnect_detail: '在重新连接账号之前，Postdot 无法在此发布。渠道及其帖子会保留。',
+    feeds_items_title: '最新条目',
+    feeds_items_empty: '此订阅源尚未带来任何内容。',
+    feeds_item_open_page: '打开网页',
 }
 
 const ko: Catalog = {
@@ -6190,6 +6223,9 @@ const ko: Catalog = {
     channel_disconnect_title: '이 계정의 연결을 해제할까요?',
     channel_disconnect_detail:
         '계정을 다시 연결할 때까지 Postdot이 여기에 게시할 수 없습니다. 채널과 게시물은 그대로 남습니다.',
+    feeds_items_title: '최신 항목',
+    feeds_items_empty: '이 피드에서 아직 들어온 항목이 없습니다.',
+    feeds_item_open_page: '웹페이지 열기',
 }
 
 const id: Catalog = {
@@ -6698,6 +6734,9 @@ const id: Catalog = {
     channel_disconnect_title: 'Putuskan akun ini?',
     channel_disconnect_detail:
         'Postdot tidak dapat menerbitkan di sini sampai akun dihubungkan lagi. Kanal dan postingannya tetap ada.',
+    feeds_items_title: 'Item terbaru',
+    feeds_items_empty: 'Belum ada yang masuk dari feed ini.',
+    feeds_item_open_page: 'Buka halaman web',
 }
 
 const ru: Catalog = {
@@ -7204,6 +7243,9 @@ const ru: Catalog = {
     channel_disconnect_title: 'Отключить этот аккаунт?',
     channel_disconnect_detail:
         'Postdot не сможет публиковать здесь, пока аккаунт не будет подключён снова. Канал и его публикации останутся.',
+    feeds_items_title: 'Последние элементы',
+    feeds_items_empty: 'Из этой ленты пока ничего не пришло.',
+    feeds_item_open_page: 'Открыть веб-страницу',
 }
 
 const tr: Catalog = {
@@ -7710,6 +7752,9 @@ const tr: Catalog = {
     channel_disconnect_title: 'Bu hesabın bağlantısı kesilsin mi?',
     channel_disconnect_detail:
         'Bir hesap yeniden bağlanana kadar Postdot burada yayın yapamaz. Kanal ve gönderileri kalır.',
+    feeds_items_title: 'Son öğeler',
+    feeds_items_empty: 'Bu akıştan henüz bir şey gelmedi.',
+    feeds_item_open_page: 'Web sayfasını aç',
 }
 
 const vi: Catalog = {
@@ -8214,6 +8259,9 @@ const vi: Catalog = {
     channel_disconnect_title: 'Ngắt kết nối tài khoản này?',
     channel_disconnect_detail:
         'Postdot không thể đăng ở đây cho đến khi một tài khoản được kết nối lại. Kênh và các bài đăng vẫn được giữ.',
+    feeds_items_title: 'Mục mới nhất',
+    feeds_items_empty: 'Chưa có gì đến từ feed này.',
+    feeds_item_open_page: 'Mở trang web',
 }
 
 const th: Catalog = {
@@ -8695,6 +8743,9 @@ const th: Catalog = {
     ideas_saved_message: 'บันทึกไอเดียแล้ว',
     channel_disconnect_title: 'ยกเลิกการเชื่อมต่อบัญชีนี้ไหม',
     channel_disconnect_detail: 'Postdot จะเผยแพร่ที่นี่ไม่ได้จนกว่าจะเชื่อมต่อบัญชีอีกครั้ง ช่องทางและโพสต์ยังคงอยู่',
+    feeds_items_title: 'รายการล่าสุด',
+    feeds_items_empty: 'ยังไม่มีรายการเข้ามาจากฟีดนี้',
+    feeds_item_open_page: 'เปิดหน้าเว็บ',
 }
 
 const hi: Catalog = {
@@ -9193,6 +9244,9 @@ const hi: Catalog = {
     channel_disconnect_title: 'इस खाते को डिसकनेक्ट करें?',
     channel_disconnect_detail:
         'जब तक कोई खाता फिर से कनेक्ट नहीं होता, Postdot यहाँ प्रकाशित नहीं कर सकता। चैनल और उसकी पोस्ट बनी रहती हैं।',
+    feeds_items_title: 'नवीनतम आइटम',
+    feeds_items_empty: 'इस फ़ीड से अभी तक कुछ नहीं आया है।',
+    feeds_item_open_page: 'वेब पेज खोलें',
 }
 
 const ar: Catalog = {
@@ -9688,6 +9742,9 @@ const ar: Catalog = {
     channel_disconnect_title: 'هل تريد قطع اتصال هذا الحساب؟',
     channel_disconnect_detail:
         'لن يتمكن Postdot من النشر هنا حتى يُعاد ربط حساب. تبقى القناة ومنشوراتها.',
+    feeds_items_title: 'أحدث العناصر',
+    feeds_items_empty: 'لم يصل شيء من هذه الخلاصة بعد.',
+    feeds_item_open_page: 'فتح صفحة الويب',
 }
 
 const fa: Catalog = {
@@ -10191,6 +10248,9 @@ const fa: Catalog = {
     channel_disconnect_title: 'اتصال این حساب قطع شود؟',
     channel_disconnect_detail:
         'تا وقتی حسابی دوباره متصل نشود، Postdot نمی‌تواند اینجا منتشر کند. کانال و پست‌هایش می‌مانند.',
+    feeds_items_title: 'تازه‌ترین موارد',
+    feeds_items_empty: 'هنوز چیزی از این فید نرسیده است.',
+    feeds_item_open_page: 'باز کردن صفحهٔ وب',
 }
 
 const ur: Catalog = {
@@ -10696,6 +10756,9 @@ const ur: Catalog = {
     channel_disconnect_title: 'اس اکاؤنٹ کا کنکشن منقطع کریں؟',
     channel_disconnect_detail:
         'جب تک کوئی اکاؤنٹ دوبارہ منسلک نہ ہو، Postdot یہاں شائع نہیں کر سکتا۔ چینل اور اس کی پوسٹس برقرار رہتی ہیں۔',
+    feeds_items_title: 'تازہ ترین اشیاء',
+    feeds_items_empty: 'اس فیڈ سے ابھی تک کچھ نہیں آیا۔',
+    feeds_item_open_page: 'ویب صفحہ کھولیں',
 }
 
 /* cspell:enable */
