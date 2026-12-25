@@ -152,9 +152,20 @@ export function Composer({
                         </Text>
                     ) : (
                         <>
+                            <Text
+                                numberOfLines={1}
+                                style={{
+                                    flexShrink: 1,
+                                    color: theme.ink,
+                                    fontFamily: fontFor(400, locale),
+                                    fontSize: 15,
+                                }}>
+                                {say('assistant_dictation_recording')}
+                            </Text>
                             <View
                                 style={{
                                     flex: 1,
+                                    minWidth: 64,
                                     height: 32,
                                     flexDirection: 'row',
                                     alignItems: 'center',

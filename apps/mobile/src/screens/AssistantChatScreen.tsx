@@ -674,7 +674,12 @@ export function AssistantChatScreen({
                                 dragged.current = true
                             }}
                             onContentSizeChange={() => {
-                                if (atEnd.current) list.current?.scrollToEnd({ animated: false })
+                                // The list reckons its end with the footer of before; the native
+                                // view knows where the content ends now.
+                                if (atEnd.current)
+                                    list.current
+                                        ?.getScrollResponder()
+                                        ?.scrollToEnd({ animated: false })
                             }}
                             renderItem={({ item: row }) => {
                                 if ('kind' in row)
