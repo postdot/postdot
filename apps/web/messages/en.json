@@ -6283,6 +6283,7 @@
     "links_page_name_reserved_message": "This address is reserved. Choose another one.",
     "links_page_name_taken_message": "This address is already used.",
     "links_page_name_kept_note": "The former address still leads here for 90 days.",
+    "links_page_about_label": "Description",
     "links_page_about_heading": "Introduction",
     "links_page_links_heading": "Links",
     "links_page_links_empty": "No links yet.",

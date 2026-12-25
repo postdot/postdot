@@ -6277,6 +6277,7 @@
     "links_page_name_reserved_message": "ที่อยู่นี้สงวนไว้ เลือกที่อยู่อื่น",
     "links_page_name_taken_message": "ที่อยู่นี้ถูกใช้แล้ว",
     "links_page_name_kept_note": "ที่อยู่เดิมยังพามาที่นี่อีก 90 วัน",
+    "links_page_about_label": "คำอธิบาย",
     "links_page_about_heading": "แนะนำตัว",
     "links_page_links_heading": "ลิงก์",
     "links_page_links_empty": "ยังไม่มีลิงก์",

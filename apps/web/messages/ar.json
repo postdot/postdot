@@ -6675,6 +6675,7 @@
     "links_page_name_reserved_message": "هذا العنوان محجوز. اختر عنوانًا آخر.",
     "links_page_name_taken_message": "هذا العنوان مستخدم بالفعل.",
     "links_page_name_kept_note": "يظل العنوان السابق يقود إلى هنا 90 يومًا.",
+    "links_page_about_label": "الوصف",
     "links_page_about_heading": "التعريف",
     "links_page_links_heading": "الروابط",
     "links_page_links_empty": "لا توجد روابط بعد.",

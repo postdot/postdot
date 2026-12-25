@@ -6283,6 +6283,7 @@
     "links_page_name_reserved_message": "यह पता आरक्षित है। दूसरा चुनें।",
     "links_page_name_taken_message": "यह पता पहले से उपयोग में है।",
     "links_page_name_kept_note": "पुराना पता 90 दिन तक यहीं लाएगा।",
+    "links_page_about_label": "विवरण",
     "links_page_about_heading": "परिचय",
     "links_page_links_heading": "लिंक",
     "links_page_links_empty": "अभी तक कोई लिंक नहीं।",

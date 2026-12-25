@@ -262,7 +262,7 @@ function AboutBlock({ view, onSave }: Omit<BlockProps, 'busy'>) {
             />
             <TextRow
                 multiline
-                label={say('bluesky_link_card_description')}
+                label={say('links_page_about_label')}
                 saved={content.description}
                 maxLength={linksPageLimits.description}
                 editable={view.canEdit}

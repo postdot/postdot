@@ -6381,6 +6381,7 @@
     "links_page_name_reserved_message": "Questo indirizzo è riservato. Scegline un altro.",
     "links_page_name_taken_message": "Questo indirizzo è già in uso.",
     "links_page_name_kept_note": "Il vecchio indirizzo porta ancora qui per 90 giorni.",
+    "links_page_about_label": "Descrizione",
     "links_page_about_heading": "Presentazione",
     "links_page_links_heading": "Collegamenti",
     "links_page_links_empty": "Nessun link per ora.",

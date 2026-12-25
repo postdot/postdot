@@ -807,6 +807,7 @@
     "inbox_unreplied_tab": "Yanıtsız",
     "language_picker_placeholder": "Belirtilmedi",
     "links_page_about_heading": "Tanıtım",
+    "links_page_about_label": "Açıklama",
     "links_page_accent_label": "Vurgu rengi",
     "links_page_add_label": "Bağlantı ekle",
     "links_page_address_message": "Bir web adresi, mailto: veya tel: girin.",

@@ -340,7 +340,7 @@ function LinksPageEditor({
                         </div>
                         <div>
                             <Label className="mb-1.5" htmlFor={`${id}-description`}>
-                                {m.bluesky_link_card_description()}
+                                {m.links_page_about_label()}
                             </Label>
                             <Textarea
                                 id={`${id}-description`}

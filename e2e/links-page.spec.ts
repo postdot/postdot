@@ -35,7 +35,7 @@ test('a links page is made, opened to everybody, put in order and closed again',
     await page.getByRole('checkbox', { name: 'Press' }).click()
 
     await page.getByLabel(en.browser_address, { exact: true }).first().fill(name)
-    await page.getByLabel(en.bluesky_link_card_description).fill('A quarterly about coasts.')
+    await page.getByLabel(en.links_page_about_label).fill('A quarterly about coasts.')
     for (const [text, url] of [
         ['Read the summer issue', 'example.com/summer'],
         ['Write to us', 'mailto:hello@example.com'],

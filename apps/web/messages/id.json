@@ -6277,6 +6277,7 @@
     "links_page_name_reserved_message": "Alamat ini dicadangkan. Pilih yang lain.",
     "links_page_name_taken_message": "Alamat ini sudah dipakai.",
     "links_page_name_kept_note": "Alamat lama masih mengarah ke sini selama 90 hari.",
+    "links_page_about_label": "Deskripsi",
     "links_page_about_heading": "Perkenalan",
     "links_page_links_heading": "Tautan",
     "links_page_links_empty": "Belum ada tautan.",

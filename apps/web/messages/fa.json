@@ -6283,6 +6283,7 @@
     "links_page_name_reserved_message": "این نشانی رزرو شده است. یکی دیگر انتخاب کنید.",
     "links_page_name_taken_message": "این نشانی پیش‌تر استفاده شده است.",
     "links_page_name_kept_note": "نشانی پیشین تا ۹۰ روز به اینجا می‌رسد.",
+    "links_page_about_label": "توضیح",
     "links_page_about_heading": "معرفی",
     "links_page_links_heading": "پیوندها",
     "links_page_links_empty": "هنوز پیوندی نیست.",

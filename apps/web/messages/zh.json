@@ -6277,6 +6277,7 @@
     "links_page_name_reserved_message": "此地址已保留。请另选一个。",
     "links_page_name_taken_message": "此地址已被使用。",
     "links_page_name_kept_note": "旧地址在 90 天内仍会转到这里。",
+    "links_page_about_label": "描述",
     "links_page_about_heading": "简介",
     "links_page_links_heading": "链接",
     "links_page_links_empty": "还没有链接。",

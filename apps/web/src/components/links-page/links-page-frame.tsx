@@ -39,7 +39,7 @@ export function LinksPageFrame({
             data-links-page-frame="true"
             sandbox="allow-same-origin"
             srcDoc="<!doctype html><title></title>"
-            title={m.builder_preview()}
+            aria-label={m.builder_preview()}
             onLoad={() => setReady(true)}
         />
     )

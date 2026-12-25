@@ -6479,6 +6479,7 @@
     "links_page_name_reserved_message": "Этот адрес зарезервирован. Выберите другой.",
     "links_page_name_taken_message": "Этот адрес уже занят.",
     "links_page_name_kept_note": "Прежний адрес будет вести сюда ещё 90 дней.",
+    "links_page_about_label": "Описание",
     "links_page_about_heading": "Представление",
     "links_page_links_heading": "Ссылки",
     "links_page_links_empty": "Пока нет ссылок.",

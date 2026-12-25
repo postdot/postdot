@@ -807,6 +807,7 @@
     "inbox_unreplied_tab": "Unreplied",
     "language_picker_placeholder": "Not specified",
     "links_page_about_heading": "Introduction",
+    "links_page_about_label": "Description",
     "links_page_accent_label": "Accent",
     "links_page_add_label": "Add a link",
     "links_page_address_message": "Enter a web address, mailto: or tel:.",

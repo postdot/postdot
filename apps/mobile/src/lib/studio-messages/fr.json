@@ -812,6 +812,7 @@
     "inbox_unreplied_tab": "Sans réponse",
     "language_picker_placeholder": "Non précisée",
     "links_page_about_heading": "Présentation",
+    "links_page_about_label": "Description du lien",
     "links_page_accent_label": "Couleur d’accent",
     "links_page_add_label": "Ajouter un lien",
     "links_page_address_message": "Saisissez une adresse web, mailto: ou tel:.",

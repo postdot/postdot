@@ -6479,6 +6479,7 @@
     "links_page_name_reserved_message": "Ten adres jest zastrzeżony. Wybierz inny.",
     "links_page_name_taken_message": "Ten adres jest już używany.",
     "links_page_name_kept_note": "Poprzedni adres prowadzi tu jeszcze przez 90 dni.",
+    "links_page_about_label": "Opis",
     "links_page_about_heading": "Wprowadzenie",
     "links_page_links_heading": "Linki",
     "links_page_links_empty": "Nie ma jeszcze linków.",

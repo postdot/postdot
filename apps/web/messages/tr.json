@@ -6283,6 +6283,7 @@
     "links_page_name_reserved_message": "Bu adres ayrılmış. Başka bir adres seçin.",
     "links_page_name_taken_message": "Bu adres zaten kullanılıyor.",
     "links_page_name_kept_note": "Eski adres 90 gün daha buraya yönlendirir.",
+    "links_page_about_label": "Açıklama",
     "links_page_about_heading": "Tanıtım",
     "links_page_links_heading": "Bağlantılar",
     "links_page_links_empty": "Henüz bağlantı yok.",

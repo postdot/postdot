@@ -6283,6 +6283,7 @@
     "links_page_name_reserved_message": "Địa chỉ này được giữ riêng. Hãy chọn địa chỉ khác.",
     "links_page_name_taken_message": "Địa chỉ này đã được dùng.",
     "links_page_name_kept_note": "Địa chỉ cũ vẫn dẫn đến đây trong 90 ngày.",
+    "links_page_about_label": "Mô tả",
     "links_page_about_heading": "Giới thiệu",
     "links_page_links_heading": "Liên kết",
     "links_page_links_empty": "Chưa có liên kết nào.",

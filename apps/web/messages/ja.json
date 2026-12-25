@@ -6277,6 +6277,7 @@
     "links_page_name_reserved_message": "このアドレスは予約されています。別のアドレスを選んでください。",
     "links_page_name_taken_message": "このアドレスはすでに使われています。",
     "links_page_name_kept_note": "以前のアドレスからも90日間ここに移動します。",
+    "links_page_about_label": "説明",
     "links_page_about_heading": "紹介",
     "links_page_links_heading": "リンク",
     "links_page_links_empty": "リンクはまだありません。",

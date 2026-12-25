@@ -6381,6 +6381,7 @@
     "links_page_name_reserved_message": "Este endereço é reservado. Escolha outro.",
     "links_page_name_taken_message": "Este endereço já está em uso.",
     "links_page_name_kept_note": "O endereço antigo ainda leva para cá por 90 dias.",
+    "links_page_about_label": "Descrição",
     "links_page_about_heading": "Apresentação",
     "links_page_links_heading": "Lista de links",
     "links_page_links_empty": "Nenhum link ainda.",

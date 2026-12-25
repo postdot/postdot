@@ -6285,6 +6285,7 @@
     "links_page_name_reserved_message": "Diese Adresse ist reserviert. Wählen Sie eine andere.",
     "links_page_name_taken_message": "Diese Adresse wird bereits verwendet.",
     "links_page_name_kept_note": "Die alte Adresse führt noch 90 Tage hierher.",
+    "links_page_about_label": "Beschreibung",
     "links_page_about_heading": "Vorstellung",
     "links_page_links_heading": "Verweise",
     "links_page_links_empty": "Noch keine Links.",

@@ -6277,6 +6277,7 @@
     "links_page_name_reserved_message": "예약된 주소입니다. 다른 주소를 선택하세요.",
     "links_page_name_taken_message": "이미 사용 중인 주소입니다.",
     "links_page_name_kept_note": "이전 주소도 90일 동안 여기로 연결됩니다.",
+    "links_page_about_label": "설명",
     "links_page_about_heading": "소개",
     "links_page_links_heading": "링크",
     "links_page_links_empty": "아직 링크가 없습니다.",

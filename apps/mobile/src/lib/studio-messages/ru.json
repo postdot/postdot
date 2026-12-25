@@ -817,6 +817,7 @@
     "inbox_unreplied_tab": "Без ответа",
     "language_picker_placeholder": "Не указан",
     "links_page_about_heading": "Представление",
+    "links_page_about_label": "Описание",
     "links_page_accent_label": "Акцентный цвет",
     "links_page_add_label": "Добавить ссылку",
     "links_page_address_message": "Введите веб-адрес, mailto: или tel:.",
