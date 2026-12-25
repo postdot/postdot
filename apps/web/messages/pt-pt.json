@@ -5194,6 +5194,8 @@
     "labs_feature_assistant_browser_description": "Navegue em sites, reutilize sessões guardadas e publique de forma agendada. As páginas não são de confiança. Ativar significa aceitar esse risco.",
     "labs_feature_image_generation_title": "Geração de imagens pelo assistente",
     "labs_feature_image_generation_description": "Gere imagens na biblioteca multimédia. Aprova cada imagem e isto gasta créditos do fornecedor.",
+    "labs_feature_page_tools_title": "Studio para o agente do navegador",
+    "labs_feature_page_tools_description": "Permite que um agente integrado no navegador pesquise, abra páginas, prepare uma publicação e guarde ideias (WebMCP). Não pode publicar.",
     "labs_browser_connected": "Serviço de navegador ligado",
     "labs_browser_not_configured": "Navegador não configurado",
     "labs_browser_unreachable": "Inacessível",

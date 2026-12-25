@@ -5103,6 +5103,8 @@
     "labs_feature_assistant_browser_description": "ویب سائٹس دیکھیں، محفوظ سیشن دوبارہ استعمال کریں، شیڈول پر شائع کریں۔ صفحات ناقابل اعتماد ہیں۔ فعال کرنا اس خطرے کی قبولیت ہے۔",
     "labs_feature_image_generation_title": "اسسٹنٹ کی تصویری تخلیق",
     "labs_feature_image_generation_description": "میڈیا لائبریری میں تصاویر بنائیں۔ آپ ہر تصویر کی منظوری دیتے ہیں اور یہ فراہم کنندہ کے کریڈٹ استعمال کرتی ہے۔",
+    "labs_feature_page_tools_title": "براؤزر کے ایجنٹ کے لیے Studio",
+    "labs_feature_page_tools_description": "براؤزر میں شامل ایجنٹ کو تلاش کرنے، صفحات کھولنے، پوسٹ تیار کرنے اور خیالات محفوظ کرنے دیں (WebMCP)۔ وہ شائع نہیں کر سکتا۔",
     "labs_browser_connected": "براؤزر سروس منسلک",
     "labs_browser_not_configured": "براؤزر ترتیب نہیں دیا گیا",
     "labs_browser_unreachable": "دسترس سے باہر",

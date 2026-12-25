@@ -5285,6 +5285,8 @@
     "labs_feature_assistant_browser_description": "Просматривайте сайты, повторно используйте сохранённые сеансы, публикуйте по расписанию. Страницы недоверенные. Включение означает принятие этого риска.",
     "labs_feature_image_generation_title": "Генерация изображений ассистентом",
     "labs_feature_image_generation_description": "Создавайте изображения в медиабиблиотеке. Каждое изображение нужно одобрить, это тратит кредиты провайдера.",
+    "labs_feature_page_tools_title": "Studio для агента браузера",
+    "labs_feature_page_tools_description": "Встроенный в браузер агент может искать, открывать страницы, готовить пост и сохранять идеи (WebMCP). Публиковать он не может.",
     "labs_browser_connected": "Сервис браузера подключён",
     "labs_browser_not_configured": "Браузер не настроен",
     "labs_browser_unreachable": "Недоступен",

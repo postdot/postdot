@@ -36,6 +36,7 @@ import {
     useRef,
     useState,
     type FormEvent,
+    useSyncExternalStore,
 } from 'react'
 
 import { ComposerDraftConflict } from '@/components/composer-draft-conflict'
@@ -70,7 +71,13 @@ import {
 } from '@/lib/composer-schedule'
 import { useDashboardGlobal, useProjectDashboard } from '@/lib/dashboard-context'
 import { useLanguage } from '@/lib/i18n'
-import { discardIncomingShare, takeComposerSeed, withSharedText } from '@/lib/incoming-share'
+import {
+    discardIncomingShare,
+    onComposerSeed,
+    takeComposerSeed,
+    waitingComposerSeed,
+    withSharedText,
+} from '@/lib/incoming-share'
 import { useProjectTagCatalog } from '@/lib/project-tags'
 import {
     createPublicationTarget,
@@ -1146,6 +1153,7 @@ export function NewPublicationPage({
         // restoreRecovery reads the same state this effect depends on.
     }, [recovery, autosaveState, serverDraftReady, serverDraftLoadFailed, discardingRecovery])
 
+    const waitingSeed = useSyncExternalStore(onComposerSeed, waitingComposerSeed)
     // Last: the saved draft and the default signature are in place, and what another app
     // shared joins them instead of replacing them or being replaced.
     useEffect(() => {
@@ -1158,6 +1166,7 @@ export function NewPublicationPage({
             autosaveState === 'session'
         )
             return
+        if (waitingSeed === null) return
         const shared = takeComposerSeed(project.id)
         if (shared === null) return
         composition.onPostContentChange(current =>
@@ -1179,6 +1188,7 @@ export function NewPublicationPage({
         recovery,
         serverDraftReady,
         signaturesQuery.isPending,
+        waitingSeed,
     ])
 
     return (
