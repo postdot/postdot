@@ -2,9 +2,14 @@ import { type ReactNode, useCallback, useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 
 import { findFreeSlot } from '../../lib/api'
-import { civilOf, withPlan, type ChannelPlans } from '../../lib/channel-plans'
+import { civilOf, sameMinute, withPlan, type ChannelPlans } from '../../lib/channel-plans'
 import { formatScheduleSummary } from '../../lib/compose-helpers'
-import { civilFromTimestamp, formatScheduledDateTime, type CivilDateTime } from '../../lib/dates'
+import {
+    civilFromTimestamp,
+    formatScheduledDateTime,
+    timestampFromCivil,
+    type CivilDateTime,
+} from '../../lib/dates'
 import type { Delivery } from '../../lib/delivery'
 import { queryKeys } from '../../lib/query-cache'
 import { useApp } from '../../lib/state'
@@ -15,6 +20,11 @@ import { GroupedSection } from '../primitives/GroupedSection'
 import type { MenuItem } from '../primitives/menu-types'
 import { MenuRow } from '../primitives/MenuRow'
 import { DateTimePickerFields, MutedText } from '../ui'
+
+function timestampFrom(civil: CivilDateTime, timeZone: string): number | null {
+    const at = timestampFromCivil(civil, timeZone)
+    return typeof at === 'number' ? at : null
+}
 
 /** The next posting time the channels all have free, read while the choice is on screen. */
 export function useFreeSlot(channelIds: readonly string[], enabled = true) {
@@ -42,10 +52,13 @@ export function useFreeSlot(channelIds: readonly string[], enabled = true) {
  */
 export function FreeSlotButton({
     channelIds,
+    chosen,
     onPick,
     disabled = false,
 }: {
     readonly channelIds: readonly string[]
+    /** The time set so far, to say when it is this one. */
+    readonly chosen: CivilDateTime
     readonly onPick: (instant: number) => void
     readonly disabled?: boolean
 }) {
@@ -54,12 +67,13 @@ export function FreeSlotButton({
     if (slot === null || !slot.hasSlots) return null
     if (slot.at === null) return <MutedText>{say('composer_no_free_slot_hint')}</MutedText>
     const at = slot.at
-    const time = formatScheduledDateTime(locale, at, projectTimeZone)
+    const time = formatScheduledDateTime(locale, at, projectTimeZone, projectTimeZone)
+    const taken = sameMinute(at, timestampFrom(chosen, projectTimeZone))
     return (
         <Pressable
             accessibilityRole="button"
             accessibilityLabel={`${say('composer_next_free_slot_button')}: ${time}`}
-            accessibilityState={{ disabled }}
+            accessibilityState={{ disabled, selected: taken }}
             disabled={disabled}
             onPress={() => onPick(at)}
             style={({ pressed }) => ({
@@ -74,7 +88,7 @@ export function FreeSlotButton({
                 backgroundColor: theme.recessed,
                 opacity: disabled ? 0.45 : pressed ? 0.7 : 1,
             })}>
-            <SolarIcon name="calendarCheck" color={theme.ink} size={20} />
+            <SolarIcon name={taken ? 'check' : 'calendar'} color={theme.ink} size={20} />
             <Text
                 style={{
                     flex: 1,
@@ -132,10 +146,26 @@ export function ChannelPlanRows({
                 const civil = civilOf(plans, channel.id, shared)
                 const own = plan?.civil !== undefined
                 const chosenDelivery = plan?.delivery ?? delivery
-                const time =
-                    civil === null
-                        ? t('state_draft')
-                        : formatScheduleSummary(locale, civil, projectTimeZone)
+                const sender =
+                    channel.automatic && chosenDelivery === 'automatic'
+                        ? say('publication_new_automatic_publication')
+                        : say('publication_new_manual_publication')
+                // The time is said only where it is not the one above.
+                const detail = [
+                    ...(!own
+                        ? []
+                        : civil === null
+                          ? [t('state_draft')]
+                          : [
+                                formatScheduleSummary(
+                                    locale,
+                                    civil,
+                                    projectTimeZone,
+                                    projectTimeZone
+                                ),
+                            ]),
+                    ...(civil === null ? [] : [sender]),
+                ].join(' · ')
                 const when: MenuItem[] = [
                     {
                         id: 'shared',
@@ -179,25 +209,16 @@ export function ChannelPlanRows({
                     <View key={channel.id}>
                         <MenuRow
                             label={channel.name}
-                            value={time}
-                            strong={own}
+                            detail={detail}
                             icon={channel.icon}
                             disabled={disabled}
                             groups={channel.automatic ? [when, who] : [when]}
                         />
-                        {channel.automatic && plan?.delivery !== undefined ? (
-                            <View style={{ paddingHorizontal: 16, paddingBottom: 12 }}>
-                                <MutedText style={{ textAlign: 'right' }}>
-                                    {plan.delivery === 'manual'
-                                        ? say('publication_new_manual_publication')
-                                        : say('publication_new_automatic_publication')}
-                                </MutedText>
-                            </View>
-                        ) : null}
                         {opened === channel.id && own && civil !== null ? (
                             <View style={{ gap: 8, paddingHorizontal: 12, paddingBottom: 12 }}>
                                 <FreeSlotButton
                                     channelIds={[channel.id]}
+                                    chosen={civil}
                                     disabled={disabled}
                                     onPick={instant =>
                                         onChange(

@@ -2989,6 +2989,7 @@ export function ComposeScreen({
                 onClose={() => setScheduleOpen(false)}
                 title={t('schedule_label')}>
                 <FreeSlotButton
+                    chosen={draftCivil}
                     channelIds={chosenChannels
                         .map(({ id }) => id)
                         .filter(id => draftPlans[id]?.civil === undefined)}
@@ -3024,7 +3025,7 @@ export function ComposeScreen({
                         />
                     </View>
                 )}
-                {!byHand && handSelected.length > 0 ? (
+                {!byHand && handSelected.length > 0 && chosenChannels.length === 1 ? (
                     <Text
                         style={{
                             color: theme.muted,
@@ -3054,7 +3055,8 @@ export function ComposeScreen({
                                         credentials: connection?.credentials ?? null,
                                     })}
                                     profileId={channel.profileId}
-                                    size={24}
+                                    size={36}
+                                    showBadge
                                     backgroundColor={theme.recessed}
                                     foregroundColor={theme.ink}
                                 />

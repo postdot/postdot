@@ -14,15 +14,15 @@ export function MenuRow({
     value,
     icon,
     groups,
-    strong = false,
+    detail,
     disabled = false,
 }: {
     readonly label: string
-    readonly value: string
+    /** What is chosen, at the end of the row; a longer one goes under the label as `detail`. */
+    readonly value?: string
+    readonly detail?: string
     readonly icon?: ReactNode
     readonly groups: MenuProps['groups']
-    /** The value was chosen for this row alone: it reads as clearly as the label. */
-    readonly strong?: boolean
     readonly disabled?: boolean
 }) {
     const { locale, theme } = useApp()
@@ -31,7 +31,7 @@ export function MenuRow({
     return (
         <Menu
             row
-            label={`${label}: ${value}`}
+            label={`${label}: ${value ?? detail ?? ''}`}
             disabled={disabled || alone}
             groups={groups}
             style={{
@@ -44,32 +44,47 @@ export function MenuRow({
                 opacity: disabled ? 0.45 : 1,
             }}>
             {icon === undefined ? null : (
-                <View style={{ width: 24, alignItems: 'center' }}>{icon}</View>
+                <View style={{ minWidth: 24, alignItems: 'center' }}>{icon}</View>
             )}
-            <Text
-                numberOfLines={1}
-                style={{
-                    flexShrink: 0,
-                    maxWidth: '60%',
-                    color: theme.ink,
-                    fontFamily: fontFor(400, locale),
-                    fontSize: 15,
-                    ...contentTextStyle(label),
-                }}>
-                {label}
-            </Text>
-            <View style={{ flex: 1, alignItems: 'flex-end' }}>
+            <View style={value === undefined ? { flex: 1, gap: 2 } : { maxWidth: '60%', gap: 2 }}>
                 <Text
                     numberOfLines={1}
                     style={{
-                        color: strong ? theme.ink : theme.muted,
-                        fontFamily: fontFor(strong ? 500 : 400, locale),
+                        color: theme.ink,
+                        fontFamily: fontFor(400, locale),
                         fontSize: 15,
-                        ...contentTextStyle(value),
+                        ...contentTextStyle(label),
                     }}>
-                    {value}
+                    {label}
                 </Text>
+                {detail === undefined ? null : (
+                    <Text
+                        numberOfLines={2}
+                        style={{
+                            color: theme.muted,
+                            fontFamily: fontFor(400, locale),
+                            fontSize: 13,
+                            lineHeight: 18,
+                            ...contentTextStyle(detail),
+                        }}>
+                        {detail}
+                    </Text>
+                )}
             </View>
+            {value === undefined ? null : (
+                <View style={{ flex: 1, alignItems: 'flex-end' }}>
+                    <Text
+                        numberOfLines={1}
+                        style={{
+                            color: theme.muted,
+                            fontFamily: fontFor(400, locale),
+                            fontSize: 15,
+                            ...contentTextStyle(value),
+                        }}>
+                        {value}
+                    </Text>
+                </View>
+            )}
             {alone ? null : <SolarIcon name="chevronDown" color={theme.muted} size={16} />}
         </Menu>
     )
