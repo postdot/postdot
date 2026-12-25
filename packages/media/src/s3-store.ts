@@ -15,8 +15,12 @@ import {
 } from './contract'
 import { limitReadableStream, writeStreamToSink, type ByteSink } from './streaming'
 
+interface S3Writer extends ByteSink {
+    flush?(): number | Promise<number>
+}
+
 interface S3MediaStoreFile {
-    writer(options?: { readonly type?: string }): ByteSink
+    writer(options?: { readonly type?: string }): S3Writer
     stream(): ReadableStream<Uint8Array>
     slice(begin?: number, end?: number): S3MediaStoreFile
     stat(): Promise<{ readonly size: number; readonly lastModified: Date }>
@@ -62,7 +66,7 @@ export class S3MediaStore implements MediaStore {
             writeOptions.contentType === undefined ? undefined : { type: writeOptions.contentType }
         )
 
-        await writeStreamToSink(source, writer, {
+        await writeStreamToSink(source, withBackpressure(writer), {
             maxBytes: writeOptions.maxBytes,
             expectedSize: writeOptions.expectedSize,
             key: normalizedKey,
@@ -151,6 +155,26 @@ export class S3MediaStore implements MediaStore {
             if (isNotFoundError(error)) return null
             throw error
         }
+    }
+}
+
+/** What may wait in memory for the network before reading more of the source. */
+const maximumWaitingBytes = 32 * 1024 * 1024
+
+/** Bun's S3 writer accepts everything at once: without this, a large file sits in memory. */
+function withBackpressure(writer: S3Writer): ByteSink {
+    let waiting = 0
+    return {
+        async write(chunk) {
+            const written = await writer.write(chunk)
+            waiting += chunk.byteLength
+            if (waiting >= maximumWaitingBytes) {
+                waiting = 0
+                await writer.flush?.()
+            }
+            return written
+        },
+        end: error => writer.end(error),
     }
 }
 

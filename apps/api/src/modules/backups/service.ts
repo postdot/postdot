@@ -8,8 +8,20 @@ import {
     type InstallationEventActor,
     type InstallationEvent,
 } from '@postdot/db'
+import { Value } from 'typebox/value'
 
 import { statfsNearestExisting } from '../diagnostics/checks'
+import {
+    backupBucketSchema,
+    BackupBucketError,
+    createBackupBucket,
+    describeBucketFailure,
+    isSamePlace,
+    type BackupBucket,
+    type BackupBucketFailureCode,
+    type BackupBucketSettings,
+    type BucketBackup,
+} from './bucket'
 import {
     backupBaseName,
     backupsDirectory,
@@ -31,6 +43,8 @@ const minuteMs = 60_000
 const hourMs = 60 * minuteMs
 /** The first look at the schedule waits for the server to settle. */
 const firstCheckMs = 2 * minuteMs
+/** How long what a bucket holds is taken for granted before it is read again. */
+const copiesFreshMs = 5 * minuteMs
 const nobody: InstallationEventActor = { userId: null, name: null }
 
 export interface DiskSpace {
@@ -42,15 +56,18 @@ export interface BackupActivity {
     readonly id: string
     readonly kind: 'backup'
     readonly origin: BackupOrigin
-    readonly step: 'preparing' | 'database' | 'files'
+    readonly step: 'preparing' | 'database' | 'files' | 'sending'
     readonly doneBytes: number
     readonly totalBytes: number
     readonly startedAt: number
 }
 
+export type BackupProblemCode = BackupFailureCode | `bucket_${BackupBucketFailureCode}`
+
 export interface BackupFailure {
     readonly at: number
-    readonly code: BackupFailureCode
+    /** `bucket_…`: the backup was made, and its copy did not reach the bucket. */
+    readonly code: BackupProblemCode
     /** With `disk_full`: what must be free, and what is. */
     readonly neededBytes: number | null
     readonly freeBytes: number | null
@@ -74,11 +91,30 @@ export class BackupRefusedError extends Error {
     }
 }
 
+/** One backup, wherever it is. */
+export interface KnownBackup extends StoredBackup {
+    readonly onServer: boolean
+    readonly inBucket: boolean
+}
+
+export type BackupBucketInput = Omit<BackupBucketSettings, 'secretAccessKey'> & {
+    /** Absent to keep the one that is saved. */
+    readonly secretAccessKey?: string
+}
+
 export interface BackupServiceOptions {
     /** Null with PostgreSQL, which has its own tools: the service then only says so. */
     readonly databaseFilename: string | null
     readonly mediaInBucket: boolean
     readonly store: InstallationBackupStore
+    /** Where the bucket and its keys are kept, encrypted as one record. */
+    readonly bucketStore?: {
+        read(): Promise<string | null>
+        write(payload: string): Promise<void>
+        remove(): Promise<void>
+    }
+    /** The bucket of the media, which the copies must not share a folder with. */
+    readonly mediaBucket?: Parameters<typeof isSamePlace>[1]
     readonly runJob: BackupJobRunner
     /** False while a restored server waits for somebody to look at it. */
     readonly automaticAllowed?: () => boolean
@@ -106,11 +142,74 @@ export function createBackupService(options: BackupServiceOptions) {
     let abort = new AbortController()
     let timer: ReturnType<typeof setTimeout> | undefined
     let started = false
+    let bucket: { readonly settings: BackupBucketSettings; readonly client: BackupBucket } | null =
+        null
+    let bucketRead: Promise<void> | undefined
+    let copies: {
+        readonly at: number
+        readonly items: readonly BucketBackup[]
+        readonly failure: BackupBucketFailureCode | null
+    } = { at: 0, items: [], failure: null }
+    let copiesRead: Promise<void> | undefined
 
     function requireFolder(): BackupFolder {
         if (folder === null)
             throw new BackupRefusedError('unavailable', 'Backups need the SQLite database')
         return folder
+    }
+
+    function useBucket(settings: BackupBucketSettings | null): void {
+        bucket = settings === null ? null : { settings, client: createBackupBucket(settings) }
+        copies = { at: 0, items: [], failure: null }
+        copiesRead = undefined
+    }
+
+    async function openBucket(): Promise<BackupBucket | null> {
+        bucketRead ??= (async () => {
+            const saved = (await options.bucketStore?.read()) ?? null
+            const settings: unknown = saved === null ? null : JSON.parse(saved)
+            if (settings !== null && !Value.Check(backupBucketSchema, settings))
+                throw new Error('The stored backup bucket settings are invalid')
+            useBucket(settings)
+        })()
+        await bucketRead
+        return bucket?.client ?? null
+    }
+
+    /** Reads the bucket again. A bucket that does not answer keeps what was known of it. */
+    function refreshCopies(): Promise<void> {
+        copiesRead ??= (async () => {
+            const client = await openBucket()
+            if (client === null) return
+            const read = await client.list().then(
+                items => ({ items, failure: null }),
+                (error: unknown) => ({
+                    items: copies.items,
+                    failure: describeBucketFailure(error).code,
+                })
+            )
+            if (bucket?.client === client) copies = { at: now(), ...read }
+        })().finally(() => {
+            copiesRead = undefined
+        })
+        return copiesRead
+    }
+
+    /** Every backup, on this server, in the bucket or in both, newest first. */
+    async function listKnown(): Promise<readonly KnownBackup[]> {
+        const here = await requireFolder().list()
+        if ((await openBucket()) !== null && now() - copies.at > copiesFreshMs) {
+            // The page never waits long for somebody else's server.
+            await Promise.race([refreshCopies(), Bun.sleep(copies.at === 0 ? 4_000 : 0)])
+        }
+        const there = new Map(copies.items.map(copy => [copy.name, copy]))
+        const known: KnownBackup[] = here.map(backup => ({
+            ...backup,
+            onServer: true,
+            inBucket: there.delete(backup.name),
+        }))
+        for (const copy of there.values()) known.push({ ...copy, onServer: false, inBucket: true })
+        return known.sort((a, b) => b.createdAt - a.createdAt || b.name.localeCompare(a.name))
     }
 
     const timeZoneOf = (settings: InstallationBackupSettings) => settings.timeZone ?? serverTimeZone
@@ -170,7 +269,7 @@ export function createBackupService(options: BackupServiceOptions) {
                 'There is not enough free space on the disk for a backup',
                 room
             )
-        const taken = new Set((await files.list()).map(backup => backup.name))
+        const taken = new Set((await listKnown()).map(backup => backup.name))
         const name = freeBackupName(backupBaseName(now(), timeZoneOf(settings)), taken)
         const ownerId = `backup-${crypto.randomUUID()}`
         const made = await options
@@ -191,6 +290,19 @@ export function createBackupService(options: BackupServiceOptions) {
                 await store.releaseFence(ownerId)
                 throw error
             })
+        const client = await openBucket()
+        if (client !== null) {
+            let sentBytes = 0
+            update({ step: 'sending', doneBytes: 0, totalBytes: made.size })
+            try {
+                await client.send(files.path(name), name, bytes => {
+                    sentBytes += bytes
+                    update({ doneBytes: sentBytes })
+                })
+            } finally {
+                await refreshCopies()
+            }
+        }
         await store.record({
             action: 'backup.created',
             actor,
@@ -216,18 +328,27 @@ export function createBackupService(options: BackupServiceOptions) {
         options.onError?.(error)
         const { notified } = await store.recordFailure({
             actor,
-            reason: failureReasons[failure.code] ?? failureReasons.failed!,
+            reason: failure.code.startsWith('bucket_')
+                ? 'The backup was made, but its copy did not reach the bucket.'
+                : (failureReasons[failure.code] ?? failureReasons.failed),
             payload: { origin, ...failure },
         })
         options.onNotified?.(notified)
     }
 
     async function applyRetention(settings: InstallationBackupSettings): Promise<void> {
-        const files = requireFolder()
-        const automatic = (await files.list()).filter(
+        const automatic = (await listKnown()).filter(
             backup => backup.about?.origin === 'automatic' && !isUploaded(backup.name)
         )
-        for (const backup of automatic.slice(settings.keepCount)) await files.remove(backup.name)
+        const ended = automatic.slice(settings.keepCount)
+        for (const backup of ended) await erase(backup)
+        if (ended.some(backup => backup.inBucket)) await refreshCopies()
+    }
+
+    /** The copy goes first: if the bucket refuses, the backup is still listed here. */
+    async function erase(backup: KnownBackup): Promise<void> {
+        if (backup.inBucket) await (await openBucket())?.remove(backup.name)
+        if (backup.onServer) await requireFolder().remove(backup.name)
     }
 
     /** The last hour a backup was meant to be made, today or yesterday. */
@@ -313,7 +434,7 @@ export function createBackupService(options: BackupServiceOptions) {
         async view() {
             const settings = await store.readSettings()
             if (folder === null) return { available: false as const }
-            const backups = await folder.list()
+            const backups = await listKnown()
             const room = await measure().catch(() => null)
             return {
                 available: true as const,
@@ -324,6 +445,7 @@ export function createBackupService(options: BackupServiceOptions) {
                 activity,
                 backups,
                 mediaInBucket: options.mediaInBucket,
+                bucket: bucket === null ? null : bucketView(bucket.settings, copies.failure),
                 disk: room,
                 ...(await readFailure(backups)),
             }
@@ -347,6 +469,44 @@ export function createBackupService(options: BackupServiceOptions) {
             plan(1_000)
         },
 
+        /** Saves where the copies go, once the place has shown that it works. */
+        async saveBucket(input: BackupBucketInput, actor: InstallationEventActor): Promise<void> {
+            requireFolder()
+            await openBucket()
+            const secretAccessKey = input.secretAccessKey ?? bucket?.settings.secretAccessKey
+            const settings = { ...input, secretAccessKey }
+            if (!Value.Check(backupBucketSchema, settings))
+                throw new BackupRefusedError('invalid', 'The bucket settings are incomplete')
+            if (options.mediaBucket !== undefined && isSamePlace(settings, options.mediaBucket))
+                throw new BackupBucketError(
+                    'same_as_media',
+                    'The media are kept in this folder of this bucket'
+                )
+            await createBackupBucket(settings).check()
+            await options.bucketStore?.write(JSON.stringify(settings))
+            useBucket(settings)
+            await store.record({
+                action: 'backup.bucket_changed',
+                actor,
+                payload: { bucket: settings.bucket, prefix: settings.prefix },
+            })
+            await refreshCopies()
+        },
+
+        /** Stops sending copies. Those already sent stay where they are. */
+        async removeBucket(actor: InstallationEventActor): Promise<void> {
+            await openBucket()
+            if (bucket === null) return
+            const { bucket: name, prefix } = bucket.settings
+            await options.bucketStore?.remove()
+            useBucket(null)
+            await store.record({
+                action: 'backup.bucket_removed',
+                actor,
+                payload: { bucket: name, prefix },
+            })
+        },
+
         /** Starts a backup and answers at once; `activity` says how far it went. */
         async create(actor: InstallationEventActor): Promise<BackupActivity> {
             requireFolder()
@@ -367,10 +527,11 @@ export function createBackupService(options: BackupServiceOptions) {
         },
 
         async remove(name: string, actor: InstallationEventActor): Promise<void> {
-            const files = requireFolder()
-            if ((await files.find(name)) === null)
+            const backup = (await listKnown()).find(item => item.name === name)
+            if (backup === undefined)
                 throw new BackupRefusedError('not_found', 'This backup does not exist')
-            await files.remove(name)
+            await erase(backup)
+            if (backup.inBucket) await refreshCopies()
             await store.record({ action: 'backup.deleted', actor, subject: name })
         },
 
@@ -404,7 +565,12 @@ export function isUploaded(name: string): boolean {
     return /-uploaded(?:-\d+)?\.tar$/.test(name)
 }
 
-const failureReasons: Partial<Record<BackupFailureCode, string>> & { readonly failed: string } = {
+function bucketView(settings: BackupBucketSettings, failure: BackupBucketFailureCode | null) {
+    const { secretAccessKey, ...visible } = settings
+    return { ...visible, hasSecret: secretAccessKey !== '', failure }
+}
+
+const failureReasons: Partial<Record<BackupProblemCode, string>> & { readonly failed: string } = {
     disk_full: 'There is not enough free space on the disk for a backup.',
     not_allowed: 'Postdot is not allowed to write in its backups folder.',
     busy: 'Another backup was already running.',
@@ -418,6 +584,8 @@ function describeFailure(error: unknown): Omit<BackupFailure, 'at'> {
             neededBytes: error.neededBytes,
             freeBytes: error.freeBytes,
         }
+    if (error instanceof BackupBucketError)
+        return { code: `bucket_${error.code}`, neededBytes: null, freeBytes: null }
     const failure: BackupJobError = describeBackupFailure(error)
     return { code: failure.code, neededBytes: null, freeBytes: null }
 }

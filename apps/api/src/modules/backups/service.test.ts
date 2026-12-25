@@ -12,8 +12,10 @@ import {
 } from '@postdot/db'
 import { createLocalMediaStore } from '@postdot/media'
 
+import type { BackupBucketSettings } from './bucket'
 import { performBackupJob, type BackupJobRunner } from './jobs'
 import { createBackupService, type BackupServiceOptions, type DiskSpace } from './service'
+import { startTestBucket } from './test-bucket'
 
 const day = 24 * 3_600_000
 const ada = { userId: 'ada', name: 'Ada' }
@@ -213,6 +215,93 @@ describe('backups on a server', () => {
         expect((await view(backups)).lastBackupAt).toBeNull()
         await backups.remove('notes.tar', ada)
         expect(await files()).toEqual([])
+    })
+
+    describe('with a bucket', () => {
+        let remote: ReturnType<typeof startTestBucket>
+        let saved: string | null
+        const bucketStore = {
+            read: async () => saved,
+            write: async (payload: string) => void (saved = payload),
+            remove: async () => void (saved = null),
+        }
+        const place = (): BackupBucketSettings => ({
+            endpoint: remote.endpoint,
+            region: '',
+            bucket: 'copies',
+            prefix: 'postdot',
+            accessKeyId: 'KEY',
+            secretAccessKey: 'secret',
+        })
+        beforeEach(() => {
+            saved = null
+            remote = startTestBucket({ bucket: 'copies', accessKeyId: 'KEY' })
+        })
+        afterEach(() => remote.stop())
+
+        it('sends each backup, keeps as many there, and finds them when the disk is gone', async () => {
+            const backups = service({ bucketStore })
+            await backups.saveBucket(place(), ada)
+            for (let night = 0; night < 8; night += 1) {
+                time += day
+                await backups.runDue()
+            }
+            expect(remote.objects.size).toBe(7)
+            expect((await view(backups)).backups.every(b => b.onServer && b.inBucket)).toBe(true)
+            await rm(join(directory, 'backups'), { recursive: true })
+
+            const elsewhere = service({ bucketStore })
+            const state = await view(elsewhere)
+            expect(state.backups).toHaveLength(7)
+            expect(state.backups[0]).toMatchObject({
+                onServer: false,
+                inBucket: true,
+                about: { origin: 'automatic' },
+            })
+            expect(JSON.stringify(state.bucket)).not.toContain('"secret"')
+            await elsewhere.remove(state.backups[0]!.name, ada)
+            expect(remote.objects.size).toBe(6)
+        }, 20_000)
+
+        it('keeps the backup here when the bucket fails, and tells it once', async () => {
+            const backups = service({ bucketStore })
+            await backups.saveBucket(place(), ada)
+            remote.breakDown(true)
+            await backups.runDue()
+            time += day
+            await backups.runDue()
+            const state = await view(backups)
+            expect(state.failure?.code).toBe('bucket_failed')
+            expect(state.backups).toHaveLength(2)
+            expect(state.bucket?.failure).toBe('failed')
+            remote.breakDown(false)
+            time += day
+            await backups.runDue()
+            expect((await view(backups)).failure).toBeNull()
+        }, 30_000)
+
+        it('saves only a place that works, and never the folder of the media', async () => {
+            const backups = service({
+                bucketStore,
+                mediaBucket: { bucket: 'copies', endpoint: remote.endpoint, prefix: 'media' },
+            })
+            await expect(
+                backups.saveBucket({ ...place(), prefix: 'media' }, ada)
+            ).rejects.toMatchObject({ code: 'same_as_media' })
+            await expect(
+                backups.saveBucket({ ...place(), accessKeyId: 'WRONG' }, ada)
+            ).rejects.toMatchObject({ code: 'wrong_keys' })
+            expect(saved).toBeNull()
+
+            await backups.saveBucket(place(), ada)
+            // The page never receives the secret, so it cannot send it back.
+            const { secretAccessKey: _, ...withoutSecret } = place()
+            await backups.saveBucket({ ...withoutSecret, prefix: 'other' }, ada)
+            expect(JSON.parse(saved!)).toMatchObject({ prefix: 'other', secretAccessKey: 'secret' })
+            await backups.removeBucket(ada)
+            expect(saved).toBeNull()
+            expect((await view(backups)).bucket).toBeNull()
+        }, 20_000)
     })
 
     it('says that PostgreSQL has its own tools', async () => {

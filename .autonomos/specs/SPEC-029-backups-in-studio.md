@@ -38,7 +38,9 @@ them along, and offers what protects from it: download, or a bucket.
 **A bucket** (S3 or compatible, chosen on the same page): each backup is also sent there, and kept
 there by the same rule. The keys are encrypted like the other secrets, checked by writing and
 reading a small object before they are saved. It never uses the bucket that holds the media unless
-the prefix differs.
+the prefix differs. A failed copy leaves the backup on the server and counts as a failure; it is not
+sent again, since the next backup holds everything. Backups found only in the bucket are listed too,
+so that a new server with the same bucket can restore them after a disk died.
 
 ## What a backup holds
 

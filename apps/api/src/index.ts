@@ -14,6 +14,7 @@ import {
     createPersonalNotificationStore,
     createPushDeviceStore,
     createWeeklyDigestStore,
+    createInstallationBackupBucketStore,
     createInstallationBackupStore,
     createInstallationEmailSettingsStore,
     createBrowserTabStore,
@@ -1204,6 +1205,13 @@ export async function assembleProductionApp(
         databaseFilename: config.database.engine === 'sqlite' ? config.database.fileName : null,
         mediaInBucket: config.media.driver === 's3',
         store: createInstallationBackupStore(database),
+        bucketStore: createInstallationBackupBucketStore(
+            database,
+            createSecretCipher({ domain: 'postdot.installation-backup-bucket', ...secretKey })
+        ),
+        ...(config.media.driver === 's3' && config.media.s3 !== undefined
+            ? { mediaBucket: config.media.s3 }
+            : {}),
         runJob: createChildBackupRunner(),
         automaticAllowed: () => !recovery.held() && !config.demo.enabled,
         inUse: async () => (await access.listInstanceMemberships()).length > 0,
