@@ -17,7 +17,7 @@ const pages = {
     inbox: '/dashboard/projects/$projectId/inbox',
     channels: '/dashboard/projects/$projectId/channels',
     media: '/dashboard/projects/$projectId/media',
-    performance: '/dashboard/projects/$projectId/analytics',
+    performance: '/dashboard/projects/$projectId/performance',
 } as const
 type PageName = keyof typeof pages
 
