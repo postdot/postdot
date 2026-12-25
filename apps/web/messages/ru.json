@@ -6485,7 +6485,7 @@
     "links_page_links_empty": "Пока нет ссылок.",
     "links_page_add_label": "Добавить ссылку",
     "links_page_text_message": "Введите текст ссылки.",
-    "links_page_address_message": "Введите веб-адрес, mailto: или tel:.",
+    "links_page_address_message": "Введите веб-адрес, адрес электронной почты или номер телефона.",
     "links_page_move_label": "Переместить: {name}",
     "links_page_moved_message": "{name}, {position} из {count}",
     "links_page_move_up_label": "Переместить выше",

@@ -6291,7 +6291,7 @@
     "links_page_links_empty": "Noch keine Links.",
     "links_page_add_label": "Link hinzufügen",
     "links_page_text_message": "Schreiben Sie den Text des Links.",
-    "links_page_address_message": "Geben Sie eine Webadresse, mailto: oder tel: ein.",
+    "links_page_address_message": "Gib eine Webadresse, eine E-Mail-Adresse oder eine Telefonnummer ein.",
     "links_page_move_label": "{name} verschieben",
     "links_page_moved_message": "{name}, {position} von {count}",
     "links_page_move_up_label": "Nach oben",

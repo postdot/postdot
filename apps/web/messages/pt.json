@@ -6387,7 +6387,7 @@
     "links_page_links_empty": "Nenhum link ainda.",
     "links_page_add_label": "Adicionar um link",
     "links_page_text_message": "Escreva o texto do link.",
-    "links_page_address_message": "Informe um endereço web, mailto: ou tel:.",
+    "links_page_address_message": "Digite um endereço web, um e-mail ou um número de telefone.",
     "links_page_move_label": "Mover {name}",
     "links_page_moved_message": "{name}, {position} de {count}",
     "links_page_move_up_label": "Mover para cima",

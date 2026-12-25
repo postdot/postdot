@@ -6283,7 +6283,7 @@
     "links_page_links_empty": "아직 링크가 없습니다.",
     "links_page_add_label": "링크 추가",
     "links_page_text_message": "링크 텍스트를 입력하세요.",
-    "links_page_address_message": "웹 주소, mailto: 또는 tel:을 입력하세요.",
+    "links_page_address_message": "웹 주소, 이메일 주소 또는 전화번호를 입력하세요.",
     "links_page_move_label": "{name} 이동",
     "links_page_moved_message": "{name}, {count}개 중 {position}번째",
     "links_page_move_up_label": "위로 이동",

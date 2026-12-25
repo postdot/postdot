@@ -6681,7 +6681,7 @@
     "links_page_links_empty": "لا توجد روابط بعد.",
     "links_page_add_label": "إضافة رابط",
     "links_page_text_message": "اكتب نص الرابط.",
-    "links_page_address_message": "أدخل عنوان ويب أو mailto: أو tel:.",
+    "links_page_address_message": "أدخل عنوان ويب أو بريدًا إلكترونيًا أو رقم هاتف.",
     "links_page_move_label": "نقل {name}",
     "links_page_moved_message": "{name}، {position} من {count}",
     "links_page_move_up_label": "نقل إلى أعلى",

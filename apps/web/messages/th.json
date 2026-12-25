@@ -6283,7 +6283,7 @@
     "links_page_links_empty": "ยังไม่มีลิงก์",
     "links_page_add_label": "เพิ่มลิงก์",
     "links_page_text_message": "เขียนข้อความของลิงก์",
-    "links_page_address_message": "ใส่ที่อยู่เว็บ mailto: หรือ tel:",
+    "links_page_address_message": "ป้อนที่อยู่เว็บ อีเมล หรือหมายเลขโทรศัพท์",
     "links_page_move_label": "ย้าย {name}",
     "links_page_moved_message": "{name} ลำดับที่ {position} จาก {count}",
     "links_page_move_up_label": "ย้ายขึ้น",

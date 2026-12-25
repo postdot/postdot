@@ -6485,7 +6485,7 @@
     "links_page_links_empty": "Nie ma jeszcze linków.",
     "links_page_add_label": "Dodaj link",
     "links_page_text_message": "Wpisz tekst linku.",
-    "links_page_address_message": "Podaj adres strony, mailto: lub tel:.",
+    "links_page_address_message": "Wpisz adres strony, adres e-mail lub numer telefonu.",
     "links_page_move_label": "Przenieś: {name}",
     "links_page_moved_message": "{name}, {position} z {count}",
     "links_page_move_up_label": "Przenieś wyżej",

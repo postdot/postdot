@@ -6289,7 +6289,7 @@
     "links_page_links_empty": "No links yet.",
     "links_page_add_label": "Add a link",
     "links_page_text_message": "Write the text of the link.",
-    "links_page_address_message": "Enter a web address, mailto: or tel:.",
+    "links_page_address_message": "Enter a web address, an email address or a phone number.",
     "links_page_move_label": "Move {name}",
     "links_page_moved_message": "{name}, {position} of {count}",
     "links_page_move_up_label": "Move up",

@@ -6289,7 +6289,7 @@
     "links_page_links_empty": "ابھی تک کوئی لنک نہیں۔",
     "links_page_add_label": "لنک شامل کریں",
     "links_page_text_message": "لنک کا متن لکھیں۔",
-    "links_page_address_message": "ویب پتہ، mailto: یا tel: درج کریں۔",
+    "links_page_address_message": "ویب پتہ، ای میل پتہ یا فون نمبر درج کریں۔",
     "links_page_move_label": "{name} کو منتقل کریں",
     "links_page_moved_message": "{name}، {count} میں سے {position}",
     "links_page_move_up_label": "اوپر لے جائیں",

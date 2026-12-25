@@ -6289,7 +6289,7 @@
     "links_page_links_empty": "अभी तक कोई लिंक नहीं।",
     "links_page_add_label": "लिंक जोड़ें",
     "links_page_text_message": "लिंक का टेक्स्ट लिखें।",
-    "links_page_address_message": "वेब पता, mailto: या tel: दर्ज करें।",
+    "links_page_address_message": "वेब पता, ईमेल पता या फ़ोन नंबर दर्ज करें।",
     "links_page_move_label": "{name} को खिसकाएँ",
     "links_page_moved_message": "{name}, {count} में से {position}",
     "links_page_move_up_label": "ऊपर ले जाएँ",

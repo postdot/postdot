@@ -6289,7 +6289,7 @@
     "links_page_links_empty": "هنوز پیوندی نیست.",
     "links_page_add_label": "افزودن پیوند",
     "links_page_text_message": "متن پیوند را بنویسید.",
-    "links_page_address_message": "نشانی وب، mailto: یا tel: را وارد کنید.",
+    "links_page_address_message": "یک نشانی وب، نشانی ایمیل یا شمارهٔ تلفن وارد کنید.",
     "links_page_move_label": "جابه‌جایی {name}",
     "links_page_moved_message": "{name}، {position} از {count}",
     "links_page_move_up_label": "بردن به بالا",
