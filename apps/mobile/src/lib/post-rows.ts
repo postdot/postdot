@@ -38,6 +38,17 @@ export function rowsByPost(items: readonly QueuePublication[]): PostRow[] {
     })
 }
 
+/** One row per channel publication, for the Per channel view. */
+export function rowsByChannel(items: readonly QueuePublication[]): PostRow[] {
+    return items.map(item => ({
+        key: item.id,
+        postId: item.postId,
+        lead: item,
+        publications: [item],
+        time: timeOf(item),
+    }))
+}
+
 export interface HomePlan {
     readonly troubled: readonly QueuePublication[]
     readonly late: readonly QueuePublication[]

@@ -1,5 +1,5 @@
-import { rowsByPost, type PostRow } from './post-rows'
-import type { QueueGroups, QueuePublication } from './queue'
+import { rowsByChannel, rowsByPost, type PostRow } from './post-rows'
+import { needsAttention, type QueueGroups, type QueuePublication } from './queue'
 
 /**
  * Pure feed shaping for the queue screen: the underline tabs, their
@@ -8,7 +8,16 @@ import type { QueueGroups, QueuePublication } from './queue'
  * and flattens what that grouping produced.
  */
 
-export type QueueFilter = 'all' | 'scheduled' | 'planned' | 'drafts' | 'attention' | 'cancelled'
+export type QueueFilter =
+    | 'all'
+    | 'scheduled'
+    | 'planned'
+    | 'drafts'
+    | 'attention'
+    | 'published'
+    | 'cancelled'
+
+export type QueueViewMode = 'posts' | 'channels'
 
 export type QueueSectionId = 'attention' | 'planned' | 'drafts' | 'published' | 'cancelled'
 
@@ -33,33 +42,43 @@ export interface QueueFilterCounts {
     readonly planned: number
     readonly drafts: number
     readonly attention: number
+    readonly published: number
     /** Never part of `all`: cancelled work left the queue. */
     readonly cancelled: number
 }
 
-function postCount(items: readonly QueuePublication[]): number {
-    return new Set(items.map(item => item.postId)).size
+function rowCount(items: readonly QueuePublication[], view: QueueViewMode): number {
+    return view === 'channels' ? items.length : new Set(items.map(item => item.postId)).size
 }
 
-export function scheduledCount(groups: QueueGroups): number {
-    return groups.days.reduce((total, day) => total + postCount(day.items), 0)
+function rowsFor(items: readonly QueuePublication[], view: QueueViewMode): PostRow[] {
+    return view === 'channels' ? rowsByChannel(items) : rowsByPost(items)
+}
+
+export function scheduledCount(groups: QueueGroups, view: QueueViewMode = 'posts'): number {
+    return groups.days.reduce((total, day) => total + rowCount(day.items, view), 0)
 }
 
 /** Live counts for the filter tabs, from the same groups the list shows. */
-export function queueFilterCounts(groups: QueueGroups): QueueFilterCounts {
-    const scheduled = scheduledCount(groups)
+export function queueFilterCounts(
+    groups: QueueGroups,
+    view: QueueViewMode = 'posts'
+): QueueFilterCounts {
+    const scheduled = scheduledCount(groups, view)
+    const published = rowCount(groups.published, view)
     return {
         all:
-            postCount(groups.attention) +
+            rowCount(groups.attention, view) +
             scheduled +
-            postCount(groups.planned) +
-            postCount(groups.drafts) +
-            postCount(groups.published),
+            rowCount(groups.planned, view) +
+            rowCount(groups.drafts, view) +
+            published,
         scheduled,
-        planned: postCount(groups.planned),
-        drafts: postCount(groups.drafts),
-        attention: postCount(groups.attention),
-        cancelled: postCount(groups.cancelled),
+        planned: rowCount(groups.planned, view),
+        drafts: rowCount(groups.drafts, view),
+        attention: rowCount(groups.attention, view),
+        published,
+        cancelled: rowCount(groups.cancelled, view),
     }
 }
 
@@ -83,6 +102,8 @@ export function filterGroups(groups: QueueGroups, filter: QueueFilter): QueueGro
             return { ...noGroups, drafts: groups.drafts }
         case 'attention':
             return { ...noGroups, attention: groups.attention }
+        case 'published':
+            return { ...noGroups, published: groups.published }
         case 'cancelled':
             return { ...noGroups, cancelled: groups.cancelled }
         case 'all':
@@ -96,13 +117,17 @@ export function filterGroups(groups: QueueGroups, filter: QueueFilter): QueueGro
  * published work. Empty sections never emit a header, so a filtered view
  * reads as one calm list.
  */
-export function flattenQueue(groups: QueueGroups, filter: QueueFilter): readonly QueueRow[] {
+export function flattenQueue(
+    groups: QueueGroups,
+    filter: QueueFilter,
+    view: QueueViewMode = 'posts'
+): readonly QueueRow[] {
     const visible = filterGroups(groups, filter)
     const rows: QueueRow[] = []
     const pushSection = (section: QueueSectionId, items: readonly QueuePublication[]) => {
         if (items.length === 0) return
         rows.push({ kind: 'header', key: `header:${section}`, section })
-        for (const post of rowsByPost(items)) {
+        for (const post of rowsFor(items, view)) {
             rows.push({ kind: 'post', key: `post:${post.key}`, section, post })
         }
     }
@@ -115,7 +140,7 @@ export function flattenQueue(groups: QueueGroups, filter: QueueFilter): readonly
             section: 'day',
             dayKey: day.dayKey,
         })
-        for (const post of rowsByPost(day.items)) {
+        for (const post of rowsFor(day.items, view)) {
             rows.push({ kind: 'post', key: `post:${post.key}`, section: 'day', post })
         }
     }
@@ -124,6 +149,51 @@ export function flattenQueue(groups: QueueGroups, filter: QueueFilter): readonly
     pushSection('published', visible.published)
     pushSection('cancelled', visible.cancelled)
     return rows
+}
+
+function itemSection(item: QueuePublication, now: number): QueueSectionId | 'day' {
+    if (item.state === 'published') return 'published'
+    if (item.state === 'cancelled') return 'cancelled'
+    if (item.state === 'planned') return 'planned'
+    if (needsAttention(item, now)) return 'attention'
+    if (item.state === 'draft' || item.scheduledAt === null) return 'drafts'
+    return 'day'
+}
+
+function matchesTab(section: QueueSectionId | 'day', filter: QueueFilter): boolean {
+    switch (filter) {
+        case 'all':
+            return section !== 'cancelled'
+        case 'scheduled':
+            return section === 'day'
+        case 'planned':
+            return section === 'planned'
+        case 'drafts':
+            return section === 'drafts'
+        case 'attention':
+            return section === 'attention'
+        case 'published':
+            return section === 'published'
+        case 'cancelled':
+            return section === 'cancelled'
+    }
+}
+
+/**
+ * Flat list preserving the server's explicit sort order (e.g. recently edited,
+ * newest first) without re-sorting into day headings.
+ */
+export function flattenSortedQueue(
+    items: readonly QueuePublication[],
+    filter: QueueFilter,
+    view: QueueViewMode,
+    now: number
+): readonly QueueRow[] {
+    const visible = items.filter(item => matchesTab(itemSection(item, now), filter))
+    return rowsFor(visible, view).map(post => {
+        const section = itemSection(post.lead, now)
+        return { kind: 'post', key: `post:${post.key}`, section, post }
+    })
 }
 
 /**

@@ -1,4 +1,4 @@
-import { TextInput, View } from 'react-native'
+import { Pressable, TextInput, View } from 'react-native'
 
 import { useApp } from '../../lib/state'
 import { contentTextStyle } from '../../lib/text-direction'
@@ -8,14 +8,18 @@ import { SolarIcon } from '../Icon'
 /** Narrows the list under it as it is typed. */
 export function SearchField({
     label,
+    placeholder = label,
     value,
     onChangeText,
+    autoFocus = false,
 }: {
     readonly label: string
+    readonly placeholder?: string
     readonly value: string
     readonly onChangeText: (value: string) => void
+    readonly autoFocus?: boolean
 }) {
-    const { theme, locale } = useApp()
+    const { theme, locale, say } = useApp()
     return (
         <View
             style={{
@@ -31,8 +35,9 @@ export function SearchField({
                 accessibilityLabel={label}
                 value={value}
                 onChangeText={onChangeText}
-                placeholder={label}
+                placeholder={placeholder}
                 placeholderTextColor={theme.muted}
+                autoFocus={autoFocus}
                 autoCorrect={false}
                 returnKeyType="search"
                 style={{
@@ -42,9 +47,25 @@ export function SearchField({
                     color: theme.ink,
                     fontFamily: fontFor(400, locale),
                     fontSize: 16,
-                    ...contentTextStyle(value || label),
+                    ...contentTextStyle(value || placeholder),
                 }}
             />
+            {value.length > 0 ? (
+                <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={say('common_clear')}
+                    hitSlop={8}
+                    onPress={() => onChangeText('')}
+                    style={({ pressed }) => ({
+                        width: 32,
+                        height: 32,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        opacity: pressed ? 0.6 : 1,
+                    })}>
+                    <SolarIcon name="close" color={theme.muted} size={16} />
+                </Pressable>
+            ) : null}
         </View>
     )
 }
