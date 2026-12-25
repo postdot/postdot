@@ -582,7 +582,10 @@ export function postDeletionDetail(
         say('post_delete_description_default'),
         names.length === 0
             ? ''
-            : [say('post_delete_scheduled_label', { count: names.length }), ...names].join('\n'),
+            : [
+                  say('post_delete_scheduled_label', { count: names.length }),
+                  ...names.filter(name => name !== ''),
+              ].join('\n'),
         publishedCount === 0 ? '' : say('post_delete_published_stays'),
     ]
         .filter(part => part !== '')

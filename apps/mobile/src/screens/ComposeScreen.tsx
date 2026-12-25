@@ -1724,7 +1724,11 @@ export function ComposeScreen({
                         {
                             title: say('post_delete_title'),
                             detail: postDeletionDetail(
-                                editData.allPublications,
+                                editData.allPublications.map(({ state, channelId }) => ({
+                                    state,
+                                    channelName:
+                                        channels?.find(({ id }) => id === channelId)?.name ?? '',
+                                })),
                                 publishedIds.length,
                                 say
                             ),
