@@ -324,7 +324,7 @@ export function AssistantAnswerActivity({
     answering,
     completed,
 }: {
-    readonly conversationId: string | null
+    readonly conversationId: string | undefined
     readonly running: boolean
     readonly answering: boolean
     /** Whether a run that is over went to its end. */
