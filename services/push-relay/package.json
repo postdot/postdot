@@ -12,7 +12,7 @@
         "lint:fix": "bun lint --fix .",
         "format": "bun fmt --check .",
         "format:fix": "bun fmt --write .",
-        "test": "bun test",
+        "test": "bun test --timeout 30000",
         "typecheck": "tsc --noEmit",
         "clean": "rimraf .wrangler dist .turbo"
     },

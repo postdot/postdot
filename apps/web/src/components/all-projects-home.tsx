@@ -10,6 +10,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useState, type ReactNode } from 'react'
 
+import { BackupAttentionRow, useFailingBackups } from '@/components/backup-attention'
 import { ResourceAvatar } from '@/components/identity-visuals'
 import { PageColumn } from '@/components/page-column'
 import { api, type ProjectListItem, type ProjectOverview } from '@/lib/api'
@@ -30,6 +31,7 @@ import * as m from '@/paraglide/messages.js'
 export function AllProjectsHome({ projects }: { readonly projects: readonly ProjectListItem[] }) {
     const { locale } = useLanguage()
     const { selectedWorkspaceId } = useDashboardGlobal()
+    const failingBackups = useFailingBackups()
     const [clientFilter, setClientFilter] = useState('__all__')
     const clientsQuery = useQuery({
         queryKey: ['workspace-clients', selectedWorkspaceId],
@@ -60,6 +62,12 @@ export function AllProjectsHome({ projects }: { readonly projects: readonly Proj
             <section aria-label={m.nav_all_projects()}>
                 {summaryLine === null ? null : (
                     <p className="mb-3 text-sm text-muted-foreground">{summaryLine}</p>
+                )}
+                {failingBackups === null ? null : (
+                    <BackupAttentionRow
+                        className="mb-3 flex items-center gap-3 rounded-lg bg-surface-raised px-4 py-3.5 text-sm outline-none transition-colors hover:bg-surface-hover focus-visible:bg-surface-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring page-sm:px-5"
+                        state={failingBackups}
+                    />
                 )}
                 {clients.length > 0 ? (
                     <div className="mb-3 flex justify-end">

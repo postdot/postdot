@@ -7,6 +7,7 @@ import { useQuery, useSuspenseQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useMemo, type ReactNode } from 'react'
 
+import { BackupAttentionRow, useFailingBackups } from '@/components/backup-attention'
 import { publicationStateLabel } from '@/components/dashboard-publication-parts'
 import { EmptyState } from '@/components/empty-state'
 import { ChannelAvatar } from '@/components/identity-visuals'
@@ -124,6 +125,7 @@ export function ProjectHome() {
     const waiting = approvals.data?.requests.length ?? 0
     const unanswered = comments.data?.comments ?? []
     const { attention, dueIds, drafts, next } = sections
+    const failingBackups = useFailingBackups()
     const row = { channelsById, dueIds, locale, projectId: project.id, timeZone }
 
     return (
@@ -150,7 +152,7 @@ export function ProjectHome() {
             <div className="grid gap-x-10 gap-y-9 page-lg:grid-cols-[minmax(0,1fr)_21rem]">
                 <div className="grid min-w-0 content-start gap-9">
                     <Block title={m.home_attention_title()}>
-                        {attention.length === 0 && waiting === 0 ? (
+                        {attention.length === 0 && waiting === 0 && failingBackups === null ? (
                             <p className="flex items-center gap-2.5 py-1 text-sm text-muted-foreground">
                                 <CheckReadIcon
                                     aria-hidden="true"
@@ -160,6 +162,14 @@ export function ProjectHome() {
                             </p>
                         ) : (
                             <ul className="overflow-hidden rounded-lg bg-surface-raised py-1">
+                                {failingBackups === null ? null : (
+                                    <li>
+                                        <BackupAttentionRow
+                                            className={rowClass}
+                                            state={failingBackups}
+                                        />
+                                    </li>
+                                )}
                                 {waiting > 0 ? (
                                     <li>
                                         <Link

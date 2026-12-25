@@ -723,7 +723,15 @@ function NotificationItem({
                             </TooltipContent>
                         </Tooltip>
                     </div>
-                    {expanded && notification.body ? (
+                    {notification.kind === 'backup_failed' ? (
+                        // The page says why, in this language, and what to do about it.
+                        <Link
+                            className="mt-1 inline-block rounded-sm text-xs underline underline-offset-2 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            onClick={onClose}
+                            to="/dashboard/settings/backups">
+                            {m.installation_backups_title()}
+                        </Link>
+                    ) : expanded && notification.body ? (
                         <p className="mt-2 rounded-md bg-muted/40 px-2.5 py-2 text-xs leading-5 break-words text-foreground/90">
                             {notification.body}
                         </p>

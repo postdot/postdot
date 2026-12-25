@@ -10,7 +10,10 @@ deployment configuration.
 
 ## Prepare
 
-Create and verify a recovery set before changing the image. Include the database and
+With SQLite, select **Back up now** in **Settings → Installation → Backups** and download the
+file. That is enough for most installations.
+
+For a full recovery set, create and verify it before changing the image. Include the database and
 media, Assistant transcripts if you need them, deployment configuration and required
 secrets. Follow [Backups and recovery](/docs/operations) for capture and restore steps.
 
@@ -52,7 +55,11 @@ work. After a restore, also check whether recovery hold is active.
 
 ## Roll back
 
-Stop or scale down every Postdot server before restoring data. Follow the [restore
+With SQLite and a backup from Studio, set the previous image first, then
+[restore the file with the command](/docs/operations#back-up-from-a-terminal). A restore in
+Studio would update the data to the release you are leaving.
+
+Otherwise, stop or scale down every Postdot server before restoring data. Follow the [restore
 procedure](/docs/operations#verify-a-restore) with the pre-upgrade database and media.
 Restore the Assistant transcript copy too if you backed it up separately. Restore the
 matching deployment configuration and secrets, then set the previous image tag or digest.

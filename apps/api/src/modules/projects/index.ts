@@ -125,6 +125,8 @@ import { registerSharedAssistantDiscoveryRoutes } from '../assistant/shared-disc
 import { registerSharedAssistantRoutes } from '../assistant/shared-routes'
 import type { TranscriptionSettingsService } from '../assistant/transcription'
 import { registerAssistantUsageRoutes } from '../assistant/usage-routes'
+import { createIdentityConfirmation } from '../backups/confirmation'
+import { registerBackupRoutes, type BackupRoutesOptions } from '../backups/routes'
 import type { ConnectionLinkService } from '../connect/service'
 import type { DiagnosticsChecksService } from '../diagnostics/checks'
 import type { DiagnosticsReportService } from '../diagnostics/report'
@@ -341,6 +343,7 @@ export interface ProjectModuleOptions extends ProjectProviderOptions {
     readonly diagnosticsChecks: DiagnosticsChecksService
     readonly diagnosticsReport: DiagnosticsReportService
     readonly recovery?: RecoveryService
+    readonly backups?: BackupRoutesOptions
     readonly emailSettings?: EmailSettingsService
     readonly oidcSettings?: OidcSettingsService
     readonly assistantSettings?: AssistantSettingsService
@@ -593,8 +596,14 @@ export function createProjectModule(input: ProjectModuleOptions) {
         options.access,
         options.recovery
     )
-    const emailSettingsRoutes = registerEmailSettingsRoutes(
+    const backupRoutes = registerBackupRoutes(
         widenAuthenticatedElysia(recoveryRoutes),
+        options.access,
+        createIdentityConfirmation(options.auth),
+        options.backups
+    )
+    const emailSettingsRoutes = registerEmailSettingsRoutes(
+        widenAuthenticatedElysia(backupRoutes),
         options.access,
         options.emailSettings
     )
@@ -1307,6 +1316,7 @@ export function createProjectModule(input: ProjectModuleOptions) {
     return Object.assign(
         preserveAuthenticatedRoutes<
             (typeof recoveryRoutes)['~Routes'] &
+                (typeof backupRoutes)['~Routes'] &
                 (typeof emailSettingsRoutes)['~Routes'] &
                 (typeof securitySettingsRoutesInner)['~Routes'] &
                 (typeof updateSettingsRoutes)['~Routes'] &

@@ -1,9 +1,113 @@
 ---
 title: Backups and recovery
-description: Preserve database, media and secrets, and control delivery after restoration.
+description: Make backups in Studio, restore one, and keep the key that opens your accounts.
 ---
 
-Keep an encrypted copy of your database, media and Assistant transcripts off-host.
+Postdot backs itself up. A backup is one file that holds your posts, media, settings and
+connected accounts. You make, download and restore it in Studio, under
+**Settings → Installation → Backups**. You need to be an installation administrator.
+
+This works with SQLite, the default. If you use PostgreSQL, go to
+[Back up from a terminal](#back-up-from-a-terminal).
+
+## Make a backup
+
+Select **Back up now**. Postdot goes on working while it copies. The backup then appears in
+the list with its date, its size and who made it.
+
+A new installation also makes a backup every day at 04:00 and keeps the last seven. If you
+upgraded from an older release, automatic backups are off: turn on **Back up every day**. You
+choose the time, and whether to keep 7, 14 or 30. If the server is off at that time, Postdot
+makes the backup when it starts again. It never deletes a backup that you made or uploaded, or
+one made before a restore.
+
+When a backup fails, administrators get a notification, and the overview shows **Backups are
+failing** until one works again. The usual reason is a full disk: Postdot refuses a backup that
+would leave less than a tenth of the disk free, and tells you how much room it needs.
+
+Backups are files in the `backups` folder, beside the database. With Docker Compose, that is
+`/data/backups` in the data volume.
+
+## Keep a copy somewhere else
+
+Backups sit on the same disk as Postdot. If that disk dies, they die with it. Do one of these:
+
+- **Download** a backup from its menu now and then. Studio asks for your password, because the
+  file holds every account and message. Keep it somewhere private: it is not encrypted.
+- **Add a bucket.** Postdot then sends each new backup to Amazon S3 or a compatible storage, and
+  keeps as many there. It checks the bucket before saving it. Use a private bucket, a folder for
+  this Postdot alone, and keys that can write, read, list and delete there. Postdot never sends
+  backups to the folder that holds your media.
+
+If the disk dies, install Postdot on a new one with the same encryption key and add the same
+bucket. The backups in it appear in the list, ready to restore.
+
+## Keep the encryption key
+
+A backup never contains `POSTDOT_PUBLISHER_ENCRYPTION_KEY`. This key opens your connected
+accounts, and it is in the configuration you started Postdot with: the `.env` file if you use
+Docker Compose. Copy that file to a password manager or another safe place today. It also holds
+`BETTER_AUTH_SECRET`, which two-factor sign-in needs, and any older keys in
+`POSTDOT_SECRET_KEYRING_FILE`.
+
+Without the key, a restored Postdot still has your posts and media. You connect the accounts
+again, and enter the passwords of services such as email again.
+
+## Restore a backup
+
+1. Select **Restore** beside a backup, or **Restore from a file** to bring one from your computer.
+2. Postdot reads the whole file first. It refuses one that is incomplete, damaged or made by a
+   newer release. Nothing has changed yet.
+3. Read what the backup holds and what you would lose. A restore replaces everything, for
+   everybody. Type the address of your Postdot and your password, then select **Replace
+   everything**.
+4. Postdot saves the present state as a backup, stops, and starts again on the restored data. The
+   page tells you when it is back. Sign in with an account of the backup.
+5. Posts published after the backup may show as scheduled. Compare them with your channels, then
+   select **Resume Postdot** in **Settings → Installation → General**. Until then, nothing is
+   published and nothing can be changed. See
+   [Inspect recovery hold before resuming](#inspect-recovery-hold-before-resuming).
+
+Docker Compose, Kubernetes and systemd start Postdot again by themselves if they are set to
+restart it. If nothing does on your server, Studio says so before you confirm, and you start
+Postdot yourself.
+
+If the restore does not work, Postdot puts the present data back and the page says so. To undo a
+restore that did work, restore the backup named **Before a restore**.
+
+To go back to an older release, don't restore from Studio: it updates the restored data to the
+release that runs. Use the command below with the older image.
+
+## What a backup leaves out
+
+- The encryption key and the rest of your configuration.
+- Assistant transcripts, which are files in their own folder. See
+  [Assistant transcripts](#assistant-transcripts).
+- Your media, if you keep them in S3. The backup then holds everything else, and Studio says so.
+  Protect the bucket with versioning.
+
+## Back up from a terminal
+
+The command makes and reads the same file as Studio. Backing up works while Postdot runs:
+
+```sh
+docker compose exec postdot postdot backup --output /data/backups/before-upgrade.tar
+```
+
+Stop Postdot to restore:
+
+```sh
+docker compose stop postdot
+docker compose run --rm --no-deps postdot restore --input /data/backups/before-upgrade.tar
+docker compose up -d --no-build --wait
+```
+
+You can also list, make and delete backups with
+[`postdot backups`](/docs/cli-reference) from another computer, or let your agent do it over MCP.
+Downloading and restoring always need a person.
+
+The rest of this page is for PostgreSQL, and for people who want to encrypt each copy
+themselves. It keeps an encrypted copy of the database, media and Assistant transcripts off-host.
 Use [age](https://github.com/FiloSottile/age) to encrypt each recovery set before uploading
 it. Age is available in common package managers and lets the backup host use a public
 recipient. You keep the private identity on the recovery side.

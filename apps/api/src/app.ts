@@ -196,6 +196,7 @@ import { createAssistantVideoAccess } from './modules/assistant/video-tools'
 import type { WebPageFetcher } from './modules/assistant/web-fetch'
 import type { WebSearcher, WebSearchSettingsService } from './modules/assistant/web-search'
 import { createAssistantWebAccess, createWebUsage } from './modules/assistant/web-tools'
+import type { BackupRoutesOptions } from './modules/backups/routes'
 import { createConnectPageRoutes } from './modules/connect/routes'
 import { createConnectionLinkService } from './modules/connect/service'
 import type { DemoService } from './modules/demo/demo-service'
@@ -465,6 +466,8 @@ export interface PostdotAppOptions {
     readonly diagnosticsChecks?: DiagnosticsChecksService
     readonly diagnosticsReport?: DiagnosticsReportService
     readonly recovery?: RecoveryService
+    /** Backups made and restored from Studio (SPEC-029); absent in minimal test apps. */
+    readonly backups?: BackupRoutesOptions
     readonly emailSettings?: EmailSettingsService
     readonly oidcSettings?: OidcSettingsService
     readonly assistantSettings?: AssistantSettingsService
@@ -627,6 +630,7 @@ function createDomainApp({
     transcriptionSettings,
     webSearch,
     recovery,
+    backups,
     analytics,
     providerAnalytics,
     taxonomy,
@@ -935,6 +939,22 @@ function createDomainApp({
                     { status: 503 }
                 )
         })
+        .onRequest(({ request }) => {
+            // The present state is being saved to be replaced: a change made now is lost.
+            if (
+                backups?.service.restoring() &&
+                !['GET', 'HEAD', 'OPTIONS'].includes(request.method)
+            )
+                return Response.json(
+                    {
+                        error: {
+                            code: 'restoring',
+                            message: 'Postdot is restoring a backup and will be back in a moment',
+                        },
+                    },
+                    { status: 503 }
+                )
+        })
         .onRequest(guardRequestBody)
         .onRequest(({ request }) => assistantRelay?.intercept(request))
         .get(
@@ -1124,6 +1144,7 @@ function createDomainApp({
                 ...(assistantSearch === undefined ? {} : { assistantSearch }),
                 sharedAssistant,
                 recovery,
+                backups,
                 manualStore,
                 publisher,
                 identityImages: identityImageStore,
@@ -1383,6 +1404,7 @@ export function createApp({
     emailSettings,
     oidcSettings,
     recovery,
+    backups,
     analytics,
     providerAnalytics,
     taxonomy,
@@ -1844,6 +1866,7 @@ export function createApp({
             : { transcriptionSettings: assistant.transcription }),
         ...(webSearchAdministration === undefined ? {} : { webSearch: webSearchAdministration }),
         recovery,
+        ...(backups === undefined ? {} : { backups }),
         analytics,
         providerAnalytics,
         taxonomy,

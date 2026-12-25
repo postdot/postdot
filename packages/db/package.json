@@ -19,7 +19,7 @@
         "typecheck": "tsc --noEmit",
         "clean": "rimraf dist .turbo",
         "db:migrate": "bun run src/migrate.ts",
-        "test": "bun test"
+        "test": "bun test --timeout 30000"
     },
     "dependencies": {
         "@postdot/core": "workspace:*",

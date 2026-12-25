@@ -34,6 +34,8 @@ export function recoveryBlocksRequest(request: Request): boolean {
         return true
     if (path.startsWith('/api/oauth/') && path.endsWith('/callback')) return true
     if (['GET', 'HEAD', 'OPTIONS'].includes(request.method)) return false
+    // Choosing another backup is a way out of a restore that was not the right one.
+    if (path === '/api/settings/backups' || path.startsWith('/api/settings/backups/')) return false
     if (
         request.method === 'POST' &&
         (path === '/api/settings/recovery/resume' || path === '/api/diagnostics/checks')

@@ -1,4 +1,5 @@
 import {
+    BACKUP_FAILED_NOTIFICATION_TITLE,
     CLIENT_APPROVED_NOTIFICATION_TITLE,
     CLIENT_CHANGES_NOTIFICATION_TITLE,
     CONNECTION_NEEDS_ATTENTION_NOTIFICATION_TITLE,
@@ -74,6 +75,12 @@ export function notificationContent(
     ) {
         return { title: m.notification_webhook_paused_title({}, { locale }) }
     }
+    if (
+        notification.kind === 'backup_failed' &&
+        notification.title === BACKUP_FAILED_NOTIFICATION_TITLE
+    ) {
+        return { title: m.notification_backup_failed_title({}, { locale }) }
+    }
     // A connection alert says the same thing whatever repair it needs; the body names the channel.
     if (
         notification.kind === 'connection_needs_attention' &&
@@ -116,7 +123,11 @@ export function notificationOutcome(notification: Pick<Notification, 'kind' | 't
     )
     if (template === templates[3]) return 'confirmedPublished'
     if (template === templates[4]) return 'confirmedFailed'
-    if (notification.kind === 'publication_failed' || notification.kind === 'webhook_paused')
+    if (
+        notification.kind === 'publication_failed' ||
+        notification.kind === 'webhook_paused' ||
+        notification.kind === 'backup_failed'
+    )
         return 'failed'
     if (notification.kind === 'publication_ambiguous') return 'ambiguous'
     if (notification.kind === 'approval_waiting') return 'awaitingApproval'

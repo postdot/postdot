@@ -337,6 +337,14 @@ export const experienceRoutes: readonly ExperienceRoute[] = [
         job: 'Configure installation email delivery',
     },
     {
+        id: 'installation-backups',
+        path: () => '/dashboard/settings/backups',
+        scope: 'installation',
+        shell: 'settings',
+        widthClass: 'reading-column',
+        job: 'Make, keep and restore backups',
+    },
+    {
         id: 'installation-access',
         path: () => '/dashboard/settings/access',
         scope: 'installation',

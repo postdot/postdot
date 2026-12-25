@@ -1,7 +1,7 @@
 import {
     createProjectNotification,
     DomainInvariantError,
-    notificationKinds,
+    isPreferenceNotificationKind,
     projectNotificationTemplate,
     requireJsonObject,
     requireNonBlank,
@@ -647,7 +647,7 @@ export function createNotificationDeliveryStore(
         ): Promise<NotificationKind | null> {
             const actor = await resolveHumanActor(input.projectId, input.subjectId)
             if (actor === null) return null
-            if (!notificationKinds.includes(input.kind)) {
+            if (!isPreferenceNotificationKind(input.kind)) {
                 throw new DomainInvariantError('invalid_input', 'notification kind is invalid')
             }
             const destination = await loadDestinationStatement.get(
