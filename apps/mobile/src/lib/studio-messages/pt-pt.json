@@ -1265,8 +1265,6 @@
             "other": "{count} publicações de canal movem-se juntas"
         }
     },
-    "queue_section_earlier": "Anterior",
-    "queue_section_later": "Mais tarde",
     "queue_select_all_visible": "Selecionar tudo o que está visível",
     "queue_selected_items": {
         "by": "count",

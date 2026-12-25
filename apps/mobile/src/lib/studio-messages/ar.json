@@ -1319,8 +1319,6 @@
             "other": "{count} إصدارات قناة تتحرك معًا"
         }
     },
-    "queue_section_earlier": "أقدم",
-    "queue_section_later": "لاحقًا",
     "queue_select_all_visible": "تحديد كل الظاهر",
     "queue_selected_items": {
         "by": "count",

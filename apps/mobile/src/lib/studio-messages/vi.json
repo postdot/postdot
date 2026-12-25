@@ -1247,8 +1247,6 @@
             "other": "{count} bản đăng trên kênh di chuyển cùng nhau"
         }
     },
-    "queue_section_earlier": "Trước đó",
-    "queue_section_later": "Sau này",
     "queue_select_all_visible": "Chọn tất cả đang hiển thị",
     "queue_selected_items": {
         "by": "count",

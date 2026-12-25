@@ -56,7 +56,7 @@ export function ComposeMediaStrip({
     readonly projectId: string | null
     readonly uploadStatus: { readonly current: number; readonly total: number } | null
 }) {
-    const { say, t, theme, locale } = useApp()
+    const { say, t, theme, locale, rtl } = useApp()
     if (items.length === 0) return null
 
     const missingSet = new Set(altState.missingKeys)
@@ -116,7 +116,10 @@ export function ComposeMediaStrip({
                             ? [
                                   {
                                       id: 'earlier',
-                                      label: say('queue_section_earlier'),
+                                      label: t('compose_media_before'),
+                                      icon: rtl
+                                          ? ('chevronRight' as const)
+                                          : ('chevronLeft' as const),
                                       onPress: () => onMove(item.key, 'earlier'),
                                   },
                               ]
@@ -125,7 +128,10 @@ export function ComposeMediaStrip({
                             ? [
                                   {
                                       id: 'later',
-                                      label: say('queue_section_later'),
+                                      label: t('compose_media_after'),
+                                      icon: rtl
+                                          ? ('chevronLeft' as const)
+                                          : ('chevronRight' as const),
                                       onPress: () => onMove(item.key, 'later'),
                                   },
                               ]
@@ -255,24 +261,32 @@ export function ComposeMediaStrip({
                                 </View>
                             ) : null}
 
-                            <Menu
-                                label={t('pub_more_actions')}
-                                disabled={busy}
-                                groups={groups}
-                                style={{
-                                    position: 'absolute',
-                                    top: 4,
-                                    end: 4,
-                                    width: 32,
-                                    height: 32,
-                                    borderRadius: RADIUS_SM,
-                                    backgroundColor: 'rgba(0, 0, 0, 0.55)',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    opacity: busy ? 0.45 : 1,
-                                }}>
-                                <SolarIcon name="dots" color="#ffffff" size={16} />
-                            </Menu>
+                            {/* The menu wraps its button: what places it goes around both. */}
+                            <View style={{ position: 'absolute', top: 0, end: 0 }}>
+                                <Menu
+                                    label={t('pub_more_actions')}
+                                    disabled={busy}
+                                    groups={groups}
+                                    style={{
+                                        width: 44,
+                                        height: 44,
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                        opacity: busy ? 0.45 : 1,
+                                    }}>
+                                    <View
+                                        style={{
+                                            width: 30,
+                                            height: 30,
+                                            borderRadius: RADIUS_SM,
+                                            backgroundColor: 'rgba(0, 0, 0, 0.6)',
+                                            alignItems: 'center',
+                                            justifyContent: 'center',
+                                        }}>
+                                        <SolarIcon name="dots" color="#ffffff" size={16} />
+                                    </View>
+                                </Menu>
+                            </View>
                         </View>
                     )
                 })}
@@ -288,6 +302,7 @@ export function ComposeMediaStrip({
                         hint={activeHint}
                         error={activeError}
                         editable={!busy}
+                        multiline
                         autoCapitalize="sentences"
                     />
                     {helpOffered && !activeItem.isVideo ? (

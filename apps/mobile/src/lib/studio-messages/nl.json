@@ -1247,8 +1247,6 @@
             "other": "{count} kanaalpublicaties worden samen verplaatst"
         }
     },
-    "queue_section_earlier": "Eerder",
-    "queue_section_later": "Later",
     "queue_select_all_visible": "Alles zichtbaar selecteren",
     "queue_selected_items": {
         "by": "count",

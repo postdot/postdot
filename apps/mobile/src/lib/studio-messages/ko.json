@@ -1247,8 +1247,6 @@
             "other": "채널 게시물 {count}개가 함께 이동합니다"
         }
     },
-    "queue_section_earlier": "이전",
-    "queue_section_later": "나중",
     "queue_select_all_visible": "표시된 항목 모두 선택",
     "queue_selected_items": {
         "by": "count",

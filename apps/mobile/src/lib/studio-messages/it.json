@@ -1265,8 +1265,6 @@
             "other": "{count} pubblicazioni di canale si spostano insieme"
         }
     },
-    "queue_section_earlier": "Precedenti",
-    "queue_section_later": "Più avanti",
     "queue_select_all_visible": "Seleziona tutte le visibili",
     "queue_selected_items": {
         "by": "count",

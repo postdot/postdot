@@ -1247,8 +1247,6 @@
             "other": "{count} channel publications move together"
         }
     },
-    "queue_section_earlier": "Earlier",
-    "queue_section_later": "Later",
     "queue_select_all_visible": "Select all visible",
     "queue_selected_items": {
         "by": "count",

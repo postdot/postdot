@@ -1247,8 +1247,6 @@
             "other": "{count} चैनल पब्लिकेशन साथ में खिसकेंगे"
         }
     },
-    "queue_section_earlier": "पहले",
-    "queue_section_later": "बाद में",
     "queue_select_all_visible": "दिख रहे सभी चुनें",
     "queue_selected_items": {
         "by": "count",

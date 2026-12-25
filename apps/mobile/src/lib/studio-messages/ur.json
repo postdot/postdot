@@ -1247,8 +1247,6 @@
             "other": "{count} چینل اشاعتیں باقی کے ساتھ منتقل ہوں گی"
         }
     },
-    "queue_section_earlier": "اس سے پہلے",
-    "queue_section_later": "بعد میں",
     "queue_select_all_visible": "تمام نظر آنے والے منتخب کریں",
     "queue_selected_items": {
         "by": "count",

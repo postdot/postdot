@@ -1247,8 +1247,6 @@
             "other": "{count} Kanalveröffentlichungen werden gemeinsam verschoben"
         }
     },
-    "queue_section_earlier": "Früher",
-    "queue_section_later": "Später",
     "queue_select_all_visible": "Alle sichtbaren auswählen",
     "queue_selected_items": {
         "by": "count",

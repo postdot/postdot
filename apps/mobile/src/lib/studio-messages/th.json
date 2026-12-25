@@ -1247,8 +1247,6 @@
             "other": "{count} การเผยแพร่บนช่องทางจะย้ายไปด้วยกัน"
         }
     },
-    "queue_section_earlier": "ก่อนหน้านี้",
-    "queue_section_later": "ภายหลัง",
     "queue_select_all_visible": "เลือกทั้งหมดที่มองเห็น",
     "queue_selected_items": {
         "by": "count",

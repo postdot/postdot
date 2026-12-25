@@ -1247,8 +1247,6 @@
             "other": "{count} kanal yayını birlikte taşınır"
         }
     },
-    "queue_section_earlier": "Daha önce",
-    "queue_section_later": "Daha sonra",
     "queue_select_all_visible": "Görünenlerin tümünü seç",
     "queue_selected_items": {
         "by": "count",

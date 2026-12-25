@@ -1247,8 +1247,6 @@
             "other": "{count} 篇渠道发布内容会一起移动"
         }
     },
-    "queue_section_earlier": "更早",
-    "queue_section_later": "以后",
     "queue_select_all_visible": "全选当前可见",
     "queue_selected_items": {
         "by": "count",

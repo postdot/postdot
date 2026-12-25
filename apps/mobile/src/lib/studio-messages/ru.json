@@ -1283,8 +1283,6 @@
             "other": "{count} публикации канала перемещаются вместе"
         }
     },
-    "queue_section_earlier": "Раньше",
-    "queue_section_later": "Позже",
     "queue_select_all_visible": "Выбрать все видимые",
     "queue_selected_items": {
         "by": "count",

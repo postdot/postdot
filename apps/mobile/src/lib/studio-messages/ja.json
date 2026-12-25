@@ -1247,8 +1247,6 @@
             "other": "{count}件のチャンネル投稿が一緒に移動します"
         }
     },
-    "queue_section_earlier": "それ以前",
-    "queue_section_later": "それ以降",
     "queue_select_all_visible": "表示中をすべて選択",
     "queue_selected_items": {
         "by": "count",

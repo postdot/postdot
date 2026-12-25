@@ -1247,8 +1247,6 @@
             "other": "{count} publikasi kanal berpindah bersama"
         }
     },
-    "queue_section_earlier": "Sebelumnya",
-    "queue_section_later": "Nanti",
     "queue_select_all_visible": "Pilih semua yang tampil",
     "queue_selected_items": {
         "by": "count",

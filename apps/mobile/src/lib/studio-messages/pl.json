@@ -1283,8 +1283,6 @@
             "other": "{count} publikacje kanału przesuwają się razem"
         }
     },
-    "queue_section_earlier": "Wcześniej",
-    "queue_section_later": "Później",
     "queue_select_all_visible": "Wybierz wszystkie widoczne",
     "queue_selected_items": {
         "by": "count",

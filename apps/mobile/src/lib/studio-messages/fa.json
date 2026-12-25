@@ -1247,8 +1247,6 @@
             "other": "{count} انتشار کانال با هم جابه‌جا می‌شود"
         }
     },
-    "queue_section_earlier": "پیش‌تر",
-    "queue_section_later": "بعدتر",
     "queue_select_all_visible": "انتخاب همه موارد پیدا",
     "queue_selected_items": {
         "by": "count",
