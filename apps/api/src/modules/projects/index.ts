@@ -189,6 +189,8 @@ import type { ProjectGuidelineService } from './guidelines'
 import { registerImageDesignRoutes } from './image-design-routes'
 import type { ImageDesignService } from './image-designs'
 import { registerProjectInboxRoutes } from './inbox-routes'
+import type { LinksPageService } from './links-page'
+import { registerLinksPageRoutes } from './links-page-routes'
 import { registerMarketingRoutes } from './marketing-routes'
 import { registerProjectMemberRoutes } from './member-routes'
 import {
@@ -367,6 +369,7 @@ export interface ProjectModuleOptions extends ProjectProviderOptions {
     readonly guidelines: ProjectGuidelineService
     readonly channelSets: ProjectChannelSetService
     readonly imageDesigns: ImageDesignService
+    readonly linksPage: LinksPageService
     readonly signatures: ProjectSignatureService
     readonly assistantMemory?: AssistantMemoryService
     readonly assistantSearch?: AssistantSearchStore
@@ -557,6 +560,10 @@ export function createProjectModule(input: ProjectModuleOptions) {
                 {
                     path: `/api/projects/${encodeURIComponent(projectId)}/image-designs`,
                     service: options.imageDesigns,
+                },
+                {
+                    path: `/api/projects/${encodeURIComponent(projectId)}/links-page`,
+                    service: options.linksPage,
                 },
                 {
                     path: `/api/projects/${encodeURIComponent(projectId)}/signatures`,
@@ -892,8 +899,13 @@ export function createProjectModule(input: ProjectModuleOptions) {
         widenAuthenticatedElysia(projectSignatureRoutes),
         options.imageDesigns
     )
-    const searchRoutes = registerSearchRoutes(
+    const linksPageRoutes = registerLinksPageRoutes(
         widenAuthenticatedElysia(imageDesignRoutes),
+        options.linksPage,
+        options.reviewLinkOrigin === undefined ? {} : { publicOrigin: options.reviewLinkOrigin }
+    )
+    const searchRoutes = registerSearchRoutes(
+        widenAuthenticatedElysia(linksPageRoutes),
         options.manualStore,
         options.access,
         options.auth,
@@ -1326,6 +1338,7 @@ export function createProjectModule(input: ProjectModuleOptions) {
                 (typeof projectChannelSetRoutes)['~Routes'] &
                 (typeof projectSignatureRoutes)['~Routes'] &
                 (typeof imageDesignRoutes)['~Routes'] &
+                (typeof linksPageRoutes)['~Routes'] &
                 (typeof searchRoutes)['~Routes'] &
                 (typeof projectMemberRoutes)['~Routes'] &
                 (typeof projectAccessGrantRoutes)['~Routes'] &

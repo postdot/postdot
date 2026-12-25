@@ -7,6 +7,7 @@ import { GalleryIcon } from '@solar-icons/react/linear/gallery'
 import { HeartPulseIcon } from '@solar-icons/react/linear/heart-pulse'
 import { KeyMinimalisticIcon } from '@solar-icons/react/linear/key-minimalistic'
 import { LinkIcon } from '@solar-icons/react/linear/link'
+import { LinkMinimalisticIcon } from '@solar-icons/react/linear/link-minimalistic'
 import { NotebookBookmarkIcon } from '@solar-icons/react/linear/notebook-bookmark'
 import { SettingsIcon } from '@solar-icons/react/linear/settings'
 import { SettingsMinimalisticIcon } from '@solar-icons/react/linear/settings-minimalistic'
@@ -252,6 +253,15 @@ const pages: readonly PageDefinition[] = [
         title: m.taxonomy_tags,
         keywords: m.search_aliases_tags,
         path: projectPath('tags'),
+        visible: hasProject,
+    },
+    {
+        id: 'links-page',
+        area: 'project',
+        icon: LinkMinimalisticIcon,
+        title: m.links_page_title,
+        keywords: m.links_page_description,
+        path: projectPath('links-page'),
         visible: hasProject,
     },
     {

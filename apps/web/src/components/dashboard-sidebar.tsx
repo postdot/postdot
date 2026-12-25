@@ -682,6 +682,7 @@ export function workspaceSection(pathname: string, fromCalendar = false): Dashbo
     if (pathname === '/dashboard/settings/archives') return 'settings-archives'
     if (pathname === '/dashboard/settings/help') return 'settings-help'
     if (pathname.includes('/projects/') && pathname.endsWith('/settings')) return 'project-settings'
+    if (pathname.endsWith('/links-page')) return 'project-settings'
     if (pathname.includes('/settings/access')) return 'settings-access'
     if (pathname.includes('/settings/workspace/settings')) return 'settings-workspace-settings'
     if (pathname.includes('/settings/workspace')) return 'settings-workspace'

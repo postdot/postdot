@@ -78,7 +78,7 @@ describe('instance HTTP policy', () => {
 
     it('disallows crawling and marks successful and error responses', async () => {
         const robots = await app.handle(new Request('http://localhost/robots.txt'))
-        expect(await robots.text()).toBe('User-agent: *\nDisallow: /\n')
+        expect(await robots.text()).toBe('User-agent: *\nDisallow: /\nAllow: /l/\n')
         expect(robots.headers.get('content-type')).toContain('text/plain')
         for (const path of ['/health', '/ready', '/private', '/missing', '/failure']) {
             const response = await app.handle(new Request(`http://localhost${path}`))

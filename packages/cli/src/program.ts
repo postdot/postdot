@@ -18,6 +18,7 @@ import { registerDoctorCommands } from './doctor-commands'
 import { registerExportCommands } from './export-commands'
 import { registerFeedCommands } from './feed-commands'
 import { registerInboxCommands } from './inbox-commands'
+import { registerLinksPageCommands } from './links-page-commands'
 import { registerMarketingCommands } from './marketing-commands'
 import { registerMediaCommands } from './media-commands'
 import { registerMediaOperations } from './media-operations'
@@ -103,6 +104,7 @@ export function createProgram({
     registerProjectGuidelineCommands(program)
     registerProjectChannelSetCommands(program)
     registerProjectSignatureCommands(program)
+    registerLinksPageCommands(program)
     registerWorkspaceOperations(program)
     registerChannelOperations(program)
     registerPublicationOperations(program)

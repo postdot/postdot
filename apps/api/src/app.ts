@@ -30,6 +30,7 @@ import {
     createProjectGuidelineStore,
     createProjectChannelSetStore,
     createImageDesignStore,
+    createLinksPageStore,
     createProjectSignatureStore,
     createResourceLifecycleStore,
     createSharedAssistantApprovalStore,
@@ -217,6 +218,8 @@ import {
     type IdentityImageResolver,
 } from './modules/identity-images/resolver'
 import { isLabsFeatureEnabled } from './modules/labs/gate'
+import { createLinksPageRenderer } from './modules/links/render'
+import { createLinksPageRoutes } from './modules/links/routes'
 import { createMcpRoutes } from './modules/mcp/routes'
 import type { MediaPublicDelivery } from './modules/media/public-delivery'
 import { createPublicMediaRoutes } from './modules/media/public-routes'
@@ -242,6 +245,7 @@ import {
     type ProjectGuidelineService,
 } from './modules/projects/guidelines'
 import { createImageDesignService, type ImageDesignService } from './modules/projects/image-designs'
+import { createLinksPageService, type LinksPageService } from './modules/projects/links-page'
 import type { PersonalNotificationRoutesOptions } from './modules/projects/notification-routes'
 import {
     createPublicationFirstCommentService,
@@ -678,6 +682,8 @@ function createDomainApp({
     guidelines,
     channelSets,
     imageDesigns,
+    linksPage,
+    linksPageRoutes,
     signatures,
     sharedAssistantWake,
     oauthClientMetadata,
@@ -688,6 +694,8 @@ function createDomainApp({
     guidelines: ProjectGuidelineService
     channelSets: ProjectChannelSetService
     imageDesigns: ImageDesignService
+    linksPage: LinksPageService
+    linksPageRoutes: ReturnType<typeof createLinksPageRoutes>
     signatures: ProjectSignatureService
     assistantMemory?: AssistantMemoryService
     assistantSearch?: AssistantSearchStore
@@ -1065,6 +1073,7 @@ function createDomainApp({
                 ...(manualStoreOptions?.now === undefined ? {} : { now: manualStoreOptions.now }),
             })
         )
+        .use(linksPageRoutes)
         .use(
             createConnectPageRoutes({
                 links: connectionLinks,
@@ -1086,6 +1095,7 @@ function createDomainApp({
                 guidelines,
                 channelSets,
                 imageDesigns,
+                linksPage,
                 signatures,
                 auth,
                 emailAlerts,
@@ -1487,6 +1497,24 @@ export function createApp({
         context: memoryStore,
         active: async projectId => (await lifecycle.projectState(projectId)) === 'active',
     })
+    const linksPageParts = {
+        store: createLinksPageStore(database),
+        identityImages: identityImages ?? createIdentityImageStore(database),
+        ...(manualStoreOptions?.now === undefined ? {} : { now: manualStoreOptions.now }),
+    }
+    const renderLinksPage = createLinksPageRenderer({
+        ...linksPageParts,
+        ...(mediaPublicDelivery === undefined ? {} : { mediaDelivery: mediaPublicDelivery }),
+        ...(accountOrigins?.[0] === undefined ? {} : { origin: accountOrigins[0] }),
+    })
+    const linksPageRoutes = createLinksPageRoutes({ ...linksPageParts, render: renderLinksPage })
+    const linksPage = createLinksPageService({
+        ...linksPageParts,
+        render: renderLinksPage,
+        access: assistantAccess,
+        context: memoryStore,
+        active: async projectId => (await lifecycle.projectState(projectId)) === 'active',
+    })
     const signatures = createProjectSignatureService({
         store: createProjectSignatureStore(database),
         access: assistantAccess,
@@ -1778,6 +1806,8 @@ export function createApp({
         guidelines,
         channelSets,
         imageDesigns,
+        linksPage,
+        linksPageRoutes,
         signatures,
         notifications,
         emailAlerts,

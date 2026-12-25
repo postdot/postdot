@@ -40,6 +40,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
     [
         'fr',
         new Set([
+            'links_page_orange_label', // Orange is spelled the same in French.
             'assistant_suggestions_label', // The same word in this locale.
             'planning_title', // The same word in this locale.
             'image_blur_pixels_label', // The same word in this locale.
@@ -289,6 +290,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
     [
         'de',
         new Set([
+            'links_page_orange_label', // Orange is spelled the same in German.
             'image_position_label', // The same word in this locale.
             'image_text_label', // The same word in this locale.
             'csv_import_mapping_date_format_iso_label', // ISO and its example date are the same in this locale.
