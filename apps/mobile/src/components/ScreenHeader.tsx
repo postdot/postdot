@@ -3,6 +3,8 @@ import { Pressable, Text, View } from 'react-native'
 import { useApp } from '../lib/state'
 import { fontFor, RADIUS_SM } from '../lib/theme'
 import { SolarIcon, type IconName } from './Icon'
+import { Menu } from './primitives/Menu'
+import type { MenuProps } from './primitives/menu-types'
 
 /** The title of a page opened from another one, with the way back. */
 export function ScreenHeader({
@@ -13,11 +15,19 @@ export function ScreenHeader({
     readonly title: string
     readonly onBack: () => void
     /** The one thing this page makes. */
-    readonly action?: {
-        readonly icon: IconName
-        readonly label: string
-        readonly onPress: () => void
-    }
+    readonly action?:
+        | {
+              readonly icon: IconName
+              readonly label: string
+              readonly onPress: () => void
+              readonly groups?: undefined
+          }
+        | {
+              readonly icon: IconName
+              readonly label: string
+              /** When it makes several things. */
+              readonly groups: MenuProps['groups']
+          }
 }) {
     const { t, theme, locale, rtl } = useApp()
     return (
@@ -59,7 +69,19 @@ export function ScreenHeader({
                 }}>
                 {title}
             </Text>
-            {action === undefined ? null : (
+            {action === undefined ? null : action.groups !== undefined ? (
+                <Menu
+                    label={action.label}
+                    groups={action.groups}
+                    style={{
+                        width: 48,
+                        height: 48,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                    }}>
+                    <SolarIcon name={action.icon} color={theme.ink} size={24} />
+                </Menu>
+            ) : (
                 <Pressable
                     accessibilityRole="button"
                     accessibilityLabel={action.label}

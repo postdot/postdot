@@ -856,7 +856,6 @@
     "project_tags_empty_title": "Belum ada tag",
     "project_tags_error_duplicate": "Tag dengan nama ini sudah ada, termasuk di tag yang diarsipkan.",
     "project_tags_error_network": "Postdot tidak dapat dihubungi. Periksa koneksi lalu coba lagi.",
-    "project_tags_name": "Nama tag",
     "project_tags_name_placeholder": "Contoh: Pembaruan produk",
     "project_tags_post_count": {
         "by": "count",

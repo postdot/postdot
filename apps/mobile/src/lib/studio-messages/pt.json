@@ -864,7 +864,6 @@
     "project_tags_empty_title": "Nenhuma etiqueta ainda",
     "project_tags_error_duplicate": "Já existe uma etiqueta com este nome, incluindo nas arquivadas.",
     "project_tags_error_network": "Não foi possível alcançar o Postdot. Verifique a conexão e tente novamente.",
-    "project_tags_name": "Nome da etiqueta",
     "project_tags_name_placeholder": "Por ex.: Novidade do produto",
     "project_tags_post_count": {
         "by": "count",

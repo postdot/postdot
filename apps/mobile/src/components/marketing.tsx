@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react'
 import { Platform, Pressable, Switch, Text, View } from 'react-native'
 
 import { getProjectMembership, isAuthenticationError } from '../lib/api'
+import { askBefore } from '../lib/ask'
 import { formatDay, localeTag } from '../lib/dates'
 import {
     CAMPAIGN_COLORS,
@@ -29,7 +30,7 @@ import { BottomSheet } from './primitives/BottomSheet'
 import { GroupedSection } from './primitives/GroupedSection'
 import { SettingsRow } from './primitives/SettingsRow'
 import { TextField } from './primitives/TextField'
-import { ConfirmSubject, ErrorBanner, IconButton, MutedText, PickerRow } from './ui'
+import { ErrorBanner, IconButton, MutedText, PickerRow } from './ui'
 
 const colorKeys = {
     campaign_color_blue_label: studioKey('campaign_color_blue_label'),
@@ -90,7 +91,6 @@ export function MarketingBlock() {
     const campaigns = useCampaigns()
     const mayEdit = useMayEdit()
     const [opened, setOpened] = useState<Campaign | 'new' | null>(null)
-    const [deleting, setDeleting] = useState(false)
     const [busy, setBusy] = useState(false)
     const [failed, setFailed] = useState(false)
     if (!mayEdit || client === null || projectId === null || campaigns.data === undefined)
@@ -105,7 +105,6 @@ export function MarketingBlock() {
         try {
             await work()
             setOpened(null)
-            setDeleting(false)
         } catch (caught) {
             if (isAuthenticationError(caught)) void expireSession()
             setFailed(true)
@@ -117,7 +116,6 @@ export function MarketingBlock() {
 
     function open(next: Campaign | 'new') {
         setFailed(false)
-        setDeleting(false)
         setOpened(next)
     }
 
@@ -193,24 +191,10 @@ export function MarketingBlock() {
                         ? ''
                         : opened === 'new'
                           ? say('campaign_add_button')
-                          : deleting
-                            ? say('campaign_delete_title')
-                            : opened.name
+                          : opened.name
                 }>
                 {failed ? <ErrorBanner message={say('guideline_save_error')} /> : null}
-                {opened === null ? null : deleting && opened !== 'new' ? (
-                    <View style={{ gap: 12 }}>
-                        <ConfirmSubject title={opened.name} detail={say('campaign_delete_note')} />
-                        <ActionButton
-                            variant="destructive"
-                            label={say('campaign_delete_title')}
-                            loading={busy}
-                            onPress={() =>
-                                void change(() => deleteCampaign(client, projectId, opened.id))
-                            }
-                        />
-                    </View>
-                ) : (
+                {opened === null ? null : (
                     <CampaignForm
                         key={opened === 'new' ? 'new' : opened.id}
                         campaign={opened === 'new' ? null : opened}
@@ -225,7 +209,19 @@ export function MarketingBlock() {
                                 )
                             )
                         }
-                        onDelete={() => setDeleting(true)}
+                        onDelete={() => {
+                            if (opened === 'new') return
+                            askBefore(
+                                {
+                                    title: say('campaign_delete_title'),
+                                    detail: `${opened.name}\n\n${say('campaign_delete_note')}`,
+                                    yes: say('common_delete'),
+                                    no: say('common_cancel'),
+                                },
+                                () =>
+                                    void change(() => deleteCampaign(client, projectId, opened.id))
+                            )
+                        }}
                     />
                 )}
             </BottomSheet>

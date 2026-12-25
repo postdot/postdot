@@ -1,22 +1,24 @@
+import { useRouter } from 'expo-router'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Linking, Pressable, ScrollView, Switch, Text, View } from 'react-native'
+import { Pressable, ScrollView, Switch, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
 import { ProjectMark } from '../components/brand/ProjectMark'
 import { SolarIcon } from '../components/Icon'
-import { AppearanceOptions, LanguageOptions, ProjectOptions } from '../components/pickers'
-import { ActionButton } from '../components/primitives/ActionButton'
+import { LanguageOptions } from '../components/pickers'
 import { BottomSheet } from '../components/primitives/BottomSheet'
 import { GroupedSection } from '../components/primitives/GroupedSection'
+import { MenuRow } from '../components/primitives/MenuRow'
 import { SettingsRow } from '../components/primitives/SettingsRow'
 import { currentProject, serverHostLabel } from '../components/tabs/tabs-logic'
-import { ConfirmSubject, ErrorBanner, LoadingRow } from '../components/ui'
+import { ErrorBanner, LoadingRow } from '../components/ui'
 import {
     getPersonalNotificationSettings,
     isAuthenticationError,
     listAssistantModelChoices,
     setPersonalNotificationPreference,
 } from '../lib/api'
+import { askBefore } from '../lib/ask'
 import { formatList } from '../lib/list-format'
 import {
     mobileChannelPresent,
@@ -27,7 +29,7 @@ import {
     type PersonalEventKind,
     type PersonalNotificationPreference,
 } from '../lib/notifications'
-import { appearanceLabelKey, languageNameFor } from '../lib/pickers'
+import { appearanceLabelKey, appearanceValues, languageNameFor } from '../lib/pickers'
 import { loadNativePushBridge } from '../lib/push-native'
 import { queryKeys } from '../lib/query-cache'
 import { useApp } from '../lib/state'
@@ -55,16 +57,14 @@ export function SettingsScreen({ onClose }: { readonly onClose: () => void }) {
         locale,
         rtl,
         themePreference,
+        setThemePreference,
         expireSession,
     } = useApp()
+    const router = useRouter()
     const [languageOpen, setLanguageOpen] = useState(false)
-    const [appearanceOpen, setAppearanceOpen] = useState(false)
-    const [projectOpen, setProjectOpen] = useState(false)
-    const [signOutOpen, setSignOutOpen] = useState(false)
     const current = currentProject(projects, projectId)
 
-    // What the assistant runs on. It is set up in Studio, where its keys are typed: the row
-    // says whether it is, and opens that page.
+    // What the assistant runs on: the row says whether it is set up, and opens its settings.
     const loadAssistant = useCallback(
         (signal: AbortSignal) =>
             connection === null
@@ -126,11 +126,7 @@ export function SettingsScreen({ onClose }: { readonly onClose: () => void }) {
         }
     }
 
-    // The platform dialog renders its buttons in all caps on Android, so
-    // the confirmation is our own sheet, in the same sentence case as
-    // every other confirm in the app.
     function doSignOut() {
-        setSignOutOpen(false)
         onClose()
         void disconnect()
     }
@@ -188,7 +184,7 @@ export function SettingsScreen({ onClose }: { readonly onClose: () => void }) {
                         value={connection === null ? '' : serverHostLabel(connection.serverUrl)}
                         icon={<SolarIcon name="link" color={theme.muted} size={20} />}
                     />
-                    <SettingsRow
+                    <MenuRow
                         label={t('project_label')}
                         value={current?.name ?? ''}
                         icon={
@@ -198,7 +194,14 @@ export function SettingsScreen({ onClose }: { readonly onClose: () => void }) {
                                 <ProjectMark project={current} server={connection} size={24} />
                             )
                         }
-                        onPress={() => setProjectOpen(true)}
+                        groups={[
+                            projects.map(({ id, name }) => ({
+                                id,
+                                label: name,
+                                selected: id === projectId,
+                                onPress: () => void setProjectId(id),
+                            })),
+                        ]}
                     />
                     <SettingsRow
                         label={t('account_label')}
@@ -213,10 +216,17 @@ export function SettingsScreen({ onClose }: { readonly onClose: () => void }) {
                         value={languageNameFor(locale)}
                         onPress={() => setLanguageOpen(true)}
                     />
-                    <SettingsRow
+                    <MenuRow
                         label={t('theme_label')}
                         value={t(appearanceLabelKey(themePreference))}
-                        onPress={() => setAppearanceOpen(true)}
+                        groups={[
+                            appearanceValues.map(value => ({
+                                id: value,
+                                label: t(appearanceLabelKey(value)),
+                                selected: value === themePreference,
+                                onPress: () => setThemePreference(value),
+                            })),
+                        ]}
                     />
                 </GroupedSection>
 
@@ -224,12 +234,7 @@ export function SettingsScreen({ onClose }: { readonly onClose: () => void }) {
                     <SettingsRow
                         label={say('assistant_settings_title')}
                         value={assistantState}
-                        onPress={() => {
-                            if (connection === null) return
-                            void Linking.openURL(
-                                `${connection.serverUrl}/dashboard/settings/assistant`
-                            ).catch(() => undefined)
-                        }}
+                        onPress={() => router.push('/assistant/settings')}
                     />
                 </GroupedSection>
 
@@ -312,7 +317,17 @@ export function SettingsScreen({ onClose }: { readonly onClose: () => void }) {
                     <SettingsRow
                         label={t('sign_out')}
                         destructive
-                        onPress={() => setSignOutOpen(true)}
+                        onPress={() =>
+                            askBefore(
+                                {
+                                    title: t('sign_out'),
+                                    detail: t('sign_out_confirm'),
+                                    yes: t('sign_out'),
+                                    no: t('common_cancel'),
+                                },
+                                () => doSignOut()
+                            )
+                        }
                     />
                 </GroupedSection>
             </ScrollView>
@@ -322,42 +337,6 @@ export function SettingsScreen({ onClose }: { readonly onClose: () => void }) {
                 onClose={() => setLanguageOpen(false)}
                 title={t('language_label')}>
                 <LanguageOptions />
-            </BottomSheet>
-            <BottomSheet
-                visible={appearanceOpen}
-                onClose={() => setAppearanceOpen(false)}
-                title={t('theme_label')}>
-                <AppearanceOptions />
-            </BottomSheet>
-            <BottomSheet visible={signOutOpen} onClose={() => setSignOutOpen(false)}>
-                <ConfirmSubject title={t('sign_out')} detail={t('sign_out_confirm')} />
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                    <ActionButton
-                        label={t('sign_out')}
-                        variant="destructive"
-                        onPress={doSignOut}
-                        style={{ flex: 1 }}
-                    />
-                    <ActionButton
-                        label={t('common_cancel')}
-                        variant="ghost"
-                        onPress={() => setSignOutOpen(false)}
-                    />
-                </View>
-            </BottomSheet>
-            <BottomSheet
-                visible={projectOpen}
-                onClose={() => setProjectOpen(false)}
-                title={t('project_label')}>
-                <ProjectOptions
-                    projects={projects}
-                    projectId={projectId}
-                    server={connection}
-                    onSelect={nextProjectId => {
-                        setProjectOpen(false)
-                        void setProjectId(nextProjectId)
-                    }}
-                />
             </BottomSheet>
         </SafeAreaView>
     )

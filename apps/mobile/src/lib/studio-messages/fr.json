@@ -864,7 +864,6 @@
     "project_tags_empty_title": "Aucune étiquette pour le moment",
     "project_tags_error_duplicate": "Une étiquette portant ce nom existe déjà, y compris parmi les étiquettes archivées.",
     "project_tags_error_network": "Impossible de joindre Postdot. Vérifiez votre connexion et réessayez.",
-    "project_tags_name": "Nom de l’étiquette",
     "project_tags_name_placeholder": "ex. Mise à jour produit",
     "project_tags_post_count": {
         "by": "count",

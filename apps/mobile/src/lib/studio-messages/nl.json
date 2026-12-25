@@ -856,7 +856,6 @@
     "project_tags_empty_title": "Nog geen tags",
     "project_tags_error_duplicate": "Een tag met deze naam bestaat al, ook onder gearchiveerde tags.",
     "project_tags_error_network": "Kon Postdot niet bereiken. Controleer je verbinding en probeer het opnieuw.",
-    "project_tags_name": "Tagnaam",
     "project_tags_name_placeholder": "Bijvoorbeeld: Productupdate",
     "project_tags_post_count": {
         "by": "count",

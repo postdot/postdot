@@ -68,9 +68,7 @@ export function SettingsRow({
                 numberOfLines={1}
                 style={{
                     // A long value never takes the place of what it is the value of.
-                    ...(value === undefined
-                        ? { flex: 1 }
-                        : { flexGrow: 1, flexShrink: 0, maxWidth: '60%' }),
+                    ...(value === undefined ? { flex: 1 } : { flexShrink: 0, maxWidth: '60%' }),
                     color: labelColor,
                     fontFamily: fontFor(destructive ? 500 : 400, locale),
                     fontSize: 15,
@@ -79,17 +77,18 @@ export function SettingsRow({
                 {label}
             </Text>
             {value !== undefined ? (
-                <Text
-                    numberOfLines={1}
-                    style={{
-                        flexShrink: 1,
-                        color: theme.muted,
-                        fontFamily: fontFor(400, locale),
-                        fontSize: 15,
-                        ...contentTextStyle(value),
-                    }}>
-                    {value}
-                </Text>
+                <View style={{ flex: 1, alignItems: 'flex-end' }}>
+                    <Text
+                        numberOfLines={1}
+                        style={{
+                            color: theme.muted,
+                            fontFamily: fontFor(400, locale),
+                            fontSize: 15,
+                            ...contentTextStyle(value),
+                        }}>
+                        {value}
+                    </Text>
+                </View>
             ) : null}
             {selected ? (
                 <SolarIcon name="check" color={theme.accent} size={20} />

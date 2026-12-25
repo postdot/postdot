@@ -872,7 +872,6 @@
     "project_tags_empty_title": "Nie ma jeszcze tagów",
     "project_tags_error_duplicate": "Tag o tej nazwie już istnieje, także w tagach zarchiwizowanych.",
     "project_tags_error_network": "Nie udało się połączyć z Postdot. Sprawdź połączenie i spróbuj ponownie.",
-    "project_tags_name": "Nazwa tagu",
     "project_tags_name_placeholder": "np. Aktualizacja produktu",
     "project_tags_post_count": {
         "by": "count",

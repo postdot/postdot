@@ -12,7 +12,7 @@ decisions, not suggestions: change the code or change this file, never ignore th
   badge only above zero (attention fill, 4 px corner, `99+` cap) and tab switches never animate.
   Composing is an action, not a tab. Media is a stack screen from the top-bar gallery control and
   the Compose library picker, never a tab.
-- Top bar: the Postdot mark, then the project name (17 / 600), which opens the project sheet. The
+- Top bar: the Postdot mark, then the project name (17 / 600), which opens the menu of projects. The
   chevron appears only when more than one project exists, and the settings control sits at the end.
   One flat row on the page surface with a bottom border. No `/` breadcrumb.
 - The floating create button (48, radius 6) opens Compose from the bottom-end thumb zone above the
@@ -25,6 +25,28 @@ decisions, not suggestions: change the code or change this file, never ignore th
   comment sheet with the publication context above it.
 - Performance is the Studio delivery projection as counters, plain day bars and per-channel rows;
   an empty period states that nothing was published instead of drawing empty charts.
+
+## 1b. Where an action happens
+
+Agreed with the owner on 25 December 2026. Take the lightest that does the job:
+
+| The person wants to                                        | Use                              | Code                   |
+| ---------------------------------------------------------- | -------------------------------- | ---------------------- |
+| change a name or a value                                   | the row itself, or a name dialog | `TextInput`, `askName` |
+| choose between a few actions or options                    | a menu held to its button        | `Menu`, `MenuRow`      |
+| read a few facts about what they touched                   | a popover                        | `Popover`              |
+| lose something                                             | a question in the middle         | `askBefore`            |
+| set something with the page in view, or search a long list | a bottom sheet                   | `BottomSheet`          |
+| concentrate: write a post, retouch an image                | a screen of its own              | a route                |
+
+- A sheet never holds two or three buttons, and never asks for a yes or a no.
+- A search narrows or covers the page it was opened from. It is not a place to go to.
+- Menus and dialogs are the phone's own, through `@expo/ui`: Compose on Android, SwiftUI and UIKit
+  on iOS. Do not remake one in JavaScript. They take our colours, our font and Solar's glyphs
+  (`scripts/mobile-menu-icons.ts`).
+- A menu whose button is a whole row stands under the end of the row (`row`), clear of the edge.
+- Opened while typing, a menu leaves the keyboard where it is.
+- Look at the shadow and the corners of what floats, on light and on dark, before accepting it.
 
 ## 2. Type and colour
 
@@ -49,7 +71,7 @@ decisions, not suggestions: change the code or change this file, never ignore th
 - `4` for avatars, thumbnails, inputs, chips, icon buttons, counter badges, segmented controls and
   day cells.
 - `6` for a primary action fill, a grouped settings container and the create button.
-- `12` for the top corners of a bottom sheet, nowhere else.
+- `12` for the top corners of a bottom sheet, `14` for a menu. A dialog keeps the shape of the phone.
 - Nothing is a capsule. A `999` pill reads as generic mobile chrome, not as Postdot.
 
 ## 4. Publication row (Queue and Calendar agenda)

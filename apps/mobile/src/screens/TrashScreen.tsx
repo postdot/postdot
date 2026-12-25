@@ -3,10 +3,8 @@ import { Pressable, ScrollView, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
 import { MediaTrash } from '../components/media-trash'
-import { ActionButton } from '../components/primitives/ActionButton'
-import { BottomSheet } from '../components/primitives/BottomSheet'
 import { ScreenHeader } from '../components/ScreenHeader'
-import { ConfirmSubject, ErrorBanner, LoadingRow, Segmented } from '../components/ui'
+import { ErrorBanner, LoadingRow, Segmented } from '../components/ui'
 import {
     isInsufficientApiKeyError,
     getProjectPostPolicy,
@@ -15,6 +13,7 @@ import {
     purgePost,
     restorePost,
 } from '../lib/api'
+import { askBefore } from '../lib/ask'
 import { formatDateTime } from '../lib/dates'
 import { invalidateProjectQueries, queryCache, queryKeys } from '../lib/query-cache'
 import { useApp } from '../lib/state'
@@ -44,7 +43,6 @@ export function TrashScreen({ onClose }: { readonly onClose: () => void }) {
     const [kind, setKind] = useState<'posts' | 'media'>('posts')
     const [busyId, setBusyId] = useState<string | null>(null)
     const [actionFailed, setActionFailed] = useState<'failed' | 'capability' | null>(null)
-    const [purgeTarget, setPurgeTarget] = useState<TrashedPost | null>(null)
 
     const load = useCallback(
         async (signal: AbortSignal) => {
@@ -80,7 +78,6 @@ export function TrashScreen({ onClose }: { readonly onClose: () => void }) {
             else setActionFailed(isInsufficientApiKeyError(caught) ? 'capability' : 'failed')
         } finally {
             setBusyId(null)
-            setPurgeTarget(current => (current?.id === post.id ? null : current))
         }
     }
 
@@ -258,7 +255,17 @@ export function TrashScreen({ onClose }: { readonly onClose: () => void }) {
                                             accessibilityRole="button"
                                             accessibilityLabel={t('trash_purge')}
                                             disabled={busy}
-                                            onPress={() => setPurgeTarget(post)}
+                                            onPress={() =>
+                                                askBefore(
+                                                    {
+                                                        title: t('trash_purge_title'),
+                                                        detail: t('trash_purge_body'),
+                                                        yes: t('trash_purge'),
+                                                        no: t('common_cancel'),
+                                                    },
+                                                    () => void act(post, 'purge')
+                                                )
+                                            }
                                             style={({ pressed }) => ({
                                                 minHeight: 44,
                                                 justifyContent: 'center',
@@ -282,26 +289,6 @@ export function TrashScreen({ onClose }: { readonly onClose: () => void }) {
                     })}
                 </ScrollView>
             )}
-
-            <BottomSheet visible={purgeTarget !== null} onClose={() => setPurgeTarget(null)}>
-                <ConfirmSubject title={t('trash_purge_title')} detail={t('trash_purge_body')} />
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                    <ActionButton
-                        label={t('trash_purge')}
-                        variant="destructive"
-                        numberOfLines={1}
-                        onPress={() => {
-                            if (purgeTarget !== null) void act(purgeTarget, 'purge')
-                        }}
-                        style={{ flex: 1 }}
-                    />
-                    <ActionButton
-                        label={t('common_cancel')}
-                        variant="ghost"
-                        onPress={() => setPurgeTarget(null)}
-                    />
-                </View>
-            </BottomSheet>
         </SafeAreaView>
     )
 }

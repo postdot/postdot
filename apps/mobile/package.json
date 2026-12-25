@@ -19,6 +19,7 @@
         "clean": "rimraf node_modules .expo dist"
     },
     "dependencies": {
+        "@expo/ui": "~58.2.1",
         "@iconify-icons/logos": "2.0.8",
         "@legendapp/list": "^3.10.0",
         "@postdot/client": "workspace:*",

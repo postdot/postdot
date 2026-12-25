@@ -856,7 +856,6 @@
     "project_tags_empty_title": "ยังไม่มีแท็ก",
     "project_tags_error_duplicate": "มีแท็กชื่อนี้อยู่แล้ว รวมถึงในแท็กที่เก็บถาวร",
     "project_tags_error_network": "เชื่อมต่อ Postdot ไม่ได้ ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง",
-    "project_tags_name": "ชื่อแท็ก",
     "project_tags_name_placeholder": "เช่น อัปเดตผลิตภัณฑ์",
     "project_tags_post_count": {
         "by": "count",

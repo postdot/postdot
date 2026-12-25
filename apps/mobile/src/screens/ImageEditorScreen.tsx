@@ -84,11 +84,10 @@ import {
     type StrokePart,
 } from '../components/image-editor/trays'
 import { fitView, type View as StageView } from '../components/image-editor/view'
-import { NameSheet } from '../components/NameSheet'
 import { ActionButton } from '../components/primitives/ActionButton'
-import { BottomSheet } from '../components/primitives/BottomSheet'
+import { Menu } from '../components/primitives/Menu'
 import { showToast } from '../components/Toast'
-import { ConfirmSubject, ErrorBanner } from '../components/ui'
+import { ErrorBanner } from '../components/ui'
 import {
     getMedia,
     mediaContentSource,
@@ -97,6 +96,7 @@ import {
     type MediaReference,
     type PickedMediaFile,
 } from '../lib/api'
+import { askBefore, askName } from '../lib/ask'
 import { openDesign, saveDesign, type ImageDesign } from '../lib/image-designs'
 import type { EditingSource } from '../lib/image-editing'
 import type { LibraryAttachment } from '../lib/media-library'
@@ -349,7 +349,6 @@ function Workspace({
     const [saving, setSaving] = useState(false)
     const [design, setDesign] = useState(opened.design)
     const [name, setName] = useState(opened.name)
-    const [naming, setNaming] = useState(false)
     const [strokeTool, setStrokeTool] = useState<StrokeTool>('pencil')
     const [strokeColor, setStrokeColor] = useState<string | null>(null)
     const [strokeSizes, setStrokeSizes] = useState<Partial<Record<StrokeTool, number>>>({})
@@ -357,8 +356,6 @@ function Workspace({
     const keeps = opened.keeps || design !== null
     const empty = design === null && document.layers.length === 0
     const starts = useDesigns(empty)
-    const [leaving, setLeaving] = useState(false)
-    const [sending, setSending] = useState(false)
     // What the library already holds, so that a second press does not add it again.
     const [exported, setExported] = useState<ImageDocument | null>(null)
     const [strokePart, setStrokePart] = useState<StrokePart | null>(null)
@@ -595,7 +592,6 @@ function Workspace({
     async function share() {
         if (saving) return
         leaveWords()
-        setSending(false)
         setFailed(false)
         setSaving(true)
         try {
@@ -619,7 +615,6 @@ function Workspace({
     async function keep(called: string, asCopy = false) {
         if (saving || client === null || projectId === null) return
         leaveWords()
-        setNaming(false)
         setOutdated(false)
         setFailed(false)
         setSaving(true)
@@ -653,6 +648,19 @@ function Workspace({
         }
     }
 
+    const askToKeep = () =>
+        askName(
+            {
+                title: say('image_design_keep_label'),
+                value: name,
+                placeholder: say('image_design_untitled'),
+                maxLength: imageDesignNameMaxLength,
+                yes: say('common_save'),
+                no: say('common_cancel'),
+            },
+            called => void keep(called)
+        )
+
     async function begin(from: ImageDesign) {
         if (client === null || projectId === null) return
         setFailed(false)
@@ -673,17 +681,23 @@ function Workspace({
 
     function requestClose() {
         if (saving) return
-        if (history.dirty) setLeaving(true)
+        if (history.dirty)
+            askBefore(
+                {
+                    title: say('image_discard_title'),
+                    detail: say('image_discard_description'),
+                    yes: say('editor_discard_changes'),
+                    no: say('image_keep_editing_button'),
+                },
+                onClose
+            )
         else onClose()
     }
 
-    /** One step back: the question, the tray, the selection, then the editor. */
+    /** One step back: the tray, the selection, then the editor. */
     useEffect(() => {
         const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-            if (leaving) setLeaving(false)
-            else if (sending) setSending(false)
-            else if (naming) setNaming(false)
-            else if (cropping !== null) setCropping(null)
+            if (cropping !== null) setCropping(null)
             else if (tray !== null) show(null)
             else if (selectedId !== null) setSelectedId(null)
             else requestClose()
@@ -838,9 +852,7 @@ function Workspace({
     function toolsOf(): readonly [bar: ReactNode[], more: ReactNode[]] {
         if (selected === null) {
             if (photo === null) return [[adding, draw, pages, stack], []]
-            const keep = keeps
-                ? []
-                : [button('folder', say('image_design_keep_label'), () => setNaming(true))]
+            const keep = keeps ? [] : [button('folder', say('image_design_keep_label'), askToKeep)]
             return [
                 [adding, cropTool(photo), filters, adjust, draw],
                 [effects, pages, stack, ...keep],
@@ -923,7 +935,7 @@ function Workspace({
                         accessibilityRole="button"
                         accessibilityLabel={`${say('image_design_name_label')}, ${name || say('image_design_untitled')}`}
                         disabled={saving}
-                        onPress={() => setNaming(true)}
+                        onPress={askToKeep}
                         style={{ flex: 1, minHeight: 44, justifyContent: 'center' }}>
                         <Text
                             numberOfLines={1}
@@ -952,12 +964,42 @@ function Workspace({
                     onPress={history.redo}
                 />
                 {keeps ? (
-                    <HeaderButton
-                        icon="dots"
+                    <Menu
                         label={say('image_more_label')}
                         disabled={saving || document.layers.length === 0}
-                        onPress={() => setSending(true)}
-                    />
+                        style={{
+                            width: 44,
+                            height: 48,
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            opacity: saving || document.layers.length === 0 ? 0.35 : 1,
+                        }}
+                        groups={[
+                            [
+                                {
+                                    id: 'library',
+                                    icon: 'gallery',
+                                    label:
+                                        exported === document
+                                            ? say('image_in_library_label')
+                                            : say('image_to_library_label'),
+                                    disabled: exported === document,
+                                    onPress: () => void save(),
+                                },
+                                ...(canShareOut()
+                                    ? [
+                                          {
+                                              id: 'share',
+                                              icon: 'share' as const,
+                                              label: say('image_share_label'),
+                                              onPress: () => void share(),
+                                          },
+                                      ]
+                                    : []),
+                            ],
+                        ]}>
+                        <SolarIcon name="dots" color={theme.ink} size={22} />
+                    </Menu>
                 ) : null}
                 <ActionButton
                     label={keeps ? say('common_save') : say('image_export_label')}
@@ -969,7 +1011,7 @@ function Workspace({
                     onPress={() => {
                         if (!keeps) void save()
                         // The first time, it is asked for a name.
-                        else if (design === null && name === '') setNaming(true)
+                        else if (design === null && name === '') askToKeep()
                         else void keep(name)
                     }}
                     fontSize={14}
@@ -1088,60 +1130,6 @@ function Workspace({
                     )}
                 </View>
             </KeyboardAvoidingView>
-            <NameSheet
-                visible={naming}
-                title={say('image_design_keep_label')}
-                label={say('image_design_name_label')}
-                placeholder={say('image_design_untitled')}
-                maxLength={imageDesignNameMaxLength}
-                name={name}
-                onClose={() => setNaming(false)}
-                onSave={called => void keep(called)}
-            />
-            <BottomSheet visible={sending} onClose={() => setSending(false)}>
-                <View style={{ gap: 10 }}>
-                    <ActionButton
-                        icon="gallery"
-                        variant="secondary"
-                        label={
-                            exported === document
-                                ? say('image_in_library_label')
-                                : say('image_to_library_label')
-                        }
-                        disabled={exported === document}
-                        onPress={() => {
-                            setSending(false)
-                            void save()
-                        }}
-                    />
-                    {canShareOut() ? (
-                        <ActionButton
-                            icon="share"
-                            variant="secondary"
-                            label={say('image_share_label')}
-                            onPress={() => void share()}
-                        />
-                    ) : null}
-                </View>
-            </BottomSheet>
-            <BottomSheet visible={leaving} onClose={() => setLeaving(false)}>
-                <ConfirmSubject
-                    title={say('image_discard_title')}
-                    detail={say('image_discard_description')}
-                />
-                <View style={{ gap: 10 }}>
-                    <ActionButton
-                        label={say('image_keep_editing_button')}
-                        variant="secondary"
-                        onPress={() => setLeaving(false)}
-                    />
-                    <ActionButton
-                        label={say('editor_discard_changes')}
-                        variant="destructive"
-                        onPress={onClose}
-                    />
-                </View>
-            </BottomSheet>
         </View>
     )
 }

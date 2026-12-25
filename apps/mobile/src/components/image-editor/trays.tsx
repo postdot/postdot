@@ -55,13 +55,13 @@ import { Image } from 'expo-image'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native'
 
+import { askName } from '../../lib/ask'
 import { formatLocaleNumber } from '../../lib/dates'
 import { useApp } from '../../lib/state'
 import { studioKey, type StudioMessageKey } from '../../lib/studio-messages'
 import { contentTextStyle } from '../../lib/text-direction'
 import { fontFor, RADIUS_SM } from '../../lib/theme'
 import { SolarIcon, type IconName } from '../Icon'
-import { NameSheet } from '../NameSheet'
 import { CheckMark } from '../queue/CheckMark'
 import { ColorRow } from './color-row'
 import { Chip, ChipRow, DoneButton, Slider } from './controls'
@@ -972,7 +972,6 @@ export function LayersTray({
     const [closed, setClosed] = useState<ReadonlySet<string>>(new Set())
     // Layers being ticked, to make a group of them. A long press begins it too.
     const [marked, setMarked] = useState<readonly string[] | null>(null)
-    const [naming, setNaming] = useState<StackRow | null>(null)
     if (document.layers.length === 0) return <Label>{say('image_empty_hint')}</Label>
     const nameOf = ({ group, layers }: StackRow): string => {
         const layer = layers[0]!
@@ -1029,7 +1028,23 @@ export function LayersTray({
                         icon="pen"
                         label={say('channel_rename')}
                         showLabel
-                        onPress={() => setNaming(single)}
+                        onPress={() =>
+                            askName(
+                                {
+                                    title: say('channel_rename'),
+                                    value: nameOf(single),
+                                    maxLength: MAX_NAME,
+                                    yes: say('common_save'),
+                                    no: say('common_cancel'),
+                                },
+                                typed => {
+                                    if (typed !== nameOf(single))
+                                        history.update(now =>
+                                            renameLayers(now, idsOf(single), typed)
+                                        )
+                                }
+                            )
+                        }
                     />
                 )}
             </ChipRow>
@@ -1143,20 +1158,6 @@ export function LayersTray({
                     )
                 })}
             </ScrollView>
-            <NameSheet
-                visible={naming !== null}
-                title={say('channel_rename')}
-                label={say('channel_rename')}
-                name={naming === null ? '' : nameOf(naming)}
-                maxLength={MAX_NAME}
-                onClose={() => setNaming(null)}
-                onSave={typed => {
-                    const row = naming
-                    setNaming(null)
-                    if (row !== null && typed.trim() !== nameOf(row))
-                        history.update(now => renameLayers(now, idsOf(row), typed))
-                }}
-            />
         </>
     )
 }

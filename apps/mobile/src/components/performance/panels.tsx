@@ -9,6 +9,8 @@ import { useApp } from '../../lib/state'
 import { contentTextStyle } from '../../lib/text-direction'
 import { fontFor, RADIUS_MD, RADIUS_SM } from '../../lib/theme'
 import { SolarIcon } from '../Icon'
+import { Menu } from '../primitives/Menu'
+import type { MenuItem } from '../primitives/menu-types'
 
 /** One section of the page: its title, and what the numbers mean when that is not obvious. */
 export function Panel({
@@ -287,12 +289,12 @@ const MEASURED_POSTS = 20
 export function WhenItLands({
     matrix,
     channelName,
-    onChooseChannel,
+    channels = [],
 }: {
     readonly matrix: BestTimeMatrix | null
     readonly channelName: string
     /** Absent when there is only one channel to look at. */
-    readonly onChooseChannel?: () => void
+    readonly channels?: readonly MenuItem[]
 }) {
     const { say, theme, locale } = useApp()
     const [touched, setTouched] = useState<string | null>(null)
@@ -311,10 +313,10 @@ export function WhenItLands({
         <Panel
             title={say('performance_when_it_lands_heading')}
             note={enough ? say('performance_best_time_scope') : undefined}>
-            <Pressable
-                accessibilityRole={onChooseChannel === undefined ? undefined : 'button'}
-                disabled={onChooseChannel === undefined}
-                onPress={onChooseChannel}
+            <Menu
+                label={channelName}
+                disabled={channels.length === 0}
+                groups={[channels]}
                 style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 32 }}>
                 <Text
                     numberOfLines={1}
@@ -326,10 +328,10 @@ export function WhenItLands({
                     }}>
                     {channelName}
                 </Text>
-                {onChooseChannel === undefined ? null : (
+                {channels.length === 0 ? null : (
                     <SolarIcon name="chevronDown" color={theme.muted} size={16} />
                 )}
-            </Pressable>
+            </Menu>
             {!enough ? (
                 <Note>
                     {say('performance_best_time_empty', {

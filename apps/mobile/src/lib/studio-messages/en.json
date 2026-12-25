@@ -856,7 +856,6 @@
     "project_tags_empty_title": "No tags yet",
     "project_tags_error_duplicate": "A tag with this name already exists, including in archived tags.",
     "project_tags_error_network": "Could not reach Postdot. Check your connection and try again.",
-    "project_tags_name": "Tag name",
     "project_tags_name_placeholder": "e.g. Product update",
     "project_tags_post_count": {
         "by": "count",

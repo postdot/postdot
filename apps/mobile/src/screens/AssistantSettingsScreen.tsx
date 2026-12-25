@@ -1,25 +1,29 @@
 import {
     assistantConnectionDisplayName,
     assistantProviderDisplayName,
+    modelLabel,
 } from '@postdot/core/assistant-models'
 import { useRouter } from 'expo-router'
 import { useState } from 'react'
-import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native'
+import { RefreshControl, ScrollView, Text, View } from 'react-native'
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { ModelMark } from '../components/assistant/ModelMark'
+import { ModelSheet } from '../components/assistant/ModelSheet'
 import { SolarIcon } from '../components/Icon'
 import { Page } from '../components/PageState'
 import { ActionButton } from '../components/primitives/ActionButton'
-import { BottomSheet } from '../components/primitives/BottomSheet'
 import { GroupedSection } from '../components/primitives/GroupedSection'
+import { Menu } from '../components/primitives/Menu'
+import type { MenuProps } from '../components/primitives/menu-types'
 import { SettingsRow } from '../components/primitives/SettingsRow'
 import { SwitchRow } from '../components/primitives/SwitchRow'
 import { TextField } from '../components/primitives/TextField'
 import { showToast } from '../components/Toast'
-import { ConfirmSubject, ErrorBanner } from '../components/ui'
+import { ErrorBanner } from '../components/ui'
 import { isAuthenticationError } from '../lib/api'
+import { askBefore } from '../lib/ask'
 import {
     deleteConnection,
     readAssistantSettings,
@@ -112,10 +116,6 @@ function Settings({
     const [busy, setBusy] = useState(false)
     const [problem, setProblem] = useState<string | null>(null)
     const [choosing, setChoosing] = useState(false)
-    const [held, setHeld] = useState<{
-        readonly connection: AssistantConnection
-        readonly step: 'menu' | 'remove' | 'disable'
-    } | null>(null)
     const [limits, setLimits] = useState<Partial<Record<keyof AssistantLimits, string>>>({})
     const compatible = say('assistant_settings_provider_compatible')
     const { connections } = settings
@@ -128,12 +128,10 @@ function Settings({
         try {
             queryCache.set(queryKeys.assistantSettings(), await work())
             queryCache.invalidate(queryKeys.chatStatus())
-            setHeld(null)
             showToast(done)
         } catch (caught) {
             if (isAuthenticationError(caught)) void expireSession()
             else {
-                setHeld(null)
                 setProblem(say(connectionProblem(caught)))
             }
         } finally {
@@ -167,18 +165,79 @@ function Settings({
             say('assistant_connection_saved')
         )
 
+    const menuOf = (connection: AssistantConnection, name: string): MenuProps['groups'] => {
+        const count = connection.conversationCount
+        const no = t('common_cancel')
+        return [
+            [
+                {
+                    id: 'edit',
+                    icon: 'pen',
+                    label: say('common_edit'),
+                    onPress: () =>
+                        router.push({
+                            pathname: '/assistant/connection',
+                            params: { id: connection.id },
+                        }),
+                },
+                {
+                    id: 'enabled',
+                    label: say('assistant_connection_enabled'),
+                    icon: 'plug',
+                    selected: connection.enabled,
+                    onPress: () => {
+                        if (!connection.enabled || count === 0)
+                            return void setEnabled(connection, !connection.enabled)
+                        askBefore(
+                            {
+                                title: say('assistant_connection_disable_title', { name }),
+                                detail: say('assistant_connection_disable_confirm', { count }),
+                                yes: say('assistant_connection_disable_action'),
+                                no,
+                            },
+                            () => void setEnabled(connection, false)
+                        )
+                    },
+                },
+            ],
+            [
+                {
+                    id: 'remove',
+                    icon: 'trash',
+                    destructive: true,
+                    label: say('assistant_connection_remove'),
+                    onPress: () =>
+                        askBefore(
+                            {
+                                title: say('assistant_connection_remove_title', { name }),
+                                detail:
+                                    count > 0
+                                        ? say('assistant_connection_remove_confirm_used', { count })
+                                        : say('assistant_connection_remove_confirm_unused'),
+                                yes: say('assistant_connection_remove'),
+                                no,
+                            },
+                            () =>
+                                void change(
+                                    () => deleteConnection(server!, connection.id),
+                                    say('assistant_connection_removed')
+                                )
+                        ),
+                },
+            ],
+        ]
+    }
+
     const typed = LIMITS.map(({ key, range: [least, most] }) => {
         const text = limits[key] ?? String(settings.limits[key])
         const value = Number(text)
         return { key, text, value, valid: text !== '' && value >= least && value <= most }
     })
     const changed = typed.some(({ key, text }) => text !== String(settings.limits[key]))
-    const heldName =
-        held === null ? '' : assistantConnectionDisplayName(held.connection, compatible)
     const chosen = connections.find(({ id }) => id === settings.defaultConnectionId)
-    const icon = (name: 'pen' | 'close' | 'check' | 'trash', color = theme.ink) => (
-        <SolarIcon name={name} color={color} size={22} />
-    )
+    const standard = chosen?.models.find(({ id }) => id === settings.defaultModel)
+    const defaultName =
+        chosen && standard ? modelLabel(standard, chosen.provider) : settings.defaultModel
 
     return (
         <>
@@ -220,7 +279,7 @@ function Settings({
                         {settings.enabled && usable.length > 0 ? (
                             <SettingsRow
                                 label={say('assistant_default_model')}
-                                value={settings.defaultModel}
+                                value={defaultName}
                                 onPress={() => setChoosing(true)}
                             />
                         ) : null}
@@ -252,19 +311,20 @@ function Settings({
                                         ),
                             ].filter(part => part !== '')
                             return (
-                                <Pressable
+                                <Menu
+                                    row
                                     key={connection.id}
-                                    accessibilityRole="button"
-                                    onPress={() => setHeld({ connection, step: 'menu' })}
-                                    style={({ pressed }) => ({
+                                    label={name}
+                                    disabled={busy}
+                                    groups={menuOf(connection, name)}
+                                    style={{
                                         flexDirection: 'row',
                                         alignItems: 'center',
                                         gap: 12,
                                         minHeight: 60,
                                         paddingHorizontal: 16,
                                         paddingVertical: 10,
-                                        backgroundColor: pressed ? theme.recessed : 'transparent',
-                                    })}>
+                                    }}>
                                     <View style={{ opacity: connection.enabled ? 1 : 0.4 }}>
                                         <ModelMark
                                             connection={connection}
@@ -294,7 +354,7 @@ function Settings({
                                         </Text>
                                     </View>
                                     <SolarIcon name="dots" color={theme.muted} size={20} />
-                                </Pressable>
+                                </Menu>
                             )
                         })}
                         <SettingsRow
@@ -353,126 +413,19 @@ function Settings({
                     ) : null}
                 </ScrollView>
             </KeyboardAvoidingView>
-
-            <BottomSheet
+            <ModelSheet
                 visible={choosing}
+                connections={usable}
+                chosen={{
+                    connectionId: settings.defaultConnectionId,
+                    model: settings.defaultModel,
+                }}
                 onClose={() => setChoosing(false)}
-                title={say('assistant_default_model')}>
-                <View>
-                    {usable.flatMap(connection =>
-                        connection.models.map(({ id }) => (
-                            <SettingsRow
-                                key={`${connection.id} ${id}`}
-                                icon={<ModelMark connection={connection} model={id} />}
-                                label={id}
-                                {...(usable.length > 1
-                                    ? {
-                                          value: assistantConnectionDisplayName(
-                                              connection,
-                                              compatible
-                                          ),
-                                      }
-                                    : {})}
-                                selected={
-                                    connection.id === settings.defaultConnectionId &&
-                                    id === settings.defaultModel
-                                }
-                                onPress={() => {
-                                    setChoosing(false)
-                                    void save({
-                                        defaultConnectionId: connection.id,
-                                        defaultModel: id,
-                                    })
-                                }}
-                            />
-                        ))
-                    )}
-                </View>
-            </BottomSheet>
-
-            <BottomSheet
-                visible={held !== null}
-                onClose={() => setHeld(null)}
-                canDismiss={() => !busy}
-                title={held?.step === 'menu' ? heldName : ''}>
-                {held === null ? null : held.step === 'menu' ? (
-                    <View>
-                        <SettingsRow
-                            icon={icon('pen')}
-                            label={say('common_edit')}
-                            showChevron={false}
-                            onPress={() => {
-                                setHeld(null)
-                                router.push({
-                                    pathname: '/assistant/connection',
-                                    params: { id: held.connection.id },
-                                })
-                            }}
-                        />
-                        <SwitchRow
-                            label={say('assistant_connection_enabled')}
-                            value={held.connection.enabled}
-                            disabled={busy}
-                            onChange={enabled => {
-                                if (!enabled && held.connection.conversationCount > 0)
-                                    setHeld({ ...held, step: 'disable' })
-                                else void setEnabled(held.connection, enabled)
-                            }}
-                        />
-                        <SettingsRow
-                            destructive
-                            icon={icon('trash', theme.danger)}
-                            label={say('assistant_connection_remove')}
-                            showChevron={false}
-                            onPress={() => setHeld({ ...held, step: 'remove' })}
-                        />
-                    </View>
-                ) : (
-                    <View style={{ gap: 12 }}>
-                        <ConfirmSubject
-                            title={
-                                held.step === 'remove'
-                                    ? say('assistant_connection_remove_title', { name: heldName })
-                                    : say('assistant_connection_disable_title', { name: heldName })
-                            }
-                            detail={
-                                held.step === 'disable'
-                                    ? say('assistant_connection_disable_confirm', {
-                                          count: held.connection.conversationCount,
-                                      })
-                                    : held.connection.conversationCount > 0
-                                      ? say('assistant_connection_remove_confirm_used', {
-                                            count: held.connection.conversationCount,
-                                        })
-                                      : say('assistant_connection_remove_confirm_unused')
-                            }
-                        />
-                        <ActionButton
-                            variant="destructive"
-                            loading={busy}
-                            label={
-                                held.step === 'remove'
-                                    ? say('assistant_connection_remove')
-                                    : say('assistant_connection_disable_action')
-                            }
-                            onPress={() =>
-                                void (held.step === 'remove'
-                                    ? change(
-                                          () => deleteConnection(server!, held.connection.id),
-                                          say('assistant_connection_removed')
-                                      )
-                                    : setEnabled(held.connection, false))
-                            }
-                        />
-                        <ActionButton
-                            variant="ghost"
-                            label={t('common_cancel')}
-                            disabled={busy}
-                            onPress={() => setHeld(null)}
-                        />
-                    </View>
-                )}
-            </BottomSheet>
+                onChoose={({ connectionId, model }) => {
+                    setChoosing(false)
+                    void save({ defaultConnectionId: connectionId, defaultModel: model })
+                }}
+            />
         </>
     )
 }

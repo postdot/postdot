@@ -37,13 +37,10 @@ import { useDictation } from '../components/assistant/use-dictation'
 import { PostdotLogo } from '../components/brand/PostdotLogo'
 import { SolarIcon, type IconName } from '../components/Icon'
 import { ActionButton } from '../components/primitives/ActionButton'
-import { BottomSheet } from '../components/primitives/BottomSheet'
-import { SettingsRow } from '../components/primitives/SettingsRow'
 import { showToast } from '../components/Toast'
 import { EmptyState, ErrorBanner, LoadingRow } from '../components/ui'
 import {
     isAuthenticationError,
-    listChannels,
     listProjectSharedConversations,
     MobileApiError,
     readInstallationAccess,
@@ -170,7 +167,7 @@ export function AssistantChatScreen({ onClose }: { readonly onClose: () => void 
     const [problem, setProblem] = useState<string | null>(null)
     const [choice, setChoice] = useState<ModelChoice | null>(null)
     const [drawer, setDrawer] = useState(false)
-    const [sheet, setSheet] = useState<'model' | 'attach' | 'library' | 'channels' | null>(null)
+    const [sheet, setSheet] = useState<'model' | 'library' | null>(null)
     const [uploading, setUploading] = useState(false)
     const openDrawer = useCallback(() => setDrawer(true), [])
     const closeDrawer = useCallback(() => setDrawer(false), [])
@@ -194,10 +191,6 @@ export function AssistantChatScreen({ onClose }: { readonly onClose: () => void 
     )
     const access = useCachedQuery(connection === null ? null : queryKeys.access(), signal =>
         readInstallationAccess(connection!, signal)
-    )
-    const channels = useCachedQuery(
-        projectId === null || sheet !== 'channels' ? null : queryKeys.channels(projectId),
-        signal => listChannels(client!, projectId!, signal)
     )
     useEffect(() => {
         if (isAuthenticationError(status.error)) void expireSession()
@@ -875,7 +868,45 @@ export function AssistantChatScreen({ onClose }: { readonly onClose: () => void 
                         canSend={usable && written !== '' && !uploading && !gone}
                         dictation={status.data?.transcription === undefined ? null : dictation}
                         attachLabel={say('assistant_attach')}
-                        onAttach={() => setSheet('attach')}
+                        attach={[
+                            [
+                                {
+                                    id: 'camera',
+                                    icon: 'camera',
+                                    label: say('media_webcam_title'),
+                                    onPress: () => void attachFromPhone(takeWithCamera),
+                                },
+                                {
+                                    id: 'phone',
+                                    icon: 'upload',
+                                    label: t('media_add'),
+                                    onPress: () => void attachFromPhone(chooseFromPhone),
+                                },
+                                {
+                                    id: 'library',
+                                    icon: 'gallery',
+                                    label: say('assistant_attach_library'),
+                                    onPress: () => setSheet('library'),
+                                },
+                            ],
+                            [
+                                {
+                                    id: 'mention',
+                                    icon: 'mention',
+                                    label: say('assistant_attach_mention'),
+                                    onPress: () => {
+                                        const at = cursor.current
+                                        const lead = /(?:^|\s)$/u.test(draft.slice(0, at))
+                                            ? '@'
+                                            : ' @'
+                                        write(
+                                            draft.slice(0, at) + lead + draft.slice(at),
+                                            at + lead.length
+                                        )
+                                    },
+                                },
+                            ],
+                        ]}
                         onSend={() => {
                             if (Date.now() - dictatedAt.current > 800) void send(written)
                         }}
@@ -956,56 +987,6 @@ export function AssistantChatScreen({ onClose }: { readonly onClose: () => void 
                         if (model !== null) void pick({ ...model, reasoningLevel })
                     }}
                 />
-                <BottomSheet
-                    visible={sheet === 'attach'}
-                    onClose={() => setSheet(null)}
-                    title={say('assistant_attach')}>
-                    <View>
-                        {(
-                            [
-                                [
-                                    'camera',
-                                    say('media_webcam_title'),
-                                    () => attachFromPhone(takeWithCamera),
-                                ],
-                                ['upload', t('media_add'), () => attachFromPhone(chooseFromPhone)],
-                                [
-                                    'gallery',
-                                    say('assistant_attach_library'),
-                                    () => setSheet('library'),
-                                ],
-                                [
-                                    'plug',
-                                    say('assistant_reference_channel'),
-                                    () => setSheet('channels'),
-                                ],
-                                [
-                                    'mention',
-                                    say('assistant_attach_mention'),
-                                    () => {
-                                        setSheet(null)
-                                        const at = cursor.current
-                                        const lead = /(?:^|\s)$/u.test(draft.slice(0, at))
-                                            ? '@'
-                                            : ' @'
-                                        write(
-                                            draft.slice(0, at) + lead + draft.slice(at),
-                                            at + lead.length
-                                        )
-                                    },
-                                ],
-                            ] as const
-                        ).map(([icon, label, onPress]) => (
-                            <SettingsRow
-                                key={icon}
-                                icon={<SolarIcon name={icon} color={theme.ink} size={24} />}
-                                label={label}
-                                showChevron={false}
-                                onPress={() => void onPress()}
-                            />
-                        ))}
-                    </View>
-                </BottomSheet>
                 <MediaLibraryPickerSheet
                     visible={sheet === 'library'}
                     onClose={() => setSheet(null)}
@@ -1016,28 +997,6 @@ export function AssistantChatScreen({ onClose }: { readonly onClose: () => void 
                         setSheet(null)
                     }}
                 />
-                <BottomSheet
-                    visible={sheet === 'channels'}
-                    onClose={() => setSheet(null)}
-                    title={say('assistant_reference_channel')}>
-                    <View>
-                        {channels.data === undefined ? (
-                            <LoadingRow label={t('common_loading')} />
-                        ) : (
-                            channels.data.map(({ id, name }) => (
-                                <SettingsRow
-                                    key={id}
-                                    label={name}
-                                    showChevron={false}
-                                    onPress={() => {
-                                        attach('channel', id, name)
-                                        setSheet(null)
-                                    }}
-                                />
-                            ))
-                        )}
-                    </View>
-                </BottomSheet>
             </SafeAreaView>
         </HistoryDrawer>
     )

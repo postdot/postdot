@@ -856,7 +856,6 @@
     "project_tags_empty_title": "Henüz etiket yok",
     "project_tags_error_duplicate": "Bu adda bir etiket zaten var, arşivlenmiş etiketler dahil.",
     "project_tags_error_network": "Postdot’a ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.",
-    "project_tags_name": "Etiket adı",
     "project_tags_name_placeholder": "örn. Ürün güncellemesi",
     "project_tags_post_count": {
         "by": "count",

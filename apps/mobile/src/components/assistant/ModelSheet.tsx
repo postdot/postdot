@@ -64,7 +64,7 @@ export function ModelSheet({
     }
     readonly onClose: () => void
     readonly onChoose: (choice: ModelChoice) => void
-    readonly onChooseReasoning: (level: AssistantReasoningLevel | null) => void
+    readonly onChooseReasoning?: (level: AssistantReasoningLevel | null) => void
 }) {
     const { say, t, theme, locale } = useApp()
     const [search, setSearch] = useState('')
@@ -153,7 +153,7 @@ export function ModelSheet({
 
     return (
         <BottomSheet visible={visible} onClose={onClose} title={t('shared_change_model')}>
-            {levels.length === 0 || search !== '' ? null : (
+            {onChooseReasoning === undefined || levels.length === 0 || search !== '' ? null : (
                 <View>
                     {heading(say('assistant_reasoning_level'))}
                     <View
@@ -165,7 +165,7 @@ export function ModelSheet({
                                 level ?? 'default',
                                 say(LEVELS[level ?? 'default'][0]),
                                 (chosen?.reasoningLevel ?? null) === level,
-                                () => onChooseReasoning(level),
+                                () => onChooseReasoning?.(level),
                                 level === null || level === 'off' ? -1 : steps.indexOf(level) + 1
                             )
                         )}
