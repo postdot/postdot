@@ -46,7 +46,7 @@ The page makes public only what is public already.
   private network (Discord, Slack, Telegram without a public address, Matrix, e-mail), a channel
   added by hand unless its address was recorded.
 - A single post can be hidden from the page, or held at its top.
-- Turning the page on proposes the public channels, all visible and unticked one by one. Nothing
+- Turning the page on proposes the public channels, all visible and removable one by one. Nothing
   is published to the page before the person sees the preview and turns it on.
 - Pictures are served by the installation through the present signed addresses, reduced.
 
@@ -80,6 +80,6 @@ Phone: the same, as a page of the project's settings; "Preview" opens the real p
 ## Done when
 
 - A page is made, filled and turned on from Studio, the phone, and the CLI alone.
-- Tests prove that a private, removed, unpublished or unticked publication never appears.
+- Tests prove that a private, removed, unpublished or unchosen publication never appears.
 - The page is read by a screen reader, in Arabic, at 320 px, in dark, and without its pictures.
 - It weighs less than 60 KB without pictures and its fonts.
