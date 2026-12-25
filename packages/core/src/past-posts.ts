@@ -51,6 +51,7 @@ export type PastPostsProblem =
 export type PastPostsUnsupported =
     | 'no_reliable_history'
     | 'wider_authorization'
+    | 'billed_reads_off'
     | 'manual_channel'
     | 'not_connected'
 

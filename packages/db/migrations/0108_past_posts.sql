@@ -37,6 +37,7 @@ CREATE TABLE "past_post_imports" (
 	"left_out" bigint NOT NULL DEFAULT 0,
 	"read_count" bigint NOT NULL DEFAULT 0,
 	"pictures" bigint NOT NULL DEFAULT 0,
+	"pictures_missed" bigint NOT NULL DEFAULT 0,
 	"announced" bigint NOT NULL DEFAULT 0,
 	"pass_started_at" bigint,
 	"covered_from" bigint,

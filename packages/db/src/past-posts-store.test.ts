@@ -103,6 +103,7 @@ const keep = (held: { importId: string; token: string }, kept: PastPost, at = no
         replies: kept.replies.map(reply => ({ text: reply.text, media: [] })),
         provider: 'mastodon',
         provenance: 'test',
+        missed: 0,
         at,
     })
 

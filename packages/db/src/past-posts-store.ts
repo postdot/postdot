@@ -44,6 +44,8 @@ export interface PastPostImport {
     readonly leftOut: number
     readonly read: number
     readonly pictures: number
+    /** Pictures the network would not give. Their posts came without them. */
+    readonly picturesMissed: number
     readonly passStartedAt: number | null
     readonly coveredFrom: number | null
     readonly coveredTo: number | null
@@ -76,6 +78,7 @@ interface ImportRow {
     readonly leftOut: number
     readonly read: number
     readonly pictures: number
+    readonly picturesMissed: number
     readonly announced: number
     readonly passStartedAt: number | null
     readonly coveredFrom: number | null
@@ -112,6 +115,7 @@ const columns = `id, project_id as "projectId", channel_id as "channelId", state
     destination_revision as "destinationRevision", cursor as "cursor",
     waiting_json as "waitingJson", loose_assets_json as "looseJson", brought, joined,
     already_here as "alreadyHere", left_out as "leftOut", read_count as "read", pictures,
+    pictures_missed as "picturesMissed",
     announced, pass_started_at as "passStartedAt", covered_from as "coveredFrom",
     covered_to as "coveredTo", requested_by_user_id as "requestedByUserId",
     actor_id as "actorId", claim_token as "claimToken", resume_at as "resumeAt", failures,
@@ -138,6 +142,7 @@ const toImport = (row: ImportRow): PastPostImport => ({
     leftOut: Number(row.leftOut),
     read: Number(row.read),
     pictures: Number(row.pictures),
+    picturesMissed: Number(row.picturesMissed),
     passStartedAt: orNull(row.passStartedAt),
     coveredFrom: orNull(row.coveredFrom),
     coveredTo: orNull(row.coveredTo),
@@ -286,10 +291,11 @@ export function createPastPostsStore(
         row: ImportRow,
         state: 'stopped' | 'completed' | 'failed',
         problem: PastPostsProblem | null,
-        at: number
+        at: number,
+        more = false
     ) {
         const count = Number(row.brought) - Number(row.announced)
-        const completed = state === 'completed'
+        const covered = state === 'completed' && !more
         await sql
             .statement(
                 `update past_post_imports set state = ?2, problem = ?3, claim_token = null,
@@ -301,7 +307,7 @@ export function createPastPostsStore(
                     covered_to = case when ?5 = 1 then pass_started_at else covered_to end
                  where id = ?1`
             )
-            .run(row.id, state, problem, at, completed ? 1 : 0)
+            .run(row.id, state, problem, at, covered ? 1 : 0)
         if (count > 0) await tell(row, 'channel.past_posts_imported', { count }, at)
     }
 
@@ -464,7 +470,9 @@ export function createPastPostsStore(
                 const revision = Number(channel.destinationRevision)
                 const sameAccount =
                     before !== null && Number(before.destinationRevision) === revision
-                const goesOn = sameAccount && before.state !== 'completed' && before.cursor !== null
+                const goesOn = sameAccount && before.cursor !== null
+                // One that reached its end counts again from zero, even when more is left to read.
+                const counts = goesOn && before.state !== 'completed'
                 const common = [
                     input.range,
                     input.since,
@@ -495,10 +503,15 @@ export function createPastPostsStore(
                                 ${
                                     goesOn
                                         ? ''
-                                        : `, cursor = null, waiting_json = '[]', brought = 0,
-                                joined = 0, already_here = 0, left_out = 0, read_count = 0,
-                                pictures = 0, announced = 0, pass_started_at = null,
-                                started_at = ?8`
+                                        : `, cursor = null, waiting_json = '[]',
+                                pass_started_at = null`
+                                }
+                                ${
+                                    counts
+                                        ? ''
+                                        : `, brought = 0, joined = 0, already_here = 0,
+                                left_out = 0, read_count = 0, pictures = 0, pictures_missed = 0,
+                                announced = 0, started_at = ?8`
                                 }
                                 ${sameAccount ? '' : ', covered_from = null, covered_to = null'}
                              where id = ?9`
@@ -623,6 +636,8 @@ export function createPastPostsStore(
                 readonly replies: readonly KeptMessage[]
                 readonly provider: string
                 readonly provenance: string
+                /** Pictures the network would not give. */
+                readonly missed: number
                 readonly at: number
             }
         ): Promise<KeepPastPostResult> {
@@ -777,12 +792,26 @@ export function createPastPostsStore(
                 await sql
                     .statement(
                         `update past_post_imports set brought = brought + 1, joined = joined + ?2,
-                            pictures = pictures + ?3, loose_assets_json = '[]', updated_at = ?4
+                            pictures = pictures + ?3, pictures_missed = pictures_missed + ?5,
+                            loose_assets_json = '[]', updated_at = ?4
                          where id = ?1`
                     )
-                    .run(row.id, joins === null ? 0 : 1, media.length, at)
+                    .run(row.id, joins === null ? 0 : 1, media.length, at, input.missed)
                 return joins === null ? 'brought' : 'joined'
             }, 'immediate')
+        },
+        /**
+         * Counts messages before they are read, where reading is paid for: a crash can then only
+         * read fewer than the maximum, never more. A negative number gives them back.
+         */
+        async reserveReads(claim: PastPostsClaim, reads: number): Promise<boolean> {
+            const done = await sql
+                .statement(
+                    `update past_post_imports set max_reads = max_reads - ?3
+                     where id = ?1 and claim_token = ?2 and state = 'running'`
+                )
+                .run(claim.importId, claim.token, reads)
+            return done.changes === 1
         },
         /** Closes a page: the next one is read from `cursor`. */
         async turnPage(
@@ -791,6 +820,8 @@ export function createPastPostsStore(
                 readonly cursor: string | null
                 readonly waiting: readonly PastMessage[]
                 readonly read: number
+                /** What was counted before the page was read. */
+                readonly reserved?: number
                 readonly leftOut: number
                 readonly alreadyHere: number
                 readonly at: number
@@ -800,7 +831,7 @@ export function createPastPostsStore(
             const done = await sql
                 .statement(
                     `update past_post_imports set cursor = ?3, waiting_json = ?4,
-                        read_count = read_count + ?5, max_reads = max_reads - ?5,
+                        read_count = read_count + ?5, max_reads = max_reads - ?5 + ?10,
                         left_out = left_out + ?6, already_here = already_here + ?7, failures = 0,
                         updated_at = ?8, lease_expires_at = ?9
                      where id = ?1 and claim_token = ?2 and state = 'running'`
@@ -814,7 +845,8 @@ export function createPastPostsStore(
                     page.leftOut,
                     page.alreadyHere,
                     page.at,
-                    page.leaseExpiresAt
+                    page.leaseExpiresAt,
+                    page.reserved ?? 0
                 )
             return done.changes === 1
         },
@@ -845,15 +877,20 @@ export function createPastPostsStore(
                 .run(claim.importId, claim.token, input.resumeAt, input.failures, input.at)
             return done.changes === 1
         },
+        /**
+         * Ends an import. With `more`, it brought all it may in one run and the network has older
+         * posts: the next run goes on from there.
+         */
         async finish(
             claim: PastPostsClaim,
             problem: PastPostsProblem | null,
-            at: number
+            at: number,
+            more = false
         ): Promise<boolean> {
             return sql.transaction(async () => {
                 const row = await held(claim)
                 if (row === null) return false
-                await end(row, problem === null ? 'completed' : 'failed', problem, at)
+                await end(row, problem === null ? 'completed' : 'failed', problem, at, more)
                 return true
             }, 'immediate')
         },
