@@ -348,6 +348,7 @@ export const queryKeys = {
     archives: () => 'user:archives',
     /** Everything read about workspaces: a change to one can show in another list. */
     workspaces: () => 'user:workspace',
+    installation: () => 'installation:general',
     workspaceList: () => `${queryKeys.workspaces()}-list`,
     workspaceResults: (workspaceId: string, days: string) =>
         `${queryKeys.workspaces()}-results:${workspaceId}:${days}`,
