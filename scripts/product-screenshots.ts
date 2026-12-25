@@ -48,6 +48,7 @@ import {
     type Page,
 } from '@playwright/test'
 
+import { seedInboxComments } from './demo-inbox'
 import { createE2ERuntimeResources } from './e2e-runtime'
 import { assistantQuestion, startDemoModel } from './product-assistant'
 import { demoDesigns, posterName } from './product-designs'
@@ -121,6 +122,17 @@ export function normalizeDemoTimestamps(value: unknown): unknown {
         typeof next.publishedAt === 'number'
     ) {
         next.publishedAt = next.scheduledAt
+    }
+    // The server plans the next run from its own day; the picture shows the demo's week.
+    const schedule = next.schedule as { daysOfWeek?: number[]; hour: number; minute: number } | null
+    if (typeof next.nextRunAt === 'number' && schedule?.daysOfWeek !== undefined) {
+        const days = schedule.daysOfWeek
+        const candidates = Array.from({ length: 8 }, (_, offset) =>
+            Date.UTC(2035, 2, 14 + offset, schedule.hour, schedule.minute)
+        )
+        next.nextRunAt =
+            candidates.find(at => at > FROZEN_NOW && days.includes(new Date(at).getUTCDay())) ??
+            next.nextRunAt
     }
     return next
 }
@@ -315,6 +327,9 @@ const demoPosts: readonly DemoPost[] = [
 // Only by-hand publications can be recorded as published through the API; automatic ones are
 // published by the worker, which would need a real platform. So every published post is manual.
 
+/** The scheduled post a reviewer is asked about. */
+const reviewedTitle = 'Spring issue: the long read'
+
 /** The post typed into the composer for the compose views. */
 const composeText =
     'Less noise, more coastline. The spring issue of Field Notes is out now: twelve dispatches from the marshes, a long read on tide tables and one very patient heron.'
@@ -438,6 +453,8 @@ async function waitForUrl(url: string, timeoutMs: number): Promise<void> {
 interface Seeded {
     readonly identities: DemoIdentityMap
     readonly publishedChannelId: string
+    /** The page a reviewer without an account opens for one scheduled post. */
+    readonly reviewPath: string
     /** A cover the composer view attaches, as a person would from their disk. */
     readonly attachment: Buffer
     readonly storageState: Awaited<ReturnType<APIRequestContext['storageState']>>
@@ -607,6 +624,7 @@ export async function seed(
     }
 
     let publishedChannelId: string | undefined
+    let reviewedId: string | undefined
     for (const [postIndex, post] of demoPosts.entries()) {
         const planned = Date.UTC(2035, 2, post.day + shift, post.hour, post.minute ?? 0)
         // A schedule cannot start in the past; these are recorded as published right away.
@@ -638,6 +656,7 @@ export async function seed(
                 })),
             }
         )
+        if (post.title === reviewedTitle) reviewedId = created.publications[0]?.id
         for (const [publicationIndex, publication] of created.publications.entries()) {
             if (post.status === 'published') {
                 if (publication.channelId === channelIds.get('mastodon') && imageId) {
@@ -665,6 +684,29 @@ export async function seed(
         }
     }
 
+    await send(api, 'POST', `/api/projects/${projectId}/automations`, {
+        name: 'Morning comment check',
+        instructions:
+            'Check new comments each morning. Draft a reply to each one for review, in our tone.',
+        triggerKind: 'schedule',
+        schedule: { daysOfWeek: [1, 2, 3, 4, 5], hour: 8, minute: 30, timeZone: 'UTC' },
+        allowedActions: ['draft'],
+    })
+    await send(api, 'POST', `/api/projects/${projectId}/automations`, {
+        name: 'Friday digest outline',
+        instructions: 'Outline the weekly digest from the posts we published. Publish nothing.',
+        triggerKind: 'schedule',
+        schedule: { daysOfWeek: [5], hour: 14, minute: 0, timeZone: 'UTC' },
+        allowedActions: ['draft'],
+    })
+    if (!reviewedId) throw new Error('No post to review was seeded')
+    const { path: reviewPath } = await send<{ path: string }>(
+        api,
+        'POST',
+        `/api/projects/${projectId}/publications/${reviewedId}/review-links`,
+        { reviewerName: 'Camille Roux', expiresInDays: 30 }
+    )
+
     // Recording work by hand raises notifications; the pictures should show a quiet bell.
     const notifications = await api.get(`/api/projects/${projectId}/notifications`)
     if (notifications.ok()) {
@@ -680,6 +722,7 @@ export async function seed(
     return {
         identities: { userId, workspaceId: workspace.id, projectId },
         publishedChannelId,
+        reviewPath,
         attachment: covers[0]!,
         storageState,
     }
@@ -697,6 +740,11 @@ const viewNames = [
     'editor',
     'designs',
     'assistant',
+    'channels',
+    'channel-picker',
+    'inbox',
+    'automations',
+    'review',
 ] as const
 type View = (typeof viewNames)[number]
 
@@ -966,6 +1014,49 @@ async function capture(page: Page, seeded: Seeded, view: View, theme: Theme): Pr
         await page.locator('[data-image-designs] img').first().waitFor()
         await settle(page)
         await full('designs')
+    } else if (view === 'channels') {
+        await openView(page, projectId, 'channels')
+        await page.getByText('Field Notes Dispatch', { exact: true }).first().waitFor()
+        await settle(page)
+        await full('channels')
+    } else if (view === 'channel-picker') {
+        await openView(page, projectId, 'channels')
+        await page
+            .getByRole('button', { name: /add channel/i })
+            .first()
+            .click()
+        await page.getByRole('dialog').waitFor()
+        await settle(page)
+        await full('channel-picker')
+    } else if (view === 'inbox') {
+        await openView(page, projectId, 'inbox')
+        await page.getByText('Which archive did they come from?').waitFor()
+        await settle(page)
+        await full('inbox')
+    } else if (view === 'automations') {
+        await openView(page, projectId, 'automations')
+        await page.getByText('Morning comment check', { exact: true }).first().waitFor()
+        await settle(page)
+        await full('automations')
+    } else if (view === 'review') {
+        await page.goto(seeded.reviewPath)
+        await page.getByRole('heading', { name: 'Review this post' }).waitFor()
+        const cover = page.locator('img[src*="/media/public/"]').first()
+        await cover.scrollIntoViewIfNeeded()
+        await page.waitForFunction(() =>
+            Array.from(document.images).every(image => image.complete && image.naturalWidth > 0)
+        )
+        // The link lives 30 days of the server's clock, years before the demo month.
+        await page.evaluate(() => {
+            const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+            while (walker.nextNode()) {
+                const node = walker.currentNode
+                if (node.nodeValue?.includes('stops working on'))
+                    node.nodeValue = 'This link stops working on April 13, 2035.'
+            }
+        })
+        await settle(page)
+        await full('review')
     } else if (view === 'assistant') {
         await openView(page, projectId, 'overview')
         await page.getByRole('button', { name: 'Assistant', exact: true }).first().click()
@@ -1122,7 +1213,9 @@ async function main(): Promise<void> {
     })
     try {
         const seeded = await seed(browser, installation.webOrigin)
-        if (selected.includes('assistant'))
+        seedInboxComments(installation.databaseFile, FROZEN_NOW)
+        // Automations need a model too: without one, the page asks for it.
+        if (selected.includes('assistant') || selected.includes('automations'))
             model = await giveAssistant(installation.webOrigin, seeded)
         const written: string[] = []
         for (const theme of themes) {

@@ -71,6 +71,20 @@ export function createMediaPublicDelivery(
     }
 }
 
+/**
+ * The address of a file for a page this server renders (review, share). It stays on the
+ * page's own origin: their CSP allows images from 'self' only, and an installation can be
+ * opened at another address than its public one. The signature inside the path authorizes
+ * the bytes, so dropping the origin changes nothing about who may load them.
+ */
+export function pageMediaUrl(
+    delivery: Pick<MediaPublicDelivery, 'createUrl'>,
+    input: MediaDeliveryUrlInput
+): string {
+    const absolute = new URL(delivery.createUrl(input))
+    return `${absolute.pathname}${absolute.search}`
+}
+
 function normalizeBaseURL(value: string): URL {
     let url: URL
     try {

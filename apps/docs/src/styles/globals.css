@@ -198,3 +198,23 @@ html:not(.dark) .text-yellow-600.font-mono {
 .dark .themed-product-image img {
     box-shadow: 0 12px 40px rgb(0 0 0 / 45%);
 }
+
+/* The phone app, three screens in a row (`PhoneScreens`): the row scrolls on a narrow page. */
+.phone-screens {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(200px, 1fr);
+    gap: 20px;
+    margin-block: 1.5rem 2rem;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+}
+.phone-screens .themed-product-image {
+    margin: 0;
+    scroll-snap-align: start;
+}
+.phone-screens .themed-product-image img {
+    border: 1px solid var(--color-fd-border);
+    border-radius: 14px;
+    box-shadow: none;
+}
