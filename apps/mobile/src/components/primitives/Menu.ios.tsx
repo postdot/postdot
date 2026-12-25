@@ -16,6 +16,7 @@ const SYMBOLS = {
     close: 'xmark',
     copy: 'doc.on.doc',
     cpu: 'cpu',
+    history: 'clock.arrow.circlepath',
     key: 'key',
     folder: 'archivebox',
     palette: 'paintpalette',

@@ -17,6 +17,7 @@ export const MENU_ICONS: Record<MenuIcon, number> = {
     copy: require('../../../assets/menu/copy.xml'),
     gallery: require('../../../assets/menu/gallery.xml'),
     layers: require('../../../assets/menu/layers.xml'),
+    history: require('../../../assets/menu/history.xml'),
     key: require('../../../assets/menu/key.xml'),
     lightbulb: require('../../../assets/menu/lightbulb.xml'),
     link: require('../../../assets/menu/link.xml'),

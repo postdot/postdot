@@ -192,13 +192,25 @@ export function ChannelsScreen({ onClose }: { readonly onClose: () => void }) {
         const timer = setInterval(() => void refreshPast(), 2_000)
         return () => clearInterval(timer)
     }, [arriving.length, refreshPast])
-    // An import tells nobody, so the lists are read again when one ends.
-    const before = useRef(arriving.length)
+    // An import tells nobody, so the lists are read again when one ends, and this page says it.
+    const before = useRef<readonly string[]>([])
+    const running = arriving.map(({ channelId }) => channelId).join()
     useEffect(() => {
-        if (before.current > arriving.length && projectId !== null)
-            invalidateProjectQueries(projectId)
-        before.current = arriving.length
-    }, [arriving.length, projectId])
+        const now = running === '' ? [] : running.split(',')
+        const ended = before.current.filter(id => !now.includes(id))
+        before.current = now
+        if (ended.length === 0 || projectId === null) return
+        invalidateProjectQueries(projectId)
+        for (const id of ended) {
+            const last = past.data?.find(({ channelId }) => channelId === id)?.import
+            if (last?.state !== 'completed') continue
+            showToast(
+                last.brought === 0
+                    ? say('past_posts_none_note')
+                    : `${say('past_posts_count_label')}: ${formatLocaleNumber(locale, last.brought)}`
+            )
+        }
+    }, [running, past.data, projectId, say, locale])
 
     useEffect(() => {
         if (isAuthenticationError(query.error)) void expireSession()
@@ -282,10 +294,10 @@ export function ChannelsScreen({ onClose }: { readonly onClose: () => void }) {
                 detail: [
                     say('past_posts_description'),
                     copyPictures
-                        ? say('past_posts_pictures_note', {
+                        ? `${say('past_posts_pictures_label')}\n${say('past_posts_pictures_note', {
                               size: formatFileSize(status.limits.pictureBytes, locale),
                               network,
-                          })
+                          })}`
                         : null,
                     say('past_posts_audience_note'),
                 ]
@@ -340,7 +352,7 @@ export function ChannelsScreen({ onClose }: { readonly onClose: () => void }) {
             return [
                 {
                     id: 'past-posts',
-                    icon: 'repeat',
+                    icon: 'history',
                     label: say('past_posts_action'),
                     items: [
                         {
@@ -364,7 +376,7 @@ export function ChannelsScreen({ onClose }: { readonly onClose: () => void }) {
         return [
             {
                 id: 'past-posts',
-                icon: 'repeat',
+                icon: 'history',
                 label: say('past_posts_action'),
                 items: [
                     range('3_months', say('past_posts_range_months_label')),
