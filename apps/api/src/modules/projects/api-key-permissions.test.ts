@@ -169,6 +169,7 @@ describe('user API-key capability policy', () => {
             'publication:dispatch',
         ],
         ['GET', '/api/projects/project-1/channels/channel-1/sharing', 'project:read'],
+        ['GET', '/api/projects/project-1/past-posts', 'project:read'],
         ['GET', '/api/projects/project-1/channels/channel-1/past-posts', 'project:read'],
         ['POST', '/api/projects/project-1/channels/channel-1/past-posts', 'publication:manage'],
         [

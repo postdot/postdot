@@ -425,6 +425,31 @@ export function createPastPostsStore(
             const row = await byChannel.get(projectId, channelId)
             return row === null ? null : toImport(row)
         },
+        /** Every channel of a project that has an import, or posts that came from one. */
+        async list(projectId: string) {
+            const [imports, counts] = await Promise.all([
+                sql
+                    .statement<ImportRow, [string]>(
+                        `select ${columns} from past_post_imports where project_id = ?1`
+                    )
+                    .all(projectId),
+                sql
+                    .statement<{ readonly channelId: string; readonly n: number }, [string]>(
+                        `select channel_id as "channelId", count(*) as n from publications
+                         where project_id = ?1 and imported_at is not null group by channel_id`
+                    )
+                    .all(projectId),
+            ])
+            const found = new Map<string, { import: PastPostImport | null; imported: number }>()
+            for (const row of imports)
+                found.set(row.channelId, { import: toImport(row), imported: 0 })
+            for (const { channelId, n } of counts)
+                found.set(channelId, {
+                    import: found.get(channelId)?.import ?? null,
+                    imported: Number(n),
+                })
+            return [...found].map(([channelId, value]) => ({ channelId, ...value }))
+        },
         /** How many posts of this channel came from an import and are still here. */
         async count(projectId: string, channelId: string): Promise<number> {
             const row = await sql

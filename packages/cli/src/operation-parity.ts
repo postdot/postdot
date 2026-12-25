@@ -233,6 +233,7 @@ export const cliCoveredOperationIds: readonly string[] = [
     'getWorkspaceLifecycleImpact',
     'getXProviderAnalytics',
     'importMediaFromUrl',
+    'listPastPosts',
     'getPastPosts',
     'bringPastPosts',
     'stopPastPosts',

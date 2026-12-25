@@ -57,6 +57,10 @@ test('an import is asked for, followed and undone', async () => {
         removes: 2,
         keeps: 0,
     })
+    const list = await f.owner.call(`/api/projects/${f.projectId}/past-posts`)
+    expect(await list.json()).toMatchObject({
+        channels: [{ channelId, imported: 2, import: { state: 'completed' } }],
+    })
     // Where the reading is, and who may write, stay on the server.
     expect(JSON.stringify(after)).not.toMatch(/cursor|token|waiting/i)
 

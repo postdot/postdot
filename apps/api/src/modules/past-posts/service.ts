@@ -144,6 +144,12 @@ export function createPastPostsService(options: PastPostsServiceOptions) {
 
     return {
         status,
+        /** The channels with an import, or with posts that came from one. */
+        async list(userId: string, projectId: string) {
+            if (!(await access.canAccessProject(projectId, userId)))
+                throw new PastPostsError(404, 'not_found', 'Project not found.')
+            return store.list(projectId)
+        },
         async start(
             userId: string,
             projectId: string,

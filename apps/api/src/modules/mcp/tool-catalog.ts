@@ -382,6 +382,7 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
             'Give the revision you last read and only what changes; links are replaced as a whole, so send all of them. enabled true publishes the page for everybody: ask first. Its latest posts come from channelIds, and only posts that are already public appear.',
     },
     { operationId: 'listLinksPageChannels' },
+    { operationId: 'listPastPosts' },
     {
         operationId: 'getPastPosts',
         guidance:

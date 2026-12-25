@@ -758,6 +758,9 @@ export function requiredApiKeyCapability(
         return null
     }
 
+    if (resource === 'past-posts')
+        return detail.length === 0 && normalizedMethod === 'GET' ? 'project:read' : null
+
     if (resource === 'links-page') {
         if (detail.length === 0 && normalizedMethod === 'GET') return 'project:read'
         if (detail.length === 0 && normalizedMethod === 'PUT') return 'project:manage'

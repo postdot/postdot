@@ -12,6 +12,18 @@ export function registerPastPostsCommands(program: Command) {
             'Channel ID'
         )
 
+    runOperation(
+        useProject(
+            commandAt(
+                program,
+                'channels past-posts list',
+                'List the channels whose past posts were brought, or are on their way.'
+            )
+        ),
+        'project',
+        ({ client, projectId }) => client.api.projects({ projectId })['past-posts'].get()
+    )
+
     runOperation<{ channel: string }>(
         at('get', 'Tell what can be brought from the network, and where an import stands.'),
         'project',

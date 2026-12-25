@@ -1,4 +1,5 @@
 import { pastPostsLimits, pastPostsRanges } from '@postdot/core'
+import type { PastPostImport } from '@postdot/db'
 import { Type } from 'typebox'
 
 import { PastPostsError, type PastPostsService, type PastPostsStatus } from '../past-posts/service'
@@ -72,33 +73,31 @@ const errors = {
     404: errorResponse,
     409: errorResponse,
 }
-const answer = ({ import: current, ...others }: PastPostsStatus) => ({
-    ...others,
-    import:
-        current === null
-            ? null
-            : {
-                  state: current.state,
-                  problem: current.problem,
-                  range: current.range,
-                  since: current.since,
-                  copyPictures: current.copyPictures,
-                  brought: current.brought,
-                  joined: current.joined,
-                  alreadyHere: current.alreadyHere,
-                  leftOut: current.leftOut,
-                  pictures: current.pictures,
-                  picturesMissed: current.picturesMissed,
-                  more:
-                      current.cursor !== null &&
-                      current.state !== 'queued' &&
-                      current.state !== 'running',
-                  resumeAt: current.resumeAt,
-                  startedAt: current.startedAt,
-                  updatedAt: current.updatedAt,
-                  finishedAt: current.finishedAt,
-              },
-})
+const shown = (current: PastPostImport | null) =>
+    current === null
+        ? null
+        : {
+              state: current.state,
+              problem: current.problem,
+              range: current.range,
+              since: current.since,
+              copyPictures: current.copyPictures,
+              brought: current.brought,
+              joined: current.joined,
+              alreadyHere: current.alreadyHere,
+              leftOut: current.leftOut,
+              pictures: current.pictures,
+              picturesMissed: current.picturesMissed,
+              more:
+                  current.cursor !== null &&
+                  current.state !== 'queued' &&
+                  current.state !== 'running',
+              resumeAt: current.resumeAt,
+              startedAt: current.startedAt,
+              updatedAt: current.updatedAt,
+              finishedAt: current.finishedAt,
+          }
+const answer = (status: PastPostsStatus) => ({ ...status, import: shown(status.import) })
 const refusal = (error: unknown) => {
     if (!(error instanceof PastPostsError)) throw error
     return {
@@ -113,6 +112,44 @@ export function registerPastPostsRoutes<const Routes extends Record<string, unkn
     service: PastPostsService
 ) {
     return app
+        .get(
+            '/api/projects/:projectId/past-posts',
+            {
+                auth: true,
+                params: Type.Object({ projectId: id }),
+                response: {
+                    200: Type.Object({
+                        channels: Type.Array(
+                            Type.Object({
+                                channelId: id,
+                                import: Type.Union([importSchema, Type.Null()]),
+                                imported: count,
+                            })
+                        ),
+                    }),
+                    ...errors,
+                },
+                detail: {
+                    operationId: 'listPastPosts',
+                    summary: 'List the channels whose past posts were brought, or are on their way',
+                    tags: ['Channels'],
+                },
+            },
+            async ({ user, params: { projectId }, status }) => {
+                try {
+                    const channels = await service.list(user.id, projectId)
+                    return {
+                        channels: channels.map(channel => ({
+                            ...channel,
+                            import: shown(channel.import),
+                        })),
+                    }
+                } catch (error) {
+                    const refused = refusal(error)
+                    return status(refused.status, refused.body)
+                }
+            }
+        )
         .get(
             path,
             {
