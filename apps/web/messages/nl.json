@@ -6257,5 +6257,16 @@
     "image_filter_faded_label": "Verbleekt",
     "image_filter_dramatic_label": "Dramatisch",
     "image_filter_mono_label": "Zwart-wit",
-    "image_filter_noir_label": "Noir"
+    "image_filter_noir_label": "Noir",
+    "capture_title": "Gedeeld met Postdot",
+    "capture_missing_title": "Er staat niets gedeelds klaar",
+    "capture_missing_description": "Het is al gebruikt, ouder dan een dag of niet aangekomen. Deel het opnieuw vanuit de andere app.",
+    "capture_left_out_title": "Bestanden die niet kunnen worden toegevoegd",
+    "capture_no_room": "Op dit apparaat was geen ruimte meer voor sommige bestanden.",
+    "capture_upload_failed": "{filename} is niet geüpload. Probeer het opnieuw of verwijder het om zonder verder te gaan.",
+    "capture_read_only": "Je kunt {project} lezen, maar er niets aan toevoegen.",
+    "preferences_device_title": "Dit apparaat",
+    "preferences_install_title": "Postdot installeren",
+    "preferences_install_description": "Studio opent in een eigen venster en andere apps kunnen er links, tekst en afbeeldingen mee delen.",
+    "preferences_install_action": "Installeren"
 }

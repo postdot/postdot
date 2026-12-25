@@ -6251,5 +6251,16 @@
     "image_filter_faded_label": "Pudar",
     "image_filter_dramatic_label": "Dramatis",
     "image_filter_mono_label": "Hitam putih",
-    "image_filter_noir_label": "Noir"
+    "image_filter_noir_label": "Noir",
+    "capture_title": "Dibagikan ke Postdot",
+    "capture_missing_title": "Tidak ada kiriman yang menunggu",
+    "capture_missing_description": "Sudah dipakai, lebih dari sehari, atau tidak sampai. Bagikan lagi dari aplikasi asalnya.",
+    "capture_left_out_title": "Berkas yang tidak dapat ditambahkan",
+    "capture_no_room": "Perangkat ini kehabisan ruang untuk menyimpan beberapa berkas.",
+    "capture_upload_failed": "{filename} tidak terunggah. Coba lagi, atau hapus untuk melanjutkan tanpanya.",
+    "capture_read_only": "Anda dapat membaca {project}, tetapi tidak dapat menambahkan isi.",
+    "preferences_device_title": "Perangkat ini",
+    "preferences_install_title": "Pasang Postdot",
+    "preferences_install_description": "Studio terbuka di jendelanya sendiri, dan aplikasi lain dapat membagikan tautan, teks, dan gambar ke sana.",
+    "preferences_install_action": "Pasang"
 }

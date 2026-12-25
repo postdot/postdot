@@ -13,6 +13,8 @@ test('Studio works where the browser withholds what needs HTTPS', async ({ page 
         Object.defineProperty(crypto, 'randomUUID', { value: undefined })
         Object.defineProperty(crypto, 'subtle', { value: undefined })
         Object.defineProperty(navigator, 'clipboard', { value: undefined })
+        Reflect.deleteProperty(Navigator.prototype, 'serviceWorker')
+        Reflect.deleteProperty(window, 'caches')
     })
     const { projectId } = await createAuthenticatedProject(page)
     const channel = await page.request.post(`/api/projects/${projectId}/channels`, {
@@ -44,5 +46,9 @@ test('Studio works where the browser withholds what needs HTTPS', async ({ page 
     })
     expect(created.status()).toBe(201)
     await expect(page.getByText('Arrived live').first()).toBeVisible()
+
+    // Nothing can be shared to Studio here; the page that would receive it still opens.
+    await page.goto('/dashboard/share')
+    await expect(page.getByText(en.capture_missing_title)).toBeVisible()
     expect(errors).toEqual([])
 })

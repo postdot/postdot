@@ -79,6 +79,14 @@ export const experienceRoutes: readonly ExperienceRoute[] = [
         job: 'Compose one source fan-out',
     },
     {
+        id: 'incoming-share',
+        path: () => '/dashboard/share',
+        scope: 'personal',
+        shell: 'product',
+        widthClass: 'reading-column',
+        job: 'Turn what another app shared into a post or an idea',
+    },
+    {
         id: 'queue',
         path: ({ projectId }) => `/dashboard/projects/${projectId}/queue`,
         scope: 'project',

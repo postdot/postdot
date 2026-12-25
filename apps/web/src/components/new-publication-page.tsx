@@ -70,6 +70,7 @@ import {
 } from '@/lib/composer-schedule'
 import { useDashboardGlobal, useProjectDashboard } from '@/lib/dashboard-context'
 import { useLanguage } from '@/lib/i18n'
+import { discardIncomingShare, takeComposerSeed, withSharedText } from '@/lib/incoming-share'
 import { useProjectTagCatalog } from '@/lib/project-tags'
 import {
     createPublicationTarget,
@@ -1135,6 +1136,41 @@ export function NewPublicationPage({
         setRestoredNotice(true)
         // restoreRecovery reads the same state this effect depends on.
     }, [recovery, autosaveState, serverDraftReady, serverDraftLoadFailed, discardingRecovery])
+
+    // Last: the saved draft and the default signature are in place, and what another app
+    // shared joins them instead of replacing them or being replaced.
+    useEffect(() => {
+        if (
+            !serverDraftReady ||
+            recovery !== null ||
+            signaturesQuery.isPending ||
+            autosaveState === 'conflict' ||
+            autosaveState === 'account' ||
+            autosaveState === 'session'
+        )
+            return
+        const shared = takeComposerSeed(project.id)
+        if (shared === null) return
+        composition.onPostContentChange(current =>
+            withSharedText(current, shared.text, defaultSignature)
+        )
+        composition.onSourceMediaChange(current => [
+            ...current,
+            ...shared.media.filter(
+                ({ assetId }) => !current.some(selection => selection.assetId === assetId)
+            ),
+        ])
+        composition.selectContentScope(publicationSharedTabId)
+        void discardIncomingShare(shared.sharedAt)
+    }, [
+        autosaveState,
+        composition,
+        defaultSignature,
+        project.id,
+        recovery,
+        serverDraftReady,
+        signaturesQuery.isPending,
+    ])
 
     return (
         <main className="min-w-0 px-4 py-8 page-sm:px-6 page-lg:px-8 page-lg:py-10">

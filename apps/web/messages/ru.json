@@ -6453,5 +6453,16 @@
     "image_filter_faded_label": "Выцветший",
     "image_filter_dramatic_label": "Драматичный",
     "image_filter_mono_label": "Чёрно-белый",
-    "image_filter_noir_label": "Нуар"
+    "image_filter_noir_label": "Нуар",
+    "capture_title": "Отправлено в Postdot",
+    "capture_missing_title": "Ничего не ожидает",
+    "capture_missing_description": "Материал уже использован, старше суток или не дошёл. Поделитесь им ещё раз из другого приложения.",
+    "capture_left_out_title": "Файлы, которые нельзя добавить",
+    "capture_no_room": "На этом устройстве не хватило места для некоторых файлов.",
+    "capture_upload_failed": "Файл {filename} не загружен. Попробуйте ещё раз или удалите его и продолжите без него.",
+    "capture_read_only": "Вы можете читать {project}, но не можете ничего добавлять.",
+    "preferences_device_title": "Это устройство",
+    "preferences_install_title": "Установить Postdot",
+    "preferences_install_description": "Studio открывается в отдельном окне, а другие приложения могут отправлять в неё ссылки, тексты и изображения.",
+    "preferences_install_action": "Установить"
 }

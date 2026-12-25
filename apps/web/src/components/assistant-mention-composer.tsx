@@ -41,7 +41,7 @@ import {
     AssistantReferenceIcon,
     assistantReferenceKindLabel,
 } from '@/components/assistant-message-parts'
-import { api, formatApiError } from '@/lib/api'
+import { api } from '@/lib/api'
 import {
     ASSISTANT_MEDIA_NODE,
     ASSISTANT_MENTION_NODE,
@@ -65,7 +65,7 @@ import {
 } from '@/lib/assistant-composer-doc'
 import { formatBytes } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
-import { MediaVerificationError } from '@/lib/media-errors'
+import { mediaContentTypeLabel, mediaUploadErrorMessage } from '@/lib/media-upload-messages'
 import {
     defaultPostdotMediaUploadPolicy,
     uploadPostdotMediaFile,
@@ -283,26 +283,6 @@ const composerInputRules = [
     AssistantComposerEmphasisRules.name,
 ]
 const composerPasteRules = ['code', AssistantComposerEmphasisRules.name]
-
-function mediaContentTypeLabel(contentType: string) {
-    const subtype = contentType.split('/', 2)[1]
-    return subtype === undefined ? contentType : subtype.toUpperCase()
-}
-
-function uploadErrorMessage(caught: unknown): string {
-    if (caught instanceof MediaVerificationError) {
-        if (caught.detail === null) {
-            return caught.code === 'media_verification_failed'
-                ? m.media_verification_failed()
-                : m.media_verification_failed_code({ code: caught.code })
-        }
-        return m.media_verification_failed_detail({ code: caught.code, detail: caught.detail })
-    }
-    if (caught instanceof Error && caught.message === 'media_verification_pending') {
-        return m.media_verification_pending()
-    }
-    return formatApiError(caught)
-}
 
 function extractClipboardFiles(data: DataTransfer | null): File[] {
     // Office and browsers add an image rendering to copied text: the text wins.
@@ -1075,7 +1055,7 @@ export function AssistantMentionComposer({
                     if (controller.signal.aborted) return
                     pendingUploads.current.set(entry.pendingId, { status: 'failed' })
                     settlePendingMedia()
-                    stateRef.current.onMediaError?.(uploadErrorMessage(caught))
+                    stateRef.current.onMediaError?.(mediaUploadErrorMessage(caught))
                 })
                 .finally(() => {
                     if (uploadControllers.current.get(entry.pendingId) === controller)

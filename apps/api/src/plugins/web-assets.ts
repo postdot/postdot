@@ -69,6 +69,18 @@ export async function createWebAssets(
         })
         .get('/', serveIndex)
         .get('/index.html', serveIndex)
+        // Studio's share worker answers this in the browser (apps/web/public/share-worker.js). A
+        // share that reaches the server came before the worker, or after the browser forgot it:
+        // the page then says that it did not arrive, instead of a bare 404. Nothing is read.
+        .post(
+            '/dashboard/share',
+            { parse: 'none', detail: { hide: true } },
+            () =>
+                new Response(null, {
+                    status: 303,
+                    headers: { location: '/dashboard/share?missed=true' },
+                })
+        )
         .get('/*', async ({ path, set }) => {
             if (isServerPath(path)) return notFound()
             if (path === '/index.html') return serveIndex()

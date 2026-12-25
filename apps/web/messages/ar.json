@@ -6649,5 +6649,16 @@
     "image_filter_faded_label": "باهت",
     "image_filter_dramatic_label": "درامي",
     "image_filter_mono_label": "أحادي",
-    "image_filter_noir_label": "نوار"
+    "image_filter_noir_label": "نوار",
+    "capture_title": "تمت المشاركة مع Postdot",
+    "capture_missing_title": "لا توجد مشاركة جديدة",
+    "capture_missing_description": "استُخدمت من قبل، أو مضى عليها أكثر من يوم، أو لم تصل. شاركها مجددًا من التطبيق الآخر.",
+    "capture_left_out_title": "ملفات لا يمكن إضافتها",
+    "capture_no_room": "لم تبقَ مساحة على هذا الجهاز لحفظ بعض الملفات.",
+    "capture_upload_failed": "لم يُرفع {filename}. حاول مرة أخرى، أو أزله للمتابعة من دونه.",
+    "capture_read_only": "يمكنك قراءة {project}، لكن لا يمكنك الإضافة إليه.",
+    "preferences_device_title": "هذا الجهاز",
+    "preferences_install_title": "تثبيت Postdot",
+    "preferences_install_description": "يفتح Studio في نافذته الخاصة، ويمكن للتطبيقات الأخرى مشاركة الروابط والنصوص والصور معه.",
+    "preferences_install_action": "تثبيت"
 }

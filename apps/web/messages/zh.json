@@ -6251,5 +6251,16 @@
     "image_filter_faded_label": "复古",
     "image_filter_dramatic_label": "戏剧",
     "image_filter_mono_label": "黑白",
-    "image_filter_noir_label": "黑色电影"
+    "image_filter_noir_label": "黑色电影",
+    "capture_title": "分享到 Postdot 的内容",
+    "capture_missing_title": "没有待处理的分享",
+    "capture_missing_description": "该分享已被使用、超过一天或未送达。请从原应用重新分享。",
+    "capture_left_out_title": "无法添加的文件",
+    "capture_no_room": "此设备空间不足，部分文件未能保留。",
+    "capture_upload_failed": "{filename} 未上传。请重试，或移除它后继续。",
+    "capture_read_only": "你可以查看 {project}，但不能添加内容。",
+    "preferences_device_title": "此设备",
+    "preferences_install_title": "安装 Postdot",
+    "preferences_install_description": "Studio 会在独立窗口中打开，其他应用可以向它分享链接、文字和图片。",
+    "preferences_install_action": "安装"
 }
