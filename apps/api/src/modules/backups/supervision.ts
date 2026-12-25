@@ -1,3 +1,4 @@
+// cspell:ignore containerenv
 import { existsSync } from 'node:fs'
 
 /**

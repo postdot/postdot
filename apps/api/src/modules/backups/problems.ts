@@ -1,6 +1,6 @@
 import { BackupBucketError, type BackupBucketFailureCode } from './bucket'
 import type { StoredBackup } from './files'
-import { BackupJobError, describeBackupFailure, type BackupFailureCode } from './jobs'
+import { type BackupJobError, describeBackupFailure, type BackupFailureCode } from './jobs'
 
 /** What stays free on the disk after a backup, so that Postdot can go on writing. */
 export const diskReserve = 0.1
@@ -73,6 +73,8 @@ export function outOfSpace(disk: { readonly neededBytes: number; readonly freeBy
 export interface KnownBackup extends StoredBackup {
     readonly onServer: boolean
     readonly inBucket: boolean
+    /** Brought by somebody: the daily rule never removes it. */
+    readonly uploaded: boolean
 }
 
 export function describeProblem(error: unknown): BackupProblem {

@@ -488,6 +488,22 @@ export function requiredApiKeyCapability(
                 return 'instance:admin'
             return null
         }
+        // Keys list, make, schedule and delete backups. Whatever shows a backup or puts one
+        // in place asks a person for their password, so it fails closed here.
+        if (segments[2] === 'backups') {
+            if (segments.length === 3 && ['GET', 'PUT', 'POST'].includes(normalizedMethod))
+                return 'instance:admin'
+            if (segments.length === 4 && segments[3] === 'history' && normalizedMethod === 'GET')
+                return 'instance:admin'
+            if (
+                segments.length === 4 &&
+                // The bucket and a prepared restore are not backups, which end with .tar.
+                !['bucket', 'check'].includes(segments[3]!) &&
+                normalizedMethod === 'DELETE'
+            )
+                return 'instance:admin'
+            return null
+        }
         if (segments[2] === 'media') {
             if (segments.length === 3 && (normalizedMethod === 'GET' || normalizedMethod === 'PUT'))
                 return 'instance:admin'

@@ -115,8 +115,11 @@ Nothing restarts a server that is not supervised. The page knows whether it will
 - A download address is single-use, lasts a minute, and is bound to the session.
 - An uploaded file is read as hostile: size limit, no path that leaves its folder, no link, no
   device, no name outside the manifest, no decompression.
-- API keys can list and create backups with an installation capability. Restoring stays with a
-  person signed in, and with the command.
+- API keys can list, create, schedule and delete backups with the installation capability that
+  exists (`instance:admin`). Downloading, uploading, the bucket and restoring stay with a person
+  signed in, and with the command.
+- A file is uploaded in pieces of 8 MB, which pass through the proxies people put in front of
+  Postdot, and the first one is refused if it is not the start of a backup.
 - Every action is in the journal of the installation (`installation_events`). The audit journal
   cannot hold it: each of its facts belongs to one project or one workspace.
 

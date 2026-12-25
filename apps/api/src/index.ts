@@ -1398,6 +1398,7 @@ export async function assembleProductionApp(
         mastodonCommentsReader: createMastodonThreadReader({ fetcher: mastodonFetcher }),
         mastodonAnalyticsReader: createMastodonAnalyticsReader({ fetcher: mastodonFetcher }),
         recovery,
+        backups: { service: backups, address: new URL(config.web.origin).host },
         auth,
         database,
         publisher,

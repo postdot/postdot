@@ -243,7 +243,7 @@ export function describeBucketFailure(error: unknown): BackupBucketError {
     if (/^(?:AccessDenied|AllAccessDisabled|Forbidden)$/.test(code))
         return new BackupBucketError('not_allowed', message)
     if (
-        /^(?:ConnectionRefused|ConnectionClosed|FailedToOpenSocket|Timeout|ENOTFOUND|EAI_AGAIN|ECONN\w+|ETIMEDOUT)$/i.test(
+        /^(?:ConnectionRefused|ConnectionClosed|FailedToOpenSocket|Timeout|ENOTFOUND|EAI_AGAIN|ECONNREFUSED|ECONNRESET|ETIMEDOUT)$/i.test(
             code
         ) ||
         /certificate|getaddrinfo|unable to connect/i.test(`${code} ${message}`)

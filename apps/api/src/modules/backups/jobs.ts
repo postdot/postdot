@@ -1,3 +1,4 @@
+// cspell:ignore bunfs
 import { setPriority } from 'node:os'
 
 import {
@@ -159,7 +160,7 @@ export async function runBackupJobCommand(context: BackupJobContext): Promise<vo
 
 /** How this process starts itself again: a compiled binary is its own program. */
 function selfCommand(): readonly string[] {
-    const compiled = Bun.main.startsWith('/$bunfs/') || Bun.main.startsWith('B:/~BUN/')
+    const compiled = Bun.main.startsWith('/$bunfs/')
     return compiled ? [process.execPath] : [process.execPath, Bun.main]
 }
 

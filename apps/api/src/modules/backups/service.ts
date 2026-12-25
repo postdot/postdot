@@ -44,6 +44,7 @@ import {
 } from './problems'
 import { createRestoreDesk } from './restore'
 import { detectSupervision } from './supervision'
+import { createBackupUploads } from './uploads'
 
 const minuteMs = 60_000
 const hourMs = 60 * minuteMs
@@ -51,6 +52,7 @@ const hourMs = 60 * minuteMs
 const firstCheckMs = 2 * minuteMs
 /** How long what a bucket holds is taken for granted before it is read again. */
 const copiesFreshMs = 5 * minuteMs
+const ticketLifetimeMs = minuteMs
 const nobody: InstallationEventActor = { userId: null, name: null }
 
 export type BackupBucketInput = Omit<BackupBucketSettings, 'secretAccessKey'> & {
@@ -166,8 +168,15 @@ export function createBackupService(options: BackupServiceOptions) {
             ...backup,
             onServer: true,
             inBucket: there.delete(backup.name),
+            uploaded: isUploaded(backup.name),
         }))
-        for (const copy of there.values()) known.push({ ...copy, onServer: false, inBucket: true })
+        for (const copy of there.values())
+            known.push({
+                ...copy,
+                onServer: false,
+                inBucket: true,
+                uploaded: isUploaded(copy.name),
+            })
         return known.sort((a, b) => b.createdAt - a.createdAt || b.name.localeCompare(a.name))
     }
 
@@ -298,7 +307,7 @@ export function createBackupService(options: BackupServiceOptions) {
 
     async function applyRetention(settings: InstallationBackupSettings): Promise<void> {
         const automatic = (await listKnown()).filter(
-            backup => backup.about?.origin === 'automatic' && !isUploaded(backup.name)
+            backup => backup.about?.origin === 'automatic' && !backup.uploaded
         )
         const ended = automatic.slice(settings.keepCount)
         for (const backup of ended) await erase(backup)
@@ -374,6 +383,20 @@ export function createBackupService(options: BackupServiceOptions) {
                   now,
               })
 
+    const uploads =
+        folder === null
+            ? null
+            : createBackupUploads({
+                  files: folder,
+                  readDisk,
+                  now,
+                  timeZone: async () => timeZoneOf(await store.readSettings()),
+              })
+    const tickets = new Map<
+        string,
+        { readonly name: string; readonly sessionId: string; readonly expiresAt: number }
+    >()
+
     async function requireKnown(name: string): Promise<KnownBackup> {
         requireFolder()
         const backup = (await listKnown()).find(item => item.name === name)
@@ -394,11 +417,10 @@ export function createBackupService(options: BackupServiceOptions) {
     }
 
     async function readFailure(
-        backups: readonly StoredBackup[]
+        backups: readonly KnownBackup[]
     ): Promise<{ failure: BackupFailure | null; lastBackupAt: number | null }> {
         const lastBackupAt =
-            backups.find(backup => backup.about !== null && !isUploaded(backup.name))?.createdAt ??
-            null
+            backups.find(backup => backup.about !== null && !backup.uploaded)?.createdAt ?? null
         const last = await store.lastEvent('backup.failed', 'backup.created')
         if (last?.action !== 'backup.failed') return { failure: null, lastBackupAt }
         const { code, neededBytes, freeBytes } = last.payload as Partial<BackupFailure>
@@ -550,6 +572,40 @@ export function createBackupService(options: BackupServiceOptions) {
             )
         },
 
+        get uploads() {
+            requireFolder()
+            return uploads!
+        },
+
+        async uploaded(name: string, actor: InstallationEventActor): Promise<void> {
+            await store.record({ action: 'backup.uploaded', actor, subject: name })
+        },
+
+        /** A download address: it works once, for a minute, in the session that asked. */
+        async issueDownload(name: string, sessionId: string, actor: InstallationEventActor) {
+            const backup = await requireKnown(name)
+            for (const [id, ticket] of tickets) if (ticket.expiresAt < now()) tickets.delete(id)
+            const id = Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString('base64url')
+            const expiresAt = now() + ticketLifetimeMs
+            tickets.set(id, { name: backup.name, sessionId, expiresAt })
+            await store.record({ action: 'backup.downloaded', actor, subject: name })
+            return { id, expiresAt }
+        },
+
+        async redeemDownload(id: string, sessionId: string) {
+            const ticket = tickets.get(id)
+            if (ticket === undefined || ticket.sessionId !== sessionId) return null
+            tickets.delete(id)
+            if (ticket.expiresAt < now()) return null
+            const backup = await requireKnown(ticket.name)
+            const content = backup.onServer
+                ? Bun.file(requireFolder().path(backup.name))
+                : await (await openBucket())?.open(backup.name)
+            return content == null ? null : { name: backup.name, size: backup.size, content }
+        },
+
+        lastRestore: () => store.lastEvent('restore.completed', 'restore.failed'),
+
         restoring: () => desk?.restoring() ?? false,
         concludeRestore: async () => desk?.conclude(),
 
@@ -579,7 +635,7 @@ export function createBackupService(options: BackupServiceOptions) {
 export type BackupService = ReturnType<typeof createBackupService>
 
 /** Files somebody brought are theirs: the daily rule never removes them. */
-export function isUploaded(name: string): boolean {
+function isUploaded(name: string): boolean {
     return /-uploaded(?:-\d+)?\.tar$/.test(name)
 }
 

@@ -7,6 +7,23 @@
  * instead of quietly missing a tool. Delete an entry when the operation joins the catalog.
  */
 export const mcpExcludedOperationIds: Readonly<Record<string, string>> = {
+    checkBackup:
+        'session-only: checking a backup is the first step of a restore, which a signed-in person decides in Studio.',
+    forgetBackupCheck: 'session-only: it ends the restore a signed-in person prepared in Studio.',
+    restoreBackup:
+        'session-only: a restore replaces everything for everybody, so it asks a person for their password. On the server, postdot restore does it.',
+    createBackupDownload:
+        'session-only: a backup holds every account and message, so its address asks a person for their password.',
+    downloadBackup: 'session-only: the address is bound to the browser session that asked for it.',
+    startBackupUpload:
+        'session-only: an uploaded backup is meant to be restored, which a signed-in person decides in Studio.',
+    sendBackupUpload:
+        'session-only: an uploaded backup is meant to be restored, which a signed-in person decides in Studio.',
+    cancelBackupUpload:
+        'session-only: an uploaded backup is meant to be restored, which a signed-in person decides in Studio.',
+    saveBackupBucket:
+        'session-only: every backup is sent to this address, so changing it asks a person for their password.',
+    removeBackupBucket: 'session-only: the bucket is chosen by a signed-in person in Studio.',
     getImageDesignPreview:
         'studio-only: the thumbnail of a list of designs; seeImageDesign draws the design as it is.',
     downloadImageDesignFile:

@@ -132,6 +132,30 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
         guidance:
             'Sets how many days deleted posts stay in the trash before they are deleted forever, for every project. A shorter period applies at once to posts already in the trash.',
     },
+    {
+        operationId: 'listBackups',
+        guidance:
+            'Lists the backups of the installation with the schedule, what runs now and why the last one failed, if it did. Check it after create_backup until the activity ends. Restoring and downloading need a person in Studio.',
+    },
+    {
+        operationId: 'createBackup',
+        confirm: true,
+        guidance:
+            'Starts a backup of the database and the media. It continues in the background and takes room on the disk of the server.',
+    },
+    {
+        operationId: 'saveBackupSettings',
+        confirm: true,
+        guidance:
+            'Sets whether a backup is made every day, at which hour and in which time zone, and how many automatic backups are kept (7, 14 or 30). Send every field.',
+    },
+    {
+        operationId: 'deleteBackup',
+        confirm: true,
+        guidance:
+            'Deletes a backup for good, on the server and in the bucket. Name the file to the person and wait for their agreement first.',
+    },
+    { operationId: 'listBackupHistory' },
     { operationId: 'getMediaSettings' },
     {
         operationId: 'saveMediaSettings',
