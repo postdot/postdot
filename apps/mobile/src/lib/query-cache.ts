@@ -249,6 +249,7 @@ export class QueryCache {
  */
 export const queryKeys = {
     projects: () => 'user:projects',
+    projectsHome: () => 'projects-home',
     project: (projectId: string) => `project:${projectId}:`,
     approvalRequests: (projectId: string) => `${queryKeys.project(projectId)}approval-requests`,
     publications: (projectId: string) => `${queryKeys.project(projectId)}publications`,

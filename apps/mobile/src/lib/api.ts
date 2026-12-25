@@ -1084,7 +1084,7 @@ export interface ListPublicationsPageOptions extends ListPublicationsOptions {
  * carry the caller's signal down to the transport, where `fetchWithTimeout`
  * forwards it to the real request.
  */
-function readOptions(signal: AbortSignal | undefined) {
+export function readOptions(signal: AbortSignal | undefined) {
     return signal === undefined ? {} : { fetch: { signal } }
 }
 
