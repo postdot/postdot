@@ -258,7 +258,6 @@ function ReportSheet({
                     />
                 </View>
                 <Text
-                    selectable
                     style={{
                         direction: 'ltr',
                         color: theme.ink,
