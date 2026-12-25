@@ -120,7 +120,8 @@ function BudgetsContent({
         caps.perRunTokenCap !== budgetCapText(usage.budgets.perRunTokenCap) ||
         caps.monthlyImageGenerationCap !== budgetCapText(usage.budgets.monthlyImageGenerationCap)
     const busy = capsPending || togglePending
-    const people = sortAssistantUsagePeople(usage.perUser)
+    // A server from before 0.13 does not say who they are: nobody has left for all that.
+    const people = sortAssistantUsagePeople(usage.perUser.filter(({ name }) => name !== undefined))
 
     useUnsavedBack({ dirty, busy, onClose, setGuard })
 
@@ -208,64 +209,66 @@ function BudgetsContent({
                     />
                 </GroupedSection>
 
-                <GroupedSection title={say('assistant_budgets_people_title')}>
-                    {people.length === 0 ? (
-                        <Text
-                            style={{
-                                paddingHorizontal: 16,
-                                paddingVertical: 14,
-                                color: theme.muted,
-                                fontFamily: fontFor(400, locale),
-                                fontSize: 14,
-                                lineHeight: 20,
-                            }}>
-                            {say('assistant_budgets_empty')}
-                        </Text>
-                    ) : (
-                        people.map(person => {
-                            const displayName = assistantUsagePersonName(
-                                person,
-                                say('shared_former_participant')
-                            )
-                            return (
-                                <View
-                                    key={person.userId}
-                                    style={{
-                                        flexDirection: 'row',
-                                        alignItems: 'center',
-                                        gap: 12,
-                                        minHeight: 52,
-                                        paddingHorizontal: 16,
-                                        paddingVertical: 10,
-                                    }}>
-                                    <Text
-                                        numberOfLines={1}
+                {people.length === 0 && usage.perUser.length > 0 ? null : (
+                    <GroupedSection title={say('assistant_budgets_people_title')}>
+                        {people.length === 0 ? (
+                            <Text
+                                style={{
+                                    paddingHorizontal: 16,
+                                    paddingVertical: 14,
+                                    color: theme.muted,
+                                    fontFamily: fontFor(400, locale),
+                                    fontSize: 14,
+                                    lineHeight: 20,
+                                }}>
+                                {say('assistant_budgets_empty')}
+                            </Text>
+                        ) : (
+                            people.map(person => {
+                                const displayName = assistantUsagePersonName(
+                                    person,
+                                    say('shared_former_participant')
+                                )
+                                return (
+                                    <View
+                                        key={person.userId}
                                         style={{
-                                            flex: 1,
-                                            color: theme.ink,
-                                            fontFamily: fontFor(400, locale),
-                                            fontSize: 15,
-                                            ...contentTextStyle(displayName),
+                                            flexDirection: 'row',
+                                            alignItems: 'center',
+                                            gap: 12,
+                                            minHeight: 52,
+                                            paddingHorizontal: 16,
+                                            paddingVertical: 10,
                                         }}>
-                                        {displayName}
-                                    </Text>
-                                    <Text
-                                        style={{
-                                            color: theme.muted,
-                                            fontFamily: fontFor(500, locale),
-                                            fontSize: 14,
-                                            fontVariant: ['tabular-nums'],
-                                        }}>
-                                        {formatList(locale, [
-                                            formatLocaleNumber(locale, person.totalTokens),
-                                            `${formatLocaleNumber(locale, person.events)} ${say('assistant_budgets_calls_label')}`,
-                                        ])}
-                                    </Text>
-                                </View>
-                            )
-                        })
-                    )}
-                </GroupedSection>
+                                        <Text
+                                            numberOfLines={1}
+                                            style={{
+                                                flex: 1,
+                                                color: theme.ink,
+                                                fontFamily: fontFor(400, locale),
+                                                fontSize: 15,
+                                                ...contentTextStyle(displayName),
+                                            }}>
+                                            {displayName}
+                                        </Text>
+                                        <Text
+                                            style={{
+                                                color: theme.muted,
+                                                fontFamily: fontFor(500, locale),
+                                                fontSize: 14,
+                                                fontVariant: ['tabular-nums'],
+                                            }}>
+                                            {formatList(locale, [
+                                                formatLocaleNumber(locale, person.totalTokens),
+                                                `${formatLocaleNumber(locale, person.events)} ${say('assistant_budgets_calls_label')}`,
+                                            ])}
+                                        </Text>
+                                    </View>
+                                )
+                            })
+                        )}
+                    </GroupedSection>
+                )}
 
                 <View style={{ gap: 16 }}>
                     {CAP_FIELDS.map(field => (
