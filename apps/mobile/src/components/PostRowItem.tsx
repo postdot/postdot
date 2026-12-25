@@ -40,6 +40,7 @@ export const PostRowItem = memo(function PostRowItem({
     chosen,
     waiting = false,
     clockOnly = false,
+    showChannelName = false,
     last = false,
 }: {
     readonly row: PostRow
@@ -51,6 +52,8 @@ export const PostRowItem = memo(function PostRowItem({
     readonly waiting?: boolean
     /** Under a day's heading the day is already said. */
     readonly clockOnly?: boolean
+    /** Shows the channel name in Per channel view so two channels on one network stay distinct. */
+    readonly showChannelName?: boolean
     readonly last?: boolean
 }) {
     const { say, t, theme, locale, projectTimeZone, connection, projectId, rtl } = useApp()
@@ -76,10 +79,14 @@ export const PostRowItem = memo(function PostRowItem({
                   : formatList(locale, [formatDay(locale, time, projectTimeZone), clock])
     }
 
-    const line =
+    const timeOrState =
         word !== null && clockOnly && when !== null
             ? formatList(locale, [word, when])
             : (word ?? when)
+    const line =
+        showChannelName && lead.channelName.length > 0
+            ? formatList(locale, [lead.channelName, ...(timeOrState !== null ? [timeOrState] : [])])
+            : timeOrState
 
     return (
         <Pressable

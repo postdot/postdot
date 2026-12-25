@@ -1,12 +1,16 @@
 // cspell:ignore xmark archivebox paintpalette powerplug gearshape subactions
-import { MenuView } from '@expo/ui/community/menu'
+import { MenuView, type MenuAction } from '@expo/ui/community/menu'
 import { View } from 'react-native'
 
-import type { MenuIcon, MenuProps } from './menu-types'
+import { formatList } from '../../lib/list-format'
+import { useApp } from '../../lib/state'
+import type { MenuIcon, MenuItem, MenuProps } from './menu-types'
 
 const SYMBOLS = {
     camera: 'camera',
     check: 'checkmark',
+    chevronLeft: 'chevron.left',
+    chevronRight: 'chevron.right',
     close: 'xmark',
     copy: 'doc.on.doc',
     cpu: 'cpu',
@@ -27,9 +31,45 @@ const SYMBOLS = {
     upload: 'arrow.up.doc',
 } as const satisfies Record<MenuIcon, string>
 
+function toAction(item: MenuItem, locale: string): MenuAction {
+    const title =
+        item.value !== undefined && item.value.length > 0
+            ? formatList(locale, [item.label, item.value])
+            : item.label
+    if (item.items !== undefined && item.items.length > 0) {
+        return {
+            id: item.id,
+            title,
+            ...(item.icon === undefined ? {} : { image: SYMBOLS[item.icon] }),
+            subactions: item.items.map(child => toAction(child, locale)),
+        }
+    }
+    return {
+        id: item.id,
+        title,
+        ...(item.icon === undefined ? {} : { image: SYMBOLS[item.icon] }),
+        ...(item.selected === undefined
+            ? {}
+            : { state: item.selected ? ('on' as const) : ('off' as const) }),
+        attributes: {
+            destructive: item.destructive === true,
+            disabled: item.disabled === true,
+        },
+    }
+}
+
+function collectLeaves(items: readonly MenuItem[], out: Map<string, MenuItem>): void {
+    for (const item of items) {
+        if (item.items !== undefined && item.items.length > 0) collectLeaves(item.items, out)
+        else out.set(item.id, item)
+    }
+}
+
 /** The menu of iOS, held to the button that opens it. */
 export function Menu({ label, groups, disabled = false, style, children }: MenuProps) {
-    const items = groups.flat()
+    const { locale } = useApp()
+    const leaves = new Map<string, MenuItem>()
+    for (const group of groups) collectLeaves(group, leaves)
     if (disabled) return <View style={style}>{children}</View>
     return (
         <MenuView
@@ -39,22 +79,9 @@ export function Menu({ label, groups, disabled = false, style, children }: MenuP
                     id: `group-${index}`,
                     title: '',
                     displayInline: true,
-                    subactions: group.map(item => ({
-                        id: item.id,
-                        title: item.label,
-                        ...(item.icon === undefined ? {} : { image: SYMBOLS[item.icon] }),
-                        ...(item.selected === undefined
-                            ? {}
-                            : { state: item.selected ? ('on' as const) : ('off' as const) }),
-                        attributes: {
-                            destructive: item.destructive === true,
-                            disabled: item.disabled === true,
-                        },
-                    })),
+                    subactions: group.map(item => toAction(item, locale)),
                 }))}
-            onPressAction={({ nativeEvent }) =>
-                items.find(({ id }) => id === nativeEvent.event)?.onPress()
-            }>
+            onPressAction={({ nativeEvent }) => leaves.get(nativeEvent.event)?.onPress?.()}>
             <View accessible accessibilityRole="button" accessibilityLabel={label} style={style}>
                 {children}
             </View>

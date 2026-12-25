@@ -7,6 +7,7 @@ import * as Haptics from 'expo-haptics'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
     ActivityIndicator,
+    BackHandler,
     Pressable,
     RefreshControl,
     StyleSheet,
@@ -21,6 +22,8 @@ import { ChannelAvatar } from '../components/brand/ChannelAvatar'
 import { useWritingHelp } from '../components/compose/WritingHelpSheet'
 import { SolarIcon, type IconName } from '../components/Icon'
 import { ActionButton } from '../components/primitives/ActionButton'
+import { Menu } from '../components/primitives/Menu'
+import { SearchField } from '../components/primitives/SearchField'
 import { showToast } from '../components/Toast'
 import { ErrorBanner, LoadingRow, Screen, TitleRow } from '../components/ui'
 import {
@@ -45,6 +48,19 @@ import {
     replyRequestId,
     type InboxStatusFilter,
 } from '../lib/inbox'
+import {
+    buildInboxChannelMenu,
+    DEFAULT_INBOX_FILTERS,
+    hasInboxFilters,
+    inboxChannelSummary,
+    inboxServerParams,
+    readInboxFilters,
+    triageCategoryKey,
+    triagePriorityKey,
+    writeInboxFilters,
+    type InboxFilterState,
+} from '../lib/inbox-filters'
+import { formatList } from '../lib/list-format'
 import { channelVersionText } from '../lib/publication-detail'
 import { queryCache, queryKeys } from '../lib/query-cache'
 import { useApp } from '../lib/state'
@@ -52,9 +68,10 @@ import { studioKey } from '../lib/studio-messages'
 import { contentTextStyle } from '../lib/text-direction'
 import { fontFor, RADIUS_MD, RADIUS_SM } from '../lib/theme'
 import { useCachedQuery } from '../lib/use-query'
-import { draftReply, helpFailure } from '../lib/writing-help'
+import { draftReply, helpFailure, triageComment, type InboxTriageResult } from '../lib/writing-help'
 
 const PAGE_LIMIT = 50
+const SEARCH_DEBOUNCE_MS = 250
 const filterOrder: readonly InboxStatusFilter[] = ['all', 'unreplied']
 
 function nativeHaptic(run: () => Promise<void>) {
@@ -134,9 +151,62 @@ function FilterTab({
  * comment, what it answers, and a field to reply in, without leaving the list.
  */
 export function InboxScreen() {
-    const { t, client, projectId, theme, connection, locale, projectTimeZone, expireSession } =
-        useApp()
-    const [filter, setFilter] = useState<InboxStatusFilter>('all')
+    const {
+        t,
+        say,
+        client,
+        projectId,
+        theme,
+        connection,
+        locale,
+        rtl,
+        projectTimeZone,
+        expireSession,
+    } = useApp()
+    const [filterState, setFilterState] = useState<InboxFilterState>(() =>
+        readInboxFilters(projectId)
+    )
+    const [searching, setSearching] = useState(() => readInboxFilters(projectId).search.length > 0)
+    const [searchTerm, setSearchTerm] = useState(() => readInboxFilters(projectId).search.trim())
+    const [triageByKey, setTriageByKey] = useState<Readonly<Record<string, InboxTriageResult>>>({})
+    useEffect(() => {
+        const stored = readInboxFilters(projectId)
+        setFilterState(stored)
+        setSearching(stored.search.length > 0)
+        setSearchTerm(stored.search.trim())
+        setTriageByKey({})
+    }, [projectId])
+    const updateFilters = useCallback(
+        (next: InboxFilterState) => {
+            setFilterState(next)
+            writeInboxFilters(projectId, next)
+        },
+        [projectId]
+    )
+    useEffect(() => {
+        const trimmed = filterState.search.trim()
+        if (trimmed === searchTerm) return
+        const timer = setTimeout(() => setSearchTerm(trimmed), SEARCH_DEBOUNCE_MS)
+        return () => clearTimeout(timer)
+    }, [filterState.search, searchTerm])
+
+    const closeSearch = useCallback(() => {
+        setSearching(false)
+        setSearchTerm('')
+        updateFilters({ ...filterState, search: '' })
+    }, [filterState, updateFilters])
+
+    useEffect(() => {
+        if (!searching) return
+        const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+            closeSearch()
+            return true
+        })
+        return () => subscription.remove()
+    }, [searching, closeSearch])
+
+    const filter = filterState.status
+    const channelId = filterState.channelId
     const [openKey, setOpenKey] = useState<string | null>(null)
     // What was being written stays with its comment while another one is read.
     const drafts = useRef(new Map<string, string>())
@@ -146,23 +216,27 @@ export function InboxScreen() {
     const [loadingMore, setLoadingMore] = useState(false)
     const [loadMoreFailed, setLoadMoreFailed] = useState(false)
 
+    const serverParams = useMemo(
+        () => inboxServerParams(filterState, searchTerm),
+        [filterState, searchTerm]
+    )
+    const queryKey =
+        projectId === null ? null : queryKeys.inboxFilter(projectId, filter, channelId, searchTerm)
+
     const loadPage = useCallback(
         async (signal: AbortSignal): Promise<ProjectInboxPage> => {
             if (client === null || projectId === null) {
                 return { comments: [], total: 0, unrepliedCount: 0, nextOffset: null }
             }
             return listProjectInboxPage(client, projectId, {
-                ...(filter === 'all' ? {} : { status: filter }),
+                ...serverParams,
                 limit: PAGE_LIMIT,
                 signal,
             })
         },
-        [client, projectId, filter]
+        [client, projectId, serverParams]
     )
-    const inbox = useCachedQuery(
-        projectId === null ? null : queryKeys.inboxFilter(projectId, filter),
-        loadPage
-    )
+    const inbox = useCachedQuery(queryKey, loadPage)
     const loadChannels = useCallback(
         async (signal: AbortSignal) => {
             if (client === null || projectId === null) return []
@@ -173,6 +247,25 @@ export function InboxScreen() {
     const channelList = useCachedQuery(
         projectId === null ? null : queryKeys.channels(projectId),
         loadChannels
+    )
+    const channelOptions = useMemo(
+        () => (channelList.data ?? []).map(channel => ({ id: channel.id, name: channel.name })),
+        [channelList.data]
+    )
+    const channelMenuGroups = useMemo(
+        () =>
+            buildInboxChannelMenu({
+                channelId,
+                channels: channelOptions,
+                say,
+                onChange: nextChannelId =>
+                    updateFilters({ ...filterState, channelId: nextChannelId }),
+            }),
+        [channelId, channelOptions, say, filterState, updateFilters]
+    )
+    const channelSummary = useMemo(
+        () => inboxChannelSummary(channelId, channelOptions, say),
+        [channelId, channelOptions, say]
     )
     const channelById = useMemo(
         () => new Map((channelList.data ?? []).map(channel => [channel.id, channel])),
@@ -197,32 +290,41 @@ export function InboxScreen() {
         if (isAuthenticationError(inbox.error)) void expireSession()
     }, [inbox.error, expireSession])
 
-    const page = inbox.data ?? null
+    // Keep the previous page in place while a channel filter or search query loads.
+    const [keptPage, setKeptPage] = useState<{
+        readonly projectId: string
+        readonly page: ProjectInboxPage
+    } | null>(null)
+    useEffect(() => {
+        if (projectId !== null && inbox.data !== undefined) {
+            setKeptPage({ projectId, page: inbox.data })
+        }
+    }, [projectId, inbox.data])
+    const page =
+        inbox.data ?? (keptPage !== null && keptPage.projectId === projectId ? keptPage.page : null)
+    const filterUpdating = inbox.isLoading && page !== null
     const comments = page?.comments ?? null
     const total = page?.total ?? 0
     const unreplied = page?.unrepliedCount ?? 0
     const nextOffset = page?.nextOffset ?? null
     const error = inbox.error === null ? null : isTimeoutError(inbox.error) ? 'timeout' : 'error'
-    const isEmptyAll = filter === 'all' && total === 0 && comments !== null
-    const isFilterEmpty =
-        filter !== 'all' && comments !== null && comments.length === 0 && total > 0
+    const filtered = hasInboxFilters(filterState, searchTerm)
+    const isEmptyAll = !filtered && total === 0 && comments !== null
+    const isFilterEmpty = filtered && comments !== null && comments.length === 0
 
     const loadMore = useCallback(async () => {
-        if (client === null || projectId === null) return
+        if (client === null || projectId === null || queryKey === null) return
         const current = inbox.data
         if (current === undefined || current.nextOffset === null) return
         setLoadingMore(true)
         setLoadMoreFailed(false)
         try {
             const next = await listProjectInboxPage(client, projectId, {
-                ...(filter === 'all' ? {} : { status: filter }),
+                ...serverParams,
                 limit: PAGE_LIMIT,
                 offset: current.nextOffset,
             })
-            if (
-                queryCache.peek<ProjectInboxPage>(queryKeys.inboxFilter(projectId, filter)) !==
-                current
-            ) {
+            if (queryCache.peek<ProjectInboxPage>(queryKey) !== current) {
                 return
             }
             inbox.mutate({
@@ -235,7 +337,7 @@ export function InboxScreen() {
         } finally {
             setLoadingMore(false)
         }
-    }, [client, projectId, filter, inbox, expireSession])
+    }, [client, projectId, queryKey, serverParams, inbox, expireSession])
 
     const toggle = useCallback((comment: ProjectInboxComment) => {
         nativeHaptic(() => Haptics.selectionAsync())
@@ -383,6 +485,10 @@ export function InboxScreen() {
                             comment={comment}
                             focused={writeAtOnce.current === key}
                             draft={drafts.current.get(key) ?? ''}
+                            triage={triageByKey[key] ?? null}
+                            onTriageResult={result =>
+                                setTriageByKey(current => ({ ...current, [key]: result }))
+                            }
                             onDraft={text => drafts.current.set(key, text)}
                             onWriting={() =>
                                 // Once the keyboard is up, what is answered stays in view above it.
@@ -401,7 +507,17 @@ export function InboxScreen() {
                 </View>
             )
         },
-        [avatarByChannelId, channelById, locale, openKey, projectTimeZone, t, theme, toggle]
+        [
+            avatarByChannelId,
+            channelById,
+            locale,
+            openKey,
+            projectTimeZone,
+            t,
+            theme,
+            toggle,
+            triageByKey,
+        ]
     )
 
     const renderEmpty = useCallback(() => {
@@ -435,9 +551,13 @@ export function InboxScreen() {
                         {t('inbox_no_results_body')}
                     </Text>
                     <ActionButton
-                        label={t('queue_filter_all')}
+                        label={say('inbox_clear_filters')}
                         variant="ghost"
-                        onPress={() => setFilter('all')}
+                        onPress={() => {
+                            setSearching(false)
+                            setSearchTerm('')
+                            updateFilters(DEFAULT_INBOX_FILTERS)
+                        }}
                     />
                 </View>
             )
@@ -475,7 +595,7 @@ export function InboxScreen() {
             )
         }
         return null
-    }, [isFilterEmpty, isEmptyAll, theme, locale, t])
+    }, [isFilterEmpty, isEmptyAll, theme, locale, t, say, updateFilters])
 
     const renderFooter = useCallback(() => {
         if (nextOffset === null && !loadMoreFailed) return null
@@ -505,16 +625,74 @@ export function InboxScreen() {
     return (
         <Screen>
             <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
-                <View style={{ paddingHorizontal: 16, paddingTop: 8 }}>
-                    <TitleRow title={t('inbox_title')} />
+                <View style={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 4 }}>
+                    {searching ? (
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                            <Pressable
+                                accessibilityRole="button"
+                                accessibilityLabel={t('common_close')}
+                                onPress={closeSearch}
+                                hitSlop={6}
+                                style={({ pressed }) => ({
+                                    width: 44,
+                                    height: 48,
+                                    marginStart: -8,
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    borderRadius: RADIUS_SM,
+                                    opacity: pressed ? 0.6 : 1,
+                                })}>
+                                <SolarIcon
+                                    name={rtl ? 'chevronRight' : 'chevronLeft'}
+                                    color={theme.ink}
+                                    size={22}
+                                />
+                            </Pressable>
+                            <View style={{ flex: 1 }}>
+                                <SearchField
+                                    label={say('inbox_search_label')}
+                                    placeholder={say('inbox_search_placeholder')}
+                                    value={filterState.search}
+                                    onChangeText={search =>
+                                        updateFilters({ ...filterState, search })
+                                    }
+                                    autoFocus
+                                />
+                            </View>
+                        </View>
+                    ) : (
+                        <TitleRow
+                            title={t('inbox_title')}
+                            action={
+                                <Pressable
+                                    accessibilityRole="button"
+                                    accessibilityLabel={say('inbox_search_label')}
+                                    onPress={() => setSearching(true)}
+                                    hitSlop={6}
+                                    style={({ pressed }) => ({
+                                        width: 40,
+                                        height: 40,
+                                        marginEnd: -6,
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                        borderRadius: RADIUS_SM,
+                                        opacity: pressed ? 0.6 : 1,
+                                    })}>
+                                    <SolarIcon name="magnifier" color={theme.muted} size={20} />
+                                </Pressable>
+                            }
+                        />
+                    )}
                 </View>
                 <View
                     style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
                         backgroundColor: theme.surface,
                         borderBottomWidth: StyleSheet.hairlineWidth,
                         borderBottomColor: theme.border,
                     }}>
-                    <View style={{ flexDirection: 'row' }}>
+                    <View style={{ flex: 1, flexDirection: 'row' }}>
                         {filterOrder.map(value => (
                             <FilterTab
                                 key={value}
@@ -525,11 +703,77 @@ export function InboxScreen() {
                                 }
                                 count={value === 'all' ? total : unreplied}
                                 selected={filter === value}
-                                onPress={() => setFilter(value)}
+                                onPress={() => updateFilters({ ...filterState, status: value })}
                             />
                         ))}
                     </View>
+                    {channelMenuGroups.length > 0 ? (
+                        <Menu
+                            label={
+                                channelSummary === null
+                                    ? say('filter_label')
+                                    : formatList(locale, [say('filter_label'), channelSummary])
+                            }
+                            groups={channelMenuGroups}
+                            style={{
+                                width: 48,
+                                height: 48,
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                            }}>
+                            <SolarIcon
+                                name="sliders"
+                                color={channelId !== null ? theme.accent : theme.muted}
+                                size={20}
+                            />
+                        </Menu>
+                    ) : null}
                 </View>
+                {channelSummary !== null ? (
+                    <View
+                        style={{
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            gap: 8,
+                            minHeight: 40,
+                            paddingStart: 16,
+                            paddingEnd: 8,
+                            backgroundColor: theme.surface,
+                            borderBottomWidth: StyleSheet.hairlineWidth,
+                            borderBottomColor: theme.border,
+                        }}>
+                        <Text
+                            numberOfLines={1}
+                            style={{
+                                flex: 1,
+                                color: theme.muted,
+                                fontFamily: fontFor(500, locale),
+                                fontSize: 13,
+                            }}>
+                            {channelSummary}
+                        </Text>
+                        <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel={say('inbox_clear_filters')}
+                            hitSlop={8}
+                            onPress={() => updateFilters({ ...filterState, channelId: null })}
+                            style={({ pressed }) => ({
+                                minHeight: 36,
+                                justifyContent: 'center',
+                                paddingHorizontal: 8,
+                                opacity: pressed ? 0.6 : 1,
+                            })}>
+                            <Text
+                                style={{
+                                    color: theme.accent,
+                                    fontFamily: fontFor(600, locale),
+                                    fontSize: 13,
+                                }}>
+                                {say('common_clear')}
+                            </Text>
+                        </Pressable>
+                    </View>
+                ) : null}
                 {error !== null && comments !== null ? (
                     <View style={{ paddingHorizontal: 16, paddingTop: 12 }}>
                         <ErrorBanner
@@ -558,15 +802,16 @@ export function InboxScreen() {
                 ) : (
                     <LegendList
                         ref={list}
-                        extraData={openKey}
+                        extraData={{ openKey, triageByKey }}
                         keyboardShouldPersistTaps="handled"
-                        key={`${locale}:${filter}`}
+                        key={locale}
                         data={comments}
                         keyExtractor={(comment: ProjectInboxComment) => inboxCommentKey(comment)}
                         estimatedItemSize={96}
                         renderItem={renderRow}
                         ListEmptyComponent={renderEmpty}
                         ListFooterComponent={renderFooter}
+                        style={filterUpdating ? { opacity: 0.7 } : undefined}
                         contentContainerStyle={{ paddingBottom: 24 }}
                         refreshControl={
                             <RefreshControl
@@ -587,18 +832,34 @@ function OpenComment({
     comment,
     focused,
     draft,
+    triage,
+    onTriageResult,
     onDraft,
     onWriting,
 }: {
     readonly comment: ProjectInboxComment
     readonly focused: boolean
     readonly draft: string
+    readonly triage: InboxTriageResult | null
+    readonly onTriageResult: (result: InboxTriageResult) => void
     readonly onDraft: (text: string) => void
     readonly onWriting: () => void
 }) {
-    const { say, t, client, projectId, theme, locale, expireSession, connection } = useApp()
+    const {
+        say,
+        t,
+        client,
+        projectId,
+        theme,
+        locale,
+        rtl,
+        expireSession,
+        connection,
+        openPublication,
+    } = useApp()
     const helpOffered = useWritingHelp()
     const [drafting, setDrafting] = useState(false)
+    const [triagePending, setTriagePending] = useState(false)
     const [draftNote, setDraftNote] = useState<string | null>(null)
     const [publicationText, setPublicationText] = useState<string | null>(null)
     const [replyText, setReplyText] = useState(draft)
@@ -637,6 +898,22 @@ function OpenComment({
             cancelled = true
         }
     }, [client, projectId, comment.publicationId])
+
+    /** Classifies the comment (category, priority, summary) without writing a reply. */
+    async function runTriage() {
+        if (connection === null || projectId === null || triagePending) return
+        setTriagePending(true)
+        setSendError(null)
+        try {
+            const result = await triageComment(connection, projectId, comment)
+            onTriageResult(result)
+        } catch (caught) {
+            if (isAuthenticationError(caught)) void expireSession()
+            else setSendError(say(helpFailure(caught, studioKey('inbox_assist_failed_message'))))
+        } finally {
+            setTriagePending(false)
+        }
+    }
 
     /** Writes a first reply in the field; sending stays the person's act. */
     async function suggestReply() {
@@ -699,13 +976,34 @@ function OpenComment({
     }
 
     const ready = replyText.trim() !== '' && !sending && !drafting
+    const triageMeta =
+        triage === null
+            ? null
+            : formatList(locale, [
+                  say(triageCategoryKey(triage.category)),
+                  say(triagePriorityKey(triage.priority)),
+                  ...(triage.needsReply ? [say('inbox_assist_needs_reply_label')] : []),
+              ])
+
     return (
         <View style={{ paddingHorizontal: 16, paddingBottom: 14, gap: 10 }}>
-            <View
-                accessibilityLabel={t('inbox_publication')}
-                style={{ borderRadius: RADIUS_SM, backgroundColor: theme.recessed, padding: 12 }}>
+            <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={say('post_view')}
+                disabled={projectId === null}
+                onPress={() => {
+                    if (projectId === null) return
+                    nativeHaptic(() => Haptics.selectionAsync())
+                    openPublication(projectId, comment.publicationId)
+                }}
+                style={({ pressed }) => ({
+                    borderRadius: RADIUS_SM,
+                    backgroundColor: theme.recessed,
+                    padding: 12,
+                    gap: 8,
+                    opacity: pressed ? 0.7 : 1,
+                })}>
                 <Text
-                    selectable
                     numberOfLines={6}
                     style={{
                         color: theme.muted,
@@ -716,7 +1014,79 @@ function OpenComment({
                     }}>
                     {publicationText ?? comment.parentPublicationSnippet}
                 </Text>
-            </View>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                    <Text
+                        style={{
+                            color: theme.accent,
+                            fontFamily: fontFor(500, locale),
+                            fontSize: 13,
+                        }}>
+                        {say('post_view')}
+                    </Text>
+                    <SolarIcon
+                        name={rtl ? 'chevronLeft' : 'chevronRight'}
+                        color={theme.accent}
+                        size={14}
+                    />
+                </View>
+            </Pressable>
+            {helpOffered && triage === null ? (
+                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                    <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={say('inbox_assist_triage_button')}
+                        accessibilityState={{ busy: triagePending, disabled: triagePending }}
+                        disabled={triagePending}
+                        onPress={() => void runTriage()}
+                        hitSlop={6}
+                        style={({ pressed }) => ({
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            gap: 6,
+                            minHeight: 36,
+                            opacity: pressed ? 0.6 : 1,
+                        })}>
+                        {triagePending ? (
+                            <ActivityIndicator size="small" color={theme.muted} />
+                        ) : (
+                            <SolarIcon name="spark" color={theme.muted} size={16} />
+                        )}
+                        <Text
+                            style={{
+                                color: theme.ink,
+                                fontFamily: fontFor(500, locale),
+                                fontSize: 13,
+                            }}>
+                            {say('inbox_assist_triage_button')}
+                        </Text>
+                    </Pressable>
+                </View>
+            ) : null}
+            {triage !== null && triageMeta !== null ? (
+                <View accessibilityLabel={say('inbox_assist_result_aria')} style={{ gap: 2 }}>
+                    <Text
+                        style={{
+                            color: theme.ink,
+                            fontFamily: fontFor(500, locale),
+                            fontSize: 13,
+                            lineHeight: 18,
+                        }}>
+                        {triageMeta}
+                    </Text>
+                    {triage.summary.length > 0 ? (
+                        <Text
+                            style={{
+                                color: theme.muted,
+                                fontFamily: fontFor(400, locale),
+                                fontSize: 13,
+                                lineHeight: 18,
+                                ...contentTextStyle(triage.summary),
+                            }}>
+                            {triage.summary}
+                        </Text>
+                    ) : null}
+                </View>
+            ) : null}
             {!canReply ? null : (
                 <View
                     style={{

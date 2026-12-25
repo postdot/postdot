@@ -4,6 +4,8 @@ import type { MenuIcon } from './menu-types'
 export const MENU_ICONS: Record<MenuIcon, number> = {
     camera: require('../../../assets/menu/camera.xml'),
     check: require('../../../assets/menu/check.xml'),
+    chevronLeft: require('../../../assets/menu/chevronLeft.xml'),
+    chevronRight: require('../../../assets/menu/chevronRight.xml'),
     close: require('../../../assets/menu/close.xml'),
     cpu: require('../../../assets/menu/cpu.xml'),
     folder: require('../../../assets/menu/folder.xml'),

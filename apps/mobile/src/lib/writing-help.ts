@@ -36,6 +36,63 @@ export async function askForWording(
     )) as ComposerAssistProposal
 }
 
+export type InboxTriageCategory = 'question' | 'praise' | 'feedback' | 'issue' | 'spam'
+
+export type InboxTriagePriority = 'high' | 'normal' | 'low'
+
+export interface InboxTriageResult {
+    readonly category: InboxTriageCategory
+    readonly priority: InboxTriagePriority
+    readonly needsReply: boolean
+    readonly summary: string
+}
+
+const TRIAGE_CATEGORIES = new Set<string>(['question', 'praise', 'feedback', 'issue', 'spam'])
+const TRIAGE_PRIORITIES = new Set<string>(['high', 'normal', 'low'])
+
+/** Classifies a comment (category, priority, summary) without writing a reply. */
+export async function triageComment(
+    connection: SharedConnection,
+    projectId: string,
+    comment: { readonly id: string; readonly publicationId: string }
+): Promise<InboxTriageResult> {
+    const answer = (await sharedJson(
+        connection,
+        `/api/projects/${encodeURIComponent(projectId)}/inbox/assist`,
+        {
+            method: 'POST',
+            body: {
+                commentId: comment.id,
+                publicationId: comment.publicationId,
+                mode: 'triage',
+            },
+        },
+        PATIENCE_MS
+    )) as {
+        readonly category?: unknown
+        readonly priority?: unknown
+        readonly needsReply?: unknown
+        readonly summary?: unknown
+    } | null
+    if (
+        answer === null ||
+        typeof answer.category !== 'string' ||
+        !TRIAGE_CATEGORIES.has(answer.category) ||
+        typeof answer.priority !== 'string' ||
+        !TRIAGE_PRIORITIES.has(answer.priority) ||
+        typeof answer.needsReply !== 'boolean' ||
+        typeof answer.summary !== 'string'
+    ) {
+        throw new MobileApiError(502, 'invalid_triage', '')
+    }
+    return {
+        category: answer.category as InboxTriageCategory,
+        priority: answer.priority as InboxTriagePriority,
+        needsReply: answer.needsReply,
+        summary: answer.summary.trim(),
+    }
+}
+
 /** A reply to a comment, to be read and changed before it is sent. */
 export async function draftReply(
     connection: SharedConnection,
