@@ -1,0 +1,99 @@
+import { useNavigation, useRouter } from 'expo-router'
+import { usePreventRemove } from 'expo-router/react-navigation'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { ScrollView } from 'react-native'
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller'
+import { SafeAreaView } from 'react-native-safe-area-context'
+
+import { useApp } from '../../lib/state'
+import { ScreenHeader } from '../ScreenHeader'
+import { subPages, useSubPage } from './sub-page-store'
+
+/**
+ * What is read or filled in at length, on a page of its own over the one that opens it, with the
+ * same shape as a bottom sheet: a sheet stays for a quick choice. The page underneath keeps its
+ * place and its state, and the ways back of the phone work.
+ */
+export function SubPage({
+    visible = true,
+    title,
+    onClose,
+    canDismiss,
+    onBack = null,
+    children,
+}: {
+    readonly visible?: boolean
+    readonly title: string
+    readonly onClose: () => void
+    /** False while something is being sent: the page stays. */
+    readonly canDismiss?: () => boolean
+    /** Where back leads first, inside the page. */
+    readonly onBack?: (() => void) | null
+    readonly children: ReactNode
+}) {
+    const id = useId()
+    const router = useRouter()
+    useLayoutEffect(() => {
+        if (visible)
+            subPages.show(id, {
+                title,
+                onClose,
+                held: canDismiss?.() === false,
+                onBack,
+                children,
+            })
+        else subPages.hide(id)
+    })
+    useEffect(() => {
+        if (!visible) return
+        router.push({ pathname: '/sub-page', params: { id } })
+        return () => subPages.hide(id)
+    }, [visible, id, router])
+    return null
+}
+
+/** The route that shows them. */
+export function SubPageScreen({ id }: { readonly id: string }) {
+    const { theme } = useApp()
+    const navigation = useNavigation()
+    const page = useSubPage(id)
+    // What was there stays to be seen while the page slides away.
+    const [last, setLast] = useState(page)
+    if (page !== undefined && page !== last) setLast(page)
+    const shown = page ?? last
+    const gone = page === undefined
+    const close = useRef<(() => void) | null>(null)
+    useEffect(() => {
+        close.current = page?.onClose ?? null
+    }, [page])
+    useEffect(() => {
+        if (gone) navigation.goBack()
+    }, [gone, navigation])
+    // Left by the person: the one that opened it is told.
+    useEffect(() => () => close.current?.(), [])
+    usePreventRemove(
+        page !== undefined && (page.held || page.onBack !== null),
+        ({ data: { action } }) => {
+            if (!['GO_BACK', 'POP'].includes(action.type)) navigation.dispatch(action)
+            else if (page?.held !== true) page?.onBack?.()
+        }
+    )
+    if (shown === undefined) return null
+    return (
+        <SafeAreaView style={{ flex: 1, backgroundColor: theme.background }}>
+            <ScreenHeader title={shown.title} onBack={() => navigation.goBack()} />
+            <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+                <ScrollView
+                    keyboardShouldPersistTaps="handled"
+                    contentContainerStyle={{
+                        paddingHorizontal: 20,
+                        paddingTop: 8,
+                        paddingBottom: 32,
+                        gap: 16,
+                    }}>
+                    {shown.children}
+                </ScrollView>
+            </KeyboardAvoidingView>
+        </SafeAreaView>
+    )
+}

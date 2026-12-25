@@ -21,6 +21,7 @@ import { ActionButton } from '../components/primitives/ActionButton'
 import { BottomSheet } from '../components/primitives/BottomSheet'
 import { ButtonGroup } from '../components/primitives/ButtonGroup'
 import { SearchField } from '../components/primitives/SearchField'
+import { SubPage } from '../components/primitives/SubPage'
 import { ScreenHeader } from '../components/ScreenHeader'
 import { showToast } from '../components/Toast'
 import { ErrorBanner, IconButton, LoadingRow, Segmented } from '../components/ui'
@@ -866,7 +867,7 @@ function MediaSheet({
     ].flatMap(fact => fact ?? [])
 
     return (
-        <BottomSheet visible onClose={onClose} title={item.fileName}>
+        <SubPage visible onClose={onClose} title={item.fileName}>
             <View style={{ gap: 14 }}>
                 {isLibraryImage(item) && connection !== null && projectId !== null ? (
                     <Image
@@ -992,7 +993,7 @@ function MediaSheet({
                     onPress={onRemove}
                 />
             </View>
-        </BottomSheet>
+        </SubPage>
     )
 }
 

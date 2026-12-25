@@ -149,6 +149,7 @@ function RootLayout() {
                 <Stack.Screen name="performance" />
                 <Stack.Screen name="approvals" />
                 <Stack.Screen name="publication" />
+                <Stack.Screen name="sub-page" />
                 <Stack.Screen name="publication-edit" />
                 <Stack.Screen name="publication-review-links" />
                 {/* A drag on the page must never be taken for the way back. */}

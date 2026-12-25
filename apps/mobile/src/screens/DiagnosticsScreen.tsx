@@ -8,10 +8,10 @@ import { FactRow } from '../components/FactRow'
 import { useSending } from '../components/FormBody'
 import { Page } from '../components/PageState'
 import { ActionButton } from '../components/primitives/ActionButton'
-import { BottomSheet } from '../components/primitives/BottomSheet'
 import { ButtonGroup } from '../components/primitives/ButtonGroup'
 import { GroupedSection } from '../components/primitives/GroupedSection'
 import { PageScroll } from '../components/primitives/PageScroll'
+import { SubPage } from '../components/primitives/SubPage'
 import { Block } from '../components/project/Block'
 import { showToast } from '../components/Toast'
 import { ErrorBanner, MutedText } from '../components/ui'
@@ -234,7 +234,7 @@ function ReportSheet({
         }
     }
     return (
-        <BottomSheet visible onClose={onClose} title={say('diagnostics_report_title')}>
+        <SubPage visible onClose={onClose} title={say('diagnostics_report_title')}>
             <View style={{ gap: 14 }}>
                 <MutedText>{say('diagnostics_report_review')}</MutedText>
                 <ActionButton
@@ -270,6 +270,6 @@ function ReportSheet({
                     {report}
                 </Text>
             </View>
-        </BottomSheet>
+        </SubPage>
     )
 }

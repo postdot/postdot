@@ -24,6 +24,7 @@ import { useCachedQuery } from '../../lib/use-query'
 import { ChoiceRow } from '../ChoiceRow'
 import { ActionButton } from '../primitives/ActionButton'
 import { BottomSheet } from '../primitives/BottomSheet'
+import { SubPage } from '../primitives/SubPage'
 import { TextField } from '../primitives/TextField'
 import { SecretBox } from '../SecretBox'
 import { ErrorBanner, MutedText, Segmented } from '../ui'
@@ -143,7 +144,7 @@ export function ApiKeySheet({
             </BottomSheet>
         )
     return (
-        <BottomSheet
+        <SubPage
             visible
             onClose={onClose}
             canDismiss={() => !busy}
@@ -235,6 +236,6 @@ export function ApiKeySheet({
                     onPress={() => void save()}
                 />
             </View>
-        </BottomSheet>
+        </SubPage>
     )
 }
