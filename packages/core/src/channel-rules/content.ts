@@ -1,4 +1,4 @@
-/** Browser-only projection. The API remains authoritative for profile validation. */
+/** What an editor can change of a profile. The API remains authoritative for profile validation. */
 type ObjectValue = Record<string, unknown>
 export type BuilderReason = 'provider' | 'complex' | 'relation' | 'mismatch'
 export interface BuilderField {

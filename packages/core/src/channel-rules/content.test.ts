@@ -1,14 +1,13 @@
 import { describe, expect, test } from 'bun:test'
 
-import { ChannelProfileCompiler, type ChannelProfileDefinition } from '@postdot/core'
-
+import { ChannelProfileCompiler, type ChannelProfileDefinition } from '../index'
 import {
     editBuilderField,
     projectBuilderFields,
     compareBuilderRules,
     setBuilderTitleMode,
-} from './channel-content-builder'
-import { channelProfileTemplates } from './channel-profile-presets'
+} from './content'
+import { channelProfileTemplates } from './templates'
 
 function fixture() {
     return structuredClone(channelProfileTemplates[0]!.profile) as unknown as Record<

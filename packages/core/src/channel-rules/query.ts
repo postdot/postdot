@@ -1,4 +1,4 @@
-import { projectMappedRequest } from './channel-request-builder'
+import { projectMappedRequest } from './request'
 
 type RecordValue = Record<string, unknown>
 

@@ -13,6 +13,7 @@
         "./assistant-conversation": "./src/assistant-conversation.ts",
         "./assistant-models": "./src/assistant-models.ts",
         "./assistant-settings-forms": "./src/assistant-settings-forms.ts",
+        "./channel-rules": "./src/channel-rules/index.ts",
         "./csv-import": "./src/csv-import.ts"
     },
     "scripts": {

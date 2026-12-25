@@ -4,9 +4,8 @@ import {
     createManualChannelProfile,
     validateDeclarativeHttpExecution,
     type DeclarativeHttpExecutionContract,
-} from '@postdot/core'
-
-import { compareQuery, editQuery, projectQuery } from './channel-query-builder'
+} from '../index'
+import { compareQuery, editQuery, projectQuery } from './query'
 
 function fixture() {
     return {

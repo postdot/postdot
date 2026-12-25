@@ -1,16 +1,13 @@
 import { expect, test } from 'bun:test'
 
-import {
-    validateDeclarativeHttpExecution,
-    type DeclarativeHttpExecutionContract,
-} from '@postdot/core'
-
+import { validateDeclarativeHttpExecution, type DeclarativeHttpExecutionContract } from '../index'
+import { editableProfile } from './definition'
 import {
     compareMappedRequests,
     editMappedRequest,
     projectMappedRequest,
     type RequestEdit,
-} from './channel-request-builder'
+} from './request'
 
 function fixture(bodyKind: 'json' | 'form' | 'multipart' = 'json') {
     const body =
@@ -177,7 +174,7 @@ test('reassigns response codes atomically without losing extraction pointers', (
 })
 
 test('parses code lists strictly instead of coercing ranges or expressions', async () => {
-    const { parseRequestStatuses } = await import('./channel-request-builder')
+    const { parseRequestStatuses } = await import('./request')
     expect(parseRequestStatuses('200, 201 202')).toEqual([200, 201, 202])
     for (const value of ['', '20e1', '200-299', '99', '600', '200.0', '200, nope'])
         expect(parseRequestStatuses(value)).toBeNull()
@@ -264,4 +261,12 @@ test('pointer validation agrees with the domain, including escaped keys and empt
         })
         expect(result.ok).toBe(valid)
     }
+})
+
+test('still reads the request once the profile holds only what is edited', () => {
+    const editable = editableProfile(fixture())
+    expect(Object.hasOwn(editable, 'origin')).toBe(false)
+    expect(projectMappedRequest(editable)?.method).toBe('POST')
+    expect(editMappedRequest(editable, { kind: 'method', value: 'PUT' }).ok).toBe(true)
+    expect(projectMappedRequest({ ...editable, origin: 'built_in' })).toBeNull()
 })

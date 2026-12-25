@@ -6,6 +6,7 @@ export type MenuIcon =
     | 'bot'
     | 'camera'
     | 'check'
+    | 'checklist'
     | 'chevronLeft'
     | 'chevronRight'
     | 'clock'

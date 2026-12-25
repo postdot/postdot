@@ -11,6 +11,7 @@ const SYMBOLS = {
     bot: 'sparkles',
     camera: 'camera',
     check: 'checkmark',
+    checklist: 'checklist',
     chevronLeft: 'chevron.left',
     chevronRight: 'chevron.right',
     clock: 'clock',

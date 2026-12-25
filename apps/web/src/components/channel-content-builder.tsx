@@ -1,3 +1,12 @@
+import {
+    builderRecord,
+    setBuilderTitleMode,
+    type BuilderTitleMode,
+    editBuilderField,
+    projectBuilderFields,
+    type BuilderEdit,
+    type BuilderReason,
+} from '@postdot/core/channel-rules'
 import { Alert, AlertDescription, AlertTitle } from '@postdot/ui/components/alert'
 import { Checkbox } from '@postdot/ui/components/checkbox'
 import { Disclosure } from '@postdot/ui/components/disclosure'
@@ -15,15 +24,6 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react'
 
 import { ChannelComposerPreview } from '@/components/channel-composer-preview'
 import { ChannelRequestBuilder } from '@/components/channel-request-builder'
-import {
-    builderRecord,
-    setBuilderTitleMode,
-    type BuilderTitleMode,
-    editBuilderField,
-    projectBuilderFields,
-    type BuilderEdit,
-    type BuilderReason,
-} from '@/lib/channel-content-builder'
 import { formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import { parseLocalizedNumber } from '@/lib/localized-number'
