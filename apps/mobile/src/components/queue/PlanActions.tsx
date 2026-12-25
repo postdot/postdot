@@ -35,9 +35,10 @@ import { ActionButton } from '../primitives/ActionButton'
 import { BottomSheet } from '../primitives/BottomSheet'
 import { showToast } from '../Toast'
 import { CadenceConfirm, DateTimePickerFields, ErrorBanner, MutedText } from '../ui'
+import { ChannelChoices } from './ChannelChoices'
 import { CheckMark } from './CheckMark'
 
-type Panel = 'time' | 'tags' | 'refused'
+type Panel = 'time' | 'tags' | 'channels' | 'refused'
 
 interface Refused {
     readonly title: string
@@ -110,6 +111,8 @@ export function PlanActions({
         readonly shift?: Shift
         readonly addTagIds?: readonly string[]
         readonly removeTagIds?: readonly string[]
+        readonly addChannelIds?: readonly string[]
+        readonly removeChannelIds?: readonly string[]
     }) {
         if (client === null || projectId === null) return
         const result = await bulkEditPublications(client, projectId, { postIds, ...input })
@@ -300,6 +303,9 @@ export function PlanActions({
                     open('time')
                 )}
                 {action('tag', say('queue_bulk_edit_tags_label'), none, () => open('tags'))}
+                {action('layers', say('queue_bulk_edit_channels_label'), none, () =>
+                    open('channels')
+                )}
                 {action('trash', say('queue_cancel'), waiting.length === 0, askToCancel)}
             </View>
 
@@ -417,6 +423,21 @@ export function PlanActions({
                         )
                     })}
                 </View>
+            </BottomSheet>
+
+            <BottomSheet
+                visible={panel === 'channels'}
+                onClose={() => setPanel(null)}
+                canDismiss={() => !busy}
+                title={say('queue_bulk_edit_channels_label')}>
+                {error === null ? null : <ErrorBanner message={error} />}
+                {panel === 'channels' ? (
+                    <ChannelChoices
+                        postIds={postIds}
+                        busy={busy}
+                        onApply={input => void change(() => edit(input))}
+                    />
+                ) : null}
             </BottomSheet>
 
             <BottomSheet

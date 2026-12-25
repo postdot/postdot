@@ -18,6 +18,7 @@ export type MenuIcon =
     | 'layers'
     | 'lightbulb'
     | 'link'
+    | 'lock'
     | 'mention'
     | 'palette'
     | 'pen'

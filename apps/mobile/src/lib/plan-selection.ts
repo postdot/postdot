@@ -54,6 +54,17 @@ export function formerTimes(
     return times.length === publications.length ? Object.fromEntries(times) : null
 }
 
+/** What was seen before, brought up to date by what is on the screen now. */
+export function choiceItems(
+    before: readonly QueuePublication[],
+    now: readonly QueuePublication[]
+): readonly QueuePublication[] {
+    if (before.length === 0) return now
+    const current = new Set(now.map(({ id }) => id))
+    const left = before.filter(({ id }) => !current.has(id))
+    return left.length === 0 ? now : [...left, ...now]
+}
+
 export type TagUse = 'all' | 'some' | 'none'
 
 /** Whether the chosen posts carry a tag: on every one, on some, or on none. */
@@ -66,6 +77,34 @@ export function tagUse(
         items.some(item => item.postId === id && item.tagIds.includes(tagId))
     ).length
     return carrying === 0 ? 'none' : carrying === postIds.length ? 'all' : 'some'
+}
+
+/** Whether the chosen posts go to a channel. A canceled one is behind them. */
+export function channelUse(
+    items: readonly QueuePublication[],
+    postIds: readonly string[],
+    channelId: string
+): TagUse {
+    const going = postIds.filter(id =>
+        items.some(
+            item => item.postId === id && item.channelId === channelId && item.state !== 'cancelled'
+        )
+    ).length
+    return going === 0 ? 'none' : going === postIds.length ? 'all' : 'some'
+}
+
+/** What is asked of each channel; a channel that is not here stays as it is. */
+export type ChannelWishes = Readonly<Record<string, 'add' | 'remove'>>
+
+/** A tap on a channel: from some posts to all of them, to none, and back to how it was. */
+export function wishAfterTap(wishes: ChannelWishes, channelId: string, use: TagUse): ChannelWishes {
+    const { [channelId]: wish, ...others } = wishes
+    if (wish === undefined) return { ...others, [channelId]: use === 'all' ? 'remove' : 'add' }
+    return use === 'some' && wish === 'add' ? { ...others, [channelId]: 'remove' } : others
+}
+
+export function wishedUse(wish: 'add' | 'remove' | undefined, use: TagUse): TagUse {
+    return wish === undefined ? use : wish === 'add' ? 'all' : 'none'
 }
 
 const refusals: Readonly<Record<string, StudioMessageKey>> = {

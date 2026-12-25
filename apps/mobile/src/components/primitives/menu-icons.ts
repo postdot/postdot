@@ -21,6 +21,7 @@ export const MENU_ICONS: Record<MenuIcon, number> = {
     key: require('../../../assets/menu/key.xml'),
     lightbulb: require('../../../assets/menu/lightbulb.xml'),
     link: require('../../../assets/menu/link.xml'),
+    lock: require('../../../assets/menu/lock.xml'),
     mention: require('../../../assets/menu/mention.xml'),
     pen: require('../../../assets/menu/pen.xml'),
     pin: require('../../../assets/menu/pin.xml'),

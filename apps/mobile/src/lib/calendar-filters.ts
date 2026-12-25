@@ -56,6 +56,8 @@ export function applyCalendarFilters(
     const wanted: readonly string[] = states
     return items.filter(
         item =>
+            // What was canceled leaves the plan, as in Studio; the List keeps it under its own tab.
+            item.state !== 'cancelled' &&
             (channelIds.length === 0 || channelIds.includes(item.channelId)) &&
             (wanted.length === 0 || wanted.includes(calendarState(item, now))) &&
             (!assignedToMe || me === null || item.assigneeUserId === me)

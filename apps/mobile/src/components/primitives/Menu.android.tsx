@@ -13,10 +13,13 @@ import { Fragment, useEffect, useState } from 'react'
 import { BackHandler, Pressable, View } from 'react-native'
 import { KeyboardController, useKeyboardState } from 'react-native-keyboard-controller'
 
+import { shortValue, submenuAt } from '../../lib/menu-path'
 import { useApp } from '../../lib/state'
 import { fontFor } from '../../lib/theme'
 import { MENU_ICONS } from './menu-icons'
 import type { MenuItem, MenuProps } from './menu-types'
+
+const START: readonly string[] = []
 
 /** As long as Android takes to fold a menu. */
 const LEAVE_MS = 250
@@ -45,13 +48,15 @@ export function Menu({
     const [open, setOpen] = useState(false)
     const [mounted, setMounted] = useState(false)
     const [inset, setInset] = useState(0)
-    const [submenuId, setSubmenuId] = useState<string | null>(null)
+    // The submenus gone through, from the first.
+    const [path, setPath] = useState<readonly string[]>(START)
+    const goBack = () => setPath(before => before.slice(0, -1))
     // A menu that took the focus would put the keyboard away, and the page would move under it.
     const typing = useKeyboardState(state => state.isVisible)
     const [keepsKeyboard, setKeepsKeyboard] = useState(false)
     const closeMenu = () => {
         setOpen(false)
-        setSubmenuId(null)
+        setPath(START)
     }
     useEffect(() => {
         if (open || !mounted) return
@@ -59,14 +64,14 @@ export function Menu({
         return () => clearTimeout(timer)
     }, [open, mounted])
     useEffect(() => {
-        if (!open || (!keepsKeyboard && submenuId === null)) return
+        if (!open || (!keepsKeyboard && path.length === 0)) return
         const back = BackHandler.addEventListener('hardwareBackPress', () => {
-            if (submenuId !== null) setSubmenuId(null)
+            if (path.length > 0) goBack()
             else closeMenu()
             return true
         })
         return () => back.remove()
-    }, [open, keepsKeyboard, submenuId])
+    }, [open, keepsKeyboard, path])
 
     // The button moves down with the keyboard: a menu opened over it has lost its place.
     useEffect(() => {
@@ -74,10 +79,7 @@ export function Menu({
     }, [keepsKeyboard, typing])
 
     const shown = groups.filter(items => items.length > 0)
-    const submenu =
-        submenuId === null
-            ? undefined
-            : shown.flat().find(item => item.id === submenuId && (item.items?.length ?? 0) > 0)
+    const submenu = submenuAt(shown, path)
     const row = (item: MenuItem) => {
         const hasChildren = item.items !== undefined && item.items.length > 0
         const color =
@@ -93,7 +95,7 @@ export function Menu({
                 modifiers={[defaultMinSize({ minWidth: 200, minHeight: 48 })]}
                 onClick={() => {
                     if (hasChildren) {
-                        setSubmenuId(item.id)
+                        setPath(before => [...before, item.id])
                         return
                     }
                     closeMenu()
@@ -119,7 +121,7 @@ export function Menu({
                             <Text
                                 color={theme.muted}
                                 style={{ fontFamily: fontFor(400, locale), fontSize: 13 }}>
-                                {item.value}
+                                {shortValue(item.value)}
                             </Text>
                         ) : (
                             <Icon
@@ -147,7 +149,7 @@ export function Menu({
                 onPress={() => {
                     void Haptics.selectionAsync().catch(() => undefined)
                     setKeepsKeyboard(typing && KeyboardController.isVisible())
-                    setSubmenuId(null)
+                    setPath(START)
                     setMounted(true)
                     setOpen(true)
                 }}
@@ -187,7 +189,7 @@ export function Menu({
                                             modifiers={[
                                                 defaultMinSize({ minWidth: 200, minHeight: 48 }),
                                             ]}
-                                            onClick={() => setSubmenuId(null)}>
+                                            onClick={goBack}>
                                             <DropdownMenuItem.LeadingIcon>
                                                 <Icon
                                                     source={
