@@ -349,7 +349,7 @@ export const queryKeys = {
     workspaceClients: (workspaceId: string) => `${queryKeys.workspaces()}-clients:${workspaceId}`,
     clientLinks: (clientId: string) => `${queryKeys.workspaces()}-client-links:${clientId}`,
     projectMembers: (projectId: string) => `${queryKeys.project(projectId)}members`,
-    people: (projectId: string) => `${queryKeys.project(projectId)}people-and-groups`,
+    people: (projectId: string) => `${queryKeys.project(projectId)}people-and-access`,
     activity: (projectId: string, kind: string) =>
         `${queryKeys.project(projectId)}activity:${kind}`,
     ideas: (projectId: string) => `${queryKeys.project(projectId)}ideas`,
