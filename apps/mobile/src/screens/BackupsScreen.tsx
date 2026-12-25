@@ -1,6 +1,6 @@
 import type { PostdotClient } from '@postdot/client'
 import { useEffect, useState } from 'react'
-import { Linking, RefreshControl, ScrollView, View } from 'react-native'
+import { Linking, RefreshControl, View } from 'react-native'
 
 import {
     BucketSheet,
@@ -18,6 +18,7 @@ import { Disclosure } from '../components/primitives/Disclosure'
 import { GroupedSection } from '../components/primitives/GroupedSection'
 import type { MenuProps } from '../components/primitives/menu-types'
 import { MenuRow } from '../components/primitives/MenuRow'
+import { PageScroll } from '../components/primitives/PageScroll'
 import { SettingsRow } from '../components/primitives/SettingsRow'
 import { SwitchRow } from '../components/primitives/SwitchRow'
 import { Block } from '../components/project/Block'
@@ -190,7 +191,7 @@ function BackupList({
             <Page title={say('installation_backups_title')} onClose={onClose} query={query}>
                 {data =>
                     data.available ? (
-                        <ScrollView
+                        <PageScroll
                             contentContainerStyle={{ padding: 16, gap: 24, paddingBottom: 48 }}
                             refreshControl={
                                 <RefreshControl
@@ -279,7 +280,7 @@ function BackupList({
                             <Disclosure label={say('backups_history_title')}>
                                 <History client={client} />
                             </Disclosure>
-                        </ScrollView>
+                        </PageScroll>
                     ) : (
                         <View style={{ padding: 16, gap: 16 }}>
                             <EmptyState

@@ -3,7 +3,6 @@ import { describe, expect, it } from 'bun:test'
 import {
     groupSearchResults,
     publicationForPost,
-    searchKindLabelKey,
     searchQueryReady,
     searchResultProjectId,
     summarizeGroupState,
@@ -31,16 +30,6 @@ describe('searchQueryReady', () => {
         expect(searchQueryReady('  a ')).toBe(false)
         expect(searchQueryReady('ab')).toBe(true)
         expect(searchQueryReady(' launch ')).toBe(true)
-    })
-})
-
-describe('searchKindLabelKey', () => {
-    it('names every kind with an existing catalog label', () => {
-        expect(searchKindLabelKey(result('post'))).toBe('search_kind_post')
-        expect(searchKindLabelKey(result('channel'))).toBe('search_kind_channel')
-        expect(searchKindLabelKey(result('project'))).toBe('project_label')
-        expect(searchKindLabelKey(result('media'))).toBe('media_label')
-        expect(searchKindLabelKey(result('publication'))).toBe('inbox_publication')
     })
 })
 

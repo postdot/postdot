@@ -15,25 +15,33 @@ export interface SearchResultItem {
     readonly contentType?: string | null
 }
 
+/** Somebody of a project or a workspace. The server lists them apart, to who may see them. */
+export interface SearchPerson {
+    readonly kind: 'person'
+    readonly id: string
+    readonly entry: 'member' | 'invitation'
+    readonly scope: 'project' | 'workspace'
+    readonly scopeId: string
+    readonly scopeName: string
+    readonly title: string
+    readonly description: string
+}
+
+/** Studio's kinds, in its order. */
+export const searchScopes = [
+    'all',
+    'settings',
+    'post',
+    'channel',
+    'media',
+    'project',
+    'person',
+] as const
+export type SearchScope = (typeof searchScopes)[number]
+
 /** The server refuses a shorter query, so the screen waits for two characters. */
 export function searchQueryReady(query: string): boolean {
     return query.trim().length >= 2
-}
-
-/** The small kind word over one result, reusing the catalog's own labels. */
-export function searchKindLabelKey(result: SearchResultItem): MessageKey {
-    switch (result.kind) {
-        case 'post':
-            return 'search_kind_post'
-        case 'channel':
-            return 'search_kind_channel'
-        case 'project':
-            return 'project_label'
-        case 'media':
-            return 'media_label'
-        case 'publication':
-            return 'inbox_publication'
-    }
 }
 
 /** The project a result belongs to; a project result belongs to itself. */

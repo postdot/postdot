@@ -49,7 +49,7 @@ import {
 } from './media-metadata'
 import { noteWrite } from './query-cache'
 import { reachability } from './reachability'
-import type { SearchResultItem } from './search'
+import type { SearchPerson, SearchResultItem } from './search'
 import type { ProjectPostPolicy, TrashedPost } from './trash'
 import type { ServerEmojiSet, SuggestedAccount } from './word-suggestions'
 
@@ -1917,6 +1917,23 @@ export async function searchPostdot(
                 })
             ).results
     )
+}
+
+/** People stay out of the other search: only a project or a workspace that shows them answers. */
+export async function searchPeople(
+    client: PostdotClient,
+    query: string,
+    signal?: AbortSignal
+): Promise<readonly SearchPerson[]> {
+    return withReadSignal(signal, async () => {
+        const { results } = unwrap(
+            await client.api.search.get({
+                query: { q: query, kind: 'person' },
+                ...readOptions(signal),
+            })
+        ) as { readonly results: readonly (SearchResultItem | SearchPerson)[] }
+        return results.filter(result => result.kind === 'person')
+    })
 }
 
 /** The last days of the project, or an exact window, of all its channels or one of them. */

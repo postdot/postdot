@@ -7,7 +7,8 @@ import { ChannelAvatar } from '../brand/ChannelAvatar'
 import { ProjectMark } from '../brand/ProjectMark'
 import type { MenuPicture } from './menu-types'
 
-export const MENU_MARK = 28
+/** As wide as the place of an icon, so the names of a menu stay in line. */
+export const MENU_MARK = 24
 
 /** The picture of a project, a channel or a client in front of its name, as Studio shows it. */
 export function MenuMark({

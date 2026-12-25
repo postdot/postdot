@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router'
 import { useCallback, useState } from 'react'
-import { Pressable, ScrollView, Text, View } from 'react-native'
+import { Pressable, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
 import { HelpBlock } from '../components/account/HelpBlock'
@@ -13,6 +13,7 @@ import { BottomSheet } from '../components/primitives/BottomSheet'
 import { GroupedSection } from '../components/primitives/GroupedSection'
 import { placePicture } from '../components/primitives/menu-types'
 import { MenuRow } from '../components/primitives/MenuRow'
+import { PageScroll } from '../components/primitives/PageScroll'
 import { SettingsRow } from '../components/primitives/SettingsRow'
 import { currentProject, serverHostLabel } from '../components/tabs/tabs-logic'
 import { listAssistantModelChoices, readInstallationAccess } from '../lib/api'
@@ -119,7 +120,7 @@ export function SettingsScreen({ onClose }: { readonly onClose: () => void }) {
                 </Text>
             </View>
 
-            <ScrollView
+            <PageScroll
                 style={{ flex: 1 }}
                 contentInsetAdjustmentBehavior="automatic"
                 keyboardShouldPersistTaps="handled"
@@ -243,7 +244,7 @@ export function SettingsScreen({ onClose }: { readonly onClose: () => void }) {
                         }
                     />
                 </GroupedSection>
-            </ScrollView>
+            </PageScroll>
 
             <BottomSheet
                 visible={languageOpen}

@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native'
 
 import { useApp } from '../../lib/state'
 import { fontFor, RADIUS } from '../../lib/theme'
+import { PageSection } from './PageScroll'
 
 /**
  * Inset grouped list: one raised surface with hairline dividers
@@ -20,7 +21,7 @@ export function GroupedSection({
     const rows = Children.toArray(children)
 
     return (
-        <View style={{ gap: 8 }}>
+        <PageSection title={title}>
             {title !== undefined ? (
                 <Text
                     accessibilityRole="header"
@@ -55,6 +56,6 @@ export function GroupedSection({
                     </Fragment>
                 ))}
             </View>
-        </View>
+        </PageSection>
     )
 }

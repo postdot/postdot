@@ -17,6 +17,7 @@ import { PostPreview } from '../components/PostPreview'
 import { assetPicture } from '../components/preview-pictures'
 import { ActionButton } from '../components/primitives/ActionButton'
 import { BottomSheet } from '../components/primitives/BottomSheet'
+import { ButtonGroup, IconButtonFace } from '../components/primitives/ButtonGroup'
 import { Menu } from '../components/primitives/Menu'
 import type { MenuItem } from '../components/primitives/menu-types'
 import { TextField } from '../components/primitives/TextField'
@@ -115,7 +116,7 @@ import { canShareOut, shareOut } from '../lib/share'
 import { useApp } from '../lib/state'
 import { tagNamesFor } from '../lib/tags'
 import { contentTextStyle } from '../lib/text-direction'
-import { fontFor, RADIUS } from '../lib/theme'
+import { fontFor } from '../lib/theme'
 import { useCachedQuery } from '../lib/use-query'
 
 const stateKeys: Record<string, MessageKey> = {
@@ -2151,12 +2152,12 @@ function PublicationDetail({
             ) : null}
 
             {actions.primary !== null || bodyBlock !== null || menuGroups.length > 0 ? (
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                <ButtonGroup>
                     {actions.primary === 'edit_post' ? (
                         <ActionButton
                             label={t('compose_edit')}
                             icon="pen"
-                            style={{ flex: 1, minHeight: 44 }}
+                            style={{ flex: 1 }}
                             disabled={busy !== null}
                             onPress={() => {
                                 onClose()
@@ -2170,7 +2171,7 @@ function PublicationDetail({
                             loading={busy === 'retry'}
                             disabled={busy !== null}
                             onPress={() => void doRetry()}
-                            style={{ flex: 1, minHeight: 44 }}
+                            style={{ flex: 1 }}
                         />
                     ) : actions.primary === 'share_manual' ? (
                         <ActionButton
@@ -2179,7 +2180,7 @@ function PublicationDetail({
                             loading={handing}
                             disabled={busy !== null || handing || text === null}
                             onPress={() => void handOver()}
-                            style={{ flex: 1, minHeight: 44 }}
+                            style={{ flex: 1 }}
                         />
                     ) : actions.primary === 'mark_published' ? (
                         publishConfirmOpen && actions.needsMarkConfirm ? (
@@ -2190,14 +2191,13 @@ function PublicationDetail({
                                     loading={busy === 'publish'}
                                     disabled={busy !== null}
                                     onPress={() => void doPublish()}
-                                    style={{ flex: 1, minHeight: 44 }}
+                                    style={{ flex: 1 }}
                                 />
                                 <ActionButton
                                     label={t('common_cancel')}
                                     variant="ghost"
                                     disabled={busy !== null}
                                     onPress={() => setPublishConfirmOpen(false)}
-                                    style={{ minHeight: 44 }}
                                 />
                             </>
                         ) : (
@@ -2213,7 +2213,7 @@ function PublicationDetail({
                                         void doPublish()
                                     }
                                 }}
-                                style={{ flex: 1, minHeight: 44 }}
+                                style={{ flex: 1 }}
                             />
                         )
                     ) : actions.primary === 'confirm_planned' ? (
@@ -2223,7 +2223,7 @@ function PublicationDetail({
                             loading={busy === 'confirm'}
                             disabled={busy !== null}
                             onPress={() => void doConfirmPlanned()}
-                            style={{ flex: 1, minHeight: 44 }}
+                            style={{ flex: 1 }}
                         />
                     ) : actions.primary === 'reschedule' ? (
                         <ActionButton
@@ -2234,7 +2234,7 @@ function PublicationDetail({
                                 if (rescheduleOpen) setRescheduleOpen(false)
                                 else openReschedule()
                             }}
-                            style={{ flex: 1, minHeight: 44 }}
+                            style={{ flex: 1 }}
                         />
                     ) : actions.primary === 'restore' ? (
                         <ActionButton
@@ -2245,7 +2245,7 @@ function PublicationDetail({
                             loading={busy === 'restore'}
                             disabled={busy !== null}
                             onPress={() => void doRestore()}
-                            style={{ flex: 1, minHeight: 44 }}
+                            style={{ flex: 1 }}
                         />
                     ) : actions.primary === 'undo_publish' && !undoOffered ? (
                         <ActionButton
@@ -2256,11 +2256,9 @@ function PublicationDetail({
                             loading={busy === 'undo'}
                             disabled={busy !== null}
                             onPress={() => void doUndo()}
-                            style={{ flex: 1, minHeight: 44 }}
+                            style={{ flex: 1 }}
                         />
-                    ) : (
-                        <View style={{ flex: 1 }} />
-                    )}
+                    ) : null}
                     {bodyBlock !== null ? (
                         <IconButton
                             icon={copied === 'body' ? 'check' : 'copy'}
@@ -2273,21 +2271,11 @@ function PublicationDetail({
                         <Menu
                             label={t('pub_more_actions')}
                             groups={menuGroups}
-                            disabled={busy !== null}
-                            style={{
-                                width: 44,
-                                height: 44,
-                                borderRadius: RADIUS,
-                                borderCurve: 'continuous',
-                                backgroundColor: theme.recessed,
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                opacity: busy !== null ? 0.45 : 1,
-                            }}>
-                            <SolarIcon name="dots" color={theme.ink} size={20} />
+                            disabled={busy !== null}>
+                            <IconButtonFace icon="dots" disabled={busy !== null} />
                         </Menu>
                     ) : null}
-                </View>
+                </ButtonGroup>
             ) : null}
 
             {cadence?.kind === 'retry' ? (

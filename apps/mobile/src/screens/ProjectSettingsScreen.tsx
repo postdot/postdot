@@ -5,16 +5,7 @@ import {
 } from '@postdot/core'
 import { useRouter } from 'expo-router'
 import { useMemo, useState } from 'react'
-import {
-    Keyboard,
-    Pressable,
-    RefreshControl,
-    ScrollView,
-    Share,
-    Switch,
-    Text,
-    View,
-} from 'react-native'
+import { Keyboard, Pressable, RefreshControl, Share, Switch, Text, View } from 'react-native'
 
 import { ChoiceRow } from '../components/ChoiceRow'
 import { SolarIcon } from '../components/Icon'
@@ -23,6 +14,7 @@ import { Page } from '../components/PageState'
 import { ActionButton } from '../components/primitives/ActionButton'
 import { BottomSheet } from '../components/primitives/BottomSheet'
 import { GroupedSection } from '../components/primitives/GroupedSection'
+import { PageScroll } from '../components/primitives/PageScroll'
 import { SettingsRow } from '../components/primitives/SettingsRow'
 import { TextField as LineField } from '../components/primitives/TextField'
 import { Block } from '../components/project/Block'
@@ -144,7 +136,7 @@ export function ProjectSettingsScreen({ onClose }: { readonly onClose: () => voi
         <>
             <Page title={say('nav_project_configuration')} onClose={onClose} query={query}>
                 {({ removal, guidelines, canGuide, links }) => (
-                    <ScrollView
+                    <PageScroll
                         contentContainerStyle={{ padding: 12, paddingBottom: 48, gap: 24 }}
                         refreshControl={
                             <RefreshControl
@@ -299,7 +291,7 @@ export function ProjectSettingsScreen({ onClose }: { readonly onClose: () => voi
                         <WebhooksBlock />
                         <RetentionBlock />
                         <LifecycleBlock kind="project" id={projectId} onLeft={onClose} />
-                    </ScrollView>
+                    </PageScroll>
                 )}
             </Page>
             <BottomSheet

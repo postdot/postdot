@@ -1,12 +1,13 @@
 import type { PostdotClient } from '@postdot/client'
 import { useRouter } from 'expo-router'
-import { RefreshControl, ScrollView } from 'react-native'
+import { RefreshControl } from 'react-native'
 
 import { SolarIcon } from '../components/Icon'
 import { Page } from '../components/PageState'
 import { ActionButton } from '../components/primitives/ActionButton'
 import { GroupedSection } from '../components/primitives/GroupedSection'
 import { MenuRow } from '../components/primitives/MenuRow'
+import { PageScroll } from '../components/primitives/PageScroll'
 import { SettingsRow } from '../components/primitives/SettingsRow'
 import { SwitchRow } from '../components/primitives/SwitchRow'
 import { Block } from '../components/project/Block'
@@ -48,7 +49,7 @@ export function InstallationScreen({ onClose }: { readonly onClose: () => void }
         <Page title={say('nav_installation')} onClose={onClose} query={query}>
             {data =>
                 client === null ? null : (
-                    <ScrollView
+                    <PageScroll
                         contentContainerStyle={{ padding: 16, gap: 24, paddingBottom: 48 }}
                         refreshControl={
                             <RefreshControl
@@ -63,7 +64,7 @@ export function InstallationScreen({ onClose }: { readonly onClose: () => void }
                             busy={busy}
                             run={work => void change(work)}
                         />
-                    </ScrollView>
+                    </PageScroll>
                 )
             }
         </Page>
