@@ -1,0 +1,94 @@
+---
+title: Linkpagina
+description: Geef je profielen één adres met je links dat altijd je nieuwste berichten toont.
+---
+
+Instagram, TikTok en X laten ruimte voor één link in een profiel. Een linkpagina is waar die link
+naartoe kan leiden: wie je bent, de paar adressen die ertoe doen en de berichten die je net hebt
+gepubliceerd. Postdot kent je berichten al, dus de pagina blijft actueel zonder dat iemand haar
+hoeft bij te houden.
+
+Elk project heeft één pagina. Niemand kan haar openen totdat een projecteigenaar haar aanzet.
+
+## De pagina maken
+
+1. Open **Projectinstellingen** en daarna **Linkpagina**.
+2. Controleer het adres. Postdot stelt er een voor op basis van de projectnaam, zoals
+   `postdot.example.com/l/field-notes`.
+3. Schrijf een titel en een korte beschrijving. Zonder titel toont de pagina de naam van het
+   project. De afbeelding is die van het project.
+4. Kies **Link toevoegen** voor elk adres dat je wilt delen. Een link opent een webpagina, een
+   e-mail (`mailto:hello@example.com`) of een telefoongesprek (`tel:+33612345678`).
+5. Bekijk het voorbeeld naast het formulier. Dat is de pagina zelf, precies zoals bezoekers haar
+   krijgen.
+6. Zet **Openbare pagina** aan en kopieer het adres naar je profielen.
+
+Sleep een link aan zijn handvat om hem te verplaatsen, of selecteer het handvat en druk op de
+pijltoetsen omhoog en omlaag. Via het menu van een link kun je hem ook uitlichten: hij wordt dan in
+volle kleur getoond. Er kan één link tegelijk uitgelicht zijn.
+
+## De berichten kiezen
+
+De pagina toont je laatste 3, 6 of 9 berichten, of geen. Een bericht dat een webadres noemt, leidt
+naar dat adres, omdat bezoekers via een "link in bio" daarnaar op zoek zijn. Het kleine teken van
+het netwerk leidt naar het bericht zelf. Een bericht dat op meerdere kanalen is gepubliceerd,
+verschijnt één keer.
+
+Kies onder **Nieuwste berichten** welke kanalen je wilt volgen. De eerste keer zijn je openbare
+kanalen al gekozen. Open **Berichten kiezen** om een bericht te verbergen of er één vooraan te
+houden.
+
+<Callout title="Alleen wat al openbaar is">
+    De pagina toont nooit een concept, een gepland bericht, een bericht dat je van het netwerk hebt
+    verwijderd, een bericht alleen voor volgers, een verborgen of privébericht, of een bericht
+    zonder webadres. Kanalen die door een besloten groep worden gelezen, zoals Discord en Slack,
+    kunnen de pagina niet vullen. Vul bij een handmatig gepubliceerd kanaal het adres van het
+    bericht in wanneer je het als gepubliceerd markeert.
+</Callout>
+
+Een nieuw of verwijderd bericht kan een minuut nodig hebben om bij te werken.
+
+## Uiterlijk
+
+De pagina volgt de lichte of donkere instelling van elke bezoeker, of blijft licht of donker.
+**Kleur** gebruikt je accent als achtergrond. Elk accent houdt de tekst goed leesbaar. Een pagina in
+het Arabisch, Perzisch, Urdu of Hebreeuws loopt van rechts naar links.
+
+De pagina bevat geen cookies en geen scripts en telt geen bezoekers. Zoekmachines worden gevraagd
+haar over te slaan, tenzij je **Zoekmachines toestaan** aanzet.
+
+## Het adres wijzigen of de pagina sluiten
+
+Als je het adres wijzigt, blijft het vorige adres 90 dagen lang naar je pagina verwijzen. Dat geeft
+je tijd om je profielen bij te werken.
+
+Zet **Openbare pagina** uit om de pagina te sluiten. Bezoekers krijgen direct een melding "niet
+gevonden", en je links blijven bewaard.
+
+Wil je een eigen domein gebruiken, verwijs het dan naar `/l/your-name` met de reverse proxy vóór
+Postdot.
+
+## Wie haar mag wijzigen
+
+| Rol       | Mag doen                                                     |
+| --------- | ------------------------------------------------------------ |
+| Kijker    | De instellingen van de pagina lezen                          |
+| Redacteur | De tekst, de links, de berichten en het uiterlijk wijzigen   |
+| Eigenaar  | Dit alles, de pagina aan- of uitzetten en het adres wijzigen |
+
+## Op de telefoon en vanaf de opdrachtregel
+
+Open in de mobiele app **Projectinstellingen** en daarna **Linkpagina**. Elke wijziging wordt meteen
+opgeslagen en het oog opent de openbare pagina.
+
+Met de CLI lees je de pagina en stuur je de revisie mee met wat je wijzigt:
+
+```sh
+postdot projects links-page get
+postdot projects links-page save --revision 0 --name field-notes --content page.json
+postdot projects links-page save --revision 1 --enabled true
+```
+
+`postdot projects links-page preview --output page.html` schrijft de pagina naar een bestand zonder
+iets op te slaan. De API en MCP bieden dezelfde acties; een agent vraagt om bevestiging voordat hij
+de pagina aanzet.

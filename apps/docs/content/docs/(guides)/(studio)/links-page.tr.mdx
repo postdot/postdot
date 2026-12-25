@@ -1,0 +1,90 @@
+---
+title: Bağlantı sayfası
+description: Profillerinize bağlantılarınızı toplayan ve her zaman son gönderilerinizi gösteren tek bir adres verin.
+---
+
+Instagram, TikTok ve X bir profilde yalnızca tek bir bağlantıya yer bırakır. Bağlantı sayfası o
+bağlantının gidebileceği yerdir: kim olduğunuz, önem taşıyan birkaç adres ve az önce yayınladığınız
+gönderiler. Postdot gönderilerinizi zaten bildiği için sayfa güncel kalır ve kimsenin onu ayrıca
+yönetmesi gerekmez.
+
+Her projenin bir sayfası vardır. Bir proje sahibi açana kadar kimse bu sayfayı açamaz.
+
+## Sayfayı oluşturun
+
+1. **Proje ayarları**, ardından **Bağlantı sayfası** bölümünü açın.
+2. Adresi kontrol edin. Postdot proje adından bir adres önerir; örneğin
+   `postdot.example.com/l/field-notes`.
+3. Bir başlık ve kısa bir açıklama yazın. Başlık yoksa sayfa projenin adını gösterir. Görseli
+   projenin görselidir.
+4. Vermek istediğiniz her adres için **Bağlantı ekle** seçeneğini seçin. Bir bağlantı bir web
+   sayfası, e-posta (`mailto:hello@example.com`) veya telefon araması (`tel:+33612345678`) açar.
+5. Formun yanındaki önizlemeye bakın. Ziyaretçilerin göreceği sayfanın kendisidir.
+6. **Herkese açık sayfa** seçeneğini açın, ardından adresi profillerinize kopyalayın.
+
+Bir bağlantıyı taşımak için tutamacından sürükleyin ya da tutamacı seçip yukarı ve aşağı ok
+tuşlarına basın. Bağlantının menüsü onu öne çıkarmanıza da olanak tanır: o zaman tam renkle
+gösterilir. Aynı anda yalnızca bir bağlantı öne çıkarılabilir.
+
+## Gönderileri seçin
+
+Sayfa son 3, 6 veya 9 gönderinizi gösterir ya da hiç göstermez. Bir web adresi içeren gönderi o
+adrese gider, çünkü "biyografideki bağlantı" üzerinden gelen kişinin aradığı şey budur. Ağın küçük
+işareti gönderinin kendisine gider. Birden fazla kanalda yayınlanan bir gönderi tek kez görünür.
+
+**Son gönderiler** altında izlenecek kanalları seçin. İlk seferde herkese açık kanallarınız zaten
+seçilidir. Bir gönderiyi gizlemek veya birini ilk sırada tutmak için **Gönderi seç** seçeneğini
+açın.
+
+<Callout title="Yalnızca zaten herkese açık olanlar">
+    Sayfa hiçbir zaman bir taslağı, zamanlanmış gönderiyi, ağından kaldırdığınız gönderiyi, yalnızca
+    takipçilere açık, liste dışı veya özel gönderiyi ya da web adresi olmayan bir gönderiyi
+    göstermez. Discord ve Slack gibi kapalı bir grubun okuduğu kanallar sayfayı besleyemez. Elle
+    yayınlanan bir kanal için, gönderiyi yayınlandı olarak işaretlerken adresini girin.
+</Callout>
+
+Yeni veya kaldırılmış bir gönderinin yansıması bir dakika sürebilir.
+
+## Görünüm
+
+Sayfa her ziyaretçinin açık veya koyu ayarına uyar ya da hep açık veya hep koyu kalır. **Renk**
+vurgu renginizi arka plan olarak kullanır. Her vurgu rengi metni kolay okunur tutar. Arapça, Farsça,
+Urduca veya İbranice yazılmış bir sayfa sağdan sola akar.
+
+Sayfada çerez ve betik yoktur; ziyaretçilerini saymaz. **Arama motorlarına izin ver** seçeneğini
+açmadığınız sürece arama motorlarından sayfayı dışarıda bırakmaları istenir.
+
+## Adresi değiştirin veya sayfayı kapatın
+
+Adresi değiştirirseniz önceki adres 90 gün boyunca sayfanıza yönlendirmeye devam eder. Bu size
+profillerinizi güncellemek için zaman tanır.
+
+Sayfayı kapatmak için **Herkese açık sayfa** seçeneğini kapatın. Ziyaretçiler anında "bulunamadı"
+yanıtı alır ve bağlantılarınız kayıtlı kalır.
+
+Kendi alan adınızı kullanmak için Postdot’un önündeki ters vekil sunucuyla onu `/l/your-name`
+yoluna yönlendirin.
+
+## Kimler değiştirebilir
+
+| Rol      | Yapabilecekleri                                                   |
+| -------- | ----------------------------------------------------------------- |
+| İzleyici | Sayfanın ayarlarını okumak                                        |
+| Editör   | Metni, bağlantıları, gönderileri ve görünümü değiştirmek          |
+| Sahip    | Bunların hepsi, sayfayı açmak veya kapatmak, adresini değiştirmek |
+
+## Telefonda ve komut satırından
+
+Mobil uygulamada **Proje ayarları**, ardından **Bağlantı sayfası** bölümünü açın. Her değişiklik
+anında kaydedilir ve göz simgesi herkese açık sayfayı açar.
+
+CLI ile sayfayı okuyun, sonra revizyonunu değiştirdiklerinizle birlikte gönderin:
+
+```sh
+postdot projects links-page get
+postdot projects links-page save --revision 0 --name field-notes --content page.json
+postdot projects links-page save --revision 1 --enabled true
+```
+
+`postdot projects links-page preview --output page.html` hiçbir şeyi kaydetmeden sayfayı bir
+dosyaya yazar. API ve MCP aynı işlemleri sunar; bir ajan sayfayı açmadan önce sorar.

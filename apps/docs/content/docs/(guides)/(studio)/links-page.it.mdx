@@ -1,0 +1,88 @@
+---
+title: Pagina dei link
+description: Dai ai tuoi profili un unico indirizzo che raccoglie i tuoi link e mostra sempre i tuoi ultimi post.
+---
+
+Instagram, TikTok e X lasciano spazio a un solo link nel profilo. Una pagina dei link è dove può
+portare quel link: chi sei, i pochi indirizzi che contano e i post che hai appena pubblicato.
+Postdot conosce già i tuoi post, quindi la pagina resta aggiornata senza che nessuno debba
+gestirla.
+
+Ogni progetto ha una pagina. Nessuno può aprirla finché un proprietario del progetto non la attiva.
+
+## Crea la pagina
+
+1. Apri **Impostazioni del progetto**, poi **Pagina dei link**.
+2. Controlla l'indirizzo. Postdot ne suggerisce uno dal nome del progetto, come
+   `postdot.example.com/l/field-notes`.
+3. Scrivi un titolo e una breve descrizione. Senza titolo, la pagina mostra il nome del progetto. La
+   sua immagine è quella del progetto.
+4. Scegli **Aggiungi un link** per ogni indirizzo che vuoi offrire. Un link apre una pagina web,
+   un'e-mail (`mailto:hello@example.com`) o una telefonata (`tel:+33612345678`).
+5. Guarda l'anteprima accanto al modulo. È la pagina stessa, così come la riceveranno i visitatori.
+6. Attiva **Pagina pubblica**, poi copia l'indirizzo nei tuoi profili.
+
+Trascina un link dalla sua maniglia per spostarlo, oppure seleziona la maniglia e premi le frecce
+su e giù. Il menu di un link ti permette anche di metterlo in evidenza: viene allora mostrato a
+colore pieno. Si può mettere in evidenza un solo link alla volta.
+
+## Scegli i post
+
+La pagina mostra gli ultimi 3, 6 o 9 post, oppure nessuno. Un post che indica un indirizzo web porta
+a quell'indirizzo, perché è ciò che cerca chi arriva da «link in bio». Il piccolo simbolo della rete
+porta al post stesso. Un post pubblicato su più canali appare una volta sola.
+
+Scegli i canali da seguire sotto **Ultimi post**. La prima volta i tuoi canali pubblici sono già
+selezionati. Apri **Scegli i post** per nascondere un post o tenerne uno per primo.
+
+<Callout title="Solo ciò che è già pubblico">
+    La pagina non mostra mai una bozza, un post programmato, un post rimosso dalla sua rete, un post
+    solo per follower, non in elenco o privato, né un post senza indirizzo web. I canali letti da un
+    gruppo chiuso, come Discord e Slack, non possono alimentare la pagina. Per un canale pubblicato
+    a mano, inserisci l'indirizzo del post quando lo segni come pubblicato.
+</Callout>
+
+Un post nuovo o rimosso può impiegare un minuto per comparire.
+
+## Aspetto
+
+La pagina segue l'impostazione chiara o scura di ciascun visitatore, oppure resta chiara o scura.
+**Colore** usa il tuo colore di accento come sfondo. Ogni accento mantiene il testo facile da
+leggere. Una pagina scritta in arabo, persiano, urdu o ebraico scorre da destra a sinistra.
+
+La pagina non ha cookie né script e non conta i visitatori. Ai motori di ricerca viene chiesto di
+escluderla, a meno che tu non attivi **Consenti i motori di ricerca**.
+
+## Cambia indirizzo o chiudi la pagina
+
+Se cambi indirizzo, quello precedente continua a portare alla tua pagina per 90 giorni. Così hai
+tempo per aggiornare i tuoi profili.
+
+Disattiva **Pagina pubblica** per chiudere la pagina. I visitatori ricevono subito una risposta
+«non trovato», e i tuoi link restano salvati.
+
+Per usare un tuo dominio, puntalo a `/l/your-name` con il reverse proxy davanti a Postdot.
+
+## Chi può modificarla
+
+| Ruolo          | Può fare                                                     |
+| -------------- | ------------------------------------------------------------ |
+| Visualizzatore | Leggere le impostazioni della pagina                         |
+| Editor         | Cambiare testo, link, post e aspetto                         |
+| Proprietario   | Tutto questo, attivare o disattivare la pagina, cambiare URL |
+
+## Sul telefono e da riga di comando
+
+Nell'app mobile, apri **Impostazioni del progetto**, poi **Pagina dei link**. Ogni modifica viene
+salvata subito e l'occhio apre la pagina pubblica.
+
+Con la CLI, leggi la pagina e poi invia la sua revisione con ciò che cambi:
+
+```sh
+postdot projects links-page get
+postdot projects links-page save --revision 0 --name field-notes --content page.json
+postdot projects links-page save --revision 1 --enabled true
+```
+
+`postdot projects links-page preview --output page.html` scrive la pagina in un file senza salvare
+nulla. API e MCP offrono le stesse azioni; un agente chiede conferma prima di attivare la pagina.

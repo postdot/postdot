@@ -1,0 +1,92 @@
+---
+title: Página de enlaces
+description: Dale a tus perfiles una sola dirección que reúna tus enlaces y muestre siempre tus últimas publicaciones.
+---
+
+Instagram, TikTok y X solo dejan espacio para un enlace en el perfil. Una página de enlaces es el
+lugar al que puede llevar ese enlace: quién eres, las pocas direcciones que importan y las
+publicaciones que acabas de sacar. Postdot ya conoce tus publicaciones, así que la página se
+mantiene al día sin que nadie tenga que mantenerla.
+
+Cada proyecto tiene una página. Nadie puede abrirla hasta que un propietario del proyecto la active.
+
+## Crear la página
+
+1. Abre **Ajustes del proyecto** y luego **Página de enlaces**.
+2. Comprueba la dirección. Postdot sugiere una a partir del nombre del proyecto, como
+   `postdot.example.com/l/field-notes`.
+3. Escribe un título y una descripción breve. Sin título, la página muestra el nombre del proyecto.
+   Su imagen es la del proyecto.
+4. Elige **Añadir un enlace** por cada dirección que quieras ofrecer. Un enlace abre una página web,
+   un correo electrónico (`mailto:hello@example.com`) o una llamada telefónica (`tel:+33612345678`).
+5. Mira la vista previa junto al formulario. Es la página misma, tal como la verán quienes la
+   visiten.
+6. Activa **Página pública** y copia la dirección en tus perfiles.
+
+Arrastra un enlace por su tirador para moverlo, o selecciona el tirador y pulsa las flechas arriba y
+abajo. El menú de un enlace también te permite destacarlo: entonces se dibuja a todo color. Solo se
+puede destacar un enlace a la vez.
+
+## Elegir las publicaciones
+
+La página muestra tus últimas 3, 6 o 9 publicaciones, o ninguna. Una publicación que cita una
+dirección web lleva a esa dirección, porque eso es lo que busca quien llega desde un «enlace en la
+bio». La pequeña marca de la red lleva a la publicación en sí. Una publicación difundida en varios
+canales aparece una sola vez.
+
+Elige los canales que seguir en **Últimas publicaciones**. La primera vez, tus canales públicos ya
+están seleccionados. Abre **Elegir publicaciones** para ocultar una publicación o fijar una primero.
+
+<Callout title="Solo lo que ya es público">
+    La página nunca muestra un borrador, una publicación programada, una publicación que eliminaste
+    de su red, una publicación solo para seguidores, no listada o privada, ni una publicación sin
+    dirección web. Los canales que lee un grupo cerrado, como Discord y Slack, no pueden alimentar
+    la página. En un canal publicado a mano, introduce la dirección de la publicación cuando la
+    marques como publicada.
+</Callout>
+
+Una publicación nueva o eliminada puede tardar un minuto en reflejarse.
+
+## Aspecto
+
+La página sigue el ajuste claro u oscuro de cada visitante, o se queda en claro o en oscuro.
+**Color** usa tu color de acento como fondo. Todos los acentos mantienen el texto fácil de leer. Una
+página escrita en árabe, persa, urdu o hebreo va de derecha a izquierda.
+
+La página no tiene cookies ni scripts y no cuenta visitas. A los motores de búsqueda se les pide que
+la dejen fuera, salvo que actives **Permitir motores de búsqueda**.
+
+## Cambiar la dirección o cerrar la página
+
+Si cambias la dirección, la anterior sigue llevando a tu página durante 90 días. Así tienes tiempo
+de actualizar tus perfiles.
+
+Desactiva **Página pública** para cerrar la página. Quienes la visiten reciben al instante una
+respuesta de «no encontrado», y tus enlaces siguen guardados.
+
+Para usar un dominio propio, apúntalo a `/l/your-name` con el proxy inverso delante de Postdot.
+
+## Quién puede cambiarla
+
+| Rol         | Puede hacer                                                      |
+| ----------- | ---------------------------------------------------------------- |
+| Lector      | Leer los ajustes de la página                                    |
+| Editor      | Cambiar el texto, los enlaces, las publicaciones y el aspecto    |
+| Propietario | Todo esto, activar o desactivar la página y cambiar su dirección |
+
+## En el teléfono y desde la línea de comandos
+
+En la aplicación móvil, abre **Ajustes del proyecto** y luego **Página de enlaces**. Cada cambio se
+guarda al instante y el ojo abre la página pública.
+
+Con la CLI, lee la página y luego envía su revisión junto con lo que cambies:
+
+```sh
+postdot projects links-page get
+postdot projects links-page save --revision 0 --name field-notes --content page.json
+postdot projects links-page save --revision 1 --enabled true
+```
+
+`postdot projects links-page preview --output page.html` escribe la página en un archivo sin guardar
+nada. La API y MCP ofrecen las mismas acciones; un agente pide confirmación antes de activar la
+página.

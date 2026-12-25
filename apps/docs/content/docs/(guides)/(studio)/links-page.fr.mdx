@@ -1,0 +1,92 @@
+---
+title: Page de liens
+description: Donnez à vos profils une adresse unique qui rassemble vos liens et affiche toujours vos derniers posts.
+---
+
+Instagram, TikTok et X ne laissent la place qu’à un seul lien dans un profil. Une page de liens est
+l’endroit où ce lien peut mener : qui vous êtes, les quelques adresses qui comptent et les posts que
+vous venez de publier. Postdot connaît déjà vos posts, donc la page reste à jour sans que personne
+n’ait à l’entretenir.
+
+Chaque projet dispose d’une page. Personne ne peut l’ouvrir tant qu’un propriétaire du projet ne
+l’a pas activée.
+
+## Créer la page
+
+1. Ouvrez **Réglages du projet**, puis **Page de liens**.
+2. Vérifiez l’adresse. Postdot en propose une à partir du nom du projet, par exemple
+   `postdot.example.com/l/field-notes`.
+3. Rédigez un titre et une courte description. Sans titre, la page affiche le nom du projet. Son
+   image est celle du projet.
+4. Choisissez **Ajouter un lien** pour chaque adresse que vous voulez donner. Un lien ouvre une page
+   web, un e-mail (`mailto:hello@example.com`) ou un appel téléphonique (`tel:+33612345678`).
+5. Regardez l’aperçu à côté du formulaire. C’est la page elle-même, telle que vos visiteurs la
+   verront.
+6. Activez **Page publique**, puis copiez l’adresse dans vos profils.
+
+Faites glisser un lien par sa poignée pour le déplacer, ou sélectionnez la poignée et appuyez sur
+les flèches haut et bas. Le menu d’un lien vous permet aussi de le mettre en avant : il est alors
+affiché en couleur pleine. Un seul lien peut être mis en avant à la fois.
+
+## Choisir les posts
+
+La page affiche vos 3, 6 ou 9 derniers posts, ou aucun. Un post qui cite une adresse web mène vers
+cette adresse, car c’est ce que cherche une personne venue depuis un « lien en bio ». La petite
+marque du réseau mène au post lui-même. Un post publié sur plusieurs canaux n’apparaît qu’une fois.
+
+Choisissez les canaux à suivre sous **Derniers posts**. La première fois, vos canaux publics sont
+déjà sélectionnés. Ouvrez **Choisir les posts** pour masquer un post ou en garder un en premier.
+
+<Callout title="Seulement ce qui est déjà public">
+    La page n’affiche jamais un brouillon, un post programmé, un post retiré de son réseau, un post
+    réservé aux abonnés, non répertorié ou privé, ni un post sans adresse web. Les canaux lus par un
+    groupe fermé, comme Discord et Slack, ne peuvent pas alimenter la page. Pour un canal publié à
+    la main, saisissez l’adresse du post lorsque vous le marquez comme publié.
+</Callout>
+
+Un post nouveau ou retiré peut prendre une minute à apparaître.
+
+## Apparence
+
+La page suit le réglage clair ou sombre de chaque visiteur, ou reste claire ou sombre. **Couleur**
+utilise votre couleur d’accent comme arrière-plan. Chaque accent garde le texte facile à lire. Une
+page rédigée en arabe, persan, ourdou ou hébreu s’affiche de droite à gauche.
+
+La page ne contient ni cookies ni scripts et ne compte pas ses visiteurs. Les moteurs de recherche
+sont invités à l’ignorer, sauf si vous activez **Autoriser les moteurs de recherche**.
+
+## Changer l’adresse ou fermer la page
+
+Si vous changez l’adresse, l’ancienne continue de mener vers votre page pendant 90 jours. Cela vous
+laisse le temps de mettre à jour vos profils.
+
+Désactivez **Page publique** pour fermer la page. Les visiteurs obtiennent aussitôt une réponse
+« introuvable », et vos liens restent enregistrés.
+
+Pour utiliser votre propre domaine, faites-le pointer vers `/l/your-name` avec le proxy inverse
+placé devant Postdot.
+
+## Qui peut la modifier
+
+| Rôle         | Peut faire                                                    |
+| ------------ | ------------------------------------------------------------- |
+| Lecteur      | Lire les réglages de la page                                  |
+| Éditeur      | Modifier le texte, les liens, les posts et l’apparence        |
+| Propriétaire | Tout cela, activer ou désactiver la page, changer son adresse |
+
+## Sur le téléphone et en ligne de commande
+
+Dans l’application mobile, ouvrez **Réglages du projet**, puis **Page de liens**. Chaque changement
+est enregistré aussitôt, et l’œil ouvre la page publique.
+
+Avec le CLI, lisez la page, puis envoyez sa révision avec ce que vous changez :
+
+```sh
+postdot projects links-page get
+postdot projects links-page save --revision 0 --name field-notes --content page.json
+postdot projects links-page save --revision 1 --enabled true
+```
+
+`postdot projects links-page preview --output page.html` écrit la page dans un fichier sans rien
+enregistrer. L’API et MCP proposent les mêmes actions ; un agent demande confirmation avant
+d’activer la page.
