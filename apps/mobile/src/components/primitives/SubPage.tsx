@@ -71,10 +71,14 @@ export function SubPageScreen({ id }: { readonly id: string }) {
     }, [gone, navigation])
     // Left by the person: the one that opened it is told.
     useEffect(() => () => close.current?.(), [])
+    // Something else takes the page away, such as signing out: the hold is lifted, then it goes.
+    const [taken, setTaken] = useState<(() => void) | null>(null)
+    useEffect(() => taken?.(), [taken])
     usePreventRemove(
-        page !== undefined && (page.held || page.onBack !== null),
+        taken === null && page !== undefined && (page.held || page.onBack !== null),
         ({ data: { action } }) => {
-            if (!['GO_BACK', 'POP'].includes(action.type)) navigation.dispatch(action)
+            if (!['GO_BACK', 'POP'].includes(action.type))
+                setTaken(() => () => navigation.dispatch(action))
             else if (page?.held !== true) page?.onBack?.()
         }
     )

@@ -390,12 +390,12 @@ function PublicationDetail({
     const navigation = useNavigation()
     const insets = useSafeAreaInsets()
     const typing = useKeyboardState(state => state.isVisible)
-    /** An action took the post away: the page goes without a question. */
-    const leaving = useRef(false)
-    function leave(): void {
-        leaving.current = true
-        onClose()
-    }
+    // The page is held while something is asked or sent, so going away takes two steps: the hold
+    // is lifted, then the page goes.
+    const [leaving, setLeaving] = useState<(() => void) | null>(null)
+    const leaveBy = (go: () => void) => setLeaving(() => go)
+    const leave = () => leaveBy(onClose)
+    useEffect(() => leaving?.(), [leaving])
     const [editor, setEditor] = useState<PublicationEditorState | null>(null)
     const [loadState, setLoadState] = useState<'loading' | 'ready' | 'failed' | 'timeout'>(
         'loading'
@@ -1125,8 +1125,7 @@ function PublicationDetail({
             const created = await duplicatePost(client!, projectId!, item.postId, locale)
             notifySuccess()
             await refreshAfterAction(false)
-            leaving.current = true
-            router.replace(`/compose?postId=${encodeURIComponent(created.post.id)}`)
+            leaveBy(() => router.replace(`/compose?postId=${encodeURIComponent(created.post.id)}`))
         } catch (caught) {
             failWith(caught)
         } finally {
@@ -1140,8 +1139,7 @@ function PublicationDetail({
             const created = await duplicateDraftPublication(client!, projectId!, item.id, locale)
             notifySuccess()
             await refreshAfterAction(false)
-            leaving.current = true
-            router.replace(`/compose?postId=${encodeURIComponent(created.post.id)}`)
+            leaveBy(() => router.replace(`/compose?postId=${encodeURIComponent(created.post.id)}`))
         } catch (caught) {
             failWith(caught)
         } finally {
@@ -1743,13 +1741,16 @@ function PublicationDetail({
 
     // Going back closes the open question first, then asks for what was typed. Anything else that
     // takes the page away, such as signing out, is not held.
-    usePreventRemove(asking || unsaved || busy !== null, ({ data: { action } }) => {
-        const goesBack = ['GO_BACK', 'POP'].includes(action.type)
-        if (leaving.current || !goesBack) navigation.dispatch(action)
-        else if (busyRef.current) return
-        else if (asking) closeQuestion()
-        else leaveTyped(() => navigation.dispatch(action))
-    })
+    usePreventRemove(
+        leaving === null && (asking || unsaved || busy !== null),
+        ({ data: { action } }) => {
+            const go = () => leaveBy(() => navigation.dispatch(action))
+            if (!['GO_BACK', 'POP'].includes(action.type)) go()
+            else if (busyRef.current) return
+            else if (asking) closeQuestion()
+            else leaveTyped(go)
+        }
+    )
 
     // Back from the composer or another page, the post shows what changed there.
     const seen = useRef(false)
