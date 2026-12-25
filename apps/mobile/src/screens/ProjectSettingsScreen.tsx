@@ -27,7 +27,7 @@ import { TextField as LineField } from '../components/primitives/TextField'
 import { Block } from '../components/project/Block'
 import { FeedsBlock } from '../components/project/FeedsBlock'
 import { IdentityBlock } from '../components/project/IdentityBlock'
-import { ArchiveBlock, LifecycleBlock } from '../components/project/LifecycleBlock'
+import { LifecycleBlock } from '../components/project/LifecycleBlock'
 import { RetentionBlock } from '../components/project/RetentionBlock'
 import { showToast } from '../components/Toast'
 import { ConfirmSubject, ErrorBanner, MutedText, PickerRow, TextField } from '../components/ui'
@@ -286,7 +286,6 @@ export function ProjectSettingsScreen({ onClose }: { readonly onClose: () => voi
                         <FeedsBlock />
                         <RetentionBlock />
                         <LifecycleBlock onLeft={onClose} />
-                        <ArchiveBlock />
                     </ScrollView>
                 )}
             </Page>

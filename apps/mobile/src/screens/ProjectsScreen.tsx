@@ -8,6 +8,7 @@ import { SolarIcon } from '../components/Icon'
 import { Page } from '../components/PageState'
 import { GroupedSection } from '../components/primitives/GroupedSection'
 import { MenuRow } from '../components/primitives/MenuRow'
+import { ArchiveBlock } from '../components/project/LifecycleBlock'
 import { showToast } from '../components/Toast'
 import { MutedText } from '../components/ui'
 import { isAuthenticationError } from '../lib/api'
@@ -186,6 +187,7 @@ export function ProjectsScreen({ onClose }: { readonly onClose: () => void }) {
                                 ))}
                             </GroupedSection>
                         ))}
+                        <ArchiveBlock />
                     </ScrollView>
                 )
             }}
