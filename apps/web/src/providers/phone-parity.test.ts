@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 
-import { applicationPlatforms } from '../../../mobile/src/lib/network-applications'
+import { applicationPlatforms } from '../../../mobile/src/lib/application-platforms'
 import { metricsHelp, postMetrics } from '../../../mobile/src/lib/post-results'
 import {
     providerEditors,

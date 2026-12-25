@@ -14,18 +14,20 @@ import { TextField } from '../components/primitives/TextField'
 import { showToast } from '../components/Toast'
 import { MutedText } from '../components/ui'
 import {
+    applicationPlatforms,
+    isPlatform,
+    type ApplicationPlatform,
+    type PlatformId,
+} from '../lib/application-platforms'
+import {
     addApplication,
     applicationForm,
     applicationInput,
-    applicationPlatforms,
     changeApplication,
     isComplete,
-    isPlatform,
     readApplications,
     type ApplicationForm,
-    type ApplicationPlatform,
     type NetworkApplication,
-    type PlatformId,
     type SetupRow,
 } from '../lib/network-applications'
 import { queryCache, queryKeys } from '../lib/query-cache'

@@ -15,12 +15,11 @@ import { useChange } from '../components/project/use-project-change'
 import { SecretBox } from '../components/SecretBox'
 import { showToast } from '../components/Toast'
 import { EmptyState, MutedText } from '../components/ui'
+import { isPlatform, platformIds } from '../lib/application-platforms'
 import { askBefore } from '../lib/ask'
 import {
     changeApplication,
     disableLoss,
-    isPlatform,
-    platformIds,
     publicUrlProblem,
     readApplications,
     readUsage,
