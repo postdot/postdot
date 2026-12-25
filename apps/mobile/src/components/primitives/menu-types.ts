@@ -14,6 +14,7 @@ export type MenuIcon =
     | 'cpu'
     | 'folder'
     | 'gallery'
+    | 'history'
     | 'layers'
     | 'lightbulb'
     | 'link'

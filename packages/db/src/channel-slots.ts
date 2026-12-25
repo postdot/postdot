@@ -268,6 +268,7 @@ export function createChannelSlotStore(database: DatabaseHandle) {
                         >(
                             `select channel_id as channelId, coalesce(published_at, scheduled_at, updated_at) as at, published_at as publishedAt
                              from publications where channel_id in (${placeholders})
+                             and imported_at is null
                              and state in ('scheduled','ready','publishing','published','ambiguous')`
                         )
                         .all(chunk[0]!, ...chunk.slice(1))

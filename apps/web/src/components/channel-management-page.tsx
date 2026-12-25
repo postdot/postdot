@@ -27,6 +27,7 @@ import {
     useProjectDashboard,
 } from '@/lib/dashboard-context'
 import { useLanguage } from '@/lib/i18n'
+import { useProjectPastPosts } from '@/lib/past-posts'
 import { useProjectChannelActions } from '@/lib/project-channel-actions'
 import { usePublicationComposer } from '@/lib/publication-composer-context'
 import {
@@ -41,6 +42,7 @@ import { useAssistantWorkspace } from './assistant-workspace-context'
 import { ChannelAssistantInstruction } from './channel-assistant-instruction'
 import { ChannelCadenceDialog } from './channel-cadence-dialog'
 import { ChannelGifDialog } from './channel-gif-dialog'
+import { PastPostsDialog, PastPostsRemovalDialog } from './past-posts-dialog'
 
 // Both editors build a channel content preview, which reaches the uploader and its
 // media picker. Nothing on the channels page shows one until a person asks for it,
@@ -111,6 +113,9 @@ export function ChannelManagementPage({
     const [gifChannel, setGifChannel] = useState<Channel | null>(null)
     const [sharingChannel, setSharingChannel] = useState<Channel | null>(null)
     const [managingChannel, setManagingChannel] = useState<Channel | null>(null)
+    const [pastPostsChannel, setPastPostsChannel] = useState<Channel | null>(null)
+    const [undoneChannel, setUndoneChannel] = useState<Channel | null>(null)
+    const pastPosts = useProjectPastPosts(project.id, channels.length > 0)
     const [platformChannel, setPlatformChannel] = useState<Channel | null>(null)
     const [lifecycle, setLifecycle] = useState<{
         readonly action: ChannelLifecycleAction
@@ -207,6 +212,9 @@ export function ChannelManagementPage({
                         onAssistantInstruction={canUseBrowser ? setInstructionChannel : undefined}
                         onShare={canEditProject ? setSharingChannel : undefined}
                         onManageProjects={canEditProject ? setManagingChannel : undefined}
+                        pastPosts={pastPosts}
+                        onPastPosts={canEditProject ? setPastPostsChannel : undefined}
+                        onRemovePastPosts={canEditProject ? setUndoneChannel : undefined}
                         onChoosePlatform={canEditProject ? setPlatformChannel : undefined}
                         onPublisherConnected={onPublisherConnected}
                         onConnectCustomHttpPublisher={onConnectCustomHttpPublisher}
@@ -248,6 +256,21 @@ export function ChannelManagementPage({
                     projectId={project.id}
                     channel={gifChannel}
                     onClose={() => setGifChannel(null)}
+                />
+            ) : null}
+            {pastPostsChannel ? (
+                <PastPostsDialog
+                    channel={pastPostsChannel}
+                    projectId={project.id}
+                    timeZone={project.timeZone}
+                    onClose={() => setPastPostsChannel(null)}
+                />
+            ) : null}
+            {undoneChannel ? (
+                <PastPostsRemovalDialog
+                    channel={undoneChannel}
+                    projectId={project.id}
+                    onClose={() => setUndoneChannel(null)}
                 />
             ) : null}
             {cadenceChannel ? (

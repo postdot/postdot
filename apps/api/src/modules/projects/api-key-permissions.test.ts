@@ -183,6 +183,19 @@ describe('user API-key capability policy', () => {
             'publication:dispatch',
         ],
         ['GET', '/api/projects/project-1/channels/channel-1/sharing', 'project:read'],
+        ['GET', '/api/projects/project-1/past-posts', 'project:read'],
+        ['GET', '/api/projects/project-1/channels/channel-1/past-posts', 'project:read'],
+        ['POST', '/api/projects/project-1/channels/channel-1/past-posts', 'publication:manage'],
+        [
+            'POST',
+            '/api/projects/project-1/channels/channel-1/past-posts/stop',
+            'publication:manage',
+        ],
+        [
+            'DELETE',
+            '/api/projects/project-1/channels/channel-1/past-posts',
+            'publication:permanently_delete',
+        ],
         ['POST', '/api/projects/project-1/channels/channel-1/attachments', 'channel:share'],
         [
             'POST',

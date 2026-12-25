@@ -110,6 +110,7 @@ export interface PublicationRow {
     readonly remoteRemovalRequiresReconnect?: number | boolean | null
     readonly remoteRemovalRequestedAt?: number | null
     readonly remoteRemovalLeaseExpiresAt?: number | null
+    readonly importedAt?: number | null
     readonly recurrenceIntervalDays?: number | null
     readonly recurrenceMaxRuns?: number | null
     readonly recurrenceRunCount?: number | null

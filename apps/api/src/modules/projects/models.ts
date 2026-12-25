@@ -181,6 +181,7 @@ export const publicationSchema = Type.Unsafe<Publication>(
             ),
             remoteRemoval: Type.Optional(Type.Union([publicationRemoteRemovalSchema, Type.Null()])),
             recurrence: Type.Optional(Type.Union([publicationRecurrenceSchema, Type.Null()])),
+            importedAt: Type.Optional(Type.Union([Type.Integer(), Type.Null()])),
         }),
     ])
 )

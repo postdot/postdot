@@ -1,3 +1,4 @@
+// cspell:ignore circlepath
 // cspell:ignore xmark archivebox paintpalette powerplug gearshape subactions
 import { MenuView, type MenuAction } from '@expo/ui/community/menu'
 import { View } from 'react-native'
@@ -16,6 +17,7 @@ const SYMBOLS = {
     close: 'xmark',
     copy: 'doc.on.doc',
     cpu: 'cpu',
+    history: 'clock.arrow.circlepath',
     key: 'key',
     folder: 'archivebox',
     palette: 'paintpalette',

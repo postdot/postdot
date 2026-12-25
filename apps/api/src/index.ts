@@ -18,6 +18,7 @@ import {
     createInstallationBackupStore,
     createInstallationEmailSettingsStore,
     createBrowserTabStore,
+    createPastPostsStore,
     createProjectBrowserAccessStore,
     createProjectBrowserSessionsStore,
     createAgenticAutomationStore,
@@ -141,6 +142,8 @@ import { createNotificationEmailRuntime } from './modules/notifications/email-ru
 import { createPersonalNotificationRuntime } from './modules/notifications/personal-runtime'
 import { createPersonalNotificationSender } from './modules/notifications/personal-sender'
 import { createNotificationProjectionRuntime } from './modules/notifications/runtime'
+import { createPastPictureCopier } from './modules/past-posts/pictures'
+import { createPastPostsRuntime } from './modules/past-posts/runtime'
 import { createProjectBrowserAccessGate } from './modules/projects/browser-access'
 import { createBrowserSessionQueue } from './modules/projects/browser-queue'
 import { COMPOSER_MAX_RESPONSE_BYTES } from './modules/projects/channel-composer-routes'
@@ -451,6 +454,9 @@ interface AssembleProductionAppOptions {
  * build time and serves it at runtime, so both entrypoints freeze and run
  * identical routes.
  */
+/** Fifty articles in one answer, with their whole text. */
+const maxHistoryResponseBytes = 16 * 1024 * 1024
+
 export async function assembleProductionApp(
     config: PostdotConfig,
     database: DatabaseHandle,
@@ -758,6 +764,7 @@ export async function assembleProductionApp(
         rendererCommand === null ? undefined : createDesignRenderer({ command: rendererCommand })
     let analyticsCollectionRuntime: AnalyticsCollectionRuntime | undefined
     let projectExportRuntime: ReturnType<typeof createProjectExportRuntime> | undefined
+    let pastPostsRuntime: ReturnType<typeof createPastPostsRuntime> | undefined
     let mediaGenerationRuntime: ReturnType<typeof createMediaGenerationRuntime> | undefined
     let connectionHealthRuntime: ConnectionHealthRuntime | undefined
     let feedPollingRuntime: ReturnType<typeof createFeedRuntime> | undefined
@@ -1282,6 +1289,7 @@ export async function assembleProductionApp(
         await analyticsCollectionRuntime?.stop()
         await mediaGenerationRuntime?.stop()
         await projectExportRuntime?.stop()
+        await pastPostsRuntime?.stop()
         await connectionHealthRuntime?.stop()
         await feedPollingRuntime?.stop()
         await emailRuntime?.stop()
@@ -1302,6 +1310,27 @@ export async function assembleProductionApp(
                 source: 'worker',
                 code: 'project_export_error',
                 error,
+            })
+        },
+    })
+    // Past posts are read by the leader, one page at a time (SPEC-030).
+    const pastPictures = createPastPictureCopier({ media, fetcher: mediaUrlFetcher })
+    pastPostsRuntime = createPastPostsRuntime({
+        store: createPastPostsStore(database),
+        access,
+        publisher,
+        pictures: pastPictures,
+        fetcher: createNetworkControlledFetcher({
+            privateDestinations: config.network.privateDestinations,
+            maxResponseBytes: maxHistoryResponseBytes,
+        }),
+        onError: (error, context) => {
+            console.error('[postdot-past-posts] import interrupted', error)
+            problemRecorder.record({
+                source: 'worker',
+                code: 'past_posts_error',
+                error,
+                ...(context.projectId === undefined ? {} : { projectId: context.projectId }),
             })
         },
     })
@@ -1378,6 +1407,11 @@ export async function assembleProductionApp(
         webhookPrivateDestinations: config.network.privateDestinations,
         publicationReplies,
         publicationFirstComments,
+        pastPosts: {
+            pictures: pastPictures,
+            wake: () => pastPostsRuntime?.wake(),
+            enabled: !config.demo.enabled,
+        },
         ghostFetcher: mastodonFetcher,
         hashnodeFetcher: mastodonFetcher,
         wordpressFetcher: mastodonFetcher,
@@ -1591,6 +1625,7 @@ export async function assembleProductionApp(
         personalRuntime,
         webhookRuntime,
         projectExportRuntime,
+        pastPostsRuntime,
         mediaGenerationRuntime,
         feedPollingRuntime,
         assistantDueRuntime,
@@ -1680,6 +1715,10 @@ async function startServerWithRuntimeLock(
         void assembled.projectExportRuntime
             ?.start()
             .catch(error => console.error('[postdot-export] runtime start failed', error))
+        if (outboundEnabled)
+            void assembled.pastPostsRuntime
+                ?.start()
+                .catch(error => console.error('[postdot-past-posts] start failed', error))
         if (outboundEnabled)
             void assembled.mediaGenerationRuntime
                 ?.start()

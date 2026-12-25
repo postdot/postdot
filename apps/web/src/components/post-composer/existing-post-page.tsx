@@ -1208,6 +1208,11 @@ function ExistingPostEditor({
                                     locale
                                 )}
                             </span>
+                            {editor.publication.importedAt == null ? null : (
+                                <span className="text-xs text-muted-foreground">
+                                    {m.past_posts_imported_label()}
+                                </span>
+                            )}
                             {editor.publication.state === 'draft' && !blocked ? (
                                 <Button
                                     type="button"

@@ -11,6 +11,7 @@ import { Buildings2Icon } from '@solar-icons/react/linear/buildings-2'
 import { ChatRoundIcon } from '@solar-icons/react/linear/chat-round'
 import { ChecklistMinimalisticIcon } from '@solar-icons/react/linear/checklist-minimalistic'
 import { ClockCircleIcon } from '@solar-icons/react/linear/clock-circle'
+import { HistoryIcon } from '@solar-icons/react/linear/history'
 import { MenuDotsVerticalIcon } from '@solar-icons/react/linear/menu-dots-vertical'
 import { Pen2Icon } from '@solar-icons/react/linear/pen-2'
 import { RestartIcon } from '@solar-icons/react/linear/restart'
@@ -186,6 +187,8 @@ export function ChannelActionsMenu({
     onShare,
     onChoosePlatform,
     onManageProjects,
+    onPastPosts,
+    onRemovePastPosts,
 }: {
     readonly canManage?: boolean
     readonly channel: Pick<Channel, 'id' | 'name' | 'state'>
@@ -203,6 +206,9 @@ export function ChannelActionsMenu({
     /** A channel published by hand with generic rules can follow a platform (GH #146). */
     readonly onChoosePlatform?: () => void
     readonly onLifecycleAction?: (action: ChannelLifecycleAction) => void
+    /** What the account published before joins the project (SPEC-030). */
+    readonly onPastPosts?: () => void
+    readonly onRemovePastPosts?: () => void
 }) {
     useLanguage()
     const archived = channel.state === 'archived'
@@ -270,6 +276,18 @@ export function ChannelActionsMenu({
                     <DropdownMenuItem onClick={onGifSettings}>
                         <RestartIcon aria-hidden="true" />
                         {m.channel_gif_title()}
+                    </DropdownMenuItem>
+                ) : null}
+                {onPastPosts && !archived ? (
+                    <DropdownMenuItem onClick={onPastPosts}>
+                        <HistoryIcon aria-hidden="true" />
+                        {m.past_posts_action()}
+                    </DropdownMenuItem>
+                ) : null}
+                {onRemovePastPosts ? (
+                    <DropdownMenuItem onClick={onRemovePastPosts}>
+                        <TrashBinMinimalisticIcon aria-hidden="true" />
+                        {m.past_posts_remove_action()}
                     </DropdownMenuItem>
                 ) : null}
                 {onShare ? (

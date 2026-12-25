@@ -31,6 +31,7 @@ import {
     createProjectChannelSetStore,
     createImageDesignStore,
     createLinksPageStore,
+    createPastPostsStore,
     createProjectSignatureStore,
     createResourceLifecycleStore,
     createSharedAssistantApprovalStore,
@@ -232,6 +233,11 @@ import {
     type ClientMetadataResolver,
 } from './modules/oauth/client-metadata-document'
 import { createOAuthRoutes } from './modules/oauth/routes'
+import {
+    createPastPostsService,
+    type PastPostsService,
+    type PastPostsServiceOptions,
+} from './modules/past-posts/service'
 import { createProjectModule, type ProjectModuleOptions } from './modules/projects'
 import { createProjectBrowserAccessGate } from './modules/projects/browser-access'
 import type { ProjectBrowserAccessGate } from './modules/projects/browser-access'
@@ -364,6 +370,10 @@ export interface PostdotAppOptions {
     }
     readonly media?: MediaAssetStore
     readonly mediaUrlImporter?: MediaUrlImporter
+    /** What brings past posts (SPEC-030): its pictures, its networks, and how to wake it. */
+    readonly pastPosts?: Partial<
+        Pick<PastPostsServiceOptions, 'enabled' | 'pictures' | 'readers' | 'wake'>
+    >
     /**
      * Official demo mode (Track B): present only when the deployment enables
      * `POSTDOT_DEMO_MODE`. Mounts the demo session routes and the
@@ -687,6 +697,7 @@ function createDomainApp({
     channelSets,
     imageDesigns,
     linksPage,
+    pastPosts,
     linksPageRoutes,
     signatures,
     sharedAssistantWake,
@@ -699,6 +710,7 @@ function createDomainApp({
     channelSets: ProjectChannelSetService
     imageDesigns: ImageDesignService
     linksPage: LinksPageService
+    pastPosts: PastPostsService
     linksPageRoutes: ReturnType<typeof createLinksPageRoutes>
     signatures: ProjectSignatureService
     assistantMemory?: AssistantMemoryService
@@ -1116,6 +1128,7 @@ function createDomainApp({
                 channelSets,
                 imageDesigns,
                 linksPage,
+                pastPosts,
                 signatures,
                 auth,
                 emailAlerts,
@@ -1354,6 +1367,7 @@ export function createApp({
     assistantUsageStore: assistantUsageStoreOption,
     automations,
     mediaUrlImporter,
+    pastPosts: pastPostsOptions,
     demo,
     mediaPublicDelivery,
     manualStore: manualStoreOptions,
@@ -1536,6 +1550,14 @@ export function createApp({
         access: assistantAccess,
         context: memoryStore,
         active: async projectId => (await lifecycle.projectState(projectId)) === 'active',
+    })
+    const pastPosts = createPastPostsService({
+        store: createPastPostsStore(database),
+        access: assistantAccess,
+        publisher,
+        active: async projectId => (await lifecycle.projectState(projectId)) === 'active',
+        ...(manualStoreOptions?.now === undefined ? {} : { now: manualStoreOptions.now }),
+        ...pastPostsOptions,
     })
     const signatures = createProjectSignatureService({
         store: createProjectSignatureStore(database),
@@ -1829,6 +1851,7 @@ export function createApp({
         channelSets,
         imageDesigns,
         linksPage,
+        pastPosts,
         linksPageRoutes,
         signatures,
         notifications,

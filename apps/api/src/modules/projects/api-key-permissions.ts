@@ -774,6 +774,9 @@ export function requiredApiKeyCapability(
         return null
     }
 
+    if (resource === 'past-posts')
+        return detail.length === 0 && normalizedMethod === 'GET' ? 'project:read' : null
+
     if (resource === 'links-page') {
         if (detail.length === 0 && normalizedMethod === 'GET') return 'project:read'
         if (detail.length === 0 && normalizedMethod === 'PUT') return 'project:manage'
@@ -892,6 +895,15 @@ export function requiredApiKeyCapability(
         ) {
             return 'channel:manage'
         }
+
+        // An import writes posts, as a file of posts does; undoing it takes them away for good.
+        if (detail[1] === 'past-posts' && detail.length === 2) {
+            if (normalizedMethod === 'GET') return 'project:read'
+            if (normalizedMethod === 'POST') return 'publication:manage'
+            return normalizedMethod === 'DELETE' ? 'publication:permanently_delete' : null
+        }
+        if (detail.length === 3 && detail[1] === 'past-posts' && detail[2] === 'stop')
+            return normalizedMethod === 'POST' ? 'publication:manage' : null
 
         // Accepting the provider GIF terms is an installation administrator decision, so a
         // delegated key only ever reads the switch.

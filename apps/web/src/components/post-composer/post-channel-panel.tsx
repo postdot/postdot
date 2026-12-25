@@ -298,7 +298,10 @@ export function PostChannelPanel({
                 </p>
             ) : null}
             {locked ? (
-                <p className="text-sm text-muted-foreground">{m.post_channel_finished_notice()}</p>
+                <p className="text-sm text-muted-foreground">
+                    {publication.importedAt == null ? null : `${m.past_posts_imported_label()}. `}
+                    {m.post_channel_finished_notice()}
+                </p>
             ) : null}
             {reading ? null : (
                 <PublicationEditorTargetSection

@@ -423,6 +423,7 @@ export function createAnalyticsInsightsStore(
                    coalesce(sum(case when publications.state = 'ambiguous' then 1 else 0 end), 0) as ambiguous
             from publications
             where publications.project_id in (${ids.map((_, index) => `?${index + 3}`).join(', ')})
+              and publications.imported_at is null
               and (
                   (publications.state = 'published'
                       and publications.published_at >= ?1

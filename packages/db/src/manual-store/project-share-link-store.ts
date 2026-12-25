@@ -613,6 +613,7 @@ export function createProjectShareLinkStore(
               and publications.state = 'published'
               and publications.published_at >= ?${projectIds.length + 1}
               and publications.published_at < ?${projectIds.length + 2}
+              and publications.imported_at is null
             group by channels.id, channels.name, profile.profile_json
             order by count desc, channels.name
             `
@@ -662,6 +663,7 @@ export function createProjectShareLinkStore(
               and publications.state = 'published'
               and publications.published_at >= ?${projectIds.length + 1}
               and publications.published_at < ?${projectIds.length + 2}
+              and publications.imported_at is null
             order by publications.published_at desc, publications.id
             limit 200
             `
@@ -679,6 +681,7 @@ export function createProjectShareLinkStore(
               and publications.state = 'published'
               and publications.published_at >= ?${projectIds.length + 1}
               and publications.published_at < ?${projectIds.length + 2}
+              and publications.imported_at is null
             order by publications.published_at
             limit ${shareReportDayRowLimit}
             `

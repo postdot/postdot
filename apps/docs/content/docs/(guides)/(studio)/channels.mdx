@@ -68,6 +68,62 @@ Send it privately: whoever opens it can connect their own account to that channe
 stops working if the API key that created it is revoked. The installation still needs an
 [application for the network](/docs/provider-configuration) where one is required.
 
+## Bring past posts
+
+An account you connect today may have published for years. Postdot can bring those posts into
+the project, so the calendar has a past, search finds them, and performance and best times have
+something to learn from. Nothing is published again, and nobody is notified.
+
+1. In **Channels**, open the channel's menu and choose **Bring past posts**. Postdot also offers
+   it once, under the channel, when you have just connected an account.
+2. Choose how far back to go: three months, a year, or everything up to 1,000 posts.
+3. Keep **Copy the pictures** on to store up to four pictures per post, reduced to 2,048 pixels.
+   Videos stay on the network, with their cover in Postdot.
+4. Choose **Bring posts**. The count grows while the server works, and you can close the window.
+
+Everybody who can open the project can read the posts it brings, including posts your followers
+alone can see. Those never appear on your [links page](/docs/links-page). Private messages are
+never read.
+
+### What comes, and what stays out
+
+A thread you wrote is one post with its replies. Your replies to other people, reposts, and
+quotes without words of your own stay out. When two channels published the same text within two
+days, the project shows one post on both channels. The texts have to match once web addresses,
+hashtags at the end, spaces and capitals are set aside.
+
+You can run it again at any time: Postdot adds only what is new. If you stop it, or if the
+network doesn't answer, what arrived stays and the next run goes on from there.
+
+### Which networks
+
+| Network                                                                                                             | What to know                                                                                                                                                                                |
+| ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Bluesky, DEV.to, Facebook Pages, Ghost, Hashnode, Instagram, Lemmy, Mastodon, Misskey, Pixelfed, WordPress, YouTube | Ready with the connection you already have. A Lemmy channel brings what you posted in its community.                                                                                        |
+| Threads                                                                                                             | A thread comes with its first message only: reading the others needs a permission Postdot does not ask for.                                                                                 |
+| Reddit                                                                                                              | Works when your token includes the `history` permission. Brings what you posted in the channel's subreddit.                                                                                 |
+| X                                                                                                                   | X bills every post it sends. An administrator first allows billed reads in the X application, then you type the largest number of posts to read. Postdot never reads more than that number. |
+| LinkedIn, TikTok                                                                                                    | Not available: they would need a wider authorization than publishing.                                                                                                                       |
+| Discord, Matrix, Medium, Micropub, Nostr, Slack, Telegram and the others                                            | Not available: they give no reliable list of an account's posts.                                                                                                                            |
+
+### Take them back
+
+Choose **Remove imported posts** in the same menu. Postdot removes the imported posts that nobody
+has worked on since, and tells you how many it keeps. Nothing is removed from the network.
+
+From the command line, an agent or your own client:
+
+```sh
+postdot channels past-posts bring --project "$PROJECT_ID" --channel "$CHANNEL_ID" --range 1-year
+postdot channels past-posts get --project "$PROJECT_ID" --channel "$CHANNEL_ID"
+postdot channels past-posts stop --project "$PROJECT_ID" --channel "$CHANNEL_ID"
+postdot channels past-posts remove --project "$PROJECT_ID" --channel "$CHANNEL_ID" --confirm
+```
+
+An API key needs `publication:manage` to bring posts and `publication:permanently_delete` to
+remove them. The MCP tools are `list_past_posts`, `get_past_posts`, `bring_past_posts`,
+`stop_past_posts` and `remove_past_posts`.
+
 ## Edit represented requirements
 
 Open **Channels** to create or edit a destination. Each built-in provider sets its

@@ -309,3 +309,11 @@ Parcelable
 kotlinx
 wholemodule
 xcconfig
+featuredmedia
+gifv
+renote
+renotes
+selftext
+subattachments
+totalpages
+unshimmed
