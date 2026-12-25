@@ -483,7 +483,7 @@ test('strokes make one drawing, which the eraser reaches and a photo does not mi
     const under = await colorAt(-20)
     await page.keyboard.press('Escape')
 
-    await page.keyboard.press('p')
+    await page.keyboard.press('Shift+P')
     const panel = editor.locator('[data-image-inspector="true"]')
     await panel.getByRole('textbox', { name: en.image_color_hex_label }).fill('d62839')
     await page.keyboard.press('Enter')
@@ -517,4 +517,91 @@ test('strokes make one drawing, which the eraser reaches and a photo does not mi
     await expect(rows).toHaveCount(2)
     await expect.poll(() => colorAt(-90)).toBe('#1a7f64')
     await expect.poll(() => colorAt(-20)).toBe(under)
+})
+
+test('a curve is drawn with the pen, closed, reshaped, and exported as it shows', async ({
+    page,
+}) => {
+    const { editor, rows, at } = await openBlankImage(page)
+    const overlay = editor.locator('[data-path-points]')
+    const points = editor.locator('[data-path-point]')
+    const inspector = editor.locator('[data-image-inspector="true"]')
+    const go = (dx: number, dy: number) => page.mouse.move(...at(dx, dy), { steps: 6 })
+    const click = (dx: number, dy: number) => page.mouse.click(...at(dx, dy))
+    const drag = async (from: readonly [number, number], to: readonly [number, number]) => {
+        await go(...from)
+        await page.mouse.down()
+        await go(...to)
+        await page.mouse.up()
+    }
+
+    await page.keyboard.press('p')
+    await click(-120, 80)
+    await drag([0, -80], [60, -80])
+    await click(120, 80)
+    await click(150, 120)
+    await expect(overlay).toHaveAttribute('data-path-points', '4')
+    // Points come off one by one, whichever way they are taken back.
+    await page.keyboard.press('Backspace')
+    await expect(overlay).toHaveAttribute('data-path-points', '3')
+    await page.keyboard.press('Control+z')
+    await expect(overlay).toHaveAttribute('data-path-points', '4')
+    await page.keyboard.press('Control+z')
+    await expect(overlay).toHaveAttribute('data-path-points', '3')
+    await click(-120, 80)
+    await expect(overlay).toHaveCount(0)
+    await expect(rows).toHaveCount(1)
+    await expect(rows).toContainText(en.image_path_label)
+    await inspector
+        .getByRole('button', { name: `${en.common_add}, ${en.image_fill_label}` })
+        .click()
+
+    // Its area can now be pressed, and opens its points.
+    await page.mouse.dblclick(...at(0, 20))
+    await expect(points).toHaveCount(3)
+    await expect(editor.locator('[data-path-point="smooth"]')).toHaveCount(1)
+    await drag([120, 80], [120, 140])
+    await expect(inspector).toContainText('Point 3 of 3')
+    await click(0, 110)
+    await expect(points).toHaveCount(4)
+    await page.keyboard.press('Delete')
+    await expect(points).toHaveCount(3)
+    await page.keyboard.press('Enter')
+    await expect(points).toHaveCount(0)
+
+    // The browser writes the file, the server draws the design: both are the same picture.
+    await editor.locator('[data-image-action="save"]').click()
+    await expect(editor.locator('[data-image-action="save"]')).toBeDisabled()
+    const saved = page.waitForEvent('download')
+    await editor.getByRole('button', { name: en.image_format, exact: true }).click()
+    await page.getByRole('menuitem', { name: en.media_download_action, exact: true }).click()
+    const file = (await readFile((await (await saved).path())!)).toString('base64')
+    const projectId = /projects\/([^/]+)/.exec(page.url())![1]!
+    const difference = await page.evaluate(
+        async ({ projectId, file }) => {
+            const root = `/api/projects/${projectId}/image-designs`
+            const { designs } = (await (await fetch(root)).json()) as { designs: { id: string }[] }
+            const drawn = await fetch(`${root}/${designs[0]!.id}/picture?edge=1080&format=png`)
+            const pixels = async (blob: Blob) => {
+                const image = await createImageBitmap(blob)
+                const canvas = new OffscreenCanvas(image.width, image.height)
+                const ctx = canvas.getContext('2d')!
+                ctx.drawImage(image, 0, 0)
+                return ctx.getImageData(0, 0, image.width, image.height).data
+            }
+            const one = await pixels(await (await fetch(`data:image/png;base64,${file}`)).blob())
+            const other = await pixels(await drawn.blob())
+            let inked = 0
+            let apart = 0
+            for (let index = 0; index < one.length; index += 4) {
+                if (one[index] !== 255) inked += 1
+                if (Math.abs(one[index]! - other[index]!) > 40) apart += 1
+            }
+            return { same: one.length === other.length, inked, share: apart / inked }
+        },
+        { projectId, file }
+    )
+    expect(difference.same).toBe(true)
+    expect(difference.inked).toBeGreaterThan(10_000)
+    expect(difference.share).toBeLessThan(0.005)
 })

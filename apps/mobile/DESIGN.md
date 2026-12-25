@@ -127,6 +127,11 @@ Agreed with the owner on 25 December 2026. Take the lightest that does the job:
 - Undated drafts never appear in Calendar. A day with nothing reads "Nothing scheduled" and offers
   an accent "Schedule a post" action that opens Compose on that date.
 
+- The filter sits at the end of the header and opens the List's own menu: channels, state, assignee,
+  campaign. What is chosen reads in words on one line under the days, with one way to clear it.
+- Time another project takes on a shared channel is listed after the day's own posts: muted, with a
+  lock, never pressed, and never a mark under a day.
+
 ## 8. Compose
 
 - The channel picker is a row of 40 avatars: a selected one carries a 2 px accent ring, an unselected

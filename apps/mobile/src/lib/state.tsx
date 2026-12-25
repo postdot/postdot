@@ -118,7 +118,15 @@ interface AppState {
     /** Signs out. The address of the server stays. */
     disconnect(): Promise<void>
     expireSession(): Promise<void>
+    /**
+     * Runs something after which the server closes this session and opens another one in its
+     * place, such as a new password, and goes on with the cookie it answered.
+     */
+    renewSession(work: () => Promise<string | null>): Promise<void>
 }
+
+/** How long an answer to the session just replaced can still arrive. */
+const RENEWAL_MS = 3_000
 
 const AppContext = createContext<AppState | null>(null)
 
@@ -181,6 +189,8 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
     // The session ends once, even though a stale secret fails every screen
     // that reads at the same moment.
     const expiry = useRef(new SessionExpiryGate())
+    // While the server replaces the session, what was asked with the old one may be refused.
+    const renewing = useRef(false)
     const connectionRef = useRef<Connection | null>(null)
     useEffect(() => {
         connectionRef.current = connection
@@ -281,6 +291,7 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
     const pushBridge: NativePushBridge | null = useMemo(() => loadNativePushBridge(), [])
 
     const expireSession = useCallback(async () => {
+        if (renewing.current) return
         await expiry.current.end(async () => {
             const serverUrl = connectionRef.current?.serverUrl ?? null
             // Forced expiry: erase push keys now and queue the server
@@ -302,6 +313,23 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
             ])
         })
     }, [pushBridge])
+
+    const renewSession = useCallback(async (work: () => Promise<string | null>) => {
+        renewing.current = true
+        try {
+            const cookie = await work()
+            const current = connectionRef.current
+            if (cookie === null || current?.credentials.kind !== 'cookie') return
+            const next: Connection = { ...current, credentials: { kind: 'cookie', cookie } }
+            connectionRef.current = next
+            setConnection(next)
+            await tokenStorage.setItem(keys.connection, JSON.stringify(next))
+        } finally {
+            setTimeout(() => {
+                renewing.current = false
+            }, RENEWAL_MS)
+        }
+    }, [])
 
     // Push registration (ADR-115): a no-op until the build is provisioned
     // with Firebase/APNs (`EXPO_PUBLIC_PUSH_ENABLED=true` plus the native
@@ -589,7 +617,7 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
             })
         } else if (route.name === 'notification-settings') {
             try {
-                router.push('/settings')
+                router.push('/notification-settings')
             } catch {
                 // Navigation is not mounted yet; the default screen is up.
             }
@@ -631,6 +659,7 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
             waitingIdeas,
             disconnect,
             expireSession,
+            renewSession,
         }),
         [
             client,
@@ -640,6 +669,7 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
             deepLinkNotice,
             disconnect,
             expireSession,
+            renewSession,
             expiredServerUrl,
             knownServerUrl,
             rememberServer,

@@ -13,6 +13,7 @@ import {
     layersBounds,
     NO_GUIDES,
     onDrawing,
+    onPath,
     normalizeDegrees,
     patchLayers,
     pointerAngleDeg,
@@ -418,6 +419,7 @@ export function Stage({
             if (layer.hidden || layer.locked) return false
             // Between its strokes, a drawing lets through to what is under it.
             if (layer.kind === 'drawing') return onDrawing(layer, point, px(14))
+            if (layer.kind === 'path') return onPath(layer, point, px(14))
             const slack = isOpen(layer) ? Math.max(layer.strokeWidth / 2, px(14)) : 0
             return boxContains(boxOf(layer), point, slack)
         })

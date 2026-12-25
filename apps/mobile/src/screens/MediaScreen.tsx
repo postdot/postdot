@@ -1,7 +1,8 @@
+import { requireOptionalNativeModule } from 'expo'
 import * as Haptics from 'expo-haptics'
 import { Image } from 'expo-image'
 import { useRouter } from 'expo-router'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import {
     BackHandler,
     FlatList,
@@ -35,15 +36,18 @@ import {
     type MediaListPage,
     type PickedMediaFile,
 } from '../lib/api'
-import { askBefore } from '../lib/ask'
+import { askBefore, askName } from '../lib/ask'
 import { formatLocaleNumber } from '../lib/dates'
+import { isWebAddress } from '../lib/identity'
 import { editImage } from '../lib/image-editing'
 import { formatList } from '../lib/list-format'
 import { appendPickedMedia, mediaPermissionDeniedKey } from '../lib/media-attachments'
 import {
     appendLibraryPage,
     canAttachLibraryItem,
+    canImportFromUrl,
     formatFileSize,
+    importFromUrl,
     isLibraryImage,
     libraryMediaItem,
     removeLibraryAttachment,
@@ -53,6 +57,7 @@ import {
 } from '../lib/media-library'
 import { chooseFromPhone, takeWithCamera, type PhoneMedia } from '../lib/phone-media'
 import { queryCache, queryKeys } from '../lib/query-cache'
+import { refusalWord } from '../lib/refusals'
 import { canShareOut, seedComposer, shareOut } from '../lib/share'
 import { useApp } from '../lib/state'
 import { contentTextStyle } from '../lib/text-direction'
@@ -423,6 +428,50 @@ export function MediaScreen({ onClose }: { readonly onClose: () => void }) {
         }
     }
 
+    const fromUrl = useCachedQuery(
+        client === null || projectId === null
+            ? null
+            : `${queryKeys.media(projectId)}:imports-from-url`,
+        () => canImportFromUrl(client!, projectId!)
+    )
+    const [importing, setImporting] = useState(false)
+    async function importUrl(url: string) {
+        if (client === null || projectId === null || importing) return
+        setImporting(true)
+        setProblem(null)
+        try {
+            await importFromUrl(client, projectId, url)
+            showToast(t('media_added_message'))
+        } catch (caught) {
+            if (isAuthenticationError(caught)) void expireSession()
+            else {
+                const refusal = uploadRefusal(caught)
+                setProblem({
+                    text: refusal === null ? say(refusalWord(caught)) : t(refusal),
+                    left: [],
+                })
+            }
+        } finally {
+            setImporting(false)
+            queryCache.invalidate(queryKeys.media(projectId))
+        }
+    }
+    const askForUrl = () =>
+        askName(
+            {
+                title: say('media_url_import_title'),
+                detail: say('media_source_url_hint'),
+                value: '',
+                placeholder: say('media_source_url_placeholder'),
+                keyboardType: 'url',
+                maxLength: 2048,
+                yes: say('media_source_url_import'),
+                no: t('common_cancel'),
+                validate: typed => (isWebAddress(typed) ? null : say('identity_error_url')),
+            },
+            url => void importUrl(url)
+        )
+
     async function add(from: () => Promise<PhoneMedia>) {
         const answer = await from()
         if (answer.kind === 'chosen') await send(appendPickedMedia([], answer.assets))
@@ -533,6 +582,16 @@ export function MediaScreen({ onClose }: { readonly onClose: () => void }) {
                                 label: say('media_webcam_title'),
                                 onPress: () => void add(takeWithCamera),
                             },
+                            ...(fromUrl.data === true
+                                ? [
+                                      {
+                                          id: 'url',
+                                          icon: 'link' as const,
+                                          label: say('media_url_import_title'),
+                                          onPress: askForUrl,
+                                      },
+                                  ]
+                                : []),
                         ],
                         [
                             {
@@ -563,6 +622,7 @@ export function MediaScreen({ onClose }: { readonly onClose: () => void }) {
                         label={`${t('compose_uploading')} ${formatLocaleNumber(locale, adding.at)}/${formatLocaleNumber(locale, adding.of)}`}
                     />
                 )}
+                {importing ? <LoadingRow label={say('media_source_url_importing')} /> : null}
                 {problem === null ? null : (
                     <ErrorBanner
                         message={problem.text}
@@ -707,6 +767,11 @@ export function MediaScreen({ onClose }: { readonly onClose: () => void }) {
     )
 }
 
+/** An app built before the player was in it shows the file without playing it. */
+const playsVideo =
+    process.env.EXPO_OS === 'web' || requireOptionalNativeModule('ExpoVideo') !== null
+const LibraryVideo = lazy(() => import('../components/media/LibraryVideo'))
+
 /** One file, whole, with what it is, where it serves, and what can be done with it. */
 function MediaSheet({
     item,
@@ -804,6 +869,26 @@ function MediaSheet({
                             borderRadius: RADIUS_SM,
                         }}
                     />
+                ) : item.family === 'video' &&
+                  playsVideo &&
+                  connection !== null &&
+                  projectId !== null ? (
+                    <Suspense fallback={<LoadingRow label={t('common_loading')} />}>
+                        <LibraryVideo
+                            source={mediaContentSource(
+                                connection.serverUrl,
+                                connection.credentials,
+                                projectId,
+                                item.assetId
+                            )}
+                            label={item.accessibilityText || item.fileName}
+                            aspectRatio={
+                                item.width === null || item.height === null
+                                    ? 16 / 9
+                                    : item.width / item.height
+                            }
+                        />
+                    </Suspense>
                 ) : (
                     <View
                         style={{
