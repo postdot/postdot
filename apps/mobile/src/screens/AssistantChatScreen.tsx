@@ -191,6 +191,17 @@ export function AssistantChatScreen({
     const atEnd = useRef(initialMessageId === null)
     /** Only a finger leaves the end: an answer that grows or shrinks moves the list too. */
     const dragged = useRef(false)
+    /**
+     * The new size is told before the native view has it: go to the end now, and once more when it
+     * is on screen. The native view is asked, because the list reckons with its footer of before.
+     */
+    const followEnd = () => {
+        const go = () => {
+            if (atEnd.current) list.current?.getScrollResponder()?.scrollToEnd({ animated: false })
+        }
+        go()
+        setTimeout(go, 60)
+    }
     const appliedInitial = useRef<string | null>(
         initialConversationId === null ? null : `${initialConversationId}:${initialMessageId ?? ''}`
     )
@@ -673,14 +684,7 @@ export function AssistantChatScreen({
                             onScrollBeginDrag={() => {
                                 dragged.current = true
                             }}
-                            onContentSizeChange={() => {
-                                // The list reckons its end with the footer of before; the native
-                                // view knows where the content ends now.
-                                if (atEnd.current)
-                                    list.current
-                                        ?.getScrollResponder()
-                                        ?.scrollToEnd({ animated: false })
-                            }}
+                            onContentSizeChange={followEnd}
                             renderItem={({ item: row }) => {
                                 if ('kind' in row)
                                     return (
