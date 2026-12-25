@@ -758,6 +758,17 @@ export function requiredApiKeyCapability(
         return null
     }
 
+    if (resource === 'links-page') {
+        if (detail.length === 0 && normalizedMethod === 'GET') return 'project:read'
+        if (detail.length === 0 && normalizedMethod === 'PUT') return 'project:manage'
+        if (detail.length === 1 && detail[0] === 'channels' && normalizedMethod === 'GET')
+            return 'project:read'
+        // Nothing is saved, but it shows how the page would be changed.
+        return detail.length === 1 && detail[0] === 'preview' && normalizedMethod === 'POST'
+            ? 'project:read'
+            : null
+    }
+
     if (resource === 'website' || resource === 'name') {
         return detail.length === 0 && normalizedMethod === 'PUT' ? 'project:manage' : null
     }

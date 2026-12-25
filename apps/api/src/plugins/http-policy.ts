@@ -32,8 +32,9 @@ export function createHttpPolicy(dispatch: (request: Request) => Promise<Respons
         })
         .get(
             '/robots.txt',
+            // A links page answers for itself: each says whether it may be listed.
             () =>
-                new Response('User-agent: *\nDisallow: /\n', {
+                new Response('User-agent: *\nDisallow: /\nAllow: /l/\n', {
                     headers: { 'content-type': 'text/plain; charset=utf-8' },
                 })
         )
