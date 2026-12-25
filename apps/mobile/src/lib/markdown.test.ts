@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test'
+import { describe, expect, it, test } from 'bun:test'
 
 import { readDiscord, readInline, readMarkdown } from './markdown'
 

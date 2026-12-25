@@ -211,10 +211,10 @@ import {
     type DraftToSchedule,
 } from '../lib/post-destinations'
 import { editorKind, profileRemoteTraits } from '../lib/provider-capabilities'
-import { editorKind } from '../lib/provider-capabilities'
 import { composePostActions } from '../lib/publication-actions'
 import { invalidateProjectQueries, isQueryCanceled, queryKeys } from '../lib/query-cache'
 import { takeSeed } from '../lib/share'
+import { insertSignatureAtSelection } from '../lib/signatures'
 import { useApp } from '../lib/state'
 import { draftStorage, tokenStorage } from '../lib/storage'
 import { changeSharedPublicationTags, sharedPublicationTags } from '../lib/tags'
