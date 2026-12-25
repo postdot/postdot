@@ -1608,14 +1608,23 @@ export async function getSharedConversation(
     client: PostdotClient,
     conversationId: string,
     signal?: AbortSignal
-): Promise<{ readonly conversation: SharedConversation; readonly status: SharedTurnStatus }> {
+): Promise<{
+    readonly conversation: SharedConversation
+    readonly status: SharedTurnStatus
+    /** Who took part, by name. */
+    readonly participants: readonly string[]
+}> {
     return withReadSignal(signal, async () => {
         const data = unwrap(
             await client.api.assistant.shared
                 .conversations({ conversationId })
                 .get(readOptions(signal))
         )
-        return { conversation: data.conversation, status: data.status }
+        return {
+            conversation: data.conversation,
+            status: data.status,
+            participants: data.participants.map(({ name }) => name),
+        }
     })
 }
 

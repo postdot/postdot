@@ -1,7 +1,10 @@
 import { expect, test } from 'bun:test'
 
 import { metricsHelp, postMetrics } from '../../../mobile/src/lib/post-results'
-import { providerRemoteCapabilities } from '../../../mobile/src/lib/provider-capabilities'
+import {
+    providerEditors,
+    providerRemoteCapabilities,
+} from '../../../mobile/src/lib/provider-capabilities'
 import phoneWords from '../../../mobile/src/lib/studio-messages/en.json'
 import type { ProviderDefinition } from './contract'
 import { providerMetaTable } from './meta'
@@ -66,6 +69,14 @@ test('the phone offers on each network what Studio offers', () => {
         })
     )
     expect(phone).toEqual(studio)
+})
+
+test('the phone formats the text of a network as Studio does', () => {
+    const kinds = (of: (id: string) => string) =>
+        Object.fromEntries(definitions.map(({ id }) => [id, of(id)]))
+    expect(kinds(id => providerEditors[id] ?? 'plain')).toEqual(
+        kinds(id => metaOf(id)?.editor ?? 'plain')
+    )
 })
 
 test('the phone gives each network the name Studio gives it', () => {

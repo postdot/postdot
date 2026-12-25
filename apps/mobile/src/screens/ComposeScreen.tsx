@@ -104,6 +104,7 @@ import {
     type PickedMediaFile,
 } from '../lib/api'
 import { askBefore } from '../lib/ask'
+import { askName } from '../lib/ask'
 import { forgetComposer, handToAssistant } from '../lib/assistant-handoff'
 import {
     channelTimes,
@@ -209,7 +210,7 @@ import {
     scheduleDrafts,
     type DraftToSchedule,
 } from '../lib/post-destinations'
-import { profileRemoteTraits } from '../lib/provider-capabilities'
+import { editorKind, profileRemoteTraits } from '../lib/provider-capabilities'
 import { composePostActions } from '../lib/publication-actions'
 import { invalidateProjectQueries, isQueryCanceled, queryKeys } from '../lib/query-cache'
 import { takeSeed } from '../lib/share'
@@ -218,6 +219,14 @@ import { useApp } from '../lib/state'
 import { draftStorage, tokenStorage } from '../lib/storage'
 import { changeSharedPublicationTags, sharedPublicationTags } from '../lib/tags'
 import { contentTextStyle } from '../lib/text-direction'
+import {
+    applyFormat,
+    applyLink,
+    formatLabels,
+    formatsOf,
+    linkAddress,
+    type FormattedText,
+} from '../lib/text-format'
 import { fontFor, RADIUS_SM } from '../lib/theme'
 import { useCachedQuery } from '../lib/use-query'
 import { completeWord, insertEmoji, wordQueryAt } from '../lib/word-suggestions'
@@ -329,6 +338,8 @@ export function ComposeScreen({
     const fieldsSectionYRef = useRef(0)
     const fieldOffsetsRef = useRef(new Map<string, number>())
     const [libraryOpen, setLibraryOpen] = useState(false)
+    /** The formatting tools are in the place of the others. */
+    const [formatOpen, setFormatOpen] = useState(false)
     const [previewOpen, setPreviewOpen] = useState(false)
     const [helpOpen, setHelpOpen] = useState(false)
     const helpOffered = useWritingHelp()
@@ -2649,6 +2660,90 @@ export function ComposeScreen({
         borderRadius: RADIUS_SM,
     }
 
+    /** What the text on screen may carry: that of its channel, or of all when they agree. */
+    const kinds = new Set(
+        (channelId === null ? [...selected] : [channelId]).map(id => editorKind(profiles.get(id)))
+    )
+    const textKind = kinds.size === 1 ? [...kinds][0]! : 'plain'
+    const formatting = formatOpen && textKind !== 'plain'
+    const formatAt = bodySelection ?? { start: text.length, end: text.length }
+    function takeFormatted(next: FormattedText) {
+        setText(next.text)
+        setBodySelection(next.selection)
+    }
+
+    const formatTools = (
+        <>
+            <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={say('common_close')}
+                onPress={() => setFormatOpen(false)}
+                style={({ pressed }) => ({ ...toolbarButtonStyle, opacity: pressed ? 0.75 : 1 })}>
+                <SolarIcon name="close" color={theme.muted} size={20} />
+            </Pressable>
+            {formatsOf[textKind].map(format => (
+                <Pressable
+                    key={format}
+                    accessibilityRole="button"
+                    accessibilityLabel={say(formatLabels[format])}
+                    accessibilityState={{ disabled: busy }}
+                    disabled={busy}
+                    onPress={() => takeFormatted(applyFormat(text, formatAt, format))}
+                    style={({ pressed }) => ({
+                        ...toolbarButtonStyle,
+                        opacity: busy ? 0.45 : 1,
+                        backgroundColor: pressed ? theme.recessed : 'transparent',
+                    })}>
+                    {format === 'bold' || format === 'italic' || format === 'list' ? (
+                        <SolarIcon name={format} color={theme.ink} size={20} />
+                    ) : (
+                        <Text
+                            style={{
+                                color: theme.ink,
+                                fontFamily: fontFor(600, locale),
+                                fontSize: 15,
+                                ...(format === 'underline'
+                                    ? { textDecorationLine: 'underline' as const }
+                                    : {}),
+                            }}>
+                            {{ heading: 'H2', underline: 'U', spoiler: '||' }[format]}
+                        </Text>
+                    )}
+                </Pressable>
+            ))}
+            {textKind === 'article' ? (
+                <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={say('editor_link_address')}
+                    accessibilityState={{ disabled: busy }}
+                    disabled={busy}
+                    onPress={() =>
+                        askName(
+                            {
+                                title: say('editor_link_address'),
+                                value: '',
+                                placeholder: 'https://',
+                                maxLength: 2000,
+                                keyboardType: 'url',
+                                validate: typed =>
+                                    linkAddress(typed) === null ? say('editor_link_invalid') : null,
+                                yes: say('common_add'),
+                                no: t('common_cancel'),
+                            },
+                            typed => takeFormatted(applyLink(text, formatAt, linkAddress(typed)!))
+                        )
+                    }
+                    style={({ pressed }) => ({
+                        ...toolbarButtonStyle,
+                        opacity: busy ? 0.45 : 1,
+                        backgroundColor: pressed ? theme.recessed : 'transparent',
+                    })}>
+                    <SolarIcon name="link" color={theme.ink} size={20} />
+                </Pressable>
+            ) : null}
+        </>
+    )
+
     const toolbar = (
         <View
             style={{
@@ -2672,150 +2767,170 @@ export function ComposeScreen({
                 showsHorizontalScrollIndicator={false}
                 style={{ flex: 1 }}
                 contentContainerStyle={{ alignItems: 'center' }}>
-                <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={t('media_add')}
-                    accessibilityState={{ disabled: busy }}
-                    disabled={busy}
-                    hitSlop={6}
-                    onPress={() => void pickMedia()}
-                    style={({ pressed }) => ({
-                        ...toolbarButtonStyle,
-                        opacity: busy ? 0.45 : pressed ? 0.75 : 1,
-                    })}>
-                    <SolarIcon name="gallery" color={theme.ink} size={20} />
-                </Pressable>
-                <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={say('media_webcam_title')}
-                    accessibilityState={{ disabled: busy }}
-                    disabled={busy}
-                    onPress={() => void takePhoto()}
-                    style={({ pressed }) => ({
-                        ...toolbarButtonStyle,
-                        opacity: busy ? 0.45 : pressed ? 0.75 : 1,
-                    })}>
-                    <SolarIcon name="camera" color={theme.ink} size={20} />
-                </Pressable>
-                <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={t('media_from_library')}
-                    accessibilityState={{ disabled: busy }}
-                    disabled={busy}
-                    hitSlop={6}
-                    onPress={() => setLibraryOpen(true)}
-                    style={({ pressed }) => ({
-                        ...toolbarButtonStyle,
-                        opacity: busy ? 0.45 : pressed ? 0.75 : 1,
-                    })}>
-                    <SolarIcon name="layers" color={theme.ink} size={20} />
-                </Pressable>
-                <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={say('publication_new_preview')}
-                    accessibilityState={{ disabled: selected.size === 0 }}
-                    disabled={selected.size === 0}
-                    onPress={() => {
-                        Keyboard.dismiss()
-                        setPreviewOpen(true)
-                    }}
-                    style={({ pressed }) => ({
-                        ...toolbarButtonStyle,
-                        opacity: selected.size === 0 ? 0.45 : pressed ? 0.75 : 1,
-                    })}>
-                    <SolarIcon name="eye" color={theme.ink} size={20} />
-                </Pressable>
-                {gifsAvailable ? (
-                    <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel={say('publication_gif_insert')}
-                        accessibilityState={{ disabled: busy }}
-                        disabled={busy}
-                        onPress={() => {
-                            Keyboard.dismiss()
-                            setGifsOpen(true)
-                        }}
-                        style={({ pressed }) => ({
-                            ...toolbarButtonStyle,
-                            opacity: busy ? 0.45 : pressed ? 0.75 : 1,
-                        })}>
-                        <Text
-                            style={{
-                                color: theme.ink,
-                                fontFamily: fontFor(600, locale),
-                                fontSize: 13,
-                                letterSpacing: 0.4,
-                            }}>
-                            {say('publication_gif_tab')}
-                        </Text>
-                    </Pressable>
-                ) : null}
-                {helpOffered ? (
-                    <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel={say('composer_assist_spark_label')}
-                        accessibilityState={{ disabled: busy || text.trim() === '' }}
-                        disabled={busy || text.trim() === ''}
-                        onPress={() => {
-                            Keyboard.dismiss()
-                            setHelpOpen(true)
-                        }}
-                        style={({ pressed }) => ({
-                            ...toolbarButtonStyle,
-                            opacity: busy || text.trim() === '' ? 0.45 : pressed ? 0.75 : 1,
-                        })}>
-                        <SolarIcon name="magicWand" color={theme.ink} size={20} />
-                    </Pressable>
-                ) : null}
-                {emojiSets.length === 0 ? null : (
-                    <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel={say('publication_emoji_insert')}
-                        accessibilityState={{ disabled: busy }}
-                        disabled={busy}
-                        onPress={() => setEmojisOpen(true)}
-                        style={({ pressed }) => ({
-                            ...toolbarButtonStyle,
-                            opacity: busy ? 0.45 : pressed ? 0.75 : 1,
-                        })}>
-                        <SolarIcon name="smile" color={theme.ink} size={20} />
-                    </Pressable>
+                {formatting ? (
+                    formatTools
+                ) : (
+                    <>
+                        {textKind === 'plain' ? null : (
+                            <Pressable
+                                accessibilityRole="button"
+                                accessibilityLabel={t('compose_format')}
+                                onPress={() => setFormatOpen(true)}
+                                style={({ pressed }) => ({
+                                    ...toolbarButtonStyle,
+                                    opacity: pressed ? 0.75 : 1,
+                                })}>
+                                <SolarIcon name="text" color={theme.ink} size={20} />
+                            </Pressable>
+                        )}
+                        <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel={t('media_add')}
+                            accessibilityState={{ disabled: busy }}
+                            disabled={busy}
+                            hitSlop={6}
+                            onPress={() => void pickMedia()}
+                            style={({ pressed }) => ({
+                                ...toolbarButtonStyle,
+                                opacity: busy ? 0.45 : pressed ? 0.75 : 1,
+                            })}>
+                            <SolarIcon name="gallery" color={theme.ink} size={20} />
+                        </Pressable>
+                        <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel={say('media_webcam_title')}
+                            accessibilityState={{ disabled: busy }}
+                            disabled={busy}
+                            onPress={() => void takePhoto()}
+                            style={({ pressed }) => ({
+                                ...toolbarButtonStyle,
+                                opacity: busy ? 0.45 : pressed ? 0.75 : 1,
+                            })}>
+                            <SolarIcon name="camera" color={theme.ink} size={20} />
+                        </Pressable>
+                        <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel={t('media_from_library')}
+                            accessibilityState={{ disabled: busy }}
+                            disabled={busy}
+                            hitSlop={6}
+                            onPress={() => setLibraryOpen(true)}
+                            style={({ pressed }) => ({
+                                ...toolbarButtonStyle,
+                                opacity: busy ? 0.45 : pressed ? 0.75 : 1,
+                            })}>
+                            <SolarIcon name="layers" color={theme.ink} size={20} />
+                        </Pressable>
+                        <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel={say('publication_new_preview')}
+                            accessibilityState={{ disabled: selected.size === 0 }}
+                            disabled={selected.size === 0}
+                            onPress={() => {
+                                Keyboard.dismiss()
+                                setPreviewOpen(true)
+                            }}
+                            style={({ pressed }) => ({
+                                ...toolbarButtonStyle,
+                                opacity: selected.size === 0 ? 0.45 : pressed ? 0.75 : 1,
+                            })}>
+                            <SolarIcon name="eye" color={theme.ink} size={20} />
+                        </Pressable>
+                        {gifsAvailable ? (
+                            <Pressable
+                                accessibilityRole="button"
+                                accessibilityLabel={say('publication_gif_insert')}
+                                accessibilityState={{ disabled: busy }}
+                                disabled={busy}
+                                onPress={() => {
+                                    Keyboard.dismiss()
+                                    setGifsOpen(true)
+                                }}
+                                style={({ pressed }) => ({
+                                    ...toolbarButtonStyle,
+                                    opacity: busy ? 0.45 : pressed ? 0.75 : 1,
+                                })}>
+                                <Text
+                                    style={{
+                                        color: theme.ink,
+                                        fontFamily: fontFor(600, locale),
+                                        fontSize: 13,
+                                        letterSpacing: 0.4,
+                                    }}>
+                                    {say('publication_gif_tab')}
+                                </Text>
+                            </Pressable>
+                        ) : null}
+                        {helpOffered ? (
+                            <Pressable
+                                accessibilityRole="button"
+                                accessibilityLabel={say('composer_assist_spark_label')}
+                                accessibilityState={{ disabled: busy || text.trim() === '' }}
+                                disabled={busy || text.trim() === ''}
+                                onPress={() => {
+                                    Keyboard.dismiss()
+                                    setHelpOpen(true)
+                                }}
+                                style={({ pressed }) => ({
+                                    ...toolbarButtonStyle,
+                                    opacity: busy || text.trim() === '' ? 0.45 : pressed ? 0.75 : 1,
+                                })}>
+                                <SolarIcon name="magicWand" color={theme.ink} size={20} />
+                            </Pressable>
+                        ) : null}
+                        {emojiSets.length === 0 ? null : (
+                            <Pressable
+                                accessibilityRole="button"
+                                accessibilityLabel={say('publication_emoji_insert')}
+                                accessibilityState={{ disabled: busy }}
+                                disabled={busy}
+                                onPress={() => setEmojisOpen(true)}
+                                style={({ pressed }) => ({
+                                    ...toolbarButtonStyle,
+                                    opacity: busy ? 0.45 : pressed ? 0.75 : 1,
+                                })}>
+                                <SolarIcon name="smile" color={theme.ink} size={20} />
+                            </Pressable>
+                        )}
+                        {projectSignatures.length === 0 ? null : (
+                            <Pressable
+                                accessibilityRole="button"
+                                accessibilityLabel={t('compose_signatures_title')}
+                                accessibilityState={{
+                                    disabled: busy,
+                                }}
+                                disabled={busy}
+                                hitSlop={6}
+                                onPress={() => setSignaturesOpen(true)}
+                                style={({ pressed }) => ({
+                                    ...toolbarButtonStyle,
+                                    opacity: busy ? 0.45 : pressed ? 0.75 : 1,
+                                })}>
+                                <SolarIcon name="pen" color={theme.ink} size={20} />
+                            </Pressable>
+                        )}
+                        <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel={t('compose_more_label')}
+                            accessibilityState={{
+                                disabled: busy,
+                                selected: effectiveSelectedTagIds.length > 0,
+                            }}
+                            disabled={busy}
+                            hitSlop={6}
+                            onPress={() => setMoreOpen(true)}
+                            style={({ pressed }) => ({
+                                ...toolbarButtonStyle,
+                                backgroundColor:
+                                    effectiveSelectedTagIds.length > 0
+                                        ? theme.selected
+                                        : 'transparent',
+                                opacity: busy ? 0.45 : pressed ? 0.75 : 1,
+                            })}>
+                            <SolarIcon name="dots" color={theme.ink} size={20} />
+                        </Pressable>
+                    </>
                 )}
-                {projectSignatures.length === 0 ? null : (
-                    <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel={t('compose_signatures_title')}
-                        accessibilityState={{
-                            disabled: busy,
-                        }}
-                        disabled={busy}
-                        hitSlop={6}
-                        onPress={() => setSignaturesOpen(true)}
-                        style={({ pressed }) => ({
-                            ...toolbarButtonStyle,
-                            opacity: busy ? 0.45 : pressed ? 0.75 : 1,
-                        })}>
-                        <SolarIcon name="pen" color={theme.ink} size={20} />
-                    </Pressable>
-                )}
-                <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={t('compose_more_label')}
-                    accessibilityState={{
-                        disabled: busy,
-                        selected: effectiveSelectedTagIds.length > 0,
-                    }}
-                    disabled={busy}
-                    hitSlop={6}
-                    onPress={() => setMoreOpen(true)}
-                    style={({ pressed }) => ({
-                        ...toolbarButtonStyle,
-                        backgroundColor:
-                            effectiveSelectedTagIds.length > 0 ? theme.selected : 'transparent',
-                        opacity: busy ? 0.45 : pressed ? 0.75 : 1,
-                    })}>
-                    <SolarIcon name="dots" color={theme.ink} size={20} />
-                </Pressable>
             </ScrollView>
             <Text
                 accessibilityLabel={counterText}

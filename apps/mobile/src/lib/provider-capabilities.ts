@@ -5,6 +5,7 @@
  */
 
 import { studioKey, type StudioMessageKey } from './studio-messages'
+import type { EditorKind } from './text-format'
 
 const TELEGRAM_REMOVAL_WINDOW_MS = 48 * 60 * 60 * 1000
 
@@ -103,6 +104,30 @@ export const providerRemoteCapabilities: Readonly<Record<string, ProviderRemoteC
         name: 'X',
         supportsRemoteRemoval: true,
     },
+}
+
+/** How the text of a network is written, where it is more than plain text. */
+export const providerEditors: Readonly<Record<string, EditorKind>> = {
+    devto: 'article',
+    discord: 'discord',
+    discourse: 'article',
+    ghost: 'article',
+    hashnode: 'article',
+    lemmy: 'article',
+    medium: 'article',
+    micropub: 'article',
+    pinterest: 'article',
+    reddit: 'article',
+    wordpress: 'article',
+}
+
+/** The formatting a channel understands, from the profile it follows. */
+export function editorKind(profileContainer: unknown): EditorKind {
+    const outer = asRecord(profileContainer)
+    const execution = asRecord((asRecord(outer?.profile) ?? outer)?.execution)
+    return execution?.kind === 'built_in' && typeof execution.contractId === 'string'
+        ? (providerEditors[execution.contractId] ?? 'plain')
+        : 'plain'
 }
 
 export interface ProfileExecutionTraits {
