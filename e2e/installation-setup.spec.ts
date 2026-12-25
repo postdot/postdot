@@ -145,8 +145,24 @@ test('requires the installation bootstrap token on /setup in production mode and
         await page.getByRole('button', { name: en.auth_create_account_button }).click()
         await expect(page.getByRole('alert')).toHaveText(en.auth_setup_invalid_bootstrap_token)
 
-        await tokenInput.fill(bootstrapToken)
-        await page.getByRole('button', { name: en.auth_create_account_button }).click()
+        // The installer prints a link that holds the token: nothing to paste, nothing left in
+        // the address. The link of an older start says so, and gives the field back.
+        for (const [token, last] of [
+            ['of-an-older-start-0000', false],
+            [bootstrapToken, true],
+        ] as const) {
+            await page.goto('/login')
+            await page.goto(`/setup#token=${token}`)
+            await expect(page).toHaveURL(/\/setup$/)
+            await expect(tokenInput).toHaveCount(0)
+            await page.getByLabel(en.auth_name, { exact: true }).fill('Bootstrap Admin')
+            await page.getByLabel(en.auth_email, { exact: true }).fill(email)
+            await page.getByLabel(en.auth_password, { exact: true }).fill(password)
+            await page.getByRole('button', { name: en.auth_create_account_button }).click()
+            if (last) break
+            await expect(page.getByRole('alert')).toHaveText(en.auth_setup_invalid_bootstrap_token)
+            await expect(tokenInput).toBeVisible()
+        }
         await expect(page).toHaveURL(/\/dashboard/)
         expect(existsSync(tokenFilePath)).toBe(false)
 
