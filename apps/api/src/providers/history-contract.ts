@@ -48,6 +48,8 @@ export type HistoryRead =
 export interface HistoryReader {
     readonly id: string
     readonly pageSize: number
+    /** The fewest messages the network accepts to be asked for. */
+    readonly smallestPage?: number
     /** Where its counts come from, as the usual collection writes it. */
     readonly provenance: string
     /** Every message read is paid for: an import then needs an explicit maximum. */

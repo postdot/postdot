@@ -66,6 +66,8 @@ export interface PastMessage {
     readonly externalUrl: string | null
     readonly title: string | null
     readonly text: string
+    /** The same words without markup, when the channel holds markup such as HTML. */
+    readonly plain?: string
     readonly publishedAt: number
     /** `restricted` is read by some; `direct` is a private message and never kept. */
     readonly visibility: 'public' | 'restricted' | 'direct'
@@ -221,6 +223,8 @@ const attachments = (media: readonly PastPostMedia[]) =>
 export function pastPostContent(input: {
     readonly profile: ChannelProfileDefinition
     readonly title: string | null
+    /** What the first message says without its markup, when it has some. */
+    readonly plain?: string | undefined
     readonly first: KeptMessage
     readonly replies: readonly KeptMessage[]
     readonly options: Readonly<Record<string, unknown>>
@@ -256,7 +260,9 @@ export function pastPostContent(input: {
                   })),
               }),
     }
-    const words = messages.map(message => message.text).filter(text => text.trim() !== '')
+    const words = messages
+        .map((message, at) => (at === 0 ? (input.plain ?? message.text) : message.text))
+        .filter(text => text.trim() !== '')
     return {
         source: {
             ...body(words.join('\n\n')),

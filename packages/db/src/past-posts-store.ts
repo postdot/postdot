@@ -662,7 +662,7 @@ export function createPastPostsStore(
                     .get(channelId, externalId)
                 const comparable = comparablePastText(
                     post.first.title,
-                    first.text,
+                    post.first.plain ?? first.text,
                     ...replies.map(reply => reply.text)
                 )
                 if (here !== null || (await beingPublished(channelId, comparable)))
@@ -672,6 +672,7 @@ export function createPastPostsStore(
                 const { source, target } = pastPostContent({
                     profile,
                     title: post.first.title,
+                    plain: post.first.plain,
                     first,
                     replies,
                     options: post.first.options,

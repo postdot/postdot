@@ -155,7 +155,7 @@ export function createPastPostsRuntime(options: PastPostsRuntimeOptions) {
             await store.finish(claim, 'missing_permission', now())
             return false
         }
-        if (row.maxReads <= 0 || row.brought >= pastPostsLimits.posts) {
+        if (row.maxReads < (reader.smallestPage ?? 1) || row.brought >= pastPostsLimits.posts) {
             await store.finish(claim, null, now(), row.cursor !== null)
             return false
         }
