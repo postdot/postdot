@@ -1,3 +1,13 @@
+import {
+    parseWebSearchBudget,
+    webSearchCanTest,
+    webSearchFormStart,
+    webSearchKeepsKey,
+    webSearchPayload,
+    webSearchProviders,
+    type WebSearchFormState,
+    type WebSearchProvider,
+} from '@postdot/core/assistant-settings-forms'
 import { Button } from '@postdot/ui/components/button'
 import { Disclosure } from '@postdot/ui/components/disclosure'
 import { Input } from '@postdot/ui/components/input'
@@ -28,7 +38,7 @@ import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 
 type WebSearchSettings = Awaited<ReturnType<typeof api.getWebSearchSettings>>
-type Provider = WebSearchSettings['provider']
+type Provider = WebSearchProvider
 
 const queryKey = ['installation-web-search'] as const
 
@@ -36,9 +46,7 @@ const providerLabels: Record<Provider, () => string> = {
     tinyfish: () => 'TinyFish',
     searxng: m.web_search_settings_provider_searxng,
 }
-const providers = Object.keys(providerLabels) as Provider[]
-
-const budgetMaximum = 10_000
+const providers: readonly Provider[] = webSearchProviders
 
 /**
  * Assistant web search (SPEC-019): shown only while the Labs switch `assistant-web-search` is
@@ -77,53 +85,24 @@ function WebSearchFields({
     readonly onSaved: (value: WebSearchSettings) => void
 }) {
     useLanguage()
-    const fromSaved = (value: WebSearchSettings) => ({
-        provider: value.provider,
-        searxngUrl: value.searxngUrl,
-        searchesPerDay: String(value.searchesPerDay),
-        pageReadsPerDay: String(value.pageReadsPerDay),
-        apiKey: undefined as string | null | undefined,
-    })
-    const [form, setForm] = useState(() => fromSaved(initial))
+    const [form, setForm] = useState<WebSearchFormState>(() => webSearchFormStart(initial))
     const [saved, setSaved] = useState(initial)
     const [dirty, setDirty] = useState(false)
     const [pending, setPending] = useState<'save' | 'test' | null>(null)
     const [notice, setNotice] = useTransientStatus()
     const [error, setError] = useState<string | null>(null)
 
-    function update(patch: Partial<typeof form>) {
+    function update(patch: Partial<WebSearchFormState>) {
         setForm(previous => ({ ...previous, ...patch }))
         setDirty(true)
         setNotice(null)
         setError(null)
     }
-    const parsedSearches = /^\d+$/.test(form.searchesPerDay.trim())
-        ? Number.parseInt(form.searchesPerDay.trim(), 10)
-        : Number.NaN
-    const parsedPageReads = /^\d+$/.test(form.pageReadsPerDay.trim())
-        ? Number.parseInt(form.pageReadsPerDay.trim(), 10)
-        : Number.NaN
     const budgetsInvalid =
-        !Number.isSafeInteger(parsedSearches) ||
-        parsedSearches < 1 ||
-        parsedSearches > budgetMaximum ||
-        !Number.isSafeInteger(parsedPageReads) ||
-        parsedPageReads < 1 ||
-        parsedPageReads > budgetMaximum
+        parseWebSearchBudget(form.searchesPerDay) === undefined ||
+        parseWebSearchBudget(form.pageReadsPerDay) === undefined
 
-    const input = () => {
-        const { apiKey, searchesPerDay: _s, pageReadsPerDay: _p, ...rest } = form
-        return {
-            ...rest,
-            searchesPerDay: Number.isSafeInteger(parsedSearches)
-                ? parsedSearches
-                : saved.searchesPerDay,
-            pageReadsPerDay: Number.isSafeInteger(parsedPageReads)
-                ? parsedPageReads
-                : saved.pageReadsPerDay,
-            ...(apiKey === undefined ? {} : { apiKey }),
-        }
-    }
+    const input = () => webSearchPayload(form, saved)
 
     async function save(event: FormEvent) {
         event.preventDefault()
@@ -138,7 +117,7 @@ function WebSearchFields({
             const value = await api.saveWebSearchSettings(input())
             setSaved(value)
             onSaved(value)
-            setForm(fromSaved(value))
+            setForm(webSearchFormStart(value))
             setDirty(false)
             setNotice(
                 value.ready
@@ -176,7 +155,7 @@ function WebSearchFields({
         }
     }
 
-    const keyKept = saved.hasApiKey && form.apiKey !== null
+    const keyKept = webSearchKeepsKey(form, saved)
     const tinyfish = form.provider === 'tinyfish'
     return (
         <SettingsSection
@@ -315,10 +294,7 @@ function WebSearchFields({
                                 type="button"
                                 size="sm"
                                 variant="outline"
-                                disabled={
-                                    pending !== null ||
-                                    (tinyfish ? !keyKept && !form.apiKey : !form.searxngUrl)
-                                }
+                                disabled={pending !== null || !webSearchCanTest(form, keyKept)}
                                 onClick={() => void test()}>
                                 {pending === 'test'
                                     ? m.assistant_settings_testing()
@@ -347,7 +323,7 @@ function WebSearchFields({
                     pending={pending !== null}
                     onSave={() => submitForm('web-search-settings-form')}
                     onDiscard={() => {
-                        setForm(fromSaved(saved))
+                        setForm(webSearchFormStart(saved))
                         setDirty(false)
                         setError(null)
                         setNotice(null)
@@ -383,8 +359,7 @@ function BudgetField({
     readonly value: string
     readonly onChange: (value: string) => void
 }) {
-    const parsed = /^\d+$/.test(value.trim()) ? Number.parseInt(value.trim(), 10) : Number.NaN
-    const invalid = !Number.isSafeInteger(parsed) || parsed < 1 || parsed > budgetMaximum
+    const invalid = parseWebSearchBudget(value) === undefined
     return (
         <SettingsRow
             htmlFor={id}

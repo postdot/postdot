@@ -21,9 +21,17 @@ const usage: AssistantUsage = {
     monthStart: 1767225600000,
     installation: { inputTokens: 8000, outputTokens: 4340, totalTokens: 12340, events: 56 },
     perUser: [
-        { userId: 'user-ben', inputTokens: 900, outputTokens: 304, totalTokens: 1204, events: 3 },
+        {
+            userId: 'user-ben',
+            name: 'Ben',
+            inputTokens: 900,
+            outputTokens: 304,
+            totalTokens: 1204,
+            events: 3,
+        },
         {
             userId: 'user-ada',
+            name: 'Ada',
             inputTokens: 7100,
             outputTokens: 4036,
             totalTokens: 11136,
@@ -60,7 +68,30 @@ describe('AssistantUsageSummary', () => {
         expect(html).toContain('4,340')
         expect(html).toContain('11,136')
         expect(html).toContain('1,204')
-        expect(html.indexOf('user-ada')).toBeLessThan(html.indexOf('user-ben'))
+        expect(html.indexOf('Ada')).toBeLessThan(html.indexOf('Ben'))
+        expect(html).not.toContain('user-ada')
+        expect(html).not.toContain('user-ben')
+    })
+
+    test('falls back to a former participant label when a person name is null', () => {
+        const html = render(
+            <AssistantUsageSummary
+                installation={usage.installation}
+                perUser={[
+                    {
+                        userId: 'user-former-123',
+                        name: null,
+                        inputTokens: 100,
+                        outputTokens: 50,
+                        totalTokens: 150,
+                        events: 1,
+                    },
+                ]}
+            />
+        )
+
+        expect(html).toContain(m.shared_former_participant())
+        expect(html).not.toContain('user-former-123')
     })
 
     test('shows a plain empty state when nobody called the assistant this month', () => {

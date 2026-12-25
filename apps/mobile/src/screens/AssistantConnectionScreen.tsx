@@ -40,6 +40,7 @@ import { queryCache, queryKeys } from '../lib/query-cache'
 import { useApp } from '../lib/state'
 import { fontFor, RADIUS_SM } from '../lib/theme'
 import { useCachedQuery } from '../lib/use-query'
+import { useCloseGuard, useUnsavedBack } from '../lib/use-unsaved-back'
 
 /** A service of models: where it is, its key and which of its models can be used. */
 export function AssistantConnectionScreen({
@@ -51,6 +52,7 @@ export function AssistantConnectionScreen({
     readonly onClose: () => void
 }) {
     const { say, connection: server } = useApp()
+    const { requestClose, setGuard } = useCloseGuard(onClose)
     const settings = useCachedQuery(server === null ? null : queryKeys.assistantSettings(), () =>
         readAssistantSettings(server!)
     )
@@ -61,12 +63,13 @@ export function AssistantConnectionScreen({
                     ? say('assistant_connection_add')
                     : say('assistant_connection_edit')
             }
-            onClose={onClose}
+            onClose={requestClose}
             query={settings}>
             {({ connections }) => (
                 <ConnectionForm
                     editing={connections.find(({ id }) => id === connectionId) ?? null}
                     onClose={onClose}
+                    setGuard={setGuard}
                 />
             )}
         </Page>
@@ -76,9 +79,11 @@ export function AssistantConnectionScreen({
 function ConnectionForm({
     editing,
     onClose,
+    setGuard,
 }: {
     readonly editing: AssistantConnection | null
     readonly onClose: () => void
+    readonly setGuard: (next: (() => void) | null) => void
 }) {
     const { say, theme, locale, connection: server, expireSession } = useApp()
     const insets = useSafeAreaInsets()
@@ -110,6 +115,23 @@ function ConnectionForm({
     }, [catalog.data, search])
     const maker = { id: '', provider: form.provider, label: '', models: [] }
     const keyKept = assistantConnectionKeepsKey(form, editing)
+    const initial = useMemo(() => assistantConnectionStart(editing), [editing])
+    const dirty =
+        form.provider !== initial.provider ||
+        form.label !== initial.label ||
+        form.baseUrl !== initial.baseUrl ||
+        form.enabled !== initial.enabled ||
+        form.contextWindow !== initial.contextWindow ||
+        form.apiKey !== undefined ||
+        form.models.length !== initial.models.length ||
+        form.models.some(
+            (item, index) =>
+                item.id !== initial.models[index]?.id ||
+                (item.note ?? '') !== (initial.models[index]?.note ?? '') ||
+                (item.images === true) !== (initial.models[index]?.images === true)
+        )
+
+    useUnsavedBack({ dirty, busy: pending !== null, onClose, setGuard })
     const providerName = (kind: AssistantConnectionForm['provider']) =>
         assistantProviderDisplayName(kind, say('assistant_settings_provider_compatible'))
 
@@ -548,7 +570,7 @@ function ConnectionForm({
                         style={{ flex: 1 }}
                         label={say('common_save')}
                         loading={pending === 'save'}
-                        disabled={pending !== null}
+                        disabled={pending !== null || !dirty}
                         onPress={() => void save()}
                     />
                 </View>

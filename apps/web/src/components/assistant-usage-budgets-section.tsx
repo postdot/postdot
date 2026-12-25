@@ -1,3 +1,12 @@
+import {
+    assistantBudgetsInputFromCaps,
+    assistantUsagePersonName,
+    budgetCapFieldsFromSaved,
+    budgetCapText,
+    parseAssistantBudgetCap,
+    sortAssistantUsagePeople,
+    type AssistantBudgetCapKey,
+} from '@postdot/core/assistant-settings-forms'
 import { Button } from '@postdot/ui/components/button'
 import { Input } from '@postdot/ui/components/input'
 import { Switch } from '@postdot/ui/components/switch'
@@ -21,11 +30,7 @@ import { parseLocalizedNumber } from '@/lib/localized-number'
 import * as m from '@/paraglide/messages.js'
 
 type UsageTotals = AssistantUsage['installation']
-type CapKey =
-    | 'monthlyInstallationTokenCap'
-    | 'monthlyUserTokenCap'
-    | 'perRunTokenCap'
-    | 'monthlyImageGenerationCap'
+type CapKey = AssistantBudgetCapKey
 
 const capFields: readonly {
     readonly key: CapKey
@@ -54,16 +59,9 @@ const capFields: readonly {
     },
 ]
 
-function capText(value: number | null): string {
-    return value === null ? '' : String(value)
-}
-
 /** A blank field means no limit. Anything else must be a whole number of 1 or more. */
 export function parseCap(text: string, locale: string): number | null | undefined {
-    if (text.trim() === '') return null
-    const parsed = parseLocalizedNumber(text, locale)
-    if (!Number.isSafeInteger(parsed) || parsed < 1) return undefined
-    return parsed
+    return parseAssistantBudgetCap(text, locale, parseLocalizedNumber)
 }
 
 /** The budgets payload for the typed cap fields, or undefined while any field is invalid. */
@@ -71,14 +69,7 @@ export function budgetsInputFromCaps(
     caps: Readonly<Record<CapKey, string>>,
     locale: string
 ): AssistantBudgetsInput | undefined {
-    const parsed = capFields.map(field => parseCap(caps[field.key], locale))
-    if (parsed.some(value => value === undefined)) return undefined
-    return {
-        monthlyInstallationTokenCap: parsed[0] ?? null,
-        monthlyUserTokenCap: parsed[1] ?? null,
-        perRunTokenCap: parsed[2] ?? null,
-        monthlyImageGenerationCap: parsed[3] ?? null,
-    }
+    return assistantBudgetsInputFromCaps(caps, locale, parseLocalizedNumber)
 }
 
 /**
@@ -148,12 +139,7 @@ export function AssistantUsageBudgetsForm({
 }) {
     const { locale } = useLanguage()
     const [saved, setSaved] = useState(initial)
-    const [caps, setCaps] = useState(() => ({
-        monthlyInstallationTokenCap: capText(initial.budgets.monthlyInstallationTokenCap),
-        monthlyUserTokenCap: capText(initial.budgets.monthlyUserTokenCap),
-        perRunTokenCap: capText(initial.budgets.perRunTokenCap),
-        monthlyImageGenerationCap: capText(initial.budgets.monthlyImageGenerationCap),
-    }))
+    const [caps, setCaps] = useState(() => budgetCapFieldsFromSaved(initial.budgets))
     const [paused, setPaused] = useState(initial.budgets.automationsPaused)
     const [capsPending, setCapsPending] = useState(false)
     const [togglePending, setTogglePending] = useState(false)
@@ -169,10 +155,11 @@ export function AssistantUsageBudgetsForm({
     }
     const invalid = Object.values(parsedCaps).some(value => value === undefined)
     const dirty =
-        caps.monthlyInstallationTokenCap !== capText(saved.budgets.monthlyInstallationTokenCap) ||
-        caps.monthlyUserTokenCap !== capText(saved.budgets.monthlyUserTokenCap) ||
-        caps.perRunTokenCap !== capText(saved.budgets.perRunTokenCap) ||
-        caps.monthlyImageGenerationCap !== capText(saved.budgets.monthlyImageGenerationCap)
+        caps.monthlyInstallationTokenCap !==
+            budgetCapText(saved.budgets.monthlyInstallationTokenCap) ||
+        caps.monthlyUserTokenCap !== budgetCapText(saved.budgets.monthlyUserTokenCap) ||
+        caps.perRunTokenCap !== budgetCapText(saved.budgets.perRunTokenCap) ||
+        caps.monthlyImageGenerationCap !== budgetCapText(saved.budgets.monthlyImageGenerationCap)
     const busy = capsPending || togglePending
 
     function applySaved(value: AssistantUsage) {
@@ -190,12 +177,7 @@ export function AssistantUsageBudgetsForm({
         try {
             const value = await onSaveBudgets(input)
             applySaved(value)
-            setCaps({
-                monthlyInstallationTokenCap: capText(value.budgets.monthlyInstallationTokenCap),
-                monthlyUserTokenCap: capText(value.budgets.monthlyUserTokenCap),
-                perRunTokenCap: capText(value.budgets.perRunTokenCap),
-                monthlyImageGenerationCap: capText(value.budgets.monthlyImageGenerationCap),
-            })
+            setCaps(budgetCapFieldsFromSaved(value.budgets))
             setNotice(m.assistant_budgets_saved_message())
         } catch {
             setCapsError(m.assistant_budgets_save_failed_message())
@@ -320,12 +302,7 @@ export function AssistantUsageSummary({
         { label: m.assistant_usage_output(), value: installation.outputTokens },
         { label: m.assistant_budgets_calls_label(), value: installation.events },
     ]
-    const people = [...perUser].sort(
-        (left, right) =>
-            right.totalTokens - left.totalTokens ||
-            right.events - left.events ||
-            left.userId.localeCompare(right.userId)
-    )
+    const people = sortAssistantUsagePeople(perUser)
     return (
         <SettingsCard>
             <div className="px-4 py-3">
@@ -358,7 +335,12 @@ export function AssistantUsageSummary({
                             <div
                                 key={person.userId}
                                 className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-baseline gap-x-4 border-t border-border/60 py-2 text-sm">
-                                <span className="min-w-0 break-words">{person.userId}</span>
+                                <span className="min-w-0 break-words">
+                                    {assistantUsagePersonName(
+                                        person,
+                                        m.shared_former_participant()
+                                    )}
+                                </span>
                                 <span className="text-right font-medium tabular-nums">
                                     {formatNumber(person.totalTokens, locale)}
                                 </span>

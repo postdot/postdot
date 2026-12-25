@@ -1745,7 +1745,7 @@ export function registerAdminCommands(program: Command) {
             totalTokens: number
             events: number
         }
-        perUser: readonly { userId: string; totalTokens: number }[]
+        perUser: readonly { userId: string; name?: string | null; totalTokens: number }[]
         budgets: {
             monthlyInstallationTokenCap: number | null
             monthlyUserTokenCap: number | null
@@ -1769,7 +1769,9 @@ export function registerAdminCommands(program: Command) {
                 ? []
                 : [`Image generations this month: ${body.monthlyImageGenerationCount}`]),
             `Automations: ${body.budgets.automationsPaused ? 'paused (kill switch on)' : 'active'}`,
-            ...body.perUser.map(user => `${user.userId}\t${user.totalTokens} tokens`),
+            ...body.perUser.map(
+                user => `${user.name?.trim() || 'Former participant'}\t${user.totalTokens} tokens`
+            ),
         ].join('\n')
     assistant
         .command('usage')
