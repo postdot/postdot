@@ -285,7 +285,7 @@ export function ProjectSettingsScreen({ onClose }: { readonly onClose: () => voi
                         )}
                         <FeedsBlock />
                         <RetentionBlock />
-                        <LifecycleBlock onLeft={onClose} />
+                        <LifecycleBlock kind="project" id={projectId} onLeft={onClose} />
                     </ScrollView>
                 )}
             </Page>

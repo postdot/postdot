@@ -1,5 +1,8 @@
+import type { PostdotClient } from '@postdot/client'
+
 import { MobileApiError, type MediaReference } from './api'
 import type { MessageKey } from './i18n'
+import { read, routesOf, type Call } from './routes'
 
 /**
  * Pure shaping for the media library: one grid cell per asset, page
@@ -134,4 +137,49 @@ export function formatFileSize(bytes: number, locale: string): string {
     }
     const digits = value >= 100 || unit === 0 ? 0 : 1
     return `${new Intl.NumberFormat(locale, { maximumFractionDigits: digits }).format(value)} ${units[unit]}`
+}
+
+interface ImportRoutes {
+    projects(args: { readonly projectId: string }): {
+        readonly media: {
+            readonly sources: {
+                readonly get: Call<{ readonly sources: readonly { readonly id: string }[] }>
+            }
+            readonly imports: {
+                readonly url: {
+                    readonly post: Call<
+                        | { readonly status: 'ready' | 'failed' }
+                        | {
+                              readonly status: 'pending'
+                              readonly media: { readonly intent: { readonly id: string } }
+                          },
+                        { readonly url: string }
+                    >
+                }
+            }
+        }
+    }
+}
+
+const importRoutes = (client: PostdotClient, projectId: string) =>
+    routesOf<ImportRoutes>(client).projects({ projectId }).media
+
+/** Whether the installation fetches files from an address itself. */
+export async function canImportFromUrl(client: PostdotClient, projectId: string): Promise<boolean> {
+    return read(await importRoutes(client, projectId).sources.get()).sources.some(
+        ({ id }) => id === 'url'
+    )
+}
+
+/** The server reads the address, so the file never travels through the phone. */
+export async function importFromUrl(
+    client: PostdotClient,
+    projectId: string,
+    url: string
+): Promise<void> {
+    const imported = read(await importRoutes(client, projectId).imports.url.post({ url }))
+    if (imported.status === 'failed') throw new MobileApiError(422, 'validation_error', '')
+    if (imported.status !== 'pending') return
+    const intentId = imported.media.intent.id
+    read(await client.api.projects({ projectId }).media.uploads({ intentId }).finalize.post())
 }

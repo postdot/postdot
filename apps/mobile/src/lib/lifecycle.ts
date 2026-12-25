@@ -7,9 +7,12 @@ import { studioKey, type StudioMessageKey, type StudioMessageParams } from './st
 export type LifecycleState = 'active' | 'archiving' | 'archived' | 'deleting' | 'deleted'
 export type LifecycleAction = 'archive' | 'restore' | 'delete'
 
-/** What a project holds, and so what archiving or deleting it touches. */
-export interface ProjectImpact {
-    readonly kind: 'project' | 'workspace'
+/** What can be put away and removed. */
+export type LifecycleKind = 'project' | 'workspace'
+
+/** What a project or a workspace holds, and so what archiving or deleting it touches. */
+export interface LifecycleImpact {
+    readonly kind: LifecycleKind
     readonly id: string
     readonly name: string
     readonly state: LifecycleState
@@ -21,6 +24,8 @@ export interface ProjectImpact {
     readonly publications: Readonly<Record<string, number>>
     readonly pending: number
     readonly uncertain: number
+    /** The workspace new projects go to: another one has to take its place. */
+    readonly isDefault?: boolean
 }
 
 /** What a person has to say before the server goes on. */
@@ -28,6 +33,7 @@ export interface LifecycleAnswers {
     readonly cancelPending: boolean
     readonly acknowledgeUncertain: boolean
     readonly confirmName: string
+    readonly replacementWorkspaceId?: string
 }
 
 export const noAnswers: LifecycleAnswers = {
@@ -47,53 +53,58 @@ type Body = LifecycleAnswers & { readonly fingerprint: string }
 /** The routes the shared client type leaves out, as the server declares them. */
 interface Routes {
     readonly 'resource-removals': {
-        get(): Promise<Answer<{ readonly resources: readonly ProjectImpact[] }>>
+        get(): Promise<Answer<{ readonly resources: readonly LifecycleImpact[] }>>
     }
-    projects(args: { readonly projectId: string }): {
-        readonly lifecycle: {
-            get(): Promise<Answer<ProjectImpact>>
-            delete(body: Body): Promise<Answer<ProjectImpact>>
-            readonly archive: { post(body: Body): Promise<Answer<ProjectImpact>> }
-            readonly restore: { post(body: Body): Promise<Answer<ProjectImpact>> }
-        }
-    }
+    projects(args: { readonly projectId: string }): { readonly lifecycle: LifecycleRoutes }
+    workspaces(args: { readonly workspaceId: string }): { readonly lifecycle: LifecycleRoutes }
+}
+
+interface LifecycleRoutes {
+    get(): Promise<Answer<LifecycleImpact>>
+    delete(body: Body): Promise<Answer<LifecycleImpact>>
+    readonly archive: { post(body: Body): Promise<Answer<LifecycleImpact>> }
+    readonly restore: { post(body: Body): Promise<Answer<LifecycleImpact>> }
 }
 
 const routes = (client: PostdotClient) => client.api as unknown as Routes
+
+const lifecycleOf = (client: PostdotClient, kind: LifecycleKind, id: string) =>
+    kind === 'project'
+        ? routes(client).projects({ projectId: id }).lifecycle
+        : routes(client).workspaces({ workspaceId: id }).lifecycle
 
 function read<T>({ data, error, status }: Answer<T>): T {
     if (error !== null || data === null) throw parseApiError(status, error)
     return data
 }
 
-/** Null for whoever may not archive or delete the project. */
+/** Null for whoever may neither archive nor delete it. */
 export async function readImpact(
     client: PostdotClient,
-    projectId: string
-): Promise<ProjectImpact | null> {
+    kind: LifecycleKind,
+    id: string
+): Promise<LifecycleImpact | null> {
     try {
-        return read(await routes(client).projects({ projectId }).lifecycle.get())
+        return read(await lifecycleOf(client, kind, id).get())
     } catch (caught) {
         if (caught instanceof MobileApiError && [403, 404].includes(caught.status)) return null
         throw caught
     }
 }
 
-/** The projects put away that the person may bring back, and those still being removed. */
-export async function listArchivedProjects(
-    client: PostdotClient
-): Promise<readonly ProjectImpact[]> {
+/** The projects and workspaces put away that the person may bring back, and those still being removed. */
+export async function listArchives(client: PostdotClient): Promise<readonly LifecycleImpact[]> {
     const { resources } = read(await routes(client)['resource-removals'].get())
-    return resources.filter(({ kind, state }) => kind === 'project' && state !== 'deleted')
+    return resources.filter(({ state }) => state !== 'deleted')
 }
 
 export async function changeLifecycle(
     client: PostdotClient,
-    { id, fingerprint }: ProjectImpact,
+    { kind, id, fingerprint }: LifecycleImpact,
     action: LifecycleAction,
     answers: LifecycleAnswers
-): Promise<ProjectImpact> {
-    const { lifecycle } = routes(client).projects({ projectId: id })
+): Promise<LifecycleImpact> {
+    const lifecycle = lifecycleOf(client, kind, id)
     const body = { ...answers, fingerprint }
     if (action === 'delete') return read(await lifecycle.delete(body))
     return read(await lifecycle[action].post(body))
@@ -104,6 +115,7 @@ const refusals: Readonly<Record<string, StudioMessageKey>> = {
     cancellation_required: studioKey('lifecycle_error_cancel'),
     name_required: studioKey('lifecycle_error_name'),
     uncertain_outcomes: studioKey('lifecycle_error_uncertain'),
+    replacement_required: studioKey('lifecycle_error_replacement'),
     workspace_archived: studioKey('lifecycle_error_workspace'),
     retirement_started: studioKey('lifecycle_error_started'),
 }
@@ -115,7 +127,7 @@ export type Sentence = readonly [key: StudioMessageKey, params?: StudioMessagePa
 
 /** What happens to the posts, the channels and the media, in Studio's order. */
 export function consequences(
-    { publications, counts }: Pick<ProjectImpact, 'publications' | 'counts'>,
+    { kind, publications, counts }: Pick<LifecycleImpact, 'kind' | 'publications' | 'counts'>,
     action: 'archive' | 'delete',
     cancelPending: boolean
 ): readonly Sentence[] {
@@ -133,9 +145,13 @@ export function consequences(
                   counted(scheduled),
               ],
         [
-            deletes
-                ? studioKey('lifecycle_project_channels_removed')
-                : studioKey('lifecycle_project_channels_stopped'),
+            kind === 'workspace'
+                ? deletes
+                    ? studioKey('lifecycle_workspace_channels_deleted')
+                    : studioKey('lifecycle_workspace_channels_stopped')
+                : deletes
+                  ? studioKey('lifecycle_project_channels_removed')
+                  : studioKey('lifecycle_project_channels_stopped'),
             counted(counts.channels ?? 0),
         ],
         media === 0
@@ -155,11 +171,17 @@ export function consequences(
 
 /** Everything the server asks for was answered. */
 export function isAnswered(
-    { pending, uncertain, name }: Pick<ProjectImpact, 'pending' | 'uncertain' | 'name'>,
+    {
+        pending,
+        uncertain,
+        name,
+        isDefault,
+    }: Pick<LifecycleImpact, 'pending' | 'uncertain' | 'name' | 'isDefault'>,
     action: 'archive' | 'delete',
     answers: LifecycleAnswers
 ): boolean {
     if (pending > 0 && !answers.cancelPending) return false
+    if (isDefault === true && answers.replacementWorkspaceId === undefined) return false
     if (action === 'archive') return true
     return answers.confirmName === name && (uncertain === 0 || answers.acknowledgeUncertain)
 }

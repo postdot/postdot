@@ -7,6 +7,7 @@ import { studioKey, type StudioMessageKey } from './studio-messages'
 /** What carries a picture and a website of its own. */
 export type IdentityTarget =
     | { readonly kind: 'project'; readonly projectId: string }
+    | { readonly kind: 'workspace'; readonly workspaceId: string }
     | {
           readonly kind: 'channel'
           readonly projectId: string
@@ -33,6 +34,7 @@ interface Answer<T> {
 interface Changed {
     readonly project?: Identity
     readonly channel?: Identity
+    readonly workspace?: Identity
 }
 
 interface Revision {
@@ -63,6 +65,10 @@ interface IdentityRoutes {
 }
 
 function routes(client: PostdotClient, target: IdentityTarget): IdentityRoutes {
+    if (target.kind === 'workspace')
+        return client.api.workspaces({
+            workspaceId: target.workspaceId,
+        }) as unknown as IdentityRoutes
     const project = client.api.projects({ projectId: target.projectId })
     return (target.kind === 'project'
         ? project
@@ -70,8 +76,8 @@ function routes(client: PostdotClient, target: IdentityTarget): IdentityRoutes {
 }
 
 const changed = (answer: Answer<Changed>): Identity => {
-    const { project, channel } = unwrap(answer)
-    return channel ?? project ?? {}
+    const { project, channel, workspace } = unwrap(answer)
+    return channel ?? project ?? workspace ?? {}
 }
 
 export async function setWebsite(
