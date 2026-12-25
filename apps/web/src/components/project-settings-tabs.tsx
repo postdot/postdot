@@ -8,6 +8,7 @@ const TABS = [
     ['settings', () => m.project_settings_general_tab()],
     ['access', () => m.nav_access()],
     ['tags', () => m.taxonomy_tags()],
+    ['links-page', () => m.links_page_title()],
     ['activity', () => m.project_settings_activity_tab()],
 ] as const
 

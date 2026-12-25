@@ -8,6 +8,10 @@ import * as m from '@/paraglide/messages.js'
 const titles: Readonly<Record<string, () => string>> = {
     'project.created': m.activity_project_created_message,
     'project.renamed': m.activity_project_renamed_message,
+    'project.links_page_opened': m.activity_links_page_opened_message,
+    'project.links_page_closed': m.activity_links_page_closed_message,
+    'project.links_page_renamed': m.activity_links_page_renamed_message,
+    'project.links_page_updated': m.activity_links_page_updated_message,
     'project.share_link_created': m.activity_share_link_created_message,
     'project.share_link_revoked': m.activity_share_link_revoked_message,
     'channel.created': m.activity_channel_added_message,
