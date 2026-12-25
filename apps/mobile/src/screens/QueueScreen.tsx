@@ -20,7 +20,6 @@ import { ErrorBanner, LoadingRow, Screen } from '../components/ui'
 import {
     isAuthenticationError,
     isTimeoutError,
-    listAllPublications,
     listPublicationsPage,
     type PublicationsPage,
 } from '../lib/api'
@@ -30,7 +29,7 @@ import type { MessageKey } from '../lib/i18n'
 import { formatList } from '../lib/list-format'
 import type { PostRow } from '../lib/post-rows'
 import { isQueryCanceled, queryCache, queryKeys } from '../lib/query-cache'
-import { dayKey, groupQueue, mergePage, tomorrowDayKey, type QueuePublication } from '../lib/queue'
+import { dayKey, groupQueue, mergePage, tomorrowDayKey } from '../lib/queue'
 import {
     flattenQueue,
     flattenSortedQueue,
@@ -56,9 +55,9 @@ import {
 } from '../lib/queue-filters'
 import { useApp } from '../lib/state'
 import { fontFor, RADIUS } from '../lib/theme'
+import { useOpenPublication } from '../lib/use-open-publication'
 import { usePlanChoice } from '../lib/use-plan-choice'
 import { useCachedQuery } from '../lib/use-query'
-import { PublicationSheet } from './PublicationSheet'
 
 const sectionTitles: Record<QueueSectionId, MessageKey> = {
     attention: 'queue_attention',
@@ -181,15 +180,13 @@ export function QueueScreen({
         locale,
         projectTimeZone,
         expireSession,
-        pendingPublication,
-        clearPendingPublication,
         deepLinkNotice,
         setDeepLinkNotice,
     } = useApp()
     const router = useRouter()
     const [loadingMore, setLoadingMore] = useState(false)
     const [loadMoreFailed, setLoadMoreFailed] = useState<'error' | 'timeout' | null>(null)
-    const [selected, setSelected] = useState<QueuePublication | null>(null)
+    const showPost = useOpenPublication()
     const [filterState, setFilterState] = useState<QueueFilterState>(() =>
         readQueueFilters(projectId, initialFilter)
     )
@@ -211,7 +208,6 @@ export function QueueScreen({
         [filterState, updateFilters]
     )
     // Where the sheet rises from.
-    const [sheetOriginY, setSheetOriginY] = useState<number | null>(null)
     const serverParams = useMemo(() => queueServerParams(filterState), [filterState])
     const scopeKey = useMemo(() => queueQueryScopeKey(filterState), [filterState])
     const queryKey = projectId === null ? null : queryKeys.publicationsFiltered(projectId, scopeKey)
@@ -228,7 +224,7 @@ export function QueueScreen({
         [client, projectId, serverParams]
     )
     const queue = useCachedQuery(queryKey, loadPage)
-    const { refresh, revalidate, mutate } = queue
+    const { refresh, mutate } = queue
     // Keep the previous page on screen while a new filter loads so the list never blinks to a spinner.
     const [keptPage, setKeptPage] = useState<{
         readonly projectId: string
@@ -249,8 +245,6 @@ export function QueueScreen({
     )
     const nextCursor = page === null ? null : page.nextCursor
     const error = queue.error === null ? null : isTimeoutError(queue.error) ? 'timeout' : 'error'
-    const selectedItem =
-        selected === null ? null : (items?.find(item => item.id === selected.id) ?? selected)
 
     const catalog = useFilterCatalog()
     const filterMenuGroups = useMemo(
@@ -274,61 +268,6 @@ export function QueueScreen({
     useEffect(() => {
         if (isAuthenticationError(queue.error)) void expireSession()
     }, [queue.error, expireSession])
-
-    // A deep link (push tap or incoming link) asks for one publication by
-    // id. It usually sits in the loaded page; when it does not, one sweep
-    // of the remaining pages finds it. Either way the request is consumed
-    // once decided, and a miss lands on the calm notice above the list
-    // instead of an error screen.
-    const deepLinkAttempt = useRef<string | null>(null)
-    useEffect(() => {
-        if (pendingPublication === null || client === null || projectId === null) return
-        if (projectId !== pendingPublication.projectId) return
-        if (items === null) return
-        const found = items.find(item => item.id === pendingPublication.publicationId)
-        if (found !== undefined) {
-            setSelected(found)
-            clearPendingPublication()
-            return
-        }
-        const requestKey = `${pendingPublication.projectId}:${pendingPublication.publicationId}`
-        if (deepLinkAttempt.current === requestKey) return
-        deepLinkAttempt.current = requestKey
-        const controller = new AbortController()
-        let decided = false
-        void (async () => {
-            try {
-                const all = await listAllPublications(client, projectId, {
-                    signal: controller.signal,
-                })
-                if (controller.signal.aborted) return
-                const hit = all.find(item => item.id === pendingPublication.publicationId)
-                if (hit !== undefined) setSelected(hit)
-                else setDeepLinkNotice('deep_link_unavailable')
-            } catch (caught) {
-                if (controller.signal.aborted || isQueryCanceled(caught)) return
-                if (isAuthenticationError(caught)) void expireSession()
-                else setDeepLinkNotice('deep_link_unavailable')
-            } finally {
-                if (!controller.signal.aborted) {
-                    decided = true
-                    clearPendingPublication()
-                }
-            }
-        })()
-        return () => {
-            controller.abort()
-            if (!decided) deepLinkAttempt.current = null
-        }
-    }, [
-        pendingPublication,
-        client,
-        projectId,
-        items,
-        clearPendingPublication,
-        setDeepLinkNotice,
-        expireSession,
-    ])
 
     // A page-two read belongs to the screen and the project that asked for it.
     const loadMoreRequest = useRef<AbortController | null>(null)
@@ -421,26 +360,20 @@ export function QueueScreen({
     const choice = usePlanChoice(projectId, items)
     const { choosing, chosen, toggle: toggleChosen } = choice
     const openPost = useCallback(
-        (row: PostRow, originY: number) => {
+        (row: PostRow) => {
             if (choosing) {
                 toggleChosen(row)
                 return
             }
-            setSelected(row.lead)
-            setSheetOriginY(originY)
+            showPost(row)
         },
-        [choosing, toggleChosen]
+        [choosing, toggleChosen, showPost]
     )
     const shownPostIds = useMemo(
         () => [...new Set(rows.flatMap(row => (row.kind === 'post' ? [row.post.postId] : [])))],
         [rows]
     )
     const allChosen = shownPostIds.length > 0 && shownPostIds.every(id => chosen?.has(id))
-
-    const closePublication = useCallback(() => {
-        setSelected(null)
-        setSheetOriginY(null)
-    }, [])
 
     const renderRow = useCallback(
         ({ item: row }: LegendListRenderItemProps<QueueRow>) => {
@@ -813,16 +746,6 @@ export function QueueScreen({
                     />
                 ) : null}
             </View>
-
-            {selectedItem !== null ? (
-                <PublicationSheet
-                    key={selectedItem.id}
-                    item={selectedItem}
-                    onClose={closePublication}
-                    onChanged={revalidate}
-                    originY={sheetOriginY}
-                />
-            ) : null}
         </Screen>
     )
 }

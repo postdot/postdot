@@ -34,15 +34,17 @@ export type MenuIcon =
     | 'trash'
     | 'upload'
 
-/** Something with a picture of its own: a project, a workspace, a client or a channel. */
+/** Something with a picture of its own: a project, a workspace, a client, a channel or a person. */
 export interface MenuPicture {
-    readonly kind: 'place' | 'channel'
+    readonly kind: 'place' | 'channel' | 'person'
     /** As the server gave it, with its picture. */
     readonly of: { readonly id: string; readonly name: string }
 }
 
 export const placePicture = (of: MenuPicture['of']): MenuPicture => ({ kind: 'place', of })
 export const channelPicture = (of: MenuPicture['of']): MenuPicture => ({ kind: 'channel', of })
+
+export const personPicture = (of: MenuPicture['of']): MenuPicture => ({ kind: 'person', of })
 
 export interface MenuItem {
     readonly id: string

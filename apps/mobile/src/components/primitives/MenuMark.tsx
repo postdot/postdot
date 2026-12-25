@@ -21,6 +21,15 @@ export function MenuMark({
     const { connection, theme } = useApp()
     const { kind, of } = picture
     const more = of as { readonly profileId?: string; readonly hue?: number | null }
+    if (kind === 'person')
+        return (
+            <ChannelAvatar
+                name={of.name}
+                size={size}
+                backgroundColor={theme.recessed}
+                foregroundColor={theme.ink}
+            />
+        )
     if (kind === 'place')
         return <ProjectMark project={of} hue={more.hue ?? null} server={connection} size={size} />
     const image = channelImageUrl(of)

@@ -1,6 +1,6 @@
 import * as Haptics from 'expo-haptics'
 import { useRouter } from 'expo-router'
-import { useCallback, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useMemo, type ReactNode } from 'react'
 import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native'
 
 import { ProviderLogo } from '../components/brand/ProviderLogo'
@@ -10,14 +10,14 @@ import { useApprovalCount } from '../components/tabs/use-approval-count'
 import { ErrorBanner, LoadingRow, Screen } from '../components/ui'
 import { listAllPublications, listProjectInboxPage, listPublicationsPage } from '../lib/api'
 import { formatDay, formatLocaleNumber, weekdayLabels } from '../lib/dates'
-import { daysOfWeek, homeSections, type HomePlan, type PostRow } from '../lib/post-rows'
+import { daysOfWeek, homeSections, type HomePlan } from '../lib/post-rows'
 import { queryKeys } from '../lib/query-cache'
 import { dayKey, nextDayKey, type QueuePublication } from '../lib/queue'
 import { useApp } from '../lib/state'
 import { contentTextStyle } from '../lib/text-direction'
 import { fontFor, RADIUS } from '../lib/theme'
+import { useOpenPublication } from '../lib/use-open-publication'
 import { useCachedQuery } from '../lib/use-query'
-import { PublicationSheet } from './PublicationSheet'
 
 const DAY = 86_400_000
 const SHOWN = 4
@@ -245,12 +245,11 @@ export function OverviewScreen() {
     const plan = useHomePlan()
     const comments = useUnanswered()
     const approvals = useApprovalCount()
-    const [opened, setOpened] = useState<PostRow | null>(null)
     const sections = useMemo(
         () => (plan.data === undefined ? null : homeSections(plan.data, Date.now())),
         [plan.data]
     )
-    const open = useCallback((row: PostRow) => setOpened(row), [])
+    const open = useOpenPublication()
     const showList = (filter: 'attention' | 'scheduled' | 'drafts') =>
         router.navigate({ pathname: '/planning', params: { view: 'list', filter } })
     const more = (count: number, filter: 'attention' | 'scheduled' | 'drafts') =>
@@ -458,14 +457,6 @@ export function OverviewScreen() {
                     </>
                 )}
             </ScrollView>
-            {opened !== null ? (
-                <PublicationSheet
-                    key={opened.key}
-                    item={opened.lead}
-                    onClose={() => setOpened(null)}
-                    onChanged={plan.refresh}
-                />
-            ) : null}
         </Screen>
     )
 }
