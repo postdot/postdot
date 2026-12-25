@@ -2086,6 +2086,7 @@
     "shared_key_approve": "อนุมัติการกระทำของผู้ช่วยที่แชร์เอง",
     "shared_key_manage": "จัดการบทสนทนาที่ใช้ร่วมกัน",
     "shared_key_write": "ส่งข้อความในบทสนทนาที่ใช้ร่วมกัน",
+    "shared_participants": "ผู้เข้าร่วม",
     "signatures_add": "เพิ่มลายเซ็น",
     "signatures_changed": "ลายเซ็นเปลี่ยนแปลงที่อื่น อ่านใหม่",
     "signatures_default_badge": "ค่าเริ่มต้น",

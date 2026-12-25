@@ -2121,6 +2121,7 @@
     "shared_key_approve": "Approuver ses propres actions de l’assistant partagé",
     "shared_key_manage": "Gérer les conversations partagées",
     "shared_key_write": "Envoyer des messages dans les conversations partagées",
+    "shared_participants": "Participants",
     "signatures_add": "Ajouter une signature",
     "signatures_changed": "La signature a changé ailleurs. Rechargez-la.",
     "signatures_default_badge": "Par défaut",

@@ -2086,6 +2086,7 @@
     "shared_key_approve": "자신의 공유 어시스턴트 작업 승인",
     "shared_key_manage": "공유 대화 관리",
     "shared_key_write": "공유 대화에서 메시지 보내기",
+    "shared_participants": "참여자",
     "signatures_add": "서명 추가",
     "signatures_changed": "서명이 다른 곳에서 변경되었습니다. 다시 읽으세요.",
     "signatures_default_badge": "기본값",

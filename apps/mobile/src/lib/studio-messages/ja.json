@@ -2086,6 +2086,7 @@
     "shared_key_approve": "自分の共有アシスタント操作を承認",
     "shared_key_manage": "共有の会話を管理",
     "shared_key_write": "共有の会話でメッセージを送信",
+    "shared_participants": "参加者",
     "signatures_add": "署名を追加",
     "signatures_changed": "署名が別の場所で変更されました。読み込み直してください。",
     "signatures_default_badge": "デフォルト",

@@ -2086,6 +2086,7 @@
     "shared_key_approve": "批准自己的共享助手操作",
     "shared_key_manage": "管理共享对话",
     "shared_key_write": "在共享对话中发送消息",
+    "shared_participants": "参与者",
     "signatures_add": "添加签名",
     "signatures_changed": "签名已在其他位置更改。请重新读取。",
     "signatures_default_badge": "默认",

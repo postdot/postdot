@@ -2121,6 +2121,7 @@
     "shared_key_approve": "Aprobar tus acciones del asistente compartido",
     "shared_key_manage": "Gestionar conversaciones compartidas",
     "shared_key_write": "Enviar mensajes en conversaciones compartidas",
+    "shared_participants": "Participantes",
     "signatures_add": "Añadir firma",
     "signatures_changed": "La firma cambió en otra parte. Vuelve a leerla.",
     "signatures_default_badge": "Predeterminada",

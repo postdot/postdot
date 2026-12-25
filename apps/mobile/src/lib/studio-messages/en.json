@@ -2086,6 +2086,7 @@
     "shared_key_approve": "Approve own shared Assistant actions",
     "shared_key_manage": "Manage shared conversations",
     "shared_key_write": "Send messages in shared conversations",
+    "shared_participants": "Participants",
     "signatures_add": "Add signature",
     "signatures_changed": "The signature changed elsewhere. Read it again.",
     "signatures_default_badge": "Default",
