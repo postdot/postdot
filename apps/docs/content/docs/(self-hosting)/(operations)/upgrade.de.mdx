@@ -11,7 +11,10 @@ Bereitstellungs-Konfiguration auf.
 
 ## Vorbereiten
 
-Erstellen und prüfen Sie einen Wiederherstellungs-Satz, bevor Sie das Image wechseln.
+Wählen Sie bei SQLite **Jetzt sichern** unter **Einstellungen → Installation → Sicherungen** und
+laden Sie die Datei herunter. Das reicht für die meisten Installationen aus.
+
+Für einen vollständigen Wiederherstellungs-Satz erstellen und prüfen Sie ihn, bevor Sie das Image wechseln.
 Schließen Sie Datenbank und Medien ein, Assistant-Transkripte, falls Sie sie benötigen,
 die Bereitstellungs-Konfiguration und erforderliche Geheimnisse. Folgen Sie
 [Sicherungen und Wiederherstellung](/de/docs/operations) für die Schritte zum Sichern und
@@ -56,7 +59,11 @@ Wiederherstellung auch, ob die Wiederherstellungs-Sperre aktiv ist.
 
 ## Zurückrollen
 
-Stoppen oder skalieren Sie jeden Postdot-Server herunter, bevor Sie Daten wiederherstellen.
+Setzen Sie bei SQLite mit einer Sicherung aus Studio zuerst das vorherige Image und
+[stellen Sie die Datei mit dem Befehl wieder her](/de/docs/operations#back-up-from-a-terminal).
+Eine Wiederherstellung in Studio würde die Daten auf die Version aktualisieren, die Sie verlassen.
+
+Andernfalls stoppen oder skalieren Sie jeden Postdot-Server herunter, bevor Sie Daten wiederherstellen.
 Folgen Sie der [Wiederherstellungs-Prozedur](/de/docs/operations#verify-a-restore)
 mit der Datenbank und den Medien vor dem Upgrade. Stellen Sie auch die Kopie des
 Assistant-Transkripts wieder her, falls Sie sie separat gesichert haben. Stellen Sie die

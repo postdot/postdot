@@ -16,9 +16,70 @@ Untuk menggunakan kembali tujuan lintas proyek, ikuti [Bagikan channel](/id/docs
 
 Cara channel diterbitkan dan platform yang diikutinya adalah dua pilihan terpisah. Saat Anda menambahkan channel, pilih platformnya, lalu pilih **Penerbitan**: **Otomatis** menghubungkan akun Anda sehingga Postdot memposting untuk Anda, **Secara manual** mempertahankan batas platform, pesan thread, dan pratinjau selagi Anda memposting sendiri. Postdot mengingatkan saat post jatuh tempo. Salin setiap pesan dari pratinjau secara berurutan, terbitkan di platform, dan tandai diterbitkan dengan tautannya.
 
+Setelah sebuah channel memiliki akun yang terhubung, Postdot menerbitkan postingannya sendiri kecuali Anda memilih lain pada postingan tersebut. Ini berlaku sama di Studio, di aplikasi seluler, untuk Assistant, dan melalui API, MCP, serta CLI.
+
 **Lainnya (terbitkan secara manual)** tetap tersedia untuk tempat yang tidak dicakup platform bawaan mana pun. Untuk memberi platform kepada channel seperti itu nanti, buka menunya di **Channel** dan pilih **Pilih platform**. Channel tetap diterbitkan secara manual. Draf dan post terjadwal mempertahankan teksnya sebagai pesan pertama; post yang tidak lagi muat dalam batas platform ditandai untuk ditinjau daripada dipendekkan.
 
 Kunci API, klien MCP, dan CLI menggunakan dua pilihan yang sama: `executionMode: "manual"` saat membuat channel (`postdot channels create --execution-mode manual`), dan `profile` pada `POST …/profile/upgrade` (`postdot channels upgrade-profile --preset x`).
+
+## Hubungkan akun dengan tautan [#connect-an-account-with-a-link]
+
+Beberapa jejaring menyetujui akun di halamannya sendiri: Bluesky, Facebook, Instagram, LinkedIn, Mastodon, X, dan YouTube. Pemilik akun tidak perlu masuk ke Postdot untuk itu. Agen, skrip, atau Anda sendiri dapat meminta tautan dan mengirimkannya kepada mereka:
+
+```sh
+postdot channels connect-link --project "$PROJECT_ID" --channel "$CHANNEL_ID"
+```
+
+Tambahkan `--handle` untuk Bluesky dan `--instance-url` untuk Mastodon. Alat MCP-nya adalah `create_channel_connection_link`, dan rute API-nya adalah `POST /api/projects/{projectId}/channels/{channelId}/connection-links`. Kunci API membutuhkan `channel:manage`.
+
+Halaman tersebut menyebutkan siapa yang meminta, serta channel dan proyek tempat akun akan menerbitkan. Pemilik akun melanjutkan ke jejaring, menyetujui, lalu dapat menutup halaman. Baca tautan dengan `postdot channels connect-link-status` atau `get_channel_connection_link` untuk mengetahui kapan statusnya menjadi `connected`.
+
+Di aplikasi seluler, **Kanal** menambahkan channel dan menghubungkannya: kunci diketik langsung di sana, sementara halaman jejaring dibuka di peramban atau dikirim ke pemilik akun. Untuk klien Anda sendiri, `GET /api/channel-profile-presets` mencantumkan apa yang dibutuhkan setiap jejaring di `connection`.
+
+Tautan berlaku 15 menit, menghubungkan satu akun ke satu channel, dan tidak memberi akses lain. Kirim secara pribadi: siapa pun yang membukanya dapat menghubungkan akunnya sendiri ke channel tersebut. Tautan berhenti bekerja jika kunci API yang membuatnya dicabut. Instalasi tetap memerlukan [aplikasi untuk jejaring](/id/docs/provider-configuration) bila diwajibkan.
+
+## Ambil postingan lama
+
+Akun yang Anda hubungkan hari ini mungkin sudah menerbitkan selama bertahun-tahun. Postdot dapat membawa postingan tersebut ke dalam proyek sehingga kalender memiliki riwayat, pencarian menemukannya, dan performa serta waktu terbaik punya bahan untuk dipelajari. Tidak ada yang diterbitkan ulang dan tidak ada yang diberi tahu.
+
+1. Di **Kanal**, buka menu channel lalu pilih **Ambil postingan lama**. Postdot juga menawarkannya satu kali di bawah channel saat Anda baru saja menghubungkan akun.
+2. Pilih seberapa jauh ke belakang: tiga bulan, satu tahun, atau semuanya hingga 1.000 postingan.
+3. Biarkan **Salin gambar** aktif untuk menyimpan hingga empat gambar per postingan, diperkecil ke 2.048 piksel. Video tetap berada di jejaring, dengan sampulnya di Postdot.
+4. Pilih **Ambil postingan**. Jumlahnya bertambah selagi server bekerja, dan Anda dapat menutup jendela.
+
+Semua orang yang dapat membuka proyek dapat membaca postingan yang diambil, termasuk postingan yang hanya bisa dilihat pengikut Anda. Postingan tersebut tidak pernah muncul di [halaman tautan](/id/docs/links-page) Anda. Pesan pribadi tidak pernah dibaca.
+
+### Apa yang masuk dan apa yang tidak
+
+Utas yang Anda tulis masuk sebagai satu postingan beserta balasannya. Balasan Anda ke orang lain, repost, dan kutipan tanpa kata-kata sendiri tidak ikut masuk. Ketika dua channel menerbitkan teks yang sama dalam selisih dua hari, proyek menampilkan satu postingan di kedua channel tersebut. Teks harus cocok setelah alamat web, tagar di akhir, spasi, dan huruf kapital dikesampingkan.
+
+Anda dapat menjalankannya lagi kapan saja: Postdot hanya menambahkan yang baru. Jika Anda menghentikannya atau jejaring tidak menjawab, apa yang sudah masuk tetap tersimpan dan proses berikutnya melanjutkan dari sana.
+
+### Jejaring yang didukung
+
+| Jejaring                                                                                                            | Yang perlu diketahui                                                                                                                                                                                                                     |
+| ------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Bluesky, DEV.to, Facebook Pages, Ghost, Hashnode, Instagram, Lemmy, Mastodon, Misskey, Pixelfed, WordPress, YouTube | Siap dengan koneksi yang sudah Anda miliki. Channel Lemmy membawa apa yang Anda posting di komunitasnya.                                                                                                                                 |
+| Threads                                                                                                             | Utas masuk hanya dengan pesan pertamanya: membaca sisanya memerlukan izin yang tidak diminta Postdot.                                                                                                                                    |
+| Reddit                                                                                                              | Berjalan jika token Anda menyertakan izin `history`. Membawa apa yang Anda posting di subreddit channel tersebut.                                                                                                                        |
+| X                                                                                                                   | X menagih setiap postingan yang dikirimkannya. Administrator terlebih dahulu mengizinkan pembacaan berbayar di aplikasi X, lalu Anda mengetik jumlah maksimum postingan yang dibaca. Postdot tidak pernah membaca lebih dari jumlah itu. |
+| LinkedIn, TikTok                                                                                                    | Tidak tersedia: keduanya memerlukan otorisasi lebih luas daripada penerbitan.                                                                                                                                                            |
+| Discord, Matrix, Medium, Micropub, Nostr, Slack, Telegram, dan lainnya                                              | Tidak tersedia: tidak menyediakan daftar postingan akun yang andal.                                                                                                                                                                      |
+
+### Menghapusnya kembali
+
+Pilih **Hapus postingan impor** di menu yang sama. Postdot menghapus postingan impor yang belum pernah diubah siapa pun sejak saat itu dan memberi tahu berapa yang dipertahankan. Tidak ada yang dihapus dari jejaring.
+
+Dari baris perintah, agen, atau klien Anda sendiri:
+
+```sh
+postdot channels past-posts bring --project "$PROJECT_ID" --channel "$CHANNEL_ID" --range 1-year
+postdot channels past-posts get --project "$PROJECT_ID" --channel "$CHANNEL_ID"
+postdot channels past-posts stop --project "$PROJECT_ID" --channel "$CHANNEL_ID"
+postdot channels past-posts remove --project "$PROJECT_ID" --channel "$CHANNEL_ID" --confirm
+```
+
+Kunci API membutuhkan `publication:manage` untuk mengambil postingan dan `publication:permanently_delete` untuk menghapusnya. Alat MCP-nya adalah `list_past_posts`, `get_past_posts`, `bring_past_posts`, `stop_past_posts`, dan `remove_past_posts`.
 
 ## Edit persyaratan yang direpresentasikan
 

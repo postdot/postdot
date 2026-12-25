@@ -1,0 +1,93 @@
+---
+title: Página de ligações
+description: Dê aos seus perfis um único endereço que reúne as suas ligações e mostra sempre as suas publicações mais recentes.
+---
+
+O Instagram, o TikTok e o X deixam espaço para apenas uma ligação num perfil. Uma página de
+ligações é o destino para onde essa ligação pode apontar: quem é, os poucos endereços que importam e
+as publicações que acabou de fazer. O Postdot já conhece as suas publicações, pelo que a página se
+mantém atualizada sem que ninguém tenha de a gerir.
+
+Cada projeto tem uma página. Ninguém a pode abrir até um proprietário do projeto a ativar.
+
+## Criar a página
+
+1. Abra **Definições do projeto** e depois **Página de ligações**.
+2. Verifique o endereço. O Postdot sugere um a partir do nome do projeto, como
+   `postdot.example.com/l/field-notes`.
+3. Escreva um título e uma descrição curta. Sem título, a página mostra o nome do projeto. A imagem é
+   a do projeto.
+4. Escolha **Adicionar uma ligação** para cada endereço que quiser indicar. Uma ligação abre uma
+   página web, um email (`mailto:hello@example.com`) ou uma chamada telefónica
+   (`tel:+33612345678`).
+5. Veja a pré-visualização ao lado do formulário. É a própria página, tal como os visitantes a vão
+   receber.
+6. Ative **Página pública** e copie o endereço para os seus perfis.
+
+Arraste uma ligação pela pega para a mover, ou selecione a pega e prima as teclas de seta para cima
+e para baixo. O menu de uma ligação também permite destacá-la: passa então a ser apresentada a cor
+cheia. Só pode destacar uma ligação de cada vez.
+
+## Escolher as publicações
+
+A página mostra as suas últimas 3, 6 ou 9 publicações, ou nenhuma. Uma publicação que indique um
+endereço web leva a esse endereço, porque é isso que procura quem vem de uma «ligação na bio». A
+pequena marca da rede leva à própria publicação. Uma publicação feita em vários canais aparece uma
+única vez.
+
+Escolha os canais a acompanhar em **Publicações mais recentes**. Da primeira vez, os seus canais
+públicos já estão selecionados. Abra **Escolher publicações** para ocultar uma publicação ou manter
+uma em primeiro lugar.
+
+<Callout title="Apenas o que já é público">
+    A página nunca mostra rascunhos, publicações agendadas, publicações removidas da respetiva rede,
+    publicações só para seguidores, não listadas ou privadas, nem publicações sem endereço web.
+    Canais lidos por um grupo fechado, como Discord e Slack, não podem alimentar a página. Num canal
+    publicado à mão, introduza o endereço da publicação ao marcá-la como publicada.
+</Callout>
+
+Uma publicação nova ou removida pode demorar um minuto a refletir-se.
+
+## Aspeto
+
+A página acompanha a definição clara ou escura de cada visitante, ou permanece sempre clara ou
+escura. **Cor** usa a sua cor de destaque como fundo. Cada destaque mantém o texto fácil de ler. Uma
+página escrita em árabe, persa, urdu ou hebraico lê-se da direita para a esquerda.
+
+A página não tem cookies nem scripts e não conta visitantes. É pedido aos motores de pesquisa que a
+deixem de fora, salvo se ativar **Permitir motores de pesquisa**.
+
+## Mudar o endereço ou fechar a página
+
+Se mudar o endereço, o anterior continua a encaminhar para a sua página durante 90 dias. Isso dá-lhe
+tempo para atualizar os seus perfis.
+
+Desative **Página pública** para fechar a página. Os visitantes recebem de imediato uma resposta de
+«não encontrado», e as suas ligações permanecem guardadas.
+
+Para usar um domínio próprio, aponte-o para `/l/your-name` com o proxy inverso à frente do Postdot.
+
+## Quem a pode alterar
+
+| Função       | Pode fazer                                                      |
+| ------------ | --------------------------------------------------------------- |
+| Observador   | Ler as definições da página                                     |
+| Editor       | Alterar o texto, as ligações, as publicações e o aspeto         |
+| Proprietário | Tudo isto, ativar ou desativar a página e mudar o respetivo URL |
+
+## No telemóvel e na linha de comandos
+
+Na aplicação móvel, abra **Definições do projeto** e depois **Página de ligações**. Cada alteração é
+guardada de imediato, e o olho abre a página pública.
+
+Com a CLI, leia a página e envie a respetiva revisão com o que alterar:
+
+```sh
+postdot projects links-page get
+postdot projects links-page save --revision 0 --name field-notes --content page.json
+postdot projects links-page save --revision 1 --enabled true
+```
+
+`postdot projects links-page preview --output page.html` escreve a página num ficheiro sem guardar
+nada. A API e o MCP disponibilizam as mesmas ações; um agente pede confirmação antes de ativar a
+página.

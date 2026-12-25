@@ -1,0 +1,70 @@
+---
+title: Trang liên kết
+description: Cung cấp cho các hồ sơ của bạn một địa chỉ duy nhất chứa các liên kết và luôn hiển thị bài đăng mới nhất.
+---
+
+Instagram, TikTok và X chỉ chừa chỗ cho một liên kết trong phần tiểu sử. Trang liên kết là nơi liên kết đó dẫn tới: bạn là ai, vài địa chỉ quan trọng và những bài đăng bạn vừa xuất bản. Postdot đã biết các bài đăng của bạn, nên trang luôn mới mà không ai phải tự cập nhật.
+
+Mỗi dự án có một trang. Không ai mở được cho đến khi chủ sở hữu dự án bật lên.
+
+## Tạo trang
+
+1. Mở **Cài đặt dự án**, rồi chọn **Trang liên kết**.
+2. Kiểm tra địa chỉ. Postdot gợi ý sẵn theo tên dự án, chẳng hạn `postdot.example.com/l/field-notes`.
+3. Viết tiêu đề và mô tả ngắn. Nếu không có tiêu đề, trang hiển thị tên dự án. Ảnh của trang là ảnh của dự án.
+4. Chọn **Thêm liên kết** cho mỗi địa chỉ bạn muốn đưa vào. Một liên kết có thể mở trang web, email (`mailto:hello@example.com`) hoặc cuộc gọi (`tel:+33612345678`).
+5. Xem bản xem trước bên cạnh biểu mẫu. Đó chính là trang thật như khách truy cập sẽ thấy.
+6. Bật **Trang công khai**, rồi sao chép địa chỉ vào các hồ sơ của bạn.
+
+Kéo liên kết bằng tay nắm để di chuyển, hoặc chọn tay nắm rồi nhấn phím mũi tên lên xuống. Menu của liên kết còn cho phép làm nổi bật: khi đó liên kết hiển thị trọn màu. Chỉ làm nổi bật được một liên kết cùng lúc.
+
+## Chọn bài đăng
+
+Trang hiển thị 3, 6 hoặc 9 bài đăng mới nhất của bạn, hoặc không hiển thị bài nào. Bài đăng có nhắc tới địa chỉ web sẽ dẫn thẳng tới địa chỉ đó, vì đó là thứ người bấm từ "link in bio" đang tìm. Biểu tượng nhỏ của mạng xã hội dẫn tới chính bài đăng. Bài đăng xuất bản trên nhiều kênh chỉ hiện một lần.
+
+Chọn các kênh muốn theo dõi dưới mục **Bài đăng mới nhất**. Lần đầu tiên, các kênh công khai của bạn đã được chọn sẵn. Mở **Chọn bài đăng** để ẩn một bài hoặc ghim một bài lên đầu.
+
+<Callout title="Chỉ hiển thị nội dung đã công khai">
+    Trang không bao giờ hiển thị bản nháp, bài đã lên lịch, bài bạn đã gỡ khỏi mạng xã hội, bài chỉ
+    dành cho người theo dõi, không công khai hay riêng tư, hoặc bài không có địa chỉ web. Các kênh
+    do nhóm kín đọc như Discord và Slack không thể đưa bài lên trang. Với kênh đăng thủ công, hãy
+    nhập địa chỉ bài đăng khi đánh dấu đã đăng.
+</Callout>
+
+Bài đăng mới hoặc bài vừa gỡ có thể mất một phút để cập nhật.
+
+## Giao diện
+
+Trang đi theo chế độ sáng hoặc tối của từng khách truy cập, hoặc giữ cố định sáng hay tối. **Màu** dùng màu nhấn của bạn làm nền. Mọi màu nhấn đều giữ chữ dễ đọc. Trang viết bằng tiếng Ả Rập, Ba Tư, Urdu hoặc Do Thái chạy từ phải sang trái.
+
+Trang không dùng cookie, không chạy script và không đếm khách truy cập. Các công cụ tìm kiếm được yêu cầu bỏ qua trang trừ khi bạn bật **Cho phép công cụ tìm kiếm**.
+
+## Đổi địa chỉ hoặc đóng trang
+
+Nếu bạn đổi địa chỉ, địa chỉ cũ vẫn dẫn về trang của bạn trong 90 ngày. Khoảng thời gian đó giúp bạn kịp cập nhật các hồ sơ.
+
+Tắt **Trang công khai** để đóng trang. Khách truy cập lập tức nhận phản hồi "không tìm thấy", còn các liên kết của bạn vẫn được lưu.
+
+Để dùng tên miền riêng, hãy trỏ nó tới `/l/your-name` qua reverse proxy đặt trước Postdot.
+
+## Ai có thể thay đổi
+
+| Vai trò       | Có thể làm                                                |
+| ------------- | --------------------------------------------------------- |
+| Người xem     | Đọc cài đặt của trang                                     |
+| Biên tập viên | Đổi nội dung chữ, liên kết, bài đăng và giao diện         |
+| Chủ sở hữu    | Tất cả những việc trên, bật hoặc tắt trang và đổi địa chỉ |
+
+## Trên điện thoại và từ dòng lệnh
+
+Trong ứng dụng di động, mở **Cài đặt dự án**, rồi **Trang liên kết**. Mỗi thay đổi được lưu ngay lập tức, còn biểu tượng con mắt mở trang công khai.
+
+Với CLI, đọc trang trước rồi gửi phiên bản hiện tại cùng phần bạn thay đổi:
+
+```sh
+postdot projects links-page get
+postdot projects links-page save --revision 0 --name field-notes --content page.json
+postdot projects links-page save --revision 1 --enabled true
+```
+
+`postdot projects links-page preview --output page.html` ghi trang ra tệp mà không lưu gì. API và MCP cung cấp cùng các thao tác đó; tác nhân sẽ hỏi lại trước khi bật trang.

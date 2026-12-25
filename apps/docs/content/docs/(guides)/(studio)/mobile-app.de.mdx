@@ -1,0 +1,139 @@
+---
+title: Mobile App
+description: Installieren Sie Postdot auf einem Android-Smartphone, melden Sie sich an Ihrer eigenen Installation an und veröffentlichen, planen und antworten Sie unterwegs.
+---
+
+Die Android-App erledigt die tägliche Arbeit von Studio auf dem Smartphone: Beiträge schreiben und
+planen, von Hand veröffentlichen, genehmigen, Kommentare beantworten und Bilder erstellen. Sie
+spricht nur mit Ihrer eigenen Installation.
+
+<PhoneScreens
+    screens={[
+        {
+            name: 'home',
+            alt: 'Startseite: was auf Sie wartet, die nächsten sieben Tage und die als Nächstes fälligen Beiträge',
+        },
+        { name: 'planning', alt: 'Planung: der Monat und die Beiträge des ausgewählten Tages' },
+        {
+            name: 'compose',
+            alt: 'Ein neuer Beitrag für zwei Kanäle, mit seinem Text und seinen Werkzeugen',
+        },
+    ]}
+/>
+
+## Installieren
+
+Die App erscheint mit jeder Postdot-Version ab 0.13 als APK-Datei auf der
+[Release-Seite](https://github.com/postdot/postdot/releases). In einem App Store ist sie noch nicht.
+
+<Steps>
+<Step>
+
+### APK herunterladen
+
+Öffnen Sie auf Ihrem Smartphone das Release, das zu Ihrer Installation passt, und laden Sie
+`postdot-android-<version>.apk` herunter.
+
+</Step>
+<Step>
+
+### Installation erlauben
+
+Android fragt einmal, ob Ihr Browser Apps installieren darf. Erlauben Sie es und öffnen Sie dann
+die Datei.
+
+</Step>
+<Step>
+
+### Mit Ihrem Postdot verbinden
+
+Geben Sie die Adresse Ihrer Installation ein, etwa `postdot.example.com`, und melden Sie sich mit
+E-Mail und Passwort an oder mit einem
+[persönlichen API-Schlüssel](/de/docs/reference/authentication#use-an-api-key). Wählen Sie danach
+ein Projekt. Wenn Ihr Konto eine Zwei-Faktor-Authentifizierung hat, fragt die App nach dem Passwort
+nach Ihrem Code.
+
+Ziehen Sie Ihr Passwort einem API-Schlüssel vor: Der Assistant und die Schreibhilfe funktionieren
+nur mit einem angemeldeten Konto vollständig.
+
+</Step>
+</Steps>
+
+Zum Aktualisieren installieren Sie die APK der nächsten Version über die App. Sie bleiben
+angemeldet, und nicht gesendete Entwürfe bleiben auf dem Smartphone.
+
+Eine Adresse mit `http://` funktioniert nur in Ihrem eigenen Netzwerk, und die App weist Sie darauf
+hin, dass die Verbindung nicht verschlüsselt ist. Wenn Ihr Server eine private Zertifizierungsstelle
+nutzt, fügen Sie diese zuerst auf dem Smartphone hinzu.
+
+## Zurechtfinden
+
+| Tab            | Wofür er da ist                                                                                                              |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| **Startseite** | Was auf Sie wartet, die nächsten sieben Tage, zu beantwortende Kommentare und Entwürfe                                       |
+| **Planung**    | Kalender und Liste. Halten Sie einen Beitrag gedrückt, um mehrere auszuwählen und zu verschieben, zu taggen oder abzubrechen |
+| **Erstellen**  | Ein neuer Beitrag für einen oder mehrere Kanäle, auf Wunsch mit eigenem Text für jeden                                       |
+| **Eingang**    | Kommentare zu Ihren Beiträgen, mit vorgeschlagenen Antworten, wenn der Assistant eingerichtet ist                            |
+| **Mehr**       | Genehmigungen, Ideen, Leistung, Automatisierungen, Kanäle, Medien, Tags, Mitglieder und Einstellungen                        |
+
+## Was ein Smartphone besser kann
+
+- **In zwei Gesten von Hand veröffentlichen.** Öffnen Sie den fälligen Beitrag, wählen Sie
+  **Teilen** und tippen Sie auf die App des Netzwerks: Text und Bilder gehen mit. Danach fragt
+  Postdot, ob er veröffentlicht ist.
+- **In Postdot teilen.** Teilen Sie aus Ihren Fotos, dem Browser oder einer Notiz an Postdot, um
+  einen Beitrag zu beginnen oder eine Idee festzuhalten.
+- **Ideen ohne Netz.** Eine offline geschriebene Idee bleibt auf dem Smartphone und wird gesendet,
+  sobald Ihr Server antwortet. Listen zeigen an, was sie zuletzt geladen haben, und sagen es dazu.
+- **Kamera.** Machen Sie ein Foto für einen Beitrag und schneiden Sie es im
+  [Bildeditor](/de/docs/image-editor) zu, beschriften Sie es oder fügen Sie Ihr Logo hinzu.
+  **Position** zentriert Ihre Auswahl, und **Mehr** fügt das Ergebnis der Mediathek hinzu oder teilt
+  es mit einer anderen App.
+
+## Den Assistant fragen
+
+Der Assistant öffnet sich bereit für eine Frage, im aktuell gewählten Projekt. Seine Unterhaltungen
+sind dieselben wie in Studio: Beginnen Sie eine am Schreibtisch und führen Sie sie auf dem
+Smartphone fort.
+
+- **Das Menü** oben enthält Ihre früheren Unterhaltungen mit Suche. Halten Sie eine gedrückt, um sie
+  umzubenennen, anzuheften oder zu löschen.
+- **Der Modellname** öffnet die Liste der Modelle, die Ihr Administrator eingerichtet hat.
+- **Plus** fügt Ihrer Nachricht ein Foto, eine Datei aus **Medien** oder einen Kanal hinzu.
+- **Das Mikrofon** schreibt mit, was Sie sagen, wenn [Diktieren](/de/docs/assistant-setup)
+  eingerichtet ist. Lesen Sie es vor dem Senden durch.
+
+Eine Aktion, die Ihre Genehmigung braucht, wartet wie in Studio in der Unterhaltung.
+
+Mit einem API-Schlüssel zeigt die App nur Unterhaltungen, die im Projekt geteilt wurden.
+
+Die App kann Sie auch benachrichtigen. Ihr Administrator schaltet das über ein
+[Push-Relay](/de/docs/push-relay) ein; die Ereignisse wählen Sie in Ihren
+[Benachrichtigungseinstellungen](/de/docs/notifications).
+
+## Studio als App installieren
+
+Studio selbst lässt sich aus Chrome oder Edge installieren, am Computer oder auf Android. Öffnen Sie
+**Einstellungen → Oberfläche** und wählen Sie **Installieren**, oder nutzen Sie das Browsermenü. Die
+Schaltfläche erscheint nur, wenn der Browser die Installation anbietet, wofür eine `https://`-Adresse
+nötig ist.
+
+Ein installiertes Studio öffnet sich im eigenen Fenster und erscheint dort, wo Ihr System Inhalte
+teilt. Teilen Sie einen Link, Text, Bilder oder Videos an **Postdot**, wählen Sie bei Bedarf das
+Projekt und dann **Neuer Beitrag** oder **Neue Idee**. Dateien werden erst bei Ihrer Auswahl zur
+Mediathek des Projekts hinzugefügt, und nichts wird veröffentlicht. Ein ungenutzter geteilter Inhalt
+bleibt einen Tag lang auf dem Gerät, damit Sie sich zuerst anmelden können. Safari und Firefox
+bieten Websites nicht als Ziel zum Teilen an.
+
+## Was in Studio bleibt
+
+Nutzen Sie Studio im Browser für die Verwaltung der Installation, Arbeitsbereiche, Webhooks, Feeds
+und Exporte. Einige Netzwerke öffnen beim Verbinden eines Kontos ebenfalls die Studio-Seite, weil
+sie dorthin zurückleiten.
+
+## Abmelden oder ein Smartphone verlieren
+
+Über **Mehr**, dann **Einstellungen** melden Sie sich ab und vergessen die Verbindung. Geht ein
+Smartphone verloren, öffnen Sie in Studio auf einem anderen Gerät **Einstellungen → Persönlich**.
+Ändern Sie Ihr Passwort, wodurch alle anderen Geräte abgemeldet werden, oder löschen Sie den
+API-Schlüssel des Smartphones.

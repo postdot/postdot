@@ -17,9 +17,70 @@ Quy tắc nội dung của một kênh mô tả nơi đăng chấp nhận nhữn
 Cách một kênh được đăng và nền tảng mà kênh theo là hai lựa chọn riêng. Khi thêm một kênh, hãy chọn nền tảng, rồi chọn **Cách đăng**:
 **Tự động** kết nối tài khoản để Postdot đăng thay bạn, **Thủ công** giữ giới hạn của nền tảng, các tin nhắn trong chuỗi và bản xem trước trong khi tự đăng. Postdot nhắc bạn khi đến hạn một bài đăng. Hãy sao chép lần lượt từng tin nhắn từ bản xem trước, đăng nó trên nền tảng và đánh dấu đã đăng kèm liên kết.
 
+Khi một kênh đã có tài khoản kết nối, Postdot tự động đăng các bài viết của kênh đó trừ khi bạn chọn khác trên từng bài. Điều này giống nhau trong Studio, trong ứng dụng di động, với Assistant và qua API, MCP cũng như CLI.
+
 **Khác (đăng thủ công)** vẫn có sẵn cho những nơi mà không nền tảng tích hợp nào bao phủ. Để gán nền tảng cho kênh đó sau này, hãy mở menu của kênh trong **Kênh** và chọn **Chọn nền tảng**. Kênh vẫn được đăng thủ công. Bản nháp và bài đăng đã lên lịch giữ văn bản của chúng như tin nhắn đầu tiên; bài đăng không còn vừa giới hạn của nền tảng sẽ được đánh dấu để duyệt thay vì bị rút ngắn.
 
 Khóa API, ứng dụng MCP và CLI dùng cùng hai lựa chọn đó: `executionMode: "manual"` khi tạo kênh (`postdot channels create --execution-mode manual`), và `profile` trên `POST …/profile/upgrade` (`postdot channels upgrade-profile --preset x`).
+
+## Kết nối tài khoản bằng liên kết [#connect-an-account-with-a-link]
+
+Một số mạng xã hội phê duyệt tài khoản trên trang riêng của họ: Bluesky, Facebook, Instagram, LinkedIn, Mastodon, X và YouTube. Chủ tài khoản không cần đăng nhập vào Postdot để làm việc đó. Một tác nhân, một kịch bản hoặc chính bạn có thể tạo liên kết và gửi cho họ:
+
+```sh
+postdot channels connect-link --project "$PROJECT_ID" --channel "$CHANNEL_ID"
+```
+
+Thêm `--handle` cho Bluesky và `--instance-url` cho Mastodon. Công cụ MCP là `create_channel_connection_link`, và tuyến API là `POST /api/projects/{projectId}/channels/{channelId}/connection-links`. Khóa API cần quyền `channel:manage`.
+
+Trang liên kết cho biết ai đã yêu cầu, cùng kênh và dự án mà tài khoản sẽ đăng bài cho. Người đó tiếp tục sang mạng xã hội, phê duyệt và có thể đóng trang. Đọc trạng thái liên kết bằng `postdot channels connect-link-status` hoặc `get_channel_connection_link` để biết khi nào trạng thái chuyển sang `connected`.
+
+Trong ứng dụng di động, **Kênh** cho phép thêm và kết nối kênh: khóa được nhập ngay tại đó, còn trang của mạng xã hội sẽ mở trong trình duyệt hoặc gửi cho chủ tài khoản. Với ứng dụng khách của riêng bạn, `GET /api/channel-profile-presets` liệt kê những gì từng mạng cần trong mục `connection`.
+
+Mỗi liên kết có hiệu lực 15 phút, kết nối một tài khoản với một kênh và không cấp quyền truy cập nào khác. Hãy gửi riêng tư: bất kỳ ai mở liên kết đều có thể kết nối tài khoản của họ vào kênh đó. Liên kết ngừng hoạt động nếu khóa API tạo ra nó bị thu hồi. Bản cài đặt vẫn cần có [ứng dụng cho mạng xã hội](/vi/docs/provider-configuration) ở những nơi bắt buộc.
+
+## Lấy bài đăng cũ
+
+Một tài khoản bạn kết nối hôm nay có thể đã đăng bài nhiều năm rồi. Postdot có thể mang các bài đăng đó vào dự án để lịch đăng có quá khứ, tìm kiếm tìm thấy chúng, còn hiệu suất và khung giờ tốt nhất có dữ liệu để học. Không có gì bị đăng lại và không ai nhận thông báo.
+
+1. Trong **Kênh**, mở menu của kênh và chọn **Lấy bài đăng cũ**. Postdot cũng gợi ý một lần ngay bên dưới kênh khi bạn vừa kết nối tài khoản.
+2. Chọn khoảng thời gian lùi lại: ba tháng, một năm hoặc tất cả tối đa 1.000 bài đăng.
+3. Giữ bật **Sao chép hình ảnh** để lưu tối đa bốn ảnh mỗi bài, thu nhỏ còn 2.048 pixel. Video vẫn ở lại trên mạng xã hội, còn ảnh bìa được lưu trong Postdot.
+4. Chọn **Lấy bài đăng**. Số lượng sẽ tăng dần trong lúc máy chủ xử lý và bạn có thể đóng cửa sổ.
+
+Mọi người có quyền mở dự án đều đọc được các bài đã lấy về, kể cả bài chỉ người theo dõi mới thấy. Những bài đó không bao giờ xuất hiện trên [trang liên kết](/vi/docs/links-page) của bạn. Tin nhắn riêng không bao giờ được đọc.
+
+### Những gì được lấy vào và những gì bị bỏ qua
+
+Một chuỗi bài bạn tự viết sẽ thành một bài đăng kèm các phần trả lời của nó. Các câu trả lời của bạn cho người khác, bài đăng lại và trích dẫn không có lời riêng của bạn sẽ không được lấy vào. Khi hai kênh đăng cùng một nội dung trong vòng hai ngày, dự án hiển thị một bài đăng duy nhất cho cả hai kênh. Văn bản phải khớp sau khi bỏ qua địa chỉ web, hashtag ở cuối bài, khoảng trắng và chữ hoa chữ thường.
+
+Bạn có thể chạy lại bất cứ lúc nào: Postdot chỉ thêm những gì mới. Nếu bạn dừng giữa chừng hoặc mạng xã hội không phản hồi, những gì đã về vẫn được giữ lại và lần chạy sau sẽ tiếp tục từ đó.
+
+### Các mạng được hỗ trợ
+
+| Mạng xã hội                                                                                                         | Điều cần biết                                                                                                                                                                        |
+| ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Bluesky, DEV.to, Facebook Pages, Ghost, Hashnode, Instagram, Lemmy, Mastodon, Misskey, Pixelfed, WordPress, YouTube | Sẵn sàng với kết nối bạn đã có. Kênh Lemmy lấy những gì bạn đã đăng trong cộng đồng của kênh đó.                                                                                     |
+| Threads                                                                                                             | Chuỗi bài chỉ lấy tin nhắn đầu tiên: đọc các tin nhắn còn lại cần một quyền mà Postdot không yêu cầu.                                                                                |
+| Reddit                                                                                                              | Hoạt động khi token của bạn có quyền `history`. Lấy những gì bạn đã đăng trong subreddit của kênh.                                                                                   |
+| X                                                                                                                   | X tính phí cho mỗi bài gửi về. Quản trị viên trước tiên cho phép đọc tính phí trong ứng dụng X, sau đó bạn nhập số bài tối đa cần đọc. Postdot không bao giờ đọc vượt quá con số đó. |
+| LinkedIn, TikTok                                                                                                    | Không khả dụng: hai mạng này đòi hỏi quyền rộng hơn quyền đăng bài.                                                                                                                  |
+| Discord, Matrix, Medium, Micropub, Nostr, Slack, Telegram và các mạng khác                                          | Không khả dụng: các mạng này không cung cấp danh sách bài đăng đáng tin cậy của một tài khoản.                                                                                       |
+
+### Gỡ bài đã lấy về
+
+Chọn **Gỡ bài đã nhập** trong cùng menu đó. Postdot gỡ những bài đã nhập mà chưa ai chỉnh sửa kể từ lúc nhập, và cho bạn biết còn giữ lại bao nhiêu bài. Không có gì bị xóa trên mạng xã hội.
+
+Từ dòng lệnh, tác nhân hoặc ứng dụng khách của riêng bạn:
+
+```sh
+postdot channels past-posts bring --project "$PROJECT_ID" --channel "$CHANNEL_ID" --range 1-year
+postdot channels past-posts get --project "$PROJECT_ID" --channel "$CHANNEL_ID"
+postdot channels past-posts stop --project "$PROJECT_ID" --channel "$CHANNEL_ID"
+postdot channels past-posts remove --project "$PROJECT_ID" --channel "$CHANNEL_ID" --confirm
+```
+
+Khóa API cần `publication:manage` để lấy bài đăng và `publication:permanently_delete` để gỡ chúng. Các công cụ MCP là `list_past_posts`, `get_past_posts`, `bring_past_posts`, `stop_past_posts` và `remove_past_posts`.
 
 ## Sửa các yêu cầu được biểu diễn
 

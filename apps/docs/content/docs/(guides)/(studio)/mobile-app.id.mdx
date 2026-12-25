@@ -1,0 +1,100 @@
+---
+title: Aplikasi seluler
+description: Pasang Postdot di ponsel Android, masuk ke instalasi Anda sendiri, lalu terbitkan, rencanakan, dan balas jauh dari meja kerja.
+---
+
+Aplikasi Android menjalankan pekerjaan harian Studio di ponsel: menulis dan merencanakan postingan, menerbitkan secara manual, menyetujui, membalas komentar, dan membuat gambar. Aplikasi ini hanya terhubung ke instalasi Anda sendiri.
+
+<PhoneScreens
+    screens={[
+        {
+            name: 'home',
+            alt: 'Beranda: apa yang membutuhkan Anda, tujuh hari ke depan, dan postingan berikutnya yang akan terbit',
+        },
+        {
+            name: 'planning',
+            alt: 'Perencanaan: tampilan bulan dan postingan pada hari yang dipilih',
+        },
+        { name: 'compose', alt: 'Postingan baru untuk dua kanal, lengkap dengan teks dan alatnya' },
+    ]}
+/>
+
+## Memasangnya
+
+Aplikasi ini hadir di setiap rilis Postdot mulai versi 0.13 sebagai berkas APK di [halaman rilis](https://github.com/postdot/postdot/releases). Aplikasi belum tersedia di toko aplikasi.
+
+<Steps>
+<Step>
+
+### Unduh APK
+
+Di ponsel Anda, buka rilis yang cocok dengan instalasi Anda lalu unduh `postdot-android-<version>.apk`.
+
+</Step>
+<Step>
+
+### Izinkan pemasangan
+
+Android akan menanyakan satu kali apakah peramban Anda boleh memasang aplikasi. Izinkan, lalu buka berkasnya.
+
+</Step>
+<Step>
+
+### Hubungkan ke Postdot Anda
+
+Masukkan alamat instalasi Anda, seperti `postdot.example.com`, lalu masuk dengan email dan kata sandi, atau dengan [kunci API pribadi](/id/docs/reference/authentication#use-an-api-key). Kemudian pilih proyek. Jika akun Anda memakai autentikasi dua faktor, aplikasi meminta kode setelah kata sandi.
+
+Utamakan kata sandi dibandingkan kunci API: Asisten dan bantuan menulis hanya bekerja penuh dengan akun yang masuk.
+
+</Step>
+</Steps>
+
+Untuk memperbarui, pasang APK rilis berikutnya menimpa aplikasi yang ada. Anda tetap masuk, dan draf yang belum terkirim tetap berada di ponsel.
+
+Alamat dengan `http://` hanya bekerja di jaringan Anda sendiri, dan aplikasi memberi tahu bahwa koneksi tidak terenkripsi. Jika server Anda memakai otoritas sertifikat pribadi, tambahkan dulu ke ponsel.
+
+## Mengenali navigasi
+
+| Tab             | Fungsinya                                                                                                     |
+| --------------- | ------------------------------------------------------------------------------------------------------------- |
+| **Beranda**     | Yang menunggu Anda, tujuh hari ke depan, komentar untuk dibalas, dan draf                                     |
+| **Perencanaan** | Kalender dan daftar. Tahan postingan untuk memilih beberapa sekaligus lalu pindahkan, beri tag, atau batalkan |
+| **Buat**        | Postingan baru untuk satu atau beberapa kanal, dengan teks tersendiri untuk tiap kanal bila diinginkan        |
+| **Kotak masuk** | Komentar pada postingan Anda, dengan saran balasan saat Asisten disiapkan                                     |
+| **Lainnya**     | Persetujuan, ide, performa, otomatisasi, kanal, media, tag, anggota, dan pengaturan                           |
+
+## Yang lebih mudah di ponsel
+
+- **Terbitkan manual dalam dua langkah.** Buka postingan yang jatuh tempo, pilih **Bagikan**, lalu pilih aplikasi jejaringnya: teks dan gambar ikut terbawa. Postdot lalu menanyakan apakah sudah diterbitkan.
+- **Bagikan ke Postdot.** Dari foto, peramban, atau catatan, bagikan ke Postdot untuk memulai postingan atau menyimpan ide.
+- **Ide tanpa jaringan.** Ide yang Anda tulis saat luring tersimpan di ponsel dan terkirim saat server menjawab. Daftar menampilkan data yang terakhir dimuat dan menyatakannya.
+- **Kamera.** Ambil foto untuk postingan, lalu potong, beri tulisan, atau tambahkan logo di [editor gambar](/id/docs/image-editor). **Posisi** memusatkan elemen yang dipilih, dan **Lainnya** menambahkan hasilnya ke pustaka media atau membagikannya ke aplikasi lain.
+
+## Tanya Asisten
+
+Asisten terbuka siap menerima pertanyaan di proyek yang sedang aktif. Percakapannya sama dengan yang ada di Studio: mulai di meja kerja dan lanjutkan di ponsel.
+
+- **Menu** di bagian atas memuat percakapan sebelumnya beserta pencarian. Tahan satu percakapan untuk mengganti nama, menyematkan, atau menghapusnya.
+- **Nama model** membuka daftar model yang disiapkan administrator Anda.
+- **Plus** menambahkan foto, berkas dari **Media**, atau kanal ke pesan Anda.
+- **Mikrofon** menuliskan apa yang Anda ucapkan ketika [dikte](/id/docs/assistant-setup) sudah disiapkan. Baca kembali sebelum mengirim.
+
+Tindakan yang memerlukan persetujuan Anda menunggu di dalam percakapan, sama seperti di Studio.
+
+Dengan kunci API, aplikasi hanya menampilkan percakapan yang dibagikan di proyek.
+
+Aplikasi juga dapat memberi peringatan. Administrator mengaktifkannya dengan [push relay](/id/docs/push-relay); Anda memilih peristiwanya di [pengaturan notifikasi](/id/docs/notifications).
+
+## Pasang Studio sebagai aplikasi
+
+Studio sendiri dapat dipasang dari Chrome atau Edge, di komputer atau di Android. Buka **Pengaturan → Antarmuka** lalu pilih **Pasang**, atau gunakan menu peramban. Tombol hanya muncul saat peramban menawarkan pemasangan, yang memerlukan alamat `https://`.
+
+Studio yang terpasang terbuka di jendelanya sendiri dan muncul sebagai tujuan berbagi sistem. Bagikan tautan, teks, gambar, atau video ke **Postdot**, pilih proyek jika Anda punya beberapa, lalu pilih **Postingan baru** atau **Ide baru**. Berkas ditambahkan ke pustaka media proyek saat Anda memilih, dan tidak ada yang diterbitkan. Konten berbagi yang belum dipakai tersimpan di perangkat selama satu hari agar Anda bisa masuk lebih dulu. Safari dan Firefox tidak menawarkan situs web sebagai tujuan berbagi.
+
+## Yang tetap di Studio
+
+Gunakan Studio di peramban untuk administrasi instalasi, ruang kerja, webhook, umpan, dan ekspor. Beberapa jejaring juga membuka halaman Studio saat Anda menghubungkan akun karena mereka mengarahkan kembali ke sana.
+
+## Keluar atau kehilangan ponsel
+
+**Lainnya**, lalu **Pengaturan**, akan mengeluarkan Anda dan melupakan koneksi. Jika ponsel hilang, buka **Pengaturan → Pribadi** di Studio pada perangkat lain. Ubah kata sandi Anda, yang mengeluarkan semua perangkat lain, atau hapus kunci API yang diberikan ke ponsel tersebut.

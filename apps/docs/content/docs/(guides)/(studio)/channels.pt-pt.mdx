@@ -24,6 +24,10 @@ plataforma enquanto publica você mesmo. O Postdot avisa quando uma publicação
 cada mensagem da pré-visualização por ordem, publique-a na plataforma e marque-a como publicada
 com a respetiva ligação.
 
+Assim que um canal tiver uma conta ligada, o Postdot publica as suas publicações sozinho, salvo se
+escolher o contrário numa publicação. O mesmo acontece no Studio, na aplicação móvel, no Assistant e
+através da API, do MCP e da CLI.
+
 **Outro (publicar à mão)** continua disponível para locais que nenhuma plataforma incorporada
 cobre. Para dar uma plataforma a esse canal mais tarde, abra o seu menu em **Canais** e escolha
 **Escolher uma plataforma**. O canal continua a ser publicado à mão. Os rascunhos e as publicações
@@ -33,6 +37,93 @@ plataforma é marcada para revisão em vez de ser encurtada.
 As chaves de API, os clientes MCP e a CLI usam as mesmas duas escolhas: `executionMode: "manual"`
 ao criar um canal (`postdot channels create --execution-mode manual`) e `profile` em
 `POST …/profile/upgrade` (`postdot channels upgrade-profile --preset x`).
+
+## Ligar uma conta com uma ligação [#connect-an-account-with-a-link]
+
+Algumas redes aprovam uma conta na sua própria página: Bluesky, Facebook, Instagram, LinkedIn,
+Mastodon, X e YouTube. A pessoa titular da conta não precisa de iniciar sessão no Postdot para isso.
+Um agente, um script ou você mesmo pode pedir uma ligação e enviar-lha:
+
+```sh
+postdot channels connect-link --project "$PROJECT_ID" --channel "$CHANNEL_ID"
+```
+
+Acrescente `--handle` para Bluesky e `--instance-url` para Mastodon. A ferramenta MCP é
+`create_channel_connection_link`, e a rota da API é
+`POST /api/projects/{projectId}/channels/{channelId}/connection-links`. Uma chave de API precisa de
+`channel:manage`.
+
+A página indica quem fez o pedido e para que canal e projeto a conta irá publicar. A pessoa continua
+para a rede, aprova e pode fechar a página. Consulte a ligação com
+`postdot channels connect-link-status` ou `get_channel_connection_link` para saber quando o seu
+estado passa a `connected`.
+
+Na aplicação móvel, **Canais** adiciona um canal e liga-o: uma chave é escrita ali, e a página de
+uma rede abre no navegador ou segue para o titular da conta. Para um cliente próprio,
+`GET /api/channel-profile-presets` lista o que cada rede exige em `connection`.
+
+Uma ligação dura 15 minutos, liga uma conta a um canal e não dá mais nenhum acesso. Envie-a em
+privado: quem a abrir pode ligar a sua própria conta a esse canal. Deixa de funcionar se a chave de
+API que a criou for revogada. A instalação continua a precisar de uma
+[aplicação para a rede](/pt-pt/docs/provider-configuration) quando esta for necessária.
+
+## Trazer publicações antigas
+
+Uma conta que liga hoje pode publicar há anos. O Postdot pode trazer essas publicações para o
+projeto, para que o calendário tenha histórico, a pesquisa as encontre e o desempenho e os melhores
+horários tenham dados com que aprender. Nada volta a ser publicado e ninguém é notificado.
+
+1. Em **Canais**, abra o menu do canal e escolha **Trazer publicações antigas**. O Postdot também o
+   propõe uma vez, por baixo do canal, logo após ligar uma conta.
+2. Escolha até onde recuar: três meses, um ano ou tudo até 1 000 publicações.
+3. Mantenha **Copiar as imagens** ativo para guardar até quatro imagens por publicação, reduzidas a
+   2 048 píxeis. Os vídeos permanecem na rede, com a capa no Postdot.
+4. Escolha **Trazer publicações**. A contagem sobe enquanto o servidor trabalha e pode fechar a
+   janela.
+
+Todas as pessoas que podem abrir o projeto podem ler as publicações importadas, incluindo as que só
+os seus seguidores veem. Essas nunca aparecem na sua [página de ligações](/pt-pt/docs/links-page).
+As mensagens privadas nunca são lidas.
+
+### O que entra e o que fica de fora
+
+Um fio que escreveu entra como uma única publicação com as respetivas respostas. As suas respostas a
+outras pessoas, republicações e citações sem palavras suas ficam de fora. Quando dois canais
+publicaram o mesmo texto num intervalo de dois dias, o projeto mostra uma só publicação nos dois
+canais. Os textos têm de coincidir depois de pôr de parte endereços web, hashtags no final, espaços
+e maiúsculas.
+
+Pode voltar a executar em qualquer altura: o Postdot acrescenta apenas o que é novo. Se o parar, ou
+se a rede não responder, o que já chegou fica guardado e a execução seguinte continua a partir daí.
+
+### Que redes
+
+| Rede                                                                                                                | O que saber                                                                                                                                                                                                   |
+| ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Bluesky, DEV.to, Facebook Pages, Ghost, Hashnode, Instagram, Lemmy, Mastodon, Misskey, Pixelfed, WordPress, YouTube | Pronto com a ligação que já tem. Um canal Lemmy traz o que publicou na sua comunidade.                                                                                                                        |
+| Threads                                                                                                             | Um fio chega apenas com a primeira mensagem: ler as restantes exige uma permissão que o Postdot não pede.                                                                                                     |
+| Reddit                                                                                                              | Funciona quando o seu token inclui a permissão `history`. Traz o que publicou no subreddit do canal.                                                                                                          |
+| X                                                                                                                   | O X cobra cada publicação que envia. Um administrador permite primeiro leituras faturadas na aplicação do X e depois indica o número máximo de publicações a ler. O Postdot nunca lê mais do que esse número. |
+| LinkedIn, TikTok                                                                                                    | Indisponível: exigiriam uma autorização mais ampla do que publicar.                                                                                                                                           |
+| Discord, Matrix, Medium, Micropub, Nostr, Slack, Telegram e as restantes                                            | Indisponível: não fornecem uma lista fiável das publicações de uma conta.                                                                                                                                     |
+
+### Retirá-las
+
+Escolha **Remover publicações importadas** no mesmo menu. O Postdot remove as publicações importadas
+em que ninguém trabalhou desde então e indica quantas mantém. Nada é removido da rede.
+
+A partir da linha de comandos, de um agente ou do seu próprio cliente:
+
+```sh
+postdot channels past-posts bring --project "$PROJECT_ID" --channel "$CHANNEL_ID" --range 1-year
+postdot channels past-posts get --project "$PROJECT_ID" --channel "$CHANNEL_ID"
+postdot channels past-posts stop --project "$PROJECT_ID" --channel "$CHANNEL_ID"
+postdot channels past-posts remove --project "$PROJECT_ID" --channel "$CHANNEL_ID" --confirm
+```
+
+Uma chave de API precisa de `publication:manage` para trazer publicações e de
+`publication:permanently_delete` para as remover. As ferramentas MCP são `list_past_posts`,
+`get_past_posts`, `bring_past_posts`, `stop_past_posts` e `remove_past_posts`.
 
 ## Editar requisitos representados
 

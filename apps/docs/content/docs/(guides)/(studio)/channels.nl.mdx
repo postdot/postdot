@@ -26,6 +26,10 @@ voorbeeld van het platform terwijl je zelf post. Postdot herinnert je wanneer ee
 beurt is. Kopieer elk bericht in volgorde uit het voorbeeld, publiceer het op het platform en markeer
 het als gepubliceerd met de link.
 
+Zodra een kanaal een gekoppeld account heeft, publiceert Postdot zijn berichten vanzelf, tenzij je
+bij een bericht anders kiest. Dat werkt hetzelfde in Studio, in de mobiele app, voor de Assistant en
+via de API, MCP en de CLI.
+
 **Andere (handmatig publiceren)** blijft beschikbaar voor plekken die geen ingebouwd platform
 dekt. Geef zo'n kanaal later een platform door het menu ervan in **Kanalen** te openen en
 **Platform kiezen** te kiezen. Het kanaal blijft handmatig gepubliceerd. Concepten en geplande
@@ -35,6 +39,96 @@ platform past, wordt gemarkeerd voor beoordeling in plaats van ingekort.
 API-sleutels, MCP-clients en de CLI gebruiken dezelfde twee keuzes: `executionMode: "manual"` bij
 het maken van een kanaal (`postdot channels create --execution-mode manual`), en `profile` op
 `POST …/profile/upgrade` (`postdot channels upgrade-profile --preset x`).
+
+## Een account verbinden met een link [#connect-an-account-with-a-link]
+
+Sommige netwerken keuren een account goed op hun eigen pagina: Bluesky, Facebook, Instagram,
+LinkedIn, Mastodon, X en YouTube. De eigenaar van het account hoeft daarvoor niet in te loggen bij
+Postdot. Een agent, een script of jijzelf kunt een link aanvragen en doorsturen:
+
+```sh
+postdot channels connect-link --project "$PROJECT_ID" --channel "$CHANNEL_ID"
+```
+
+Voeg `--handle` toe voor Bluesky en `--instance-url` voor Mastodon. De MCP-tool is
+`create_channel_connection_link` en de API-route is
+`POST /api/projects/{projectId}/channels/{channelId}/connection-links`. Een API-sleutel heeft
+`channel:manage` nodig.
+
+De pagina toont wie het verzoek deed en voor welk kanaal en project het account gaat publiceren. De
+persoon gaat verder naar het netwerk, geeft toestemming en kan de pagina sluiten. Lees de link uit
+met `postdot channels connect-link-status` of `get_channel_connection_link` om te zien wanneer de
+status `connected` is.
+
+In de mobiele app voegt **Kanalen** een kanaal toe en verbindt het: een sleutel typ je daar in, en
+de pagina van een netwerk opent in de browser of gaat naar de eigenaar van het account. Voor een
+eigen client vermeldt `GET /api/channel-profile-presets` onder `connection` wat elk netwerk nodig
+heeft.
+
+Een link blijft 15 minuten geldig, koppelt één account aan één kanaal en geeft geen andere toegang.
+Stuur hem privé: iedereen die hem opent kan zijn eigen account aan dat kanaal koppelen. De link
+stopt met werken zodra de API-sleutel die hem aanmaakte wordt ingetrokken. De installatie heeft nog
+steeds een [applicatie voor het netwerk](/nl/docs/provider-configuration) nodig waar die vereist is.
+
+## Eerdere berichten ophalen
+
+Een account dat je vandaag koppelt, publiceert misschien al jaren. Postdot kan die berichten naar
+het project halen, zodat de kalender een verleden heeft, de zoekfunctie ze vindt en prestaties en
+beste tijden ervan kunnen leren. Niets wordt opnieuw gepubliceerd en niemand krijgt een melding.
+
+1. Open in **Kanalen** het menu van het kanaal en kies **Eerdere berichten ophalen**. Postdot biedt
+   dit ook eenmalig onder het kanaal aan zodra je net een account hebt gekoppeld.
+2. Kies hoe ver je wilt teruggaan: drie maanden, een jaar of alles tot 1.000 berichten.
+3. Laat **Afbeeldingen kopiëren** aan staan om tot vier afbeeldingen per bericht op te slaan,
+   verkleind tot 2.048 pixels. Video’s blijven op het netwerk, met hun omslag in Postdot.
+4. Kies **Berichten ophalen**. De teller loopt op terwijl de server werkt en je kunt het venster
+   sluiten.
+
+Iedereen die het project mag openen kan de opgehaalde berichten lezen, ook berichten die alleen je
+volgers mogen zien. Die verschijnen nooit op je [linkpagina](/nl/docs/links-page). Privéberichten
+worden nooit gelezen.
+
+### Wat meekomt en wat erbuiten blijft
+
+Een draad die je zelf schreef wordt één bericht met de bijbehorende antwoorden. Je antwoorden aan
+anderen, reposts en citaten zonder eigen woorden blijven erbuiten. Wanneer twee kanalen binnen twee
+dagen dezelfde tekst publiceerden, toont het project één bericht op beide kanalen. De teksten
+moeten overeenkomen zodra webadressen, hashtags aan het eind, spaties en hoofdletters buiten
+beschouwing blijven.
+
+Je kunt het op elk moment opnieuw starten: Postdot voegt alleen toe wat nieuw is. Als je het stopt
+of het netwerk niet antwoordt, blijft wat al binnenkwam staan en gaat de volgende keer vanaf daar
+verder.
+
+### Welke netwerken
+
+| Netwerk                                                                                                             | Wat je moet weten                                                                                                                                                                                     |
+| ------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Bluesky, DEV.to, Facebook Pages, Ghost, Hashnode, Instagram, Lemmy, Mastodon, Misskey, Pixelfed, WordPress, YouTube | Klaar met de verbinding die je al hebt. Een Lemmy-kanaal haalt op wat je in zijn community hebt geplaatst.                                                                                            |
+| Threads                                                                                                             | Een draad komt alleen met het eerste bericht binnen: de rest lezen vraagt een machtiging waar Postdot niet om vraagt.                                                                                 |
+| Reddit                                                                                                              | Werkt wanneer je token de machtiging `history` bevat. Haalt op wat je in de subreddit van het kanaal hebt geplaatst.                                                                                  |
+| X                                                                                                                   | X brengt elk verstuurd bericht in rekening. Een beheerder staat eerst betaalde leesacties toe in de X-applicatie, daarna typ je het maximumaantal berichten. Postdot leest nooit meer dan dat aantal. |
+| LinkedIn, TikTok                                                                                                    | Niet beschikbaar: ze zouden een bredere machtiging vragen dan publiceren.                                                                                                                             |
+| Discord, Matrix, Medium, Micropub, Nostr, Slack, Telegram en de overige                                             | Niet beschikbaar: ze geven geen betrouwbare lijst van de berichten van een account.                                                                                                                   |
+
+### Ze weer verwijderen
+
+Kies **Geïmporteerde berichten verwijderen** in hetzelfde menu. Postdot verwijdert de geïmporteerde
+berichten waaraan sindsdien niemand heeft gewerkt en laat zien hoeveel er bewaard blijven. Op het
+netwerk wordt niets verwijderd.
+
+Vanaf de opdrachtregel, een agent of je eigen client:
+
+```sh
+postdot channels past-posts bring --project "$PROJECT_ID" --channel "$CHANNEL_ID" --range 1-year
+postdot channels past-posts get --project "$PROJECT_ID" --channel "$CHANNEL_ID"
+postdot channels past-posts stop --project "$PROJECT_ID" --channel "$CHANNEL_ID"
+postdot channels past-posts remove --project "$PROJECT_ID" --channel "$CHANNEL_ID" --confirm
+```
+
+Een API-sleutel heeft `publication:manage` nodig om berichten op te halen en
+`publication:permanently_delete` om ze te verwijderen. De MCP-tools zijn `list_past_posts`,
+`get_past_posts`, `bring_past_posts`, `stop_past_posts` en `remove_past_posts`.
 
 ## Vertegenwoordigde vereisten bewerken
 

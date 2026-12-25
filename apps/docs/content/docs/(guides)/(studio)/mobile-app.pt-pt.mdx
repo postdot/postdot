@@ -1,0 +1,134 @@
+---
+title: Aplicação móvel
+description: Instale o Postdot num telemóvel Android, inicie sessão na sua própria instalação e publique, planeie e responda longe da secretária.
+---
+
+A aplicação Android faz o trabalho diário do Studio num telemóvel: escrever e planear publicações,
+publicar à mão, aprovar, responder a comentários e criar imagens. Comunica apenas com a sua própria
+instalação.
+
+<PhoneScreens
+    screens={[
+        {
+            name: 'home',
+            alt: 'Início: o que precisa de si, os próximos sete dias e as publicações que saem a seguir',
+        },
+        { name: 'planning', alt: 'Planeamento: o mês e as publicações do dia selecionado' },
+        {
+            name: 'compose',
+            alt: 'Uma nova publicação para dois canais, com o seu texto e ferramentas',
+        },
+    ]}
+/>
+
+## Instalá-la
+
+A aplicação acompanha cada lançamento do Postdot a partir da versão 0.13, como ficheiro APK na
+[página de lançamentos](https://github.com/postdot/postdot/releases). Ainda não está numa loja de
+aplicações.
+
+<Steps>
+<Step>
+
+### Transferir o APK
+
+No telemóvel, abra o lançamento correspondente à sua instalação e transfira
+`postdot-android-<version>.apk`.
+
+</Step>
+<Step>
+
+### Permitir a instalação
+
+O Android pergunta uma vez se o navegador pode instalar aplicações. Permita-o e abra o ficheiro.
+
+</Step>
+<Step>
+
+### Ligar ao seu Postdot
+
+Introduza o endereço da sua instalação, como `postdot.example.com`, e inicie sessão com o seu email
+e palavra-passe, ou com uma [chave de API pessoal](/pt-pt/docs/reference/authentication#use-an-api-key).
+Depois escolha um projeto. Se a sua conta tiver autenticação em dois fatores, a aplicação pede o
+código após a palavra-passe.
+
+Prefira a palavra-passe a uma chave de API: o Assistant e a ajuda na escrita funcionam plenamente
+apenas com uma conta com sessão iniciada.
+
+</Step>
+</Steps>
+
+Para atualizar, instale o APK do lançamento seguinte por cima da aplicação. Mantém a sessão
+iniciada e os rascunhos não enviados ficam no telemóvel.
+
+Um endereço com `http://` funciona apenas na sua própria rede, e a aplicação avisa que a ligação
+não está cifrada. Se o servidor usar uma autoridade de certificação privada, adicione-a primeiro ao
+telemóvel.
+
+## Orientar-se
+
+| Separador       | Para que serve                                                                                              |
+| --------------- | ----------------------------------------------------------------------------------------------------------- |
+| **Início**      | O que espera por si, os próximos sete dias, comentários por responder e rascunhos                           |
+| **Planeamento** | O calendário e a lista. Prima e mantenha uma publicação para escolher várias e mover, etiquetar ou cancelar |
+| **Criar**       | Uma nova publicação, para um ou mais canais, com texto próprio para cada um quando quiser                   |
+| **Caixa**       | Comentários às suas publicações, com respostas sugeridas quando o Assistant está configurado                |
+| **Mais**        | Aprovações, ideias, desempenho, automatizações, canais, multimédia, etiquetas, membros e definições         |
+
+## O que um telemóvel faz melhor
+
+- **Publicar à mão em dois gestos.** Abra a publicação vencida, escolha **Partilhar** e selecione a
+  aplicação da rede: o texto e as imagens seguem juntos. O Postdot pergunta depois se está
+  publicada.
+- **Partilhar para o Postdot.** A partir das fotos, de um navegador ou de uma nota, partilhe para o
+  Postdot para começar uma publicação ou guardar uma ideia.
+- **Ideias sem rede.** Uma ideia escrita offline fica no telemóvel e segue assim que o servidor
+  responder. As listas mostram o que carregaram por último e indicam-no.
+- **Câmara.** Tire uma foto para uma publicação e depois recorte-a, escreva nela ou adicione o seu
+  logótipo no [editor de imagens](/pt-pt/docs/image-editor). **Posição** centra o que escolheu, e
+  **Mais** acrescenta o resultado à biblioteca de ficheiros ou partilha-o com outra aplicação.
+
+## Perguntar ao Assistant
+
+O Assistant abre pronto para uma pergunta, no projeto em que se encontra. As conversas são as mesmas
+do Studio: comece uma na secretária e continue-a no telemóvel.
+
+- **O menu** no topo guarda as suas conversas anteriores, com pesquisa. Prima e mantenha uma para a
+  renomear, afixar ou eliminar.
+- **O nome do modelo** abre a lista de modelos configurados pelo administrador.
+- **Mais** adiciona uma foto, um ficheiro de **Multimédia** ou um canal à sua mensagem.
+- **O microfone** transcreve o que diz quando o [ditado](/pt-pt/docs/assistant-setup) está
+  configurado. Leia antes de enviar.
+
+Uma ação que precisa da sua aprovação aguarda na conversa, tal como no Studio.
+
+Com uma chave de API, a aplicação mostra apenas conversas partilhadas no projeto.
+
+A aplicação também pode alertá-lo. O administrador ativa-o com um
+[retransmissor push](/pt-pt/docs/push-relay); você escolhe os eventos nas suas
+[definições de notificações](/pt-pt/docs/notifications).
+
+## Instalar o Studio como aplicação
+
+O próprio Studio pode ser instalado a partir do Chrome ou do Edge, num computador ou em Android.
+Abra **Definições → Interface** e escolha **Instalar**, ou use o menu do navegador. O botão só
+aparece quando o navegador propõe a instalação, o que exige um endereço `https://`.
+
+Um Studio instalado abre numa janela própria e aparece onde o sistema partilha conteúdos. Partilhe
+uma ligação, um texto, imagens ou vídeos para **Postdot**, escolha o projeto se tiver vários e
+depois **Nova publicação** ou **Nova ideia**. Os ficheiros são adicionados à biblioteca de
+ficheiros do projeto quando escolhe, e nada é publicado. Uma partilha que não usar fica no
+dispositivo durante um dia, para poder iniciar sessão primeiro. O Safari e o Firefox não oferecem
+sites como destino de partilha.
+
+## O que fica no Studio
+
+Use o Studio num navegador para administrar a instalação, espaços de trabalho, webhooks, feeds e
+exportações. Algumas redes também abrem a página do Studio ao ligar uma conta, porque o reencaminham
+de volta para lá.
+
+## Terminar sessão ou perder um telemóvel
+
+**Mais**, depois **Definições**, termina a sessão e esquece a ligação. Se perder um telemóvel, abra
+**Definições → Pessoal** no Studio noutro dispositivo. Altere a palavra-passe, o que termina sessão
+em todos os outros dispositivos, ou elimine a chave de API dada ao telemóvel.

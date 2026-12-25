@@ -25,6 +25,10 @@ los límites, los mensajes del hilo y la vista previa de la plataforma mientras 
 te avisa cuando una publicación vence. Copia cada mensaje desde la vista previa en orden,
 publícalo en la plataforma y márcalo como publicado con su enlace.
 
+Una vez que un canal tiene una cuenta conectada, Postdot publica sus entradas por sí solo, salvo que
+elijas lo contrario en una publicación. Funciona igual en Studio, en la aplicación móvil, para el
+Asistente y a través de la API, MCP y la CLI.
+
 **Otro (publicar a mano)** sigue disponible para lugares que ninguna plataforma integrada cubre.
 Para dar a ese canal una plataforma después, abre su menú en **Canales** y elige
 **Elegir una plataforma**. El canal sigue publicándose a mano. Los borradores y las publicaciones
@@ -34,6 +38,94 @@ límites de la plataforma se marca para revisión en lugar de acortarse.
 Las claves de API, los clientes MCP y la CLI usan las mismas dos opciones: `executionMode: "manual"`
 al crear un canal (`postdot channels create --execution-mode manual`), y
 `profile` en `POST …/profile/upgrade` (`postdot channels upgrade-profile --preset x`).
+
+## Conectar una cuenta con un enlace [#connect-an-account-with-a-link]
+
+Algunas redes aprueban una cuenta en su propia página: Bluesky, Facebook, Instagram, LinkedIn,
+Mastodon, X y YouTube. La persona propietaria de la cuenta no necesita iniciar sesión en Postdot
+para eso. Un agente, un script o tú mismo podéis pedir un enlace y enviárselo:
+
+```sh
+postdot channels connect-link --project "$PROJECT_ID" --channel "$CHANNEL_ID"
+```
+
+Añade `--handle` para Bluesky y `--instance-url` para Mastodon. La herramienta MCP es
+`create_channel_connection_link`, y la ruta de la API es
+`POST /api/projects/{projectId}/channels/{channelId}/connection-links`. Una clave de API necesita
+`channel:manage`.
+
+La página indica quién hizo la solicitud y para qué canal y proyecto publicará la cuenta. La persona
+continúa hacia la red, aprueba y puede cerrar la página. Consulta el enlace con
+`postdot channels connect-link-status` o `get_channel_connection_link` para saber cuándo su estado
+es `connected`.
+
+En la aplicación móvil, **Canales** añade un canal y lo conecta: si requiere una clave se escribe
+allí, y la página de la red se abre en el navegador o se envía al titular de la cuenta. Para tu
+propio cliente, `GET /api/channel-profile-presets` lista lo que necesita cada red en `connection`.
+
+Un enlace dura 15 minutos, conecta una cuenta a un canal y no da ningún otro acceso. Envíalo en
+privado: quien lo abra puede conectar su propia cuenta a ese canal. Deja de funcionar si se revoca
+la clave de API que lo creó. La instalación sigue necesitando una
+[aplicación para la red](/es/docs/provider-configuration) cuando se requiere una.
+
+## Traer publicaciones anteriores
+
+Una cuenta que conectas hoy puede llevar años publicando. Postdot puede traer esas publicaciones al
+proyecto para que el calendario tenga pasado, la búsqueda las encuentre y el rendimiento y los
+mejores horarios tengan de qué aprender. No se vuelve a publicar nada y no se notifica a nadie.
+
+1. En **Canales**, abre el menú del canal y elige **Traer publicaciones anteriores**. Postdot
+   también lo ofrece una vez, debajo del canal, justo después de conectar una cuenta.
+2. Elige hasta dónde retroceder: tres meses, un año o todo hasta 1.000 publicaciones.
+3. Mantén activado **Copiar las imágenes** para guardar hasta cuatro imágenes por publicación,
+   reducidas a 2.048 píxeles. Los vídeos permanecen en la red, con su portada en Postdot.
+4. Elige **Traer publicaciones**. El contador sube mientras trabaja el servidor y puedes cerrar la
+   ventana.
+
+Cualquier persona que pueda abrir el proyecto puede leer las publicaciones importadas, incluidas las
+que solo ven tus seguidores. Esas nunca aparecen en tu [página de enlaces](/es/docs/links-page). Los
+mensajes privados nunca se leen.
+
+### Qué entra y qué queda fuera
+
+Un hilo que escribiste entra como una sola publicación con sus respuestas. Tus respuestas a otras
+personas, los republicados y las citas sin palabras propias quedan fuera. Cuando dos canales
+publicaron el mismo texto con menos de dos días de diferencia, el proyecto muestra una sola
+publicación en ambos canales. Los textos deben coincidir una vez descartadas las direcciones web,
+las etiquetas al final, los espacios y las mayúsculas.
+
+Puedes ejecutarlo de nuevo en cualquier momento: Postdot añade solo lo nuevo. Si lo detienes, o si
+la red no responde, lo que llegó se conserva y la siguiente ejecución continúa desde ahí.
+
+### Qué redes
+
+| Red                                                                                                                 | Qué conviene saber                                                                                                                                                                                            |
+| ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Bluesky, DEV.to, Facebook Pages, Ghost, Hashnode, Instagram, Lemmy, Mastodon, Misskey, Pixelfed, WordPress, YouTube | Listo con la conexión que ya tienes. Un canal de Lemmy trae lo que publicaste en su comunidad.                                                                                                                |
+| Threads                                                                                                             | Un hilo llega solo con su primer mensaje: leer los demás requiere un permiso que Postdot no solicita.                                                                                                         |
+| Reddit                                                                                                              | Funciona cuando tu token incluye el permiso `history`. Trae lo que publicaste en el subreddit del canal.                                                                                                      |
+| X                                                                                                                   | X cobra por cada publicación que envía. Primero un administrador permite las lecturas de pago en la aplicación de X y luego escribes el máximo de publicaciones a leer. Postdot nunca lee más que ese número. |
+| LinkedIn, TikTok                                                                                                    | No disponible: requerirían una autorización más amplia que la de publicación.                                                                                                                                 |
+| Discord, Matrix, Medium, Micropub, Nostr, Slack, Telegram y las demás                                               | No disponible: no ofrecen una lista fiable de las publicaciones de una cuenta.                                                                                                                                |
+
+### Retirarlas
+
+Elige **Quitar publicaciones importadas** en el mismo menú. Postdot quita las publicaciones
+importadas en las que nadie ha trabajado desde entonces y te indica cuántas conserva. No se borra
+nada en la red.
+
+Desde la línea de comandos, un agente o tu propio cliente:
+
+```sh
+postdot channels past-posts bring --project "$PROJECT_ID" --channel "$CHANNEL_ID" --range 1-year
+postdot channels past-posts get --project "$PROJECT_ID" --channel "$CHANNEL_ID"
+postdot channels past-posts stop --project "$PROJECT_ID" --channel "$CHANNEL_ID"
+postdot channels past-posts remove --project "$PROJECT_ID" --channel "$CHANNEL_ID" --confirm
+```
+
+Una clave de API necesita `publication:manage` para traer publicaciones y
+`publication:permanently_delete` para quitarlas. Las herramientas MCP son `list_past_posts`,
+`get_past_posts`, `bring_past_posts`, `stop_past_posts` y `remove_past_posts`.
 
 ## Editar los requisitos representados
 

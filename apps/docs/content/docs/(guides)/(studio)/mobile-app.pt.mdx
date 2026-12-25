@@ -1,0 +1,129 @@
+---
+title: Aplicativo móvel
+description: Instale o Postdot em um celular Android, entre na sua própria instalação e publique, planeje e responda longe da sua mesa.
+---
+
+O aplicativo Android faz o trabalho diário do Studio no celular: escrever e planejar posts,
+publicar manualmente, aprovar, responder comentários e criar imagens. Ele conversa apenas com a sua
+própria instalação.
+
+<PhoneScreens
+    screens={[
+        {
+            name: 'home',
+            alt: 'Início: o que precisa de você, os próximos sete dias e os próximos posts a sair',
+        },
+        { name: 'planning', alt: 'Planejamento: o mês e os posts do dia selecionado' },
+        { name: 'compose', alt: 'Um novo post para dois canais, com seu texto e suas ferramentas' },
+    ]}
+/>
+
+## Instalar
+
+O aplicativo acompanha cada lançamento do Postdot a partir da versão 0.13, como arquivo APK na
+[página de lançamentos](https://github.com/postdot/postdot/releases). Ele ainda não está em nenhuma
+loja de aplicativos.
+
+<Steps>
+<Step>
+
+### Baixar o APK
+
+No celular, abra o lançamento que corresponde à sua instalação e baixe
+`postdot-android-<version>.apk`.
+
+</Step>
+<Step>
+
+### Permitir a instalação
+
+O Android pergunta uma vez se o navegador pode instalar aplicativos. Permita e depois abra o
+arquivo.
+
+</Step>
+<Step>
+
+### Conectar ao seu Postdot
+
+Digite o endereço da sua instalação, como `postdot.example.com`, e entre com seu e-mail e senha, ou
+com uma [chave API pessoal](/pt/docs/reference/authentication#use-an-api-key). Depois escolha um
+projeto. Se sua conta tiver autenticação em dois fatores, o aplicativo pede o código após a senha.
+
+Prefira sua senha a uma chave API: o Assistente e a ajuda na escrita funcionam por completo apenas
+com uma conta conectada.
+
+</Step>
+</Steps>
+
+Para atualizar, instale o APK do lançamento seguinte por cima do aplicativo. Você continua
+conectado, e os rascunhos não enviados permanecem no celular.
+
+Um endereço com `http://` funciona apenas na sua própria rede, e o aplicativo avisa que a conexão
+não é criptografada. Se o servidor usar uma autoridade certificadora privada, adicione-a primeiro ao
+celular.
+
+## Como se localizar
+
+| Aba              | Para que serve                                                                                |
+| ---------------- | --------------------------------------------------------------------------------------------- |
+| **Início**       | O que espera por você, os próximos sete dias, comentários para responder e rascunhos          |
+| **Planejamento** | O calendário e a lista. Segure um post para escolher vários e mover, etiquetar ou cancelar    |
+| **Criar**        | Um novo post, para um ou mais canais, com texto próprio para cada um quando quiser            |
+| **Caixa**        | Comentários nos seus posts, com respostas sugeridas quando o Assistente está configurado      |
+| **Mais**         | Aprovações, ideias, desempenho, automações, canais, mídia, etiquetas, membros e configurações |
+
+## O que o celular faz melhor
+
+- **Publicar manualmente em dois gestos.** Abra o post vencido, escolha **Compartilhar** e selecione
+  o aplicativo da rede: o texto e as imagens vão junto. O Postdot pergunta então se já foi publicado.
+- **Compartilhar para o Postdot.** Das suas fotos, do navegador ou de uma nota, compartilhe para o
+  Postdot para iniciar um post ou guardar uma ideia.
+- **Ideias sem rede.** Uma ideia escrita offline fica no celular e segue assim que o servidor
+  responder. As listas mostram o último conteúdo carregado e avisam disso.
+- **Câmera.** Tire uma foto para um post e depois recorte, escreva nela ou adicione seu logo no
+  [editor de imagens](/pt/docs/image-editor). **Posição** centraliza o que você escolheu, e **Mais**
+  adiciona o resultado à biblioteca de mídia ou compartilha com outro aplicativo.
+
+## Perguntar ao Assistente
+
+O Assistente abre pronto para uma pergunta, no projeto em que você está. As conversas são as mesmas
+do Studio: comece uma na sua mesa e continue no celular.
+
+- **O menu** no topo guarda suas conversas anteriores, com busca. Segure uma para renomear, fixar ou
+  excluir.
+- **O nome do modelo** abre a lista de modelos configurados pelo administrador.
+- **Mais** adiciona uma foto, um arquivo de **Mídia** ou um canal à sua mensagem.
+- **O microfone** transcreve o que você fala quando o [ditado](/pt/docs/assistant-setup) está
+  configurado. Leia antes de enviar.
+
+Uma ação que precisa da sua aprovação aguarda na conversa, como no Studio.
+
+Com uma chave API, o aplicativo mostra apenas conversas compartilhadas no projeto.
+
+O aplicativo também pode enviar alertas. O administrador ativa isso com um
+[retransmissor push](/pt/docs/push-relay); você escolhe os eventos nas suas
+[configurações de notificação](/pt/docs/notifications).
+
+## Instalar o Studio como aplicativo
+
+O próprio Studio pode ser instalado pelo Chrome ou Edge, no computador ou no Android. Abra
+**Configurações → Interface** e escolha **Instalar**, ou use o menu do navegador. O botão só aparece
+quando o navegador oferece a instalação, o que exige um endereço `https://`.
+
+Um Studio instalado abre em janela própria e aparece onde o sistema compartilha conteúdo.
+Compartilhe um link, texto, imagens ou vídeos para **Postdot**, escolha o projeto se tiver vários e
+depois **Novo post** ou **Nova ideia**. Os arquivos entram na biblioteca de mídia do projeto quando
+você escolhe, e nada é publicado. Um compartilhamento não usado fica no dispositivo por um dia, para
+você poder entrar primeiro. Safari e Firefox não oferecem sites como destino de compartilhamento.
+
+## O que fica no Studio
+
+Use o Studio no navegador para administrar a instalação, espaços de trabalho, webhooks, feeds e
+exportações. Algumas redes também abrem a página do Studio ao conectar uma conta, porque redirecionam
+de volta para lá.
+
+## Sair ou perder um celular
+
+**Mais** e depois **Configurações** encerra sua sessão e esquece a conexão. Se perder um celular,
+abra **Configurações → Pessoal** no Studio em outro dispositivo. Troque sua senha, o que desconecta
+todos os outros dispositivos, ou exclua a chave API dada ao celular.

@@ -49,6 +49,12 @@ description: 通过 OAuth 登录，或使用现成的密钥，将您的 AI 助�
 
 如果您更想自行创建密钥并手动配置智能体，[API 身份验证参考](/zh/docs/reference/authentication)涵盖了密钥可以持有的每项操作。[MCP 指南](/zh/docs/mcp)、[CLI 参考](/zh/docs/cli-reference)、[n8n 指南](/zh/docs/n8n) 和 [Grok Bot 指南](/zh/docs/grok-bot)详细介绍了每种连接方式。
 
+## 浏览器内置的智能体（实验）
+
+部分浏览器正在尝试内置自己的智能体，直接操作您眼前的页面。Studio 可以通过仍在演进中的 Web 标准提案 [WebMCP](https://webmachinelearning.github.io/webmcp/) 向它提供几项操作。在安装管理员于 **设置 → 安装 → 通用 → 实验** 中开启 **供浏览器代理使用的 Studio** 之前，该功能默认关闭。
+
+智能体会以您的身份在当前打开的项目中操作。它可以搜索、列出帖子、打开页面、把文本填入新帖子以及保存灵感。它无法排期或发布：文本会停留在您眼前等您处理。在不支持 WebMCP 的浏览器中，一切不会有任何变化。
+
 ## 还无法连接？
 
 以下检查适用于 API 密钥这条路径：

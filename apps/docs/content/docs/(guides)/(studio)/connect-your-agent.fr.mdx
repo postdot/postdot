@@ -91,6 +91,19 @@ clé peut détenir. Le [guide MCP](/fr/docs/mcp), la [référence du CLI](/fr/do
 [guide n8n](/fr/docs/n8n) et le [guide Grok Bot](/fr/docs/grok-bot) décrivent chaque méthode de
 connexion en détail.
 
+## Un agent intégré à votre navigateur (Labs)
+
+Certains navigateurs essaient leur propre agent, qui utilise la page devant vous. Studio peut lui
+proposer quelques actions grâce à [WebMCP](https://webmachinelearning.github.io/webmcp/), un projet
+de standard web qui évolue encore. La fonction reste désactivée tant qu’un administrateur
+d’installation n’active pas **Studio pour l’agent du navigateur** dans
+**Réglages → Installation → Général → Labs**.
+
+L’agent agit en votre nom, dans le projet que vous avez ouvert. Il peut chercher, lister les posts,
+ouvrir une page, mettre un texte dans un nouveau post et enregistrer une idée. Il ne peut ni
+planifier ni publier : le texte vous attend devant les yeux. Dans les navigateurs sans WebMCP, rien
+ne change.
+
 ## La connexion ne fonctionne pas ?
 
 Ces vérifications s’appliquent au parcours par clé API :

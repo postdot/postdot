@@ -1,0 +1,133 @@
+---
+title: Mobiele app
+description: Installeer Postdot op een Android-telefoon, log in op je eigen installatie en publiceer, plan en antwoord onderweg.
+---
+
+De Android-app doet het dagelijkse werk van Studio op een telefoon: berichten schrijven en plannen,
+met de hand publiceren, goedkeuren, reacties beantwoorden en afbeeldingen maken. Ze praat alleen met
+je eigen installatie.
+
+<PhoneScreens
+    screens={[
+        {
+            name: 'home',
+            alt: 'Home: wat je aandacht vraagt, de komende zeven dagen en de berichten die als volgende uitgaan',
+        },
+        { name: 'planning', alt: 'Planning: de maand en de berichten van de gekozen dag' },
+        {
+            name: 'compose',
+            alt: 'Een nieuw bericht voor twee kanalen, met de tekst en de hulpmiddelen',
+        },
+    ]}
+/>
+
+## Installeren
+
+De app verschijnt bij elke Postdot-release vanaf 0.13 als APK-bestand op de
+[releasepagina](https://github.com/postdot/postdot/releases). Ze staat nog niet in een appwinkel.
+
+<Steps>
+<Step>
+
+### Download de APK
+
+Open op je telefoon de release die bij je installatie past en download
+`postdot-android-<version>.apk`.
+
+</Step>
+<Step>
+
+### Sta installatie toe
+
+Android vraagt eenmalig of je browser apps mag installeren. Sta dat toe en open daarna het bestand.
+
+</Step>
+<Step>
+
+### Verbind met je Postdot
+
+Vul het adres van je installatie in, zoals `postdot.example.com`, en log in met je e-mailadres en
+wachtwoord of met een [persoonlijke API-sleutel](/nl/docs/reference/authentication#use-an-api-key).
+Kies daarna een project. Heeft je account tweefactorauthenticatie, dan vraagt de app na het
+wachtwoord om je code.
+
+Kies bij voorkeur je wachtwoord boven een API-sleutel: de Assistant en schrijfhulp werken alleen met
+een ingelogd account volledig.
+
+</Step>
+</Steps>
+
+Om bij te werken installeer je de APK van de volgende release over de app heen. Je blijft ingelogd
+en niet-verzonden concepten blijven op de telefoon staan.
+
+Een adres met `http://` werkt alleen op je eigen netwerk, en de app meldt dat de verbinding niet
+versleuteld is. Gebruikt je server een eigen certificeringsinstantie, voeg die dan eerst op de
+telefoon toe.
+
+## Je weg vinden
+
+| Tabblad      | Waarvoor het dient                                                                                                  |
+| ------------ | ------------------------------------------------------------------------------------------------------------------- |
+| **Home**     | Wat op je wacht, de komende zeven dagen, reacties om te beantwoorden en concepten                                   |
+| **Planning** | De kalender en de lijst. Houd een bericht ingedrukt om er meerdere te kiezen en te verplaatsen, taggen of annuleren |
+| **Maken**    | Een nieuw bericht, voor een of meer kanalen, met een eigen tekst per kanaal als je wilt                             |
+| **Postvak**  | Reacties op je berichten, met voorgestelde antwoorden wanneer de Assistant is ingesteld                             |
+| **Meer**     | Goedkeuringen, ideeën, prestaties, automatiseringen, kanalen, media, tags, leden en instellingen                    |
+
+## Wat een telefoon beter doet
+
+- **Met de hand publiceren in twee gebaren.** Open het bericht dat aan de beurt is, kies **Delen**
+  en tik op de app van het netwerk: tekst en afbeeldingen gaan mee. Postdot vraagt daarna of het is
+  gepubliceerd.
+- **Delen naar Postdot.** Deel vanuit je foto’s, een browser of een notitie naar Postdot om een
+  bericht te beginnen of een idee te bewaren.
+- **Ideeën zonder netwerk.** Een idee dat je offline schrijft blijft op de telefoon en vertrekt
+  zodra je server antwoordt. Lijsten tonen wat ze als laatste hebben geladen en vermelden dat.
+- **Camera.** Maak een foto voor een bericht en snijd haar bij, schrijf erop of voeg je logo toe in
+  de [afbeeldingseditor](/nl/docs/image-editor). **Positie** centreert wat je koos, en **Meer**
+  voegt het resultaat toe aan de mediabibliotheek of deelt het met een andere app.
+
+## De Assistant vragen
+
+De Assistant opent klaar voor een vraag, in het project waarin je zit. Zijn gesprekken zijn
+dezelfde als in Studio: begin er een op je bureau en ga er op je telefoon mee verder.
+
+- **Het menu** bovenaan bevat je eerdere gesprekken, met een zoekfunctie. Houd er een ingedrukt om
+  het te hernoemen, vast te zetten of te verwijderen.
+- **De naam van het model** opent de lijst met modellen die je beheerder heeft ingesteld.
+- **Plus** voegt een foto, een bestand uit **Media** of een kanaal toe aan je bericht.
+- **De microfoon** schrijft op wat je zegt wanneer [dicteren](/nl/docs/assistant-setup) is
+  ingesteld. Lees het na voordat je het verstuurt.
+
+Een actie die je goedkeuring nodig heeft wacht in het gesprek, net als in Studio.
+
+Met een API-sleutel toont de app alleen gesprekken die in het project zijn gedeeld.
+
+De app kan je ook waarschuwen. Je beheerder zet dat aan met een
+[pushrelay](/nl/docs/push-relay); jij kiest de gebeurtenissen in je
+[meldingsinstellingen](/nl/docs/notifications).
+
+## Studio als app installeren
+
+Studio zelf kun je installeren vanuit Chrome of Edge, op een computer of op Android. Open
+**Instellingen → Interface** en kies **Installeren**, of gebruik het menu van de browser. De knop
+verschijnt alleen wanneer de browser installatie aanbiedt, waarvoor een `https://`-adres nodig is.
+
+Een geïnstalleerde Studio opent in een eigen venster en verschijnt waar je systeem dingen deelt.
+Deel een link, tekst, afbeeldingen of video’s naar **Postdot**, kies het project als je er meerdere
+hebt en daarna **Nieuw bericht** of **Nieuw idee**. Bestanden komen in de mediabibliotheek van het
+project zodra je kiest, en er wordt niets gepubliceerd. Een ongebruikte deling blijft een dag op het
+apparaat, zodat je eerst kunt inloggen. Safari en Firefox bieden websites niet aan als doel om mee
+te delen.
+
+## Wat in Studio blijft
+
+Gebruik Studio in een browser voor het beheer van de installatie, werkruimten, webhooks, feeds en
+exports. Sommige netwerken openen tijdens het verbinden van een account ook de pagina van Studio,
+omdat ze je daarnaar terugsturen.
+
+## Uitloggen of een telefoon verliezen
+
+**Meer** en daarna **Instellingen** logt je uit en vergeet de verbinding. Ben je een telefoon kwijt,
+open dan **Instellingen → Persoonlijk** in Studio op een ander apparaat. Wijzig je wachtwoord, wat
+alle andere apparaten uitlogt, of verwijder de API-sleutel die je aan de telefoon gaf.

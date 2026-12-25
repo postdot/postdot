@@ -1,0 +1,88 @@
+---
+title: Strona z linkami
+description: Daj swoim profilom jeden adres, który zbiera Twoje linki i zawsze pokazuje najnowsze posty.
+---
+
+Instagram, TikTok i X zostawiają w profilu miejsce na jeden link. Strona z linkami to miejsce, do
+którego ten link może prowadzić: kim jesteś, kilka ważnych adresów oraz posty, które właśnie
+opublikowałeś. Postdot już zna Twoje posty, więc strona pozostaje aktualna bez ręcznej opieki.
+
+Każdy projekt ma jedną stronę. Nikt nie może jej otworzyć, dopóki właściciel projektu jej nie
+włączy.
+
+## Tworzenie strony
+
+1. Otwórz **Ustawienia projektu**, a następnie **Strona z linkami**.
+2. Sprawdź adres. Postdot podpowiada adres na podstawie nazwy projektu, na przykład
+   `postdot.example.com/l/field-notes`.
+3. Wpisz tytuł i krótki opis. Bez tytułu strona pokazuje nazwę projektu. Jej obrazkiem jest obrazek
+   projektu.
+4. Wybierz **Dodaj link** dla każdego adresu, który chcesz podać. Link otwiera stronę internetową,
+   wiadomość e-mail (`mailto:hello@example.com`) albo połączenie telefoniczne (`tel:+33612345678`).
+5. Spójrz na podgląd obok formularza. To sama strona, dokładnie taka, jaką zobaczą odwiedzający.
+6. Włącz **Strona publiczna**, a potem skopiuj adres do swoich profili.
+
+Przeciągnij link za uchwyt, aby go przesunąć, albo zaznacz uchwyt i naciśnij strzałki w górę i w
+dół. Menu linku pozwala go także wyróżnić: wtedy jest wyświetlany w pełnym kolorze. Jednocześnie
+można wyróżnić jeden link.
+
+## Wybór postów
+
+Strona pokazuje Twoje ostatnie 3, 6 lub 9 postów albo żaden. Post zawierający adres internetowy
+prowadzi pod ten adres, bo właśnie tego szuka ktoś trafiający z „linku w bio”. Mały znak sieci
+prowadzi do samego posta. Post opublikowany na kilku kanałach pojawia się raz.
+
+Wybierz obserwowane kanały w sekcji **Najnowsze posty**. Za pierwszym razem Twoje kanały publiczne
+są już zaznaczone. Otwórz **Wybierz posty**, aby ukryć post albo przypiąć jeden na początku.
+
+<Callout title="Tylko to, co już jest publiczne">
+    Strona nigdy nie pokazuje szkicu, zaplanowanego posta, posta usuniętego z sieci, posta tylko dla
+    obserwujących, niepublicznego lub prywatnego ani posta bez adresu internetowego. Kanały czytane
+    przez zamkniętą grupę, takie jak Discord i Slack, nie mogą zasilać strony. W przypadku kanału
+    publikowanego ręcznie wpisz adres posta, gdy oznaczasz go jako opublikowany.
+</Callout>
+
+Nowy albo usunięty post może potrzebować minuty, aby się pojawić lub zniknąć.
+
+## Wygląd
+
+Strona dostosowuje się do jasnego lub ciemnego motywu każdego odwiedzającego albo pozostaje zawsze
+jasna lub ciemna. **Kolor** używa koloru akcentu jako tła. Każdy akcent zachowuje czytelność tekstu.
+Strona napisana po arabsku, persku, w urdu lub po hebrajsku układa się od prawej do lewej.
+
+Strona nie używa plików cookie ani skryptów i nie zlicza odwiedzających. Wyszukiwarki są proszone o
+jej pomijanie, chyba że włączysz **Zezwól wyszukiwarkom**.
+
+## Zmiana adresu lub zamknięcie strony
+
+Jeśli zmienisz adres, poprzedni prowadzi do Twojej strony jeszcze przez 90 dni. Masz więc czas na
+zaktualizowanie profili.
+
+Wyłącz **Strona publiczna**, aby zamknąć stronę. Odwiedzający od razu otrzymują odpowiedź „nie
+znaleziono”, a Twoje linki zostają zapisane.
+
+Aby użyć własnej domeny, skieruj ją na `/l/your-name` w odwrotnym proxy przed Postdot.
+
+## Kto może ją zmieniać
+
+| Rola       | Może zrobić                                                            |
+| ---------- | ---------------------------------------------------------------------- |
+| Obserwator | Czytać ustawienia strony                                               |
+| Edytor     | Zmieniać tekst, linki, posty i wygląd                                  |
+| Właściciel | Wszystko powyższe, włączać lub wyłączać stronę oraz zmieniać jej adres |
+
+## Na telefonie i z wiersza poleceń
+
+W aplikacji mobilnej otwórz **Ustawienia projektu**, a następnie **Strona z linkami**. Każda zmiana
+zapisuje się od razu, a ikona oka otwiera stronę publiczną.
+
+W CLI odczytaj stronę, a następnie wyślij jej rewizję wraz ze zmianami:
+
+```sh
+postdot projects links-page get
+postdot projects links-page save --revision 0 --name field-notes --content page.json
+postdot projects links-page save --revision 1 --enabled true
+```
+
+`postdot projects links-page preview --output page.html` zapisuje stronę do pliku bez zapisywania
+zmian. API i MCP oferują te same działania; agent pyta przed włączeniem strony.

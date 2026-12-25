@@ -1,0 +1,131 @@
+---
+title: Aplikacja mobilna
+description: Zainstaluj Postdot na telefonie z Androidem, zaloguj się do własnej instalacji i publikuj, planuj oraz odpowiadaj z dala od biurka.
+---
+
+Aplikacja na Androida wykonuje codzienną pracę Studio na telefonie: pisanie i planowanie postów,
+publikowanie ręczne, zatwierdzanie, odpowiadanie na komentarze i tworzenie obrazów. Łączy się
+wyłącznie z Twoją własną instalacją.
+
+<PhoneScreens
+    screens={[
+        {
+            name: 'home',
+            alt: 'Strona główna: co na Ciebie czeka, najbliższe siedem dni i kolejne posty do publikacji',
+        },
+        { name: 'planning', alt: 'Plan: miesiąc i posty z wybranego dnia' },
+        { name: 'compose', alt: 'Nowy post na dwa kanały, z tekstem i narzędziami' },
+    ]}
+/>
+
+## Instalacja
+
+Aplikacja jest dołączana do każdego wydania Postdot od wersji 0.13 jako plik APK na
+[stronie wydań](https://github.com/postdot/postdot/releases). Nie ma jej jeszcze w sklepach z
+aplikacjami.
+
+<Steps>
+<Step>
+
+### Pobierz plik APK
+
+Na telefonie otwórz wydanie odpowiadające Twojej instalacji i pobierz
+`postdot-android-<version>.apk`.
+
+</Step>
+<Step>
+
+### Zezwól na instalację
+
+Android raz zapyta, czy Twoja przeglądarka może instalować aplikacje. Zezwól, a następnie otwórz
+plik.
+
+</Step>
+<Step>
+
+### Połącz ze swoim Postdot
+
+Wpisz adres swojej instalacji, na przykład `postdot.example.com`, i zaloguj się e-mailem oraz hasłem
+albo [osobistym kluczem API](/pl/docs/reference/authentication#use-an-api-key). Następnie wybierz
+projekt. Jeśli Twoje konto ma uwierzytelnianie dwuskładnikowe, aplikacja poprosi o kod po podaniu
+hasła.
+
+Lepiej użyć hasła niż klucza API: Asystent i pomoc w pisaniu działają w pełni tylko na zalogowanym
+koncie.
+
+</Step>
+</Steps>
+
+Aby zaktualizować, zainstaluj plik APK kolejnego wydania na istniejącej aplikacji. Pozostajesz
+zalogowany, a niewysłane szkice zostają w telefonie.
+
+Adres z `http://` działa wyłącznie w Twojej sieci, a aplikacja informuje, że połączenie nie jest
+szyfrowane. Jeśli serwer korzysta z prywatnego urzędu certyfikacji, dodaj go najpierw do telefonu.
+
+## Jak się odnaleźć
+
+| Karta             | Do czego służy                                                                                 |
+| ----------------- | ---------------------------------------------------------------------------------------------- |
+| **Strona główna** | Co na Ciebie czeka, najbliższe siedem dni, komentarze do odpowiedzi i szkice                   |
+| **Plan**          | Kalendarz i lista. Przytrzymaj post, aby zaznaczyć kilka i je przenieść, otagować lub anulować |
+| **Utwórz**        | Nowy post na jeden lub kilka kanałów, z osobnym tekstem dla każdego, gdy tego chcesz           |
+| **Skrzynka**      | Komentarze pod postami, z podpowiedziami odpowiedzi, gdy Asystent jest skonfigurowany          |
+| **Więcej**        | Zatwierdzenia, pomysły, wyniki, automatyzacje, kanały, media, tagi, członkowie i ustawienia    |
+
+## Co telefon robi lepiej
+
+- **Publikowanie ręczne w dwóch gestach.** Otwórz zaległy post, wybierz **Udostępnij** i wskaż
+  aplikację sieci: tekst i obrazy trafiają razem z nim. Postdot zapyta potem, czy został
+  opublikowany.
+- **Udostępnianie do Postdot.** Ze zdjęć, przeglądarki lub notatki udostępnij treść do Postdot, aby
+  zacząć post albo zapisać pomysł.
+- **Pomysły bez sieci.** Pomysł zapisany offline zostaje w telefonie i wysyła się, gdy serwer
+  odpowie. Listy pokazują ostatnio wczytane dane i wyraźnie o tym informują.
+- **Aparat.** Zrób zdjęcie do posta, a potem wykadruj je, dodaj napis lub swoje logo w
+  [edytorze obrazów](/pl/docs/image-editor). **Położenie** wyśrodkowuje wybrany element, a
+  **Więcej** dodaje wynik do biblioteki mediów lub udostępnia go innej aplikacji.
+
+## Pytanie Asystenta
+
+Asystent otwiera się gotowy na pytanie w bieżącym projekcie. Jego rozmowy są te same co w Studio:
+zacznij przy biurku i kontynuuj na telefonie.
+
+- **Menu** u góry przechowuje wcześniejsze rozmowy z wyszukiwarką. Przytrzymaj rozmowę, aby zmienić
+  jej nazwę, przypiąć ją lub usunąć.
+- **Nazwa modelu** otwiera listę modeli skonfigurowanych przez administratora.
+- **Plus** dodaje do wiadomości zdjęcie, plik z **Mediów** lub kanał.
+- **Mikrofon** zapisuje to, co mówisz, gdy [dyktowanie](/pl/docs/assistant-setup) jest
+  skonfigurowane. Przeczytaj tekst przed wysłaniem.
+
+Akcja wymagająca Twojego zatwierdzenia czeka w rozmowie, tak samo jak w Studio.
+
+Z kluczem API aplikacja pokazuje wyłącznie rozmowy udostępnione w projekcie.
+
+Aplikacja może też wysyłać powiadomienia. Administrator włącza je przez
+[przekaźnik push](/pl/docs/push-relay), a zdarzenia wybierasz w
+[ustawieniach powiadomień](/pl/docs/notifications).
+
+## Instalacja Studio jako aplikacji
+
+Samo Studio można zainstalować z Chrome lub Edge, na komputerze albo na Androidzie. Otwórz
+**Ustawienia → Interfejs** i wybierz **Zainstaluj**, albo użyj menu przeglądarki. Przycisk pojawia
+się tylko wtedy, gdy przeglądarka oferuje instalację, co wymaga adresu `https://`.
+
+Zainstalowane Studio otwiera się we własnym oknie i pojawia się tam, gdzie system udostępnia treści.
+Udostępnij link, tekst, zdjęcia lub filmy do **Postdot**, wybierz projekt, jeśli masz ich kilka, a
+potem **Nowy post** albo **Nowy pomysł**. Pliki trafiają do biblioteki mediów projektu po Twoim
+wyborze, a nic nie jest publikowane. Niewykorzystane udostępnienie zostaje na urządzeniu przez
+dzień, abyś mógł się najpierw zalogować. Safari i Firefox nie oferują stron internetowych jako celu
+udostępniania.
+
+## Co zostaje w Studio
+
+Używaj Studio w przeglądarce do administracji instalacją, obszarów roboczych, webhooków, kanałów
+RSS i eksportów. Niektóre sieci także otwierają stronę Studio podczas łączenia konta, bo odsyłają
+tam z powrotem.
+
+## Wylogowanie lub utrata telefonu
+
+**Więcej**, a następnie **Ustawienia**, wylogowuje Cię i zapomina połączenie. Jeśli zgubisz telefon,
+otwórz **Ustawienia → Osobiste** w Studio na innym urządzeniu. Zmień hasło, co wyloguje wszystkie
+pozostałe urządzenia, albo usuń klucz API przekazany telefonowi.
