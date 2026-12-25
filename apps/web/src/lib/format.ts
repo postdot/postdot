@@ -96,9 +96,9 @@ export function formatBytes(bytes: number, locale: string) {
     return createNumberFormatter(locale, {
         maximumFractionDigits: 1,
         style: 'unit',
-        unit: 'megabyte',
+        unit: bytes < 1_024 ** 3 ? 'megabyte' : 'gigabyte',
         unitDisplay: 'short',
-    }).format(bytes / (1_024 * 1_024))
+    }).format(bytes / (bytes < 1_024 ** 3 ? 1_024 ** 2 : 1_024 ** 3))
 }
 
 /** True when people in this locale read clock times on a 12-hour dial. */

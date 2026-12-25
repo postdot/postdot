@@ -15,7 +15,15 @@ import type {
     ProviderApplicationProvider,
     PublisherConnection,
 } from '@/lib/api'
+import { formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
+import {
+    answerPastPostsOffer,
+    pastPostsOffered,
+    pastPostsRunning,
+    useChannelPastPosts,
+    type PastPostsChannel,
+} from '@/lib/past-posts'
 import { useProviderSetup } from '@/lib/use-provider-setup'
 import * as m from '@/paraglide/messages.js'
 import { ProviderConnection } from '@/providers/connection'
@@ -48,6 +56,10 @@ interface PublisherConnectionPanelProps {
     readonly onDisconnectPublisher: (channelId: string) => Promise<void>
     readonly isInstanceAdmin?: boolean
     readonly readOnly?: boolean
+    /** The channels with an import, by channel. */
+    readonly pastPosts?: ReadonlyMap<string, PastPostsChannel>
+    readonly onPastPosts?: (channel: Channel) => void
+    readonly onRemovePastPosts?: (channel: Channel) => void
 }
 
 export function PublisherConnectionPanel({
@@ -68,6 +80,9 @@ export function PublisherConnectionPanel({
     onDisconnectPublisher,
     isInstanceAdmin = false,
     readOnly = false,
+    pastPosts,
+    onPastPosts,
+    onRemovePastPosts,
 }: PublisherConnectionPanelProps) {
     useLanguage()
     const setup = useProviderSetup({
@@ -175,7 +190,12 @@ export function PublisherConnectionPanel({
                             : null
                 const manageable = !readOnly && canManageChannel && !archived
                 // A newer shipped version of this channel's rules (GH #48).
-                const rulesUpdate = manageable && channel.profileUpgradeAvailable === true
+                const brought = pastPosts?.get(channel.id)
+                // What is happening now, or stopped on the way, comes before what can wait.
+                const underWay =
+                    pastPostsRunning(brought?.import) || brought?.import?.state === 'failed'
+                const rulesUpdate =
+                    manageable && !underWay && channel.profileUpgradeAvailable === true
 
                 return (
                     <ChannelRow
@@ -203,7 +223,15 @@ export function PublisherConnectionPanel({
                                     </Button>
                                 </>
                             ) : (
-                                note
+                                (note ??
+                                (onPastPosts && !archived && connection?.state === 'active' ? (
+                                    <PastPostsNote
+                                        brought={brought}
+                                        channel={channel}
+                                        connectedAt={connection.createdAt}
+                                        onOpen={() => onPastPosts(channel)}
+                                    />
+                                ) : null))
                             )
                         }
                         action={
@@ -308,6 +336,18 @@ export function PublisherConnectionPanel({
                                             ? () => onGifSettings(channel)
                                             : undefined
                                     }
+                                    onPastPosts={
+                                        onPastPosts && !manual
+                                            ? () => onPastPosts(channel)
+                                            : undefined
+                                    }
+                                    onRemovePastPosts={
+                                        onRemovePastPosts &&
+                                        (brought?.imported ?? 0) > 0 &&
+                                        !pastPostsRunning(brought?.import)
+                                            ? () => onRemovePastPosts(channel)
+                                            : undefined
+                                    }
                                     onShare={
                                         onShare && !archived ? () => onShare(channel) : undefined
                                     }
@@ -330,6 +370,69 @@ export function PublisherConnectionPanel({
                 )
             })}
         </section>
+    )
+}
+
+/**
+ * What a row says about past posts: they are arriving, they stopped on the way, or the account was
+ * just connected and has some to bring. Otherwise nothing.
+ */
+function PastPostsNote({
+    brought,
+    channel,
+    connectedAt,
+    onOpen,
+}: {
+    readonly brought: PastPostsChannel | undefined
+    readonly channel: ChannelListItem
+    readonly connectedAt: number
+    readonly onOpen: () => void
+}) {
+    const { locale } = useLanguage()
+    const [offered, setOffered] = useState(() => pastPostsOffered(channel.id, connectedAt))
+    const offer = offered && brought === undefined
+    const support = useChannelPastPosts(channel.projectId, channel.id, offer)
+    const answer = () => {
+        answerPastPostsOffer(channel.id)
+        setOffered(false)
+    }
+    if (brought?.import && pastPostsRunning(brought.import))
+        return (
+            <Button size="xs" variant="link" className="h-auto px-0" onClick={onOpen}>
+                {m.past_posts_row_label({ count: formatNumber(brought.import.brought, locale) })}
+            </Button>
+        )
+    if (brought?.import?.state === 'failed')
+        return (
+            <>
+                <span>{m.past_posts_interrupted_note()}</span>
+                <Button size="xs" variant="link" className="h-auto px-0" onClick={onOpen}>
+                    {m.common_continue()}
+                </Button>
+            </>
+        )
+    if (!offer || support.data?.available !== true) return null
+    return (
+        <>
+            <span>{m.past_posts_offer_note()}</span>
+            <Button
+                size="xs"
+                variant="link"
+                className="h-auto px-0"
+                onClick={() => {
+                    answer()
+                    onOpen()
+                }}>
+                {m.past_posts_action()}
+            </Button>
+            <Button
+                size="xs"
+                variant="link"
+                className="h-auto px-0 text-muted-foreground"
+                onClick={answer}>
+                {m.common_dismiss()}
+            </Button>
+        </>
     )
 }
 

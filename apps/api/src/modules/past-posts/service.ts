@@ -217,15 +217,21 @@ export function createPastPostsService(options: PastPostsServiceOptions) {
                     'Stop the import before you remove its posts.'
                 )
             let removed = 0
+            const pictureIds: string[] = []
             for (;;) {
                 const batch = await store.undo({ projectId, channelId, limit: undoBatch })
                 if (batch.removed === 0) break
                 removed += batch.removed
-                await pictures?.release(projectId, userId, batch.assetIds)
+                pictureIds.push(...batch.assetIds)
                 await Bun.sleep(0)
             }
             const { keeps } = await store.undoable(projectId, channelId)
             await store.closeUndo({ projectId, channelId, userId, removed, at: now() })
+            // Each picture is looked for in the whole project before it goes, which nobody waits for.
+            // One that stays behind is only a picture of the library that no post uses.
+            void pictures
+                ?.release(projectId, userId, pictureIds)
+                .catch(error => console.error('[postdot-past-posts] pictures not released', error))
             return { removed, kept: keeps }
         },
     }

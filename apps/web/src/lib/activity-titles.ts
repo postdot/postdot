@@ -1,3 +1,4 @@
+import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 
 /**
@@ -20,6 +21,7 @@ const titles: Readonly<Record<string, () => string>> = {
     'channel.deleted': m.activity_channel_removed_message,
     'channel.renamed': m.activity_channel_renamed_message,
     'channel.archived': m.activity_channel_archived_message,
+    'channel.past_posts_removed': m.past_posts_removed_label,
     'channel.restored': m.activity_channel_restored_message,
     'channel.cadence_updated': m.activity_channel_limits_message,
     'channel.management_transferred': m.activity_channel_manager_message,
@@ -77,7 +79,15 @@ const titles: Readonly<Record<string, () => string>> = {
 }
 
 /** Null for an action named elsewhere, or one a newer server records. */
-export function activityTitle(action: string): string | null {
+export function activityTitle(
+    action: string,
+    metadata: Readonly<Record<string, unknown>> = {}
+): string | null {
+    // The only line an import writes, whatever it brought (SPEC-030).
+    if (action === 'channel.past_posts_imported')
+        return m.activity_past_posts_imported_message({
+            count: formatMessageNumber(Number(metadata.count ?? 0)),
+        })
     const title = titles[action]
     if (title !== undefined) return title()
     // Time zone, client, category, policy and the like: one sentence for all of them.
