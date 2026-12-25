@@ -202,7 +202,7 @@ function apiErrorMessage(code: string): string | null {
         case 'empty_response':
             return m.api_empty_response()
         case 'restoring':
-            return m.api_restoring()
+            return m.api_restoring_description()
         case 'unauthorized':
             return m.api_unauthorized()
         case 'authentication_required':

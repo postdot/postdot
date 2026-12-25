@@ -33,7 +33,7 @@ export async function refreshBackups(client: QueryClient): Promise<void> {
 export function backupStepText(step: BackupActivity['step'] | 'placing'): string {
     switch (step) {
         case 'preparing':
-            return m.backups_step_preparing()
+            return m.backups_step_preparing_label()
         case 'database':
             return m.backups_step_database()
         case 'files':
@@ -41,15 +41,15 @@ export function backupStepText(step: BackupActivity['step'] | 'placing'): string
         case 'sending':
             return m.backups_step_sending()
         case 'fetching':
-            return m.backups_step_fetching()
+            return m.backups_step_fetching_label()
         case 'checking':
             return m.backups_step_checking()
         case 'saving':
             return m.backups_step_saving()
         case 'stopping':
-            return m.backups_step_stopping()
+            return m.backups_step_stopping_label()
         case 'placing':
-            return m.backups_step_placing()
+            return m.backups_step_placing_label()
     }
 }
 
@@ -71,7 +71,7 @@ export function backupProblemText(problem: BackupProblem, locale: string): strin
         case 'incomplete':
             return m.backups_problem_incomplete()
         case 'damaged':
-            return m.backups_problem_damaged()
+            return m.backups_problem_damaged_label()
         case 'newer_version':
             return m.backups_problem_newer_version()
         case 'other_media_storage':
@@ -108,7 +108,7 @@ export function backupFailureSummary(
 function lastSavedText(lastBackupAt: number | null, locale: string): string {
     return lastBackupAt === null
         ? m.backups_failure_never()
-        : m.backups_failure_since({ date: formatViewerDateTime(lastBackupAt, locale) })
+        : m.backups_failure_since_label({ date: formatViewerDateTime(lastBackupAt, locale) })
 }
 
 export function backupBucketProblemText(code: string): string {
@@ -135,7 +135,7 @@ export function backupErrorText(error: unknown, locale: string): string {
         case 'wrong_password':
             return m.backups_error_wrong_password()
         case 'too_many_attempts':
-            return m.backups_error_too_many_attempts()
+            return m.backups_error_too_many_attempts_label()
         case 'sign_in_again':
             return m.backups_error_sign_in_again()
         case 'wrong_address':

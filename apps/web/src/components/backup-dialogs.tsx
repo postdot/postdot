@@ -384,7 +384,7 @@ export function BackupBucketDialog({
                     <TextField
                         hint={m.backups_bucket_folder_hint()}
                         id="backup-bucket-folder"
-                        label={m.backups_bucket_folder()}
+                        label={m.backups_bucket_folder_label()}
                         onChange={change('prefix')}
                         value={form.prefix}
                     />

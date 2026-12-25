@@ -32,7 +32,7 @@ export const installationSettings = [
         section: 'settings-backups',
         path: '/dashboard/settings/backups',
         title: m.installation_backups_title,
-        keywords: m.search_aliases_installation_backups,
+        keywords: m.search_aliases_installation_backups_description,
         icon: DatabaseIcon,
     },
     {

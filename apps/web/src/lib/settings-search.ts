@@ -146,12 +146,12 @@ const installationSections: Record<string, readonly SectionDefinition[]> = {
         {
             anchor: 'backups-schedule',
             title: m.backups_schedule_title,
-            keywords: m.search_aliases_installation_backups,
+            keywords: m.search_aliases_installation_backups_description,
         },
         {
             anchor: 'backups-bucket',
             title: m.backups_bucket_title,
-            keywords: m.search_aliases_installation_backups,
+            keywords: m.search_aliases_installation_backups_description,
         },
     ],
     'settings-assistant': [

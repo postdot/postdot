@@ -295,7 +295,9 @@ function BackupNews({ state }: { readonly state: BackupState }) {
                         date: formatViewerDateTime(restore.backupCreatedAt ?? restore.at, locale),
                         at: formatViewerDateTime(restore.at, locale),
                     })}
-                    {restore.accounts === 'lost' ? ` ${m.backups_last_restore_accounts()}` : ''}
+                    {restore.accounts === 'lost'
+                        ? ` ${m.backups_last_restore_accounts_label()}`
+                        : ''}
                 </SettingsStatusLine>
             ) : (
                 <SettingsStatusLine warning>
@@ -324,8 +326,8 @@ function BackupRow({
     const place = !backup.inBucket
         ? null
         : backup.onServer
-          ? m.backups_place_both()
-          : m.backups_place_bucket()
+          ? m.backups_place_both_label()
+          : m.backups_place_bucket_label()
     const facts = [
         backupOriginText(backup),
         formatBytes(backup.size, locale),
@@ -678,11 +680,11 @@ function historyText(action: string): string {
         case 'backup.settings_changed':
             return m.backups_history_schedule()
         case 'backup.bucket_changed':
-            return m.backups_history_bucket()
+            return m.backups_history_bucket_label()
         case 'backup.bucket_removed':
             return m.backups_history_bucket_removed()
         case 'restore.requested':
-            return m.backups_history_restore_asked()
+            return m.backups_history_restore_asked_label()
         case 'restore.completed':
             return m.backups_history_restored()
         case 'restore.failed':

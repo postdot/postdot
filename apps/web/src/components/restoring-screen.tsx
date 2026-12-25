@@ -152,7 +152,7 @@ function Away({
             <BackupProgress doneBytes={0} label={m.restoring_waiting()} totalBytes={0} />
             {slow ? (
                 <div className="space-y-2 text-sm">
-                    <p>{m.restoring_slow()}</p>
+                    <p>{m.restoring_slow_description()}</p>
                     <code
                         className="block overflow-x-auto rounded-md bg-surface-inset px-3 py-2 text-xs"
                         dir="ltr">

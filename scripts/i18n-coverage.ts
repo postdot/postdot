@@ -821,7 +821,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
         'pl',
         // Brand names, URLs, units and words spelled the same in Polish.
         new Set([
-            'backups_bucket_folder', // Folder is also the Polish noun.
+            'backups_bucket_folder_label', // Folder is also the Polish noun.
             'backups_bucket_region', // Region is also the Polish noun.
             'csv_import_mapping_date_format_iso_label', // ISO and its example date are the same in this locale.
             'csv_import_mapping_field_link_label', // Link is the loanword this locale uses too.
@@ -1129,7 +1129,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
         'id',
         // Brand names, acronyms, URLs and units spelled the same in Indonesian.
         new Set([
-            'backups_bucket_folder', // Folder is the word Indonesian software uses.
+            'backups_bucket_folder_label', // Folder is the word Indonesian software uses.
             'image_style_tag_label', // The same word in this locale.
             'csv_import_mapping_date_format_iso_label', // ISO and its example date are the same in this locale.
             'csv_import_mapping_preset_label', // Preset is the loanword this locale uses too.

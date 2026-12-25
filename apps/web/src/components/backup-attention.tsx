@@ -26,7 +26,7 @@ export function BackupAttentionRow({
     return (
         <Link className={className} to="/dashboard/settings/backups">
             <span className="min-w-0 flex-1">
-                <StatusText tone="critical">{m.home_backups_failing()}</StatusText>
+                <StatusText tone="critical">{m.home_backups_failing_label()}</StatusText>
                 <span className="block text-xs text-muted-foreground">
                     {backupFailureSummary(state.failure!, state.lastBackupAt, locale)}
                 </span>
