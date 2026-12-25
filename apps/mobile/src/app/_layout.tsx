@@ -87,6 +87,15 @@ function RootLayout() {
                 <Stack.Screen name="assistant/shared" />
                 <Stack.Screen name="assistant/settings" />
                 <Stack.Screen name="assistant/connection" />
+                <Stack.Screen name="assistant/limits" />
+                <Stack.Screen name="assistant/budgets" />
+                <Stack.Screen name="assistant/writing-help" />
+                <Stack.Screen name="assistant/transcription" />
+                <Stack.Screen name="assistant/web-search" />
+                <Stack.Screen name="assistant/memory-settings" />
+                <Stack.Screen name="assistant/guideline-limits" />
+                <Stack.Screen name="assistant/memory" />
+                <Stack.Screen name="assistant/memory-edit" />
                 <Stack.Screen name="assistant/[conversationId]" />
                 <Stack.Screen name="settings" options={{ presentation: 'modal' }} />
                 <Stack.Screen name="trash" />

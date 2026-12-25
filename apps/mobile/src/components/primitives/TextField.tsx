@@ -18,6 +18,8 @@ export function TextField({
     error,
     invalid = false,
     placeholder,
+    multiline = false,
+    maxLength,
     secureTextEntry = false,
     editable = true,
     keyboardType,
@@ -42,6 +44,8 @@ export function TextField({
      */
     readonly invalid?: boolean
     readonly placeholder?: string
+    readonly multiline?: boolean
+    readonly maxLength?: number
     readonly secureTextEntry?: boolean
     readonly editable?: boolean
     readonly keyboardType?: 'default' | 'email-address' | 'url' | 'number-pad'
@@ -82,6 +86,8 @@ export function TextField({
                 onChangeText={onChangeText}
                 placeholder={placeholder}
                 placeholderTextColor={theme.muted}
+                multiline={multiline}
+                maxLength={maxLength}
                 secureTextEntry={secureTextEntry}
                 editable={editable}
                 keyboardType={keyboardType}
@@ -98,7 +104,13 @@ export function TextField({
                     borderRadius: RADIUS_SM,
                     borderCurve: 'continuous',
                     paddingHorizontal: 16,
-                    minHeight: 52,
+                    ...(multiline
+                        ? {
+                              minHeight: 96,
+                              paddingVertical: 12,
+                              textAlignVertical: 'top' as const,
+                          }
+                        : { minHeight: 52 }),
                     fontFamily: fontFor(400, locale),
                     fontSize: 16,
                     // Content direction follows the typed text (or its

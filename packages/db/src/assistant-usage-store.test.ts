@@ -72,11 +72,26 @@ describe('assistant usage store', () => {
                 events: 3,
             })
             expect(summary.perUser).toEqual([
-                { userId: 'ada', inputTokens: 110, outputTokens: 45, totalTokens: 239, events: 2 },
-                { userId: 'grace', inputTokens: 20, outputTokens: 7, totalTokens: 27, events: 1 },
+                {
+                    userId: 'ada',
+                    name: 'Ada',
+                    inputTokens: 110,
+                    outputTokens: 45,
+                    totalTokens: 239,
+                    events: 2,
+                },
+                {
+                    userId: 'grace',
+                    name: 'Grace',
+                    inputTokens: 20,
+                    outputTokens: 7,
+                    totalTokens: 27,
+                    events: 1,
+                },
             ])
             expect(summary.user).toEqual({
                 userId: 'ada',
+                name: 'Ada',
                 inputTokens: 110,
                 outputTokens: 45,
                 totalTokens: 239,
@@ -176,6 +191,41 @@ describe('assistant usage store', () => {
             })
             expect(julySummary.installation.totalTokens).toBe(100)
             expect(julySummary.user?.totalTokens).toBe(100)
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    test('returns null name when a user has no display name', async () => {
+        const { database } = await openTestDatabase()
+        try {
+            await database.sql
+                .statement(
+                    `insert into "user" (id, name, email, email_verified, created_at, updated_at)
+                     values ('former', '   ', 'former@postdot.local', 0, 1, 1)`
+                )
+                .run()
+            const store = createAssistantUsageStore(database, { now: () => june })
+            await store.recordAssistantUsage({
+                userId: 'former',
+                source: 'chat',
+                provider: 'openai',
+                model: 'gpt-5',
+                inputTokens: 10,
+                outputTokens: 5,
+                createdAt: june,
+            })
+            const summary = await store.getAssistantUsageSummary()
+            expect(summary.perUser).toEqual([
+                {
+                    userId: 'former',
+                    name: null,
+                    inputTokens: 10,
+                    outputTokens: 5,
+                    totalTokens: 15,
+                    events: 1,
+                },
+            ])
         } finally {
             await closeTestDatabase(database)
         }

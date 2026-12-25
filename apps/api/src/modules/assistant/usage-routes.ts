@@ -30,7 +30,13 @@ const totalsSchema = Type.Object({
 const usageSchema = Type.Object({
     monthStart: Type.Integer(),
     installation: totalsSchema,
-    perUser: Type.Array(Type.Object({ userId: Type.String(), ...totalsSchema.properties })),
+    perUser: Type.Array(
+        Type.Object({
+            userId: Type.String(),
+            name: Type.Union([Type.String(), Type.Null()]),
+            ...totalsSchema.properties,
+        })
+    ),
     budgets: Type.Object({
         monthlyInstallationTokenCap: capSchema,
         monthlyUserTokenCap: capSchema,
@@ -94,7 +100,7 @@ export function registerAssistantUsageRoutes<const Routes extends Record<string,
                     operationId: 'getAssistantUsage',
                     summary: 'Read this month’s assistant token usage and budget caps',
                     description:
-                        'Calendar-month token totals for the installation and per person, with the monthly installation and per-person caps, the per-run cap, the monthly image generation cap and how many billable images started this month, and whether automations are paused. A null cap means unlimited. Installation administrators only.',
+                        'Calendar-month token totals for the installation and per person (including each person’s display name, or null when unavailable), with the monthly installation and per-person caps, the per-run cap, the monthly image generation cap and how many billable images started this month, and whether automations are paused. A null cap means unlimited. Installation administrators only.',
                     tags: ['Configuration'],
                 },
             },

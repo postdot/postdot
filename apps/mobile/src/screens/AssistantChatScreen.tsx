@@ -146,11 +146,19 @@ function Round({
  * earlier conversations in a drawer, the model on top and everything that goes in a message in
  * one place at the bottom.
  */
-export function AssistantChatScreen({ onClose }: { readonly onClose: () => void }) {
+export function AssistantChatScreen({
+    onClose,
+    initialConversationId = null,
+    initialMessageId = null,
+}: {
+    readonly onClose: () => void
+    readonly initialConversationId?: string | null
+    readonly initialMessageId?: string | null
+}) {
     const app = useApp()
     const { say, t, theme, locale, client, connection, projectId, projects, expireSession } = app
     const router = useRouter()
-    const [conversationId, setConversationId] = useState<string | null>(null)
+    const [conversationId, setConversationId] = useState<string | null>(initialConversationId)
     const [draft, setDraft] = useState('')
     const [attached, setAttached] = useState<readonly AssistantReference[]>([])
     const [mentions, setMentions] = useState<readonly AssistantReference[]>([])
@@ -173,10 +181,13 @@ export function AssistantChatScreen({ onClose }: { readonly onClose: () => void 
     const closeDrawer = useCallback(() => setDrawer(false), [])
     const [deciding, setDeciding] = useState<string | null>(null)
     const [undecided, setUndecided] = useState<string | null>(null)
-    /** The message a search led to, until the page has gone to it. */
-    const [target, setTarget] = useState<string | null>(null)
+    /** The message a search or memory provenance led to, until the page has gone to it. */
+    const [target, setTarget] = useState<string | null>(initialMessageId)
     const list = useRef<FlatList<TranscriptRow>>(null)
-    const atEnd = useRef(true)
+    const atEnd = useRef(initialMessageId === null)
+    const appliedInitial = useRef<string | null>(
+        initialConversationId === null ? null : `${initialConversationId}:${initialMessageId ?? ''}`
+    )
 
     const status = useCachedQuery(queryKeys.chatStatus(), () => readChatStatus(connection!), {
         ttlMs: 60_000,
@@ -310,7 +321,7 @@ export function AssistantChatScreen({ onClose }: { readonly onClose: () => void 
         list.current?.scrollToIndex({ index, viewPosition: 0.1, animated: false })
     }, [rows, target])
 
-    function open(id: string | null, messageId?: string) {
+    const open = useCallback((id: string | null, messageId?: string) => {
         setConversationId(id)
         setDrawer(false)
         setProblem(null)
@@ -320,7 +331,15 @@ export function AssistantChatScreen({ onClose }: { readonly onClose: () => void 
         setMentions([])
         setTarget(messageId ?? null)
         atEnd.current = messageId === undefined
-    }
+    }, [])
+
+    useEffect(() => {
+        if (initialConversationId === null) return
+        const key = `${initialConversationId}:${initialMessageId ?? ''}`
+        if (appliedInitial.current === key) return
+        appliedInitial.current = key
+        open(initialConversationId, initialMessageId ?? undefined)
+    }, [initialConversationId, initialMessageId, open])
 
     async function send(text: string, choiceEntryId?: string) {
         if (connection === null || projectId === null || sending || state.running || gone) return

@@ -14,11 +14,13 @@ export function MenuRow({
     value,
     icon,
     groups,
+    disabled = false,
 }: {
     readonly label: string
     readonly value: string
     readonly icon?: ReactNode
     readonly groups: MenuProps['groups']
+    readonly disabled?: boolean
 }) {
     const { locale, theme } = useApp()
     // One choice is no choice.
@@ -27,7 +29,7 @@ export function MenuRow({
         <Menu
             row
             label={`${label}: ${value}`}
-            disabled={alone}
+            disabled={disabled || alone}
             groups={groups}
             style={{
                 flexDirection: 'row',
@@ -36,6 +38,7 @@ export function MenuRow({
                 minHeight: 52,
                 paddingHorizontal: 16,
                 paddingVertical: 6,
+                opacity: disabled ? 0.45 : 1,
             }}>
             {icon === undefined ? null : (
                 <View style={{ width: 24, alignItems: 'center' }}>{icon}</View>

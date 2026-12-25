@@ -937,7 +937,6 @@ test('persists mixed and media-only publications through the dashboard', async (
     const sourceText = `E2E-33 source ${suffix}`
     const targetText = `E2E-33 target ${suffix}`
     const secondTargetText = `E2E-33 second target ${suffix}`
-    const scheduledDateTime = localDateTimeInHours(2)
 
     const { projectId: firstProjectId } = await createAccountAndProject(page, suffix, projectName)
     await createChannel(page, channelName)
@@ -1007,11 +1006,13 @@ test('persists mixed and media-only publications through the dashboard', async (
     await channelSchedule.click()
     const channelSchedulePicker = page.locator('[role="dialog"][aria-label="Date"]')
     await expect(channelSchedulePicker).toBeVisible()
-    await channelSchedulePicker
-        .locator(`button[data-day="${scheduledDateTime.slice(0, 10)}"]`)
-        .click()
+    // Keep the second channel after the first channel's default round-hour slot on the same
+    // day. Computing a clock-relative time before the composer opens can fall a minute earlier
+    // across an hour boundary (e.g. 23:59 vs 00:00 next day), putting the second channel first
+    // on the calendar and in the preview.
     const channelScheduleTime = channelSchedulePicker.locator('input[aria-label="Time"]')
-    await channelScheduleTime.fill(scheduledDateTime.slice(11))
+    const defaultChannelTime = await channelScheduleTime.inputValue()
+    await channelScheduleTime.fill(defaultChannelTime.replace(':00', ':30'))
     await channelScheduleTime.press('Tab')
     await page.keyboard.press('Escape')
 

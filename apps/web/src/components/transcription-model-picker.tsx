@@ -1,3 +1,8 @@
+import {
+    transcriptionCanQueryModels,
+    transcriptionProviders as sharedTranscriptionProviders,
+    type TranscriptionProvider,
+} from '@postdot/core/assistant-settings-forms'
 import { Button } from '@postdot/ui/components/button'
 import { Field, FieldDescription, FieldLabel } from '@postdot/ui/components/field'
 import { IconButton } from '@postdot/ui/components/icon-button'
@@ -15,8 +20,7 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { api } from '@/lib/api'
 import * as m from '@/paraglide/messages.js'
 
-type TranscriptionSettings = Awaited<ReturnType<typeof api.getTranscriptionSettings>>
-export type TranscriptionProvider = TranscriptionSettings['provider']
+export type { TranscriptionProvider }
 
 export const transcriptionProviderLabels: Record<TranscriptionProvider, () => string> = {
     'openai-compatible': m.transcription_settings_provider_compatible,
@@ -25,26 +29,11 @@ export const transcriptionProviderLabels: Record<TranscriptionProvider, () => st
     mistral: () => 'Mistral',
 }
 
-export const transcriptionProviders = Object.keys(
-    transcriptionProviderLabels
-) as TranscriptionProvider[]
+export const transcriptionProviders: readonly TranscriptionProvider[] = sharedTranscriptionProviders
 
 interface LiveModel {
     readonly id: string
     readonly recommended: boolean
-}
-
-function canQueryModels(options: {
-    readonly provider: TranscriptionProvider
-    readonly baseUrl: string
-    readonly apiKey: string | null | undefined
-    readonly keyKept: boolean
-}): boolean {
-    if (options.provider === 'openai-compatible') {
-        const trimmed = options.baseUrl.trim()
-        return /^https?:\/\/.+/i.test(trimmed)
-    }
-    return options.keyKept || (typeof options.apiKey === 'string' && options.apiKey.trim() !== '')
 }
 
 /**
@@ -79,7 +68,7 @@ export function TranscriptionModelPicker({
     const [loadedOnce, setLoadedOnce] = useState(false)
     const requestToken = useRef(0)
 
-    const ready = canQueryModels({ provider, baseUrl, apiKey, keyKept })
+    const ready = transcriptionCanQueryModels({ provider, baseUrl, apiKey, keyKept })
 
     const loadModels = useCallback(async () => {
         if (!ready) return
