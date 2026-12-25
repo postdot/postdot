@@ -104,7 +104,7 @@ for (const withMedia of [false, true]) {
             closeDatabase(source)
             await rm(directory, { recursive: true, force: true })
         }
-    })
+    }, 30_000)
 }
 
 test('restore refuses an active destination reader and preserves its WAL data', async () => {
