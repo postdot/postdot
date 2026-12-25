@@ -189,6 +189,8 @@ export function AssistantChatScreen({
     const [target, setTarget] = useState<string | null>(initialMessageId)
     const list = useRef<FlatList<TranscriptRow>>(null)
     const atEnd = useRef(initialMessageId === null)
+    /** Only a finger leaves the end: an answer that grows or shrinks moves the list too. */
+    const dragged = useRef(false)
     const appliedInitial = useRef<string | null>(
         initialConversationId === null ? null : `${initialConversationId}:${initialMessageId ?? ''}`
     )
@@ -362,6 +364,7 @@ export function AssistantChatScreen({
         stopped.current = false
         setAsked({ text, at: Date.now() })
         atEnd.current = true
+        dragged.current = false
         try {
             let id = conversationId
             if (id === null) {
@@ -660,11 +663,15 @@ export function AssistantChatScreen({
                             onScroll={({ nativeEvent }) => {
                                 const { contentOffset, contentSize, layoutMeasurement } =
                                     nativeEvent
-                                atEnd.current =
-                                    contentSize.height -
-                                        contentOffset.y -
-                                        layoutMeasurement.height <
-                                    120
+                                const left =
+                                    contentSize.height - contentOffset.y - layoutMeasurement.height
+                                if (left < 120) {
+                                    atEnd.current = true
+                                    dragged.current = false
+                                } else if (dragged.current) atEnd.current = false
+                            }}
+                            onScrollBeginDrag={() => {
+                                dragged.current = true
                             }}
                             onContentSizeChange={() => {
                                 if (atEnd.current) list.current?.scrollToEnd({ animated: false })
