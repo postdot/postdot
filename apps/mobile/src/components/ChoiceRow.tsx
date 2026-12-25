@@ -16,7 +16,7 @@ export function ChoiceRow({
     onPress,
 }: {
     readonly label: string
-    /** A small picture that tells it from its neighbours. */
+    /** A small picture that tells it from its neighbors. */
     readonly mark?: ReactNode
     readonly checked: boolean
     readonly disabled?: boolean
