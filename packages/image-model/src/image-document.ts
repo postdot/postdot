@@ -30,6 +30,9 @@ export const MAX_FONT_SIZE = 1000
 export const MAX_STROKES = 400
 export const MAX_STROKE_POINTS = 1200
 export const MAX_STROKE_SIZE = 400
+export const MAX_PATH_POINTS = 1000
+/** How far from the page a point of a path may stand: past this, no renderer is exact. */
+export const MAX_PATH_REACH = 100_000
 
 export type TextAlign = 'left' | 'center' | 'right'
 export type ShapeKind = 'rect' | 'ellipse' | 'line' | 'arrow'
@@ -140,7 +143,42 @@ export interface DrawingLayer extends LayerBase {
     strokes: Stroke[]
 }
 
-export type Layer = TextLayer | ImageLayer | VectorLayer | ShapeLayer | BlurLayer | DrawingLayer
+export type PathCap = 'round' | 'butt' | 'square'
+export type PathJoin = 'round' | 'miter'
+
+/** A point a path passes by, and its handles, given from the point itself. */
+export interface PathPoint extends Point {
+    /** Pulls the line that arrives. Null when it arrives straight. */
+    in: Point | null
+    /** Pulls the line that leaves. */
+    out: Point | null
+}
+
+/** Drawn with the pen: lines and curves from point to point. */
+export interface PathLayer extends LayerBase {
+    kind: 'path'
+    height: number
+    /** What its box shows, in the units its points are written in. */
+    view: Bounds
+    points: readonly PathPoint[]
+    /** The last point is joined to the first. */
+    closed: boolean
+    fill: string | null
+    stroke: string | null
+    /** In page pixels: a path that is stretched keeps the width of its line. */
+    strokeWidth: number
+    cap: PathCap
+    join: PathJoin
+}
+
+export type Layer =
+    | TextLayer
+    | ImageLayer
+    | VectorLayer
+    | ShapeLayer
+    | BlurLayer
+    | DrawingLayer
+    | PathLayer
 export type LayerPatch =
     | Partial<TextLayer>
     | Partial<ImageLayer>
@@ -148,6 +186,7 @@ export type LayerPatch =
     | Partial<ShapeLayer>
     | Partial<BlurLayer>
     | Partial<DrawingLayer>
+    | Partial<PathLayer>
 
 export interface ImageDocument {
     version: typeof DOCUMENT_VERSION
@@ -275,6 +314,29 @@ export function createDrawing(
     return { ...base, id: layerId(), kind: 'drawing', ...view, view, strokes, ...overrides }
 }
 
+/** A path whose units are page pixels, where it was drawn. */
+export function createPath(
+    points: readonly PathPoint[],
+    view: Bounds,
+    overrides: Partial<PathLayer> = {}
+): PathLayer {
+    return {
+        ...base,
+        id: layerId(),
+        kind: 'path',
+        ...view,
+        view,
+        points,
+        closed: false,
+        fill: null,
+        stroke: '#111111',
+        strokeWidth: 4,
+        cap: 'round',
+        join: 'round',
+        ...overrides,
+    }
+}
+
 export function createBlankDocument(): ImageDocument {
     return {
         version: DOCUMENT_VERSION,
@@ -369,6 +431,13 @@ export function scaleLayer(layer: Layer, scale: number, height: number, center: 
     if (layer.kind === 'text') return { ...layer, ...placed, ...scaledType(layer, scale) }
     if (layer.kind === 'vector' || layer.kind === 'drawing')
         return { ...layer, ...placed, height: layer.height * scale }
+    if (layer.kind === 'path')
+        return {
+            ...layer,
+            ...placed,
+            height: layer.height * scale,
+            strokeWidth: layer.strokeWidth * scale,
+        }
     const shared = { ...placed, height: layer.height * scale, radius: layer.radius * scale }
     if (layer.kind === 'image') return { ...layer, ...shared }
     if (layer.kind === 'blur')
@@ -519,7 +588,7 @@ export function documentColors(document: ImageDocument): string[] {
         const own =
             layer.kind === 'text'
                 ? [layer.color, layer.outline?.color, layer.background]
-                : layer.kind === 'shape'
+                : layer.kind === 'shape' || layer.kind === 'path'
                   ? [layer.fill, layer.stroke]
                   : layer.kind === 'drawing'
                     ? layer.strokes.map(stroke => (stroke.tool === 'eraser' ? null : stroke.color))
@@ -649,6 +718,33 @@ function readStroke(value: unknown): Stroke | null {
     }
 }
 
+const CAPS = ['round', 'butt', 'square'] as const
+const JOINS = ['round', 'miter'] as const
+const hundredth = (value: number) => Math.round(value * 100) / 100
+
+function readPlace(value: unknown): Point | null {
+    if (!isRecord(value) || !Number.isFinite(value.x) || !Number.isFinite(value.y)) return null
+    const side = (part: unknown) =>
+        hundredth(number(part, 0, -MAX_PATH_REACH, MAX_PATH_REACH)) + 0
+    return { x: side(value.x), y: side(value.y) }
+}
+
+/** The points of a path, or null when one of them cannot be read: a curve is not guessed. */
+export function readPathPoints(value: unknown): PathPoint[] | null {
+    if (!Array.isArray(value) || value.length > MAX_PATH_POINTS) return null
+    const points: PathPoint[] = []
+    for (const item of value) {
+        const at = readPlace(item)
+        if (at === null) return null
+        const handle = (part: unknown) => {
+            const read = readPlace(part)
+            return read === null || (read.x === 0 && read.y === 0) ? null : read
+        }
+        points.push({ ...at, in: handle(item.in), out: handle(item.out) })
+    }
+    return points
+}
+
 function readLayer(value: unknown): Layer | null {
     if (!isRecord(value)) return null
     const shared = readBase(value)
@@ -713,6 +809,35 @@ function readLayer(value: unknown): Layer | null {
                 height: number(view.height, height, 1),
             },
             strokes,
+        }
+    }
+    if (value.kind === 'path') {
+        const points = readPathPoints(value.points)
+        if (points === null || points.length < 2) return null
+        const view = isRecord(value.view) ? value.view : {}
+        const reach = (part: unknown) => number(part, 0, -MAX_PATH_REACH, MAX_PATH_REACH)
+        const side = (part: unknown, fallback: number) =>
+            number(part, Math.max(1, fallback), 1, MAX_PATH_REACH * 4)
+        return {
+            ...shared,
+            kind: 'path',
+            x: reach(shared.x),
+            y: reach(shared.y),
+            width: Math.min(MAX_PATH_REACH, shared.width),
+            height: Math.min(MAX_PATH_REACH, height),
+            view: {
+                x: reach(view.x),
+                y: reach(view.y),
+                width: side(view.width, shared.width),
+                height: side(view.height, height),
+            },
+            points,
+            closed: value.closed === true,
+            fill: color(value.fill),
+            stroke: color(value.stroke),
+            strokeWidth: number(value.strokeWidth, 4, 0, MAX_STROKE_SIZE),
+            cap: oneOf(value.cap, CAPS, 'round'),
+            join: oneOf(value.join, JOINS, 'round'),
         }
     }
     if (value.kind === 'blur')

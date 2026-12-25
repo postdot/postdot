@@ -24,6 +24,11 @@ import {
     isFilled,
     traceStroke,
     type DrawingLayer,
+    boxPath,
+    PATH_MITER,
+    pathApart,
+    tracePath,
+    type PathLayer,
 } from '@postdot/image-model'
 
 import { newCanvas, paintPlatform } from './platform'
@@ -57,7 +62,11 @@ export function paintDocument(
         if (layer.kind === 'blur') paintBlur(ctx, layer, document.page)
         else {
             ctx.globalAlpha *= layer.opacity
-            if (hasEffects(layer) || (layer.kind === 'drawing' && drawnApart(layer)))
+            const apart =
+                hasEffects(layer) ||
+                (layer.kind === 'drawing' && drawnApart(layer)) ||
+                (layer.kind === 'path' && pathApart(layer))
+            if (apart)
                 paintWithEffects(ctx, layer, document.page, imageFor)
             else {
                 place(ctx, layer)
@@ -72,7 +81,7 @@ export function paintDocument(
 /** What an object draws outside its box: strokes, labels, letters that lean out. */
 function overflow(layer: Exclude<Layer, BlurLayer>): number {
     if (layer.kind === 'text') return layer.fontSize * 0.5 + (layer.outline?.width ?? 0)
-    return layer.kind === 'shape' ? layer.strokeWidth * 2 : 0
+    return layer.kind === 'shape' || layer.kind === 'path' ? layer.strokeWidth * 2 : 0
 }
 
 /** Draws an object apart, finishes it, then lays it on the page with its shadow. */
@@ -208,6 +217,7 @@ function paintLayer(
     else if (layer.kind === 'shape') paintShape(ctx, layer)
     else if (layer.kind === 'vector') paintVector(ctx, layer, imageFor)
     else if (layer.kind === 'drawing') paintDrawing(ctx, layer)
+    else if (layer.kind === 'path') paintPath(ctx, layer)
     else paintImage(ctx, layer, imageFor)
 }
 
@@ -275,6 +285,22 @@ function paintDrawing(ctx: CanvasRenderingContext2D, { view, strokes, ...box }: 
         ctx.stroke()
     }
     ctx.globalCompositeOperation = 'source-over'
+}
+
+function paintPath(ctx: CanvasRenderingContext2D, layer: PathLayer) {
+    ctx.beginPath()
+    tracePath(boxPath(layer), layer.closed, ctx)
+    if (layer.fill !== null) {
+        ctx.fillStyle = layer.fill
+        ctx.fill()
+    }
+    if (layer.stroke === null || layer.strokeWidth <= 0) return
+    ctx.strokeStyle = layer.stroke
+    ctx.lineWidth = layer.strokeWidth
+    ctx.lineCap = layer.cap
+    ctx.lineJoin = layer.join
+    ctx.miterLimit = PATH_MITER
+    ctx.stroke()
 }
 
 /** Shows a crop being edited: the document steps back and the whole picture comes forward. */

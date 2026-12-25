@@ -4,18 +4,22 @@ import {
     createBlankDocument,
     createDrawing,
     createImage,
+    createPath,
     createShape,
     createText,
     createVector,
     createBlur,
     layerId,
     MAX_LAYERS,
+    MAX_PATH_POINTS,
     parseDocument,
+    readPathPoints,
     resizePage,
     type ImageDocument,
     type Layer,
     type Size,
 } from './image-document'
+import { fitPath } from './path'
 import { groupLayers, renameLayers, reorder, ungroupLayers, type LayerMove } from './stack'
 import { cleanSvg } from './svg'
 
@@ -105,6 +109,8 @@ const HINTS: Readonly<Record<string, string>> = {
     align: 'left, center or right',
     shape: 'rect, ellipse, line or arrow',
     effect: 'blur or pixels',
+    cap: 'round, butt or square',
+    join: 'round or miter',
     strokes:
         'each has a tool (pencil, brush or eraser), a color, a size and points written x, y, share of the size from 0 to 1, one after the other',
 }
@@ -133,6 +139,15 @@ function written(layer: Layer, fields: Fields, index: number): Layer {
             )
         asked.svg = drawing.svg
     }
+    if (layer.kind === 'path' && asked.points !== undefined) {
+        const points = readPathPoints(asked.points)
+        if (points === null || points.length < 2)
+            throw new DesignChangeError(
+                index,
+                `points cannot be read: 2 to ${MAX_PATH_POINTS} of them, each with x and y, and in and out for the handles of a curve, given from the point, or null`
+            )
+        asked.points = points
+    }
     // A text given a width wraps in it.
     if (layer.kind === 'text' && asked.width !== undefined && asked.autoWidth === undefined)
         asked.autoWidth = false
@@ -152,8 +167,20 @@ function written(layer: Layer, fields: Fields, index: number): Layer {
             `${lost} cannot be ${JSON.stringify(asked[lost.split('.')[0]!])}${hint ? `: ${hint}` : ''}`
         )
     }
-    return read
+    // Its box follows its points. A box asked for is what they are then stretched to.
+    if (read.kind !== 'path' || asked.points === undefined || asked.view !== undefined) return read
+    const fitted = fitPath(layer.kind === 'path' ? { ...read, ...boxOf(layer) } : read)
+    return {
+        ...fitted,
+        ...Object.fromEntries(
+            ['x', 'y', 'width', 'height']
+                .filter(name => asked[name] !== undefined)
+                .map(name => [name, read[name as 'x']])
+        ),
+    }
 }
+
+const boxOf = ({ x, y, width, height }: Layer & Size) => ({ x, y, width, height })
 
 function madeFrom(fields: Fields & { readonly kind: Layer['kind'] }, page: Size): Layer {
     const share = Math.round(Math.min(page.width, page.height) / 3)
@@ -170,6 +197,8 @@ function madeFrom(fields: Fields & { readonly kind: Layer['kind'] }, page: Size)
         case 'drawing':
             // Its units are page pixels: strokes are written where they show.
             return createDrawing([], { x: 0, y: 0, width: page.width, height: page.height })
+        case 'path':
+            return createPath([], { x: 0, y: 0, width: page.width, height: page.height })
         case 'blur':
             return createBlur(page)
         case 'shape':

@@ -45,6 +45,7 @@ import {
     type Layer,
     type LayerPatch,
     type PagePreset,
+    type PathLayer,
     type ShapeLayer,
     type Size,
     type TextLayer,
@@ -550,11 +551,13 @@ export function ShapeTray({
     used,
     layer,
     page,
-}: TrayProps & { readonly layer: ShapeLayer; readonly page: Size }) {
+}: TrayProps & { readonly layer: ShapeLayer | PathLayer; readonly page: Size }) {
     const { say } = useApp()
     const change = useLayer(history, layer)
-    const open = isOpenShape(layer.shape)
-    const [part, setPart] = useState<'fill' | 'stroke'>(open ? 'stroke' : 'fill')
+    const open = layer.kind === 'shape' && isOpenShape(layer.shape)
+    const [part, setPart] = useState<'fill' | 'stroke'>(
+        open || layer.fill === null ? 'stroke' : 'fill'
+    )
     const thickest = Math.max(20, Math.round(Math.max(page.width, page.height) / 20))
     return (
         <>
@@ -590,7 +593,7 @@ export function ShapeTray({
                     onChange={strokeWidth => change({ strokeWidth })}
                 />
             ) : null}
-            {layer.shape === 'rect' ? <RadiusSlider history={history} layer={layer} /> : null}
+            {layer.kind === 'shape' && layer.shape === 'rect' ? <RadiusSlider history={history} layer={layer} /> : null}
         </>
     )
 }
@@ -929,6 +932,7 @@ const KIND_ICONS: Record<Exclude<Layer['kind'], 'shape'>, IconName> = {
     image: 'gallery',
     vector: 'pen',
     drawing: 'pencil',
+    path: 'pen',
     blur: 'blur',
 }
 
@@ -950,6 +954,7 @@ const KIND_NAMES: Record<Exclude<Layer['kind'], 'text'>, StudioMessageKey> = {
     image: studioKey('image_picture_label'),
     vector: studioKey('image_drawing_label'),
     drawing: studioKey('image_drawing_label'),
+    path: studioKey('image_path_label'),
     shape: studioKey('image_shapes_label'),
     blur: studioKey('image_blur_label'),
 }
