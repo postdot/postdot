@@ -9,6 +9,7 @@ import { useSending } from '../components/FormBody'
 import { Page } from '../components/PageState'
 import { ActionButton } from '../components/primitives/ActionButton'
 import { BottomSheet } from '../components/primitives/BottomSheet'
+import { ButtonGroup } from '../components/primitives/ButtonGroup'
 import { GroupedSection } from '../components/primitives/GroupedSection'
 import { Block } from '../components/project/Block'
 import { showToast } from '../components/Toast'
@@ -241,7 +242,7 @@ function ReportSheet({
                     onPress={() => copy(buildAgentReportPrompt(report))}
                 />
                 <MutedText>{say('diagnostics_report_agent_description')}</MutedText>
-                <View style={{ flexDirection: 'row', gap: 8 }}>
+                <ButtonGroup>
                     <ActionButton
                         variant="secondary"
                         icon="copy"
@@ -256,7 +257,7 @@ function ReportSheet({
                         style={{ flex: 1 }}
                         onPress={() => void download(report)}
                     />
-                </View>
+                </ButtonGroup>
                 <Text
                     style={{
                         direction: 'ltr',

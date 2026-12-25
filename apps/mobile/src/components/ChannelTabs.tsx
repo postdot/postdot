@@ -4,7 +4,7 @@ import { Pressable, ScrollView, Text, View } from 'react-native'
 
 import { useApp } from '../lib/state'
 import { contentTextStyle } from '../lib/text-direction'
-import { fontFor, RADIUS_SM } from '../lib/theme'
+import { circle, fontFor, RADIUS } from '../lib/theme'
 import { ProviderLogo } from './brand/ProviderLogo'
 
 export interface ChannelTab {
@@ -78,7 +78,7 @@ export function ChannelTabs({
                             gap: 8,
                             minHeight: 44,
                             paddingHorizontal: 14,
-                            borderRadius: RADIUS_SM,
+                            borderRadius: RADIUS,
                             borderCurve: 'continuous',
                             backgroundColor: isSelected ? theme.recessed : 'transparent',
                             opacity: pressed ? 0.7 : 1,
@@ -102,7 +102,7 @@ export function ChannelTabs({
                                 style={{
                                     width: 6,
                                     height: 6,
-                                    borderRadius: 3,
+                                    borderRadius: circle(6),
                                     backgroundColor: tones[tab.tone],
                                 }}
                             />

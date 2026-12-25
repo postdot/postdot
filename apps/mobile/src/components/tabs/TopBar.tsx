@@ -2,13 +2,17 @@ import { useRouter } from 'expo-router'
 import { Pressable, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
+import { attentionCount, projectMenuGroups, readProjectsHome } from '../../lib/project-overviews'
+import { queryKeys } from '../../lib/query-cache'
 import { useApp } from '../../lib/state'
 import { contentTextStyle } from '../../lib/text-direction'
-import { fontFor, RADIUS_SM } from '../../lib/theme'
+import { circle, fontFor, RADIUS } from '../../lib/theme'
+import { useCachedQuery } from '../../lib/use-query'
 import { ProjectMark } from '../brand/ProjectMark'
 import { SolarIcon } from '../Icon'
 import { OfflineBanner } from '../OfflineBanner'
 import { Menu } from '../primitives/Menu'
+import { placePicture, type MenuItem } from '../primitives/menu-types'
 import { Edge } from './Edge'
 import { currentProject } from './tabs-logic'
 import { useNotices } from './use-notices'
@@ -22,7 +26,8 @@ const HIT = 48
  */
 export function TopBar({ onSearch }: { readonly onSearch: () => void }) {
     const router = useRouter()
-    const { locale, say, t, theme, projects, projectId, connection, setProjectId } = useApp()
+    const { locale, say, t, theme, projects, projectId, connection, client, setProjectId } =
+        useApp()
     const insets = useSafeAreaInsets()
     const unread = useNotices().data?.unreadCount ?? 0
     const current = currentProject(projects, projectId)
@@ -30,6 +35,48 @@ export function TopBar({ onSearch }: { readonly onSearch: () => void }) {
     const canSwitch = projects.length > 0
     const projectLabel = current?.name ?? t('project_label')
     const accessibilityLabel = `${t('project_label')}: ${projectLabel}`
+
+    // What waits in each project, from the page of all projects.
+    const home = useCachedQuery(
+        client === null || projects.length < 2 ? null : queryKeys.projectsHome(),
+        async signal => (client === null ? null : readProjectsHome(client, signal))
+    ).data
+    const groups = [
+        ...projectMenuGroups(projects, home ?? null, say('nav_no_client_label')).map(
+            ({ id, title, projects: found }): readonly MenuItem[] => [
+                ...(title === null ? [] : [{ id, label: title, heading: true }]),
+                ...found.map(project => {
+                    const overview = home?.overviews.get(project.id)
+                    return {
+                        id: project.id,
+                        label: project.name,
+                        picture: placePicture(project),
+                        ...(overview === undefined ? {} : { count: attentionCount(overview) }),
+                        selected: project.id === projectId,
+                        onPress: () => void setProjectId(project.id),
+                    }
+                }),
+            ]
+        ),
+        [
+            ...(current === null
+                ? []
+                : [
+                      {
+                          id: 'project-settings',
+                          icon: 'settings' as const,
+                          label: say('nav_project_configuration'),
+                          onPress: () => router.push('/project-settings'),
+                      },
+                  ]),
+            {
+                id: 'every-project',
+                icon: 'layers' as const,
+                label: say('nav_all_projects'),
+                onPress: () => router.push('/projects'),
+            },
+        ],
+    ]
 
     const identity = (
         <>
@@ -72,29 +119,14 @@ export function TopBar({ onSearch }: { readonly onSearch: () => void }) {
                         <Menu
                             label={accessibilityLabel}
                             disabled={!canSwitch}
-                            groups={[
-                                projects.map(({ id, name }) => ({
-                                    id,
-                                    label: name,
-                                    selected: id === projectId,
-                                    onPress: () => void setProjectId(id),
-                                })),
-                                [
-                                    {
-                                        id: 'every-project',
-                                        icon: 'layers',
-                                        label: say('nav_all_projects'),
-                                        onPress: () => router.push('/projects'),
-                                    },
-                                ],
-                            ]}
+                            groups={groups}
                             style={{
                                 flexDirection: 'row',
                                 alignItems: 'center',
                                 gap: 10,
                                 minHeight: HIT,
                                 paddingHorizontal: 4,
-                                borderRadius: RADIUS_SM,
+                                borderRadius: RADIUS,
                             }}>
                             {identity}
                         </Menu>
@@ -110,7 +142,7 @@ export function TopBar({ onSearch }: { readonly onSearch: () => void }) {
                             height: HIT,
                             alignItems: 'center',
                             justifyContent: 'center',
-                            borderRadius: RADIUS_SM,
+                            borderRadius: RADIUS,
                             opacity: pressed ? 0.6 : 1,
                         })}>
                         <SolarIcon name="magnifier" color={theme.ink} size={22} />
@@ -129,7 +161,7 @@ export function TopBar({ onSearch }: { readonly onSearch: () => void }) {
                             height: HIT,
                             alignItems: 'center',
                             justifyContent: 'center',
-                            borderRadius: RADIUS_SM,
+                            borderRadius: RADIUS,
                             opacity: pressed ? 0.6 : 1,
                         })}>
                         <SolarIcon name="bell" color={theme.ink} size={22} />
@@ -140,14 +172,14 @@ export function TopBar({ onSearch }: { readonly onSearch: () => void }) {
                                     top: 9,
                                     end: 9,
                                     padding: 1.5,
-                                    borderRadius: 8,
+                                    borderRadius: circle(15),
                                     backgroundColor: theme.background,
                                 }}>
                                 <View
                                     style={{
                                         width: 12,
                                         height: 12,
-                                        borderRadius: 6,
+                                        borderRadius: circle(12),
                                         borderWidth: 1.5,
                                         borderColor: theme.highlightRing,
                                         backgroundColor: theme.highlight,
@@ -166,7 +198,7 @@ export function TopBar({ onSearch }: { readonly onSearch: () => void }) {
                             height: HIT,
                             alignItems: 'center',
                             justifyContent: 'center',
-                            borderRadius: RADIUS_SM,
+                            borderRadius: RADIUS,
                             opacity: pressed ? 0.6 : 1,
                         })}>
                         <SolarIcon name="bot" color={theme.ink} size={22} />

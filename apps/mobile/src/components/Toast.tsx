@@ -4,7 +4,7 @@ import Animated, { FadeInDown, FadeOutDown, useReducedMotion } from 'react-nativ
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { useApp } from '../lib/state'
-import { fontFor, RADIUS_SM } from '../lib/theme'
+import { fontFor, RADIUS } from '../lib/theme'
 import { SolarIcon } from './Icon'
 
 const SHOWN_FOR = 3_000
@@ -68,7 +68,7 @@ export function ToastHost() {
                 minHeight: 48,
                 paddingHorizontal: 16,
                 paddingVertical: 12,
-                borderRadius: RADIUS_SM,
+                borderRadius: RADIUS,
                 borderCurve: 'continuous',
                 backgroundColor: theme.ink,
             }}>

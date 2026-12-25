@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Pressable } from 'react-native'
 
 import { useApp } from '../../lib/state'
-import { RADIUS_SM } from '../../lib/theme'
+import { RADIUS } from '../../lib/theme'
 import { drawLine, layoutText, loadFace, onFaces } from './fonts'
 
 const HEIGHT = 44
@@ -66,7 +66,7 @@ export function FacePreview({
             style={({ pressed }) => ({
                 width,
                 height: HEIGHT,
-                borderRadius: RADIUS_SM,
+                borderRadius: RADIUS,
                 overflow: 'hidden',
                 backgroundColor: selected ? theme.ink : theme.recessed,
                 opacity: pressed ? 0.7 : 1,

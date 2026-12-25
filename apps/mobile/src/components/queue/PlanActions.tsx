@@ -28,7 +28,7 @@ import { invalidateProjectQueries, queryKeys } from '../../lib/query-cache'
 import type { QueuePublication } from '../../lib/queue'
 import { useApp } from '../../lib/state'
 import { contentTextStyle } from '../../lib/text-direction'
-import { fontFor, RADIUS_SM } from '../../lib/theme'
+import { fontFor, RADIUS } from '../../lib/theme'
 import { useCachedQuery } from '../../lib/use-query'
 import { SolarIcon, type IconName } from '../Icon'
 import { ActionButton } from '../primitives/ActionButton'
@@ -237,7 +237,7 @@ export function PlanActions({
                 height: 48,
                 alignItems: 'center',
                 justifyContent: 'center',
-                borderRadius: RADIUS_SM,
+                borderRadius: RADIUS,
                 backgroundColor: pressed ? theme.recessed : 'transparent',
                 opacity: disabled ? 0.35 : 1,
             })}>
@@ -332,7 +332,7 @@ export function PlanActions({
                                     minHeight: 44,
                                     justifyContent: 'center',
                                     paddingHorizontal: 14,
-                                    borderRadius: RADIUS_SM,
+                                    borderRadius: RADIUS,
                                     backgroundColor: theme.recessed,
                                     opacity: busy ? 0.45 : pressed ? 0.7 : 1,
                                 })}>

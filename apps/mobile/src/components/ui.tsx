@@ -27,8 +27,10 @@ import {
 } from '../lib/dates'
 import { useApp } from '../lib/state'
 import { contentTextStyle } from '../lib/text-direction'
-import { fontFor, RADIUS_SM } from '../lib/theme'
+import { circle, fontFor, RADIUS } from '../lib/theme'
 import { SolarIcon, type IconName } from './Icon'
+import { ActionButton } from './primitives/ActionButton'
+import { useIconButtonBox } from './primitives/ButtonGroup'
 
 export function Screen({ children }: { readonly children: ReactNode }) {
     const { theme } = useApp()
@@ -96,69 +98,6 @@ export function TitleRow({
     )
 }
 
-type ButtonVariant = 'primary' | 'secondary' | 'quiet' | 'destructive'
-
-export function AppButton({
-    label,
-    onPress,
-    variant = 'primary',
-    disabled = false,
-    icon,
-    accessibilityLabel,
-    expanded,
-}: {
-    readonly label: string
-    readonly onPress: () => void
-    readonly variant?: ButtonVariant
-    readonly disabled?: boolean
-    readonly icon?: IconName
-    readonly accessibilityLabel?: string
-    readonly expanded?: boolean
-}) {
-    const { locale, theme } = useApp()
-    const background =
-        variant === 'primary'
-            ? theme.action
-            : variant === 'secondary'
-              ? theme.surface
-              : 'transparent'
-    const foreground =
-        variant === 'primary'
-            ? theme.actionInk
-            : variant === 'destructive'
-              ? theme.danger
-              : theme.ink
-    return (
-        <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={accessibilityLabel ?? label}
-            accessibilityState={{
-                disabled,
-                ...(expanded === undefined ? {} : { expanded }),
-            }}
-            disabled={disabled}
-            onPress={onPress}
-            style={({ pressed }: { pressed: boolean }) => ({
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 8,
-                minHeight: 44,
-                paddingHorizontal: 16,
-                borderRadius: RADIUS_SM,
-                backgroundColor: background,
-                borderWidth: variant === 'secondary' ? 1 : 0,
-                borderColor: theme.border,
-                opacity: disabled ? 0.45 : pressed ? 0.82 : 1,
-            })}>
-            {icon !== undefined ? <SolarIcon name={icon} color={foreground} size={18} /> : null}
-            <Text style={{ color: foreground, fontFamily: fontFor(500, locale), fontSize: 15 }}>
-                {label}
-            </Text>
-        </Pressable>
-    )
-}
-
 export function IconButton({
     icon,
     label,
@@ -171,6 +110,7 @@ export function IconButton({
     readonly disabled?: boolean
 }) {
     const { theme } = useApp()
+    const box = useIconButtonBox(disabled)
     return (
         <Pressable
             accessibilityRole="button"
@@ -179,17 +119,7 @@ export function IconButton({
             disabled={disabled}
             onPress={onPress}
             hitSlop={4}
-            style={({ pressed }: { pressed: boolean }) => ({
-                width: 48,
-                height: 48,
-                alignItems: 'center',
-                justifyContent: 'center',
-                borderRadius: RADIUS_SM,
-                backgroundColor: theme.surface,
-                borderWidth: 1,
-                borderColor: theme.border,
-                opacity: disabled ? 0.45 : pressed ? 0.8 : 1,
-            })}>
+            style={({ pressed }) => [box, pressed && { opacity: 0.8 }]}>
             <SolarIcon name={icon} color={theme.ink} size={20} />
         </Pressable>
     )
@@ -247,9 +177,9 @@ export function TextField({
                     color: theme.ink,
                     borderWidth: 1,
                     borderColor: error !== undefined ? theme.danger : theme.border,
-                    borderRadius: RADIUS_SM,
+                    borderRadius: RADIUS,
                     paddingHorizontal: 12,
-                    paddingVertical: multiline ? 10 : 12,
+                    paddingVertical: 10,
                     minHeight: multiline ? 110 : 44,
                     fontFamily: fontFor(400, locale),
                     fontSize: 15,
@@ -291,7 +221,7 @@ export function Segmented<T extends string>({
             style={{
                 flexDirection: 'row',
                 backgroundColor: theme.recessed,
-                borderRadius: RADIUS_SM,
+                borderRadius: RADIUS,
                 padding: 3,
                 gap: 3,
             }}>
@@ -314,7 +244,7 @@ export function Segmented<T extends string>({
                             paddingHorizontal: 10,
                             alignItems: 'center',
                             justifyContent: 'center',
-                            borderRadius: RADIUS_SM,
+                            borderRadius: RADIUS,
                             backgroundColor: selected ? theme.surface : 'transparent',
                         }}>
                         <Text
@@ -342,11 +272,13 @@ export function StateChip({ label, color }: { readonly label: string; readonly c
                 gap: 6,
                 alignSelf: 'flex-start',
                 backgroundColor: theme.recessed,
-                borderRadius: RADIUS_SM,
+                borderRadius: RADIUS,
                 paddingHorizontal: 8,
                 paddingVertical: 3,
             }}>
-            <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: color }} />
+            <View
+                style={{ width: 8, height: 8, borderRadius: circle(8), backgroundColor: color }}
+            />
             <Text style={{ color: theme.ink, fontFamily: fontFor(500, locale), fontSize: 12 }}>
                 {label}
             </Text>
@@ -423,7 +355,7 @@ export function ErrorBanner({
                 backgroundColor: theme.surface,
                 borderWidth: 1,
                 borderColor: theme.danger,
-                borderRadius: RADIUS_SM,
+                borderRadius: RADIUS,
                 padding: 12,
                 gap: 10,
             }}>
@@ -445,7 +377,7 @@ export function ErrorBanner({
                 </Text>
             </View>
             {onRetry !== undefined ? (
-                <AppButton
+                <ActionButton
                     label={t('retry')}
                     variant="secondary"
                     onPress={onRetry}
@@ -511,9 +443,7 @@ export function Card({
             style={[
                 {
                     backgroundColor: theme.surface,
-                    borderWidth: 1,
-                    borderColor: theme.border,
-                    borderRadius: RADIUS_SM,
+                    borderRadius: RADIUS,
                     padding: 14,
                     gap: 8,
                 },
@@ -553,10 +483,10 @@ export function CadenceConfirm({
                     {`${warning.rule === 'daily_max' ? t('cadence_daily_max') : t('cadence_weekly_max')} (${warning.count}/${warning.maximum})`}
                 </MutedText>
             ))}
-            <AppButton label={t('cadence_confirm')} disabled={busy} onPress={onConfirm} />
-            <AppButton
+            <ActionButton label={t('cadence_confirm')} disabled={busy} onPress={onConfirm} />
+            <ActionButton
                 label={t('common_cancel')}
-                variant="quiet"
+                variant="ghost"
                 disabled={busy}
                 onPress={onCancel}
             />
@@ -609,7 +539,7 @@ export function PickerRow({
                 gap: 8,
                 minHeight: 44,
                 paddingHorizontal: 12,
-                borderRadius: RADIUS_SM,
+                borderRadius: RADIUS,
                 borderWidth: 1,
                 borderColor: theme.border,
                 backgroundColor: theme.surface,
@@ -758,7 +688,7 @@ export function DateTimePickerFields({
                             handlePickerChange(pickerMode, event, selected)
                         }
                     />
-                    <AppButton
+                    <ActionButton
                         label={t('picker_done')}
                         variant="secondary"
                         onPress={() => setPickerMode(null)}
@@ -800,7 +730,7 @@ export function ChannelMark({ initial }: { readonly initial: string | null }) {
             style={{
                 width: 22,
                 height: 22,
-                borderRadius: RADIUS_SM,
+                borderRadius: RADIUS,
                 borderWidth: 1,
                 borderColor: theme.border,
                 backgroundColor: theme.recessed,

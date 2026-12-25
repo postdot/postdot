@@ -7,6 +7,7 @@ import { ProjectMark } from '../components/brand/ProjectMark'
 import { SolarIcon } from '../components/Icon'
 import { Page } from '../components/PageState'
 import { GroupedSection } from '../components/primitives/GroupedSection'
+import { placePicture } from '../components/primitives/menu-types'
 import { MenuRow } from '../components/primitives/MenuRow'
 import { ArchiveBlock } from '../components/project/LifecycleBlock'
 import { showToast } from '../components/Toast'
@@ -102,10 +103,11 @@ export function ProjectsScreen({ onClose }: { readonly onClose: () => void }) {
                           icon: 'plus',
                           label,
                           groups: [
-                              workspaces.map(({ id, name }) => ({
-                                  id,
-                                  label: name,
-                                  onPress: () => askForProject(id),
+                              workspaces.map(workspace => ({
+                                  id: workspace.id,
+                                  label: workspace.name,
+                                  picture: placePicture(workspace),
+                                  onPress: () => askForProject(workspace.id),
                               })),
                           ],
                       }
@@ -162,11 +164,15 @@ export function ProjectsScreen({ onClose }: { readonly onClose: () => void }) {
                                         ],
                                         home.clients,
                                     ].map(choices =>
-                                        choices.map(({ id, name }) => ({
-                                            id,
-                                            label: name,
-                                            selected: id === clientId,
-                                            onPress: () => setClientId(id),
+                                        choices.map(choice => ({
+                                            id: choice.id,
+                                            label: choice.name,
+                                            ...(choice.id !== EVERY_CLIENT &&
+                                            choice.id !== NO_CLIENT
+                                                ? { picture: placePicture(choice) }
+                                                : {}),
+                                            selected: choice.id === clientId,
+                                            onPress: () => setClientId(choice.id),
                                         }))
                                     )}
                                 />

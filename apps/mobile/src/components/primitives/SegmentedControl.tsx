@@ -2,7 +2,7 @@ import * as Haptics from 'expo-haptics'
 import { Pressable, Text, View } from 'react-native'
 
 import { useApp } from '../../lib/state'
-import { fontFor, RADIUS_SM } from '../../lib/theme'
+import { fontFor, RADIUS } from '../../lib/theme'
 
 /**
  * Two-way segmented switch on a recessed track. Segments are at
@@ -36,7 +36,7 @@ export function SegmentedControl<T extends string>({
             style={{
                 flexDirection: 'row',
                 backgroundColor: theme.recessed,
-                borderRadius: RADIUS_SM,
+                borderRadius: RADIUS,
                 borderCurve: 'continuous',
                 padding: 3,
                 gap: 3,
@@ -57,7 +57,7 @@ export function SegmentedControl<T extends string>({
                             alignItems: 'center',
                             justifyContent: 'center',
                             paddingHorizontal: 8,
-                            borderRadius: RADIUS_SM,
+                            borderRadius: RADIUS,
                             borderCurve: 'continuous',
                             backgroundColor: selected ? theme.surface : 'transparent',
                             opacity: pressed && !selected ? 0.6 : 1,

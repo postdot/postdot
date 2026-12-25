@@ -2,7 +2,7 @@ import { Children, Fragment, type ReactNode } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 
 import { useApp } from '../../lib/state'
-import { fontFor, RADIUS_MD } from '../../lib/theme'
+import { fontFor, RADIUS } from '../../lib/theme'
 
 /**
  * Inset grouped list: one raised surface with hairline dividers
@@ -36,9 +36,7 @@ export function GroupedSection({
             <View
                 style={{
                     backgroundColor: theme.surface,
-                    borderWidth: 1,
-                    borderColor: theme.border,
-                    borderRadius: RADIUS_MD,
+                    borderRadius: RADIUS,
                     borderCurve: 'continuous',
                     overflow: 'hidden',
                 }}>

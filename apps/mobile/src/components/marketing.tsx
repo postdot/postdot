@@ -21,7 +21,7 @@ import { queryCache, queryKeys } from '../lib/query-cache'
 import { useApp } from '../lib/state'
 import { studioKey } from '../lib/studio-messages'
 import { contentTextStyle } from '../lib/text-direction'
-import { fontFor } from '../lib/theme'
+import { circle, fontFor } from '../lib/theme'
 import { useCachedQuery } from '../lib/use-query'
 import { ChoiceRow } from './ChoiceRow'
 import { SolarIcon } from './Icon'
@@ -76,7 +76,7 @@ function ColorDot({ color, size = 14 }: { readonly color: string | null; readonl
             style={{
                 width: size,
                 height: size,
-                borderRadius: size / 2,
+                borderRadius: circle(size),
                 backgroundColor: color ?? 'transparent',
                 borderWidth: color === null ? 1.5 : 0,
                 borderColor: theme.muted,
@@ -283,7 +283,7 @@ function CampaignForm({
                             height: 44,
                             alignItems: 'center',
                             justifyContent: 'center',
-                            borderRadius: 22,
+                            borderRadius: circle(44),
                             borderWidth: 2,
                             borderColor: color === input.color ? theme.ink : 'transparent',
                         }}>

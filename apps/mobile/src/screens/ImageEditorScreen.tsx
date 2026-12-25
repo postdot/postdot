@@ -108,7 +108,7 @@ import { canShareOut, shareFile } from '../lib/share'
 import { useApp } from '../lib/state'
 import { studioKey, type StudioMessageKey } from '../lib/studio-messages'
 import { contentTextStyle } from '../lib/text-direction'
-import { fontFor, RADIUS_SM } from '../lib/theme'
+import { fontFor, RADIUS } from '../lib/theme'
 
 interface Opened {
     readonly document: ImageDocument
@@ -278,7 +278,7 @@ function HeaderButton({
                 height: 48,
                 alignItems: 'center',
                 justifyContent: 'center',
-                borderRadius: RADIUS_SM,
+                borderRadius: RADIUS,
                 opacity: disabled ? 0.3 : pressed ? 0.6 : 1,
             })}>
             <SolarIcon name={icon} color={theme.ink} size={22} />

@@ -1,16 +1,26 @@
 import {
-    AlertDialog,
+    BasicAlertDialog,
+    Column,
     Host,
     OutlinedTextField,
+    Row,
+    Shape,
+    Surface,
     Text,
     TextButton,
     useNativeState,
 } from '@expo/ui/jetpack-compose'
+import { fillMaxWidth, padding } from '@expo/ui/jetpack-compose/modifiers'
 import { useState, useSyncExternalStore } from 'react'
 
 import { askedNow, closeQuestion, onAsk, type Asked } from '../lib/ask'
 import { useApp } from '../lib/state'
-import { fontFor } from '../lib/theme'
+import { fontFor, RADIUS } from '../lib/theme'
+
+/** The corner of the app: Android's own dialog cannot give up its large one. */
+const CORNER = Shape.RoundedCorner({
+    cornerRadii: { topStart: RADIUS, topEnd: RADIUS, bottomStart: RADIUS, bottomEnd: RADIUS },
+})
 
 /** Shows what `askBefore` and `askName` ask, over whatever is open. */
 export function AskHost() {
@@ -58,81 +68,83 @@ function Dialog({ asked }: { readonly asked: Asked }) {
             colorScheme={dark ? 'dark' : 'light'}
             layoutDirection={rtl ? 'rightToLeft' : 'leftToRight'}
             style={{ position: 'absolute', width: 0, height: 0 }}>
-            <AlertDialog
-                tonalElevation={0}
-                onDismissRequest={closeQuestion}
-                colors={{
-                    containerColor: theme.surface,
-                    titleContentColor: theme.ink,
-                    textContentColor: theme.muted,
-                }}>
-                <AlertDialog.Title>{words(asked.title, 600, 19)}</AlertDialog.Title>
-                {asked.kind === 'name' ? (
-                    <AlertDialog.Text>
-                        <OutlinedTextField
-                            autoFocus
-                            singleLine
-                            isError={validationError !== null}
-                            maxLength={asked.maxLength}
-                            value={typed}
-                            selection={selection}
-                            onValueChange={() => {
-                                if (validationError !== null) setValidationError(null)
-                            }}
-                            textStyle={{ fontFamily: fontFor(400, locale), fontSize: 16 }}
-                            keyboardOptions={{
-                                imeAction: 'done',
-                                keyboardType:
-                                    asked.keyboardType === 'url'
-                                        ? 'uri'
-                                        : (asked.keyboardType ?? 'text'),
-                                capitalization: asked.keyboardType === 'url' ? 'none' : 'sentences',
-                            }}
-                            keyboardActions={{ onDone: agree }}
-                            colors={{
-                                focusedTextColor: theme.ink,
-                                unfocusedTextColor: theme.ink,
-                                focusedIndicatorColor: theme.ink,
-                                unfocusedIndicatorColor: theme.border,
-                                errorIndicatorColor: theme.danger,
-                                errorSupportingTextColor: theme.danger,
-                                focusedSupportingTextColor: theme.muted,
-                                unfocusedSupportingTextColor: theme.muted,
-                                cursorColor: theme.accent,
-                            }}>
-                            {asked.placeholder === undefined ? null : (
-                                <OutlinedTextField.Placeholder>
-                                    {words(asked.placeholder, 400, 16, theme.muted)}
-                                </OutlinedTextField.Placeholder>
-                            )}
-                            {supporting === undefined ? null : (
-                                <OutlinedTextField.SupportingText>
-                                    {words(
-                                        supporting,
-                                        400,
-                                        13,
-                                        validationError !== null ? theme.danger : theme.muted
-                                    )}
-                                </OutlinedTextField.SupportingText>
-                            )}
-                        </OutlinedTextField>
-                    </AlertDialog.Text>
-                ) : asked.detail === undefined ? null : (
-                    <AlertDialog.Text>{words(asked.detail, 400, 15)}</AlertDialog.Text>
-                )}
-                <AlertDialog.DismissButton>
-                    <TextButton onClick={closeQuestion} colors={{ contentColor: theme.muted }}>
-                        {words(asked.no, 500, 15)}
-                    </TextButton>
-                </AlertDialog.DismissButton>
-                <AlertDialog.ConfirmButton>
-                    <TextButton
-                        onClick={agree}
-                        colors={{ contentColor: loses ? theme.danger : theme.ink }}>
-                        {words(asked.yes, 600, 15)}
-                    </TextButton>
-                </AlertDialog.ConfirmButton>
-            </AlertDialog>
+            <BasicAlertDialog onDismissRequest={closeQuestion}>
+                <Surface color={dark ? theme.recessed : theme.surface} shape={CORNER}>
+                    <Column
+                        verticalArrangement={{ spacedBy: 12 }}
+                        modifiers={[fillMaxWidth(), padding(20, 20, 12, 12)]}>
+                        {words(asked.title, 600, 18, theme.ink)}
+                        {asked.kind === 'name' ? (
+                            <OutlinedTextField
+                                shape={CORNER}
+                                modifiers={[fillMaxWidth()]}
+                                autoFocus
+                                singleLine
+                                isError={validationError !== null}
+                                maxLength={asked.maxLength}
+                                value={typed}
+                                selection={selection}
+                                onValueChange={() => {
+                                    if (validationError !== null) setValidationError(null)
+                                }}
+                                textStyle={{ fontFamily: fontFor(400, locale), fontSize: 16 }}
+                                keyboardOptions={{
+                                    imeAction: 'done',
+                                    keyboardType:
+                                        asked.keyboardType === 'url'
+                                            ? 'uri'
+                                            : (asked.keyboardType ?? 'text'),
+                                    capitalization:
+                                        asked.keyboardType === 'url' ? 'none' : 'sentences',
+                                }}
+                                keyboardActions={{ onDone: agree }}
+                                colors={{
+                                    focusedTextColor: theme.ink,
+                                    unfocusedTextColor: theme.ink,
+                                    focusedIndicatorColor: theme.ink,
+                                    unfocusedIndicatorColor: theme.border,
+                                    errorIndicatorColor: theme.danger,
+                                    errorSupportingTextColor: theme.danger,
+                                    focusedSupportingTextColor: theme.muted,
+                                    unfocusedSupportingTextColor: theme.muted,
+                                    cursorColor: theme.accent,
+                                }}>
+                                {asked.placeholder === undefined ? null : (
+                                    <OutlinedTextField.Placeholder>
+                                        {words(asked.placeholder, 400, 16, theme.muted)}
+                                    </OutlinedTextField.Placeholder>
+                                )}
+                                {supporting === undefined ? null : (
+                                    <OutlinedTextField.SupportingText>
+                                        {words(
+                                            supporting,
+                                            400,
+                                            13,
+                                            validationError !== null ? theme.danger : theme.muted
+                                        )}
+                                    </OutlinedTextField.SupportingText>
+                                )}
+                            </OutlinedTextField>
+                        ) : asked.detail === undefined ? null : (
+                            words(asked.detail, 400, 15, theme.muted)
+                        )}
+                        <Row horizontalArrangement="end" modifiers={[fillMaxWidth()]}>
+                            <TextButton
+                                shape={CORNER}
+                                onClick={closeQuestion}
+                                colors={{ contentColor: theme.muted }}>
+                                {words(asked.no, 500, 15)}
+                            </TextButton>
+                            <TextButton
+                                shape={CORNER}
+                                onClick={agree}
+                                colors={{ contentColor: loses ? theme.danger : theme.ink }}>
+                                {words(asked.yes, 600, 15)}
+                            </TextButton>
+                        </Row>
+                    </Column>
+                </Surface>
+            </BasicAlertDialog>
         </Host>
     )
 }

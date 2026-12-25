@@ -14,7 +14,7 @@ import { Text, View } from 'react-native'
 import { SvgXml } from 'react-native-svg'
 
 import { useApp } from '../../lib/state'
-import { fontFor } from '../../lib/theme'
+import { fontFor, RADIUS } from '../../lib/theme'
 import { SolarIcon } from '../Icon'
 
 type Mark = typeof openai
@@ -71,7 +71,7 @@ export function FreeBadge() {
             style={{
                 paddingHorizontal: 6,
                 paddingVertical: 2,
-                borderRadius: 6,
+                borderRadius: RADIUS,
                 backgroundColor: theme.recessed,
             }}>
             <Text style={{ color: theme.muted, fontFamily: fontFor(500, locale), fontSize: 11 }}>

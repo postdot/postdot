@@ -7,7 +7,7 @@ import { formatDay, formatLocaleNumber, weekdayLabels } from '../../lib/dates'
 import { formatChange, hourLabel, signalKey, type ChannelResult } from '../../lib/performance'
 import { useApp } from '../../lib/state'
 import { contentTextStyle } from '../../lib/text-direction'
-import { fontFor, RADIUS_MD, RADIUS_SM } from '../../lib/theme'
+import { circle, fontFor, RADIUS } from '../../lib/theme'
 import { SolarIcon } from '../Icon'
 import { Menu } from '../primitives/Menu'
 import type { MenuItem } from '../primitives/menu-types'
@@ -74,7 +74,7 @@ export function Figures({ figures }: { readonly figures: readonly Figure[] }) {
                 rowGap: 18,
                 padding: 16,
                 backgroundColor: theme.surface,
-                borderRadius: RADIUS_MD,
+                borderRadius: RADIUS,
                 borderCurve: 'continuous',
             }}>
             {figures.map(({ label, value, change = null, tone, onPress }) => (
@@ -129,7 +129,7 @@ export function TopPosts({
                 <View
                     style={{
                         backgroundColor: theme.surface,
-                        borderRadius: RADIUS_MD,
+                        borderRadius: RADIUS,
                         borderCurve: 'continuous',
                         overflow: 'hidden',
                     }}>
@@ -223,7 +223,7 @@ export function ChannelResults({
                     gap: 14,
                     padding: 16,
                     backgroundColor: theme.surface,
-                    borderRadius: RADIUS_MD,
+                    borderRadius: RADIUS,
                     borderCurve: 'continuous',
                 }}>
                 {channels.map(channel => (
@@ -258,7 +258,7 @@ export function ChannelResults({
                         <View
                             style={{
                                 height: 6,
-                                borderRadius: 3,
+                                borderRadius: circle(6),
                                 backgroundColor: theme.recessed,
                                 overflow: 'hidden',
                             }}>
@@ -266,7 +266,7 @@ export function ChannelResults({
                                 style={{
                                     width: `${(channel.published / most) * 100}%`,
                                     height: 6,
-                                    borderRadius: 3,
+                                    borderRadius: circle(6),
                                     backgroundColor: theme.published,
                                 }}
                             />
@@ -396,7 +396,7 @@ export function WhenItLands({
                                                 style={{
                                                     flex: 1,
                                                     height: 26,
-                                                    borderRadius: 4,
+                                                    borderRadius: RADIUS,
                                                     backgroundColor: theme.recessed,
                                                     borderWidth: touched === key ? 2 : 0,
                                                     borderColor: theme.ink,
@@ -439,7 +439,7 @@ export function WhenItLands({
                             gap: 4,
                             padding: 12,
                             backgroundColor: theme.surface,
-                            borderRadius: RADIUS_SM,
+                            borderRadius: RADIUS,
                         }}>
                         {chosen === undefined ? (
                             matrix.bestSlots

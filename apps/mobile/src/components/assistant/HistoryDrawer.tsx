@@ -28,7 +28,7 @@ import { queryCache, queryKeys } from '../../lib/query-cache'
 import { useApp } from '../../lib/state'
 import { studioKey, type StudioMessageKey } from '../../lib/studio-messages'
 import { contentTextStyle } from '../../lib/text-direction'
-import { fontFor, RADIUS_SM } from '../../lib/theme'
+import { circle, fontFor, RADIUS } from '../../lib/theme'
 import { SolarIcon, type IconName } from '../Icon'
 import { ActionButton } from '../primitives/ActionButton'
 import { Menu } from '../primitives/Menu'
@@ -173,7 +173,7 @@ export function HistoryDrawer({
                     style={{
                         minHeight: 46,
                         paddingHorizontal: 12,
-                        borderRadius: RADIUS_SM,
+                        borderRadius: RADIUS,
                         backgroundColor: theme.recessed,
                         color: theme.ink,
                         fontFamily: fontFor(400, locale),
@@ -188,7 +188,7 @@ export function HistoryDrawer({
                 style={{
                     flexDirection: 'row',
                     alignItems: 'center',
-                    borderRadius: RADIUS_SM,
+                    borderRadius: RADIUS,
                     backgroundColor: id === current ? theme.selected : 'transparent',
                 }}>
                 <Pressable
@@ -222,7 +222,7 @@ export function HistoryDrawer({
                                 style={{
                                     width: 11,
                                     height: 11,
-                                    borderRadius: 6,
+                                    borderRadius: circle(11),
                                     borderWidth: 1.5,
                                     borderColor: theme.highlightRing,
                                     backgroundColor: theme.highlight,

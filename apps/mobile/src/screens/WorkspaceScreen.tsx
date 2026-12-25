@@ -6,6 +6,7 @@ import { ProjectMark } from '../components/brand/ProjectMark'
 import { SolarIcon } from '../components/Icon'
 import { Page } from '../components/PageState'
 import { GroupedSection } from '../components/primitives/GroupedSection'
+import { placePicture } from '../components/primitives/menu-types'
 import { MenuRow } from '../components/primitives/MenuRow'
 import { SettingsRow } from '../components/primitives/SettingsRow'
 import { ArchiveBlock, LifecycleBlock } from '../components/project/LifecycleBlock'
@@ -59,11 +60,12 @@ export function WorkspaceScreen({ onClose }: { readonly onClose: () => void }) {
                         value={roles[highestRole(workspace.role)]}
                         disabled={busy}
                         groups={[
-                            all.map(({ id, name }) => ({
-                                id,
-                                label: name,
-                                selected: id === workspace.id,
-                                onPress: () => setChosen(id),
+                            all.map(place => ({
+                                id: place.id,
+                                label: place.name,
+                                picture: placePicture(place),
+                                selected: place.id === workspace.id,
+                                onPress: () => setChosen(place.id),
                             })),
                         ]}
                     />

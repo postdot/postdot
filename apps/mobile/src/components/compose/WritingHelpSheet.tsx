@@ -13,7 +13,7 @@ import { queryKeys } from '../../lib/query-cache'
 import { useApp } from '../../lib/state'
 import { studioKey } from '../../lib/studio-messages'
 import { contentTextStyle } from '../../lib/text-direction'
-import { fontFor, RADIUS_SM } from '../../lib/theme'
+import { fontFor, RADIUS } from '../../lib/theme'
 import { useCachedQuery } from '../../lib/use-query'
 import { askForWording, helpFailure, writingHelpOffered } from '../../lib/writing-help'
 import { ActionButton } from '../primitives/ActionButton'
@@ -123,7 +123,7 @@ export function WritingHelpSheet({
                 selectable
                 style={{
                     padding: 14,
-                    borderRadius: RADIUS_SM,
+                    borderRadius: RADIUS,
                     overflow: 'hidden',
                     backgroundColor: theme.recessed,
                     color: theme.ink,
@@ -174,7 +174,7 @@ export function WritingHelpSheet({
                                 maxHeight: 120,
                                 paddingHorizontal: 14,
                                 paddingVertical: 12,
-                                borderRadius: RADIUS_SM,
+                                borderRadius: RADIUS,
                                 backgroundColor: theme.recessed,
                                 color: theme.ink,
                                 fontFamily: fontFor(400, locale),

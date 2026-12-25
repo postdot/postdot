@@ -17,7 +17,7 @@ import { isLibraryImage, libraryMediaItem } from '../lib/media-library'
 import { invalidateProjectQueries, queryKeys } from '../lib/query-cache'
 import { useApp } from '../lib/state'
 import { contentTextStyle } from '../lib/text-direction'
-import { fontFor, RADIUS_SM } from '../lib/theme'
+import { fontFor, RADIUS } from '../lib/theme'
 import { useCachedQuery } from '../lib/use-query'
 import { SolarIcon } from './Icon'
 import { showToast } from './Toast'
@@ -167,7 +167,7 @@ export function MediaTrash() {
                                     alignItems: 'center',
                                     justifyContent: 'center',
                                     overflow: 'hidden',
-                                    borderRadius: RADIUS_SM,
+                                    borderRadius: RADIUS,
                                     backgroundColor: theme.recessed,
                                 }}>
                                 {connection !== null &&

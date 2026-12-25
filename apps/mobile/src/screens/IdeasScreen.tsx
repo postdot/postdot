@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 
 import { IdeaCaptureSheet } from '../components/idea-capture-sheet'
 import { ActionButton } from '../components/primitives/ActionButton'
+import { ButtonGroup } from '../components/primitives/ButtonGroup'
 import { ScreenHeader } from '../components/ScreenHeader'
 import { showToast } from '../components/Toast'
 import { IconButton, EmptyState, ErrorBanner, LoadingRow } from '../components/ui'
@@ -22,7 +23,7 @@ import { formatList } from '../lib/list-format'
 import { invalidateProjectQueries, queryKeys } from '../lib/query-cache'
 import { useApp } from '../lib/state'
 import { contentTextStyle } from '../lib/text-direction'
-import { fontFor, RADIUS_SM } from '../lib/theme'
+import { fontFor, RADIUS } from '../lib/theme'
 import { useCachedQuery } from '../lib/use-query'
 
 /**
@@ -184,7 +185,7 @@ export function IdeasScreen({ onClose }: { readonly onClose: () => void }) {
                         return (
                             <View
                                 style={{
-                                    borderRadius: RADIUS_SM,
+                                    borderRadius: RADIUS,
                                     borderCurve: 'continuous',
                                     backgroundColor: theme.surface,
                                 }}>
@@ -224,21 +225,13 @@ export function IdeasScreen({ onClose }: { readonly onClose: () => void }) {
                                     {meta(card)}
                                 </Pressable>
                                 {open && card.updatedAt !== null ? (
-                                    <View
-                                        style={{
-                                            flexDirection: 'row',
-                                            alignItems: 'center',
-                                            gap: 4,
-                                            paddingHorizontal: 12,
-                                            paddingBottom: 12,
-                                        }}>
+                                    <ButtonGroup style={{ marginHorizontal: 12, marginBottom: 12 }}>
                                         <ActionButton
                                             label={say('ideas_turn_into_post_label')}
                                             icon="pen"
-                                            fontSize={15}
                                             numberOfLines={2}
                                             disabled={busy}
-                                            style={{ flex: 1, minHeight: 46 }}
+                                            style={{ flex: 1 }}
                                             onPress={() =>
                                                 router.push({
                                                     pathname: '/compose',
@@ -252,7 +245,7 @@ export function IdeasScreen({ onClose }: { readonly onClose: () => void }) {
                                             disabled={busy}
                                             onPress={() => void remove(card)}
                                         />
-                                    </View>
+                                    </ButtonGroup>
                                 ) : null}
                             </View>
                         )

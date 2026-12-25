@@ -3,8 +3,9 @@ import { useState } from 'react'
 import { Platform, Share, Text, View } from 'react-native'
 
 import { useApp } from '../lib/state'
-import { RADIUS_SM } from '../lib/theme'
+import { RADIUS } from '../lib/theme'
 import { ActionButton } from './primitives/ActionButton'
+import { ButtonGroup } from './primitives/ButtonGroup'
 
 /**
  * Something secret the server shows once, to copy or to send where it is kept. It lives in the
@@ -33,7 +34,7 @@ export function SecretBox({
                     flexWrap: 'wrap',
                     rowGap: 8,
                     padding: 14,
-                    borderRadius: RADIUS_SM,
+                    borderRadius: RADIUS,
                     backgroundColor: theme.recessed,
                 }}>
                 {lines.map(line => (
@@ -51,7 +52,7 @@ export function SecretBox({
                     </Text>
                 ))}
             </View>
-            <View style={{ flexDirection: 'row', gap: 8 }}>
+            <ButtonGroup>
                 <ActionButton
                     variant="secondary"
                     icon={copied ? 'check' : 'copy'}
@@ -70,7 +71,7 @@ export function SecretBox({
                     style={{ flex: 1 }}
                     onPress={() => void Share.share({ message: text }).catch(() => undefined)}
                 />
-            </View>
+            </ButtonGroup>
         </View>
     )
 }

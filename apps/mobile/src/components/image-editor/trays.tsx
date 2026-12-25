@@ -61,7 +61,7 @@ import { formatLocaleNumber } from '../../lib/dates'
 import { useApp } from '../../lib/state'
 import { studioKey, type StudioMessageKey } from '../../lib/studio-messages'
 import { contentTextStyle } from '../../lib/text-direction'
-import { fontFor, RADIUS_SM } from '../../lib/theme'
+import { circle, fontFor, RADIUS } from '../../lib/theme'
 import { SolarIcon, type IconName } from '../Icon'
 import { CheckMark } from '../queue/CheckMark'
 import { ColorRow } from './color-row'
@@ -182,7 +182,7 @@ export function FiltersTray({
                         style={{
                             padding: 2,
                             borderWidth: 2,
-                            borderRadius: RADIUS_SM + 2,
+                            borderRadius: RADIUS,
                             borderColor: name === chosen ? theme.accent : 'transparent',
                         }}>
                         <FilterPreview picture={picture} name={name} />
@@ -336,7 +336,7 @@ export function WordsTray({
                 maxHeight: 120,
                 paddingHorizontal: 14,
                 paddingVertical: 12,
-                borderRadius: RADIUS_SM,
+                borderRadius: RADIUS,
                 borderCurve: 'continuous',
                 backgroundColor: theme.recessed,
                 color: theme.ink,
@@ -645,7 +645,7 @@ export function DrawTray({
         height: 44,
         alignItems: 'center' as const,
         justifyContent: 'center' as const,
-        borderRadius: RADIUS_SM,
+        borderRadius: RADIUS,
         backgroundColor: selected ? theme.selected : 'transparent',
     })
     return (
@@ -697,7 +697,7 @@ export function DrawTray({
                             style={{
                                 width: 24,
                                 height: 24,
-                                borderRadius: 12,
+                                borderRadius: circle(24),
                                 borderWidth: 2,
                                 borderColor: theme.muted,
                                 backgroundColor: look.color,
@@ -766,7 +766,7 @@ export function PositionTray({
                             height: 48,
                             alignItems: 'center',
                             justifyContent: 'center',
-                            borderRadius: RADIUS_SM,
+                            borderRadius: RADIUS,
                             backgroundColor: theme.recessed,
                             opacity: pressed ? 0.6 : 1,
                         })}>
@@ -1073,7 +1073,7 @@ export function LayersTray({
                                 flexDirection: 'row',
                                 alignItems: 'center',
                                 minHeight: 48,
-                                borderRadius: RADIUS_SM,
+                                borderRadius: RADIUS,
                                 backgroundColor: active ? theme.recessed : 'transparent',
                                 // What is in a group stands in from the edge, under its row.
                                 paddingStart: Math.min(row.path.length, 5) * 18,
@@ -1127,7 +1127,7 @@ export function LayersTray({
                                     <Image
                                         source={images.source(layer.assetId)}
                                         contentFit="cover"
-                                        style={{ width: 32, height: 32, borderRadius: 4 }}
+                                        style={{ width: 32, height: 32, borderRadius: RADIUS }}
                                     />
                                 ) : (
                                     <View style={{ width: 32, alignItems: 'center' }}>

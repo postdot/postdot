@@ -4,7 +4,7 @@ import { Pressable, Text, TextInput, View } from 'react-native'
 import { typedAmount } from '../../lib/channel-rules'
 import { formatLocaleNumber } from '../../lib/dates'
 import { useApp } from '../../lib/state'
-import { fontFor, RADIUS_SM } from '../../lib/theme'
+import { fontFor, RADIUS } from '../../lib/theme'
 import { TextField } from '../primitives/TextField'
 
 /** Tells whether what is typed under this name can be kept. */
@@ -96,7 +96,7 @@ export function AmountRow({
                         minHeight: 44,
                         paddingHorizontal: 10,
                         textAlign: 'center',
-                        borderRadius: RADIUS_SM,
+                        borderRadius: RADIUS,
                         borderWidth: 1,
                         borderColor: valid ? theme.recessed : theme.danger,
                         backgroundColor: theme.recessed,

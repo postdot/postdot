@@ -14,7 +14,7 @@ import {
 } from '../lib/recurrence'
 import { useApp } from '../lib/state'
 import { contentTextStyle } from '../lib/text-direction'
-import { fontFor, RADIUS_SM } from '../lib/theme'
+import { fontFor, RADIUS } from '../lib/theme'
 import { fillTrashTemplate } from '../lib/trash'
 import { ActionButton } from './primitives/ActionButton'
 import { ErrorBanner } from './ui'
@@ -102,7 +102,7 @@ export function RecurrencePanel({
         fontFamily: fontFor(400, locale),
         fontSize: 15,
         backgroundColor: theme.recessed,
-        borderRadius: RADIUS_SM,
+        borderRadius: RADIUS,
     }
 
     return (

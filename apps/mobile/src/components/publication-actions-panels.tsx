@@ -18,9 +18,10 @@ import type {
 } from '../lib/post-actions-api'
 import { useApp } from '../lib/state'
 import { contentTextStyle } from '../lib/text-direction'
-import { fontFor, RADIUS_SM } from '../lib/theme'
+import { fontFor, RADIUS } from '../lib/theme'
 import { ActionButton } from './primitives/ActionButton'
 import { GroupedSection } from './primitives/GroupedSection'
+import { channelPicture } from './primitives/menu-types'
 import { MenuRow } from './primitives/MenuRow'
 import { TextField } from './primitives/TextField'
 import { CadenceConfirm, DateTimePickerFields, ErrorBanner } from './ui'
@@ -99,7 +100,7 @@ export function AmbiguousOutcomePanel({
             style={{
                 gap: 12,
                 padding: 14,
-                borderRadius: RADIUS_SM,
+                borderRadius: RADIUS,
                 borderCurve: 'continuous',
                 backgroundColor: theme.recessed,
                 borderWidth: 1,
@@ -345,7 +346,7 @@ export function UncertainPlatformActionsPanel({
             style={{
                 gap: 10,
                 padding: 14,
-                borderRadius: RADIUS_SM,
+                borderRadius: RADIUS,
                 borderCurve: 'continuous',
                 backgroundColor: theme.recessed,
                 borderWidth: 1,
@@ -579,6 +580,7 @@ export function MoveChannelPanel({
                             targets.map(channel => ({
                                 id: channel.id,
                                 label: channel.name,
+                                picture: channelPicture(channel),
                                 selected: channel.id === selected.id,
                                 onPress: () => {
                                     setTargetId(channel.id)

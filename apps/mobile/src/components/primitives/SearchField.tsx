@@ -2,7 +2,7 @@ import { Pressable, TextInput, View } from 'react-native'
 
 import { useApp } from '../../lib/state'
 import { contentTextStyle } from '../../lib/text-direction'
-import { fontFor, RADIUS_SM } from '../../lib/theme'
+import { fontFor, RADIUS } from '../../lib/theme'
 import { SolarIcon } from '../Icon'
 
 /** Narrows the list under it as it is typed. */
@@ -27,7 +27,7 @@ export function SearchField({
                 alignItems: 'center',
                 gap: 10,
                 paddingHorizontal: 14,
-                borderRadius: RADIUS_SM,
+                borderRadius: RADIUS,
                 backgroundColor: theme.recessed,
             }}>
             <SolarIcon name="magnifier" color={theme.muted} size={20} />

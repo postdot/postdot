@@ -5,6 +5,7 @@ import { useApp } from '../../lib/state'
 import { SolarIcon } from '../Icon'
 import { BottomSheet } from './BottomSheet'
 import type { MenuItem, MenuProps } from './menu-types'
+import { MenuMark } from './MenuMark'
 import { SettingsRow } from './SettingsRow'
 
 /** The web preview has no menu of its own to borrow: it lists the same actions in a sheet. */
@@ -56,6 +57,9 @@ export function Menu({ label, groups, disabled = false, style, children }: MenuP
                         <SettingsRow
                             key={item.id}
                             label={item.label}
+                            {...(item.picture === undefined
+                                ? {}
+                                : { icon: <MenuMark picture={item.picture} size={24} /> })}
                             {...(item.value === undefined ? {} : { value: item.value })}
                             selected={item.selected === true}
                             destructive={item.destructive === true}

@@ -1,4 +1,4 @@
-import type { MenuItem } from '../components/primitives/menu-types'
+import { channelPicture, type MenuItem } from '../components/primitives/menu-types'
 import type { ListPublicationsOptions, PublicationSortValue } from './api'
 import { formatList } from './list-format'
 import type { QueuePublication } from './queue'
@@ -241,6 +241,7 @@ export function buildQueueFilterMenu(input: {
             items: [
                 {
                     id: 'channel:all',
+                    icon: 'layers' as const,
                     label: say(studioKey('inbox_channel_all')),
                     selected: state.channelId === null,
                     onPress: () => onChange({ ...state, channelId: null }),
@@ -248,6 +249,7 @@ export function buildQueueFilterMenu(input: {
                 ...catalog.channels.map(channel => ({
                     id: `channel:${channel.id}`,
                     label: channel.name,
+                    picture: channelPicture(channel),
                     selected: state.channelId === channel.id,
                     onPress: () => onChange({ ...state, channelId: channel.id }),
                 })),

@@ -14,7 +14,7 @@ import type { Delivery } from '../../lib/delivery'
 import { listSeparator } from '../../lib/list-format'
 import { queryKeys } from '../../lib/query-cache'
 import { useApp } from '../../lib/state'
-import { fontFor, RADIUS_SM } from '../../lib/theme'
+import { fontFor, RADIUS } from '../../lib/theme'
 import { useCachedQuery } from '../../lib/use-query'
 import { SolarIcon } from '../Icon'
 import { GroupedSection } from '../primitives/GroupedSection'
@@ -84,7 +84,7 @@ export function FreeSlotButton({
                 minHeight: 48,
                 paddingHorizontal: 12,
                 paddingVertical: 8,
-                borderRadius: RADIUS_SM,
+                borderRadius: RADIUS,
                 borderCurve: 'continuous',
                 backgroundColor: theme.recessed,
                 opacity: disabled ? 0.45 : pressed ? 0.7 : 1,

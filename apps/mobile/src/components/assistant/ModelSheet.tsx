@@ -13,7 +13,7 @@ import type { ModelChoice } from '../../lib/assistant-chat'
 import { useApp } from '../../lib/state'
 import { studioKey, type StudioMessageKey } from '../../lib/studio-messages'
 import { contentTextStyle } from '../../lib/text-direction'
-import { fontFor, RADIUS_SM } from '../../lib/theme'
+import { circle, fontFor, RADIUS } from '../../lib/theme'
 import { SolarIcon } from '../Icon'
 import { BottomSheet } from '../primitives/BottomSheet'
 import { SearchField } from '../primitives/SearchField'
@@ -118,7 +118,7 @@ export function ModelSheet({
                 maxWidth: 220,
                 minHeight: 44,
                 paddingHorizontal: 14,
-                borderRadius: RADIUS_SM,
+                borderRadius: RADIUS,
                 backgroundColor: active ? theme.selected : theme.recessed,
                 opacity: pressed ? 0.7 : 1,
             })}>
@@ -130,7 +130,7 @@ export function ModelSheet({
                             style={{
                                 width: 2,
                                 height: 4 + (8 * bar) / Math.max(1, steps.length - 1),
-                                borderRadius: 1,
+                                borderRadius: circle(2),
                                 backgroundColor: active ? theme.ink : theme.muted,
                                 opacity: bar < bars ? 1 : 0.25,
                             }}
@@ -240,7 +240,7 @@ export function ModelSheet({
                                         minHeight: 50,
                                         paddingHorizontal: 12,
                                         paddingVertical: 6,
-                                        borderRadius: RADIUS_SM,
+                                        borderRadius: RADIUS,
                                         backgroundColor: pressed ? theme.recessed : 'transparent',
                                     })}>
                                     <ModelMark connection={connection} model={model.id} />

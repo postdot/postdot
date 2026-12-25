@@ -4,7 +4,7 @@ import { Pressable, Text, TextInput, View } from 'react-native'
 import { formatLocaleNumber } from '../../lib/dates'
 import { useApp } from '../../lib/state'
 import { contentTextStyle } from '../../lib/text-direction'
-import { fontFor, RADIUS_SM } from '../../lib/theme'
+import { fontFor, RADIUS } from '../../lib/theme'
 import { SolarIcon } from '../Icon'
 
 /** The messages after the first one, each written like the first. */
@@ -38,7 +38,7 @@ export function ThreadMessages({
                     gap: 4,
                     paddingHorizontal: 12,
                     paddingBottom: 12,
-                    borderRadius: RADIUS_SM,
+                    borderRadius: RADIUS,
                     borderCurve: 'continuous',
                     backgroundColor: theme.surface,
                 }}>

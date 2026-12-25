@@ -7,6 +7,7 @@ import { useApp } from '../../lib/state'
 import { useCachedQuery } from '../../lib/use-query'
 import { SolarIcon } from '../Icon'
 import { GroupedSection } from '../primitives/GroupedSection'
+import { placePicture } from '../primitives/menu-types'
 import { MenuRow } from '../primitives/MenuRow'
 import { showToast } from '../Toast'
 import { Block } from './Block'
@@ -77,11 +78,12 @@ export function IdentityBlock() {
                                 onPress: () => assign(null),
                             },
                         ],
-                        choices.map(({ id, name }) => ({
-                            id,
-                            label: name,
-                            selected: id === clientId,
-                            onPress: () => assign(id),
+                        choices.map(choice => ({
+                            id: choice.id,
+                            label: choice.name,
+                            picture: placePicture(choice),
+                            selected: choice.id === clientId,
+                            onPress: () => assign(choice.id),
                         })),
                     ]}
                 />

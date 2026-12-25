@@ -18,6 +18,7 @@ import {
 import { WorkspaceResults } from '../components/performance/WorkspaceResults'
 import { ActionButton } from '../components/primitives/ActionButton'
 import { Menu } from '../components/primitives/Menu'
+import { channelPicture } from '../components/primitives/menu-types'
 import { showToast } from '../components/Toast'
 import { ErrorBanner, LoadingRow, Screen, Segmented } from '../components/ui'
 import {
@@ -50,7 +51,7 @@ import { queryCache, queryKeys } from '../lib/query-cache'
 import { saveCsv } from '../lib/share'
 import { useApp } from '../lib/state'
 import { contentTextStyle } from '../lib/text-direction'
-import { fontFor } from '../lib/theme'
+import { fontFor, RADIUS } from '../lib/theme'
 import { useCachedQuery } from '../lib/use-query'
 
 const chartHeight = 96
@@ -163,7 +164,7 @@ function WeeklyInteractions({
                         // One week alone is a bar too, not a wall.
                         maxWidth: 48,
                         height: Math.max(3, (week.interactions / peak) * 64),
-                        borderRadius: 2,
+                        borderRadius: RADIUS,
                         backgroundColor: theme.published,
                     }}
                 />
@@ -324,6 +325,12 @@ export function PerformanceScreen() {
             void query.refresh()
     }
     const channelOptions = channels.data ?? []
+    const pictureOf = (id: string) =>
+        channelPicture({
+            ...channelOptions.find(channel => channel.id === id),
+            id,
+            name: nameOf(id),
+        })
     const several =
         workspaceId !== null &&
         projects.filter(project => project.workspaceId === workspaceId).length > 1
@@ -394,6 +401,7 @@ export function PerformanceScreen() {
                                 [
                                     {
                                         id: 'all',
+                                        icon: 'layers' as const,
                                         label: say('delivery_all_destinations'),
                                         selected: !everything && channelId === null,
                                         onPress: () => choose(null),
@@ -401,6 +409,7 @@ export function PerformanceScreen() {
                                     ...channelOptions.map(({ id }) => ({
                                         id,
                                         label: nameOf(id),
+                                        picture: pictureOf(id),
                                         selected: !everything && id === channelId,
                                         onPress: () => choose(id),
                                     })),
@@ -410,6 +419,7 @@ export function PerformanceScreen() {
                                           [
                                               {
                                                   id: 'projects',
+                                                  icon: 'folder' as const,
                                                   label: say('nav_all_projects'),
                                                   selected: everything,
                                                   onPress: () => setEverything(true),
@@ -533,6 +543,7 @@ export function PerformanceScreen() {
                                           channels: timed.map(({ channelId: id }) => ({
                                               id,
                                               label: nameOf(id),
+                                              picture: pictureOf(id),
                                               selected: id === timedChannel?.channelId,
                                               onPress: () => setTimedChannelId(id),
                                           })),

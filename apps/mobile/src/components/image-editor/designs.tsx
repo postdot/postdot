@@ -18,7 +18,7 @@ import { refusalWord } from '../../lib/refusals'
 import { canShareOut } from '../../lib/share'
 import { useApp } from '../../lib/state'
 import { contentTextStyle } from '../../lib/text-direction'
-import { fontFor, RADIUS_SM } from '../../lib/theme'
+import { fontFor, RADIUS } from '../../lib/theme'
 import { useCachedQuery } from '../../lib/use-query'
 import { SolarIcon } from '../Icon'
 import { ActionButton } from '../primitives/ActionButton'
@@ -97,7 +97,7 @@ function DesignTile({
                 style={{
                     width: '100%',
                     aspectRatio: 4 / 3,
-                    borderRadius: RADIUS_SM,
+                    borderRadius: RADIUS,
                     backgroundColor: theme.recessed,
                 }}
             />

@@ -16,7 +16,7 @@ import { deliveredAt, type QueuePublication } from '../../lib/queue'
 import { SHOWCASE_ENABLED } from '../../lib/showcase'
 import { useApp } from '../../lib/state'
 import { contentTextStyle } from '../../lib/text-direction'
-import { fontFor, RADIUS_SM } from '../../lib/theme'
+import { fontFor, RADIUS } from '../../lib/theme'
 import { ChannelAvatar } from '../brand/ChannelAvatar'
 import { showcaseMediaSource } from '../brand/showcase-media'
 import { SolarIcon } from '../Icon'
@@ -247,7 +247,7 @@ export const PublicationCard = memo(function PublicationCard({
                         style={{
                             width: THUMBNAIL_SIZE,
                             height: THUMBNAIL_SIZE,
-                            borderRadius: RADIUS_SM,
+                            borderRadius: RADIUS,
                             overflow: 'hidden',
                             backgroundColor: theme.recessed,
                             alignItems: 'center',
@@ -271,7 +271,7 @@ export const PublicationCard = memo(function PublicationCard({
                                     position: 'absolute',
                                     end: 3,
                                     bottom: 3,
-                                    borderRadius: 3,
+                                    borderRadius: RADIUS,
                                     backgroundColor: 'rgba(0, 0, 0, 0.62)',
                                     paddingHorizontal: 4,
                                     paddingVertical: 1,

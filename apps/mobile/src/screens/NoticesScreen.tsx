@@ -14,7 +14,7 @@ import { archiveNotices, markRead } from '../lib/project-care'
 import { queryCache, queryKeys } from '../lib/query-cache'
 import { useApp } from '../lib/state'
 import { contentTextStyle } from '../lib/text-direction'
-import { fontFor } from '../lib/theme'
+import { circle, fontFor } from '../lib/theme'
 
 /** What happened while the person was away, across their projects. */
 export function NoticesScreen({ onClose }: { readonly onClose: () => void }) {
@@ -142,7 +142,7 @@ function NoticeRow({
                         width: 8,
                         height: 8,
                         marginTop: 7,
-                        borderRadius: 4,
+                        borderRadius: circle(8),
                         backgroundColor: unread
                             ? serious
                                 ? theme.danger

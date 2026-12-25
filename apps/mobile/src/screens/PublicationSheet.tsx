@@ -115,7 +115,7 @@ import { canShareOut, shareOut } from '../lib/share'
 import { useApp } from '../lib/state'
 import { tagNamesFor } from '../lib/tags'
 import { contentTextStyle } from '../lib/text-direction'
-import { fontFor, RADIUS_SM } from '../lib/theme'
+import { fontFor, RADIUS } from '../lib/theme'
 import { useCachedQuery } from '../lib/use-query'
 
 const stateKeys: Record<string, MessageKey> = {
@@ -2277,7 +2277,7 @@ function PublicationDetail({
                             style={{
                                 width: 44,
                                 height: 44,
-                                borderRadius: RADIUS_SM,
+                                borderRadius: RADIUS,
                                 borderCurve: 'continuous',
                                 backgroundColor: theme.recessed,
                                 alignItems: 'center',

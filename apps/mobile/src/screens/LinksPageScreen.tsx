@@ -41,7 +41,7 @@ import { queryCache, queryKeys } from '../lib/query-cache'
 import { useApp } from '../lib/state'
 import { studioKey, type StudioMessageKey } from '../lib/studio-messages'
 import { contentTextStyle } from '../lib/text-direction'
-import { fontFor } from '../lib/theme'
+import { circle, fontFor } from '../lib/theme'
 import { useCachedQuery } from '../lib/use-query'
 
 const accents: Readonly<Record<LinksPageAccent, StudioMessageKey>> = {
@@ -614,7 +614,7 @@ function LookBlock({ view, busy, onSave }: BlockProps) {
                         style={{
                             width: 16,
                             height: 16,
-                            borderRadius: 8,
+                            borderRadius: circle(16),
                             borderWidth: 1,
                             borderColor: theme.border,
                             backgroundColor: linksPageAccents[content.accent],

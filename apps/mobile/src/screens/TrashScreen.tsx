@@ -18,7 +18,7 @@ import { formatDateTime } from '../lib/dates'
 import { invalidateProjectQueries, queryCache, queryKeys } from '../lib/query-cache'
 import { useApp } from '../lib/state'
 import { contentTextStyle } from '../lib/text-direction'
-import { fontFor, RADIUS_SM } from '../lib/theme'
+import { fontFor, RADIUS } from '../lib/theme'
 import {
     canRestoreTrashedPost,
     fillTrashTemplate,
@@ -171,7 +171,7 @@ export function TrashScreen({ onClose }: { readonly onClose: () => void }) {
                                 key={post.id}
                                 style={{
                                     backgroundColor: theme.surface,
-                                    borderRadius: RADIUS_SM,
+                                    borderRadius: RADIUS,
                                     padding: 14,
                                     gap: 8,
                                 }}>
@@ -237,7 +237,7 @@ export function TrashScreen({ onClose }: { readonly onClose: () => void }) {
                                                 justifyContent: 'center',
                                                 paddingHorizontal: 14,
                                                 backgroundColor: theme.recessed,
-                                                borderRadius: RADIUS_SM,
+                                                borderRadius: RADIUS,
                                                 opacity: busy ? 0.45 : pressed ? 0.75 : 1,
                                             })}>
                                             <Text
@@ -270,7 +270,7 @@ export function TrashScreen({ onClose }: { readonly onClose: () => void }) {
                                                 minHeight: 44,
                                                 justifyContent: 'center',
                                                 paddingHorizontal: 14,
-                                                borderRadius: RADIUS_SM,
+                                                borderRadius: RADIUS,
                                                 opacity: busy ? 0.45 : pressed ? 0.75 : 1,
                                             })}>
                                             <Text

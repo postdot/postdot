@@ -62,6 +62,7 @@ import { assetPicture } from '../components/preview-pictures'
 import { PreviewSheet } from '../components/PreviewSheet'
 import { ActionButton } from '../components/primitives/ActionButton'
 import { BottomSheet } from '../components/primitives/BottomSheet'
+import { ButtonGroup, IconButtonFace } from '../components/primitives/ButtonGroup'
 import { Menu } from '../components/primitives/Menu'
 import type { MenuItem } from '../components/primitives/menu-types'
 import { showToast } from '../components/Toast'
@@ -227,7 +228,7 @@ import {
     linkAddress,
     type FormattedText,
 } from '../lib/text-format'
-import { fontFor, RADIUS_SM } from '../lib/theme'
+import { fontFor, RADIUS } from '../lib/theme'
 import { useCachedQuery } from '../lib/use-query'
 import { completeWord, insertEmoji, wordQueryAt } from '../lib/word-suggestions'
 import { askForAltText, withWording } from '../lib/writing-help'
@@ -2657,7 +2658,7 @@ export function ComposeScreen({
         height: 44,
         alignItems: 'center' as const,
         justifyContent: 'center' as const,
-        borderRadius: RADIUS_SM,
+        borderRadius: RADIUS,
     }
 
     /** What the text on screen may carry: that of its channel, or of all when they agree. */
@@ -2972,7 +2973,7 @@ export function ComposeScreen({
                         height: 48,
                         alignItems: 'center',
                         justifyContent: 'center',
-                        borderRadius: RADIUS_SM,
+                        borderRadius: RADIUS,
                         opacity: pressed ? 0.6 : 1,
                     })}>
                     <SolarIcon name="close" color={theme.ink} size={22} />
@@ -3015,43 +3016,24 @@ export function ComposeScreen({
                         {scheduleSummary ?? t('schedule_label')}
                     </Text>
                 </Pressable>
-                <ActionButton
-                    testID="compose-primary-action"
-                    label={
-                        !editing && primaryAction === 'publish'
-                            ? t('compose_schedule_submit')
-                            : say('common_save')
-                    }
-                    disabled={submitDisabled}
-                    loading={busy}
-                    onPress={() => void submit(primaryAction)}
-                    fontSize={14}
-                    numberOfLines={1}
-                    style={{
-                        minHeight: 44,
-                        paddingHorizontal: 16,
-                        paddingVertical: 6,
-                        flexShrink: 0,
-                        marginEnd: editMenuGroups.length > 0 ? 4 : 8,
-                    }}
-                />
-                {editMenuGroups.length > 0 ? (
-                    <Menu
-                        label={t('pub_more_actions')}
-                        groups={editMenuGroups}
-                        disabled={busy}
-                        style={{
-                            width: 44,
-                            height: 44,
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            borderRadius: RADIUS_SM,
-                            marginEnd: 4,
-                            opacity: busy ? 0.45 : 1,
-                        }}>
-                        <SolarIcon name="dots" color={theme.ink} size={20} />
-                    </Menu>
-                ) : null}
+                <ButtonGroup style={{ flexShrink: 0, marginEnd: 8 }}>
+                    <ActionButton
+                        testID="compose-primary-action"
+                        label={
+                            !editing && primaryAction === 'publish'
+                                ? t('compose_schedule_submit')
+                                : say('common_save')
+                        }
+                        disabled={submitDisabled}
+                        loading={busy}
+                        onPress={() => void submit(primaryAction)}
+                    />
+                    {editMenuGroups.length > 0 ? (
+                        <Menu label={t('pub_more_actions')} groups={editMenuGroups} disabled={busy}>
+                            <IconButtonFace icon="dots" disabled={busy} />
+                        </Menu>
+                    ) : null}
+                </ButtonGroup>
             </View>
             {/* The docked toolbar lives inside the avoiding view, so it rides
                 above the keyboard and the text scrolls over what is left. */}
@@ -3069,7 +3051,7 @@ export function ComposeScreen({
                                     paddingHorizontal: 12,
                                     paddingTop: 12,
                                     paddingBottom: 4,
-                                    borderRadius: RADIUS_SM,
+                                    borderRadius: RADIUS,
                                     borderCurve: 'continuous',
                                     backgroundColor: theme.recessed,
                                 }}>
@@ -3117,7 +3099,7 @@ export function ComposeScreen({
                                     gap: 8,
                                     paddingHorizontal: 12,
                                     paddingVertical: 2,
-                                    borderRadius: RADIUS_SM,
+                                    borderRadius: RADIUS,
                                     borderCurve: 'continuous',
                                     backgroundColor: theme.recessed,
                                 }}>
@@ -3141,7 +3123,7 @@ export function ComposeScreen({
                                         minHeight: 44,
                                         justifyContent: 'center',
                                         paddingHorizontal: 8,
-                                        borderRadius: RADIUS_SM,
+                                        borderRadius: RADIUS,
                                         opacity: pressed ? 0.6 : 1,
                                     })}>
                                     <Text
@@ -3195,7 +3177,7 @@ export function ComposeScreen({
                                                     borderColor: isSelected
                                                         ? theme.accent
                                                         : 'transparent',
-                                                    borderRadius: RADIUS_SM + 4,
+                                                    borderRadius: RADIUS,
                                                 }}>
                                                 <ChannelAvatar
                                                     name={channel.name}
@@ -3836,14 +3818,15 @@ export function ComposeScreen({
                                                 minHeight: 36,
                                                 justifyContent: 'center',
                                                 paddingHorizontal: 12,
-                                                borderWidth: 1,
-                                                borderColor: checked ? theme.accent : theme.border,
-                                                borderRadius: RADIUS_SM,
+                                                borderRadius: RADIUS,
+                                                backgroundColor: checked
+                                                    ? theme.action
+                                                    : theme.recessed,
                                                 opacity: pressed ? 0.7 : 1,
                                             })}>
                                             <Text
                                                 style={{
-                                                    color: checked ? theme.ink : theme.muted,
+                                                    color: checked ? theme.actionInk : theme.ink,
                                                     fontFamily: fontFor(
                                                         checked ? 500 : 400,
                                                         locale
@@ -3876,7 +3859,7 @@ export function ComposeScreen({
                                 fontFamily: fontFor(400, locale),
                                 fontSize: 15,
                                 backgroundColor: theme.recessed,
-                                borderRadius: RADIUS_SM,
+                                borderRadius: RADIUS,
                                 ...contentTextStyle(
                                     tagDraftName.length > 0
                                         ? tagDraftName
