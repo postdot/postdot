@@ -3,6 +3,7 @@ import {
     projectGuidelineTopics,
     type ProjectGuidelineTopic,
 } from '@postdot/core'
+import { useRouter } from 'expo-router'
 import { useMemo, useState, type ReactNode } from 'react'
 import {
     Keyboard,
@@ -91,6 +92,7 @@ type Opened =
 /** How the project is set: its clock, its rules, how it writes and who may look. */
 export function ProjectSettingsScreen({ onClose }: { readonly onClose: () => void }) {
     const app = useApp()
+    const router = useRouter()
     const { say, theme, locale, client, projectId, projectTimeZone, expireSession } = app
     const [opened, setOpened] = useState<Opened | null>(null)
     const [busy, setBusy] = useState(false)
@@ -200,6 +202,15 @@ export function ProjectSettingsScreen({ onClose }: { readonly onClose: () => voi
                                         thumbColor={theme.surface}
                                     />
                                 </View>
+                            </GroupedSection>
+                        </Block>
+                        <Block note={say('links_page_description')}>
+                            <GroupedSection>
+                                <SettingsRow
+                                    icon={<SolarIcon name="link" color={theme.muted} size={22} />}
+                                    label={say('links_page_title')}
+                                    onPress={() => router.push('/links-page')}
+                                />
                             </GroupedSection>
                         </Block>
                         <Block note={say('guideline_description')}>

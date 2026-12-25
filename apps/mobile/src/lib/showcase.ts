@@ -5,6 +5,12 @@ import type {
     PublicationEditorState,
     PublicationSummary,
 } from '@postdot/client'
+import {
+    emptyLinksPage,
+    type LinksPage,
+    type LinksPageContent,
+    type LinksPageLink,
+} from '@postdot/core'
 
 import { getZonedDateTimeParts, parseDateTimeLocal } from './date-time'
 
@@ -437,6 +443,42 @@ export function createShowcaseFetcher(initial: ShowcaseData = showcaseData): Sho
     const channels = [...initial.channels]
     let publications = [...initial.publications]
     let approvalRequests = [...initial.approvalRequests]
+    let linksPage: LinksPage = {
+        projectId: project.id,
+        name: 'northwind',
+        enabled: true,
+        publishedAt: 1,
+        content: {
+            ...emptyLinksPage,
+            description: 'Furniture made slowly, in Lisbon.',
+            links: [
+                {
+                    id: 'shop',
+                    label: 'See the autumn collection',
+                    url: 'https://northwind.example/autumn',
+                    featured: true,
+                },
+                {
+                    id: 'visit',
+                    label: 'Visit the workshop',
+                    url: 'https://northwind.example/visit',
+                    featured: false,
+                },
+                {
+                    id: 'mail',
+                    label: 'Write to us',
+                    url: 'mailto:hello@northwind.example',
+                    featured: false,
+                },
+            ],
+            channelIds: channels.slice(0, 4).map(channel => channel.id),
+            accent: 'green',
+        },
+        revision: 1,
+        updatedBy: null,
+        updatedByName: null,
+        updatedAt: null,
+    }
 
     const patchPublication = (id: string, patch: Partial<PublicationSummary>) => {
         publications = publications.map(item => (item.id === id ? { ...item, ...patch } : item))
@@ -466,6 +508,51 @@ export function createShowcaseFetcher(initial: ShowcaseData = showcaseData): Sho
                 active: {
                     profile: showcaseProfileDefinitionFor(channel?.profileId ?? ''),
                 },
+            })
+        }
+        if (rest.startsWith('links-page')) {
+            const sent = init?.body === undefined ? {} : JSON.parse(String(init.body))
+            if (rest === 'links-page/channels')
+                return jsonResponse(200, {
+                    channels: channels.map(({ id, name }) => ({ id, name, problem: null })),
+                })
+            if (rest === 'links-page/preview') {
+                const content: LinksPageContent = { ...linksPage.content, ...sent.content }
+                return jsonResponse(200, {
+                    posts: publications
+                        .filter(item => item.state === 'published' && item.postTitle !== null)
+                        .map(item => ({
+                            id: item.postId,
+                            label: item.postTitle,
+                            hidden: content.hiddenPostIds.includes(item.postId),
+                            pinned: content.pinnedPostId === item.postId,
+                        })),
+                })
+            }
+            if (method === 'PUT') {
+                if (sent.revision !== linksPage.revision)
+                    return jsonResponse(409, { error: { code: 'links_page_changed' } })
+                linksPage = {
+                    ...linksPage,
+                    ...sent,
+                    content: {
+                        ...linksPage.content,
+                        ...sent.content,
+                        links: (sent.content?.links ?? linksPage.content.links).map(
+                            (link: LinksPageLink, index: number) => ({
+                                ...link,
+                                id: link.id ?? `link-${linksPage.revision}-${index}`,
+                            })
+                        ),
+                    },
+                    revision: linksPage.revision + 1,
+                }
+            }
+            return jsonResponse(200, {
+                page: { ...linksPage, url: `${showcaseServerUrl}/l/${linksPage.name}` },
+                suggestedName: 'northwind-studio',
+                canEdit: true,
+                canPublish: true,
             })
         }
         if (rest === 'publications' && method === 'GET') {
