@@ -1,6 +1,7 @@
 import { Text, View } from 'react-native'
 
 import { channelImageSource, channelImageUrl } from '../../lib/api'
+import { formatLocaleNumber } from '../../lib/dates'
 import { useApp } from '../../lib/state'
 import { fontFor, RADIUS } from '../../lib/theme'
 import { ChannelAvatar } from '../brand/ChannelAvatar'
@@ -69,9 +70,14 @@ export function CountBadge({ count }: { readonly count: number }) {
                     color: theme.highlightInk,
                     fontFamily: fontFor(700, locale),
                     fontSize: 12,
+                    lineHeight: 20,
+                    includeFontPadding: false,
+                    textAlignVertical: 'center',
                     fontVariant: ['tabular-nums'],
                 }}>
-                {count > 99 ? '99+' : count}
+                {count > 99
+                    ? `${formatLocaleNumber(locale, 99)}+`
+                    : formatLocaleNumber(locale, count)}
             </Text>
         </View>
     )

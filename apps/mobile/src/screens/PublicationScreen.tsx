@@ -1810,6 +1810,8 @@ function PublicationDetail({
                         accessibilityRole="header"
                         numberOfLines={1}
                         style={{
+                            // As wide as its words: in the other direction it still starts the row.
+                            alignSelf: 'flex-start',
                             color: theme.ink,
                             fontFamily: fontFor(600, locale),
                             fontSize: 17,
