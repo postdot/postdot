@@ -1,0 +1,91 @@
+---
+title: 'Postdot boşta 39 MiB kullanıyor, 87’den düştü'
+description: 'Alpha 7’den 0.12’ye her adımı aynı makinede ölçtük. Bellek yarıdan fazla düştü, indirilecek imaj ise büyüdü.'
+date: '2026-12-26'
+author: Hakim Saoudi
+---
+
+Kasım ayında [Postdot ve Postiz’in boşta bellek kullanımını](/blog/postdot-postiz-idle-memory)
+yayınlamıştık. O sürümden bu yana Postdot’a çok şey eklendi: bir asistan, bir görsel
+düzenleyici, daha fazla ağ ve aynı sunucuyla konuşan bir telefon uygulaması. Sıradaki
+gönderisini bekleyen bir kurulum için tüm bunların ne kadara mal olduğunu bilmek istedik
+ve yeniden ölçtük.
+
+Postdot 0.12 boşta **39 MiB** kullanıyor. Kasım ayında ölçtüğümüz sürüm olan
+0.1.0-alpha.7 ise aynı testte 87 MiB kullanıyor.
+
+## Sürüm sürüm
+
+Her satır SQLite ve yerel dosyalarla yapılmış, tek konteynerli ve içi boş yeni bir
+kurulumdur.
+
+| Sürüm         | Ortalama boşta bellek | Diskteki imaj |
+| ------------- | --------------------: | ------------: |
+| 0.1.0-alpha.7 |                87 MiB |        219 MB |
+| 0.5.0         |                88 MiB |        227 MB |
+| 0.6.0         |                86 MiB |        233 MB |
+| 0.7.0         |                90 MiB |        253 MB |
+| 0.8.0         |                92 MiB |        255 MB |
+| 0.9.1         |                38 MiB |        471 MB |
+| 0.10.0        |                39 MiB |        472 MB |
+| 0.11.1        |                39 MiB |        472 MB |
+| 0.12.0        |            **39 MiB** |        476 MB |
+
+Bellek 0.8’e kadar yavaş yavaş 92 MiB’ye çıktı. Ardından 0.9 iki şeyi aynı anda
+değiştirdi: Postdot, Bun 1.5’e geçti ve sunucusu başlangıçta Bun’ın okuyup derlediği
+dosyalar yerine tek bir derlenmiş programa dönüştü. Bunları ayrı ayrı ölçmediğimiz için
+her birinin ne kadar katkı sağladığını söyleyemiyoruz.
+
+## Maliyeti ne
+
+Aynı sürümde imaj neredeyse iki katına çıktı, 255 MB’den 471 MB’ye yükseldi. Derlenmiş
+bir sunucu kendi Bun kopyasını taşır ve imaj, araçları için bir kopya daha tutar. Bunu
+güncelleme başına bir kez indirirsiniz ve bellekte değil diskte durur.
+
+Postdot’un hazır hale gelmesi de biraz daha uzun sürüyor: yeni bir 0.12 kurulumu için
+yaklaşık 1.7 saniye, alpha 7 içinse 1.0 saniye. Yeni veritabanı da daha büyük, 1.5 yerine
+6.9 MB, çünkü takip etmesi gereken daha fazla şey var.
+
+## Gönderilerle ve biraz çalıştıktan sonra
+
+Boş bir kurulum kolay senaryodur, bu yüzden iki senaryo daha denedik.
+
+| Kurulum                                             |   0.5.0 | 0.12.0 |
+| --------------------------------------------------- | ------: | -----: |
+| Boş                                                 |  88 MiB | 39 MiB |
+| 5,000 zamanlanmış gönderi, yeniden başlatma sonrası |       - | 39 MiB |
+| Aynısı, bir çalışma oturumundan sonra               | 106 MiB | 54 MiB |
+
+Beş bin gönderi boştayken hiçbir şeyi değiştirmiyor: biri onları isteyene kadar
+veritabanında dururlar. Son satır onları istiyor. Bir betik Studio’nun dosyalarını açtı,
+ilk bin gönderiyi on kez üst üste okudu ve her seferinde otuz tanesini düzenleyicide açtı.
+Durduktan bir dakika sonra 0.12, 54 MiB tutuyordu.
+
+Bu yalnızca sunucunun belleğidir. Ajanların kullanabileceği isteğe bağlı tarayıcı kendi
+konteynerinde çalışır ve buraya dahil değildir.
+
+## Nasıl ölçtük
+
+Testleri 25 Aralık 2026’da 32 GB RAM ve Docker 29.10 kurulu bir AMD Ryzen 7 5800X iş
+istasyonunda çalıştırdık. Her imaj yayınlanmış imajdır. Her rakam üç kurulumun
+ortalamasıdır; her biri sıfırdan oluşturulmuş, hazır olduktan sonra bir dakika kendi
+haline bırakılmış, ardından beşer saniye arayla 16 kez okunmuştur.
+
+İlk denememiz hatalıydı. Makine meşguldü ve rakamlar bir turdan diğerine güvenilemeyecek
+kadar fazla değişiyordu. `docker stats` bunu dışarıda bıraktığı için sistemin takas alanına
+(swap) taşıdığı miktarı her okumaya ekledik ve yeniden başladık. Bu sayfadaki her rakam
+için sıfırda kaldı.
+
+Kasım ayına göre iki fark var: birkaç sürümün kurulumları yan yana çalıştı ve makinede
+başka programlar da çalışıyordu. Alpha 7 o zaman 83 MiB, şimdi ise 87 MiB kullandı; bu da
+farkın ne kadar etki ettiğine dair bir fikir veriyor. Postiz’i yeniden ölçmedik, dolayısıyla
+bu sayfa iki ürünü karşılaştırmıyor.
+
+[Ham okumalar, betik ve imaj özetleri](/research/idle-memory-2026-12-25/README.md) bu
+yazıyla birlikte yayınlanmıştır.
+
+## Deneyin
+
+Zaten sahip olduğunuz bir sunucuda [Postdot’u tek komutla kurun](/docs/installation). Zaten
+çalıştırıyorsanız [güncelleyin](/docs/upgrade): daha az bellek kullanmak için hiçbir şey
+yapılandırmanız gerekmez.
