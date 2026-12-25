@@ -222,12 +222,16 @@ describe('assistant usage routes', () => {
             expect(read.status).toBe(200)
             const body = (await read.json()) as {
                 installation: { totalTokens: number }
+                perUser: { userId: string; name: string | null; totalTokens: number }[]
                 budgets: {
                     monthlyUserTokenCap: number | null
                     monthlyImageGenerationCap: number | null
                 }
             }
             expect(body.installation.totalTokens).toBe(42)
+            expect(body.perUser).toEqual([
+                expect.objectContaining({ userId: 'ada', name: 'Ada', totalTokens: 42 }),
+            ])
             expect(body.budgets.monthlyUserTokenCap).toBeNull()
             expect(body.budgets.monthlyImageGenerationCap).toBeNull()
 

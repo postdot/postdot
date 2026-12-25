@@ -35,6 +35,7 @@ export interface AssistantUsageTotals {
 
 export interface AssistantUserUsage extends AssistantUsageTotals {
     readonly userId: string
+    readonly name: string | null
 }
 
 export interface AssistantUsageSummary {
@@ -84,6 +85,11 @@ function monthStartOf(timestamp: number): number {
     return Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1)
 }
 
+function normalizeUserName(value: string | null | undefined): string | null {
+    if (typeof value !== 'string') return null
+    const trimmed = value.trim()
+    return trimmed === '' ? null : trimmed
+}
 function totalsOf(row: UsageTotalsRow | null | undefined): AssistantUsageTotals {
     if (row === null || row === undefined) return emptyTotals
     return {
@@ -143,18 +149,24 @@ export function createAssistantUsageStore(
     `)
 
     const perUserStatement = sql.statement<
-        UsageTotalsRow & { readonly userId: string },
+        UsageTotalsRow & { readonly userId: string; readonly name: string | null },
         [number, number]
     >(`
-        select user_id as "userId",
-               coalesce(sum(input_tokens), 0) as "inputTokens",
-               coalesce(sum(output_tokens), 0) as "outputTokens",
-               coalesce(sum(total_tokens), 0) as "totalTokens",
+        select e.user_id as "userId",
+               u.name as "name",
+               coalesce(sum(e.input_tokens), 0) as "inputTokens",
+               coalesce(sum(e.output_tokens), 0) as "outputTokens",
+               coalesce(sum(e.total_tokens), 0) as "totalTokens",
                count(*) as "events"
-        from assistant_usage_events
-        where created_at >= ?1 and created_at < ?2
-        group by user_id
-        order by user_id
+        from assistant_usage_events e
+        left join "user" u on u.id = e.user_id
+        where e.created_at >= ?1 and e.created_at < ?2
+        group by e.user_id, u.name
+        order by e.user_id
+    `)
+
+    const userNameStatement = sql.statement<{ readonly name: string | null }, [string]>(`
+        select name from "user" where id = ?1
     `)
 
     const readBudgetStatement = sql.statement<BudgetRow, []>(`
@@ -260,15 +272,29 @@ export function createAssistantUsageStore(
                 await installationTotalsStatement.get(monthStart, nextMonthStart)
             )
             const rows = await perUserStatement.all(monthStart, nextMonthStart)
-            const perUser = rows.map(row => ({ userId: row.userId, ...totalsOf(row) }))
+            const perUser = rows.map(row => ({
+                userId: row.userId,
+                name: normalizeUserName(row.name),
+                ...totalsOf(row),
+            }))
             let user: AssistantUsageSummary['user'] = null
             if (options?.userId !== undefined) {
                 const found = perUser.find(row => row.userId === options.userId)
-                user = found ?? {
-                    userId: options.userId,
-                    ...totalsOf(
-                        await userTotalsStatement.get(monthStart, nextMonthStart, options.userId)
-                    ),
+                if (found !== undefined) {
+                    user = found
+                } else {
+                    const userRow = await userNameStatement.get(options.userId)
+                    user = {
+                        userId: options.userId,
+                        name: normalizeUserName(userRow?.name),
+                        ...totalsOf(
+                            await userTotalsStatement.get(
+                                monthStart,
+                                nextMonthStart,
+                                options.userId
+                            )
+                        ),
+                    }
                 }
             }
             return { monthStart, installation, perUser, user }

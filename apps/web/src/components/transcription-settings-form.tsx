@@ -1,3 +1,11 @@
+import {
+    parseTranscriptionMaxSeconds,
+    transcriptionFormStart,
+    transcriptionKeepsKey,
+    transcriptionLanguages,
+    transcriptionPayload,
+    type TranscriptionFormState,
+} from '@postdot/core/assistant-settings-forms'
 import { Button } from '@postdot/ui/components/button'
 import { Disclosure } from '@postdot/ui/components/disclosure'
 import { Input } from '@postdot/ui/components/input'
@@ -39,31 +47,13 @@ type TranscriptionSettings = Awaited<ReturnType<typeof api.getTranscriptionSetti
 
 const queryKey = ['installation-transcription'] as const
 
-const languageOptions = [
-    ['', () => m.transcription_settings_language_auto_label()],
-    ['en', () => 'English'],
-    ['fr', () => 'Français'],
-    ['es', () => 'Español'],
-    ['de', () => 'Deutsch'],
-    ['it', () => 'Italiano'],
-    ['pt', () => 'Português'],
-    ['nl', () => 'Nederlands'],
-    ['pl', () => 'Polski'],
-    ['ja', () => '日本語'],
-    ['zh', () => '中文'],
-    ['ko', () => '한국어'],
-    ['ar', () => 'العربية'],
-    ['ru', () => 'Русский'],
-    ['tr', () => 'Türkçe'],
-] as const
-
-function sameOrigin(left: string, right: string): boolean {
-    try {
-        return new URL(left.trim()).origin === new URL(right.trim()).origin
-    } catch {
-        return false
-    }
-}
+const languageOptions = transcriptionLanguages.map(
+    ({ code, nativeName }) =>
+        [
+            code,
+            code === '' ? () => m.transcription_settings_language_auto_label() : () => nativeName,
+        ] as const
+)
 
 /** Dictation for the assistant composer (SPEC-019): off until a transcription model is set. */
 export function TranscriptionSettingsForm() {
@@ -98,43 +88,22 @@ function TranscriptionFields({
     readonly onSaved: (value: TranscriptionSettings) => void
 }) {
     useLanguage()
-    const [form, setForm] = useState(() => ({
-        enabled: initial.enabled,
-        provider: initial.provider,
-        baseUrl: initial.baseUrl,
-        model: initial.model,
-        maxSeconds: String(initial.maxSeconds),
-        language: initial.language ?? '',
-        vocabulary: initial.vocabulary ?? '',
-        apiKey: undefined as string | null | undefined,
-    }))
+    const [form, setForm] = useState<TranscriptionFormState>(() => transcriptionFormStart(initial))
     const [saved, setSaved] = useState(initial)
     const [dirty, setDirty] = useState(false)
     const [pending, setPending] = useState<'save' | 'test' | null>(null)
     const [notice, setNotice] = useTransientStatus()
     const [error, setError] = useState<string | null>(null)
 
-    function update(patch: Partial<typeof form>) {
+    function update(patch: Partial<TranscriptionFormState>) {
         setForm(previous => ({ ...previous, ...patch }))
         setDirty(true)
         setNotice(null)
         setError(null)
     }
 
-    const parsedMaxSeconds = /^\d+$/.test(form.maxSeconds.trim())
-        ? Number.parseInt(form.maxSeconds.trim(), 10)
-        : Number.NaN
-    const maxSecondsInvalid =
-        !Number.isSafeInteger(parsedMaxSeconds) || parsedMaxSeconds < 10 || parsedMaxSeconds > 600
-
-    const input = () => {
-        const { apiKey, maxSeconds: _raw, ...rest } = form
-        return {
-            ...rest,
-            maxSeconds: maxSecondsInvalid ? saved.maxSeconds : parsedMaxSeconds,
-            ...(apiKey === undefined ? {} : { apiKey }),
-        }
-    }
+    const maxSecondsInvalid = parseTranscriptionMaxSeconds(form.maxSeconds) === undefined
+    const input = () => transcriptionPayload(form, saved.maxSeconds)
 
     async function save(event: FormEvent) {
         event.preventDefault()
@@ -194,11 +163,7 @@ function TranscriptionFields({
         }
     }
 
-    const keyKept =
-        saved.hasApiKey &&
-        form.apiKey !== null &&
-        form.provider === saved.provider &&
-        (form.provider !== 'openai-compatible' || sameOrigin(form.baseUrl, saved.baseUrl))
+    const keyKept = transcriptionKeepsKey(form, saved)
     return (
         <SettingsSection
             info={m.transcription_settings_description()}
@@ -468,16 +433,7 @@ function TranscriptionFields({
                     pending={pending !== null}
                     onSave={() => submitForm('transcription-settings-form')}
                     onDiscard={() => {
-                        setForm({
-                            enabled: saved.enabled,
-                            provider: saved.provider,
-                            baseUrl: saved.baseUrl,
-                            model: saved.model,
-                            maxSeconds: String(saved.maxSeconds),
-                            language: saved.language ?? '',
-                            vocabulary: saved.vocabulary ?? '',
-                            apiKey: undefined,
-                        })
+                        setForm(transcriptionFormStart(saved))
                         setDirty(false)
                         setError(null)
                         setNotice(null)

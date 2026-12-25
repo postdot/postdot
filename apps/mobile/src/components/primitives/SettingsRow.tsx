@@ -20,6 +20,7 @@ export function SettingsRow({
     onPress,
     selected = false,
     destructive = false,
+    disabled = false,
     showChevron,
     testID,
 }: {
@@ -29,15 +30,17 @@ export function SettingsRow({
     readonly onPress?: () => void
     readonly selected?: boolean
     readonly destructive?: boolean
+    readonly disabled?: boolean
     readonly showChevron?: boolean
     readonly testID?: string
 }) {
     const { locale, theme, rtl } = useApp()
+    const interactive = onPress !== undefined && !disabled
     const chevron = showChevron ?? (onPress !== undefined && !selected)
     const labelColor = destructive ? theme.danger : theme.ink
 
     function handlePress() {
-        if (onPress === undefined) return
+        if (!interactive) return
         if (process.env.EXPO_OS !== 'web') {
             void Haptics.selectionAsync().catch(() => undefined)
         }
@@ -49,8 +52,8 @@ export function SettingsRow({
             testID={testID}
             accessibilityRole={onPress !== undefined ? 'button' : undefined}
             accessibilityLabel={value !== undefined ? `${label}: ${value}` : label}
-            accessibilityState={onPress !== undefined ? { selected } : undefined}
-            disabled={onPress === undefined}
+            accessibilityState={onPress !== undefined ? { selected, disabled } : undefined}
+            disabled={!interactive}
             onPress={handlePress}
             style={({ pressed }) => ({
                 flexDirection: 'row',
@@ -59,7 +62,8 @@ export function SettingsRow({
                 minHeight: 52,
                 paddingHorizontal: 16,
                 paddingVertical: 6,
-                backgroundColor: pressed && onPress !== undefined ? theme.recessed : 'transparent',
+                opacity: disabled ? 0.45 : 1,
+                backgroundColor: pressed && interactive ? theme.recessed : 'transparent',
             })}>
             {icon !== undefined ? (
                 <View style={{ width: 24, alignItems: 'center' }}>{icon}</View>

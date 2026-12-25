@@ -16,6 +16,7 @@ import {
     getPersonalNotificationSettings,
     isAuthenticationError,
     listAssistantModelChoices,
+    readInstallationAccess,
     setPersonalNotificationPreference,
 } from '../lib/api'
 import { askBefore } from '../lib/ask'
@@ -73,6 +74,10 @@ export function SettingsScreen({ onClose }: { readonly onClose: () => void }) {
         [connection]
     )
     const assistant = useCachedQuery(queryKeys.assistantModels(), loadAssistant)
+    const access = useCachedQuery(connection === null ? null : queryKeys.access(), signal =>
+        readInstallationAccess(connection!, signal)
+    )
+    const canManageAssistant = access.data?.isAdmin === true
     const assistantState =
         assistant.data === undefined
             ? ''
@@ -231,10 +236,16 @@ export function SettingsScreen({ onClose }: { readonly onClose: () => void }) {
                 </GroupedSection>
 
                 <GroupedSection title={t('assistant_title')}>
+                    {canManageAssistant ? (
+                        <SettingsRow
+                            label={say('assistant_title')}
+                            value={assistantState}
+                            onPress={() => router.push('/assistant/settings')}
+                        />
+                    ) : null}
                     <SettingsRow
-                        label={say('assistant_settings_title')}
-                        value={assistantState}
-                        onPress={() => router.push('/assistant/settings')}
+                        label={say('nav_preferences_assistant_memory')}
+                        onPress={() => router.push('/assistant/memory')}
                     />
                 </GroupedSection>
 
