@@ -185,10 +185,9 @@ export interface CompositionPayload {
  * The composition save for the composer's current fields. Every editable
  * publication is listed against its loaded draft revision with the
  * edited source projected into its shape (see the module note), and a
- * schedule the person actually changed (against the loaded prefill time)
- * is sent only for publications that were already scheduled (the endpoint
- * reschedules those; it does not promote drafts). An unchanged chip sends
- * no time at all, so publications keep their own different times.
+ * time the person actually changed is sent only for publications that were
+ * already scheduled (the endpoint reschedules those; it does not promote
+ * drafts).
  */
 export function buildCompositionPayload(input: {
     readonly post: SourcePostLike
@@ -197,8 +196,8 @@ export function buildCompositionPayload(input: {
     readonly text: string
     readonly format: PostTextFormat
     readonly media: readonly SourceMediaRef[]
-    readonly scheduledAt: number | null
-    readonly initialScheduledAt: number | null
+    /** The time a publication moves to, or null when nobody changed it. */
+    readonly newTimeOf: (publication: PostEditPublication) => number | null
     /** Writes the messages a channel has of its own in the content about to be saved. */
     readonly ownContent?: (
         channelId: string,
@@ -240,15 +239,13 @@ export function buildCompositionPayload(input: {
                     input.ownContent === undefined || publication.content === null
                         ? projected
                         : input.ownContent(publication.channelId, projected ?? publication.content)
+                const newTime =
+                    publication.state === 'scheduled' ? input.newTimeOf(publication) : null
                 return {
                     publicationId: publication.id,
                     expectedRevision: publication.draftRevision,
                     ...(targetContent !== null ? { targetContent } : {}),
-                    ...(publication.state === 'scheduled' &&
-                    input.scheduledAt !== null &&
-                    input.scheduledAt !== input.initialScheduledAt
-                        ? { scheduledAt: input.scheduledAt }
-                        : {}),
+                    ...(newTime === null ? {} : { scheduledAt: newTime }),
                 }
             }),
     }

@@ -1142,6 +1142,35 @@ export async function listPublicationsPage(
 }
 
 /** The best-time hint for one channel: ranked weekday and hour slots, or the honest insufficient line. */
+/** The next posting time these channels all have free. */
+export async function findFreeSlot(
+    client: PostdotClient,
+    projectId: string,
+    channelIds: readonly string[],
+    signal?: AbortSignal
+): Promise<{ readonly hasSlots: boolean; readonly at: number | null }> {
+    return withReadSignal(signal, async () => {
+        // Typed here for the same reason as the promotion of a draft.
+        const channels = client.api.projects({ projectId }).channels as unknown as {
+            readonly 'find-slots': {
+                post(
+                    input: { readonly channelIds: readonly string[]; readonly count: number },
+                    options?: ReturnType<typeof readOptions>
+                ): Promise<
+                    TreatyLikeResult<{
+                        readonly hasSlots: boolean
+                        readonly slots: readonly { readonly at: number }[]
+                    }>
+                >
+            }
+        }
+        const found = unwrap(
+            await channels['find-slots'].post({ channelIds, count: 1 }, readOptions(signal))
+        )
+        return { hasSlots: found.hasSlots, at: found.slots[0]?.at ?? null }
+    })
+}
+
 export async function getChannelBestTime(
     client: PostdotClient,
     projectId: string,
@@ -2331,12 +2360,18 @@ export function channelImageUrl(channel: unknown): string | null {
  */
 export type CreateIntent =
     | { readonly kind: 'now' }
-    | { readonly kind: 'later'; readonly scheduledAt: number }
+    | {
+          readonly kind: 'later'
+          readonly scheduledAt: number
+          /** The channels with a time of their own; null leaves one a draft. */
+          readonly own?: Readonly<Record<string, number | null>>
+      }
     | { readonly kind: 'draft' }
 
 export function publicationForIntent(
     intent: CreateIntent,
-    deliveryMode: 'manual' | 'automatic'
+    deliveryMode: 'manual' | 'automatic',
+    channelId?: string
 ): {
     readonly deliveryMode: 'manual' | 'automatic'
     readonly scheduledAt: number | null
@@ -2346,8 +2381,10 @@ export function publicationForIntent(
         case 'now':
             // The server's clock says when now is: the phone's now is past on arrival.
             return { deliveryMode, scheduledAt: null, publishNow: true }
-        case 'later':
-            return { deliveryMode, scheduledAt: intent.scheduledAt }
+        case 'later': {
+            const own = channelId === undefined ? undefined : intent.own?.[channelId]
+            return { deliveryMode, scheduledAt: own === undefined ? intent.scheduledAt : own }
+        }
         case 'draft':
             return { deliveryMode, scheduledAt: null }
     }
@@ -2406,7 +2443,11 @@ export async function createPost(
                 ...(input.contents?.[channelId] === undefined
                     ? {}
                     : { targetContent: input.contents[channelId] }),
-                ...publicationForIntent(input.intent, input.delivery?.(channelId) ?? 'manual'),
+                ...publicationForIntent(
+                    input.intent,
+                    input.delivery?.(channelId) ?? 'manual',
+                    channelId
+                ),
             })),
         })
     )

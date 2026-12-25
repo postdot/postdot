@@ -1,4 +1,5 @@
 import type { PickedMediaFile } from './api'
+import { parsePlans, type ChannelPlans } from './channel-plans'
 import { parseVersions, type ChannelVersions } from './compose-versions'
 import type { CivilDateTime } from './dates'
 import type { LibraryAttachment } from './media-library'
@@ -23,6 +24,8 @@ export interface ComposeDraft {
     readonly tagIds?: readonly string[]
     readonly mode: 'now' | 'later'
     readonly civil: CivilDateTime | null
+    /** The channels with a time or a way of publishing of their own. */
+    readonly plans?: ChannelPlans
     readonly media: readonly PickedMediaFile[]
     /** Project library assets attached from the library picker, by server id. */
     readonly libraryMedia?: readonly LibraryAttachment[]
@@ -166,6 +169,7 @@ export function parseComposeDraft(raw: string): ComposeDraft | null {
         tagIds: stringList(parsed.tagIds),
         mode: parsed.mode === 'later' && civil !== null ? 'later' : 'now',
         civil,
+        plans: parsePlans(parsed.plans, civilValue),
         media: mediaReferences(parsed.media),
         libraryMedia: libraryReferences(parsed.libraryMedia),
         ...(Array.isArray(parsed.mediaOrder) ? { mediaOrder: stringList(parsed.mediaOrder) } : {}),
@@ -183,6 +187,7 @@ function serializeComposeDraft(draft: ComposeDraft): string {
         tagIds: [...(draft.tagIds ?? [])],
         mode: draft.mode,
         civil: draft.civil,
+        plans: draft.plans ?? {},
         libraryMedia: (draft.libraryMedia ?? []).map(attachment => ({
             assetId: attachment.assetId,
             fileName: attachment.fileName,
@@ -309,6 +314,7 @@ export interface ComposeSnapshot {
     readonly tagIds: readonly string[]
     readonly mode: 'now' | 'later'
     readonly civil: CivilDateTime
+    readonly plans: ChannelPlans
 }
 
 export function composeSnapshot(input: {
@@ -322,6 +328,7 @@ export function composeSnapshot(input: {
     readonly tagIds?: Iterable<string>
     readonly mode: 'now' | 'later'
     readonly civil: CivilDateTime
+    readonly plans?: ChannelPlans
 }): ComposeSnapshot {
     const mediaAltTexts: Record<string, string> = {}
     for (const file of input.media) {
@@ -344,6 +351,7 @@ export function composeSnapshot(input: {
         tagIds: [...(input.tagIds ?? [])],
         mode: input.mode,
         civil: input.civil,
+        plans: input.plans ?? {},
     }
 }
 
@@ -357,7 +365,10 @@ function sameStringSet(a: readonly string[], b: readonly string[]): boolean {
     return true
 }
 
-function sameVersions(a: ChannelVersions, b: ChannelVersions): boolean {
+function sameByChannel(
+    a: Readonly<Record<string, unknown>>,
+    b: Readonly<Record<string, unknown>>
+): boolean {
     const ids = new Set([...Object.keys(a), ...Object.keys(b)])
     return [...ids].every(id => JSON.stringify(a[id]) === JSON.stringify(b[id]))
 }
@@ -391,12 +402,13 @@ export function hasUnsavedComposeChanges(
     if (current.mediaOrder.some((key, index) => key !== initial.mediaOrder[index])) return true
     if (JSON.stringify(current.mediaAltTexts) !== JSON.stringify(initial.mediaAltTexts)) return true
     if (!sameStringSet(current.channelIds, initial.channelIds)) return true
-    if (!sameVersions(current.versions, initial.versions)) return true
+    if (!sameByChannel(current.versions, initial.versions)) return true
     if (!sameStringSet(current.tagIds, initial.tagIds)) return true
     if (current.mode !== initial.mode) return true
     // The picked time only counts while scheduling: with "now" selected the
     // seeded civil value drifts between openings and must not read as an edit.
     if (current.mode === 'later' && !sameCivil(current.civil, initial.civil)) return true
+    if (!sameByChannel(current.plans, initial.plans)) return true
     return false
 }
 

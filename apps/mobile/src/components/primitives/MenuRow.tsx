@@ -14,12 +14,15 @@ export function MenuRow({
     value,
     icon,
     groups,
+    strong = false,
     disabled = false,
 }: {
     readonly label: string
     readonly value: string
     readonly icon?: ReactNode
     readonly groups: MenuProps['groups']
+    /** The value was chosen for this row alone: it reads as clearly as the label. */
+    readonly strong?: boolean
     readonly disabled?: boolean
 }) {
     const { locale, theme } = useApp()
@@ -59,8 +62,8 @@ export function MenuRow({
                 <Text
                     numberOfLines={1}
                     style={{
-                        color: theme.muted,
-                        fontFamily: fontFor(400, locale),
+                        color: strong ? theme.ink : theme.muted,
+                        fontFamily: fontFor(strong ? 500 : 400, locale),
                         fontSize: 15,
                         ...contentTextStyle(value),
                     }}>

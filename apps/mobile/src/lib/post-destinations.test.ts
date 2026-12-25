@@ -48,7 +48,12 @@ const conflict = {
         warnings: [],
     },
 }
-const drafts = ['a', 'b', 'c'].map(id => ({ id, channelId: `on-${id}`, planned: false }))
+const drafts = ['a', 'b', 'c'].map(id => ({
+    id,
+    channelId: `on-${id}`,
+    scheduledAt: id === 'c' ? 43 : 42,
+    planned: false,
+}))
 
 describe('scheduling drafts', () => {
     it('stops where a cadence objects and goes on once agreed', async () => {
@@ -60,9 +65,9 @@ describe('scheduling drafts', () => {
                 : { status: 200, body: editor(8) }
         })
         const delivery = (id: string) => (id === 'on-a' ? 'automatic' : 'manual')
-        const stopped = await scheduleDrafts(client, 'p', drafts, 42, delivery)
+        const stopped = await scheduleDrafts(client, 'p', drafts, delivery)
         expect(stopped?.left.map(({ id }) => id)).toEqual(['b', 'c'])
-        expect(await scheduleDrafts(client, 'p', stopped!.left, 42, delivery, 'agreed')).toBeNull()
+        expect(await scheduleDrafts(client, 'p', stopped!.left, delivery, 'agreed')).toBeNull()
 
         const promoted = calls.filter(({ method }) => method === 'POST')
         expect(promoted.map(({ path }) => path.split('/')[1])).toEqual(['a', 'b', 'b', 'c'])
@@ -75,7 +80,7 @@ describe('scheduling drafts', () => {
         // An agreement covers the draft that asked for it, never the next one.
         expect(promoted[3]!.body).toEqual({
             expectedRevision: 7,
-            scheduledAt: 42,
+            scheduledAt: 43,
             deliveryMode: 'manual',
             expectedPublicationUpdatedAt: 9,
         })

@@ -337,6 +337,8 @@ export const queryKeys = {
         `${queryKeys.project(projectId)}remote-edit:${publicationId}`,
     publicationReviewLinks: (projectId: string, publicationId: string) =>
         `${queryKeys.project(projectId)}review-links:${publicationId}`,
+    freeSlot: (projectId: string, channelIds: readonly string[]) =>
+        `${queryKeys.project(projectId)}free-slot:${[...channelIds].sort().join(',')}`,
     bestTime: (projectId: string, channelId: string) =>
         `${queryKeys.project(projectId)}best-time:${channelId}`,
     assistantBlock: (projectId: string, name: string) =>

@@ -70,6 +70,7 @@ function updatedAt(publication: object): number {
 export interface DraftToSchedule {
     readonly id: string
     readonly channelId: string
+    readonly scheduledAt: number
     /** A planned post keeps waiting for its confirmation at the new time. */
     readonly planned: boolean
 }
@@ -83,7 +84,6 @@ export async function scheduleDrafts(
     client: PostdotClient,
     projectId: string,
     drafts: readonly DraftToSchedule[],
-    scheduledAt: number,
     deliveryOf: DeliveryOf,
     cadenceConfirmation?: string
 ): Promise<{
@@ -95,7 +95,7 @@ export async function scheduleDrafts(
         try {
             await promotePublicationDraft(client, projectId, draft.id, {
                 expectedRevision: editor.draft.revision ?? 1,
-                scheduledAt,
+                scheduledAt: draft.scheduledAt,
                 deliveryMode: deliveryOf(draft.channelId),
                 // The server changes how a post is published only for whoever saw it as it is.
                 expectedPublicationUpdatedAt: updatedAt(editor.publication),
