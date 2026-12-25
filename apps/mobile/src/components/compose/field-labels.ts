@@ -291,6 +291,21 @@ export function fieldErrorText(
     return say('editor_field_invalid')
 }
 
+/**
+ * The same problem said away from its field: under the message, "Check this
+ * value." points at nothing, so the field's name comes first unless it is
+ * already in the sentence.
+ */
+export function namedFieldErrorText(
+    ...args: Parameters<typeof fieldErrorText>
+): string | undefined {
+    const [field, , builtIn, , say] = args
+    const detail = fieldErrorText(...args)
+    if (detail === undefined) return undefined
+    const label = fieldLabelFor(field, builtIn, say)
+    return detail.includes(label) ? detail : `${label}: ${detail}`
+}
+
 /** Format a poll duration in seconds, milliseconds or hours using Studio's own words. */
 export function formatPollDuration(
     value: number,

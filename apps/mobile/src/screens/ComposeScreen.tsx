@@ -40,7 +40,7 @@ import {
     uploadConsentToken,
 } from '../components/compose/ChannelFields'
 import { ComposeMediaStrip } from '../components/compose/ComposeMediaStrip'
-import { fieldErrorText } from '../components/compose/field-labels'
+import { namedFieldErrorText } from '../components/compose/field-labels'
 import {
     MissingFieldsNotice,
     type ComposeFieldJump,
@@ -1046,7 +1046,7 @@ export function ComposeScreen({
                 if (field === undefined || field.kind === 'media') continue
                 if (seenPaths.has(field.path)) continue
                 seenPaths.add(field.path)
-                const detail = fieldErrorText(field, issue, state.builtIn, locale, say)
+                const detail = namedFieldErrorText(field, issue, state.builtIn, locale, say)
                 if (detail === undefined) continue
                 jumps.push({
                     id: `${id}:${field.path}`,
