@@ -6256,7 +6256,7 @@
     "capture_missing_title": "ไม่มีสิ่งที่แชร์รออยู่",
     "capture_missing_description": "ใช้ไปแล้ว เก่ากว่าหนึ่งวัน หรือส่งมาไม่ถึง แชร์อีกครั้งจากแอปเดิม",
     "capture_left_out_title": "ไฟล์ที่เพิ่มไม่ได้",
-    "capture_no_room": "อุปกรณ์นี้มีพื้นที่ไม่พอเก็บบางไฟล์",
+    "capture_no_room_hint": "อุปกรณ์นี้มีพื้นที่ไม่พอเก็บบางไฟล์",
     "capture_upload_failed": "อัปโหลด {filename} ไม่สำเร็จ ลองอีกครั้ง หรือนำไฟล์ออกเพื่อทำต่อ",
     "capture_read_only": "คุณอ่าน {project} ได้ แต่เพิ่มเนื้อหาไม่ได้",
     "preferences_device_title": "อุปกรณ์นี้",

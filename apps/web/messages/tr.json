@@ -6262,7 +6262,7 @@
     "capture_missing_title": "Bekleyen paylaşım yok",
     "capture_missing_description": "Zaten kullanıldı, bir günden eski ya da ulaşmadı. Diğer uygulamadan yeniden paylaşın.",
     "capture_left_out_title": "Eklenemeyen dosyalar",
-    "capture_no_room": "Bu cihazda bazı dosyaları saklayacak yer kalmamıştı.",
+    "capture_no_room_hint": "Bu cihazda bazı dosyaları saklayacak yer kalmamıştı.",
     "capture_upload_failed": "{filename} yüklenmedi. Yeniden deneyin ya da onsuz devam etmek için kaldırın.",
     "capture_read_only": "{project} projesini okuyabilirsiniz ama ekleme yapamazsınız.",
     "preferences_device_title": "Bu cihaz",

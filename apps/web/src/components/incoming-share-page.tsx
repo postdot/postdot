@@ -278,7 +278,7 @@ function ShareForm({ share }: { readonly share: IncomingShare }) {
                                 {mediaRestrictionMessage(file, policy, locale)}
                             </li>
                         ))}
-                        {share.missed > 0 ? <li>{m.capture_no_room()}</li> : null}
+                        {share.missed > 0 ? <li>{m.capture_no_room_hint()}</li> : null}
                     </ul>
                 </div>
             ) : null}

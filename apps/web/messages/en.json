@@ -6262,7 +6262,7 @@
     "capture_missing_title": "No share is waiting",
     "capture_missing_description": "It was already used, is more than a day old, or did not arrive. Share again from the other app.",
     "capture_left_out_title": "Files that cannot be added",
-    "capture_no_room": "This device had no room left to keep some files.",
+    "capture_no_room_hint": "This device had no room left to keep some files.",
     "capture_upload_failed": "{filename} was not uploaded. Try again, or remove it to go on without it.",
     "capture_read_only": "You can read {project}, but not add to it.",
     "preferences_device_title": "This device",

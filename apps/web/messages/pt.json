@@ -6360,7 +6360,7 @@
     "capture_missing_title": "Nenhum compartilhamento à espera",
     "capture_missing_description": "Já foi usado, tem mais de um dia ou não chegou. Compartilhe de novo a partir do outro app.",
     "capture_left_out_title": "Arquivos que não podem ser adicionados",
-    "capture_no_room": "Este dispositivo não tinha espaço para guardar alguns arquivos.",
+    "capture_no_room_hint": "Este dispositivo não tinha espaço para guardar alguns arquivos.",
     "capture_upload_failed": "{filename} não foi enviado. Tente novamente ou remova o arquivo para continuar sem ele.",
     "capture_read_only": "Você pode ler {project}, mas não adicionar conteúdo.",
     "preferences_device_title": "Este dispositivo",

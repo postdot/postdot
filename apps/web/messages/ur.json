@@ -6262,7 +6262,7 @@
     "capture_missing_title": "کوئی شیئر منتظر نہیں",
     "capture_missing_description": "یہ پہلے استعمال ہو چکا، ایک دن سے پرانا ہے یا پہنچا نہیں۔ دوسری ایپ سے دوبارہ شیئر کریں۔",
     "capture_left_out_title": "فائلیں جو شامل نہیں ہو سکتیں",
-    "capture_no_room": "اس آلے پر کچھ فائلیں رکھنے کی جگہ باقی نہیں تھی۔",
+    "capture_no_room_hint": "اس آلے پر کچھ فائلیں رکھنے کی جگہ باقی نہیں تھی۔",
     "capture_upload_failed": "{filename} اپ لوڈ نہیں ہوئی۔ دوبارہ کوشش کریں، یا اسے ہٹا کر آگے بڑھیں۔",
     "capture_read_only": "آپ {project} پڑھ سکتے ہیں، مگر اس میں کچھ شامل نہیں کر سکتے۔",
     "preferences_device_title": "یہ آلہ",

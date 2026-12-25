@@ -6256,7 +6256,7 @@
     "capture_missing_title": "대기 중인 공유가 없습니다",
     "capture_missing_description": "이미 사용했거나, 하루가 지났거나, 도착하지 않았습니다. 원래 앱에서 다시 공유하세요.",
     "capture_left_out_title": "추가할 수 없는 파일",
-    "capture_no_room": "이 기기에 공간이 부족해 일부 파일을 보관하지 못했습니다.",
+    "capture_no_room_hint": "이 기기에 공간이 부족해 일부 파일을 보관하지 못했습니다.",
     "capture_upload_failed": "{filename} 파일을 업로드하지 못했습니다. 다시 시도하거나 제거하고 계속하세요.",
     "capture_read_only": "{project}의 내용을 볼 수 있지만 추가할 수는 없습니다.",
     "preferences_device_title": "이 기기",
