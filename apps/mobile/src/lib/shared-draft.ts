@@ -124,7 +124,8 @@ export function contentFromDraft(
             target: {
                 id: input.targetIds?.get(channelId) ?? `phone-${channelId}`,
                 channelId,
-                content: version?.text ?? draft.text,
+                // Empty follows the post: a copy of its text would stay behind when Studio edits it.
+                content: version?.text ?? '',
                 deliveryMode: input.automatic.has(channelId)
                     ? (plan?.delivery ?? (byHand ? 'manual' : 'automatic'))
                     : ('manual' as const),

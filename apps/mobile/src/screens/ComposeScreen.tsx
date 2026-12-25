@@ -1970,7 +1970,11 @@ export function ComposeScreen({
             const drafts = publications.flatMap(({ id, channelId: at, state, scheduledAt }) => {
                 const time = timeOf(at)
                 const waits = state === 'draft' || state === 'planned'
-                if (time === null || !waits || !timeChosen) return []
+                // A channel added here takes the post's time; a draft that was waiting without
+                // one stays a draft until somebody dates it.
+                const added =
+                    state === 'draft' && scheduledAt === null && plans[at]?.civil === undefined
+                if (time === null || !waits || !(timeChosen || added)) return []
                 if (state === 'planned' && sameMinute(time, scheduledAt)) return []
                 return [{ id, channelId: at, scheduledAt: time, planned: state === 'planned' }]
             })

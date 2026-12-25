@@ -67,7 +67,7 @@ describe('the draft as the server keeps it', () => {
             {
                 id: 'phone-yt',
                 channelId: 'yt',
-                content: 'For everyone',
+                content: '',
                 deliveryMode: 'automatic',
                 scheduledAt: '2027-01-07T12:00',
                 fields: { '/title': 'A film' },
@@ -75,7 +75,7 @@ describe('the draft as the server keeps it', () => {
             {
                 id: 'phone-hand',
                 channelId: 'hand',
-                content: 'For everyone',
+                content: '',
                 deliveryMode: 'manual',
                 scheduledAt: '2027-01-07T09:00',
             },

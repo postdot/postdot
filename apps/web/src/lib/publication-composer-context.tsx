@@ -1,7 +1,8 @@
-import { adaptSourceContentToProfile,
+import {
+    adaptSourceContentToProfile,
     applyTargetFieldValues,
     createSubmissionNames,
- } from '@postdot/core'
+} from '@postdot/core'
 import { toast } from '@postdot/ui/components/toast'
 import { useQueryClient } from '@tanstack/react-query'
 import {
@@ -191,11 +192,21 @@ function useComposerSession() {
                         )!
                         const channel = activeChannels.find(item => item.id === input.channelId)!
                         const copy = target.content.trim()
+                        // The replies the split wrote while composing belong to this channel
+                        // as much as its first message does (QA N2).
+                        const thread = (target.thread ?? [])
+                            .map(message => ({ text: message.text }))
+                            .filter(message => message.text.trim() !== '')
                         // Preserve the existing article override, including title-only drafts.
                         const preserveEmptyHeadline = await preservesEmptyHeadline(
                             channel.execution
                         )
-                        if (copy === '' && !preserveEmptyHeadline && target.fields === undefined)
+                        if (
+                            copy === '' &&
+                            thread.length === 0 &&
+                            target.fields === undefined &&
+                            !preserveEmptyHeadline
+                        )
                             return input
                         const { active } = await api.getChannelProfileState(
                             project.id,
@@ -218,11 +229,6 @@ function useComposerSession() {
                             target.fields === undefined
                                 ? adapted
                                 : applyTargetFieldValues(adapted, target.fields)
-                        // The replies the split wrote while composing belong to this channel
-                        // as much as its first message does (QA N2).
-                        const thread = (target.thread ?? [])
-                            .map(message => ({ text: message.text }))
-                            .filter(message => message.text.trim() !== '')
                         return {
                             ...input,
                             targetContent:

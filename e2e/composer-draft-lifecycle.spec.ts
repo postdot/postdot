@@ -266,3 +266,83 @@ async function scheduleChannel(
     await page.keyboard.press('Escape')
     await page.keyboard.press('Escape')
 }
+
+// The phone app writes the same draft. What it says for one network alone has no field in the
+// new-post page yet: Studio keeps it while the person writes, and publishes it with the rest.
+test('a draft begun on the phone keeps what it says for one network until it is posted', async ({
+    page,
+}) => {
+    await authenticateAsAdmin(page)
+    const made = await page.request.post('/api/projects', { data: { name: 'Two screens desk' } })
+    expect(made.status()).toBe(201)
+    const { project } = (await made.json()) as { project: { id: string } }
+    const base = `/api/projects/${project.id}`
+    const channelMade = await page.request.post(`${base}/channels`, {
+        data: { name: 'Community desk', profile: 'mastodon' },
+    })
+    expect(channelMade.status()).toBe(201)
+    const { channel } = (await channelMade.json()) as { channel: { id: string } }
+    const poll = { options: ['Tutorials', 'Stories'], expiresIn: 604_800 }
+    const saved = await page.request.put(`${base}/publication-composer-draft`, {
+        data: {
+            expectedRevision: 0,
+            content: {
+                postTitle: '',
+                postContent: 'Begun on the phone',
+                sourceMedia: [],
+                publicationTargets: [
+                    {
+                        id: `phone-${channel.id}`,
+                        channelId: channel.id,
+                        content: '',
+                        thread: [{ text: 'And a reply' }],
+                        deliveryMode: 'manual',
+                        scheduledAt: '2099-01-07T09:00',
+                        fields: { '/poll': poll },
+                    },
+                ],
+                publicationTagIds: [],
+                defaultDeliveryMode: 'manual',
+                defaultScheduledAt: '2099-01-07T09:00',
+                customizedTargetIds: [],
+                customizedContentTargetIds: [],
+                activePublicationTabId: `phone-${channel.id}`,
+                publishNow: true,
+            },
+        },
+    })
+    expect(saved.status()).toBe(200)
+
+    await page.goto(`/dashboard/projects/${project.id}/publications/new`)
+    const editor = page.getByRole('textbox', {
+        name: en.publication_new_source_content,
+        exact: true,
+    })
+    await expect(editor).toHaveText('Begun on the phone')
+    const written = page.waitForResponse(
+        response =>
+            response.url().endsWith('/publication-composer-draft') &&
+            response.request().method() === 'PUT' &&
+            response.ok()
+    )
+    await editor.fill('Finished in Studio')
+    await written
+
+    const created = page.waitForResponse(
+        response =>
+            new URL(response.url()).pathname === `${base}/posts` &&
+            response.request().method() === 'POST'
+    )
+    await page.getByRole('button', { name: en.publication_new_create_draft, exact: true }).click()
+    const answer = await created
+    expect(answer.status()).toBe(201)
+    const { publications } = (await answer.json()) as { publications: { id: string }[] }
+    const { editor: stored } = (await (
+        await page.request.get(`${base}/publications/${publications[0]!.id}/editor`)
+    ).json()) as { editor: { draft: { content: object } } }
+    expect(stored.draft.content).toMatchObject({
+        text: 'Finished in Studio',
+        thread: [{ text: 'And a reply' }],
+        poll,
+    })
+})
