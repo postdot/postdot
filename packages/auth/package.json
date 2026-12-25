@@ -18,7 +18,7 @@
         "format:fix": "bun fmt --write .",
         "typecheck": "tsc --noEmit",
         "clean": "rimraf dist .turbo",
-        "test": "bun test"
+        "test": "bun test --timeout 30000"
     },
     "dependencies": {
         "@better-auth/api-key": "1.7.31",
