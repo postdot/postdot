@@ -5,10 +5,9 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 
 import { IdeaCaptureSheet } from '../components/idea-capture-sheet'
 import { ActionButton } from '../components/primitives/ActionButton'
-import { BottomSheet } from '../components/primitives/BottomSheet'
 import { ScreenHeader } from '../components/ScreenHeader'
 import { showToast } from '../components/Toast'
-import { EmptyState, ErrorBanner, LoadingRow } from '../components/ui'
+import { IconButton, EmptyState, ErrorBanner, LoadingRow } from '../components/ui'
 import {
     deletePost,
     isAuthenticationError,
@@ -36,7 +35,7 @@ export function IdeasScreen({ onClose }: { readonly onClose: () => void }) {
     const { expireSession } = app
     const router = useRouter()
     const [writing, setWriting] = useState(false)
-    const [opened, setOpened] = useState<IdeaCard | null>(null)
+    const [opened, setOpened] = useState<string | null>(null)
     const [busy, setBusy] = useState(false)
     const [waiting, setWaiting] = useState<readonly string[]>([])
 
@@ -156,6 +155,7 @@ export function IdeasScreen({ onClose }: { readonly onClose: () => void }) {
             ) : (
                 <FlatList
                     data={cards}
+                    extraData={opened}
                     keyExtractor={card => card.id}
                     contentContainerStyle={{ padding: 12, paddingBottom: 48, gap: 8 }}
                     refreshControl={
@@ -177,94 +177,89 @@ export function IdeasScreen({ onClose }: { readonly onClose: () => void }) {
                             />
                         </View>
                     }
-                    renderItem={({ item: card }) => (
-                        <Pressable
-                            accessibilityRole="button"
-                            onPress={() => setOpened(card)}
-                            style={({ pressed }) => ({
-                                gap: 6,
-                                padding: 16,
-                                borderRadius: RADIUS_SM,
-                                borderCurve: 'continuous',
-                                backgroundColor: pressed ? theme.recessed : theme.surface,
-                            })}>
-                            <Text
-                                numberOfLines={3}
+                    renderItem={({ item: card }) => {
+                        const open = card.id === opened
+                        // What was not titled has its first words for a heading.
+                        const more = card.text !== '' && card.text !== card.heading
+                        return (
+                            <View
                                 style={{
-                                    color: theme.ink,
-                                    fontFamily: fontFor(500, locale),
-                                    fontSize: 15,
-                                    lineHeight: 21,
-                                    ...contentTextStyle(card.heading),
+                                    borderRadius: RADIUS_SM,
+                                    borderCurve: 'continuous',
+                                    backgroundColor: theme.surface,
                                 }}>
-                                {card.heading || say('ideas_title')}
-                            </Text>
-                            {meta(card)}
-                        </Pressable>
-                    )}
+                                <Pressable
+                                    accessibilityRole="button"
+                                    accessibilityState={{ expanded: open }}
+                                    onPress={() => setOpened(open ? null : card.id)}
+                                    style={({ pressed }) => ({
+                                        gap: 6,
+                                        padding: 16,
+                                        opacity: pressed ? 0.7 : 1,
+                                    })}>
+                                    <Text
+                                        {...(open ? {} : { numberOfLines: 3 })}
+                                        style={{
+                                            color: theme.ink,
+                                            fontFamily: fontFor(500, locale),
+                                            fontSize: 15,
+                                            lineHeight: 21,
+                                            ...contentTextStyle(card.heading),
+                                        }}>
+                                        {card.heading || say('ideas_title')}
+                                    </Text>
+                                    {open && more ? (
+                                        <Text
+                                            selectable
+                                            style={{
+                                                color: theme.ink,
+                                                fontFamily: fontFor(400, locale),
+                                                fontSize: 15,
+                                                lineHeight: 23,
+                                                ...contentTextStyle(card.text),
+                                            }}>
+                                            {card.text}
+                                        </Text>
+                                    ) : null}
+                                    {meta(card)}
+                                </Pressable>
+                                {open && card.updatedAt !== null ? (
+                                    <View
+                                        style={{
+                                            flexDirection: 'row',
+                                            alignItems: 'center',
+                                            gap: 4,
+                                            paddingHorizontal: 12,
+                                            paddingBottom: 12,
+                                        }}>
+                                        <ActionButton
+                                            label={say('ideas_turn_into_post_label')}
+                                            icon="pen"
+                                            fontSize={15}
+                                            numberOfLines={2}
+                                            disabled={busy}
+                                            style={{ flex: 1, minHeight: 46 }}
+                                            onPress={() =>
+                                                router.push({
+                                                    pathname: '/compose',
+                                                    params: { postId: card.id },
+                                                })
+                                            }
+                                        />
+                                        <IconButton
+                                            icon="trash"
+                                            label={say('common_delete')}
+                                            disabled={busy}
+                                            onPress={() => void remove(card)}
+                                        />
+                                    </View>
+                                ) : null}
+                            </View>
+                        )
+                    }}
                 />
             )}
             <IdeaCaptureSheet visible={writing} onClose={() => setWriting(false)} />
-            <BottomSheet
-                visible={opened !== null}
-                onClose={() => setOpened(null)}
-                canDismiss={() => !busy}>
-                {opened === null ? null : (
-                    <View style={{ gap: 16 }}>
-                        {opened.heading !== opened.text && opened.heading !== '' ? (
-                            <Text
-                                accessibilityRole="header"
-                                style={{
-                                    color: theme.ink,
-                                    fontFamily: fontFor(600, locale),
-                                    fontSize: 19,
-                                    lineHeight: 26,
-                                    ...contentTextStyle(opened.heading),
-                                }}>
-                                {opened.heading}
-                            </Text>
-                        ) : null}
-                        {opened.text === '' ? null : (
-                            <Text
-                                selectable
-                                style={{
-                                    color: theme.ink,
-                                    fontFamily: fontFor(400, locale),
-                                    fontSize: 16,
-                                    lineHeight: 24,
-                                    ...contentTextStyle(opened.text),
-                                }}>
-                                {opened.text}
-                            </Text>
-                        )}
-                        {meta(opened)}
-                        {opened.updatedAt === null ? null : (
-                            <View style={{ gap: 8 }}>
-                                <ActionButton
-                                    label={say('ideas_turn_into_post_label')}
-                                    icon="pen"
-                                    disabled={busy}
-                                    onPress={() => {
-                                        setOpened(null)
-                                        router.push({
-                                            pathname: '/compose',
-                                            params: { postId: opened.id },
-                                        })
-                                    }}
-                                />
-                                <ActionButton
-                                    label={say('common_delete')}
-                                    icon="trash"
-                                    variant="ghost"
-                                    loading={busy}
-                                    disabled={busy}
-                                    onPress={() => void remove(opened)}
-                                />
-                            </View>
-                        )}
-                    </View>
-                )}
-            </BottomSheet>
         </SafeAreaView>
     )
 }

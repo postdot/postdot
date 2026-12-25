@@ -1,14 +1,27 @@
-import { LegendList, type LegendListRenderItemProps } from '@legendapp/list/react-native'
+import {
+    LegendList,
+    type LegendListRef,
+    type LegendListRenderItemProps,
+} from '@legendapp/list/react-native'
 import * as Haptics from 'expo-haptics'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Pressable, RefreshControl, StyleSheet, Text, TextInput, View } from 'react-native'
+import {
+    ActivityIndicator,
+    Pressable,
+    RefreshControl,
+    StyleSheet,
+    Text,
+    TextInput,
+    View,
+} from 'react-native'
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller'
 
 import { channelAvatarSource } from '../components/brand/channel-avatar-source'
 import { ChannelAvatar } from '../components/brand/ChannelAvatar'
 import { useWritingHelp } from '../components/compose/WritingHelpSheet'
-import { SolarIcon } from '../components/Icon'
+import { SolarIcon, type IconName } from '../components/Icon'
 import { ActionButton } from '../components/primitives/ActionButton'
-import { BottomSheet } from '../components/primitives/BottomSheet'
+import { showToast } from '../components/Toast'
 import { ErrorBanner, LoadingRow, Screen, TitleRow } from '../components/ui'
 import {
     channelImageUrl,
@@ -37,7 +50,7 @@ import { queryCache, queryKeys } from '../lib/query-cache'
 import { useApp } from '../lib/state'
 import { studioKey } from '../lib/studio-messages'
 import { contentTextStyle } from '../lib/text-direction'
-import { fontFor, RADIUS_SM } from '../lib/theme'
+import { fontFor, RADIUS_MD, RADIUS_SM } from '../lib/theme'
 import { useCachedQuery } from '../lib/use-query'
 import { draftReply, helpFailure } from '../lib/writing-help'
 
@@ -117,15 +130,19 @@ function FilterTab({
 
 /**
  * Every comment on the project's own publications in one list, newest
- * first, with the reply state on each row. Tapping a row opens the comment
- * with its publication context and, where the provider supports replies,
- * the inline composer Studio uses.
+ * first, with the reply state on each row. A row opens where it is: the whole
+ * comment, what it answers, and a field to reply in, without leaving the list.
  */
 export function InboxScreen() {
     const { t, client, projectId, theme, connection, locale, projectTimeZone, expireSession } =
         useApp()
     const [filter, setFilter] = useState<InboxStatusFilter>('all')
-    const [selected, setSelected] = useState<ProjectInboxComment | null>(null)
+    const [openKey, setOpenKey] = useState<string | null>(null)
+    // What was being written stays with its comment while another one is read.
+    const drafts = useRef(new Map<string, string>())
+    const list = useRef<LegendListRef>(null)
+    /** The comment opened from its "Reply": the keyboard comes with it. */
+    const writeAtOnce = useRef<string | null>(null)
     const [loadingMore, setLoadingMore] = useState(false)
     const [loadMoreFailed, setLoadMoreFailed] = useState(false)
 
@@ -220,120 +237,171 @@ export function InboxScreen() {
         }
     }, [client, projectId, filter, inbox, expireSession])
 
-    const openComment = useCallback((comment: ProjectInboxComment) => {
+    const toggle = useCallback((comment: ProjectInboxComment) => {
         nativeHaptic(() => Haptics.selectionAsync())
-        setSelected(comment)
+        const key = inboxCommentKey(comment)
+        if (writeAtOnce.current !== key) writeAtOnce.current = null
+        setOpenKey(current => (current === key ? null : key))
     }, [])
 
     const renderRow = useCallback(
-        ({ item: comment }: LegendListRenderItemProps<ProjectInboxComment>) => {
+        ({ item: comment, index }: LegendListRenderItemProps<ProjectInboxComment>) => {
+            const key = inboxCommentKey(comment)
+            const open = key === openKey
             const channel = channelById.get(comment.channelId)
             const author = inboxAuthorLabel(comment)
             const canReply = canReplyToComment(comment)
             return (
-                <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={`${comment.channelName} ${author ?? ''}`.trim()}
-                    onPress={() => openComment(comment)}
-                    style={({ pressed }) => ({
+                <View
+                    style={{
                         backgroundColor: theme.surface,
                         borderBottomWidth: StyleSheet.hairlineWidth,
                         borderBottomColor: theme.border,
-                        paddingHorizontal: 16,
-                        paddingVertical: 12,
-                        gap: 4,
-                        opacity: pressed ? 0.7 : 1,
-                    })}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                        <ChannelAvatar
-                            name={channel?.name ?? comment.channelName}
-                            imageSource={avatarByChannelId.get(comment.channelId) ?? null}
-                            profileId={channel?.profileId}
-                            size={32}
+                    }}>
+                    <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={`${comment.channelName} ${author ?? ''}`.trim()}
+                        accessibilityState={{ expanded: open }}
+                        onPress={() => toggle(comment)}
+                        style={({ pressed }) => ({
+                            paddingHorizontal: 16,
+                            paddingVertical: 12,
+                            gap: 4,
+                            opacity: pressed ? 0.7 : 1,
+                        })}>
+                        <View
+                            style={{
+                                flexDirection: 'row',
+                                alignItems: 'center',
+                                gap: 10,
+                                paddingBottom: 4,
+                            }}>
+                            <ChannelAvatar
+                                name={channel?.name ?? comment.channelName}
+                                imageSource={avatarByChannelId.get(comment.channelId) ?? null}
+                                profileId={channel?.profileId}
+                                size={36}
+                            />
+                            <View style={{ flex: 1 }}>
+                                <Text
+                                    numberOfLines={1}
+                                    style={{
+                                        color: theme.ink,
+                                        fontFamily: fontFor(comment.replied ? 500 : 600, locale),
+                                        fontSize: 15,
+                                        lineHeight: 20,
+                                        ...contentTextStyle(author ?? comment.channelName),
+                                    }}>
+                                    {author ?? comment.channelName}
+                                </Text>
+                                {author === null ? null : (
+                                    <Text
+                                        numberOfLines={1}
+                                        style={{
+                                            color: theme.muted,
+                                            fontFamily: fontFor(400, locale),
+                                            fontSize: 13,
+                                            lineHeight: 18,
+                                            ...contentTextStyle(comment.channelName),
+                                        }}>
+                                        {comment.channelName}
+                                    </Text>
+                                )}
+                            </View>
+                            <View style={{ alignItems: 'flex-end' }}>
+                                <Text
+                                    style={{
+                                        color: theme.muted,
+                                        fontFamily: fontFor(400, locale),
+                                        fontSize: 13,
+                                        lineHeight: 20,
+                                        fontVariant: ['tabular-nums'],
+                                    }}>
+                                    {formatDateTime(locale, comment.publishedAt, projectTimeZone)}
+                                </Text>
+                                <Text
+                                    style={{
+                                        color: comment.replied ? theme.muted : theme.attention,
+                                        fontFamily: fontFor(500, locale),
+                                        fontSize: 13,
+                                        lineHeight: 18,
+                                    }}>
+                                    {comment.replied
+                                        ? t('inbox_replied_label')
+                                        : t('inbox_unreplied_label')}
+                                </Text>
+                            </View>
+                        </View>
+                        <Text
+                            {...(open ? { selectable: true } : { numberOfLines: 3 })}
+                            style={{
+                                color: theme.ink,
+                                fontFamily: fontFor(comment.replied ? 400 : 600, locale),
+                                fontSize: 15,
+                                lineHeight: 20,
+                                ...contentTextStyle(comment.body),
+                            }}>
+                            {comment.body}
+                        </Text>
+                        {open ? null : (
+                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                                <Text
+                                    numberOfLines={1}
+                                    style={{
+                                        flex: 1,
+                                        color: theme.muted,
+                                        fontFamily: fontFor(400, locale),
+                                        fontSize: 13,
+                                        ...contentTextStyle(comment.parentPublicationSnippet),
+                                    }}>
+                                    {comment.parentPublicationSnippet}
+                                </Text>
+                                {canReply ? (
+                                    <Pressable
+                                        accessibilityRole="button"
+                                        accessibilityLabel={`${t('inbox_reply')}, ${author ?? comment.channelName}`}
+                                        hitSlop={14}
+                                        onPress={() => {
+                                            writeAtOnce.current = key
+                                            toggle(comment)
+                                        }}>
+                                        <Text
+                                            style={{
+                                                color: theme.ink,
+                                                fontFamily: fontFor(600, locale),
+                                                fontSize: 13,
+                                            }}>
+                                            {t('inbox_reply')}
+                                        </Text>
+                                    </Pressable>
+                                ) : null}
+                            </View>
+                        )}
+                    </Pressable>
+                    {open ? (
+                        <OpenComment
+                            comment={comment}
+                            focused={writeAtOnce.current === key}
+                            draft={drafts.current.get(key) ?? ''}
+                            onDraft={text => drafts.current.set(key, text)}
+                            onWriting={() =>
+                                // Once the keyboard is up, what is answered stays in view above it.
+                                setTimeout(
+                                    () =>
+                                        void list.current?.scrollToIndex({
+                                            index,
+                                            animated: true,
+                                            viewPosition: 0,
+                                        }),
+                                    260
+                                )
+                            }
                         />
-                        <Text
-                            numberOfLines={1}
-                            style={{
-                                flexShrink: 1,
-                                color: theme.muted,
-                                fontFamily: fontFor(500, locale),
-                                fontSize: 12,
-                                ...contentTextStyle(comment.channelName),
-                            }}>
-                            {comment.channelName}
-                        </Text>
-                        {author !== null ? (
-                            <Text
-                                numberOfLines={1}
-                                style={{
-                                    flexShrink: 1,
-                                    color: theme.ink,
-                                    fontFamily: fontFor(comment.replied ? 500 : 600, locale),
-                                    fontSize: 13,
-                                    ...contentTextStyle(author),
-                                }}>
-                                {author}
-                            </Text>
-                        ) : null}
-                        <View style={{ flex: 1 }} />
-                        <Text
-                            style={{
-                                color: comment.replied ? theme.muted : theme.attention,
-                                fontFamily: fontFor(500, locale),
-                                fontSize: 12,
-                            }}>
-                            {comment.replied
-                                ? t('inbox_replied_label')
-                                : t('inbox_unreplied_label')}
-                        </Text>
-                        <Text
-                            style={{
-                                color: theme.muted,
-                                fontFamily: fontFor(400, locale),
-                                fontSize: 12,
-                                fontVariant: ['tabular-nums'],
-                            }}>
-                            {formatDateTime(locale, comment.publishedAt, projectTimeZone)}
-                        </Text>
-                    </View>
-                    <Text
-                        numberOfLines={3}
-                        style={{
-                            color: theme.ink,
-                            fontFamily: fontFor(comment.replied ? 400 : 600, locale),
-                            fontSize: 15,
-                            lineHeight: 20,
-                            ...contentTextStyle(comment.body),
-                        }}>
-                        {comment.body}
-                    </Text>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                        <Text
-                            numberOfLines={1}
-                            style={{
-                                flex: 1,
-                                color: theme.muted,
-                                fontFamily: fontFor(400, locale),
-                                fontSize: 13,
-                                ...contentTextStyle(comment.parentPublicationSnippet),
-                            }}>
-                            {comment.parentPublicationSnippet}
-                        </Text>
-                        {canReply ? (
-                            <Text
-                                style={{
-                                    color: theme.ink,
-                                    fontFamily: fontFor(600, locale),
-                                    fontSize: 13,
-                                }}>
-                                {t('inbox_reply')}
-                            </Text>
-                        ) : null}
-                    </View>
-                </Pressable>
+                    ) : null}
+                </View>
             )
         },
-        [avatarByChannelId, channelById, locale, openComment, projectTimeZone, t, theme]
+        [avatarByChannelId, channelById, locale, openKey, projectTimeZone, t, theme, toggle]
     )
 
     const renderEmpty = useCallback(() => {
@@ -436,7 +504,7 @@ export function InboxScreen() {
 
     return (
         <Screen>
-            <View style={{ flex: 1 }}>
+            <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
                 <View style={{ paddingHorizontal: 16, paddingTop: 8 }}>
                     <TitleRow title={t('inbox_title')} />
                 </View>
@@ -489,6 +557,9 @@ export function InboxScreen() {
                     </View>
                 ) : (
                     <LegendList
+                        ref={list}
+                        extraData={openKey}
+                        keyboardShouldPersistTaps="handled"
                         key={`${locale}:${filter}`}
                         data={comments}
                         keyExtractor={(comment: ProjectInboxComment) => inboxCommentKey(comment)}
@@ -506,43 +577,45 @@ export function InboxScreen() {
                         }
                     />
                 )}
-            </View>
-            {selected !== null ? (
-                <CommentDetailSheet
-                    key={inboxCommentKey(selected)}
-                    comment={selected}
-                    onClose={() => setSelected(null)}
-                />
-            ) : null}
+            </KeyboardAvoidingView>
         </Screen>
     )
 }
 
-function CommentDetailSheet({
+/** The rest of a comment under its row: what it answers, and where to reply. */
+function OpenComment({
     comment,
-    onClose,
+    focused,
+    draft,
+    onDraft,
+    onWriting,
 }: {
     readonly comment: ProjectInboxComment
-    readonly onClose: () => void
+    readonly focused: boolean
+    readonly draft: string
+    readonly onDraft: (text: string) => void
+    readonly onWriting: () => void
 }) {
-    const { say, t, client, projectId, theme, locale, projectTimeZone, expireSession, connection } =
-        useApp()
+    const { say, t, client, projectId, theme, locale, expireSession, connection } = useApp()
     const helpOffered = useWritingHelp()
     const [drafting, setDrafting] = useState(false)
     const [draftNote, setDraftNote] = useState<string | null>(null)
     const [publicationText, setPublicationText] = useState<string | null>(null)
-    const [replyText, setReplyText] = useState('')
-    const [composerOpen, setComposerOpen] = useState(false)
+    const [replyText, setReplyText] = useState(draft)
     const [sending, setSending] = useState(false)
     const [sendError, setSendError] = useState<string | null>(null)
-    const [sent, setSent] = useState(false)
     const pendingRequest = useRef<{
         readonly key: string
         readonly text: string
         readonly requestId: string
     } | null>(null)
     const canReply = canReplyToComment(comment)
-    const author = inboxAuthorLabel(comment)
+    const typed = useRef(draft)
+    const write = (text: string) => {
+        typed.current = text
+        setReplyText(text)
+        onDraft(text)
+    }
 
     useEffect(() => {
         if (client === null || projectId === null) return
@@ -568,14 +641,13 @@ function CommentDetailSheet({
     /** Writes a first reply in the field; sending stays the person's act. */
     async function suggestReply() {
         if (connection === null || projectId === null || drafting) return
-        setComposerOpen(true)
         setDrafting(true)
         setDraftNote(null)
         setSendError(null)
         try {
             const reply = await draftReply(connection, projectId, comment)
             // Words typed while it was thinking are the person's: they stay.
-            setReplyText(current => (current.trim() === '' ? reply : current))
+            if (typed.current.trim() === '') write(reply)
             setDraftNote(say('inbox_assist_draft_ready_message'))
         } catch (caught) {
             if (isAuthenticationError(caught)) void expireSession()
@@ -606,9 +678,8 @@ function CommentDetailSheet({
                 text,
             })
             pendingRequest.current = null
-            setSent(true)
-            setComposerOpen(false)
-            setReplyText('')
+            write('')
+            showToast(t('inbox_reply_sent'))
             nativeHaptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success))
             queryCache.invalidate(queryKeys.inbox(projectId))
         } catch (caught) {
@@ -627,195 +698,136 @@ function CommentDetailSheet({
         }
     }
 
+    const ready = replyText.trim() !== '' && !sending && !drafting
     return (
-        <BottomSheet visible onClose={onClose} title={comment.channelName}>
-            <View style={{ gap: 16, paddingBottom: 8 }}>
-                <View style={{ gap: 4 }}>
-                    {author !== null ? (
-                        <Text
-                            style={{
-                                color: theme.ink,
-                                fontFamily: fontFor(600, locale),
-                                fontSize: 15,
-                                ...contentTextStyle(author),
-                            }}>
-                            {author}
-                        </Text>
-                    ) : null}
-                    <Text
+        <View style={{ paddingHorizontal: 16, paddingBottom: 14, gap: 10 }}>
+            <View
+                accessibilityLabel={t('inbox_publication')}
+                style={{ borderRadius: RADIUS_SM, backgroundColor: theme.recessed, padding: 12 }}>
+                <Text
+                    selectable
+                    numberOfLines={6}
+                    style={{
+                        color: theme.muted,
+                        fontFamily: fontFor(400, locale),
+                        fontSize: 14,
+                        lineHeight: 20,
+                        ...contentTextStyle(publicationText ?? comment.parentPublicationSnippet),
+                    }}>
+                    {publicationText ?? comment.parentPublicationSnippet}
+                </Text>
+            </View>
+            {!canReply ? null : (
+                <View
+                    style={{
+                        flexDirection: 'row',
+                        alignItems: 'flex-end',
+                        borderWidth: 1,
+                        borderColor: theme.border,
+                        borderRadius: RADIUS_MD,
+                        borderCurve: 'continuous',
+                        backgroundColor: theme.background,
+                        paddingStart: 14,
+                        paddingEnd: 4,
+                    }}>
+                    <TextInput
+                        value={replyText}
+                        onChangeText={write}
+                        autoFocus={focused}
+                        onFocus={onWriting}
+                        placeholder={t('inbox_reply_placeholder')}
+                        placeholderTextColor={theme.muted}
+                        accessibilityLabel={t('inbox_reply_label')}
+                        editable={!sending}
+                        multiline
+                        maxLength={8000}
                         style={{
-                            color: theme.muted,
-                            fontFamily: fontFor(400, locale),
-                            fontSize: 13,
-                            fontVariant: ['tabular-nums'],
-                        }}>
-                        {formatDateTime(locale, comment.publishedAt, projectTimeZone)}
-                    </Text>
-                    <Text
-                        selectable
-                        style={{
+                            flex: 1,
+                            minHeight: 48,
+                            maxHeight: 160,
+                            paddingVertical: 12,
                             color: theme.ink,
                             fontFamily: fontFor(400, locale),
                             fontSize: 16,
-                            lineHeight: 22,
-                            ...contentTextStyle(comment.body),
-                        }}>
-                        {comment.body}
-                    </Text>
-                    <Text
-                        style={{
-                            color: comment.replied ? theme.muted : theme.attention,
-                            fontFamily: fontFor(500, locale),
-                            fontSize: 13,
-                        }}>
-                        {comment.replied ? t('inbox_replied_label') : t('inbox_unreplied_label')}
-                    </Text>
-                </View>
-
-                <View style={{ gap: 6 }}>
-                    <Text
-                        accessibilityRole="header"
-                        style={{
-                            color: theme.muted,
-                            fontFamily: fontFor(600, locale),
-                            fontSize: 12,
-                        }}>
-                        {t('inbox_publication')}
-                    </Text>
-                    <Text
-                        selectable
-                        style={{
-                            color: theme.ink,
-                            fontFamily: fontFor(400, locale),
-                            fontSize: 15,
-                            lineHeight: 21,
-                            backgroundColor: theme.surface,
-                            borderWidth: 1,
-                            borderColor: theme.border,
-                            borderRadius: RADIUS_SM,
-                            padding: 12,
-                            overflow: 'hidden',
-                            ...contentTextStyle(
-                                publicationText ?? comment.parentPublicationSnippet
-                            ),
-                        }}>
-                        {publicationText ?? comment.parentPublicationSnippet}
-                    </Text>
-                </View>
-
-                {sent ? (
-                    <Text
-                        accessibilityLiveRegion="polite"
-                        style={{
-                            color: theme.published,
-                            fontFamily: fontFor(500, locale),
-                            fontSize: 14,
-                        }}>
-                        {t('inbox_reply_sent')}
-                    </Text>
-                ) : null}
-
-                {canReply && !composerOpen && !sent ? (
-                    <View style={{ gap: 8 }}>
-                        <ActionButton
-                            label={t('inbox_reply')}
-                            icon="pen"
-                            onPress={() => setComposerOpen(true)}
+                            textAlignVertical: 'center',
+                            ...contentTextStyle(replyText || t('inbox_reply_placeholder')),
+                        }}
+                    />
+                    {/* Help writes the first words: with some there already, it has nothing to do. */}
+                    {helpOffered && replyText === '' ? (
+                        <ReplyKey
+                            icon="spark"
+                            label={say('inbox_assist_draft_button')}
+                            busy={drafting}
+                            onPress={() => void suggestReply()}
                         />
-                        {helpOffered ? (
-                            <ActionButton
-                                label={say('inbox_assist_draft_button')}
-                                icon="spark"
-                                variant="secondary"
-                                onPress={() => void suggestReply()}
-                            />
-                        ) : null}
-                    </View>
-                ) : null}
+                    ) : null}
+                    <ReplyKey
+                        strong
+                        icon="arrowUp"
+                        label={t('inbox_reply_send')}
+                        busy={sending}
+                        disabled={!ready}
+                        onPress={() => void sendReply()}
+                    />
+                </View>
+            )}
+            {sendError === null && (draftNote === null || replyText === '') ? null : (
+                <Text
+                    accessibilityLiveRegion="polite"
+                    style={{
+                        color: sendError === null ? theme.muted : theme.danger,
+                        fontFamily: fontFor(400, locale),
+                        fontSize: 13,
+                        lineHeight: 18,
+                    }}>
+                    {sendError ?? draftNote}
+                </Text>
+            )}
+        </View>
+    )
+}
 
-                {canReply && composerOpen ? (
-                    <View style={{ gap: 10 }}>
-                        <View
-                            style={{
-                                backgroundColor: theme.surface,
-                                borderWidth: 1,
-                                borderColor: theme.border,
-                                borderRadius: RADIUS_SM,
-                                paddingHorizontal: 12,
-                                paddingVertical: 4,
-                            }}>
-                            <TextInput
-                                value={replyText}
-                                onChangeText={setReplyText}
-                                placeholder={t('inbox_reply_placeholder')}
-                                placeholderTextColor={theme.muted}
-                                accessibilityLabel={t('inbox_reply_label')}
-                                editable={!sending}
-                                multiline
-                                maxLength={8000}
-                                autoFocus={!drafting}
-                                style={{
-                                    color: theme.ink,
-                                    fontFamily: fontFor(400, locale),
-                                    fontSize: 16,
-                                    minHeight: 72,
-                                    textAlignVertical: 'top',
-                                    paddingVertical: 8,
-                                    ...contentTextStyle(
-                                        replyText.length > 0
-                                            ? replyText
-                                            : t('inbox_reply_placeholder')
-                                    ),
-                                }}
-                            />
-                        </View>
-                        {drafting ? (
-                            <LoadingRow label={say('composer_assist_working')} />
-                        ) : draftNote !== null && replyText !== '' ? (
-                            <Text
-                                accessibilityLiveRegion="polite"
-                                style={{
-                                    color: theme.muted,
-                                    fontFamily: fontFor(400, locale),
-                                    fontSize: 13,
-                                    lineHeight: 18,
-                                }}>
-                                {draftNote}
-                            </Text>
-                        ) : null}
-                        {sendError !== null ? (
-                            <Text
-                                accessibilityLiveRegion="polite"
-                                style={{
-                                    color: theme.danger,
-                                    fontFamily: fontFor(400, locale),
-                                    fontSize: 13,
-                                }}>
-                                {sendError}
-                            </Text>
-                        ) : null}
-                        <View style={{ flexDirection: 'row', gap: 10 }}>
-                            <ActionButton
-                                label={sending ? t('inbox_reply_sending') : t('inbox_reply_send')}
-                                disabled={sending || replyText.trim().length === 0}
-                                loading={sending}
-                                onPress={() => void sendReply()}
-                                style={{ flex: 1 }}
-                            />
-                            <ActionButton
-                                label={t('common_cancel')}
-                                variant="ghost"
-                                disabled={sending}
-                                onPress={() => {
-                                    setComposerOpen(false)
-                                    setSendError(null)
-                                    pendingRequest.current = null
-                                }}
-                            />
-                        </View>
-                    </View>
-                ) : null}
-            </View>
-        </BottomSheet>
+function ReplyKey({
+    icon,
+    label,
+    strong = false,
+    busy,
+    disabled = false,
+    onPress,
+}: {
+    readonly icon: IconName
+    readonly label: string
+    readonly strong?: boolean
+    readonly busy: boolean
+    readonly disabled?: boolean
+    readonly onPress: () => void
+}) {
+    const { theme } = useApp()
+    const ink = strong ? theme.actionInk : theme.ink
+    return (
+        <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={label}
+            accessibilityState={{ disabled: disabled || busy, busy }}
+            disabled={disabled || busy}
+            hitSlop={4}
+            onPress={onPress}
+            style={({ pressed }) => ({
+                width: 40,
+                height: 40,
+                marginVertical: 4,
+                alignItems: 'center',
+                justifyContent: 'center',
+                borderRadius: RADIUS_SM,
+                backgroundColor: strong ? theme.action : 'transparent',
+                opacity: disabled && !busy ? 0.3 : pressed ? 0.6 : 1,
+            })}>
+            {busy ? (
+                <ActivityIndicator size="small" color={ink} />
+            ) : (
+                <SolarIcon name={icon} color={ink} size={20} />
+            )}
+        </Pressable>
     )
 }
