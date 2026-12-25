@@ -19,8 +19,12 @@ and hold deliveries after a restore. Studio only has to offer it.
 **Settings, Backups**, for installation administrators.
 
 1. **Automatic**, on by default for a new installation and off for one that exists until somebody
-   turns it on: every day at a quiet hour, the last 7, 14 or 30 are kept. A failure is an
-   Attention item and a notification, and the page says since when nothing was saved.
+   turns it on: every day at a quiet hour, the last 7, 14 or 30 are kept. The hour is read in the
+   time zone of the person who saved it, and a server that sleeps at that hour makes the backup
+   when it wakes up. The rule removes automatic backups only: one that a person asked for, one
+   made before a restore and one that was uploaded stay until somebody deletes them. A failure
+   is an item of the overview and a notification to each administrator, once until a backup
+   works again, and the page says since when nothing was saved.
 2. **Back up now.** Progress, then the backup in the list: when, how large, made by whom or
    automatic, which version of Postdot.
 3. **Download** one file, `postdot-2026-12-25-0412.tar`. It streams; nothing is held in memory or
@@ -82,8 +86,10 @@ Nothing restarts a server that is not supervised. The page knows whether it will
 
 - SQLite. With PostgreSQL the page says that the database has its own tools, links the guide, and
   offers nothing that would only look like a backup.
-- One backup or restore at a time, never during an upgrade or a transfer. With several servers,
-  the leader does it.
+- One backup or restore at a time, never during an upgrade or a transfer. Several servers need
+  PostgreSQL, so with SQLite the one server is always the leader.
+- The work runs in a process of its own, with a low priority: copying a database holds a thread,
+  and the server has one.
 - A backup that would leave less than 10% of the disk free is refused, with the size it needs.
 
 ## Security
@@ -95,7 +101,8 @@ Nothing restarts a server that is not supervised. The page knows whether it will
   device, no name outside the manifest, no decompression.
 - API keys can list and create backups with an installation capability. Restoring stays with a
   person signed in, and with the command.
-- Every action is in the audit journal.
+- Every action is in the journal of the installation (`installation_events`). The audit journal
+  cannot hold it: each of its facts belongs to one project or one workspace.
 
 ## Everywhere else
 

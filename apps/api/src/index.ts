@@ -14,6 +14,7 @@ import {
     createPersonalNotificationStore,
     createPushDeviceStore,
     createWeeklyDigestStore,
+    createInstallationBackupStore,
     createInstallationEmailSettingsStore,
     createBrowserTabStore,
     createProjectBrowserAccessStore,
@@ -104,6 +105,12 @@ import { createTranscriptionSettingsService } from './modules/assistant/transcri
 import { createGoogleVideoAdapter } from './modules/assistant/video-tools'
 import { createWebPageFetcher } from './modules/assistant/web-fetch'
 import { createWebSearcher, createWebSearchSettingsService } from './modules/assistant/web-search'
+import {
+    backupJobCommand,
+    createChildBackupRunner,
+    runBackupJobCommand,
+} from './modules/backups/jobs'
+import { createBackupService } from './modules/backups/service'
 import { createDemoService } from './modules/demo/demo-service'
 import { createSafeProblemRecorder } from './modules/diagnostics/problem-recorder'
 import { createPostdotAuthEmailDelivery } from './modules/email/delivery'
@@ -1192,7 +1199,22 @@ export async function assembleProductionApp(
         },
     })
     metrics?.bindScheduler(worker.scheduler)
+    // Backups made from Studio (SPEC-029). PostgreSQL has its own tools, and Studio says so.
+    const backups = createBackupService({
+        databaseFilename: config.database.engine === 'sqlite' ? config.database.fileName : null,
+        mediaInBucket: config.media.driver === 's3',
+        store: createInstallationBackupStore(database),
+        runJob: createChildBackupRunner(),
+        automaticAllowed: () => !recovery.held() && !config.demo.enabled,
+        inUse: async () => (await access.listInstanceMemberships()).length > 0,
+        onNotified: userIds => realtime.publishUsers(userIds),
+        onError: error => {
+            console.error('[postdot-backup] backup failed', error)
+            problemRecorder.record({ source: 'storage', code: 'backup_failed', error })
+        },
+    })
     dependencies.stopWorker = async () => {
+        await backups.stop()
         await demoService?.stopReaper().catch(() => {})
         await assistantBrowser?.flushTabs?.().catch(() => {})
         await assistantDueRuntime.stop()
@@ -1523,6 +1545,7 @@ export async function assembleProductionApp(
         oidcSettings,
         emailSettings,
         rebuildAuth: () => rebuildAuth(),
+        backups,
         getAnalyticsCollectionRuntime: () => analyticsCollectionRuntime,
         getConnectionHealthRuntime: () => connectionHealthRuntime,
         getAssistantLeadership: () => assistantLeadership,
@@ -1611,6 +1634,9 @@ async function startServerWithRuntimeLock(
             .catch(error => console.error('[postdot-demo] reaper start failed', error))
         assembled.assistantDueRuntime.start()
         assembled.automationScheduler.start()
+        void assembled.backups
+            .start()
+            .catch(error => console.error('[postdot-backup] schedule start failed', error))
         await Promise.all([
             assembled.worker.start(),
             // A startup retry must not restart a scheduler that already started.
@@ -1870,9 +1896,25 @@ export async function runProductionMain(
         args[0] === 'backup' ||
         args[0] === 'restore' ||
         args[0] === 'recovery' ||
-        args[0] === 'media-previews'
+        args[0] === 'media-previews' ||
+        args[0] === backupJobCommand
     ) {
         const config = createPostdotMaintenanceConfig()
+        const secretKeys = () => {
+            const security = readMaintenanceSecurity()
+            return security === undefined ? undefined : loadStoredSecretKeys(security)
+        }
+        if (args[0] === backupJobCommand) {
+            await runBackupJobCommand({
+                databaseFilename: config.databaseFileName,
+                mediaStore: createConfiguredMediaStore(config.media),
+                mediaInBucket: config.media.driver === 's3',
+                migrationsDirectory: config.migrationsDirectory,
+                secretKeys,
+                postdotVersion: readReleaseInfo().version,
+            })
+            return
+        }
         await runMaintenanceCommand(args, {
             databaseFileName: config.databaseFileName,
             ...(args[0] === 'recovery'
@@ -1880,10 +1922,7 @@ export async function runProductionMain(
                 : { mediaStore: createConfiguredMediaStore(config.media) }),
             mediaInBucket: config.media.driver === 's3',
             migrationsDirectory: config.migrationsDirectory,
-            secretKeys: () => {
-                const security = readMaintenanceSecurity()
-                return security === undefined ? undefined : loadStoredSecretKeys(security)
-            },
+            secretKeys,
         })
     } else {
         await startServer(undefined, options)

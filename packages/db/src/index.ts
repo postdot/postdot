@@ -28,6 +28,17 @@ export type {
 } from './sql/port'
 export { backupDatabase, backupWithMedia, restoreDatabase, restoreWithMedia } from './backup'
 export {
+    backupKeepCounts,
+    createInstallationBackupStore,
+    defaultBackupSettings,
+    type BackupKeepCount,
+    type InstallationBackupSettings,
+    type InstallationBackupStore,
+    type InstallationEvent,
+    type InstallationEventAction,
+    type InstallationEventActor,
+} from './installation-backup-store'
+export {
     BackupArchiveError,
     createBackupArchive,
     estimateBackupSize,
@@ -607,6 +618,7 @@ export {
     createInstallationTranscriptionSettingsStore,
     createInstallationWebSearchSettingsStore,
     createInstallationGifSettingsStore,
+    createInstallationBackupBucketStore,
     createInstallationEmailSettingsStore,
     createInstallationOidcSettingsStore,
 } from './installation-email-settings-store'

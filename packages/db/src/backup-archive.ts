@@ -124,6 +124,8 @@ export interface CreateBackupArchiveOptions {
     readonly origin: BackupOrigin
     readonly madeBy?: string | null
     readonly postdotVersion?: string | null
+    /** Names the fence that protects media meanwhile, for whoever must clear it afterwards. */
+    readonly ownerId?: string
     readonly now?: () => number
     readonly fenceLeaseMs?: number
     readonly onProgress?: (progress: BackupProgress) => void
@@ -154,7 +156,8 @@ export async function createBackupArchive(
     await mkdir(dirname(destination), { recursive: true, mode: 0o700 })
     const working = join(dirname(destination), `.${basename(destination)}.${randomUUID()}.partial`)
     const snapshotPath = `${working}.sqlite`
-    const fence = acquireMediaBackupFence(databasePath, `backup-${randomUUID()}`, now(), leaseMs)
+    const ownerId = options.ownerId ?? `backup-${randomUUID()}`
+    const fence = acquireMediaBackupFence(databasePath, ownerId, now(), leaseMs)
     let writer: TarWriter | undefined
     try {
         backupDatabase(databasePath, snapshotPath)
