@@ -1,15 +1,15 @@
 ---
 title: Postdot kontra Mixpost
 description: Porównaj Postdot z Mixpost Lite i Pro pod względem udostępnionych kanałów, zespołów, języków, platform, automatyzacji i funkcji w każdej edycji.
-date: '2026-11-12'
+date: '2026-12-25'
 ---
 
 ## Projekty i ludzie
 
 Jeśli rozważasz self-hosted Mixpost, zacznij od wyboru edycji pasującej do Twojego zespołu.
-Lite to darmowa edycja na licencji MIT w [publicznym repozytorium](https://github.com/inovector/mixpost).
-Pro to edycja komercyjna, z większą liczbą dostawców, obszarów roboczych, współpracy
-i automatyzacji.
+Lite to darmowa edycja w [publicznym repozytorium](https://github.com/inovector/mixpost),
+na licencji AGPL-3.0 od wersji 3. Pro to edycja komercyjna, z większą liczbą dostawców,
+obszarów roboczych, współpracy i automatyzacji.
 
 Postdot obejmuje obszary robocze, projekty, grupy, zaproszenia i role projektowe w tej
 samej aplikacji. Obszar roboczy może zawierać kilka projektów, każdy z własnymi postami,
@@ -37,15 +37,15 @@ kończysz wysyłkę w miejscu docelowym i zapisujesz wynik w Postdot. Możesz pl
 ogłoszenie społecznościowe obok zaplanowanego posta społecznościowego bez prowadzenia
 drugiego kalendarza.
 
-Mixpost Pro jest silny w formalnym przeglądzie: jego [funkcje współpracy](https://mixpost.app/features)
-obejmują przepływy zatwierdzania, komentarze przeglądowe i oś czasu aktywności. Pro dodaje
-też skrzynkę zaangażowania i szersze raporty. To przydatne powody, by kupić jego edycję
-komercyjną, gdy przegląd i zarządzanie zaangażowaniem napędzają Twoją pracę.
+W Postdot [zatwierdzenie](/docs/approvals) wstrzymuje publikację do decyzji uprawnionego
+członka, a link przeglądu pozwala klientowi odpowiedzieć bez konta. Komentarze do
+opublikowanych postów trafiają do jednej [skrzynki odbiorczej](/docs/inbox). Wszystko to
+znajduje się w jednej aplikacji.
 
-Postdot zapewnia przegląd szkiców w Studio i jawne planowanie z uprawnieniami
-publikacyjnymi ograniczonymi do projektu. Jeśli potrzebujesz łańcuchów zatwierdzania
-Mixpost lub funkcji komercyjnych skierowanych do klienta, porównaj te zadania bezpośrednio
-z procesem swojego zespołu.
+Mixpost zachowuje przegląd dla Pro, gdzie idzie dalej: jego
+[funkcje współpracy](https://mixpost.app/features) obejmują wieloetapowe łańcuchy
+zatwierdzania, komentarze przeglądowe i oś czasu aktywności, obok skrzynki zaangażowania
+i szerszych raportów. Kup go, gdy formalny łańcuch akceptacji kieruje Twoją pracą.
 
 ## Automatyzacja i n8n
 
@@ -70,33 +70,32 @@ przygotowuje treść; Postdot przechowuje wersje docelowe i ich stan publikacji.
 
 ## Platformy, formaty i języki
 
-[Porównanie edycji](https://mixpost.app/pricing) Mixpost wymienia Strony Facebook, X
-i Mastodon dla Lite. Jego płatne edycje rozszerzają katalog o miejsca takie jak Instagram,
-LinkedIn, YouTube, TikTok, Pinterest i Bluesky.
+Mixpost Lite publikuje w [pięciu sieciach](https://github.com/inovector/mixpost): Strony
+Facebook, X, Mastodon, Bluesky i Pixelfed. Pro zwiększa tę liczbę do dwunastu, dodając
+Instagram, LinkedIn, Threads, YouTube, TikTok, Pinterest i Google Business Profile.
 
-Postdot obejmuje połączenia dla Bluesky, Mastodon, DEV.to, Discord, X, LinkedIn,
-Telegram, Facebook, Instagram i YouTube. Daje to zespołowi potrzebującemu LinkedIn,
-Bluesky i Discord inną opcję wolnego oprogramowania niż trzy wymienione sieci Mixpost
-Lite. Użyj [przewodnika możliwości dostawców](/docs/providers/provider-capabilities), aby
-dopasować formaty do planowanych postów. W szczególności połączenie Instagrama Postdot
-przyjmuje obraz JPEG lub karuzelę.
+Postdot łączy 26 sieci bez konieczności kupowania edycji: wszystkie z Pro poza Google
+Business Profile, a ponadto blogi takie jak WordPress, Ghost i DEV.to, fora takie jak
+Discourse, Lemmy i Reddit oraz czaty z Telegram, Discord, Slack i Matrix.
+[Przewodnik możliwości](/docs/providers/provider-capabilities) wymienia, co każda z nich
+przyjmuje.
 
-Studio Postdot obsługuje angielski, francuski, hiszpański, niemiecki, włoski, portugalski,
-niderlandzki i polski. Mixpost wymienia wielojęzyczność w Pro i prezentuje [szerszy wybór
+Studio Postdot obsługuje 21 języków, w tym arabski, perski i urdu w układach od prawej do
+lewej. Mixpost wymienia wielojęzyczność w Pro i prezentuje [szerszy wybór
 języków](https://mixpost.app/features), w tym preferencje per użytkownik. Zespół
 wielojęzyczny powinien porównać wymagane języki oraz edycję, która je dostarcza.
 
 ## Koszt i działanie
 
 Postdot dystrybuuje aplikację na licencji AGPL-3.0-only, z dostępem do projektów,
-połączeniami dostawców i powierzchniami integracji razem. Mixpost Lite używa MIT.
-Płatny kod źródłowy i warunki komercyjne Mixpost są osobną ofertą od tego publicznego
-codebase Lite.
+połączeniami dostawców i powierzchniami integracji razem. Mixpost Lite również używa
+AGPL-3.0. Płatny kod źródłowy i warunki komercyjne Mixpost są osobną ofertą od tego
+publicznego codebase Lite.
 
-[Strona cenowa self-hosted](https://mixpost.app/pricing) wymienia Pro za $299
-i Enterprise za $1,199, przed VAT, z rokiem aktualizacji i dalszym używaniem kupionej
-wersji. Enterprise dodaje funkcje do prowadzenia firmy subskrypcyjnej. Mixpost oferuje
-też osobną [usługę Cloud](https://mixpost.app/cloud).
+[Strona self-hosted](https://mixpost.app/self-hosted) wymienia Pro za $299 i Enterprise za
+$1,199, przed VAT, z rokiem aktualizacji i dalszym używaniem kupionej wersji. Enterprise
+dodaje funkcje do prowadzenia firmy subskrypcyjnej. Mixpost oferuje też osobną
+[usługę Cloud](https://mixpost.app/cloud).
 
 Postdot pozwala wybrać SQLite lub PostgreSQL oraz media lokalne lub zgodne z S3
 niezależnie. Mixpost zapewnia ścieżki instalacji Docker, samodzielne PHP i Laravel.

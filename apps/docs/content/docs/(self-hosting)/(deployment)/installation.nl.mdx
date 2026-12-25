@@ -11,94 +11,52 @@ Compose 2.36 vereist), curl en OpenSSL. Je hebt geen Bun of een kopie van de bro
 Postdot staat op 0.x: elke release wordt getest op upgraden, en een minorversie kan nog steeds
 wijzigen hoe dingen werken, met migratienotities. Maak vóór elke upgrade een back-up en lees eerst
 de [release notes](/nl/docs/releases). Zie [stabiliteit](/nl/docs/stability) voor wat elke versie
-beloft. De huidige release is `0.5.0`.
+belooft.
 
-## Eerste installatie [#first-installation]
-
-### 1. Configureer de installatie
-
-Maak een map aan, download de twee implementatiebestanden van deze release en schrijf een `.env`-bestand
-met drie nieuwe geheimen:
+## Installeren met één commando [#one-command]
 
 ```sh
-mkdir postdot && cd postdot
-POSTDOT_SOURCE=1392fef1a717cdeedd99389b55b8cc02c3095fe1
-curl --fail --location --output compose.yaml "https://raw.githubusercontent.com/postdot/postdot/$POSTDOT_SOURCE/compose.yaml"
-curl --fail --location --output compose.env.example "https://raw.githubusercontent.com/postdot/postdot/$POSTDOT_SOURCE/compose.env.example"
-cp compose.env.example .env
-for key in BETTER_AUTH_SECRET POSTDOT_MEDIA_PUBLIC_URL_SECRET POSTDOT_PUBLISHER_ENCRYPTION_KEY; do
-  sed "s/^$key=\$/$key=$(openssl rand -hex 32)/" .env > .env.new && mv .env.new .env
-done
-chmod 600 .env
+curl -fsSL https://postdot.app/install.sh | sh
 ```
 
-Voer de volgende commando's uit vanuit deze map. Bewaar een kopie van `.env` op een veilige plek en
-buiten Git. Als je `POSTDOT_PUBLISHER_ENCRYPTION_KEY` kwijtraakt, kan Postdot de inloggegevens van
-je verbonden kanalen niet meer lezen. Deel nooit de uitvoer van `docker compose config`: die drukt
-deze geheimen af.
+Het script maakt een map `postdot` aan, schrijft het implementatiebestand en een `.env`-bestand met
+nieuwe geheimen, start de gepubliceerde image en drukt een link af. Open de link om je
+beheerdersaccount aan te maken. Als de pagina om een installatietoken vraagt, staat dat aan het
+einde van die link.
 
-Postdot antwoordt op [http://127.0.0.1:3000](http://127.0.0.1:3000). Als die poort in gebruik is,
-wijzig je `POSTDOT_HTTP_PORT` en de poort in **beide** originvariabelen in `.env`.
+Het installeert niets anders op je machine en vervangt nooit een bestaand geheim. Je kunt
+[het lezen](https://postdot.app/install.sh) voordat je het uitvoert.
 
-### 2. Haal op, start en controleer de gereedheid
+**Op een server, met een domein.** Wijs het domein naar de server, open poorten 80 en 443 en voer
+vervolgens uit:
 
 ```sh
-printf '\nPOSTDOT_IMAGE=ghcr.io/postdot/postdot:0.5.0\n' >> .env
-docker compose config --quiet
-docker compose pull
-docker compose up -d --no-build --wait
-curl --fail http://127.0.0.1:3000/ready
+curl -fsSL https://postdot.app/install.sh | sh -s -- --domain postdot.example.com
 ```
 
-Wanneer het laatste commando slaagt, draait Postdot. Als het opstarten mislukt, lees je
-`docker compose logs --tail 100 postdot` voordat je de configuratie wijzigt. Nog steeds vast?
-[Open een melding](https://github.com/postdot/postdot/issues/new/choose) met die uitvoer. We doen
-ons best snel te helpen, en [hulp krijgen](/nl/docs/help) somt op wat je nog meer moet vermelden.
+[Caddy](https://caddyserver.com) draait naast Postdot en regelt het certificaat. Heb je al een
+proxy, laat dan `--domain` weg en volg de [reverse-proxyhandleiding](/nl/docs/reverse-proxy).
 
-### 3. Maak het beheerdersaccount aan [#create-the-administrator-account]
+| Optie           | Wat deze doet                                                         |
+| --------------- | --------------------------------------------------------------------- |
+| `--dir FOLDER`  | Waar `compose.yaml` en `.env` komen te staan. Standaard `./postdot`.  |
+| `--port NUMBER` | Poort op deze machine. Standaard 3000, of de eerstvolgende vrije.     |
+| `--domain NAME` | Bedien dit domein via HTTPS.                                          |
+| `--volume NAME` | Docker-volume waarin de gegevens staan. Standaard `postdot-data`.     |
+| `--yes`         | Bijwerken zonder te vragen.                                           |
 
-Open [http://127.0.0.1:3000](http://127.0.0.1:3000) en maak het eerste account aan. De
-installatiepagina vraagt om een eenmalig token dat Postdot bij het eerste opstarten naar haar
-datavolume schreef:
+**Bewaar een kopie van `.env` op een veilige plek en buiten Git.** Als je
+`POSTDOT_PUBLISHER_ENCRYPTION_KEY` kwijtraakt, kan Postdot de inloggegevens van je verbonden
+kanalen niet meer lezen.
 
-```sh
-docker compose exec postdot cat /data/bootstrap-token
-```
+**Om bij te werken** voer je hetzelfde commando uit vanuit de installatiemap. Het kopieert eerst de
+database naar het datavolume en wisselt daarna de image. Je instellingen blijven behouden. Lees
+[Upgraden](/nl/docs/upgrade) voordat je meerdere versies overslaat.
 
-Dit account wordt de beheerder, aanmelden sluit en het token werkt niet meer. Postdot maakt dat
-bestand bij het eerste opstarten aan met alleen-lezenrechten voor de eigenaar (0600) en drukt het
-token één keer af in het opstartlog met het label `[postdot-bootstrap]`. Het wordt nooit meer afgedrukt
-bij latere starts, en de installatie verwijdert het bestand. Die ene opstartregel blijft in de
-geaggregeerde containerlogs staan tot de installatie is voltooid en de logs wegroteren. Behandel
-eerste-startlogs dus als geheim materiaal. Kies je het token zelf, zet dan `POSTDOT_BOOTSTRAP_TOKEN`
-(of `POSTDOT_BOOTSTRAP_TOKEN_FILE`) in `.env` vóór de eerste start.
+## Handmatig installeren [#first-installation]
 
-Maak daarna een project en een kanaal aan. Met een handmatig kanaal kun je berichten plannen en
-inplannen voordat je een socialaccount verbindt. [Je eerste publicatie](/nl/docs/first-publication)
-doorloopt dat. Nodig andere mensen uit vanuit Studio.
-
-### Pin en verifieer deze release
-
-De image `ghcr.io/postdot/postdot:0.5.0` is gepubliceerd voor Linux AMD64 en ARM64, en elke release
-wordt op beide gecontroleerd door de gegevens van de vorige release te upgraden en haar back-up te
-herstellen. De [release notes](/nl/docs/releases) linken naar die runs.
-
-Pin de exacte inhoud door de tag in `POSTDOT_IMAGE` te vervangen door
-`ghcr.io/postdot/postdot@sha256:706619a949e0f2229da46fe9d88af86263cdc214642e3d31b7b6aff1c55839d2`.
-De implementatiebestanden hierboven komen van de
-[bronrevisie](https://github.com/postdot/postdot/tree/1392fef1a717cdeedd99389b55b8cc02c3095fe1) van de image.
-
-Bouw de image zelf door de repository in een aparte map te klonen:
-
-```sh
-git clone https://github.com/postdot/postdot.git postdot-source
-cd postdot-source
-git checkout 1392fef1a717cdeedd99389b55b8cc02c3095fe1
-```
-
-Maak daar `.env` aan zoals in stap 1, laat `POSTDOT_IMAGE` leeg, voer `docker compose build` uit en
-daarna `docker compose up -d --wait`. De image krijgt de tag `postdot:local`. Zie voor een cluster de
-handleidingen [Kubernetes](/nl/docs/kubernetes) en [Docker Swarm](/nl/docs/docker-swarm).
+Dezelfde installatie kun je stap voor stap handmatig uitvoeren met de
+[Engelse handleiding](/docs/installation#first-installation).
 
 ### Offline provisioning van de beheerder [#offline-administrator-provisioning]
 
@@ -171,8 +129,7 @@ Configureer vanaf alpha.10 een [Assistantmodel in Studio](/nl/docs/assistant-set
 of seed het met de becommentarieerde instellingen `POSTDOT_ASSISTANT_*` in `compose.env.example`.
 De service kan een gehoste aanbieder gebruiken of een bereikbare OpenAI-compatibele modelserver.
 Eén Compose-service kan gesprekken hosten met beide opslagprofielen. Met PostgreSQL en S3-media host
-de gekozen server gesprekken en brengen de andere gesprekken naar hem door. Beschikbaar vanaf
-`0.1.0-alpha.13`.
+de gekozen server gesprekken en brengen de andere gesprekken naar hem door.
 
 Vanaf alpha.11 is [dicteren](/nl/docs/assistant-setup#set-up-dictation) een apart, optioneel
 transcriptiemodel, standaard uit. Seed het met de becommentarieerde instellingen
@@ -344,7 +301,7 @@ tussen SQLite en PostgreSQL.
 ## Resourcegebruik
 
 Met SQLite en lokale mediaopslag heeft Postdot geen databaseserver, cache, wachtrij of objectopslag nodig.
-Gestart en inactief gelaten zonder geconfigureerd account, hield de build `0.4.0` ongeveer 126 MiB geheugen
+Gestart en inactief gelaten zonder geconfigureerd account, hield een nieuwe build ongeveer 126 MiB geheugen
 vast (mediaan van vijf runs, 126 tot 127 MiB). We maten dit in december 2026 met het footprint-script in de
 Postdot-broncode (`bun run measure:footprint`). Dat start de gebouwde API tegen een lege SQLite-database op
 één Linux x64-host en leest haar resident geheugen. Gebruik onder belasting, met veel kanalen of met grote
@@ -366,7 +323,7 @@ bij te werken en de gereedheid te controleren. De handleiding behandelt ook teru
 
 ## Stap over van de Postbot-namen [#move-from-the-postbot-names]
 
-Releases tot en met `0.1.0-alpha.3` heetten Postbot. Bijwerken behoudt je gegevens, encryptiesleutel,
+Vroege releases heetten Postbot. Bijwerken behoudt je gegevens, encryptiesleutel,
 API-sleutels en aanbiederverbindingen. Alleen namen veranderen:
 
 - **Variabelen.** Hernoem elk voorvoegsel `POSTBOT_` naar `POSTDOT_` in `.env`. De oude namen werken nog
