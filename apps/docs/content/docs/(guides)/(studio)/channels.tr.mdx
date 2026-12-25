@@ -25,6 +25,10 @@ gönderi dizisi mesajlarını ve önizlemeyi korur. Postdot, bir gönderinin zam
 uyarır. Her mesajı önizlemeden sırasıyla kopyalayın, platformda yayınlayın ve bağlantısıyla birlikte
 yayınlandı olarak işaretleyin.
 
+Bir kanala hesap bağlandığında, bir gönderide aksini seçmediğiniz sürece Postdot gönderilerini
+kendi kendine yayınlar. Bu durum Studio’da, mobil uygulamada, Assistant için ve API, MCP ile CLI
+üzerinde aynıdır.
+
 **Diğer (elle yayınla)** seçeneği, yerleşik hiçbir platformun kapsamadığı yerler için kullanılabilir
 kalır. Böyle bir kanala sonradan platform vermek için **Kanallar** bölümünde menüsünü açın ve
 **Bir platform seç** seçeneğini seçin. Kanal elle yayınlanmaya devam eder. Taslaklar ve zamanlanmış
@@ -34,6 +38,92 @@ kısaltılmak yerine gözden geçirilmek üzere işaretlenir.
 API anahtarları, MCP istemcileri ve CLI aynı iki seçeneği kullanır: kanal oluştururken
 `executionMode: "manual"` (`postdot channels create --execution-mode manual`) ve
 `POST …/profile/upgrade` üzerinde `profile` (`postdot channels upgrade-profile --preset x`).
+
+## Bir bağlantıyla hesap bağlayın [#connect-an-account-with-a-link]
+
+Bazı ağlar bir hesabı kendi sayfalarında onaylar: Bluesky, Facebook, Instagram, LinkedIn, Mastodon,
+X ve YouTube. Hesabın sahibi bunun için Postdot’ta oturum açmak zorunda değildir. Bir ajan, bir
+betik veya siz kendiniz bir bağlantı isteyip ona gönderebilirsiniz:
+
+```sh
+postdot channels connect-link --project "$PROJECT_ID" --channel "$CHANNEL_ID"
+```
+
+Bluesky için `--handle`, Mastodon için `--instance-url` ekleyin. MCP aracı
+`create_channel_connection_link`, API rotası ise
+`POST /api/projects/{projectId}/channels/{channelId}/connection-links` olur. Bir API anahtarının
+`channel:manage` iznine ihtiyacı vardır.
+
+Sayfa, kimin istediğini ve hesabın hangi kanal ve proje için yayın yapacağını gösterir. Kişi ağa
+devam eder, onaylar ve sayfayı kapatabilir. Durumunun ne zaman `connected` olduğunu öğrenmek için
+bağlantıyı `postdot channels connect-link-status` veya `get_channel_connection_link` ile okuyun.
+
+Mobil uygulamada **Kanallar** bir kanal ekler ve bağlar: bir anahtar orada yazılır, bir ağın
+sayfası ise tarayıcıda açılır veya hesap sahibine gönderilir. Kendi istemciniz için
+`GET /api/channel-profile-presets`, her ağın `connection` içinde neye ihtiyaç duyduğunu listeler.
+
+Bir bağlantı 15 dakika geçerlidir, bir hesabı bir kanala bağlar ve başka hiçbir erişim vermez. Onu
+özel olarak gönderin: bağlantıyı açan herkes kendi hesabını o kanala bağlayabilir. Onu oluşturan
+API anahtarı iptal edilirse çalışmayı durdurur. Gereken yerlerde kurulumun yine de
+[ağ için bir uygulamaya](/tr/docs/provider-configuration) ihtiyacı vardır.
+
+## Geçmiş gönderileri getir
+
+Bugün bağladığınız bir hesap yıllardır yayın yapıyor olabilir. Postdot bu gönderileri projeye
+getirebilir; böylece takvimin bir geçmişi olur, arama onları bulur ve performans ile en iyi
+zamanlar öğrenecek veriye sahip olur. Hiçbir şey yeniden yayınlanmaz ve kimseye bildirim gitmez.
+
+1. **Kanallar** bölümünde kanalın menüsünü açın ve **Geçmiş gönderileri getir** seçeneğini seçin.
+   Postdot bunu, bir hesabı yeni bağladığınızda kanalın altında bir kez daha sunar.
+2. Ne kadar geriye gidileceğini seçin: üç ay, bir yıl veya en fazla 1.000 gönderiye kadar her şey.
+3. Gönderi başına en fazla dört görseli 2.048 piksele küçültülmüş olarak saklamak için **Görselleri
+   kopyala** seçeneğini açık bırakın. Videolar ağda kalır, kapakları Postdot’a gelir.
+4. **Gönderileri getir** seçeneğini seçin. Sunucu çalışırken sayı artar ve pencereyi kapatabilirsiniz.
+
+Projeyi açabilen herkes, yalnızca takipçilerinizin görebildiği gönderiler dahil getirilen gönderileri
+okuyabilir. Bu gönderiler [bağlantılar sayfanızda](/tr/docs/links-page) asla görünmez. Özel mesajlar
+asla okunmaz.
+
+### Neler gelir, neler dışarıda kalır
+
+Yazdığınız bir gönderi dizisi, yanıtlarıyla birlikte tek bir gönderi olur. Başkalarına verdiğiniz
+yanıtlar, yeniden paylaşımlar ve kendi sözleriniz olmayan alıntılar dışarıda kalır. İki kanal iki
+gün içinde aynı metni yayınladıysa proje her iki kanalda tek bir gönderi gösterir. Web adresleri,
+sondaki etiketler, boşluklar ve büyük/küçük harf farkları bir kenara bırakıldığında metinlerin
+eşleşmesi gerekir.
+
+İstediğiniz zaman yeniden çalıştırabilirsiniz: Postdot yalnızca yenileri ekler. Durdurursanız veya
+ağ yanıt vermezse, gelenler kalır ve sonraki çalıştırma oradan devam eder.
+
+### Hangi ağlar
+
+| Ağ                                                                                                                  | Bilmeniz gerekenler                                                                                                                                                                                  |
+| ------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Bluesky, DEV.to, Facebook Pages, Ghost, Hashnode, Instagram, Lemmy, Mastodon, Misskey, Pixelfed, WordPress, YouTube | Zaten sahip olduğunuz bağlantıyla hazırdır. Bir Lemmy kanalı, topluluğunda paylaştıklarınızı getirir.                                                                                                |
+| Threads                                                                                                             | Bir gönderi dizisi yalnızca ilk mesajıyla gelir: diğerlerini okumak Postdot’un istemediği bir izin gerektirir.                                                                                       |
+| Reddit                                                                                                              | Belirteciniz `history` iznini içerdiğinde çalışır. Kanalın subreddit’inde paylaştıklarınızı getirir.                                                                                                 |
+| X                                                                                                                   | X gönderdiği her gönderiyi ücretlendirir. Önce bir yönetici X uygulamasında ücretli okumalara izin verir, sonra okunacak en fazla gönderi sayısını yazarsınız. Postdot bundan fazlasını asla okumaz. |
+| LinkedIn, TikTok                                                                                                    | Kullanılamaz: yayınlamadan daha geniş bir yetkilendirme gerekir.                                                                                                                                     |
+| Discord, Matrix, Medium, Micropub, Nostr, Slack, Telegram ve diğerleri                                              | Kullanılamaz: bir hesabın gönderilerinin güvenilir bir listesini vermezler.                                                                                                                          |
+
+### Geri almak
+
+Aynı menüde **İçe aktarılan gönderileri kaldır** seçeneğini seçin. Postdot, o zamandan beri üzerinde
+kimsenin çalışmadığı içe aktarılan gönderileri kaldırır ve kaç tanesini tuttuğunu söyler. Ağdan
+hiçbir şey silinmez.
+
+Komut satırından, bir ajandan veya kendi istemcinizden:
+
+```sh
+postdot channels past-posts bring --project "$PROJECT_ID" --channel "$CHANNEL_ID" --range 1-year
+postdot channels past-posts get --project "$PROJECT_ID" --channel "$CHANNEL_ID"
+postdot channels past-posts stop --project "$PROJECT_ID" --channel "$CHANNEL_ID"
+postdot channels past-posts remove --project "$PROJECT_ID" --channel "$CHANNEL_ID" --confirm
+```
+
+Bir API anahtarı gönderileri getirmek için `publication:manage`, kaldırmak için
+`publication:permanently_delete` iznine ihtiyaç duyar. MCP araçları `list_past_posts`,
+`get_past_posts`, `bring_past_posts`, `stop_past_posts` ve `remove_past_posts` olur.
 
 ## Temsil edilen gereksinimleri düzenleyin
 

@@ -25,6 +25,9 @@ description: 设置渠道的内容规则，并查看更改如何影响待处理�
 到发布时间时 Postdot 会提醒您。请按顺序从预览中复制每条消息，
 在平台上发布，并附上链接标记为已发布。
 
+渠道一旦连接了账户，除非您在单条帖子上另行选择，否则 Postdot 会自动发布其帖子。这在
+Studio、移动应用、Assistant 以及 API、MCP 和 CLI 中表现一致。
+
 **其他（手工发布）** 仍适用于没有内置平台覆盖的场所。
 如需日后为此类渠道指定平台，请在 **渠道** 中打开其菜单，
 选择 **选择平台**。该渠道仍为手工发布。草稿和已安排时间的帖子会保留其正文
@@ -34,6 +37,69 @@ description: 设置渠道的内容规则，并查看更改如何影响待处理�
 API 密钥、MCP 客户端和 CLI 使用同样的两种选择：创建渠道时使用
 `executionMode: "manual"`（`postdot channels create --execution-mode manual`），
 以及 `POST …/profile/upgrade` 中的 `profile`（`postdot channels upgrade-profile --preset x`）。
+
+## 用链接连接账户 [#connect-an-account-with-a-link]
+
+有些网络会在自己的页面上批准账户：Bluesky、Facebook、Instagram、LinkedIn、Mastodon、X
+和 YouTube。账户所有者不需要为此登录 Postdot。智能体、脚本或您本人都可以请求一个链接并发给对方：
+
+```sh
+postdot channels connect-link --project "$PROJECT_ID" --channel "$CHANNEL_ID"
+```
+
+Bluesky 需要加上 `--handle`，Mastodon 需要加上 `--instance-url`。对应的 MCP 工具是
+`create_channel_connection_link`，API 路由是
+`POST /api/projects/{projectId}/channels/{channelId}/connection-links`。API 密钥需要具备
+`channel:manage` 权限。
+
+页面会说明是谁发起的请求，以及该账户将为哪个渠道和项目发布内容。对方继续前往网络完成批准后，即可关闭页面。通过 `postdot channels connect-link-status` 或 `get_channel_connection_link` 读取链接状态，以确认其变为 `connected`。
+
+在移动应用中，**渠道**可以添加并连接渠道：需要密钥的渠道直接在应用中输入，需要跳转网络页面的则在浏览器打开或发给账户所有者。如果您开发自己的客户端，`GET /api/channel-profile-presets` 会在 `connection` 中列出每个网络所需的信息。
+
+链接有效期为 15 分钟，只能将一个账户连接到一个渠道，不授予其他任何访问权限。请私下发送：任何打开链接的人都可以将自己的账户连接到该渠道。如果创建该链接的 API 密钥被撤销，链接也会失效。凡是需要应用凭据的网络，安装环境仍需配置对应的[网络应用](/zh/docs/provider-configuration)。
+
+## 导入过往帖子
+
+您今天连接的账户可能已经发布了好几年。Postdot 可以把这些过往帖子导入项目，让日历拥有历史记录、搜索能够找到它们，也让数据表现和最佳发布时间有所依据。不会重新发布任何内容，也不会通知任何人。
+
+1. 在 **渠道** 中打开渠道菜单，选择 **导入过往帖子**。刚连接好账户时，Postdot 也会在该渠道下方提示一次。
+2. 选择回溯的时间范围：三个月、一年，或最多 1,000 条全部帖子。
+3. 保持 **复制图片** 开启，每条帖子最多保存四张图片，尺寸缩小至 2,048 像素。视频留在原网络，Postdot 中保留其封面。
+4. 选择 **导入帖子**。服务器处理期间计数会持续增加，您可以先关闭窗口。
+
+所有能打开该项目的人都能阅读导入的帖子，包括仅关注者可见的帖子。这些帖子绝不会出现在您的[链接页](/zh/docs/links-page)上。私信绝不会被读取。
+
+### 哪些会被导入，哪些不会
+
+您自己写的讨论串会合并为一条带回复的帖子。您对他人的回复、转发以及未附带自己文字的引用不会被导入。如果两个渠道在两天内发布了相同正文，项目中会显示为跨两个渠道的一条帖子。比对正文时会忽略网址、末尾的话题标签、空格和大小写。
+
+您可以随时再次运行：Postdot 只会补充新增的内容。如果您中途停止，或者网络没有响应，已导入的内容会保留，下次运行会从断点继续。
+
+### 支持哪些网络
+
+| 网络                                                                                                                | 说明                                                                                                                            |
+| ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Bluesky, DEV.to, Facebook Pages, Ghost, Hashnode, Instagram, Lemmy, Mastodon, Misskey, Pixelfed, WordPress, YouTube | 使用现有连接即可。Lemmy 渠道会导入您在其社区发布的内容。                                                                        |
+| Threads                                                                                                             | 讨论串只会导入第一条消息：读取其余消息需要 Postdot 未申请的权限。                                                               |
+| Reddit                                                                                                              | 当令牌包含 `history` 权限时可用。导入您在该渠道对应子版块发布的帖子。                                                           |
+| X                                                                                                                   | X 会对返回的每条帖子计费。管理员需先在 X 应用中允许计费读取，然后由您填写最多读取的帖子数。Postdot 绝不会读取超过该数量的内容。 |
+| LinkedIn, TikTok                                                                                                    | 不可用：它们需要比发布更宽泛的授权。                                                                                            |
+| Discord, Matrix, Medium, Micropub, Nostr, Slack, Telegram 及其他网络                                                | 不可用：它们不提供可靠的账户帖子列表。                                                                                          |
+
+### 撤销导入
+
+在同一菜单中选择 **移除导入的帖子**。Postdot 会移除此后无人编辑过的导入帖子，并告知保留了多少条。原网络上的内容不会被删除。
+
+通过命令行、智能体或您自己的客户端：
+
+```sh
+postdot channels past-posts bring --project "$PROJECT_ID" --channel "$CHANNEL_ID" --range 1-year
+postdot channels past-posts get --project "$PROJECT_ID" --channel "$CHANNEL_ID"
+postdot channels past-posts stop --project "$PROJECT_ID" --channel "$CHANNEL_ID"
+postdot channels past-posts remove --project "$PROJECT_ID" --channel "$CHANNEL_ID" --confirm
+```
+
+API 密钥需要 `publication:manage` 来导入帖子，需要 `publication:permanently_delete` 来移除它们。对应的 MCP 工具为 `list_past_posts`、`get_past_posts`、`bring_past_posts`、`stop_past_posts` 和 `remove_past_posts`。
 
 ## 编辑已表示的要求
 

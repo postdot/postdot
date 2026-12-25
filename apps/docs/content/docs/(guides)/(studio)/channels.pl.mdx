@@ -27,6 +27,10 @@ samodzielnie. Postdot przypomni, gdy nadejdzie termin posta. Skopiuj każdą
 wiadomość z podglądu w kolejności, opublikuj ją na platformie i oznacz jako
 opublikowaną z jej linkiem.
 
+Gdy kanał ma już połączone konto, Postdot sam publikuje jego posty, chyba że w konkretnym poście
+wybierzesz inaczej. Działa to tak samo w Studio, w aplikacji mobilnej, u Asystenta oraz przez API,
+MCP i CLI.
+
 **Inne (publikuj ręcznie)** pozostaje dostępne dla miejsc, których nie obejmuje
 żadna wbudowana platforma. Aby później nadać takiemu kanałowi platformę, otwórz
 jego menu w sekcji **Kanały** i wybierz **Wybierz platformę**. Kanał pozostaje
@@ -38,6 +42,94 @@ Klucze API, klienci MCP i CLI używają tych samych dwóch wyborów:
 `executionMode: "manual"` przy tworzeniu kanału
 (`postdot channels create --execution-mode manual`) oraz `profile` w
 `POST …/profile/upgrade` (`postdot channels upgrade-profile --preset x`).
+
+## Połącz konto za pomocą linku [#connect-an-account-with-a-link]
+
+Niektóre sieci zatwierdzają konto na własnej stronie: Bluesky, Facebook, Instagram, LinkedIn,
+Mastodon, X i YouTube. Osoba będąca właścicielem konta nie musi się w tym celu logować do Postdot.
+Agent, skrypt lub Ty sam możecie poprosić o link i wysłać go tej osobie:
+
+```sh
+postdot channels connect-link --project "$PROJECT_ID" --channel "$CHANNEL_ID"
+```
+
+Dodaj `--handle` dla Bluesky oraz `--instance-url` dla Mastodona. Narzędzie MCP to
+`create_channel_connection_link`, a ścieżka API to
+`POST /api/projects/{projectId}/channels/{channelId}/connection-links`. Klucz API wymaga uprawnienia
+`channel:manage`.
+
+Strona pokazuje, kto poprosił o połączenie oraz dla którego kanału i projektu konto będzie
+publikować. Właściciel konta przechodzi do sieci, zatwierdza połączenie i może zamknąć stronę. Stan
+linku sprawdzisz przez `postdot channels connect-link-status` albo `get_channel_connection_link`, aż
+osiągnie `connected`.
+
+W aplikacji mobilnej sekcja **Kanały** dodaje kanał i łączy go: klucz wpisuje się na miejscu, a
+strona sieci otwiera się w przeglądarce lub trafia do właściciela konta. Dla własnego klienta
+`GET /api/channel-profile-presets` wypisuje w polu `connection`, czego potrzebuje każda sieć.
+
+Link jest ważny 15 minut, łączy jedno konto z jednym kanałem i nie daje żadnego innego dostępu.
+Wysyłaj go prywatnie: każdy, kto go otworzy, może podłączyć własne konto do tego kanału. Link
+przestaje działać po unieważnieniu klucza API, który go utworzył. Instalacja nadal wymaga
+[aplikacji dla sieci](/pl/docs/provider-configuration), jeśli jest wymagana.
+
+## Pobierz dawne posty
+
+Konto, które łączysz dzisiaj, mogło publikować od lat. Postdot może pobrać te posty do projektu,
+dzięki czemu kalendarz ma historię, wyszukiwarka je znajduje, a statystyki i najlepsze pory
+publikacji mają z czego się uczyć. Nic nie jest publikowane ponownie i nikt nie dostaje
+powiadomień.
+
+1. W **Kanałach** otwórz menu kanału i wybierz **Pobierz dawne posty**. Postdot proponuje to też raz
+   pod kanałem zaraz po podłączeniu konta.
+2. Wybierz zakres czasu: trzy miesiące, rok albo wszystko do 1000 postów.
+3. Zostaw włączoną opcję **Kopiuj obrazy**, aby zapisać do czterech obrazów na post, zmniejszonych
+   do 2048 pikseli. Filmy zostają w sieci, a w Postdot zapisuje się ich okładka.
+4. Wybierz **Pobierz posty**. Licznik rośnie w trakcie pracy serwera i możesz zamknąć okno.
+
+Każdy, kto ma dostęp do projektu, może czytać pobrane posty, w tym posty widoczne tylko dla Twoich
+obserwujących. Takie posty nigdy nie pojawiają się na Twojej [stronie linków](/pl/docs/links-page).
+Wiadomości prywatne nigdy nie są odczytywane.
+
+### Co trafia do projektu, a co zostaje poza nim
+
+Napisany przez Ciebie wątek trafia jako jeden post wraz z odpowiedziami. Twoje odpowiedzi do innych
+osób, reposty i cytaty bez własnych słów zostają pominięte. Jeśli dwa kanały opublikowały ten sam
+tekst w odstępie do dwóch dni, projekt pokazuje jeden post na obu kanałach. Teksty muszą się
+zgadzać po pominięciu adresów internetowych, hashtagów na końcu, spacji i wielkości liter.
+
+Możesz uruchomić pobieranie ponownie w dowolnym momencie: Postdot dodaje tylko nowe posty. Jeśli je
+zatrzymasz albo sieć nie odpowie, pobrane już posty zostaną, a kolejne uruchomienie ruszy od tego
+miejsca.
+
+### Które sieci
+
+| Sieć                                                                                                                | Co warto wiedzieć                                                                                                                                                                                 |
+| ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Bluesky, DEV.to, Facebook Pages, Ghost, Hashnode, Instagram, Lemmy, Mastodon, Misskey, Pixelfed, WordPress, YouTube | Gotowe z połączeniem, które już masz. Kanał Lemmy pobiera posty opublikowane w jego społeczności.                                                                                                 |
+| Threads                                                                                                             | Wątek trafia tylko z pierwszą wiadomością: odczyt pozostałych wymaga uprawnienia, o które Postdot nie prosi.                                                                                      |
+| Reddit                                                                                                              | Działa, gdy Twój token zawiera uprawnienie `history`. Pobiera posty opublikowane w subreddicie kanału.                                                                                            |
+| X                                                                                                                   | X nalicza opłatę za każdy wysłany post. Administrator najpierw zezwala na płatne odczyty w aplikacji X, a potem wpisujesz maksymalną liczbę postów do pobrania. Postdot nigdy jej nie przekracza. |
+| LinkedIn, TikTok                                                                                                    | Niedostępne: wymagałyby szerszej autoryzacji niż samo publikowanie.                                                                                                                               |
+| Discord, Matrix, Medium, Micropub, Nostr, Slack, Telegram i pozostałe                                               | Niedostępne: nie udostępniają wiarygodnej listy postów konta.                                                                                                                                     |
+
+### Cofnięcie importu
+
+Wybierz **Usuń zaimportowane posty** w tym samym menu. Postdot usuwa zaimportowane posty, nad
+którymi nikt od tamtej pory nie pracował, i informuje, ile zachował. Z samej sieci nic nie jest
+usuwane.
+
+Z wiersza poleceń, przez agenta albo własnego klienta:
+
+```sh
+postdot channels past-posts bring --project "$PROJECT_ID" --channel "$CHANNEL_ID" --range 1-year
+postdot channels past-posts get --project "$PROJECT_ID" --channel "$CHANNEL_ID"
+postdot channels past-posts stop --project "$PROJECT_ID" --channel "$CHANNEL_ID"
+postdot channels past-posts remove --project "$PROJECT_ID" --channel "$CHANNEL_ID" --confirm
+```
+
+Klucz API wymaga `publication:manage` do pobierania postów oraz `publication:permanently_delete` do
+ich usuwania. Narzędzia MCP to `list_past_posts`, `get_past_posts`, `bring_past_posts`,
+`stop_past_posts` i `remove_past_posts`.
 
 ## Edytowanie reprezentowanych wymagań
 
