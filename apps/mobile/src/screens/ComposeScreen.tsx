@@ -2101,6 +2101,7 @@ export function ComposeScreen({
 
     async function scheduleEdited(
         drafts: readonly DraftToSchedule[],
+        departure: string | null,
         confirmation?: string
     ): Promise<void> {
         if (client === null || projectId === null) return
@@ -2112,11 +2113,11 @@ export function ComposeScreen({
                 deliveryOf,
                 confirmation
             )
-            if (stopped === null) finishEdit(scheduleSummary)
+            if (stopped === null) finishEdit(departure)
             else
                 setCadence({
                     conflict: stopped.conflict,
-                    retry: token => scheduleEdited(stopped.left, token),
+                    retry: token => scheduleEdited(stopped.left, departure, token),
                 })
         } catch (caught) {
             // The text is saved; only the time was refused, and the post is read again
@@ -2236,8 +2237,17 @@ export function ComposeScreen({
                 if (state === 'planned' && sameMinute(time, scheduledAt)) return []
                 return [{ id, channelId: at, scheduledAt: time, planned: state === 'planned' }]
             })
-            if (drafts.length === 0) finishEdit(null)
-            else await scheduleEdited(drafts)
+            // What already waits for its time takes the new text too, or the old one would leave.
+            const waiting = publications.flatMap(({ id, channelId: at, state }) =>
+                (state === 'scheduled' || state === 'planned') &&
+                !drafts.some(draft => draft.id === id)
+                    ? [{ id, channelId: at, planned: state === 'planned' }]
+                    : []
+            )
+            await scheduleEdited(
+                [...waiting, ...drafts],
+                drafts.length === 0 ? null : scheduleSummary
+            )
         } catch (caught) {
             if (isAuthenticationError(caught)) {
                 void expireSession()

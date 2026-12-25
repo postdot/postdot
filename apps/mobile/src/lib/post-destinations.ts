@@ -67,17 +67,42 @@ function updatedAt(publication: object): number {
     return typeof at === 'number' ? at : 0
 }
 
+/** The keys of an object say the same in any order. */
+const sorted = (value: unknown): unknown =>
+    Array.isArray(value)
+        ? value.map(sorted)
+        : typeof value === 'object' && value !== null
+          ? Object.fromEntries(
+                Object.entries(value)
+                    .sort(([one], [two]) => (one < two ? -1 : 1))
+                    .map(([key, part]) => [key, sorted(part)])
+            )
+          : value
+
+/** Whether the saved text is not yet the one that waits for its time. */
+function waitsToChange({
+    draft,
+    selectedTarget,
+}: Awaited<ReturnType<typeof getPublicationEditor>>): boolean {
+    return (
+        selectedTarget === null ||
+        JSON.stringify(sorted(draft.content)) !== JSON.stringify(sorted(selectedTarget.content))
+    )
+}
+
 export interface DraftToSchedule {
     readonly id: string
     readonly channelId: string
-    readonly scheduledAt: number
+    /** Its new time; absent for a post that keeps its time and takes the text just saved. */
+    readonly scheduledAt?: number
     /** A planned post keeps waiting for its confirmation at the new time. */
     readonly planned: boolean
 }
 
 /**
- * Gives drafts their time. Saving a text never schedules it, so each draft is
- * promoted at its current revision. When a channel's cadence objects, the
+ * Makes what was saved what will be published. Saving a text changes a draft beside the version
+ * that waits for its time, so each one is promoted at its current revision, with a new time or
+ * at the one it has. A waiting version that already says the same is left alone. When a channel's cadence objects, the
  * drafts not scheduled yet are handed back, to go on once the person agrees.
  */
 export async function scheduleDrafts(
@@ -92,13 +117,19 @@ export async function scheduleDrafts(
 } | null> {
     for (const [index, draft] of drafts.entries()) {
         const editor = await getPublicationEditor(client, projectId, draft.id)
+        if (draft.scheduledAt === undefined && !waitsToChange(editor)) continue
         try {
             await promotePublicationDraft(client, projectId, draft.id, {
                 expectedRevision: editor.draft.revision ?? 1,
-                scheduledAt: draft.scheduledAt,
-                deliveryMode: deliveryOf(draft.channelId),
-                // The server changes how a post is published only for whoever saw it as it is.
-                expectedPublicationUpdatedAt: updatedAt(editor.publication),
+                ...(draft.scheduledAt === undefined
+                    ? {}
+                    : {
+                          scheduledAt: draft.scheduledAt,
+                          deliveryMode: deliveryOf(draft.channelId),
+                          // The server changes how a post is published only for whoever saw it
+                          // as it is.
+                          expectedPublicationUpdatedAt: updatedAt(editor.publication),
+                      }),
                 ...(draft.planned ? { planned: true } : {}),
                 // The agreement was given for the draft that asked for it.
                 ...(cadenceConfirmation !== undefined && index === 0
