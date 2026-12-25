@@ -1,0 +1,180 @@
+/**
+ * Platform remote capabilities mirrored from Studio's provider definitions
+ * (`apps/web/src/providers/<id>/definition.ts`). Kept pure so action rules and
+ * unit tests can evaluate what a published post supports without network calls.
+ */
+
+import { studioKey, type StudioMessageKey } from './studio-messages'
+
+const TELEGRAM_REMOVAL_WINDOW_MS = 48 * 60 * 60 * 1000
+
+export interface ProviderRemoteCapabilities {
+    readonly id: string
+    readonly name: string
+    readonly supportsRemoteEdit?: boolean
+    readonly supportsRemotePin?: boolean
+    readonly supportsRemoteRemoval?: boolean
+    readonly unpublishesOnRemoteRemoval?: boolean
+    readonly threadReceiptNeedsCid?: boolean
+    readonly pollDisablesRemoteEdit?: boolean
+    readonly requiresInstagramBasicScope?: boolean
+    readonly removalWindowMs?: number
+    readonly removalNoteKey?: StudioMessageKey
+}
+
+const providers: Readonly<Record<string, ProviderRemoteCapabilities>> = {
+    bluesky: {
+        id: 'bluesky',
+        name: 'Bluesky',
+        supportsRemoteRemoval: true,
+        supportsRemotePin: true,
+        threadReceiptNeedsCid: true,
+    },
+    devto: {
+        id: 'devto',
+        name: 'DEV.to',
+        supportsRemoteRemoval: true,
+        supportsRemoteEdit: true,
+        unpublishesOnRemoteRemoval: true,
+    },
+    discord: {
+        id: 'discord',
+        name: 'Discord',
+        supportsRemoteRemoval: true,
+        supportsRemotePin: true,
+        supportsRemoteEdit: true,
+    },
+    facebook: {
+        id: 'facebook',
+        name: 'Facebook',
+        supportsRemoteRemoval: true,
+        supportsRemoteEdit: true,
+        removalNoteKey: studioKey('publication_facebook_removal_note'),
+    },
+    instagram: {
+        id: 'instagram',
+        name: 'Instagram',
+        supportsRemoteRemoval: true,
+        requiresInstagramBasicScope: true,
+    },
+    linkedin: {
+        id: 'linkedin',
+        name: 'LinkedIn',
+        supportsRemoteRemoval: true,
+        supportsRemoteEdit: true,
+    },
+    mastodon: {
+        id: 'mastodon',
+        name: 'Mastodon',
+        supportsRemoteRemoval: true,
+        supportsRemotePin: true,
+        supportsRemoteEdit: true,
+        removalNoteKey: studioKey('publication_remote_removal_mastodon_note'),
+    },
+    telegram: {
+        id: 'telegram',
+        name: 'Telegram',
+        supportsRemoteRemoval: true,
+        supportsRemotePin: true,
+        supportsRemoteEdit: true,
+        pollDisablesRemoteEdit: true,
+        removalWindowMs: TELEGRAM_REMOVAL_WINDOW_MS,
+        removalNoteKey: studioKey('publication_telegram_removal_note'),
+    },
+    x: {
+        id: 'x',
+        name: 'X',
+        supportsRemoteRemoval: true,
+    },
+}
+
+export interface ProfileExecutionTraits {
+    readonly provider: ProviderRemoteCapabilities | null
+    readonly isCustomRetraction: boolean
+}
+
+function asRecord(value: unknown): Readonly<Record<string, unknown>> | null {
+    return typeof value === 'object' && value !== null && !Array.isArray(value)
+        ? (value as Readonly<Record<string, unknown>>)
+        : null
+}
+
+/**
+ * Reads the execution contract of a channel profile definition (the selected
+ * target's profile when published, else the active profile) and resolves its
+ * remote capabilities.
+ */
+export function profileRemoteTraits(
+    profileContainer: unknown,
+    fallbackProfileId?: string
+): ProfileExecutionTraits {
+    const outer = asRecord(profileContainer)
+    const definition = outer !== null && asRecord(outer.profile) ? asRecord(outer.profile) : outer
+    const execution = definition !== null ? asRecord(definition.execution) : null
+
+    if (execution !== null && execution.kind === 'built_in') {
+        const contractId = typeof execution.contractId === 'string' ? execution.contractId : ''
+        return {
+            provider: providers[contractId] ?? null,
+            isCustomRetraction: false,
+        }
+    }
+    if (execution !== null && execution.kind === 'declarative_http') {
+        return {
+            provider: null,
+            isCustomRetraction: execution.retraction !== undefined && execution.retraction !== null,
+        }
+    }
+    if (fallbackProfileId !== undefined) {
+        return {
+            provider: providers[fallbackProfileId] ?? null,
+            isCustomRetraction: false,
+        }
+    }
+    return { provider: null, isCustomRetraction: false }
+}
+
+/** True when a published post's content can be edited on its platform right now. */
+export function providerAllowsRemoteEdit(
+    traits: ProfileExecutionTraits,
+    content: Readonly<Record<string, unknown>> | null | undefined
+): boolean {
+    const provider = traits.provider
+    if (provider === null || provider.supportsRemoteEdit !== true) return false
+    if (provider.pollDisablesRemoteEdit === true && content?.poll != null) return false
+    return true
+}
+
+/** True when the platform lets this channel remove the published post right now. */
+export function providerAllowsRemoteRemoval(
+    traits: ProfileExecutionTraits,
+    input: {
+        readonly publishedAt: number | null
+        readonly remoteRemovalState: string | null | undefined
+        readonly remoteRemovalErrorCode: string | null | undefined
+        readonly connectionScopes: readonly string[] | undefined
+        readonly now?: number
+    }
+): boolean {
+    if (input.remoteRemovalState === 'ambiguous') return false
+    if (traits.isCustomRetraction) return true
+    const provider = traits.provider
+    if (provider === null || provider.supportsRemoteRemoval !== true) return false
+    if (
+        provider.requiresInstagramBasicScope === true &&
+        !(input.connectionScopes ?? []).includes('instagram_basic')
+    ) {
+        return false
+    }
+    if (provider.removalWindowMs !== undefined) {
+        const now = input.now ?? Date.now()
+        if (
+            input.remoteRemovalErrorCode === 'removal_window_expired' ||
+            input.publishedAt === null ||
+            now >= input.publishedAt + provider.removalWindowMs
+        ) {
+            return false
+        }
+    }
+    return true
+}

@@ -1,3 +1,4 @@
+import { assessPostDeletion as assessPostDeletionStates, postDeletionRefusal } from '@postdot/core'
 import { Button } from '@postdot/ui/components/button'
 import {
     Dialog,
@@ -24,13 +25,14 @@ export interface PostDeletionChannel {
 
 /** What deleting a post would do, read from all of its channels (ADR-107). */
 export function assessPostDeletion(channels: readonly PostDeletionChannel[]) {
-    const byState = (states: readonly PublicationSummary['state'][]) =>
-        channels.filter(item => states.includes(item.publication.state))
+    const assessed = assessPostDeletionStates(
+        channels.map(item => ({ state: item.publication.state, item }))
+    )
     return {
-        sending: byState(['publishing']),
-        needsAnswer: byState(['ambiguous']),
-        scheduled: byState(['scheduled', 'ready']),
-        published: byState(['published']),
+        sending: assessed.sending.map(entry => entry.item),
+        needsAnswer: assessed.needsAnswer.map(entry => entry.item),
+        scheduled: assessed.scheduled.map(entry => entry.item),
+        published: assessed.published.map(entry => entry.item),
     }
 }
 
@@ -64,12 +66,21 @@ export function PostDeletionDialog({
 }) {
     useLanguage()
     const { needsAnswer, published, scheduled, sending } = assessPostDeletion(channels)
+    const refusalKind = postDeletionRefusal(
+        {
+            sending: sending.map(item => ({ state: item.publication.state })),
+            needsAnswer: needsAnswer.map(item => ({ state: item.publication.state })),
+            scheduled: scheduled.map(item => ({ state: item.publication.state })),
+            published: published.map(item => ({ state: item.publication.state })),
+        },
+        canRemovePublished
+    )
     const refusal =
-        sending.length > 0
+        refusalKind === 'sending'
             ? m.post_delete_refused_sending()
-            : needsAnswer.length > 0
+            : refusalKind === 'needs_answer'
               ? m.post_delete_refused_needs_answer()
-              : published.length > 0 && !canRemovePublished
+              : refusalKind === 'published_forbidden'
                 ? m.post_delete_refused_published()
                 : null
 

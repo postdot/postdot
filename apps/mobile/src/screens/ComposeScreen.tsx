@@ -13,6 +13,7 @@ import {
 } from '@postdot/core'
 import * as Haptics from 'expo-haptics'
 import * as Linking from 'expo-linking'
+import { useRouter } from 'expo-router'
 import { usePreventRemove } from 'expo-router/react-navigation'
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react'
 import {
@@ -54,6 +55,8 @@ import { assetPicture } from '../components/preview-pictures'
 import { PreviewSheet } from '../components/PreviewSheet'
 import { ActionButton } from '../components/primitives/ActionButton'
 import { BottomSheet } from '../components/primitives/BottomSheet'
+import { Menu } from '../components/primitives/Menu'
+import type { MenuItem } from '../components/primitives/menu-types'
 import { showToast } from '../components/Toast'
 import {
     CadenceConfirm,
@@ -67,7 +70,10 @@ import {
     channelImageUrl,
     createPost,
     createProjectTag,
+    deletePost,
     getChannelProfile,
+    getProjectMembership,
+    getProjectPostPolicy,
     getSourcePost,
     isAuthenticationError,
     isCadenceConflict,
@@ -81,6 +87,7 @@ import {
     listProjectTags,
     MobileApiError,
     replacePublicationTags,
+    restorePublications,
     savePostComposition,
     uploadPickedMedia,
     type CadenceConflictError,
@@ -164,11 +171,19 @@ import {
 } from '../lib/media-library'
 import { chooseFromPhone, takeWithCamera, type PhoneMedia } from '../lib/phone-media'
 import {
+    cancelPost,
+    duplicatePost,
+    postDeletionDetail,
+    stopsWithPost,
+    undoPostDeletion,
+} from '../lib/post-actions-api'
+import {
     addDestinations,
     editPublication,
     scheduleDrafts,
     type DraftToSchedule,
 } from '../lib/post-destinations'
+import { composePostActions } from '../lib/publication-actions'
 import { invalidateProjectQueries, isQueryCanceled, queryKeys } from '../lib/query-cache'
 import { takeSeed } from '../lib/share'
 import { insertSignatureAtSelection } from '../lib/signatures'
@@ -237,6 +252,7 @@ export function ComposeScreen({
     readonly shared?: string | null
 }) {
     const editing = initialPostId !== null
+    const router = useRouter()
     const { say, t, locale, client, projectId, theme, connection, projectTimeZone, expireSession } =
         useApp()
     const insets = useSafeAreaInsets()
@@ -299,6 +315,21 @@ export function ComposeScreen({
     const [editData, setEditData] = useState<{
         readonly post: SourcePostLike
         readonly publications: readonly PostEditPublication[]
+        /** All publications of the post, for post-level menu permissions and actions. */
+        readonly allPublications: readonly {
+            readonly id: string
+            readonly state:
+                | 'draft'
+                | 'planned'
+                | 'scheduled'
+                | 'ready'
+                | 'publishing'
+                | 'published'
+                | 'failed'
+                | 'ambiguous'
+                | 'cancelled'
+            readonly channelId: string
+        }[]
         /** Channels the post already went out on, or tried to: not written again here. */
         readonly goneOut: ReadonlySet<string>
         readonly initialScheduledAt: number | null
@@ -750,6 +781,11 @@ export function ComposeScreen({
                 setEditData({
                     post,
                     publications: editPublications,
+                    allPublications: publications.map(item => ({
+                        id: item.id,
+                        state: item.state,
+                        channelId: item.channelId,
+                    })),
                     goneOut: new Set(
                         publications
                             .filter(item => !isEditablePublicationState(item.state))
@@ -1926,6 +1962,220 @@ export function ComposeScreen({
         setScheduleOpen(false)
     }
 
+    const loadMembership = useCallback(
+        async (signal: AbortSignal) => {
+            if (client === null || projectId === null) return null
+            return getProjectMembership(client, projectId, signal)
+        },
+        [client, projectId]
+    )
+    const membershipQuery = useCachedQuery(
+        editing && client !== null && projectId !== null
+            ? queryKeys.projectMembership(projectId)
+            : null,
+        loadMembership
+    )
+
+    const loadPolicy = useCallback(
+        async (signal: AbortSignal) => {
+            if (client === null || projectId === null) return null
+            return getProjectPostPolicy(client, projectId, signal)
+        },
+        [client, projectId]
+    )
+    const policyQuery = useCachedQuery(
+        editing && client !== null && projectId !== null
+            ? queryKeys.projectPolicy(projectId)
+            : null,
+        loadPolicy
+    )
+
+    const editPostActions = useMemo(
+        () =>
+            editData === null
+                ? null
+                : composePostActions({
+                      role: membershipQuery.data?.role ?? null,
+                      canRemovePublishedPosts:
+                          policyQuery.data?.permissions.canRemovePublishedPosts ?? false,
+                      policyLoaded: policyQuery.data !== undefined,
+                      publications: editData.allPublications,
+                  }),
+        [editData, membershipQuery.data?.role, policyQuery.data]
+    )
+
+    const editMenuGroups = useMemo<readonly (readonly MenuItem[])[]>(() => {
+        if (
+            !editing ||
+            editData === null ||
+            editPostActions === null ||
+            client === null ||
+            projectId === null
+        )
+            return []
+        const postGroup: MenuItem[] = []
+        if (editPostActions.canDuplicatePost) {
+            postGroup.push({
+                id: 'duplicate-post',
+                label: say('post_duplicate_as_draft'),
+                icon: 'copy',
+                onPress: () => {
+                    if (busy || submitting.current) return
+                    setBusy(true)
+                    setError(null)
+                    void duplicatePost(client, projectId, editData.post.id, locale)
+                        .then(created => {
+                            invalidateProjectQueries(projectId)
+                            router.replace(`/compose?postId=${encodeURIComponent(created.post.id)}`)
+                        })
+                        .catch(caught => {
+                            if (isAuthenticationError(caught)) void expireSession()
+                            else setError(t('pub_action_failed'))
+                        })
+                        .finally(() => setBusy(false))
+                },
+            })
+        }
+        if (editPostActions.canShareForReview && editPostActions.reviewPublicationId !== null) {
+            const reviewPubId = editPostActions.reviewPublicationId
+            postGroup.push({
+                id: 'share-review',
+                label: say('approval_share_for_review'),
+                icon: 'share',
+                onPress: () =>
+                    router.push(
+                        `/publication-review-links?publicationId=${encodeURIComponent(reviewPubId)}&postId=${encodeURIComponent(editData.post.id)}`
+                    ),
+            })
+        }
+        const destructiveGroup: MenuItem[] = []
+        if (editPostActions.canCancelAllScheduled) {
+            const scheduledIds = editPostActions.scheduledPublicationIds
+            destructiveGroup.push({
+                id: 'cancel-all',
+                label: say('post_cancel_all'),
+                icon: 'close',
+                destructive: true,
+                onPress: () =>
+                    askBefore(
+                        {
+                            title: say('post_cancel_all_title', { count: scheduledIds.length }),
+                            detail: say('post_cancel_all_description', {
+                                count: scheduledIds.length,
+                            }),
+                            yes: say('post_cancel_all_submit', { count: scheduledIds.length }),
+                            no: say('post_cancel_all_keep'),
+                        },
+                        () => {
+                            if (busy || submitting.current) return
+                            setBusy(true)
+                            setError(null)
+                            void cancelPost(client, projectId, editData.post.id, scheduledIds)
+                                .then(() => {
+                                    invalidateProjectQueries(projectId)
+                                    showToast(
+                                        say('post_cancel_all_done', { count: scheduledIds.length }),
+                                        {
+                                            label: say('publication_restore'),
+                                            run: () =>
+                                                void restorePublications(
+                                                    client,
+                                                    projectId,
+                                                    scheduledIds
+                                                )
+                                                    .then(() => {
+                                                        invalidateProjectQueries(projectId)
+                                                        showToast(say('publication_restored'))
+                                                    })
+                                                    .catch(() => showToast(t('pub_action_failed'))),
+                                        }
+                                    )
+                                    setLeaving('created')
+                                })
+                                .catch(caught => {
+                                    if (isAuthenticationError(caught)) void expireSession()
+                                    else setError(t('pub_action_failed'))
+                                })
+                                .finally(() => setBusy(false))
+                        }
+                    ),
+            })
+        }
+        if (editPostActions.canDeletePost) {
+            const publishedIds = editPostActions.publishedPublicationIds
+            const scheduledIds = editData.allPublications
+                .filter(pub => stopsWithPost(pub.state))
+                .map(pub => pub.id)
+            destructiveGroup.push({
+                id: 'delete-post',
+                label: say('post_move_to_trash'),
+                icon: 'trash',
+                destructive: true,
+                onPress: () =>
+                    askBefore(
+                        {
+                            title: say('post_delete_title'),
+                            detail: postDeletionDetail(
+                                editData.allPublications.map(({ state, channelId }) => ({
+                                    state,
+                                    channelName:
+                                        channels?.find(({ id }) => id === channelId)?.name ?? '',
+                                })),
+                                publishedIds.length,
+                                say
+                            ),
+                            yes: say('post_delete_submit'),
+                            no: say('common_cancel'),
+                        },
+                        () => {
+                            if (busy || submitting.current) return
+                            setBusy(true)
+                            setError(null)
+                            const targetPost = editData.post.id
+                            void deletePost(client, projectId, targetPost, publishedIds)
+                                .then(() => {
+                                    invalidateProjectQueries(projectId)
+                                    showToast(say('post_delete_done'), {
+                                        label: say('common_undo'),
+                                        run: () =>
+                                            void undoPostDeletion(
+                                                client,
+                                                projectId,
+                                                targetPost,
+                                                scheduledIds
+                                            )
+                                                .then(message => {
+                                                    invalidateProjectQueries(projectId)
+                                                    showToast(say(message))
+                                                })
+                                                .catch(() => showToast(t('pub_action_failed'))),
+                                    })
+                                    setLeaving('created')
+                                })
+                                .catch(caught => {
+                                    if (isAuthenticationError(caught)) void expireSession()
+                                    else setError(t('pub_action_failed'))
+                                })
+                                .finally(() => setBusy(false))
+                        }
+                    ),
+            })
+        }
+        return [postGroup, destructiveGroup].filter(group => group.length > 0)
+    }, [
+        busy,
+        client,
+        editData,
+        editPostActions,
+        editing,
+        expireSession,
+        locale,
+        projectId,
+        router,
+        say,
+        t,
+    ])
+
     const scheduled = mode === 'later'
     const tightest = tightestFor(text)
     const textCount = tightest?.count(text) ?? countGraphemes(text)
@@ -2204,9 +2454,26 @@ export function ComposeScreen({
                         paddingHorizontal: 16,
                         paddingVertical: 6,
                         flexShrink: 0,
-                        marginEnd: 8,
+                        marginEnd: editMenuGroups.length > 0 ? 4 : 8,
                     }}
                 />
+                {editMenuGroups.length > 0 ? (
+                    <Menu
+                        label={t('pub_more_actions')}
+                        groups={editMenuGroups}
+                        disabled={busy}
+                        style={{
+                            width: 44,
+                            height: 44,
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            borderRadius: RADIUS_SM,
+                            marginEnd: 4,
+                            opacity: busy ? 0.45 : 1,
+                        }}>
+                        <SolarIcon name="dots" color={theme.ink} size={20} />
+                    </Menu>
+                ) : null}
             </View>
             {/* The docked toolbar lives inside the avoiding view, so it rides
                 above the keyboard and the text scrolls over what is left. */}

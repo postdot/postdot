@@ -26,6 +26,7 @@ export * from './validation'
 
 export * from './provider-application-policy'
 export * from './provider-comment-policy'
+export * from './post-actions'
 export * from './remote-removal'
 
 export * from './structured-text'

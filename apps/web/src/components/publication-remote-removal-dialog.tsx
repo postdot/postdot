@@ -1,3 +1,4 @@
+import { isRemoteRemovalRunning } from '@postdot/core'
 import { Button, buttonVariants } from '@postdot/ui/components/button'
 import {
     Dialog,
@@ -145,8 +146,6 @@ export function PublicationRemoteRemovalDialog({
     )
 }
 
-const REMOTE_REMOVAL_STALE_AFTER_MS = 2 * 60_000
-
 /**
  * How a published channel is taken down on its platform: deleted (most platforms), unpublished
  * back to a draft (DEV) or retracted through a configured request (Custom HTTP). Shared by the
@@ -255,11 +254,7 @@ export function usePublicationRemoteRemoval({
         remote?.state !== 'removed' &&
         // A claim outlives its lease only when the server stopped mid-removal; the next
         // attempt recovers it.
-        !(
-            remote?.state === 'running' &&
-            remote.requestedAt !== null &&
-            Date.now() - remote.requestedAt < REMOTE_REMOVAL_STALE_AFTER_MS
-        )
+        !isRemoteRemovalRunning(remote)
     const unavailable =
         offered && traits && publication
             ? publicationRemovalUnavailable(traits, publication)

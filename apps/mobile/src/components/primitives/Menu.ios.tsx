@@ -16,6 +16,7 @@ const SYMBOLS = {
     cpu: 'cpu',
     folder: 'archivebox',
     palette: 'paintpalette',
+    repeat: 'arrow.left.arrow.right',
     restart: 'arrow.counterclockwise',
     gallery: 'photo',
     layers: 'square.stack',
