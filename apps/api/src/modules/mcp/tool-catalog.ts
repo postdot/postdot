@@ -382,6 +382,24 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
             'Give the revision you last read and only what changes; links are replaced as a whole, so send all of them. enabled true publishes the page for everybody: ask first. Its latest posts come from channelIds, and only posts that are already public appear.',
     },
     { operationId: 'listLinksPageChannels' },
+    {
+        operationId: 'getPastPosts',
+        guidance:
+            'Tells whether what the account already published can be brought to Postdot, or why not, and follows an import. brought grows while state is queued or running.',
+    },
+    {
+        operationId: 'bringPastPosts',
+        confirm: true,
+        guidance:
+            'Reads past posts from the network into the project, where every member can read them. It publishes nothing and notifies nobody. When billed is true each post read costs money on the account of the installation: say so and agree on maximum first.',
+    },
+    { operationId: 'stopPastPosts' },
+    {
+        operationId: 'removePastPosts',
+        confirm: true,
+        guidance:
+            'Takes imported posts out of Postdot only; nothing is removed from the network. Tell the person removes and keeps from getPastPosts first.',
+    },
     // Agentic automations (issue 573 step 2): a trigger plus a mission the
     // Assistant runs unattended. allowedActions is the owner's setup grant;
     // publish runs directly only when the owner granted it on that record.

@@ -45,19 +45,21 @@ export interface PastPostsStatus {
 
 const undoBatch = 50
 
-/** Asking for past posts, following an import, stopping it and undoing it (SPEC-030). */
-export function createPastPostsService(options: {
+export interface PastPostsServiceOptions {
     readonly store: PastPostsStore
     readonly access: Pick<AccessStore, 'canAccessProject'>
     readonly publisher: PublisherRuntime
-    readonly pictures: PastPictureCopier
+    readonly pictures?: Pick<PastPictureCopier, 'release'>
     readonly active: (projectId: string) => Promise<boolean>
     /** False where nothing may be read from outside, such as a public demonstration. */
     readonly enabled?: boolean
     readonly readers?: readonly HistoryReader[]
     readonly wake?: () => void
     readonly now?: () => number
-}) {
+}
+
+/** Asking for past posts, following an import, stopping it and undoing it (SPEC-030). */
+export function createPastPostsService(options: PastPostsServiceOptions) {
     const { access, pictures, publisher, store } = options
     const now = options.now ?? Date.now
 
@@ -213,7 +215,7 @@ export function createPastPostsService(options: {
                 const batch = await store.undo({ projectId, channelId, limit: undoBatch })
                 if (batch.removed === 0) break
                 removed += batch.removed
-                await pictures.release(projectId, userId, batch.assetIds)
+                await pictures?.release(projectId, userId, batch.assetIds)
                 await Bun.sleep(0)
             }
             const { keeps } = await store.undoable(projectId, channelId)

@@ -28,6 +28,7 @@ const apiComposition = new Set([
     'providers/operation-exclusions.ts',
     'providers/connection-forms.ts',
     'providers/connection-links.ts',
+    'providers/history-registry.ts',
     'providers/operation-registry.ts',
     'providers/pin-registry.ts',
     'providers/post-engagement-registry.ts',

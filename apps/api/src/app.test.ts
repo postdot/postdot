@@ -1938,6 +1938,8 @@ describe('Postdot API', () => {
                 '/api/projects/{projectId}/links-page',
                 '/api/projects/{projectId}/links-page/channels',
                 '/api/projects/{projectId}/links-page/preview',
+                '/api/projects/{projectId}/channels/{channelId}/past-posts',
+                '/api/projects/{projectId}/channels/{channelId}/past-posts/stop',
                 '/api/search',
                 '/api/projects/{projectId}/membership',
                 '/api/projects/{projectId}/members',

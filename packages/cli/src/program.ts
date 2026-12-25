@@ -23,6 +23,7 @@ import { registerMarketingCommands } from './marketing-commands'
 import { registerMediaCommands } from './media-commands'
 import { registerMediaOperations } from './media-operations'
 import { refreshProfileCredentialIfExpired } from './oauth-login'
+import { registerPastPostsCommands } from './past-posts-commands'
 import { registerPersonalNotificationCommands } from './personal-notification-commands'
 import { registerProjectChannelSetCommands } from './project-channel-set-commands'
 import { registerProjectGuidelineCommands } from './project-guideline-commands'
@@ -105,6 +106,7 @@ export function createProgram({
     registerProjectChannelSetCommands(program)
     registerProjectSignatureCommands(program)
     registerLinksPageCommands(program)
+    registerPastPostsCommands(program)
     registerWorkspaceOperations(program)
     registerChannelOperations(program)
     registerPublicationOperations(program)
