@@ -12,101 +12,52 @@ Non ti servono Bun né una copia dei sorgenti.
 Postdot è sulla 0.x: ogni release viene provata in aggiornamento, e una versione minore
 può ancora cambiare il funzionamento, con note sulle migrazioni. Esegui il backup prima di
 ogni aggiornamento e leggi prima le [note di release](/it/docs/releases). Vedi
-[stabilità](/it/docs/stability) per ciò che ogni versione promette. La release corrente è
-`0.5.0`.
+[stabilità](/it/docs/stability) per ciò che ogni versione promette.
 
-## Prima installazione [#first-installation]
-
-### 1. Configura l'installazione
-
-Crea una cartella, scarica i due file di distribuzione di questa release e scrivi un file
-`.env` con tre nuovi segreti:
+## Installa con un comando [#one-command]
 
 ```sh
-mkdir postdot && cd postdot
-POSTDOT_SOURCE=1392fef1a717cdeedd99389b55b8cc02c3095fe1
-curl --fail --location --output compose.yaml "https://raw.githubusercontent.com/postdot/postdot/$POSTDOT_SOURCE/compose.yaml"
-curl --fail --location --output compose.env.example "https://raw.githubusercontent.com/postdot/postdot/$POSTDOT_SOURCE/compose.env.example"
-cp compose.env.example .env
-for key in BETTER_AUTH_SECRET POSTDOT_MEDIA_PUBLIC_URL_SECRET POSTDOT_PUBLISHER_ENCRYPTION_KEY; do
-  sed "s/^$key=\$/$key=$(openssl rand -hex 32)/" .env > .env.new && mv .env.new .env
-done
-chmod 600 .env
+curl -fsSL https://postdot.app/install.sh | sh
 ```
 
-Esegui i comandi successivi da questa cartella. Conserva una copia di `.env` in un posto
-sicuro e fuori da Git. Se perdi `POSTDOT_PUBLISHER_ENCRYPTION_KEY`, Postdot non può più
-leggere le credenziali dei tuoi canali collegati. Non condividere mai l'output di
-`docker compose config`: stampa questi segreti.
+Lo script crea una cartella `postdot`, scrive il file di distribuzione e un file `.env` con
+nuovi segreti, avvia l'immagine pubblicata e stampa un link. Apri il link per creare il tuo
+account amministratore. Se la pagina chiede un token di configurazione, si trova alla fine
+di quel link.
 
-Postdot risponde su [http://127.0.0.1:3000](http://127.0.0.1:3000). Se quella porta è
-occupata, cambia `POSTDOT_HTTP_PORT` e la porta in **entrambe** le variabili origine in
-`.env`.
+Non installa nient'altro sulla tua macchina e non sostituisce mai un segreto esistente.
+Puoi [leggerlo](https://postdot.app/install.sh) prima di eseguirlo.
 
-### 2. Scarica, avvia e controlla la prontezza
+**Su un server, con un dominio.** Punta il dominio al server, apri le porte 80 e 443, poi
+esegui:
 
 ```sh
-printf '\nPOSTDOT_IMAGE=ghcr.io/postdot/postdot:0.5.0\n' >> .env
-docker compose config --quiet
-docker compose pull
-docker compose up -d --no-build --wait
-curl --fail http://127.0.0.1:3000/ready
+curl -fsSL https://postdot.app/install.sh | sh -s -- --domain postdot.example.com
 ```
 
-Quando l'ultimo comando riesce, Postdot è in esecuzione. Se l'avvio fallisce, leggi
-`docker compose logs --tail 100 postdot` prima di cambiare la configurazione. Ancora
-bloccato? [Apri un issue](https://github.com/postdot/postdot/issues/new/choose) con
-quell'output. Facciamo del nostro meglio per aiutarti in fretta, e
-[ottieni aiuto](/it/docs/help) elenca cos'altro includere.
+[Caddy](https://caddyserver.com) gira accanto a Postdot e gestisce il certificato. Se hai
+già un proxy, ometti `--domain` e segui la [guida al reverse proxy](/it/docs/reverse-proxy).
 
-### 3. Crea l'account amministratore [#create-the-administrator-account]
+| Opzione         | Cosa fa                                                        |
+| --------------- | -------------------------------------------------------------- |
+| `--dir FOLDER`  | Dove tenere `compose.yaml` e `.env`. Predefinito `./postdot`.  |
+| `--port NUMBER` | Porta su questa macchina. Predefinita 3000, o la prima libera. |
+| `--domain NAME` | Servi questo dominio su HTTPS.                                 |
+| `--volume NAME` | Volume Docker che contiene i dati. Predefinito `postdot-data`. |
+| `--yes`         | Aggiorna senza chiedere.                                       |
 
-Apri [http://127.0.0.1:3000](http://127.0.0.1:3000) e crea il primo account. La pagina di
-configurazione chiede un token una tantum che Postdot ha scritto nel suo volume dati al
-primo avvio:
+**Conserva una copia di `.env` in un posto sicuro e fuori da Git.** Se perdi
+`POSTDOT_PUBLISHER_ENCRYPTION_KEY`, Postdot non può più leggere le credenziali dei tuoi
+canali collegati.
 
-```sh
-docker compose exec postdot cat /data/bootstrap-token
-```
+**Per aggiornare,** esegui lo stesso comando dalla cartella dell'installazione. Copia prima
+il database nel volume dati, poi cambia l'immagine. Le tue impostazioni restano invariate.
+Leggi [Aggiorna](/it/docs/upgrade) prima di saltare più versioni.
 
-Questo account diventa l'amministratore, la registrazione si chiude e il token smette di
-funzionare. Postdot crea quel file con permessi solo per il proprietario (0600) al primo
-avvio e stampa il token una volta nel log di avvio con l'etichetta `[postdot-bootstrap]`;
-non viene mai più stampato agli avvi successivi, e l'installazione elimina il file.
-Quella riga di avvio resta nei log aggregati del container finché l'installazione non si
-completa e i log ruotano via, quindi tratta i log del primo avvio come materiale segreto.
-Per scegliere tu il token, imposta `POSTDOT_BOOTSTRAP_TOKEN` (o
-`POSTDOT_BOOTSTRAP_TOKEN_FILE`) in `.env` prima del primo avvio.
+## Installa a mano [#first-installation]
 
-Poi crea un progetto e un canale. Un canale manuale ti consente di pianificare e
-programmare post prima di collegare qualsiasi account social; [la tua prima
-pubblicazione](/it/docs/first-publication) lo spiega. Invita altre persone da Studio.
-
-### Fissa e verifica questa release
-
-L'immagine `ghcr.io/postdot/postdot:0.5.0` è pubblicata per Linux AMD64 e ARM64,
-e ogni release viene controllata su entrambi aggiornando i dati della release precedente
-e ripristinandone il backup. Le [note di release](/it/docs/releases) collegano a quelle
-eseguzioni.
-
-Per fissare il contenuto esatto, sostituisci il tag in `POSTDOT_IMAGE` con
-`ghcr.io/postdot/postdot@sha256:706619a949e0f2229da46fe9d88af86263cdc214642e3d31b7b6aff1c55839d2`.
-I file di distribuzione sopra provengono dalla
-[revisione dei sorgenti](https://github.com/postdot/postdot/tree/1392fef1a717cdeedd99389b55b8cc02c3095fe1)
-dell'immagine.
-
-Per compilare tu l'immagine, clona il repository in una cartella separata:
-
-```sh
-git clone https://github.com/postdot/postdot.git postdot-source
-cd postdot-source
-git checkout 1392fef1a717cdeedd99389b55b8cc02c3095fe1
-```
-
-Crea `.env` lì come nel passaggio 1, lascia `POSTDOT_IMAGE` non impostata, esegui
-`docker compose build`, poi `docker compose up -d --wait`. L'immagine viene taggata
-`postdot:local`. Per un cluster, vedi le guide [Kubernetes](/it/docs/kubernetes) e
-[Docker Swarm](/it/docs/docker-swarm).
+La stessa installazione può essere eseguita passo dopo passo a mano seguendo la
+[guida in inglese](/docs/installation#first-installation).
 
 ### Provisioning amministratore offline [#offline-administrator-provisioning]
 
@@ -184,7 +135,7 @@ oppure caricalo con le impostazioni commentate `POSTDOT_ASSISTANT_*` in
 `compose.env.example`. Il servizio può usare un provider ospitato o un server modello
 compatibile OpenAI raggiungibile. Un singolo servizio Compose può ospitare conversazioni
 con entrambi i profili di storage. Con PostgreSQL e media S3, il server eletto ospita le
-conversazioni e gli altri vi inoltrano, disponibile da `0.1.0-alpha.13`.
+conversazioni e gli altri vi inoltrano.
 
 Da alpha.11, la [dettatura](/it/docs/assistant-setup#set-up-dictation) è un modello di
 trascrizione separato e facoltativo, disattivato per impostazione predefinita. Caricalo con
@@ -367,7 +318,7 @@ un'installazione esistente tra SQLite e PostgreSQL, vedi
 ## Uso delle risorse
 
 Con SQLite e storage media locale, Postdot non richiede server database, cache, coda o
-object store. Avviato e lasciato inattivo senza account configurato, la build `0.4.0` ha
+object store. Avviato e lasciato inattivo senza account configurato, una build pulita ha
 occupato circa 126 MiB di memoria (mediana di cinque esecuzioni, da 126 a 127 MiB). Lo abbiamo
 misurato nel dicembre 2026 con lo script di footprint nei sorgenti Postdot (`bun run
 measure:footprint`), che avvia l'API compilata su un database SQLite vuoto su un host Linux
@@ -391,7 +342,7 @@ rollback.
 
 ## Passa dai nomi Postbot [#move-from-the-postbot-names]
 
-Le release fino a `0.1.0-alpha.3` si chiamavano Postbot. L'aggiornamento conserva i tuoi
+Le prime release si chiamavano Postbot. L'aggiornamento conserva i tuoi
 dati, chiave di crittografia, chiavi API e connessioni provider. Cambiano solo i nomi:
 
 - **Variabili.** Rinomina ogni prefisso `POSTBOT_` in `POSTDOT_` in `.env`. I vecchi nomi

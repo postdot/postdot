@@ -1,7 +1,7 @@
 ---
 title: Postdot بمقابلہ Postiz
 description: دو متن باز اشاعتی اوزاروں میں پروجیکٹس، مشترکہ چینلز، دستی اشاعت، ٹیم رسائی، زبانیں اور n8n و ایجنٹ ورک فلو کا موازنہ کریں۔
-date: '2026-11-12'
+date: '2026-12-25'
 ---
 
 ## پروجیکٹس اور لوگ
@@ -43,11 +43,14 @@ Postiz کے [ادارہ کردار](https://docs.postiz.com/general/settings/tea
 ہوں۔ کمیونٹی جمع کرانا کمپین کا حصہ رہتا ہے بجائے الگ یاد دہانی بننے کے۔
 [دستی اشاعت](/features/manual-publishing) کے بارے میں پڑھیں۔
 
-Postiz کے پاس بیرونی جائزے کا ایک مفید متبادل ہے:
-[عوامی پیش منظر روابط](https://docs.postiz.com/general/approvals) گاہک کو بغیر Postiz اکاؤنٹ کے
-پوسٹ پڑھنے اور تبصرہ چھوڑنے دیتے ہیں۔ اُس کا رہنما بتاتا ہے کہ یہ رائے کا ورک فلو ہے؛ پھر کوئی
-شخص مسودہ شیڈول شدہ پر لے جاتا ہے۔ جب گاہک کی ہلکی منظوری اہم ہو تو اُسے چنیں۔ Postdot کا ورک فلو
-مسودے کا جائزہ اور شیڈولنگ Studio میں رکھتا ہے، اشاعتی عمل پروجیکٹ رسائی سے کنٹرول شدہ۔
+دونوں اوزار گاہک کو بغیر اکاؤنٹ کے پوسٹ پڑھنے دیتے ہیں۔ Postiz میں تبصروں کے ساتھ
+[عوامی پیش منظر روابط](https://docs.postiz.com/general/approvals) ہیں، اور Postdot میں مدت مقررہ
+والے [جائزہ لنکس](/ur/docs/approvals) ہیں، جہاں گاہک منظوری دیتا ہے یا تبدیلی مانگتا ہے۔
+
+ٹیم کے اندر، Postdot ایک روکنے والی منظوری شامل کرتا ہے: آپ طے کرتے ہیں کہ کن اراکین کو اس کی
+ضرورت ہے، اور اُن کی اشاعتیں تب تک انتظار کرتی ہیں جب تک اختیار والا شخص ہاں نہ کہہ دے۔ Postiz کا
+رہنما بتاتا ہے کہ اُس میں ایسی کوئی حالت نہیں، اس لیے پوسٹ مسودہ رہتی ہے جب تک کوئی شخص اُسے شیڈول
+نہ کرے۔ جب دوسری نظر کے بغیر کچھ بھی شائع نہ ہونا چاہیے تو Postdot چنیں۔
 
 ## خودکاری اور n8n
 
@@ -72,28 +75,28 @@ Postiz کے پاس بھی [CLI اور MCP رسائی](https://docs.postiz.com/mc
 
 ## پلیٹ فارمز، فارمیٹس اور زبانیں
 
-Postdot کے دستاویزی فراہم کنندہ کنکشن Bluesky، Mastodon، DEV.to، Discord، X، LinkedIn، Telegram،
-Facebook، Instagram اور YouTube کا احاطہ کرتے ہیں۔ یہ دستی چینلز اور حسب ضرورت HTTP ناشر بھی
-معاونت کرتا ہے۔ کنکشن کا
-[مواد پروفائل](/ur/docs/providers/provider-capabilities) اُس کے فارمیٹس بتاتا ہے: Instagram JPEG
-تصویر یا کیروسل قبول کرتا ہے، اور Facebook صفحہ متن، ربط یا تصویر معاونت کرتا ہے۔ Telegram پیغام
-اور میڈیا کی کئی شکلیں معاونت کرتا ہے۔
+Postdot 26 نیٹ ورکس جوڑتا ہے: سوشل نیٹ ورکس، Bluesky، Mastodon اور X سے LinkedIn، Instagram،
+Threads، YouTube، TikTok اور Pinterest تک، پھر WordPress، Ghost اور DEV.to جیسے بلاگز، Discourse،
+Lemmy اور Reddit جیسے فورمز، اور Telegram، Discord، Slack اور Matrix کے ساتھ چیٹ۔ دستی چینلز اور
+حسب ضرورت HTTP ناشر باقی کا احاطہ کرتے ہیں۔
+[صلاحیت رہنما](/ur/docs/providers/provider-capabilities) فہرست کرتا ہے کہ ہر ایک کیا قبول کرتا ہے۔
 
-Postiz کا [پلیٹ فارم حوالہ](https://docs.postiz.com/general/platforms/overview) وسیع تر کیٹلاگ کا
-احاطہ کرتا ہے، بشمول TikTok، Pinterest اور Threads۔ اگر آپ کی کمپین اُن منزلوں یا زیادہ بھرپور
-ویڈیو فارمیٹس پر منحصر ہو تو یہ Postiz چننے کی ٹھوس وجہ ہے۔
+Postiz کا [پلیٹ فارم حوالہ](https://docs.postiz.com/general/platforms/overview) 30 سے زیادہ منزلیں
+دستاویز کرتا ہے۔ Google Business Profile، Twitch، Kick، Tumblr اور VK وہاں ہیں اور Postdot میں نہیں۔
+اگر آپ کی کمپین اِن میں سے کسی پر منحصر ہو تو Postiz چنیں۔
 
-Studio میں Postdot کے صارفین انگریزی، فرانسیسی، ہسپانوی، جرمن، اطالوی، پرتگالی، ڈچ یا پولش چن
-سکتے ہیں۔ Postiz کی
+Studio میں Postdot کے صارفین 21 زبانوں میں سے چن سکتے ہیں، بشمول دائیں سے بائیں عربی، فارسی اور
+اردو۔ Postiz کی
 [فعال زبانوں کی ترتیب](https://github.com/gitroomhq/postiz-app/blob/main/libraries/react-shared-libraries/src/translation/i18n.config.ts)
 بھی انگریزی، فرانسیسی، ہسپانوی، جرمن اور دیگر شامل کرتی ہے۔ دونوں کثیر لسانی ٹیموں کی خدمت کر
 سکتے ہیں۔
 
 رپورٹنگ کے لیے Postiz کئی نیٹ ورکس پر
 [اکاؤنٹ سطح اور فی پوسٹ تجزیات](https://docs.postiz.com/general/analytics) کی دستاویز کرتا ہے۔
-Postdot Bluesky، Mastodon، DEV.to، Facebook Pages، Instagram، X اور LinkedIn کے لیے محفوظ مشاہدات
-رکھتا ہے، ساتوں سے تبصرہ اسنیپ شاٹس کے ساتھ۔ X اور LinkedIn کی ریڈز آپ کی فراہم کنندہ ایپلیکیشن
-کی رسائی پر منحصر ہیں۔ اُن مخصوص اکاؤنٹس اور نتائج کی بنیاد پر چنیں جو آپ کو دیکھنے ہیں۔
+Postdot Bluesky، Mastodon، DEV.to، Facebook Pages، Instagram، X اور LinkedIn کے اعداد رکھتا ہے اور
+اُن کے تبصرے [ایک ہی ان باکس](/ur/docs/inbox) میں جمع کرتا ہے جہاں آپ اُن کا جواب دیتے ہیں۔ X اور
+LinkedIn آپ کی فراہم کنندہ ایپلیکیشن کی رسائی پر منحصر ہیں۔ اُن اکاؤنٹس اور نتائج کا موازنہ کریں
+جو آپ کو دیکھنے ہیں۔
 
 ## لاگت اور آپریشن
 
