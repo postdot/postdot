@@ -16,11 +16,12 @@ import Svg, { Path } from 'react-native-svg'
 
 import { formatLocaleNumber } from '../lib/dates'
 import { formatList } from '../lib/list-format'
-import { profileRemoteTraits } from '../lib/provider-capabilities'
+import { editorKind, profileRemoteTraits } from '../lib/provider-capabilities'
 import { useApp } from '../lib/state'
 import { contentTextStyle } from '../lib/text-direction'
 import { fontFor } from '../lib/theme'
 import { emojiSegments } from '../lib/word-suggestions'
+import { Markdown } from './assistant/Markdown'
 import { ChannelAvatar } from './brand/ChannelAvatar'
 import { SolarIcon, type IconName } from './Icon'
 
@@ -407,7 +408,9 @@ export function PostPreview({
             ? (emojis ?? noEmojis)
             : noEmojis
 
+    const kind = editorKind(channel.profile)
     const words = (text: string) => {
+        if (kind !== 'plain') return <Markdown text={text} size={15} discord={kind === 'discord'} />
         const cut = unfolded.has(text) ? undefined : fold?.(text)
         const folded = cut?.folded === true
         return (

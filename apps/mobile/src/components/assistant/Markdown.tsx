@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { Linking, ScrollView, Text, View } from 'react-native'
 
-import { readMarkdown, type Inline, type MarkdownBlock } from '../../lib/markdown'
+import { readDiscord, readMarkdown, type Inline, type MarkdownBlock } from '../../lib/markdown'
 import { useApp } from '../../lib/state'
 import { contentTextStyle } from '../../lib/text-direction'
 import { fontFor, RADIUS_SM } from '../../lib/theme'
@@ -9,12 +9,25 @@ import { fontFor, RADIUS_SM } from '../../lib/theme'
 const plain = (content: readonly Inline[]) => content.map(({ text }) => text).join('')
 
 /** An answer, with the emphasis, lists and tables it was written with. */
-export function Markdown({ text }: { readonly text: string }) {
-    const blocks = useMemo(() => readMarkdown(text), [text])
+export function Markdown({
+    text,
+    size = 16,
+    discord = false,
+}: {
+    readonly text: string
+    readonly size?: number
+    /** Discord's own formatting, which has no titles or lists. */
+    readonly discord?: boolean
+}) {
+    const blocks = useMemo(
+        (): readonly MarkdownBlock[] =>
+            discord ? [{ kind: 'paragraph', content: readDiscord(text) }] : readMarkdown(text),
+        [text, discord]
+    )
     return (
         <View style={{ gap: 10 }}>
             {blocks.map((block, index) => (
-                <Block key={index} block={block} />
+                <Block key={index} block={block} size={size} />
             ))}
         </View>
     )
@@ -23,11 +36,11 @@ export function Markdown({ text }: { readonly text: string }) {
 function Words({
     content,
     weight = 400,
-    size = 16,
+    size,
 }: {
     readonly content: readonly Inline[]
     readonly weight?: 400 | 600
-    readonly size?: number
+    readonly size: number
 }) {
     const { theme, locale, connection } = useApp()
     const open = (href: string) => {
@@ -61,11 +74,21 @@ function Words({
                     <Text
                         key={index}
                         style={
-                            part.kind === 'strong'
-                                ? { fontFamily: fontFor(600, locale) }
-                                : part.kind === 'code'
-                                  ? { fontFamily: 'monospace', backgroundColor: theme.recessed }
-                                  : { fontStyle: 'italic' }
+                            {
+                                strong: { fontFamily: fontFor(600, locale) },
+                                both: {
+                                    fontFamily: fontFor(600, locale),
+                                    fontStyle: 'italic' as const,
+                                },
+                                emphasis: { fontStyle: 'italic' as const },
+                                underline: { textDecorationLine: 'underline' as const },
+                                // Hidden on Discord until it is pressed; the writer reads it.
+                                spoiler: { backgroundColor: theme.selected },
+                                code: {
+                                    fontFamily: 'monospace',
+                                    backgroundColor: theme.recessed,
+                                },
+                            }[part.kind]
                         }>
                         {part.text}
                     </Text>
@@ -75,18 +98,18 @@ function Words({
     )
 }
 
-function Block({ block }: { readonly block: MarkdownBlock }) {
+function Block({ block, size }: { readonly block: MarkdownBlock; readonly size: number }) {
     const { theme, locale } = useApp()
     switch (block.kind) {
         case 'paragraph':
-            return <Words content={block.content} />
+            return <Words content={block.content} size={size} />
         case 'heading':
-            return <Words content={block.content} weight={600} size={17} />
+            return <Words content={block.content} weight={600} size={size + 1} />
         case 'quote':
             return (
                 <View style={{ flexDirection: 'row', gap: 12 }}>
                     <View style={{ width: 3, borderRadius: 2, backgroundColor: theme.selected }} />
-                    <Words content={block.content} />
+                    <Words content={block.content} size={size} />
                 </View>
             )
         case 'item':
@@ -97,12 +120,12 @@ function Block({ block }: { readonly block: MarkdownBlock }) {
                             minWidth: 12,
                             color: theme.muted,
                             fontFamily: fontFor(500, locale),
-                            fontSize: 16,
-                            lineHeight: 24,
+                            fontSize: size,
+                            lineHeight: Math.round(size * 1.5),
                         }}>
                         {block.mark === null ? '•' : `${block.mark}.`}
                     </Text>
-                    <Words content={block.content} />
+                    <Words content={block.content} size={size} />
                 </View>
             )
         case 'code':
