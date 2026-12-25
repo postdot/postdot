@@ -4,16 +4,15 @@ import {
     createManualChannelProfile,
     ChannelProfileCompiler,
     type ChannelProfileDefinition,
-} from '@postdot/core'
-
-import type { ChannelProfilePreset } from '@/lib/api'
+} from '../index'
+import type { ShippedChannelProfile } from './templates'
 import {
     builtInChannelProfileTemplatePrefix,
     channelProfileTemplates,
     manualBuilderStarter,
     profileForTemplate,
     templatesFromPresets,
-} from '@/lib/channel-profile-presets'
+} from './templates'
 
 describe('channel profile templates', () => {
     test('provide valid JSON-compatible starter profiles', () => {
@@ -48,7 +47,7 @@ describe('channel profile templates', () => {
     })
 
     test('turns built-in profiles into independent editable custom starters', () => {
-        const source: ChannelProfilePreset = {
+        const source: ShippedChannelProfile = {
             id: 'bluesky',
             version: 1,
             profile: {

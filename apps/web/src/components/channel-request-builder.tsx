@@ -1,3 +1,13 @@
+import {
+    editMappedRequest,
+    parseRequestStatuses,
+    projectMappedRequest,
+    requestOutcomeKeys,
+    requestExtractionKeys,
+    type RequestExtractionKey,
+    type RequestEdit,
+    type RequestOutcomeKey,
+} from '@postdot/core/channel-rules'
 import { Disclosure } from '@postdot/ui/components/disclosure'
 import { Field, FieldLabel } from '@postdot/ui/components/field'
 import { Input } from '@postdot/ui/components/input'
@@ -12,16 +22,6 @@ import { useEffect, useId, useState } from 'react'
 
 import { ChannelJsonBodyBuilder } from '@/components/channel-json-body-builder'
 import { ChannelQueryBuilder } from '@/components/channel-query-builder'
-import {
-    editMappedRequest,
-    parseRequestStatuses,
-    projectMappedRequest,
-    requestOutcomeKeys,
-    requestExtractionKeys,
-    type RequestExtractionKey,
-    type RequestEdit,
-    type RequestOutcomeKey,
-} from '@/lib/channel-request-builder'
 import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 

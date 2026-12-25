@@ -1,8 +1,28 @@
-import type { ChannelProfilePreset, RuntimeChannelProfile } from '@/lib/api'
+/** A profile as a client holds it, before the server checks what it says. */
+export interface EditableChannelProfile {
+    readonly id: string
+    readonly version: number
+    readonly profileHash: string
+    readonly schemaHash: string
+    readonly origin: 'custom'
+    readonly contentSchema: unknown
+    readonly fieldBindings: unknown
+    readonly capabilities: unknown
+    readonly execution: unknown
+}
+
+/** A profile the server ships, as its catalog gives it. */
+export interface ShippedChannelProfile {
+    readonly id: string
+    readonly version: number
+    readonly profile: Omit<EditableChannelProfile, 'origin'> & {
+        readonly origin: 'built_in' | 'custom'
+    }
+}
 
 export interface ChannelProfileTemplate {
     readonly id: string
-    readonly profile: RuntimeChannelProfile
+    readonly profile: EditableChannelProfile
 }
 
 export const builtInChannelProfileTemplatePrefix = 'builtin:'
@@ -81,7 +101,7 @@ const sharedCapabilities = {
 function createCustomProfile(
     id: string,
     execution: Record<string, unknown>
-): RuntimeChannelProfile {
+): EditableChannelProfile {
     return {
         id,
         version: 1,
@@ -117,7 +137,7 @@ export const channelProfileTemplates: readonly ChannelProfileTemplate[] = [
  * receives a custom identity before it is submitted as a channel profile.
  */
 export function templatesFromPresets(
-    presets: readonly ChannelProfilePreset[]
+    presets: readonly ShippedChannelProfile[]
 ): readonly ChannelProfileTemplate[] {
     return presets
         .filter(preset => preset.id !== 'manual-message' && preset.profile.origin === 'built_in')
@@ -167,14 +187,14 @@ function prepareCustomContentSchema(value: unknown, path: readonly string[] = []
 export function profileForTemplate(
     templateId: string,
     templates: readonly ChannelProfileTemplate[] = channelProfileTemplates
-): RuntimeChannelProfile | undefined {
+): EditableChannelProfile | undefined {
     return templates.find(template => template.id === templateId)?.profile
 }
 
 /** Copy the server's manual defaults, retaining their optional-content semantics. */
 export function manualBuilderStarter(
-    presets: readonly ChannelProfilePreset[]
-): RuntimeChannelProfile | undefined {
+    presets: readonly ShippedChannelProfile[]
+): EditableChannelProfile | undefined {
     const preset = presets.find(item => item.id === 'manual-message')
     if (!preset) return undefined
     return {

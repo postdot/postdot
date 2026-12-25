@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'bun:test'
 
 import { ChannelProfileCompiler, type ChannelProfileDefinition } from '@postdot/core'
+import { channelProfileTemplates, templatesFromPresets } from '@postdot/core/channel-rules'
 import { xChannelProfile } from '@postdot/x'
 
-import { channelProfileTemplates, templatesFromPresets } from '../channel-profile-presets'
 import { editProfileTextRule } from './channel-builder-projection'
 
 function fixture(): ChannelProfileDefinition {

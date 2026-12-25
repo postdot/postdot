@@ -274,6 +274,8 @@ export const queryKeys = {
     channelSetEditor: (projectId: string) => `${queryKeys.channelTools(projectId)}:editor`,
     channelInstruction: (projectId: string, channelId: string) =>
         `${queryKeys.channels(projectId)}:instruction:${channelId}`,
+    channelRules: (projectId: string, channelId: string) =>
+        `${queryKeys.channels(projectId)}:rules:${channelId}`,
     channelGifs: (projectId: string, channelIds: readonly string[]) =>
         `${queryKeys.channels(projectId)}:gifs:${channelIds.join(',')}`,
     composeCatalog: (projectId: string) => `${queryKeys.project(projectId)}compose-catalog`,

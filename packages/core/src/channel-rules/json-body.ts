@@ -1,5 +1,5 @@
-import { projectMappedRequest } from './channel-request-builder'
-import { getTargetEditorFields } from './target-editor'
+import { collectTargetEditorFields } from '../target-editor-fields'
+import { projectMappedRequest } from './request'
 
 type RecordValue = Record<string, unknown>
 export type JsonBodyLeaf =
@@ -70,7 +70,7 @@ export function editJsonBodyProperty(
             (typeof value.value === 'number' && !Number.isFinite(value.value))
         )
             return null
-    } else if (!getTargetEditorFields(profile).some(field => field.path === value.pointer))
+    } else if (!collectTargetEditorFields(profile).some(field => field.path === value.pointer))
         return null
     if (
         !record(profile) ||
@@ -176,7 +176,7 @@ function validName(name: string) {
 }
 function validLeaf(profile: unknown, value: JsonBodyLeaf) {
     return value.kind === 'content'
-        ? getTargetEditorFields(profile).some(field => field.path === value.pointer)
+        ? collectTargetEditorFields(profile).some(field => field.path === value.pointer)
         : leaf(value) !== null
 }
 

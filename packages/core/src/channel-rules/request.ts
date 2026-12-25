@@ -1,4 +1,4 @@
-/** Browser-only targeted edits; the server remains the complete contract validator. */
+/** Targeted edits of a request; the server remains the complete contract validator. */
 export const requestOutcomeKeys = [
     'successStatuses',
     'retryableStatuses',
@@ -30,7 +30,9 @@ export type RequestEditResult =
     | { readonly ok: false; readonly reason: 'unsupported' | 'dynamic' | 'invalid' | 'overlap' }
 
 export function projectMappedRequest(profile: unknown) {
-    if (!record(profile) || profile.origin !== 'custom' || !record(profile.execution)) return null
+    // The part a person edits has lost its origin: only a stated other one tells it is not theirs.
+    if (!record(profile) || !record(profile.execution)) return null
+    if (profile.origin !== undefined && profile.origin !== 'custom') return null
     const execution = profile.execution
     if (
         execution.kind !== 'declarative_http' ||

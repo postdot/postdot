@@ -1,3 +1,10 @@
+import {
+    builtInChannelProfileTemplatePrefix,
+    channelProfileTemplates,
+    profileForTemplate,
+    manualBuilderStarter,
+    templatesFromPresets,
+} from '@postdot/core/channel-rules'
 import { Alert, AlertDescription, AlertTitle } from '@postdot/ui/components/alert'
 import { Button } from '@postdot/ui/components/button'
 import {
@@ -38,13 +45,6 @@ import {
     suggestChannelName,
     type ChannelIdentityPeer,
 } from '@/lib/channel-identity'
-import {
-    builtInChannelProfileTemplatePrefix,
-    channelProfileTemplates,
-    profileForTemplate,
-    manualBuilderStarter,
-    templatesFromPresets,
-} from '@/lib/channel-profile-presets'
 import { useDashboardGlobal } from '@/lib/dashboard-context'
 import { useLanguage } from '@/lib/i18n'
 import { formatMessageNumber } from '@/lib/message-number'

@@ -63,6 +63,7 @@ interface ListedChannel extends Channel {
     readonly canManage?: boolean
     readonly websiteUrl?: string | null
     readonly execution?: { readonly kind: string; readonly contractId?: string }
+    readonly profileUpgradeAvailable?: boolean
 }
 
 type PanelKind = 'connect' | 'rhythm' | 'platform' | 'sharing'
@@ -415,8 +416,8 @@ export function ChannelsScreen({ onClose }: { readonly onClose: () => void }) {
         ]
     }
 
-    /** What the row says of past posts: arriving, stopped on the way, or worth bringing. */
-    function pastPostsNote({ channel, justConnected }: CaredChannel): string {
+    /** What the row says: past posts arriving or stopped on the way, newer rules, an offer. */
+    function noteOf({ channel, justConnected, canManage }: CaredChannel): string {
         const known = past.data?.find(({ channelId }) => channelId === channel.id)
         if (known?.import && pastPostsRunning(known.import))
             return say('past_posts_row_label', {
@@ -426,6 +427,8 @@ export function ChannelsScreen({ onClose }: { readonly onClose: () => void }) {
             return say(pastPostsProblem(known.import.problem), {
                 network: providerLabel(channel.profileId) ?? channel.name,
             })
+        if (canManage && channel.state === 'active' && channel.profileUpgradeAvailable === true)
+            return say('channel_rules_update_available')
         return justConnected && known === undefined && past.data !== undefined
             ? say('past_posts_offer_note')
             : ''
@@ -508,6 +511,19 @@ export function ChannelsScreen({ onClose }: { readonly onClose: () => void }) {
             },
         ]
         if (canManage) {
+            settings.push({
+                id: 'rules',
+                icon: 'checklist',
+                label:
+                    channel.profileUpgradeAvailable === true
+                        ? say('channel_review_new_rules')
+                        : say('builder_configure_channel'),
+                onPress: () =>
+                    router.push({
+                        pathname: '/channel-rules',
+                        params: { channelId: channel.id },
+                    }),
+            })
             settings.push({
                 id: 'rename',
                 icon: 'pen',
@@ -709,7 +725,7 @@ export function ChannelsScreen({ onClose }: { readonly onClose: () => void }) {
                         <ChannelLine
                             channel={item.channel}
                             standing={item.standing}
-                            note={pastPostsNote(item)}
+                            note={noteOf(item)}
                             groups={menuOf(item)}
                             disabled={busy || identity.busy}
                         />

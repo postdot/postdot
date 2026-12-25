@@ -5,6 +5,7 @@ export const MENU_ICONS: Record<MenuIcon, number> = {
     bot: require('../../../assets/menu/bot.xml'),
     camera: require('../../../assets/menu/camera.xml'),
     check: require('../../../assets/menu/check.xml'),
+    checklist: require('../../../assets/menu/checklist.xml'),
     chevronLeft: require('../../../assets/menu/chevronLeft.xml'),
     chevronRight: require('../../../assets/menu/chevronRight.xml'),
     clock: require('../../../assets/menu/clock.xml'),

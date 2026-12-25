@@ -1,10 +1,10 @@
+import { editQuery, projectQuery } from '@postdot/core/channel-rules'
 import { Button } from '@postdot/ui/components/button'
 import { Disclosure } from '@postdot/ui/components/disclosure'
 import { Field, FieldLabel } from '@postdot/ui/components/field'
 import { Input } from '@postdot/ui/components/input'
 import { useId, useState } from 'react'
 
-import { editQuery, projectQuery } from '@/lib/channel-query-builder'
 import * as m from '@/paraglide/messages.js'
 
 export function ChannelQueryBuilder({

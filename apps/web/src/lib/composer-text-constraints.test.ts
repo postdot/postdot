@@ -42,7 +42,7 @@ test('distinguishes schema characters from graphemes without shortening the inpu
 })
 
 test('composer exposes optional and required titles but no title for an absent binding', async () => {
-    const { setBuilderTitleMode } = await import('./channel-content-builder')
+    const { setBuilderTitleMode } = await import('@postdot/core/channel-rules')
     const { xChannelProfile } = await import('@postdot/x')
     const manual = createManualChannelProfile()
     const custom = { ...manual, origin: 'custom' as const }

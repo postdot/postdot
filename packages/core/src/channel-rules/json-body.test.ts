@@ -4,8 +4,7 @@ import {
     createManualChannelProfile,
     validateDeclarativeHttpExecution,
     type DeclarativeHttpExecutionContract,
-} from '@postdot/core'
-
+} from '../index'
 import {
     canCreateJsonBody,
     createJsonBody,
@@ -14,7 +13,7 @@ import {
     changeJsonBodyProperty,
     editJsonBodyProperty,
     projectJsonBody,
-} from './channel-json-body-builder'
+} from './json-body'
 
 function fixture() {
     return {

@@ -1,19 +1,20 @@
 import { expect, test } from 'bun:test'
 
 import { createManualChannelProfile } from '@postdot/core'
+import {
+    changeJsonBodyProperty,
+    compareJsonBodyProperties,
+    compareQuery,
+    createJsonBody,
+    editMappedRequest,
+    editQuery,
+} from '@postdot/core/channel-rules'
 
 import { createAuth } from '../../../../packages/auth/src/index'
 import { createAccessStore } from '../../../../packages/db/src/index'
 import { closeTestDatabase, openTestDatabase } from '../../../../packages/db/src/testing'
 import { createApp } from '../../../api/src/app'
 import { createPublisherRuntime } from '../../../api/src/modules/publishers/runtime'
-import {
-    createJsonBody,
-    changeJsonBodyProperty,
-    compareJsonBodyProperties,
-} from './channel-json-body-builder'
-import { editQuery, compareQuery } from './channel-query-builder'
-import { editMappedRequest } from './channel-request-builder'
 
 test('persists mapped builder edits through draft review and guarded activation', async () => {
     const origin = 'http://localhost:3000'

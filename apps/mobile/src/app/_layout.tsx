@@ -105,6 +105,7 @@ function RootLayout() {
                 <Stack.Screen name="channels" />
                 <Stack.Screen name="channel-new" />
                 <Stack.Screen name="channel-instruction" />
+                <Stack.Screen name="channel-rules" />
                 <Stack.Screen name="channel-set" />
                 <Stack.Screen name="notifications" />
                 <Stack.Screen name="activity" />
