@@ -13,7 +13,7 @@ import { Fragment, useEffect, useState } from 'react'
 import { BackHandler, Pressable, View } from 'react-native'
 import { KeyboardController, useKeyboardState } from 'react-native-keyboard-controller'
 
-import { submenuAt } from '../../lib/menu-path'
+import { shortValue, submenuAt } from '../../lib/menu-path'
 import { useApp } from '../../lib/state'
 import { fontFor } from '../../lib/theme'
 import { MENU_ICONS } from './menu-icons'
@@ -121,7 +121,7 @@ export function Menu({
                             <Text
                                 color={theme.muted}
                                 style={{ fontFamily: fontFor(400, locale), fontSize: 13 }}>
-                                {item.value}
+                                {shortValue(item.value)}
                             </Text>
                         ) : (
                             <Icon

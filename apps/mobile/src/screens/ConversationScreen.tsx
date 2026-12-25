@@ -562,7 +562,6 @@ export function ConversationScreen({
                                 id: 'scope',
                                 icon: 'key' as const,
                                 label: say('shared_scope_label'),
-                                value: nameOf(current),
                                 items: [
                                     ...scopes.items,
                                     {
@@ -664,7 +663,10 @@ export function ConversationScreen({
                                     fontSize: 12,
                                     ...contentTextStyle(modelName ?? ''),
                                 }}>
-                                {modelName}
+                                {formatList(locale, [
+                                    ...(modelName === undefined ? [] : [modelName]),
+                                    nameOf(conversation.scope),
+                                ])}
                             </Text>
                         </Pressable>
                     ) : null}

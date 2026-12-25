@@ -19,3 +19,16 @@ export function submenuAt(
     }
     return found
 }
+
+const VALUE_MAX = 16
+
+/** The current value beside a label: a long one would break the label in the middle of a word. */
+export function shortValue(value: string): string {
+    const letters = [...value]
+    return letters.length <= VALUE_MAX
+        ? value
+        : `${letters
+              .slice(0, VALUE_MAX - 1)
+              .join('')
+              .trimEnd()}…`
+}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 
-import { submenuAt } from './menu-path'
+import { shortValue, submenuAt } from './menu-path'
 
 const groups = [
     [{ id: 'rename', label: 'Rename' }],
@@ -28,4 +28,9 @@ describe('a menu in a menu', () => {
         expect(submenuAt(groups, ['gone', 'channel'])).toBeUndefined()
         expect(submenuAt(groups, ['rename'])).toBeUndefined()
     })
+})
+
+it('leaves room for the label beside a long value', () => {
+    expect(shortValue('2 projects')).toBe('2 projects')
+    expect(shortValue('Field Notes on Bluesky')).toBe('Field Notes on…')
 })
