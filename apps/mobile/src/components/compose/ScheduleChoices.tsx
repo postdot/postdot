@@ -11,6 +11,7 @@ import {
     type CivilDateTime,
 } from '../../lib/dates'
 import type { Delivery } from '../../lib/delivery'
+import { listSeparator } from '../../lib/list-format'
 import { queryKeys } from '../../lib/query-cache'
 import { useApp } from '../../lib/state'
 import { fontFor, RADIUS_SM } from '../../lib/theme'
@@ -165,7 +166,7 @@ export function ChannelPlanRows({
                                 ),
                             ]),
                     ...(civil === null ? [] : [sender]),
-                ].join(' · ')
+                ].join(listSeparator(locale))
                 const when: MenuItem[] = [
                     {
                         id: 'shared',
