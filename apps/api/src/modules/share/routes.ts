@@ -8,7 +8,7 @@ import type { ProjectShareLinkView, ShareLinkPublicationView } from '@postdot/db
 import { Elysia } from 'elysia'
 
 import { platformLabel } from '../../providers/diagnostic-hosts'
-import type { MediaPublicDelivery } from '../media/public-delivery'
+import { pageMediaUrl, type MediaPublicDelivery } from '../media/public-delivery'
 import {
     weeklyDigestIntlLocale,
     weeklyDigestNumberingSystem,
@@ -556,22 +556,6 @@ export function createSharePageRoutes(options: SharePageRoutesOptions) {
             emptyLabel: text.shareEmpty,
             expiresLabel: expiresLabel(view.expiresAt, locale, zone, text),
         }
-    }
-
-    /**
-     * A media URL for these pages stays on the page's own origin: the CSP
-     * allows images from 'self' only, and the origin that serves the page is
-     * the one that fronts the API (a single origin in production, the dev
-     * proxy in front of it). The signature inside the path is what authorizes
-     * the bytes, so dropping the delivery's absolute origin changes nothing
-     * about who may load them.
-     */
-    function pageMediaUrl(
-        delivery: MediaPublicDelivery,
-        input: { projectId: string; assetId: string; representationId: string }
-    ): string {
-        const absolute = new URL(delivery.createUrl(input))
-        return `${absolute.pathname}${absolute.search}`
     }
 
     function buildPreview(
