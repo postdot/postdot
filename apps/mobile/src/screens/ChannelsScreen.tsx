@@ -193,24 +193,25 @@ export function ChannelsScreen({ onClose }: { readonly onClose: () => void }) {
         return () => clearInterval(timer)
     }, [arriving.length, refreshPast])
     // An import tells nobody, so the lists are read again when one ends, and this page says it.
-    const before = useRef<readonly string[]>([])
-    const running = arriving.map(({ channelId }) => channelId).join()
+    // One asked for here may end before it was ever seen running.
+    const awaited = useRef(new Set<string>())
     useEffect(() => {
-        const now = running === '' ? [] : running.split(',')
-        const ended = before.current.filter(id => !now.includes(id))
-        before.current = now
-        if (ended.length === 0 || projectId === null) return
-        invalidateProjectQueries(projectId)
-        for (const id of ended) {
-            const last = past.data?.find(({ channelId }) => channelId === id)?.import
-            if (last?.state !== 'completed') continue
-            showToast(
-                last.brought === 0
-                    ? say('past_posts_none_note')
-                    : `${say('past_posts_count_label')}: ${formatLocaleNumber(locale, last.brought)}`
-            )
+        if (past.data === undefined || projectId === null) return
+        for (const { channelId, import: last } of past.data) {
+            if (pastPostsRunning(last)) {
+                awaited.current.add(channelId)
+                continue
+            }
+            if (!awaited.current.delete(channelId)) continue
+            invalidateProjectQueries(projectId)
+            if (last?.state === 'completed')
+                showToast(
+                    last.brought === 0
+                        ? say('past_posts_none_note')
+                        : `${say('past_posts_count_label')}: ${formatLocaleNumber(locale, last.brought)}`
+                )
         }
-    }, [running, past.data, projectId, say, locale])
+    }, [past.data, projectId, say, locale])
 
     useEffect(() => {
         if (isAuthenticationError(query.error)) void expireSession()
@@ -266,7 +267,10 @@ export function ChannelsScreen({ onClose }: { readonly onClose: () => void }) {
                         ...(maximum === undefined ? {} : { maximum }),
                     }),
                 null
-            ).then(refreshPast)
+            ).then(() => {
+                awaited.current.add(channel.id)
+                return refreshPast()
+            })
         if (status.billed) {
             const note = say('past_posts_maximum_note', { network })
             askName(
