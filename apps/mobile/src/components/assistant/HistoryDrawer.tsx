@@ -428,24 +428,26 @@ export function HistoryDrawer({
                     onPress={onNew}
                     style={{ flex: 1 }}
                 />
-                {canManage ? (
-                    <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel={say('assistant_settings_title')}
-                        onPress={() => {
-                            onClose()
-                            router.push('/assistant/settings')
-                        }}
-                        style={({ pressed }) => ({
-                            width: 48,
-                            height: 48,
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            opacity: pressed ? 0.6 : 1,
-                        })}>
-                        <SolarIcon name="settings" color={theme.ink} size={22} />
-                    </Pressable>
-                ) : null}
+                <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={
+                        canManage
+                            ? say('assistant_settings_title')
+                            : say('nav_preferences_assistant_memory')
+                    }
+                    onPress={() => {
+                        onClose()
+                        router.push(canManage ? '/assistant/settings' : '/assistant/memory')
+                    }}
+                    style={({ pressed }) => ({
+                        width: 48,
+                        height: 48,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        opacity: pressed ? 0.6 : 1,
+                    })}>
+                    <SolarIcon name="settings" color={theme.ink} size={22} />
+                </Pressable>
             </View>
         </View>
     )

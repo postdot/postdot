@@ -1,4 +1,8 @@
 import { assistantMemoryStatementMaxLength, type AssistantMemoryTopic } from '@postdot/core'
+import {
+    assistantMemoryAllProjectsScope,
+    groupAssistantMemoriesByScope,
+} from '@postdot/core/assistant-settings-forms'
 import { Alert, AlertDescription, AlertTitle } from '@postdot/ui/components/alert'
 import { Button } from '@postdot/ui/components/button'
 import { Checkbox } from '@postdot/ui/components/checkbox'
@@ -64,7 +68,7 @@ import * as m from '@/paraglide/messages.js'
 
 const memoriesKey = ['assistant-memories'] as const
 const settingsKey = ['assistant-memory-settings'] as const
-const allProjects = 'all'
+const allProjects = assistantMemoryAllProjectsScope
 
 interface Draft {
     readonly id: string | null
@@ -111,16 +115,7 @@ export function AssistantMemoryPage() {
 
     const entries = memories.data?.memories ?? []
     const count = entries.length
-    const groups = useMemo(() => {
-        const byScope = new Map<string, AssistantMemory[]>()
-        for (const entry of entries) {
-            const key = entry.projectId ?? allProjects
-            byScope.set(key, [...(byScope.get(key) ?? []), entry])
-        }
-        return [...byScope.entries()].sort(([left], [right]) =>
-            left === allProjects ? -1 : right === allProjects ? 1 : 0
-        )
-    }, [entries])
+    const groups = useMemo(() => groupAssistantMemoriesByScope(entries), [entries])
     const date = (value: number) => formatDate(value, 'UTC', locale)
 
     async function run(action: () => Promise<unknown>): Promise<boolean> {

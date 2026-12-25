@@ -1,4 +1,4 @@
-import { projectGuidelineLimitRanges } from '@postdot/core'
+import { parseProjectGuidelineLimits } from '@postdot/core/assistant-settings-forms'
 import { Input } from '@postdot/ui/components/input'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -51,40 +51,35 @@ function LimitsFields({ limits }: { readonly limits: Limits }) {
     const [maxCharacters, setMaxCharacters] = useState(String(limits.maxCharacters))
     const save = useMutation({
         mutationFn: async () => {
-            const entries = parseLocalizedNumber(maxEntries, locale)
-            const characters = parseLocalizedNumber(maxCharacters, locale)
-            const inRange = (value: number, range: { minimum: number; maximum: number }) =>
-                Number.isFinite(value) &&
-                Math.trunc(value) >= range.minimum &&
-                Math.trunc(value) <= range.maximum
-            if (
-                !inRange(entries, projectGuidelineLimitRanges.maxEntries) ||
-                !inRange(characters, projectGuidelineLimitRanges.maxCharacters)
-            ) {
+            const parsed = parseProjectGuidelineLimits(
+                { maxEntries, maxCharacters },
+                locale,
+                parseLocalizedNumber
+            )
+            if (parsed.maxEntries === undefined || parsed.maxCharacters === undefined) {
                 throw new Error('guideline limits out of range')
             }
             return unwrap(
                 await route.put({
-                    maxEntries: Math.trunc(entries),
-                    maxCharacters: Math.trunc(characters),
+                    maxEntries: parsed.maxEntries,
+                    maxCharacters: parsed.maxCharacters,
                 })
             )
         },
         onSuccess: value => queryClient.setQueryData(queryKey, value),
     })
-    const entriesValue = parseLocalizedNumber(maxEntries, locale)
-    const charactersValue = parseLocalizedNumber(maxCharacters, locale)
-    const entriesInvalid =
-        !Number.isFinite(entriesValue) ||
-        Math.trunc(entriesValue) < projectGuidelineLimitRanges.maxEntries.minimum ||
-        Math.trunc(entriesValue) > projectGuidelineLimitRanges.maxEntries.maximum
-    const charactersInvalid =
-        !Number.isFinite(charactersValue) ||
-        Math.trunc(charactersValue) < projectGuidelineLimitRanges.maxCharacters.minimum ||
-        Math.trunc(charactersValue) > projectGuidelineLimitRanges.maxCharacters.maximum
+    const parsed = parseProjectGuidelineLimits(
+        { maxEntries, maxCharacters },
+        locale,
+        parseLocalizedNumber
+    )
+    const entriesInvalid = parsed.maxEntries === undefined
+    const charactersInvalid = parsed.maxCharacters === undefined
     // Typed digits carry the locale's marks, so only the parsed number says whether the
     // field differs from what is saved.
-    const changed = entriesValue !== limits.maxEntries || charactersValue !== limits.maxCharacters
+    const changed =
+        parseLocalizedNumber(maxEntries, locale) !== limits.maxEntries ||
+        parseLocalizedNumber(maxCharacters, locale) !== limits.maxCharacters
     return (
         <form
             id="guideline-limits-form"

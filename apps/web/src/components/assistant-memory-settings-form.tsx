@@ -1,4 +1,8 @@
-import { assistantMemoryLimitRanges } from '@postdot/core'
+import {
+    assistantMemoryLimitsFromParsed,
+    parseAssistantMemoryLimits,
+    type AssistantMemoryLimitKey,
+} from '@postdot/core/assistant-settings-forms'
 import { Button } from '@postdot/ui/components/button'
 import {
     Dialog,
@@ -33,7 +37,7 @@ import { parseLocalizedNumber } from '@/lib/localized-number'
 import * as m from '@/paraglide/messages.js'
 
 type Settings = Awaited<ReturnType<typeof api.getAssistantSettings>>
-type Limit = keyof typeof assistantMemoryLimitRanges
+type Limit = AssistantMemoryLimitKey
 
 const limitFields: readonly { readonly key: Limit; readonly label: () => string }[] = [
     { key: 'maxEntriesAllProjects', label: m.memory_settings_entries_all },
@@ -97,31 +101,13 @@ function MemoryFields({ settings }: { readonly settings: Settings }) {
         setError(null)
     }
 
-    const parsedValues = Object.fromEntries(
-        limitFields.map(field => {
-            const trimmed = form[field.key].trim()
-            if (trimmed === '') return [field.key, undefined]
-            const parsed = parseLocalizedNumber(trimmed, locale)
-            const truncated = Math.trunc(parsed)
-            const range = assistantMemoryLimitRanges[field.key]
-            return [
-                field.key,
-                Number.isFinite(parsed) && truncated >= range.minimum && truncated <= range.maximum
-                    ? truncated
-                    : undefined,
-            ]
-        })
-    ) as Record<Limit, number | undefined>
-    const outOfRange = limitFields.some(field => parsedValues[field.key] === undefined)
+    const parsedValues = parseAssistantMemoryLimits(form, locale, parseLocalizedNumber)
+    const parsedLimits = assistantMemoryLimitsFromParsed(parsedValues)
+    const outOfRange = parsedLimits === undefined
 
     async function save(event: FormEvent) {
         event.preventDefault()
-        if (
-            parsedValues.maxEntriesAllProjects === undefined ||
-            parsedValues.maxEntriesPerProject === undefined ||
-            parsedValues.maxCharactersAllProjects === undefined ||
-            parsedValues.maxCharactersPerProject === undefined
-        ) {
+        if (parsedLimits === undefined) {
             setError(m.settings_limits_out_of_range())
             return
         }
@@ -133,10 +119,7 @@ function MemoryFields({ settings }: { readonly settings: Settings }) {
                 limits: settings.limits,
                 memory: {
                     enabled: form.enabled,
-                    maxEntriesAllProjects: parsedValues.maxEntriesAllProjects,
-                    maxEntriesPerProject: parsedValues.maxEntriesPerProject,
-                    maxCharactersAllProjects: parsedValues.maxCharactersAllProjects,
-                    maxCharactersPerProject: parsedValues.maxCharactersPerProject,
+                    ...parsedLimits,
                 },
             })
             client.setQueryData(assistantSettingsQueryKey, value)

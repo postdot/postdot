@@ -22,11 +22,17 @@ import { SwitchRow } from '../components/primitives/SwitchRow'
 import { TextField } from '../components/primitives/TextField'
 import { showToast } from '../components/Toast'
 import { ErrorBanner } from '../components/ui'
-import { isAuthenticationError } from '../lib/api'
+import { isAuthenticationError, readInstallationAccess } from '../lib/api'
 import { askBefore } from '../lib/ask'
+import { readAssistantMemorySettings } from '../lib/assistant-memory'
 import {
     deleteConnection,
     readAssistantSettings,
+    readAssistantUsage,
+    readComposerAssistSettings,
+    readProjectGuidelineLimits,
+    readTranscriptionSettings,
+    readWebSearchSettings,
     saveAssistantSettings,
     saveConnection,
     type AssistantConnection,
@@ -35,6 +41,8 @@ import {
     type AssistantSettingsInput,
 } from '../lib/assistant-settings'
 import { connectionProblem } from '../lib/assistant-settings-words'
+import { formatLocaleNumber } from '../lib/dates'
+import { formatList } from '../lib/list-format'
 import { queryCache, queryKeys } from '../lib/query-cache'
 import { useApp } from '../lib/state'
 import { studioKey, type StudioMessageKey } from '../lib/studio-messages'
@@ -120,6 +128,45 @@ function Settings({
     const compatible = say('assistant_settings_provider_compatible')
     const { connections } = settings
     const usable = connections.filter(({ enabled, models }) => enabled && models.length > 0)
+
+    const access = useCachedQuery(server === null ? null : queryKeys.access(), signal =>
+        readInstallationAccess(server!, signal)
+    )
+    const webSearchLabsOn =
+        access.data?.enabledLabsFeatures.includes('assistant-web-search') === true
+    const usage = useCachedQuery(server === null ? null : queryKeys.assistantUsage(), () =>
+        readAssistantUsage(server!)
+    )
+    const composerAssist = useCachedQuery(
+        server === null ? null : queryKeys.composerAssistSettings(),
+        () => readComposerAssistSettings(server!)
+    )
+    const transcription = useCachedQuery(
+        server === null ? null : queryKeys.transcriptionSettings(),
+        () => readTranscriptionSettings(server!)
+    )
+    const webSearch = useCachedQuery(
+        server === null || !webSearchLabsOn ? null : queryKeys.webSearchSettings(),
+        () => readWebSearchSettings(server!)
+    )
+    const guidelineLimits = useCachedQuery(
+        server === null ? null : queryKeys.guidelineLimits(),
+        () => readProjectGuidelineLimits(server!)
+    )
+    const personalMemory = useCachedQuery(
+        server === null ? null : queryKeys.assistantMemorySettings(),
+        () => readAssistantMemorySettings(server!)
+    )
+
+    function refreshAll() {
+        onRefresh()
+        void usage.refresh()
+        void composerAssist.refresh()
+        void transcription.refresh()
+        if (webSearchLabsOn) void webSearch.refresh()
+        void guidelineLimits.refresh()
+        void personalMemory.refresh()
+    }
 
     async function change(work: () => Promise<AssistantSettings>, done: string) {
         if (busy) return
@@ -238,6 +285,48 @@ function Settings({
     const standard = chosen?.models.find(({ id }) => id === settings.defaultModel)
     const defaultName =
         chosen && standard ? modelLabel(standard, chosen.provider) : settings.defaultModel
+    const onLabel = say('access_state_enabled')
+    const offLabel = say('assistant_reasoning_off')
+    const usageValue =
+        usage.data === undefined
+            ? undefined
+            : usage.data.budgets.automationsPaused
+              ? say('automations_status_paused_label')
+              : formatLocaleNumber(locale, usage.data.installation.totalTokens)
+    const composerAssistValue =
+        composerAssist.data === undefined
+            ? undefined
+            : composerAssist.data.enabled
+              ? onLabel
+              : offLabel
+    const transcriptionValue =
+        transcription.data === undefined
+            ? undefined
+            : transcription.data.enabled
+              ? transcription.data.model || onLabel
+              : offLabel
+    const webSearchValue =
+        webSearch.data === undefined
+            ? undefined
+            : webSearch.data.ready
+              ? webSearch.data.provider === 'tinyfish'
+                  ? 'TinyFish'
+                  : 'SearXNG'
+              : offLabel
+    const memoryInstallValue = settings.memory.enabled ? onLabel : offLabel
+    const guidelineLimitsValue =
+        guidelineLimits.data === undefined
+            ? undefined
+            : formatList(locale, [
+                  formatLocaleNumber(locale, guidelineLimits.data.maxEntries),
+                  formatLocaleNumber(locale, guidelineLimits.data.maxCharacters),
+              ])
+    const personalMemoryValue =
+        personalMemory.data === undefined
+            ? undefined
+            : personalMemory.data.active
+              ? onLabel
+              : offLabel
 
     return (
         <>
@@ -245,7 +334,7 @@ function Settings({
                 <ScrollView
                     keyboardShouldPersistTaps="handled"
                     refreshControl={
-                        <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+                        <RefreshControl refreshing={refreshing} onRefresh={refreshAll} />
                     }
                     contentContainerStyle={{
                         padding: 20,
@@ -411,6 +500,57 @@ function Settings({
                             ) : null}
                         </View>
                     ) : null}
+
+                    <GroupedSection title={say('installation_assistant_title')}>
+                        <SettingsRow
+                            label={say('assistant_budgets_title')}
+                            {...(usageValue === undefined ? {} : { value: usageValue })}
+                            onPress={() => router.push('/assistant/budgets')}
+                        />
+                        <SettingsRow
+                            label={say('composer_assist_settings_title')}
+                            {...(composerAssistValue === undefined
+                                ? {}
+                                : { value: composerAssistValue })}
+                            onPress={() => router.push('/assistant/writing-help')}
+                        />
+                        <SettingsRow
+                            label={say('transcription_settings_title')}
+                            {...(transcriptionValue === undefined
+                                ? {}
+                                : { value: transcriptionValue })}
+                            onPress={() => router.push('/assistant/transcription')}
+                        />
+                        {webSearchLabsOn ? (
+                            <SettingsRow
+                                label={say('web_search_settings_title')}
+                                {...(webSearchValue === undefined ? {} : { value: webSearchValue })}
+                                onPress={() => router.push('/assistant/web-search')}
+                            />
+                        ) : null}
+                        <SettingsRow
+                            label={say('memory_settings_title')}
+                            value={memoryInstallValue}
+                            onPress={() => router.push('/assistant/memory-settings')}
+                        />
+                        <SettingsRow
+                            label={say('guideline_settings_title')}
+                            {...(guidelineLimitsValue === undefined
+                                ? {}
+                                : { value: guidelineLimitsValue })}
+                            onPress={() => router.push('/assistant/guideline-limits')}
+                        />
+                    </GroupedSection>
+
+                    <GroupedSection>
+                        <SettingsRow
+                            label={say('nav_preferences_assistant_memory')}
+                            {...(personalMemoryValue === undefined
+                                ? {}
+                                : { value: personalMemoryValue })}
+                            onPress={() => router.push('/assistant/memory')}
+                        />
+                    </GroupedSection>
                 </ScrollView>
             </KeyboardAvoidingView>
             <ModelSheet
