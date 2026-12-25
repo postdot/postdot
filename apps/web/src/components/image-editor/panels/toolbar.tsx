@@ -37,7 +37,7 @@ import * as m from '@/paraglide/messages.js'
 
 import type { Tool } from '../canvas/image-canvas'
 import type { History } from '../model/use-history'
-import { STROKE_TOOLS } from './draw-panel'
+import { DRAW_TOOLS } from './draw-panel'
 import { ArrowIcon, BlurIcon, EllipseIcon, LineIcon, RectangleIcon, TextIcon } from './editor-icons'
 import { keepFocus } from './section'
 
@@ -50,7 +50,7 @@ export const TOOL_KEYS: Record<string, Tool> = {
     l: 'line',
     a: 'arrow',
     b: 'blur',
-    p: 'pencil',
+    p: 'pen',
     d: 'brush',
     e: 'eraser',
 }
@@ -90,9 +90,9 @@ export function Toolbar({
     const [shape, setShape] = useState<ShapeKind>('rect')
     const active = SHAPES.find(([kind]) => kind === tool)?.[0] ?? shape
     const [, name, ShapeIcon, key] = SHAPES.find(([kind]) => kind === active)!
-    const [lastStroke, setLastStroke] = useState<StrokeTool>('pencil')
-    const stroke = STROKE_TOOLS.find(([kind]) => kind === tool)?.[0] ?? lastStroke
-    const [, strokeName, strokeIcon, strokeKey] = STROKE_TOOLS.find(([kind]) => kind === stroke)!
+    const [lastStroke, setLastStroke] = useState<StrokeTool | 'pen'>('pencil')
+    const stroke = DRAW_TOOLS.find(([kind]) => kind === tool)?.[0] ?? lastStroke
+    const [, strokeName, strokeIcon, strokeKey] = DRAW_TOOLS.find(([kind]) => kind === stroke)!
     const [emojiOpen, setEmojiOpen] = useState(false)
 
     const button = (value: Tool, label: string, icon: ReactNode, shortcut: string) => (
@@ -137,7 +137,7 @@ export function Toolbar({
             <ToolMenu
                 label={m.image_draw_label()}
                 name="strokes"
-                tools={STROKE_TOOLS.map(([kind, label, icon, shortcut]) => [
+                tools={DRAW_TOOLS.map(([kind, label, icon, shortcut]) => [
                     kind,
                     label(),
                     icon,

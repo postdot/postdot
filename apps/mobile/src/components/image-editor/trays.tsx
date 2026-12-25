@@ -593,7 +593,9 @@ export function ShapeTray({
                     onChange={strokeWidth => change({ strokeWidth })}
                 />
             ) : null}
-            {layer.kind === 'shape' && layer.shape === 'rect' ? <RadiusSlider history={history} layer={layer} /> : null}
+            {layer.kind === 'shape' && layer.shape === 'rect' ? (
+                <RadiusSlider history={history} layer={layer} />
+            ) : null}
         </>
     )
 }

@@ -18,6 +18,7 @@ import {
     type ImageDocument,
     intersects,
     isOpenShape,
+    isSmooth,
     isStrokeTool,
     layerId,
     type Layer,
@@ -27,6 +28,7 @@ import {
     MIN_PAGE_SIZE,
     NO_GUIDES,
     onDrawing,
+    onPath,
     type PlacedBox,
     type Point,
     pointerAngleDeg,
@@ -68,11 +70,14 @@ import * as m from '@/paraglide/messages.js'
 
 import { fitText, layerHeight, layoutText } from '../model/text-layout'
 import type { History } from '../model/use-history'
+import type { Pen } from '../model/use-pen'
 import type { LayerImages } from './layer-images'
 import { Loupe, type LoupeHandle } from './loupe'
+import { pathGestures } from './path-gestures'
+import { PathOverlay } from './path-overlay'
 import { useCanvasPainting, useCanvasSurface, type CanvasView } from './use-canvas-view'
 
-export type Tool = 'select' | 'hand' | 'text' | 'blur' | ShapeKind | StrokeTool
+export type Tool = 'select' | 'hand' | 'text' | 'blur' | 'pen' | ShapeKind | StrokeTool
 
 /** What the next stroke looks like, in page pixels. */
 export interface StrokeLook {
@@ -102,17 +107,19 @@ interface ImageCanvasProps {
     readonly ink: string
     readonly accent: string
     readonly strokeLook: StrokeLook
+    readonly pen: Pen
     readonly onSelect: (ids: string[]) => void
     readonly onToolDone: () => void
     readonly onEditText: (id: string, before?: ImageDocument) => void
     readonly onTextChange: (id: string, text: string) => void
     readonly onFinishText: () => void
     readonly onCrop: (id: string) => void
+    readonly onEditPoints: (id: string) => void
     /** While set, a press takes the color under the pointer instead of using a tool. */
     readonly onPickColor: ((color: string) => void) | null
 }
 
-interface Gesture {
+export interface Gesture {
     cursor?: string
     move: (point: Point, event: PointerEvent, screen: Point) => void
     /** `moved` is false for a click. */
@@ -175,12 +182,14 @@ export function ImageCanvas({
     ink,
     accent,
     strokeLook,
+    pen,
     onSelect,
     onToolDone,
     onEditText,
     onTextChange,
     onFinishText,
     onCrop,
+    onEditPoints,
     onPickColor,
 }: ImageCanvasProps) {
     const { view, setView, keep, zoomTo } = canvasView
@@ -199,8 +208,12 @@ export function ImageCanvas({
     const [frame, setFrame] = useState<Bounds | null>(null)
     const framing = pagePicked && selection.length === 0 && tool === 'select'
     const loupe = useRef<LoupeHandle>(null)
+    const pointAdded = useRef(-Infinity)
     const tip = useRef<HTMLDivElement>(null)
     const drawing = isStrokeTool(tool)
+    /** The points of a path have the pointer: no frame, and no other object under it. */
+    const pointing = tool === 'pen' || pen.shaped !== null
+    const [aimed, setAimed] = useState<{ at: Point; closes: boolean } | null>(null)
 
     useCanvasSurface(container, canvasView)
     useCanvasPainting(
@@ -268,8 +281,8 @@ export function ImageCanvas({
         const layers = history
             .read()
             .layers.filter(layer => selection.includes(layer.id) && !layer.hidden)
-        if (layers.length < 2 || layers.some(layer => layer.locked) || editingId || drawing)
-            return null
+        const busy = editingId !== null || drawing || pointing
+        if (layers.length < 2 || layers.some(layer => layer.locked) || busy) return null
         return { layers, box: { ...layersBounds(layers, layerHeight), rotation: 0 } }
     }
 
@@ -349,6 +362,9 @@ export function ImageCanvas({
                 // Between its strokes, a drawing lets through to what is under it.
                 if (layer.kind === 'drawing' && !selection.includes(layer.id))
                     return onDrawing(layer, point, px(8))
+                // Neither does a path without a fill hold what is inside it.
+                if (layer.kind === 'path' && !selection.includes(layer.id))
+                    return onPath(layer, point, px(6))
                 const slack = isOpen(layer) ? Math.max(layer.strokeWidth / 2, px(8)) : 0
                 return boxContains(boxOf(layer), point, slack)
             }) ?? null
@@ -376,6 +392,19 @@ export function ImageCanvas({
             .filter(layer => !ids.has(layer.id) && !layer.hidden && layer !== basePhoto(source))
             .map(layer => boundsOf([boxOf(layer)])),
     ]
+
+    const paths = pathGestures({
+        history,
+        pen,
+        selection,
+        stroke: accent,
+        px,
+        around: (source, id) => otherBounds(source, new Set(id === null ? [] : [id])),
+        onGuides: setGuides,
+        onMarquee: setMarquee,
+        onSelect,
+        onDone: onToolDone,
+    })
 
     function moveLayers(
         ids: string[],
@@ -432,6 +461,7 @@ export function ImageCanvas({
                 if (moved) return history.commit()
                 // A second tap on a selected text opens it: double taps are hard to hit.
                 if (touch && wasSelected && clicked.kind === 'text') onEditText(clicked.id)
+                else if (touch && wasSelected && clicked.kind === 'path') onEditPoints(clicked.id)
                 else if (ids.length > 1 && !adding) onSelect(picksOf(clicked))
             },
             cancel: () => history.cancel(),
@@ -764,6 +794,14 @@ export function ImageCanvas({
         }
     }
 
+    /** Pans when it moves, and does what a press would when it does not. */
+    const panOr = (screen: Point, press: Gesture | null): Gesture => ({
+        ...pan(screen),
+        end: moved => {
+            if (!moved) press?.end(false)
+        },
+    })
+
     function pressed(event: PointerEvent, point: Point, screen: Point): Gesture | null {
         const touch = event.pointerType === 'touch'
         if (onPickColor && event.button === 0 && !panning) return takeColor(screen)
@@ -781,7 +819,14 @@ export function ImageCanvas({
             return layers.length < MAX_LAYERS ? drawText(point) : null
         }
         if (isStrokeTool(tool)) return drawStroke(tool, point, event)
+        if (tool === 'pen') return paths.draw(point, event)
         if (tool !== 'select') return layers.length < MAX_LAYERS ? drawBox(tool, point) : null
+        if (pen.shaped !== null) {
+            if (paths.find(point, touch)?.on === 'line') pointAdded.current = performance.now()
+            const active = paths.shape(point, event)
+            // On a touch screen, one finger beside the path moves the view.
+            return touch && paths.find(point, true) === null ? panOr(screen, active) : active
+        }
         const grabbed = hitSelection(point, touch)
         if (grabbed?.end !== undefined) return moveEndpoint(grabbed.layer, grabbed.end)
         if (grabbed?.hit)
@@ -838,6 +883,7 @@ export function ImageCanvas({
             return
         }
         if (pointers.current.size > 2) return
+        setAimed(null)
         const active = pressed(event, point, screen)
         gesture.current = active && {
             ...active,
@@ -852,6 +898,10 @@ export function ImageCanvas({
         if (panning || tool === 'hand') return 'grab'
         if (tool === 'text') return 'text'
         if (tool !== 'select') return 'crosshair'
+        if (pen.shaped !== null) {
+            const target = paths.find(point, false)
+            return target?.on === 'line' ? 'copy' : target ? 'pointer' : 'default'
+        }
         const grabbed = hitSelection(point, false)
         if (grabbed?.end !== undefined) return 'crosshair'
         if (grabbed?.hit)
@@ -895,7 +945,14 @@ export function ImageCanvas({
             if (event.target instanceof HTMLTextAreaElement) return
             container.current!.style.cursor = hoverCursor(point)
             if (onPickColor) loupe.current?.show(canvas.current!, screen, colorAt(screen))
-            const under = tool === 'select' && !panning && !onPickColor ? hitLayer(point) : null
+            const free = !panning && !onPickColor && event.pointerType !== 'touch'
+            if (pointing) {
+                const target = free && pen.shaped !== null ? paths.find(point, false) : null
+                if (free && tool === 'pen') setAimed(paths.aim(point, event))
+                else setAimed(target?.on === 'line' ? { at: target.at, closes: false } : null)
+            } else if (aimed !== null) setAimed(null)
+            const under =
+                tool === 'select' && !pointing && !panning && !onPickColor ? hitLayer(point) : null
             if ((under?.id ?? null) !== hoverId) setHoverId(under?.id ?? null)
             return
         }
@@ -922,6 +979,15 @@ export function ImageCanvas({
     function onDoubleClick(event: { clientX: number; clientY: number; target: EventTarget }) {
         if (event.target instanceof HTMLTextAreaElement || tool !== 'select') return
         if (onPickColor) return
+        if (pen.shaped !== null) {
+            const at = toPage(screenPoint(event))
+            const target = paths.find(at, false)
+            if (target === null) pen.leave()
+            // The first press of the two may just have added it.
+            else if (target.on === 'point' && performance.now() - pointAdded.current > 600)
+                pen.join([target.index], !isSmooth(pen.shaped.points[target.index]!))
+            return
+        }
         const inside = hitLayer(toPage(screenPoint(event)))
         // Each double click goes one group deeper, then inside the object.
         if (inside && wholeGroup(history.read(), selection))
@@ -929,18 +995,26 @@ export function ImageCanvas({
         const layer = hitLayer(toPage(screenPoint(event))) ?? basePhoto(history.read())
         if (layer?.kind === 'text') onEditText(layer.id)
         else if (layer?.kind === 'image') onCrop(layer.id)
+        else if (layer?.kind === 'path') onEditPoints(layer.id)
     }
 
     const editing = doc.layers.find(
         (layer): layer is TextLayer => layer.id === editingId && layer.kind === 'text'
     )
-    const onScreen = (point: Point) =>
-        `${view.x + point.x * view.scale},${view.y + point.y * view.scale}`
+    const toScreen = (point: Point): Point => ({
+        x: view.x + point.x * view.scale,
+        y: view.y + point.y * view.scale,
+    })
+    const onScreen = (point: Point) => {
+        const { x, y } = toScreen(point)
+        return `${x},${y}`
+    }
     const outline = (layer: Layer) => boxCorners(boxOf(layer)).map(onScreen).join(' ')
     // While drawing, a frame around the drawing would only be in the way.
-    const selected = drawing
-        ? []
-        : doc.layers.filter(layer => selection.includes(layer.id) && !layer.hidden)
+    const selected =
+        drawing || pointing
+            ? []
+            : doc.layers.filter(layer => selection.includes(layer.id) && !layer.hidden)
     const single = selected.length === 1 ? selected[0]! : null
     const hovered =
         gesture.current === null && !selection.includes(hoverId ?? '')
@@ -964,6 +1038,8 @@ export function ImageCanvas({
             onPointerCancel={onPointerUp}
             onPointerLeave={() => {
                 setHoverId(null)
+                setAimed(null)
+                if (gesture.current === null) setGuides(NO_GUIDES)
                 loupe.current?.hide()
                 if (tip.current) tip.current.style.opacity = '0'
             }}
@@ -1070,6 +1146,22 @@ export function ImageCanvas({
                             />
                         ))}
                     </>
+                ) : null}
+                {pen.shaped ? (
+                    <PathOverlay
+                        layer={pen.shaped}
+                        picked={pen.picked}
+                        toScreen={toScreen}
+                        ghost={gesture.current === null ? (aimed?.at ?? null) : null}
+                    />
+                ) : pen.draft && tool === 'pen' ? (
+                    <PathOverlay
+                        layer={pen.draft}
+                        picked={[pen.draft.points.length - 1]}
+                        toScreen={toScreen}
+                        next={aimed?.at ?? null}
+                        closes={aimed?.closes ?? false}
+                    />
                 ) : null}
                 {marquee ? (
                     <rect

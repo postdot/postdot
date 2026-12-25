@@ -724,8 +724,7 @@ const hundredth = (value: number) => Math.round(value * 100) / 100
 
 function readPlace(value: unknown): Point | null {
     if (!isRecord(value) || !Number.isFinite(value.x) || !Number.isFinite(value.y)) return null
-    const side = (part: unknown) =>
-        hundredth(number(part, 0, -MAX_PATH_REACH, MAX_PATH_REACH)) + 0
+    const side = (part: unknown) => hundredth(number(part, 0, -MAX_PATH_REACH, MAX_PATH_REACH)) + 0
     return { x: side(value.x), y: side(value.y) }
 }
 

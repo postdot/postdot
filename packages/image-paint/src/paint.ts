@@ -66,8 +66,7 @@ export function paintDocument(
                 hasEffects(layer) ||
                 (layer.kind === 'drawing' && drawnApart(layer)) ||
                 (layer.kind === 'path' && pathApart(layer))
-            if (apart)
-                paintWithEffects(ctx, layer, document.page, imageFor)
+            if (apart) paintWithEffects(ctx, layer, document.page, imageFor)
             else {
                 place(ctx, layer)
                 paintLayer(ctx, layer, imageFor)

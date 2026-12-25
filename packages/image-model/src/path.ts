@@ -418,7 +418,8 @@ const QUARTER = 0.5522847498
 function outlineOf(layer: ShapeLayer): PathPoint[] {
     const { width: w, height: h, shape } = layer
     const middle = h / 2
-    if (shape === 'line') return [cornerPoint({ x: 0, y: middle }), cornerPoint({ x: w, y: middle })]
+    if (shape === 'line')
+        return [cornerPoint({ x: 0, y: middle }), cornerPoint({ x: w, y: middle })]
     if (shape === 'arrow') {
         const head = arrowHead(layer)
         const half = layer.strokeWidth / 2
@@ -470,11 +471,15 @@ export function pathFromShape(layer: ShapeLayer): PathLayer {
     const on = mapped(outlineOf(layer), point => fromLocal(box, point))
     // An arrow is an area: its shaft and its head are one.
     const look = shape === 'arrow' ? { fill: layer.stroke, stroke: null } : {}
-    const start = createPath([], { x: 0, y: 0, width: 1, height: 1 }, {
-        ...kept,
-        ...look,
-        cap: 'round',
-        join: 'miter',
-    })
+    const start = createPath(
+        [],
+        { x: 0, y: 0, width: 1, height: 1 },
+        {
+            ...kept,
+            ...look,
+            cap: 'round',
+            join: 'miter',
+        }
+    )
     return withPagePath(start, on, shape !== 'line')
 }

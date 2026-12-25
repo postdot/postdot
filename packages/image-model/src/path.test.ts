@@ -184,7 +184,14 @@ describe('a path in a document', () => {
     })
 
     test('is refused when a point says nothing, or when there are too many', () => {
-        expect(read({ points: [{ x: 0, y: 0 }, { x: 'far', y: 0 }] })).toBeUndefined()
+        expect(
+            read({
+                points: [
+                    { x: 0, y: 0 },
+                    { x: 'far', y: 0 },
+                ],
+            })
+        ).toBeUndefined()
         expect(read({ points: [{ x: 0, y: 0 }] })).toBeUndefined()
         expect(read({ points: 'M0 0' })).toBeUndefined()
         const many = Array.from({ length: MAX_PATH_POINTS + 1 }, (_, x) => ({ x, y: 0 }))
