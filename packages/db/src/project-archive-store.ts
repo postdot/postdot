@@ -118,6 +118,24 @@ const collections: Readonly<Record<ProjectArchiveCollection, CollectionPlan | nu
         '"id"',
         '"id"'
     ),
+    // Whether it is on belongs to this installation: visitors elsewhere have another address.
+    linksPage: pagePlan(
+        'project_id',
+        [
+            'project_id',
+            'name',
+            'content_json',
+            'revision',
+            'created_by',
+            'updated_by',
+            'created_at',
+            'updated_at',
+        ],
+        '"links_pages"',
+        '"project_id" = ?1',
+        '"project_id"',
+        '"project_id"'
+    ),
     // Channels are workspace-scoped and reachable only through what this project
     // published on, which is exactly the set an archive should carry.
     channels: pagePlan(

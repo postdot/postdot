@@ -41,6 +41,7 @@ The page makes public only what is public already.
 
 - A post appears when it was **published** on at least one channel the person chose for the page,
   with a web address, and was not removed from the network since.
+- One card per post, however many channels it went to, with the mark of each.
 - Never: a publication whose visibility is not public (Mastodon followers-only, unlisted or
   direct, a private or unlisted video, a TikTok or Facebook audience that is restricted), a
   private network (Discord, Slack, Telegram without a public address, Matrix, e-mail), a channel
@@ -60,13 +61,13 @@ days with a redirect, so a printed address or a bio not yet changed still works.
 - A link: `https:`, `http:`, `mailto:` or `tel:`. Anything else is refused with a sentence.
 - Links open in the same tab, `rel="noopener"`, and no address is rewritten or counted.
 - Search engines: refused by default, one switch to allow them.
-- A domain of one's own points at the installation and is declared in the settings of the page:
-  the server then serves that page at `/`, only for that host, and Studio stays at its address.
+- A domain of one's own is a second step, not built yet: declared in the settings of the page, the
+  server would then serve that page at `/`, only for that host. Until then a reverse proxy can
+  point a domain at `/l/<name>`.
 
 ## Who can change it
 
-Editors change the content. Owners turn the page on or off and change its name and its domain,
-because that is what the public sees. API, CLI, MCP and the phone do all of it: the server owns
+Editors change the content. Owners turn the page on or off and change its name, because that is what the public sees. API, CLI, MCP and the phone do all of it: the server owns
 every rule above.
 
 ## Studio and the phone

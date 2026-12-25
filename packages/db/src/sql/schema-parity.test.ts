@@ -120,6 +120,7 @@ describe('portable schema parity (ADR-097 §6)', () => {
                     '0103_image_designs',
                     '0104_image_design_previous',
                     '0105_draw_designs_setting',
+                    '0106_links_pages',
                 ])
                 expect(await describeSchema(opened.database)).toEqual(await portableSchema(engine))
             } finally {

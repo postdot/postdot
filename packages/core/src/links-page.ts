@@ -12,7 +12,12 @@ export const linksPageLimits = {
     url: 2_048,
     nameMin: 3,
     nameMax: 40,
+    channels: 100,
+    hiddenPosts: 500,
 } as const
+
+/** How long a name left behind still leads to the page of the same project. */
+export const linksPageFormerNameMs = 90 * 24 * 60 * 60 * 1_000
 
 export const linksPagePostCounts = [0, 3, 6, 9] as const
 export type LinksPagePostCount = (typeof linksPagePostCounts)[number]
@@ -75,6 +80,77 @@ export const emptyLinksPage: LinksPageContent = {
     accent: 'ink',
     showCredit: true,
     allowIndexing: false,
+}
+
+/** The page of a project as its members see it. */
+export interface LinksPage {
+    readonly projectId: string
+    /** What follows `/l/`. Null until an owner chooses one. */
+    readonly name: string | null
+    readonly enabled: boolean
+    /** Whether visitors could open it at some moment. */
+    readonly publishedAt: number | null
+    readonly content: LinksPageContent
+    /** Zero before anything was saved. */
+    readonly revision: number
+    readonly updatedBy: string | null
+    readonly updatedByName: string | null
+    readonly updatedAt: number | null
+}
+
+export type LinksPageContentProblem =
+    | {
+          readonly field: 'title' | 'description' | 'links' | 'channelIds' | 'hiddenPostIds'
+          readonly problem: 'too_long'
+      }
+    | {
+          readonly field: 'label' | 'url'
+          readonly linkId: string
+          readonly problem: 'empty' | 'too_long' | 'address'
+      }
+    | { readonly field: 'links'; readonly problem: 'repeated' | 'featured' }
+
+const longer = (text: string, limit: number) => [...text].length > limit
+
+/** What may be kept, tidied, and what the person has to correct. */
+export function checkLinksPageContent(input: LinksPageContent): {
+    readonly content: LinksPageContent
+    readonly problems: readonly LinksPageContentProblem[]
+} {
+    const problems: LinksPageContentProblem[] = []
+    const title = input.title.replace(/\s+/gu, ' ').trim()
+    const description = input.description.trim()
+    const channelIds = [...new Set(input.channelIds)]
+    const hiddenPostIds = [...new Set(input.hiddenPostIds)]
+    if (longer(title, linksPageLimits.title)) problems.push({ field: 'title', problem: 'too_long' })
+    if (longer(description, linksPageLimits.description))
+        problems.push({ field: 'description', problem: 'too_long' })
+    if (input.links.length > linksPageLimits.links)
+        problems.push({ field: 'links', problem: 'too_long' })
+    if (channelIds.length > linksPageLimits.channels)
+        problems.push({ field: 'channelIds', problem: 'too_long' })
+    if (hiddenPostIds.length > linksPageLimits.hiddenPosts)
+        problems.push({ field: 'hiddenPostIds', problem: 'too_long' })
+    if (new Set(input.links.map(link => link.id)).size < input.links.length)
+        problems.push({ field: 'links', problem: 'repeated' })
+    if (input.links.filter(link => link.featured).length > 1)
+        problems.push({ field: 'links', problem: 'featured' })
+    const links = input.links.map(link => {
+        const label = link.label.replace(/\s+/gu, ' ').trim()
+        const address = linksPageAddress(link.url)
+        if (label === '') problems.push({ field: 'label', linkId: link.id, problem: 'empty' })
+        else if (longer(label, linksPageLimits.label))
+            problems.push({ field: 'label', linkId: link.id, problem: 'too_long' })
+        if (link.url.trim() === '')
+            problems.push({ field: 'url', linkId: link.id, problem: 'empty' })
+        else if (address === null)
+            problems.push({ field: 'url', linkId: link.id, problem: 'address' })
+        return { id: link.id, label, url: address ?? link.url.trim(), featured: link.featured }
+    })
+    return {
+        content: { ...input, title, description, channelIds, hiddenPostIds, links },
+        problems,
+    }
 }
 
 const reservedNames = new Set([
@@ -144,7 +220,7 @@ export function linksPageAddress(typed: string): string | null {
 }
 
 /** Networks whose posts are read by a closed group, whatever address they have. */
-const closedNetworks = new Set(['discord', 'slack', 'matrix', 'custom_http', 'custom-http'])
+const closedNetworks = new Set(['discord', 'slack', 'matrix', 'declarative_http'])
 
 /** The one value of each network's own setting that means "everybody", where it has such a setting. */
 const publicWhen: Readonly<
@@ -160,6 +236,17 @@ const publicWhen: Readonly<
     medium: { field: 'publish_status', value: 'public', byDefault: true },
     ghost: { field: 'status', value: 'published', byDefault: true },
     wordpress: { field: 'status', value: 'publish', byDefault: true },
+}
+
+/**
+ * The network behind a channel, as the rules below name it: null for a channel published by hand
+ * on a network Postdot does not know.
+ */
+export function linksPageNetwork(
+    execution: { readonly kind: string; readonly contractId?: string } | null | undefined
+): string | null {
+    if (execution === null || execution === undefined || execution.kind === 'manual') return null
+    return execution.kind === 'built_in' ? (execution.contractId ?? null) : execution.kind
 }
 
 /** Whether a network can feed a page at all. */
@@ -218,4 +305,65 @@ export function linksPagePostLabel(title: string | null, text: string, limit = 1
     const cut = [...words].slice(0, limit).join('')
     const space = cut.lastIndexOf(' ')
     return `${(space > limit * 0.6 ? cut.slice(0, space) : cut).replace(/[\s,;:.–—-]+$/u, '')}…`
+}
+
+/** Where each network shows an account, from the handle or the id it gave when it was connected. */
+const profileOnNetwork: Readonly<
+    Record<
+        string,
+        (account: {
+            readonly handle: string | null
+            readonly id: string
+            readonly destination: string
+            readonly origin: string | null
+        }) => string | null
+    >
+> = {
+    bluesky: ({ handle, id }) => `https://bsky.app/profile/${handle ?? id}`,
+    devto: ({ handle }) => handle && `https://dev.to/${handle}`,
+    facebook: ({ destination }) =>
+        /^\d+$/.test(destination) ? `https://www.facebook.com/${destination}` : null,
+    ghost: ({ origin }) => origin,
+    instagram: ({ handle }) => handle && `https://www.instagram.com/${handle}/`,
+    mastodon: ({ handle, origin }) => (handle && origin ? `${origin}/@${handle}` : null),
+    medium: ({ handle }) => handle && `https://medium.com/@${handle}`,
+    pinterest: ({ handle }) => handle && `https://www.pinterest.com/${handle}/`,
+    telegram: ({ destination }) =>
+        /^@\w+$/.test(destination) ? `https://t.me/${destination.slice(1)}` : null,
+    threads: ({ handle }) => handle && `https://www.threads.com/@${handle}`,
+    wordpress: ({ origin }) => origin,
+    x: ({ handle }) => handle && `https://x.com/${handle}`,
+    youtube: ({ id }) => (/^UC[\w-]+$/.test(id) ? `https://www.youtube.com/channel/${id}` : null),
+}
+
+/**
+ * The public profile a channel publishes to, or null when Postdot cannot tell. The website given
+ * to a channel is often the project's own, so it only counts when it is on the network itself.
+ */
+export function linksPageProfileAddress(input: {
+    readonly network: string | null
+    readonly websiteUrl: string | null
+    readonly account: {
+        readonly externalAccountId: string
+        readonly externalAccountName: string | null
+        readonly destinationId: string | null
+        readonly endpointOrigin: string | null
+    } | null
+}): string | null {
+    const { account, network } = input
+    if (network === null || !linksPageTakesNetwork(network)) return null
+    const web = (address: string | null | undefined) =>
+        address && /^https?:\/\//i.test(address) ? linksPageAddress(address) : null
+    const typed = web(input.websiteUrl)
+    if (typed !== null && new URL(typed).hostname.split('.').includes(network)) return typed
+    if (account === null) return null
+    const name = account.externalAccountName?.trim().replace(/^@/, '') ?? ''
+    return web(
+        profileOnNetwork[network]?.({
+            handle: /^[\w.-]+$/.test(name) ? name : null,
+            id: account.externalAccountId,
+            destination: account.destinationId ?? account.externalAccountId,
+            origin: account.endpointOrigin,
+        })
+    )
 }

@@ -1,11 +1,16 @@
+// cspell:ignore Éditions mple puis dormir
 import { describe, expect, it } from 'bun:test'
 
 import {
     firstAddressIn,
     isPubliclyPublished,
+    checkLinksPageContent,
+    emptyLinksPage,
     linksPageAccents,
     linksPageAddress,
     linksPageNameProblem,
+    linksPageNetwork,
+    linksPageProfileAddress,
     linksPagePostLabel,
     suggestLinksPageName,
 } from './links-page'
@@ -72,6 +77,8 @@ describe('what is public already', () => {
 
     it('leaves out closed networks, removed posts and those without an address', () => {
         for (const network of ['discord', 'slack', 'matrix']) expect(post(network)).toBe(false)
+        const customServer = { kind: 'declarative_http', contractId: 'my-server' }
+        expect(post(linksPageNetwork(customServer))).toBe(false)
         expect(post('telegram', {}, 'https://t.me/c/12/3')).toBe(false)
         expect(post('telegram', {}, 'https://t.me/fieldnotes/3')).toBe(true)
         expect(post('x', {}, null)).toBe(false)
@@ -106,6 +113,79 @@ describe('a post on the page', () => {
         const long = linksPagePostLabel(null, 'word '.repeat(60))
         expect(long.endsWith('word…')).toBe(true)
         expect([...long].length).toBeLessThanOrEqual(111)
+    })
+})
+
+describe('what the person wrote', () => {
+    const link = { id: 'a', label: ' Shop ', url: 'example.com', featured: false }
+
+    it('is tidied before it is kept', () => {
+        const { content, problems } = checkLinksPageContent({
+            ...emptyLinksPage,
+            title: '  Field\n notes ',
+            links: [link],
+            channelIds: ['one', 'one'],
+        })
+        expect(problems).toEqual([])
+        expect(content.title).toBe('Field notes')
+        expect(content.links).toEqual([{ ...link, label: 'Shop', url: 'https://example.com/' }])
+        expect(content.channelIds).toEqual(['one'])
+    })
+
+    it('names each link to correct', () => {
+        const { problems } = checkLinksPageContent({
+            ...emptyLinksPage,
+            description: 'x'.repeat(281),
+            links: [
+                { ...link, featured: true },
+                { id: 'b', label: '', url: 'javascript:alert(1)', featured: true },
+            ],
+        })
+        expect(problems).toEqual([
+            { field: 'description', problem: 'too_long' },
+            { field: 'links', problem: 'featured' },
+            { field: 'label', linkId: 'b', problem: 'empty' },
+            { field: 'url', linkId: 'b', problem: 'address' },
+        ])
+    })
+})
+
+describe('the profile of a channel', () => {
+    const account = {
+        externalAccountId: 'id-1',
+        externalAccountName: '@field.notes',
+        destinationId: null,
+        endpointOrigin: 'https://social.example',
+    }
+
+    it('comes from the account it publishes to', () => {
+        const profile = (network: string | null) =>
+            linksPageProfileAddress({ network, websiteUrl: null, account })
+        expect(profile('instagram')).toBe('https://www.instagram.com/field.notes/')
+        expect(profile('mastodon')).toBe('https://social.example/@field.notes')
+        expect(profile('linkedin')).toBeNull()
+        expect(profile('slack')).toBeNull()
+        expect(profile(null)).toBeNull()
+    })
+
+    it('is the website of the channel only when it is on that network', () => {
+        const typed = (network: string, websiteUrl: string) =>
+            linksPageProfileAddress({ network, websiteUrl, account })
+        expect(typed('linkedin', 'https://www.linkedin.com/company/field')).toBe(
+            'https://www.linkedin.com/company/field'
+        )
+        expect(typed('linkedin', 'https://fieldnotes.example')).toBeNull()
+        expect(typed('x', 'https://fieldnotes.example')).toBe('https://x.com/field.notes')
+    })
+
+    it('never makes an address from a display name', () => {
+        expect(
+            linksPageProfileAddress({
+                network: 'x',
+                websiteUrl: null,
+                account: { ...account, externalAccountName: 'Field Notes' },
+            })
+        ).toBeNull()
     })
 })
 
