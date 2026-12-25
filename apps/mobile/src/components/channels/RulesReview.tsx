@@ -38,7 +38,18 @@ export function RulesChanges({ changes }: { readonly changes: readonly RulesChan
                 <View
                     key={change.key}
                     style={{ gap: 8, paddingHorizontal: 16, paddingVertical: 12 }}>
-                    <MutedText>{`${change.part} · ${change.rule}`}</MutedText>
+                    <View style={{ gap: 2 }}>
+                        <Text
+                            style={{
+                                color: theme.ink,
+                                fontFamily: fontFor(500, locale),
+                                fontSize: 15,
+                                ...contentTextStyle(change.part),
+                            }}>
+                            {change.part}
+                        </Text>
+                        <MutedText>{change.rule}</MutedText>
+                    </View>
                     <View style={{ flexDirection: 'row', gap: 16 }}>
                         {side(say('builder_before'), change.before, 400)}
                         {side(say('builder_after'), change.after, 600)}
