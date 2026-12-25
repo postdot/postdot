@@ -22,14 +22,14 @@ const texts: AlternativesTexts = {
             'Birden çok projede yeniden kullanılan tek kanal ve bağlantı; paylaşılan yayın sıklığı ve dolu zamanlarla.',
         manual: 'Kendiniz yayınladığınız gönderileri hazırlayın, zamanlayın ve kaydedin.',
         people: 'Çalışma alanında sahip, yönetici veya üye; projede sahip, editör veya görüntüleyici; gruplar ve davetler.',
-        review: 'Studio içinde taslak incelemesi, açık zamanlama ve izinle denetlenen yayınlama.',
+        review: 'Yetkili bir üye karar verene kadar yayını bekleten onay ve hesabı olmayan müşteriler için süreli inceleme bağlantıları.',
         networks:
-            'Bluesky, Mastodon, DEV.to, Discord, X, LinkedIn, Telegram, Facebook ve Instagram; biçimler sağlayıcıya göre değişir.',
-        languages: "Studio'de 21 arayüz dili; Arapça, Farsça ve Urduca sağdan sola düzenlerle.",
-        agents: 'CLI, HTTP API, MCP ve kurulabilir ajan becerileri.',
+            'Bluesky, Mastodon ve X’ten bloglara, forumlara, akışlara ve sohbete kadar 26 yerleşik ağ, ayrıca elle yönetilen ve özel HTTP hedefleri; biçimler sağlayıcıya göre değişir.',
+        languages: 'Studio’da 21 arayüz dili; Arapça, Farsça ve Urduca sağdan sola düzenlerle.',
+        agents: 'CLI, HTTP API, MCP ve ajan becerileri, ayrıca bağladığınız modeli kullanan Studio içi asistan.',
         n8n: 'Kendi sunucunuzdaki n8n için topluluk düğümü: projeleri ve kanalları listeler, metin taslakları oluşturur, yayınları okur.',
         insights:
-            'Bluesky, Mastodon ve DEV.to için saklanan sağlayıcı gözlemleri; Bluesky ve Mastodon konuşmaları.',
+            'Her yayın için gönderim geçmişi, saklanan etkileşimler ve platform paylaştığında yorum gelen kutusu; örneğin Bluesky, Mastodon, X, LinkedIn, Facebook, Instagram ve DEV.to.',
         model: 'AGPL-3.0-only uygulama; ücretli özellik sürümü veya kullanıcı başına lisans yok.',
         hosting:
             'Tek uygulama hizmeti. SQLite veya PostgreSQL; medya için bağımsız olarak seçilen yerel depolama ya da S3 uyumlu depolama.',
@@ -42,11 +42,11 @@ const texts: AlternativesTexts = {
             postdotFit: [
                 'Bir hedefi bağlantısını çoğaltmadan birkaç projede yeniden kullanın.',
                 'Elle yapılan gönderileri otomatik yayınların yanında planlayın.',
-                'Ekip arkadaşlarınıza kapsamı belirli erişim verin ve Studio’yu İngilizce, Fransızca, İspanyolca, Almanca veya İtalyanca kullanın.',
+                'Biri onaylayana kadar bir yayını bekletin ve her şeyi tek konteynerde çalıştırın.',
             ],
             otherFit: [
-                'YouTube, TikTok ve Pinterest dahil daha geniş bir ağ kataloğuna yayınlayın.',
-                'Müşteri önizleme bağlantılarını ve daha geniş hesap düzeyi analitiklerini kullanın.',
+                'Postdot’un ulaşmadığı Google Business Profile, Twitch, Tumblr ve VK gibi hedeflere yayınlayın.',
+                'Daha fazla ağda hesap düzeyi analitikleri takip edin.',
                 'Bir kurulumu işletmek yerine yönetilen bir Cloud hizmetini seçin.',
             ],
             values: {
@@ -60,7 +60,7 @@ const texts: AlternativesTexts = {
                     'Yorumlarla herkese açık önizleme bağlantıları. Zamanlama ayrı bir işlem olarak kalır; onay, engelleyici bir durum değildir.',
                 ],
                 networks: [
-                    'Video, sosyal ağlar, topluluklar ve yayın platformları dahil 34 hedefi belgeliyor.',
+                    'Google Business Profile, Twitch, Kick, Tumblr ve VK dahil 30’dan fazla hedefi belgeliyor.',
                 ],
                 languages: [
                     'İngilizce, Fransızca, İspanyolca, Almanca ve etkin yerel ayar yapılandırmasındaki ek diller.',
@@ -72,7 +72,7 @@ const texts: AlternativesTexts = {
                 ],
                 model: ['AGPL kendi sunucunuzda çalışan uygulama ve ücretli Cloud planları.'],
                 hosting: [
-                    'Kendi sunucunuzda barındırma PostgreSQL, Redis ve Temporal kullanır; Cloud da mevcut.',
+                    'Kendi sunucunuzda barındırma için PostgreSQL, Redis ve Temporal gerekir; en az 2 GB bellek, 8 GB önerilir; Cloud da mevcut.',
                 ],
             },
         },
@@ -81,13 +81,13 @@ const texts: AlternativesTexts = {
             summary:
                 'Hangi yeteneklerin Mixpost Lite’ta olduğunu, hangilerinin Pro gerektirdiğini ve Postdot’un ekipleri, sağlayıcıları ve entegrasyonları nasıl ele aldığını görün.',
             postdotFit: [
-                'Belgelenmiş dokuz sağlayıcı bağlantısının tümünü aynı ücretsiz uygulamada kullanın.',
+                'Belgelenmiş 26 sağlayıcı bağlantısının tümünü aynı ücretsiz uygulamada kullanın.',
                 'Projeleri, paylaşılan hedefleri ve elle yönetilen kanalları bir arada tutun.',
-                'Özellik sürümü satın almadan dört Studio dilini ve CLI, API ve MCP erişimini kullanın.',
+                'Özellik sürümü satın almadan 21 dilde Studio’yu ve CLI, API ve MCP erişimini kullanın.',
             ],
             otherFit: [
-                'Pro’nun onay iş akışlarını, etkileşim gelen kutusunu ve gelişmiş raporlamayı kullanın.',
-                'Daha geniş ücretli sağlayıcı ve arayüz dili kataloğuyla çalışın.',
+                'Pro’nun çok adımlı onay zincirlerini ve gelişmiş raporlamasını kullanın.',
+                'Postdot’un ulaşmadığı Google Business Profile’a yayınlayın.',
                 'Ticari desteğini, Cloud hizmetini veya Enterprise SaaS özelliklerini seçin.',
             ],
             values: {
@@ -109,8 +109,8 @@ const texts: AlternativesTexts = {
                     'İnceleme yorumları ve etkinlik geçmişiyle onay iş akışları.',
                 ],
                 networks: [
-                    'Facebook Sayfaları, X ve Mastodon.',
-                    'Instagram, LinkedIn, YouTube, TikTok ve Pinterest dahil daha geniş katalog.',
+                    'Facebook Sayfaları, X, Mastodon, Bluesky ve Pixelfed.',
+                    'Instagram, LinkedIn, Threads, YouTube, TikTok, Pinterest ve Google Business Profile eklenerek on iki ağ.',
                 ],
                 languages: [
                     'Çok dilli arayüz Pro içinde listeleniyor.',
@@ -123,8 +123,8 @@ const texts: AlternativesTexts = {
                 n8n: ['Doğrulanmadı.', 'API dokümantasyonu bir n8n topluluk düğümü içeriyor.'],
                 insights: ['Temel analitikler.', 'Gelişmiş analitikler ve etkileşim gelen kutusu.'],
                 model: [
-                    'MIT lisanslı, herkese açık ücretsiz Lite deposu.',
-                    'Tek seferlik ticari lisans; bir yıl güncelleme ve satın alınan sürümü süresiz kullanma.',
+                    'Herkese açık ücretsiz depo, sürüm 3’ten beri AGPL-3.0 altında.',
+                    'Tek seferlik $299 ticari lisans; bir yıl güncelleme ve satın alınan sürümü kalıcı kullanma.',
                 ],
                 hosting: [
                     'Kendi sunucunuzda: Docker, PHP kurulumu veya mevcut Laravel uygulaması.',
@@ -139,7 +139,7 @@ const texts: AlternativesTexts = {
             postdotFit: [
                 'Uygulamayı siz işletin; verilerini ve medyasını nasıl saklayacağınızı seçin.',
                 'Kanalları projeler arasında yeniden kullanın ve elle yönetilen hedefleri plana dahil edin.',
-                'Yazılım koltukları veya hesap kademeleri olmadan çalışma alanlarını, kişileri ve proje rollerini yönetin.',
+                'Sayılarını sınırlayan bir plan olmadan hesaplar, kişiler ve projeler ekleyin.',
             ],
             otherFit: [
                 'Yönetilen bir hizmetle ve önceden yapılandırılmış platform bağlantılarıyla başlayın.',

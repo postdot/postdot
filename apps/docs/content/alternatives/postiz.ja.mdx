@@ -1,7 +1,7 @@
 ---
 title: Postdot対Postiz
 description: 2つのオープンソース公開ツールについて、プロジェクト、共有チャンネル、手動公開、チームアクセス、言語、n8n、エージェントワークフローを比較します。
-date: '2026-11-12'
+date: '2026-12-25'
 ---
 
 ## プロジェクトと人
@@ -22,7 +22,9 @@ Postdotはワークスペースメンバーシップとプロジェクトロー�
 
 これは、1つの告知に自動LinkedIn投稿と手動提出コミュニティ版が必要なときに役立ちます。コミュニティ提出は別のリマインダーになるのではなく、キャンペーンの一部として残ります。[手動公開](/features/manual-publishing) を読みます。
 
-Postizには外部レビュー向けの有用な代替手段があります。[公開プレビューリンク](https://docs.postiz.com/general/approvals) により、クライアントはPostizアカウントなしに投稿を読んでコメントを残せます。そのガイドでは、これがフィードバックワークフローであり、その後人が下書きを予約済みに移動することを説明します。軽量なクライアントサインオフが重要な場合に選びます。Postdotのワークフローは下書きレビューと予約をStudioに保持し、公開操作はプロジェクトアクセスで制御します。
+どちらのツールも、クライアントがアカウントなしで投稿を読めます。Postizにはコメント付きの[公開プレビューリンク](https://docs.postiz.com/general/approvals) があり、Postdotにはクライアントが承認または修正依頼を行える期限付きの[レビューリンク](/docs/approvals) があります。
+
+チーム内では、Postdotは公開を保留する承認機能を備えます。承認が必要なメンバーを決めると、その公開は権限を持つ誰かが承認するまで待機します。Postizのガイドではそのような状態がないため、誰かが予約するまで投稿は下書きのままと説明しています。第三者の確認なしに公開を出したくない場合はPostdotを選びます。
 
 ## 自動化とn8n
 
@@ -36,13 +38,13 @@ Postizにも[CLIとMCPアクセス](https://docs.postiz.com/mcp/introduction) �
 
 ## プラットフォーム、形式、言語
 
-Postdotの文書化されたプロバイダ接続はBluesky、Mastodon、DEV.to、Discord、X、LinkedIn、Telegram、Facebook、Instagram、YouTubeをカバーします。手動チャンネルとカスタムHTTPパブリッシャーにも対応します。接続の[コンテンツプロファイル](/docs/providers/provider-capabilities) により形式が定義されます。InstagramはJPEG画像かカルーセルを受け付け、Facebookはページ投稿テキスト、リンク、写真に対応します。Telegramは複数のメッセージとメディア形式に対応します。
+Postdotは26のネットワークに接続します。Bluesky、Mastodon、XからLinkedIn、Instagram、Threads、YouTube、TikTok、Pinterestまでのソーシャルネットワーク、WordPress、Ghost、DEV.toなどのブログ、Discourse、Lemmy、Redditなどのフォーラム、Telegram、Discord、Slack、Matrixなどのチャットです。残りは手動チャンネルとカスタムHTTPパブリッシャーが補います。それぞれが受け付ける形式は[機能ガイド](/docs/providers/provider-capabilities) に一覧されています。
 
-Postizの[プラットフォームリファレンス](https://docs.postiz.com/general/platforms/overview) はTikTok、Pinterest、Threadsを含むより広いカタログをカバーします。キャンペーンがそれらの配信先やより豊かな動画形式に依存する場合は、Postizを選ぶ実質的な理由となります。
+Postizの[プラットフォームリファレンス](https://docs.postiz.com/general/platforms/overview) は30以上の配信先を文書化しています。Google Business Profile、Twitch、Kick、Tumblr、VKはPostizにあり、Postdotにはありません。キャンペーンがこれらのいずれかに依存する場合は、Postizを選びます。
 
-StudioではPostdotユーザーは英語、フランス語、スペイン語、ドイツ語、イタリア語、ポルトガル語、オランダ語、ポーランド語を選べます。Postizの[有効な言語設定](https://github.com/gitroomhq/postiz-app/blob/main/libraries/react-shared-libraries/src/translation/i18n.config.ts) にも英語、フランス語、スペイン語、ドイツ語などがあります。どちらも多言語チームに役立ちます。
+Studioでは、Postdotユーザーは右から左のアラビア語、ペルシア語、ウルドゥー語を含む21言語から選べます。Postizの[有効な言語設定](https://github.com/gitroomhq/postiz-app/blob/main/libraries/react-shared-libraries/src/translation/i18n.config.ts) にも英語、フランス語、スペイン語、ドイツ語などがあります。どちらも多言語チームに役立ちます。
 
-レポートについては、Postizは複数ネットワークにわたる[アカウントレベルおよび投稿ごとの分析](https://docs.postiz.com/general/analytics) を文書化しています。PostdotはBluesky、Mastodon、DEV.to、Facebookページ、Instagram、X、LinkedIn向け保存済み観測データを保持し、7つすべてからのコメントスナップショットを備えます。XとLinkedInの読み取りはプロバイダ申請のアクセスに依存します。追跡が必要な具体的なアカウントと結果に基づいて選びます。
+レポートについては、Postizは複数ネットワークにわたる[アカウントレベルおよび投稿ごとの分析](https://docs.postiz.com/general/analytics) を文書化しています。PostdotはBluesky、Mastodon、DEV.to、Facebookページ、Instagram、X、LinkedInの数値を保持し、コメントを[1つの受信箱](/docs/inbox) に集めて返信できるようにします。XとLinkedInはプロバイダ申請のアクセスに依存します。追跡が必要なアカウントと結果を比較してください。
 
 ## コストと運用
 

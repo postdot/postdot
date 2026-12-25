@@ -5285,6 +5285,8 @@
     "labs_feature_assistant_browser_description": "Przeglądaj strony internetowe, używaj ponownie zapisanych sesji, publikuj według harmonogramu. Strony są niezaufane. Włączenie oznacza akceptację tego ryzyka.",
     "labs_feature_image_generation_title": "Generowanie obrazów przez asystenta",
     "labs_feature_image_generation_description": "Generuj obrazy w bibliotece multimediów. Każdy obraz wymaga Twojej akceptacji i zużywa kredyty dostawcy.",
+    "labs_feature_page_tools_title": "Studio dla agenta przeglądarki",
+    "labs_feature_page_tools_description": "Agent wbudowany w przeglądarkę może szukać, otwierać strony, przygotować post i zapisywać pomysły (WebMCP). Nie może publikować.",
     "labs_browser_connected": "Połączono usługę przeglądarki",
     "labs_browser_not_configured": "Przeglądarka nieskonfigurowana",
     "labs_browser_unreachable": "Niedostępna",

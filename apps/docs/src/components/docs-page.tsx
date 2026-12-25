@@ -13,7 +13,7 @@ import { OpenAPIPage } from './api-page'
 import { DocsFeedback } from './docs-feedback'
 import { DocsFooter } from './docs-footer'
 import { DocsPageActions } from './docs-page-actions'
-import { ThemedProductImage } from './product-image'
+import { PhoneScreens, ThemedProductImage } from './product-image'
 
 type Page = NonNullable<ReturnType<typeof source.getPage>>
 type Preloaded = OpenAPIPageProps_Preloaded['preloaded']
@@ -30,6 +30,7 @@ export function DocsPageView({ page, preloaded }: { page: Page; preloaded?: Prel
             Steps,
             Tab,
             Tabs,
+            PhoneScreens,
             ThemedProductImage,
             OpenAPIPage: (props: ComponentProps<typeof OpenAPIPage>) => (
                 <OpenAPIPage {...(preloaded ? { preloaded } : {})} {...props} />

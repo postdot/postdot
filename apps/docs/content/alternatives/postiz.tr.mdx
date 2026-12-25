@@ -1,7 +1,7 @@
 ---
 title: Postdot’a karşı Postiz
 description: İki açık kaynak yayın aracını projeler, paylaşılan kanallar, elle yayınlama, ekip erişimi, diller, n8n ve ajan iş akışları açısından karşılaştırın.
-date: '2026-11-12'
+date: '2026-12-25'
 ---
 
 ## Projeler ve kişiler
@@ -45,12 +45,15 @@ Bu, bir duyurunun otomatik bir LinkedIn gönderisine ve elle gönderilen bir top
 duyduğu durumlarda işe yarar. Topluluk gönderimi ayrı bir hatırlatmaya dönüşmek yerine kampanyanın
 parçası olarak kalır. [Elle yayınlama](/features/manual-publishing) sayfasını okuyun.
 
-Postiz’in dış inceleme için kullanışlı bir alternatifi vardır:
-[herkese açık önizleme bağlantıları](https://docs.postiz.com/general/approvals), bir müşterinin
-Postiz hesabı olmadan bir gönderiyi okuyup yorum bırakmasına izin verir. Kılavuzu bunun bir geri
-bildirim iş akışı olduğunu açıklar; ardından bir kişi taslağı zamanlanmış duruma taşır. Hafif bir
-müşteri onayı önemliyse bunu seçin. Postdot’un iş akışı taslak incelemesini ve zamanlamayı Studio’da
-tutar, yayınlama işlemleri proje erişimiyle denetlenir.
+İki araç da bir müşterinin hesap olmadan gönderiyi okumasına izin verir. Postiz’de yorumlu
+[herkese açık önizleme bağlantıları](https://docs.postiz.com/general/approvals), Postdot’ta ise
+müşterinin onayladığı veya değişiklik istediği süreli [inceleme bağlantıları](/docs/approvals)
+vardır.
+
+Ekip içinde Postdot, yayını bekleten bir onay ekler: hangi üyelerin onaya ihtiyacı olduğuna siz
+karar verirsiniz ve yetkili biri evet diyene kadar yayınları bekler. Postiz’in kılavuzu böyle bir
+durumu olmadığını, bu yüzden biri zamanlayana kadar gönderinin taslak kaldığını açıklar. İkinci bir
+göz görmeden hiçbir şeyin çıkmaması gerektiğinde Postdot’u seçin.
 
 ## Otomasyon ve n8n
 
@@ -75,29 +78,28 @@ sonucu inceleyen kişinin nerede çalışacağını karşılaştırın.
 
 ## Platformlar, biçimler ve diller
 
-Postdot’un belgelenmiş sağlayıcı bağlantıları Bluesky, Mastodon, DEV.to, Discord, X, LinkedIn,
-Telegram, Facebook, Instagram ve YouTube’u kapsar. Ayrıca elle yönetilen kanalları ve özel HTTP
-yayıncılarını destekler. Bir bağlantının
-[içerik profili](/docs/providers/provider-capabilities) biçimlerini tanımlar: Instagram JPEG bir
-görsel ya da karusel kabul eder, Facebook Sayfa metnini, bir bağlantıyı veya bir fotoğrafı destekler.
-Telegram birkaç mesaj ve medya biçimini destekler.
+Postdot 26 ağa bağlanır: Bluesky, Mastodon ve X’ten LinkedIn, Instagram, Threads, YouTube, TikTok
+ve Pinterest’e kadar sosyal ağlar, ardından WordPress, Ghost ve DEV.to gibi bloglar, Discourse,
+Lemmy ve Reddit gibi forumlar ve Telegram, Discord, Slack ve Matrix ile sohbet. Elle yönetilen
+kanallar ve özel HTTP yayıncıları gerisini kapsar.
+[Yetenekler kılavuzu](/docs/providers/provider-capabilities) her birinin ne kabul ettiğini sıralar.
 
-Postiz’in [platform referansı](https://docs.postiz.com/general/platforms/overview) TikTok, Pinterest
-ve Threads dahil daha geniş bir katalog kapsar. Kampanyanız bu hedeflere veya daha zengin video
-biçimlerine bağlıysa Postiz’i seçmek için ciddi bir neden vardır.
+Postiz’in [platform referansı](https://docs.postiz.com/general/platforms/overview) 30’dan fazla
+hedefi belgeler. Google Business Profile, Twitch, Kick, Tumblr ve VK orada vardır, Postdot’ta yoktur.
+Kampanyanız bunlardan birine bağlıysa Postiz’i seçin.
 
-Studio’da Postdot kullanıcıları İngilizce, Fransızca, İspanyolca, Almanca, İtalyanca, Portekizce,
-Felemenkçe veya Lehçe seçebilir. Postiz’in
+Studio’da Postdot kullanıcıları sağdan sola Arapça, Farsça ve Urduca dahil 21 dilden birini
+seçebilir. Postiz’in
 [etkin dil yapılandırması](https://github.com/gitroomhq/postiz-app/blob/main/libraries/react-shared-libraries/src/translation/i18n.config.ts)
-da İngilizce, Fransızca, İspanyolca, Almanca ve diğerlerini içerir. İkisi de çok dilli ekiplere hizmet
-verebilir.
+da İngilizce, Fransızca, İspanyolca, Almanca ve diğerlerini içerir. İkisi de çok dilli ekiplere
+hizmet verebilir.
 
 Raporlama için Postiz, birkaç ağda
 [hesap düzeyinde ve gönderi başına analitikler](https://docs.postiz.com/general/analytics)
-belgeler. Postdot, Bluesky, Mastodon, DEV.to, Facebook Sayfaları, Instagram, X ve LinkedIn için
-saklanan gözlemleri, yedisinin tamamından yorum anlık görüntüleriyle birlikte tutar. X ve LinkedIn
-okumaları, sağlayıcı uygulamanızın sahip olduğu erişime bağlıdır. İzlemeniz gereken hesaplara ve
-sonuçlara göre seçin.
+belgeler. Postdot Bluesky, Mastodon, DEV.to, Facebook Sayfaları, Instagram, X ve LinkedIn sayılarını
+saklar ve yorumlarını yanıtlayabileceğiniz [tek bir gelen kutusunda](/docs/inbox) toplar. X ve
+LinkedIn, sağlayıcı uygulamanızın sahip olduğu erişime bağlıdır. İzlemeniz gereken hesapları ve
+sonuçları karşılaştırın.
 
 ## Maliyet ve işletim
 

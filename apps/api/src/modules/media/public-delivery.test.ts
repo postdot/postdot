@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'bun:test'
 
-import { createMediaPublicDelivery, mediaPublicDeliveryLimits } from './public-delivery'
+import {
+    createMediaPublicDelivery,
+    mediaPublicDeliveryLimits,
+    pageMediaUrl,
+} from './public-delivery'
 
 const baseURL = 'https://postdot.example.test'
 const signingSecret = 'media-public-delivery-secret-with-at-least-32-bytes'
@@ -31,6 +35,18 @@ describe('media public delivery authority', () => {
             representationId: 'representation-1',
             expiresAt: now + 60_000,
         })
+    })
+
+    it('keeps the address of a page image on the page own origin', () => {
+        const delivery = createMediaPublicDelivery({ baseURL, signingSecret })
+        const path = pageMediaUrl(delivery, {
+            projectId: 'project-1',
+            assetId: 'asset-1',
+            representationId: 'representation-1',
+        })
+
+        expect(path).toStartWith('/api/media/public/')
+        expect(delivery.resolve(path.split('/').at(-1)!)).toMatchObject({ assetId: 'asset-1' })
     })
 
     it('rejects tampered, non-canonical, expired, malformed, and differently signed capabilities', () => {

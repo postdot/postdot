@@ -26,15 +26,15 @@ const texts: AlternativesTexts = {
             'Satu kanal dan koneksi yang digunakan kembali antar beberapa proyek, dengan irama bersama dan slot yang terisi.',
         manual: 'Siapkan, jadwalkan, dan catat publikasi yang Anda kirim sendiri.',
         people: 'Pemilik, administrator, atau anggota ruang kerja; pemilik, editor, atau pembaca proyek; grup dan undangan.',
-        review: 'Peninjauan draf di Studio, penjadwalan eksplisit, dan penerbitan yang dikontrol oleh izin.',
+        review: 'Persetujuan yang menahan publikasi sampai anggota yang berhak memutuskan, serta tautan peninjauan yang kedaluwarsa untuk klien tanpa akun.',
         networks:
-            'Bluesky, Mastodon, DEV.to, Discord, X, LinkedIn, Telegram, Facebook, dan Instagram; format bervariasi menurut penyedia.',
+            '26 jaringan bawaan, dari Bluesky, Mastodon, dan X hingga blog, forum, umpan, dan obrolan, ditambah tujuan manual dan HTTP kustom; format bervariasi menurut penyedia.',
         languages:
             '21 bahasa antarmuka di Studio, termasuk Arab, Persia, dan Urdu dalam tata letak kanan ke kiri.',
-        agents: 'CLI, API HTTP, MCP, dan keterampilan agen yang dapat diinstal.',
+        agents: 'CLI, API HTTP, MCP, dan keterampilan agen, ditambah asisten di Studio yang menggunakan model yang Anda hubungkan.',
         n8n: 'Node komunitas untuk n8n yang dihosting sendiri: daftar proyek dan kanal, buat draf teks, dan baca publikasi.',
         insights:
-            'Pengamatan penyedia yang tercatat untuk Bluesky, Mastodon, dan DEV.to; percakapan Bluesky dan Mastodon.',
+            'Riwayat pengiriman untuk setiap publikasi, keterlibatan tersimpan, dan kotak masuk komentar tempat platform membagikannya, seperti Bluesky, Mastodon, X, LinkedIn, Facebook, Instagram, dan DEV.to.',
         model: 'Aplikasi AGPL-3.0-only, tanpa edisi berbayar atau lisensi per kursi.',
         hosting:
             'Satu layanan aplikasi. SQLite atau PostgreSQL; penyimpanan lokal atau kompatibel dengan S3, dipilih secara independen.',
@@ -47,11 +47,11 @@ const texts: AlternativesTexts = {
             postdotFit: [
                 'Gunakan kembali tujuan antar beberapa proyek tanpa menduplikasi koneksinya.',
                 'Jadwalkan kiriman manual berdampingan dengan publikasi otomatis.',
-                'Beri kolaborator akses terbatas dan gunakan Studio dalam bahasa Inggris, Prancis, Spanyol, Jerman, atau Italia.',
+                'Tahan publikasi sampai seseorang menyetujuinya, dan jalankan semuanya dalam satu container.',
             ],
             otherFit: [
-                'Terbitkan ke katalog jaringan yang lebih luas, termasuk YouTube, TikTok, dan Pinterest.',
-                'Gunakan tautan pratinjau klien dan analitik akun yang lebih luas.',
+                'Terbitkan ke tujuan yang tidak dijangkau Postdot, seperti Google Business Profile, Twitch, Tumblr, dan VK.',
+                'Ikuti analitik tingkat akun di lebih banyak jaringan.',
                 'Pilih layanan Cloud terkelola daripada menjalankan instalasi sendiri.',
             ],
             values: {
@@ -65,7 +65,7 @@ const texts: AlternativesTexts = {
                     'Tautan pratinjau publik dengan komentar. Penjadwalan tetap merupakan tindakan terpisah; persetujuan bukan keadaan yang memblokir.',
                 ],
                 networks: [
-                    'Mendokumentasikan 34 tujuan, termasuk video, jejaring sosial, komunitas, dan platform penerbitan.',
+                    'Mendokumentasikan lebih dari 30 tujuan, termasuk Google Business Profile, Twitch, Kick, Tumblr, dan VK.',
                 ],
                 languages: [
                     'Bahasa Inggris, Prancis, Spanyol, Jerman, dan bahasa tambahan dalam konfigurasi lokal yang aktif.',
@@ -77,7 +77,7 @@ const texts: AlternativesTexts = {
                 ],
                 model: ['Aplikasi AGPL yang dihosting sendiri dan penawaran Cloud berbayar.'],
                 hosting: [
-                    'Hosting mandiri menggunakan PostgreSQL, Redis, dan Temporal; Cloud juga tersedia.',
+                    'Hosting mandiri memerlukan PostgreSQL, Redis, dan Temporal, dengan minimal 2 GB memori dan 8 GB disarankan; Cloud juga tersedia.',
                 ],
             },
         },
@@ -86,13 +86,13 @@ const texts: AlternativesTexts = {
             summary:
                 'Lihat fitur mana yang termasuk dalam Mixpost Lite, mana yang memerlukan Pro, dan bagaimana Postdot menangani tim, penyedia, dan integrasi.',
             postdotFit: [
-                'Gunakan sembilan koneksi penyedia yang terdokumentasi dalam aplikasi gratis yang sama.',
+                'Gunakan ke-26 koneksi penyedia yang terdokumentasi dalam aplikasi gratis yang sama.',
                 'Jaga proyek, tujuan bersama, dan kanal manual tetap bersama.',
-                'Gunakan empat bahasa Studio serta akses CLI, API, dan MCP tanpa membeli edisi berbayar.',
+                'Gunakan Studio dalam 21 bahasa serta akses CLI, API, dan MCP tanpa membeli edisi berbayar.',
             ],
             otherFit: [
-                'Gunakan alur persetujuan Pro, kotak keterlibatan, dan laporan lanjutan.',
-                'Bekerja dengan katalog penyedia dan bahasa antarmuka berbayarnya yang lebih luas.',
+                'Gunakan rantai persetujuan bertingkat Pro dan laporan lanjutannya.',
+                'Terbitkan ke Google Business Profile, yang tidak dijangkau Postdot.',
                 'Pilih dukungan komersialnya, layanan Cloud-nya, atau fitur Enterprise SaaS-nya.',
             ],
             values: {
@@ -114,8 +114,8 @@ const texts: AlternativesTexts = {
                     'Alur persetujuan dengan komentar peninjauan dan riwayat aktivitas.',
                 ],
                 networks: [
-                    'Halaman Facebook, X, dan Mastodon.',
-                    'Katalog lebih luas termasuk Instagram, LinkedIn, YouTube, TikTok, dan Pinterest.',
+                    'Halaman Facebook, X, Mastodon, Bluesky, dan Pixelfed.',
+                    'Dua belas jaringan, menambahkan Instagram, LinkedIn, Threads, YouTube, TikTok, Pinterest, dan Google Business Profile.',
                 ],
                 languages: [
                     'Antarmuka multibahasa tercantum dalam Pro.',
@@ -128,8 +128,8 @@ const texts: AlternativesTexts = {
                 n8n: ['Belum dikonfirmasi.', 'Dokumentasi API menyertakan node komunitas n8n.'],
                 insights: ['Analitik dasar.', 'Analitik lanjutan dan kotak keterlibatan.'],
                 model: [
-                    'Repositori publik Lite gratis di bawah lisensi MIT.',
-                    'Lisensi komersial tunggal; satu tahun pembaruan dan penggunaan abadi dari versi yang dibeli.',
+                    'Repositori publik gratis, AGPL-3.0 sejak versi 3.',
+                    'Lisensi komersial seharga $299 sekali bayar; satu tahun pembaruan dan penggunaan berkelanjutan atas versi yang dibeli.',
                 ],
                 hosting: [
                     'Dihosting sendiri: Docker, instalasi PHP, atau aplikasi Laravel yang sudah ada.',
@@ -144,7 +144,7 @@ const texts: AlternativesTexts = {
             postdotFit: [
                 'Jalankan aplikasi dan pilih cara menyimpan datanya dan medianya.',
                 'Gunakan kembali kanal antar proyek dan sertakan tujuan manual dalam rencana.',
-                'Kelola ruang kerja, orang, dan peran proyek tanpa kursi perangkat lunak atau tingkatan akun.',
+                'Tambahkan akun, orang, dan proyek tanpa paket yang menghitungnya.',
             ],
             otherFit: [
                 'Mulai dengan layanan terkelola dan koneksi platform yang sudah dikonfigurasi.',

@@ -5103,6 +5103,8 @@
     "labs_feature_assistant_browser_description": "Browse websites, reuse saved sessions, publish on a schedule. Pages are untrusted. On means accepting that risk.",
     "labs_feature_image_generation_title": "Assistant image generation",
     "labs_feature_image_generation_description": "Generate images into the media library. You approve each one. It spends provider credits.",
+    "labs_feature_page_tools_title": "Studio for your browser’s agent",
+    "labs_feature_page_tools_description": "Let an agent built into the browser search, open pages, fill a new post and save ideas (WebMCP). It cannot publish.",
     "labs_browser_connected": "Browser service connected",
     "labs_browser_not_configured": "Browser not set up",
     "labs_browser_unreachable": "Unreachable",

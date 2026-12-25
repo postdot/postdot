@@ -1,7 +1,7 @@
 ---
 title: Postdot vs Postiz
 description: Compare projects, shared channels, manual publishing, team access, languages, n8n and agent workflows across two open-source publishing tools.
-date: '2026-11-12'
+date: '2026-12-25'
 ---
 
 ## Projects and people
@@ -46,11 +46,14 @@ That is useful when one announcement needs an automated LinkedIn post and a manu
 submitted community version. The community submission remains part of the campaign
 instead of becoming a separate reminder. Read about [manual publishing](/features/manual-publishing).
 
-Postiz has a useful alternative for external review: [public preview links](https://docs.postiz.com/general/approvals)
-let a client read a post and leave comments without a Postiz account. Its guide
-explains that this is a feedback workflow; a person then moves the draft to scheduled.
-Choose it when lightweight client sign-off matters. Postdot's workflow keeps draft
-review and scheduling in Studio, with publishing actions controlled by project access.
+Both tools let a client read a post without an account. Postiz has
+[public preview links](https://docs.postiz.com/general/approvals) with comments, and Postdot has
+[review links](/docs/approvals) that expire, where the client approves or asks for a change.
+
+Inside the team, Postdot adds an approval that holds: you decide which members need one, and
+their publications wait until somebody with the right says yes. Postiz's guide explains that it
+has no such state, so a post stays a draft until a person schedules it. Choose Postdot when
+nothing may leave without a second pair of eyes.
 
 ## Automation and n8n
 
@@ -75,26 +78,25 @@ you grant access, and where the person reviewing the result will work.
 
 ## Platforms, formats and languages
 
-Postdot's documented provider connections cover Bluesky, Mastodon, DEV.to, Discord,
-X, LinkedIn, Telegram, Facebook, Instagram and YouTube. It also supports manual channels and
-custom HTTP publishers. A connection's [content profile](/docs/providers/provider-capabilities)
-defines its formats: Instagram accepts a JPEG image or carousel, and Facebook supports
-Page text, a link or a photo. Telegram supports several message and media forms.
+Postdot connects 26 networks: the social ones, from Bluesky, Mastodon and X to LinkedIn,
+Instagram, Threads, YouTube, TikTok and Pinterest, then blogs such as WordPress, Ghost and
+DEV.to, forums such as Discourse, Lemmy and Reddit, and chat with Telegram, Discord, Slack and
+Matrix. Manual channels and custom HTTP publishers cover the rest. The
+[capability guide](/docs/providers/provider-capabilities) lists what each one accepts.
 
 Postiz's [platform reference](https://docs.postiz.com/general/platforms/overview)
-covers a wider catalog, including TikTok, Pinterest and Threads. If your
-campaign depends on those destinations or richer video formats, that is a substantive
-reason to choose Postiz.
+documents more than 30 destinations. Google Business Profile, Twitch, Kick, Tumblr and VK are
+there and not in Postdot. If your campaign depends on one of those, choose Postiz.
 
 In Studio, Postdot users can choose from 21 languages, including right-to-left Arabic, Persian and Urdu. Postiz's
 [active language configuration](https://github.com/gitroomhq/postiz-app/blob/main/libraries/react-shared-libraries/src/translation/i18n.config.ts)
 also includes English, French, Spanish, German and others. Both can serve multilingual teams.
 
 For reporting, Postiz documents [account-level and per-post analytics](https://docs.postiz.com/general/analytics)
-across several networks. Postdot keeps saved observations for Bluesky, Mastodon,
-DEV.to, Facebook Pages, Instagram, X and LinkedIn, with comment snapshots from all seven. X and
-LinkedIn reads depend on the access your provider application has. Choose based on the
-specific accounts and results you need to follow.
+across several networks. Postdot keeps the numbers of Bluesky, Mastodon, DEV.to, Facebook Pages,
+Instagram, X and LinkedIn, and brings their comments into [one inbox](/docs/inbox) where you
+answer them. X and LinkedIn depend on the access your provider application has. Compare the
+accounts and results you need to follow.
 
 ## Cost and operation
 

@@ -1,15 +1,15 @@
 ---
 title: Postdot vs Mixpost
 description: Compare o Postdot com o Mixpost Lite e Pro em canais partilhados, equipas, idiomas, plataformas, automação e nas funcionalidades incluídas em cada edição.
-date: '2026-11-12'
+date: '2026-12-25'
 ---
 
 ## Projetos e pessoas
 
 Se está a considerar o Mixpost alojado por si, comece por escolher a edição que serve a sua equipa.
-O Lite é a edição gratuita, com licença MIT, no
-[repositório público](https://github.com/inovector/mixpost). O Pro é a edição comercial, com mais
-fornecedores, espaços de trabalho, colaboração e automação.
+O Lite é a edição gratuita no [repositório público](https://github.com/inovector/mixpost), sob
+AGPL-3.0 desde a versão 3. O Pro é a edição comercial, com mais fornecedores, espaços de trabalho,
+colaboração e automação.
 
 O Postdot inclui espaços de trabalho, projetos, grupos, convites e funções de projeto na mesma
 aplicação. Um espaço de trabalho pode conter vários projetos, cada um com as suas publicações,
@@ -36,16 +36,16 @@ canal manual guarda a publicação preparada, os ficheiros e a data; conclui a s
 regista o resultado no Postdot. Pode planear um anúncio para uma comunidade ao lado de uma
 publicação agendada numa rede social sem manter outro calendário.
 
-O Mixpost Pro é forte na revisão formal: as suas
-[funcionalidades de colaboração](https://mixpost.app/features) incluem fluxos de aprovação,
-comentários de revisão e uma linha temporal de atividade. O Pro acrescenta ainda uma caixa de
-entrada de interação e relatórios mais amplos. São razões válidas para comprar a edição comercial
-quando a revisão e a gestão da interação conduzem o seu trabalho.
+No Postdot, uma [aprovação](/pt-pt/docs/approvals) retém uma publicação até que um membro
+autorizado decida, e uma ligação de revisão permite a um cliente responder sem conta. Os
+comentários nas publicações chegam a uma única [caixa de entrada](/pt-pt/docs/inbox). Tudo está na
+única aplicação que existe.
 
-O Postdot oferece revisão de rascunhos no Studio e agendamento explícito com permissões de
-publicação limitadas ao projeto. Se precisar das cadeias de aprovação do Mixpost ou de
-funcionalidades comerciais para clientes, compare essas tarefas diretamente com o processo da sua
-equipa.
+O Mixpost guarda a revisão para o Pro, onde vai mais longe: as suas
+[funcionalidades de colaboração](https://mixpost.app/features) incluem cadeias de aprovação em
+várias etapas, comentários de revisão e uma linha temporal de atividade, ao lado de uma caixa de
+entrada de interação e relatórios mais amplos. Compre-o quando uma cadeia formal de aprovações
+conduz o seu trabalho.
 
 ## Automação e n8n
 
@@ -69,19 +69,17 @@ conteúdo; o Postdot guarda as versões por destino e o seu estado de publicaç�
 
 ## Plataformas, formatos e idiomas
 
-A [comparação de edições](https://mixpost.app/pricing) do Mixpost lista Páginas de Facebook, X e
-Mastodon no Lite. As edições pagas alargam o catálogo a destinos como Instagram, LinkedIn, YouTube,
-TikTok, Pinterest e Bluesky.
+O Mixpost Lite publica em [cinco redes](https://github.com/inovector/mixpost): Páginas de Facebook,
+X, Mastodon, Bluesky e Pixelfed. O Pro eleva o número para doze com Instagram, LinkedIn, Threads,
+YouTube, TikTok, Pinterest e Google Business Profile.
 
-O Postdot inclui ligações para Bluesky, Mastodon, DEV.to, Discord, X, LinkedIn, Telegram, Facebook,
-Instagram e YouTube. Isso dá a uma equipa que precisa de LinkedIn, Bluesky e Discord uma opção de
-software livre diferente das três redes listadas no Mixpost Lite. Use o
-[guia de capacidades dos fornecedores](/pt-pt/docs/providers/provider-capabilities) para fazer
-corresponder os formatos às publicações que planeia. Em particular, a ligação ao Instagram do
-Postdot aceita uma imagem JPEG ou um carrossel.
+O Postdot liga 26 redes sem uma edição para comprar: todas as do Pro exceto Google Business
+Profile, além de blogues como WordPress, Ghost e DEV.to, fóruns como Discourse, Lemmy e Reddit, e
+chat com Telegram, Discord, Slack e Matrix. O
+[guia de capacidades](/pt-pt/docs/providers/provider-capabilities) lista o que cada uma aceita.
 
-O Studio do Postdot suporta inglês, francês, espanhol, alemão, italiano, português, neerlandês e
-polaco. O Mixpost lista o suporte multilingue no Pro e apresenta uma
+O Studio do Postdot suporta 21 idiomas, incluindo árabe, persa e urdu em layouts da direita para a
+esquerda. O Mixpost lista o suporte multilingue no Pro e apresenta uma
 [seleção de idiomas mais ampla](https://mixpost.app/features), incluindo preferências por
 utilizador. Uma equipa multilingue deve comparar os idiomas de que precisa e também a edição que os
 fornece.
@@ -89,13 +87,14 @@ fornece.
 ## Custo e operação
 
 O Postdot distribui a aplicação sob AGPL-3.0-only, com o acesso a projetos, as ligações aos
-fornecedores e as superfícies de integração em conjunto. O Mixpost Lite usa MIT. O código pago e os
-termos comerciais do Mixpost são uma oferta separada dessa base de código Lite pública.
+fornecedores e as superfícies de integração em conjunto. O Mixpost Lite usa igualmente AGPL-3.0. O
+código pago e os termos comerciais do Mixpost são uma oferta separada dessa base de código Lite
+pública.
 
-A [página de preços do alojamento próprio](https://mixpost.app/pricing) lista o Pro a 299 dólares e
-o Enterprise a 1 199 dólares, antes de IVA, com um ano de atualizações e uso continuado da versão
-comprada. O Enterprise acrescenta funcionalidades para operar um negócio de subscrição. O Mixpost
-oferece também um [serviço Cloud](https://mixpost.app/cloud) separado.
+A [página de alojamento próprio](https://mixpost.app/self-hosted) lista o Pro a $299 e o Enterprise
+a $1,199, antes de IVA, com um ano de atualizações e uso continuado da versão comprada. O
+Enterprise acrescenta funcionalidades para operar um negócio de subscrição. O Mixpost oferece
+também um [serviço Cloud](https://mixpost.app/cloud) separado.
 
 O Postdot deixa escolher SQLite ou PostgreSQL e ficheiros locais ou compatíveis com S3 de forma
 independente. O Mixpost oferece Docker, instalação PHP autónoma e integração em Laravel. Se já

@@ -79,3 +79,39 @@ export function ThemedProductImage({ name, alt }: { name: string; alt: string })
         </span>
     )
 }
+
+/**
+ * Three screens of the phone app side by side; on a narrow page the row scrolls. The files are
+ * `app-<name>-light` and `app-<name>-dark`, taken on an Android emulator with the demo workspace.
+ */
+export function PhoneScreens({
+    screens,
+}: {
+    screens: readonly { readonly name: string; readonly alt: string }[]
+}) {
+    return (
+        <div className="phone-screens" tabIndex={0} role="group">
+            {screens.map(({ name, alt }) => (
+                <span key={name} className="themed-product-image">
+                    <ProductImage
+                        name={`app-${name}-light`}
+                        alt={alt}
+                        width={720}
+                        height={1600}
+                        loading="lazy"
+                        className="themed-product-light"
+                    />
+                    <ProductImage
+                        name={`app-${name}-dark`}
+                        alt=""
+                        aria-hidden="true"
+                        width={720}
+                        height={1600}
+                        loading="lazy"
+                        className="themed-product-dark"
+                    />
+                </span>
+            ))}
+        </div>
+    )
+}

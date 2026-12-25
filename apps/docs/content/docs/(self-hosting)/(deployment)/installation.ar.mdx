@@ -10,90 +10,47 @@ Compose 2.36 أو أحدث (الحاوية الجانبية الاختيارية
 
 Postdot في 0.x: كل إصدار يُختبر على الترقية، والنسخة الثانوية قد تغيّر طريقة عمل الأشياء، مع
 ملاحظات ترحيل. انسخ احتياطيًا قبل كل ترقية واقرأ [ملاحظات الإصدار](/ar/docs/releases) أولًا. راجع
-[الاستقرار](/ar/docs/stability) لما يضمنه كل إصدار. الإصدار الحالي هو `0.6.0`.
+[الاستقرار](/ar/docs/stability) لما يضمنه كل إصدار.
 
-## التثبيت الأول [#first-installation]
-
-### 1. هيّئ التثبيت
-
-أنشئ مجلدًا، ونزّل ملفي النشر لهذا الإصدار، واكتب ملف `.env` بثلاثة أسرار جديدة:
+## التثبيت بأمر واحد [#one-command]
 
 ```sh
-mkdir postdot && cd postdot
-POSTDOT_SOURCE=a40a15d32c078e4025392b16b2f85fd16b3b7cbd
-curl --fail --location --output compose.yaml "https://raw.githubusercontent.com/postdot/postdot/$POSTDOT_SOURCE/compose.yaml"
-curl --fail --location --output compose.env.example "https://raw.githubusercontent.com/postdot/postdot/$POSTDOT_SOURCE/compose.env.example"
-cp compose.env.example .env
-for key in BETTER_AUTH_SECRET POSTDOT_MEDIA_PUBLIC_URL_SECRET POSTDOT_PUBLISHER_ENCRYPTION_KEY; do
-  sed "s/^$key=\$/$key=$(openssl rand -hex 32)/" .env > .env.new && mv .env.new .env
-done
-chmod 600 .env
+curl -fsSL https://postdot.app/install.sh | sh
 ```
 
-شغّل الأوامر التالية من هذا المجلد. واحفظ نسخة من `.env` في مكان آمن وخارج Git. وإذا فقدت
-`POSTDOT_PUBLISHER_ENCRYPTION_KEY`، فلن يستطيع Postdot قراءة بيانات اعتماد قنواتك المتصلة. ولا
-تشارك أبدًا مخرجات `docker compose config`: فهي تطبع هذه الأسرار.
+ينشئ السكربت مجلد `postdot`، ويكتب ملف النشر وملف `.env` بأسرار جديدة، ويشغّل الصورة المنشورة
+ويطبع رابطًا. افتح الرابط لإنشاء حساب المدير لديك. وإذا طلبت الصفحة رمز إعداد، فهو نهاية ذلك الرابط.
 
-يجيب Postdot على [http://127.0.0.1:3000](http://127.0.0.1:3000). وإذا كان ذلك المنفذ مشغولًا،
-فغيّر `POSTDOT_HTTP_PORT` والمنفذ في **كلا** متغيّري الأصل في `.env`.
+لا يثبّت أي شيء آخر على جهازك ولا يستبدل أبدًا سرًا موجودًا. يمكنك
+[قراءته](https://postdot.app/install.sh) قبل تشغيله.
 
-### 2. اسحب وابدأ وتحقق من الجاهزية
+**على خادم، مع نطاق.** وجّه النطاق إلى الخادم، وافتح المنفذين 80 و443، ثم شغّل:
 
 ```sh
-printf '\nPOSTDOT_IMAGE=ghcr.io/postdot/postdot:0.6.0\n' >> .env
-docker compose config --quiet
-docker compose pull
-docker compose up -d --no-build --wait
-curl --fail http://127.0.0.1:3000/ready
+curl -fsSL https://postdot.app/install.sh | sh -s -- --domain postdot.example.com
 ```
 
-عندما ينجح الأمر الأخير، يكون Postdot قيد التشغيل. وإذا فشل البدء، فاقرأ
-`docker compose logs --tail 100 postdot` قبل أن تغيّر التهيئة. ما زلت متعثرًا؟
-[افتح مسألة](https://github.com/postdot/postdot/issues/new/choose) بتلك المخرجات. ونبذل جهدنا
-للمساعدة بسرعة، و[الحصول على مساعدة](/ar/docs/help) يسرد ما يجب تضمينه أيضًا.
+يعمل [Caddy](https://caddyserver.com) بجانب Postdot ويتولى الشهادة. وإذا كان لديك وكيل عكسي بالفعل،
+فاترك `--domain` واتبع [دليل الوكيل العكسي](/ar/docs/reverse-proxy).
 
-### 3. أنشئ حساب المدير
+| الخيار          | ما يفعله                                                           |
+| --------------- | ------------------------------------------------------------------ |
+| `--dir FOLDER`  | مكان حفظ `compose.yaml` و`.env`. الافتراضي هو `./postdot`.         |
+| `--port NUMBER` | المنفذ على هذا الجهاز. الافتراضي هو 3000، أو المنفذ الفارغ التالي. |
+| `--domain NAME` | تقديم هذا النطاق عبر HTTPS.                                        |
+| `--volume NAME` | وحدة تخزين Docker التي تحفظ البيانات. الافتراضي هو `postdot-data`. |
+| `--yes`         | التحديث دون سؤال.                                                  |
 
-افتح [http://127.0.0.1:3000](http://127.0.0.1:3000) وأنشئ الحساب الأول. تطلب صفحة الإعداد رمزًا
-لمرة واحدة كتبه Postdot إلى وحدة تخزين بياناته عند أول بدء:
+**احفظ نسخة من `.env` في مكان آمن وخارج Git.** إذا فقدت `POSTDOT_PUBLISHER_ENCRYPTION_KEY`، فلن
+يستطيع Postdot قراءة بيانات اعتماد قنواتك المتصلة.
 
-```sh
-docker compose exec postdot cat /data/bootstrap-token
-```
+**للتحديث،** شغّل الأمر نفسه من مجلد التثبيت. ينسخ قاعدة البيانات إلى وحدة تخزين البيانات أولًا، ثم
+يغيّر الصورة. وتبقى إعداداتك كما هي. اقرأ [الترقية](/ar/docs/upgrade) قبل تجاوز عدة إصدارات.
 
-يصبح هذا الحساب المدير، ويُغلق التسجيل ويتوقف الرمز عن العمل. وينشئ Postdot ذلك الملف بأذونات
-المالك فقط (0600) عند أول بدء ويطبع الرمز مرة في سجل البدء بوسم `[postdot-bootstrap]`؛ ولا يُطبع
-مرة أخرى في عمليات البدء اللاحقة، والتثبيت يحذف الملف. ويبقى سطر البدء الواحد ذلك في السجلات
-المجمعة للحاوية حتى يكتمل التثبيت وتتدحرج السجلات بعيدًا، فتعامل مع سجلات البدء الأول كمواد سرية.
-ولاختيار الرمز بنفسك، اضبط `POSTDOT_BOOTSTRAP_TOKEN` (أو `POSTDOT_BOOTSTRAP_TOKEN_FILE`) في
-`.env` قبل البدء الأول.
+## التثبيت اليدوي [#first-installation]
 
-ثم أنشئ مشروعًا وقناة. والقناة اليدوية تسمح لك بتخطيط المنشورات وجدولتها قبل أن تربط أي حساب
-اجتماعي؛ و[نشرك الأول](/ar/docs/first-publication) يمشي خلال ذلك. وادعُ آخرين من Studio.
-
-### ثبّت هذا الإصدار وتحقق منه
-
-تُنشر الصورة `ghcr.io/postdot/postdot:0.6.0` لـ Linux AMD64 و ARM64، ويُفحص كل إصدار على
-كليهما بترقية بيانات الإصدار السابق واستعادة نسخته الاحتياطية. و[ملاحظات الإصدار](/ar/docs/releases)
-تربط بتلك التشغيلات.
-
-لتثبيت المحتوى الدقيق، استبدل الوسم في `POSTDOT_IMAGE` بـ
-`ghcr.io/postdot/postdot@sha256:b4e3bd310af3dc3db4cab99291715c5defa61d07c57d0c8ac118744856b382fa`.
-وملفا النشر أعلاه يأتيان من
-[مراجعة المصدر](https://github.com/postdot/postdot/tree/a40a15d32c078e4025392b16b2f85fd16b3b7cbd)
-للصورة.
-
-لبناء الصورة بنفسك، استنسخ المستودع في مجلد منفصل:
-
-```sh
-git clone https://github.com/postdot/postdot.git postdot-source
-cd postdot-source
-git checkout a40a15d32c078e4025392b16b2f85fd16b3b7cbd
-```
-
-أنشئ `.env` هناك كما في الخطوة 1، واترك `POSTDOT_IMAGE` غير مضبوط، وشغّل `docker compose build`،
-ثم `docker compose up -d --wait`. وتُوسم الصورة `postdot:local`. ولعنقود، راجع دليلي
-[Kubernetes](/ar/docs/kubernetes) و[Docker Swarm](/ar/docs/docker-swarm).
+يمكن إجراء التثبيت نفسه يدويًا خطوة بخطوة في
+[الدليل الإنجليزي](/docs/installation#first-installation).
 
 ### تزويد المدير دون اتصال
 
@@ -159,8 +116,7 @@ Caddy أو Nginx أو Traefik (بما في ذلك إنهاء TLS من Let's Encr
 من alpha.10، هيّئ [نموذج مساعد في Studio](/ar/docs/assistant-setup#set-it-up) أو ازرعه بإعدادات
 `POSTDOT_ASSISTANT_*` المعلّقة في `compose.env.example`. ويمكن للخدمة استخدام مزوّد مستضاف أو خادم
 نماذج متوافق مع OpenAI يمكن الوصول إليه. وخدمة Compose واحدة يمكنها استضافة المحادثات مع أي من
-ملفي تعريف التخزين. ومع PostgreSQL ووسائط S3، يستضيف الخادم المنتخب المحادثات ويمرر الآخرون إليه،
-متاحًا من `0.1.0-alpha.13`.
+ملفي تعريف التخزين. ومع PostgreSQL ووسائط S3، يستضيف الخادم المنتخب المحادثات ويمرر الآخرون إليه.
 
 من alpha.11، [الإملاء](/ar/docs/assistant-setup#set-up-dictation) نموذج نسخ نصي منفصل واختياري،
 متوقف افتراضيًا. ازرعه بإعدادات `POSTDOT_ASSISTANT_TRANSCRIPTION_*` المعلّقة أو اضبطه في Studio.
@@ -322,7 +278,7 @@ POSTDOT_DATABASE_URL=postgres://postdot:replace-with-password@db.example.com:543
 ## استخدام الموارد
 
 مع SQLite وتخزين الوسائط المحلي، لا يحتاج Postdot إلى خادم قاعدة بيانات أو ذاكرة تخزين مؤقت أو
-طابور أو مخزن كائنات. وعند بدئه وتركه خاملًا دون أي حساب مهيأ، احتفظ بناء `0.4.0` بنحو 126 ميبي
+طابور أو مخزن كائنات. وعند بدئه وتركه خاملًا دون أي حساب مهيأ، احتفظ البناء بنحو 126 ميبي
 بايت من الذاكرة (وسيط خمس تشغيلات، من 126 إلى 127 ميبي بايت). وقسنا ذلك في ديسمبر 2026 بسكربت
 البصمة في مصدر Postdot (`bun run measure:footprint`)، الذي يبدأ الواجهة البرمجية المبنية على قاعدة
 بيانات SQLite فارغة على مضيف Linux x64 واحد ويقرأ ذاكرتها المقيمة. ولم يُقس الاستخدام تحت الحمل
@@ -344,7 +300,7 @@ PostgreSQL والتخزين المتوافق مع S3 اختياريان. وعن�
 
 ## الانتقال من أسماء Postbot
 
-سُميت الإصدارات حتى `0.1.0-alpha.3` بـ Postbot. والتحديث يحفظ بياناتك ومفتاح التشفير ومفاتيح
+سُميت الإصدارات الأولى بـ Postbot. والتحديث يحفظ بياناتك ومفتاح التشفير ومفاتيح
 الواجهة البرمجية واتصالات المزوّدين. ولا تتغير إلا الأسماء:
 
 - **المتغيّرات.** أعد تسمية كل بادئة `POSTBOT_` إلى `POSTDOT_` في `.env`. ولا تزال الأسماء القديمة

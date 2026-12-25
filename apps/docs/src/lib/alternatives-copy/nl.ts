@@ -26,15 +26,15 @@ const texts: AlternativesTexts = {
             'Eén kanaal en verbinding herbruikt over projecten, met gedeeld ritme en bezette tijden.',
         manual: 'Bereid publicaties die je zelf bezorgt voor, plan ze en registreer ze.',
         people: 'Eigenaar, beheerder of lid van de werkruimte; eigenaar, bewerker of kijker van het project; groepen en uitnodigingen.',
-        review: 'Conceptbeoordeling in Studio, expliciete planning en publicatie met machtigingscontrole.',
+        review: 'Goedkeuring die een publicatie vasthoudt tot een bevoegd lid beslist, en verlopende beoordelingslinks voor klanten zonder account.',
         networks:
-            'Bluesky, Mastodon, DEV.to, Discord, X, LinkedIn, Telegram, Facebook en Instagram; formaten verschillen per aanbieder.',
+            '26 ingebouwde netwerken, van Bluesky, Mastodon en X tot blogs, forums, feeds en chat, plus handmatige en eigen HTTP-bestemmingen; formaten verschillen per aanbieder.',
         languages:
             '21 interfacetalen in Studio, waaronder Arabisch, Perzisch en Urdu in rechts-naar-links-layouts.',
-        agents: 'CLI, HTTP-API, MCP en installeerbare agentskills.',
+        agents: 'CLI, HTTP-API, MCP en agentskills, plus een assistent in Studio die het model gebruikt dat je verbindt.',
         n8n: 'Communitynode voor zelfgehoste n8n: projecten en kanalen opsommen, tekstconcepten maken en publicaties lezen.',
         insights:
-            'Opgeslagen aanbiederobservaties voor Bluesky, Mastodon en DEV.to; Bluesky- en Mastodon-gesprekken.',
+            'Bezorgingsgeschiedenis voor elke publicatie, opgeslagen betrokkenheid en een reactie-inbox waar een platform ze deelt, zoals Bluesky, Mastodon, X, LinkedIn, Facebook, Instagram en DEV.to.',
         model: 'AGPL-3.0-only-applicatie, zonder betaalde feature-editie of seatlicentie.',
         hosting:
             'Eén applicatiedienst. SQLite of PostgreSQL; lokale of S3-compatibele media, onafhankelijk gekozen.',
@@ -47,11 +47,11 @@ const texts: AlternativesTexts = {
             postdotFit: [
                 'Hergebruik één bestemming over meerdere projecten zonder de verbinding te dupliceren.',
                 'Plan handmatige inzendingen naast geautomatiseerde publicaties.',
-                'Geef medewerkers beperkte toegang en gebruik Studio in het Engels, Frans, Spaans, Duits of Italiaans.',
+                'Houd een publicatie vast tot iemand haar goedkeurt, en draai het geheel in één container.',
             ],
             otherFit: [
-                'Publiceer naar een bredere netwerkkant, waaronder YouTube, TikTok en Pinterest.',
-                'Gebruik clientpreviewlinks en bredere accountanalyses.',
+                'Publiceer naar bestemmingen die Postdot niet bereikt, zoals Google Business Profile, Twitch, Tumblr en VK.',
+                'Volg accountanalyses op meer netwerken.',
                 'Kies een beheerde clouddienst in plaats van een installatie te beheren.',
             ],
             values: {
@@ -65,7 +65,7 @@ const texts: AlternativesTexts = {
                     'Openbare previewlinks met reacties. Plannen blijft een aparte actie; goedkeuring is geen blokkerende status.',
                 ],
                 networks: [
-                    'Documenteert 34 bestemmingen, waaronder video, sociale netwerken, communities en publicatieplatforms.',
+                    'Documenteert meer dan 30 bestemmingen, waaronder Google Business Profile, Twitch, Kick, Tumblr en VK.',
                 ],
                 languages: [
                     'Engels, Frans, Spaans, Duits en extra talen in de actieve localeconfiguratie.',
@@ -77,7 +77,7 @@ const texts: AlternativesTexts = {
                 ],
                 model: ['AGPL-zelfgehoste applicatie en betaalde cloudplannen.'],
                 hosting: [
-                    'Zelfhosten gebruikt PostgreSQL, Redis en Temporal; cloud is ook beschikbaar.',
+                    'Zelfhosten vereist PostgreSQL, Redis en Temporal, met minstens 2 GB geheugen en 8 GB aanbevolen; cloud is ook beschikbaar.',
                 ],
             },
         },
@@ -86,13 +86,13 @@ const texts: AlternativesTexts = {
             summary:
                 'Zie welke functies bij Mixpost Lite horen, welke Pro vereisen, en hoe Postdot teams, aanbieders en integraties behandelt.',
             postdotFit: [
-                'Gebruik alle negen gedocumenteerde aanbiederverbindingen in dezelfde gratis applicatie.',
+                'Gebruik alle 26 gedocumenteerde aanbiederverbindingen in dezelfde gratis applicatie.',
                 'Houd projecten, gedeelde bestemmingen en handmatige kanalen bij elkaar.',
-                'Gebruik vier Studio-talen en toegang via CLI, API en MCP zonder een feature-editie te kopen.',
+                'Gebruik Studio in 21 talen en toegang via CLI, API en MCP zonder een feature-editie te kopen.',
             ],
             otherFit: [
-                'Gebruik Pro-goedkeuringsflows, engagement-inbox en geavanceerde rapportage.',
-                'Werk met de bredere betaalde aanbieder- en interfacetaalkant.',
+                'Gebruik Pro-goedkeuringsketens in meerdere stappen en geavanceerde rapportage.',
+                'Publiceer naar Google Business Profile, dat Postdot niet bereikt.',
                 'Kies commerciële ondersteuning, clouddienst of Enterprise-SaaS-functies.',
             ],
             values: {
@@ -114,8 +114,8 @@ const texts: AlternativesTexts = {
                     'Goedkeuringsflows met beoordelingsreacties en activiteitengeschiedenis.',
                 ],
                 networks: [
-                    'Facebookpagina’s, X en Mastodon.',
-                    'Bredere kant met Instagram, LinkedIn, YouTube, TikTok en Pinterest.',
+                    'Facebookpagina’s, X, Mastodon, Bluesky en Pixelfed.',
+                    'Twaalf netwerken, met daarnaast Instagram, LinkedIn, Threads, YouTube, TikTok, Pinterest en Google Business Profile.',
                 ],
                 languages: [
                     'Meertalige interface staat in Pro vermeld.',
@@ -128,8 +128,8 @@ const texts: AlternativesTexts = {
                 n8n: ['Niet bevestigd.', 'API-documentatie bevat een n8n-communitynode.'],
                 insights: ['Basisanalyses.', 'Geavanceerde analyses en engagement-inbox.'],
                 model: [
-                    'Gratis MIT-gelicentieerde openbare Lite-repository.',
-                    'Commerciële eenmalige licentie; één jaar updates en blijvend gebruik van de gekochte versie.',
+                    'Gratis openbare repository, AGPL-3.0 sinds versie 3.',
+                    'Commerciële licentie voor eenmalig $299; één jaar updates en blijvend gebruik van de gekochte versie.',
                 ],
                 hosting: [
                     'Zelfgehost: Docker, PHP-installatie of bestaande Laravel-applicatie.',
@@ -144,7 +144,7 @@ const texts: AlternativesTexts = {
             postdotFit: [
                 'Beheer de applicatie en kies hoe je de gegevens en media opslaat.',
                 'Hergebruik kanalen over projecten en neem handmatige bestemmingen op in het plan.',
-                'Beheer werkruimtes, mensen en projectrollen zonder softwareseats of accountniveaus.',
+                'Voeg accounts, mensen en projecten toe zonder een plan dat ze telt.',
             ],
             otherFit: [
                 'Start met een beheerde dienst en vooraf geconfigureerde platformverbindingen.',

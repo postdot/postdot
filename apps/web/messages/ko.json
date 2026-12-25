@@ -5097,6 +5097,8 @@
     "labs_feature_assistant_browser_description": "웹사이트를 탐색하고 저장된 세션을 재사용하며 예약 게시합니다. 웹페이지는 신뢰할 수 없으며, 켜면 그 위험을 감수하는 것입니다.",
     "labs_feature_image_generation_title": "어시스턴트 이미지 생성",
     "labs_feature_image_generation_description": "미디어 라이브러리에 이미지를 생성합니다. 각 이미지는 승인이 필요하며 제공업체 크레딧을 사용합니다.",
+    "labs_feature_page_tools_title": "브라우저 에이전트용 Studio",
+    "labs_feature_page_tools_description": "브라우저에 내장된 에이전트가 검색, 페이지 열기, 새 게시물 작성 준비, 아이디어 저장을 할 수 있습니다(WebMCP). 게시는 할 수 없습니다.",
     "labs_browser_connected": "브라우저 서비스 연결됨",
     "labs_browser_not_configured": "브라우저 미설정",
     "labs_browser_unreachable": "연결할 수 없음",

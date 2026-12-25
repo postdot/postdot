@@ -1,7 +1,7 @@
 ---
 title: Postdot kontra Postiz
 description: Porównaj projekty, udostępnione kanały, publikację ręczną, dostęp zespołowy, języki, n8n i przepływy agentów między dwoma narzędziami publikacyjnymi open source.
-date: '2026-11-12'
+date: '2026-12-25'
 ---
 
 ## Projekty i ludzie
@@ -46,11 +46,15 @@ Przydaje się to, gdy jedno ogłoszenie potrzebuje automatycznego posta na Linke
 i ręcznie przesłanej wersji społecznościowej. Wysyłka społecznościowa pozostaje częścią
 kampanii, zamiast stać się osobnym przypomnieniem. Przeczytaj o [publikacji ręcznej](/features/manual-publishing).
 
-Postiz ma przydatną alternatywę dla przeglądu zewnętrznego: [publiczne linki podglądu](https://docs.postiz.com/general/approvals)
-pozwalają klientowi czytać post i zostawiać komentarze bez konta Postiz. Jego przewodnik
-wyjaśnia, że jest to przepływ opinii; osoba przenosi potem szkic do zaplanowanych.
-Wybierz go, gdy liczy się lekka akceptacja klienta. Przepływ Postdot trzyma przegląd
-szkiców i planowanie w Studio, z działaniami publikacyjnymi kontrolowanymi dostępem do projektu.
+Oba narzędzia pozwalają klientowi przeczytać post bez konta. Postiz ma
+[publiczne linki podglądu](https://docs.postiz.com/general/approvals) z komentarzami,
+a Postdot ma wygasające [linki przeglądu](/docs/approvals), w których klient zatwierdza
+post lub prosi o zmianę.
+
+Wewnątrz zespołu Postdot dodaje blokujące zatwierdzenie: decydujesz, którzy członkowie go
+potrzebują, a ich publikacje czekają, aż ktoś uprawniony wyrazi zgodę. Przewodnik Postiza
+wyjaśnia, że nie ma takiego stanu, więc post pozostaje szkicem, dopóki ktoś go nie
+zaplanuje. Wybierz Postdot, gdy nic nie może wyjść bez drugiej pary oczu.
 
 ## Automatyzacja i n8n
 
@@ -75,25 +79,28 @@ przyznajesz dostęp i gdzie będzie pracować osoba przeglądająca wynik.
 
 ## Platformy, formaty i języki
 
-Udokumentowane połączenia dostawców Postdot obejmują Bluesky, Mastodon, DEV.to, Discord,
-X, LinkedIn, Telegram, Facebook, Instagram i YouTube. Obsługuje też kanały ręczne
-i własne wydawców HTTP. [Profil treści](/docs/providers/provider-capabilities) połączenia
-definiuje jego formaty: Instagram przyjmuje obraz JPEG lub karuzelę, a Facebook obsługuje
-tekst strony, link lub zdjęcie. Telegram obsługuje kilka form wiadomości i mediów.
+Postdot łączy 26 sieci: sieci społecznościowe od Bluesky, Mastodon i X po LinkedIn,
+Instagram, Threads, YouTube, TikTok i Pinterest, następnie blogi takie jak WordPress, Ghost
+i DEV.to, fora takie jak Discourse, Lemmy i Reddit oraz czaty z Telegram, Discord, Slack
+i Matrix. Kanały ręczne i własne wydawcy HTTP uzupełniają resztę.
+[Przewodnik możliwości](/docs/providers/provider-capabilities) wymienia, co każda z nich
+przyjmuje.
 
-[Referencja platform](https://docs.postiz.com/general/platforms/overview) Postiza obejmuje
-szerszy katalog, w tym TikTok, Pinterest i Threads. Jeśli Twoja kampania zależy od tych
-miejsc docelowych lub bogatszych formatów wideo, jest to istotny powód, by wybrać Postiz.
+[Referencja platform](https://docs.postiz.com/general/platforms/overview) Postiza
+dokumentuje ponad 30 miejsc docelowych. Google Business Profile, Twitch, Kick, Tumblr i VK
+są tam, a nie ma ich w Postdot. Jeśli Twoja kampania zależy od jednego z nich, wybierz
+Postiz.
 
-W Studio użytkownicy Postdot mogą wybrać angielski, francuski, hiszpański, niemiecki,
-włoski, portugalski, niderlandzki lub polski. [Aktywna konfiguracja językowa](https://github.com/gitroomhq/postiz-app/blob/main/libraries/react-shared-libraries/src/translation/i18n.config.ts)
-Postiza obejmuje też angielski, francuski, hiszpański, niemiecki i inne. Oba mogą obsługiwać wielojęzyczne zespoły.
+W Studio użytkownicy Postdot mogą wybierać spośród 21 języków, w tym arabskiego, perskiego
+i urdu w układzie od prawej do lewej. [Aktywna konfiguracja językowa](https://github.com/gitroomhq/postiz-app/blob/main/libraries/react-shared-libraries/src/translation/i18n.config.ts)
+Postiza obejmuje też angielski, francuski, hiszpański, niemiecki i inne. Oba mogą obsługiwać
+wielojęzyczne zespoły.
 
 W zakresie raportów Postiz dokumentuje [analitykę na poziomie konta i postu](https://docs.postiz.com/general/analytics)
-w kilku sieciach. Postdot przechowuje zapisane obserwacje dla Bluesky, Mastodon, DEV.to,
-Stron Facebook, Instagrama, X i LinkedIn, ze snapshotami komentarzy ze wszystkich siedmiu.
-Odczyty X i LinkedIn zależą od dostępu aplikacji dostawcy. Wybierz według konkretnych kont
-i wyników, które musisz śledzić.
+w kilku sieciach. Postdot przechowuje liczby z Bluesky, Mastodon, DEV.to, Stron Facebook,
+Instagrama, X i LinkedIn oraz zbiera ich komentarze w [jednej skrzynce odbiorczej](/docs/inbox),
+gdzie na nie odpowiadasz. X i LinkedIn zależą od dostępu aplikacji dostawcy. Porównaj konta
+i wyniki, które musisz śledzić.
 
 ## Koszt i działanie
 
