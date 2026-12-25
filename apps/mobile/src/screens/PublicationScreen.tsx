@@ -6,7 +6,7 @@ import { useFocusEffect, useNavigation, useRouter } from 'expo-router'
 import { usePreventRemove } from 'expo-router/react-navigation'
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react'
 import { AccessibilityInfo, Linking, Pressable, ScrollView, Text, View } from 'react-native'
-import { KeyboardAvoidingView } from 'react-native-keyboard-controller'
+import { KeyboardAvoidingView, useKeyboardState } from 'react-native-keyboard-controller'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { ChannelTabs } from '../components/ChannelTabs'
@@ -389,6 +389,7 @@ function PublicationDetail({
     const router = useRouter()
     const navigation = useNavigation()
     const insets = useSafeAreaInsets()
+    const typing = useKeyboardState(state => state.isVisible)
     /** An action took the post away: the page goes without a question. */
     const leaving = useRef(false)
     function leave(): void {
@@ -1761,6 +1762,13 @@ function PublicationDetail({
 
     const platformReviewActions = platformReviewQuery.data ?? []
 
+    const hasNotes =
+        failedReason !== null ||
+        needsReviewRow ||
+        activeDeliveryMode === 'manual' ||
+        (pinQuery.data?.pinned === true && liveOnPlatform) ||
+        remoteRemovalLine !== null ||
+        (activeState === 'draft' && editor?.movement?.requestedScheduledAt != null)
     const stateColor =
         failedReason !== null
             ? theme.danger
@@ -1884,7 +1892,7 @@ function PublicationDetail({
                         />
                     )}
 
-                    <View style={{ gap: 2 }}>
+                    <View style={{ gap: 2, ...(hasNotes ? {} : { display: 'none' }) }}>
                         {failedReason !== null ? (
                             <Text
                                 style={{
@@ -2299,7 +2307,7 @@ function PublicationDetail({
                         gap: 8,
                         paddingHorizontal: 16,
                         paddingTop: 10,
-                        paddingBottom: insets.bottom + 10,
+                        paddingBottom: (typing ? 0 : insets.bottom) + 10,
                         backgroundColor: theme.surface,
                     }}>
                     {asking || editor === null ? null : (
