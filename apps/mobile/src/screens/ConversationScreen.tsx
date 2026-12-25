@@ -505,7 +505,9 @@ export function ConversationScreen({
                 title: nameOf(scope),
                 detail: [
                     say(words.readers),
-                    ...(scope.kind === 'private' ? [] : [say('shared_audience_intersection')]),
+                    scope.kind === 'private'
+                        ? say('shared_private_stays_private')
+                        : say('shared_audience_intersection'),
                 ].join('\n\n'),
                 yes: t('common_save'),
                 no: t('common_cancel'),
@@ -565,6 +567,7 @@ export function ConversationScreen({
                                     ...scopes.items,
                                     {
                                         id: 'scope-private',
+                                        icon: 'lock' as const,
                                         label: say('shared_scope_private'),
                                         onPress: () => askScope({ kind: 'private' }),
                                     },

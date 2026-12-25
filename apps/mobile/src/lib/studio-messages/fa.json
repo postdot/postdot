@@ -2169,6 +2169,7 @@
             "other": "{count} پروژه"
         }
     },
+    "shared_private_stays_private": "این گفتگو خصوصی می‌ماند. برای اشتراک با یک پروژه گفتگوی تازه‌ای آغاز کنید.",
     "shared_scope_channel": "کانال",
     "shared_scope_cross_project": "چند پروژه",
     "shared_scope_label": "دامنه گفتگو",

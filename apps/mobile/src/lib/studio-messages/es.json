@@ -2205,6 +2205,7 @@
             "other": "{count} proyectos"
         }
     },
+    "shared_private_stays_private": "Esta conversación seguirá siendo privada. Inicia otra para compartirla con un proyecto.",
     "shared_scope_channel": "Canal",
     "shared_scope_cross_project": "Varios proyectos",
     "shared_scope_label": "Ámbito de la conversación",

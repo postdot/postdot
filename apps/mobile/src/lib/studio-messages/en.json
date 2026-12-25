@@ -2169,6 +2169,7 @@
             "other": "{count} projects"
         }
     },
+    "shared_private_stays_private": "This conversation stays private. Start a new conversation to share with a project.",
     "shared_scope_channel": "Channel",
     "shared_scope_cross_project": "Several projects",
     "shared_scope_label": "Conversation scope",

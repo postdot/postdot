@@ -2313,6 +2313,7 @@
             "other": "{count} مشاريع"
         }
     },
+    "shared_private_stays_private": "تبقى هذه المحادثة خاصة. ابدأ محادثة جديدة للمشاركة مع مشروع.",
     "shared_scope_channel": "قناة",
     "shared_scope_cross_project": "عدة مشاريع",
     "shared_scope_label": "نطاق المحادثة",

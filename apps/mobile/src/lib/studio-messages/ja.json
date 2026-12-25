@@ -2169,6 +2169,7 @@
             "other": "{count}件のプロジェクト"
         }
     },
+    "shared_private_stays_private": "この会話は非公開のままです。プロジェクトと共有するには新しい会話を始めてください。",
     "shared_scope_channel": "チャンネル",
     "shared_scope_cross_project": "複数のプロジェクト",
     "shared_scope_label": "会話の範囲",

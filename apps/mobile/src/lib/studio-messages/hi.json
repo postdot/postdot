@@ -2169,6 +2169,7 @@
             "other": "{count} प्रोजेक्ट"
         }
     },
+    "shared_private_stays_private": "यह बातचीत निजी रहती है। किसी प्रोजेक्ट से साझा करने के लिए नई बातचीत शुरू करें।",
     "shared_scope_channel": "चैनल",
     "shared_scope_cross_project": "कई प्रोजेक्ट",
     "shared_scope_label": "बातचीत का दायरा",

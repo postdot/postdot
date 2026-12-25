@@ -2241,6 +2241,7 @@
             "other": "{count} проекта"
         }
     },
+    "shared_private_stays_private": "Этот разговор остаётся личным. Начните новый разговор, чтобы делиться с проектом.",
     "shared_scope_channel": "Канал",
     "shared_scope_cross_project": "Несколько проектов",
     "shared_scope_label": "Область разговора",

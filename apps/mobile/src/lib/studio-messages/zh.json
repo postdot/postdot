@@ -2169,6 +2169,7 @@
             "other": "{count} 个项目"
         }
     },
+    "shared_private_stays_private": "此对话保持私密。要与项目共享，请新建对话。",
     "shared_scope_channel": "渠道",
     "shared_scope_cross_project": "多个项目",
     "shared_scope_label": "对话范围",

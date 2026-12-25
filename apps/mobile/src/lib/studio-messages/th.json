@@ -2169,6 +2169,7 @@
             "other": "{count} โปรเจกต์"
         }
     },
+    "shared_private_stays_private": "บทสนทนานี้ยังเป็นส่วนตัว เริ่มบทสนทนาใหม่เพื่อแชร์กับโปรเจกต์",
     "shared_scope_channel": "ช่องทาง",
     "shared_scope_cross_project": "หลายโปรเจกต์",
     "shared_scope_label": "ขอบเขตบทสนทนา",

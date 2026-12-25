@@ -2241,6 +2241,7 @@
             "other": "{count} projektu"
         }
     },
+    "shared_private_stays_private": "Ta rozmowa pozostaje prywatna. Rozpocznij nową rozmowę, aby udostępnić ją projektowi.",
     "shared_scope_channel": "Kanał",
     "shared_scope_cross_project": "Kilka projektów",
     "shared_scope_label": "Zakres rozmowy",

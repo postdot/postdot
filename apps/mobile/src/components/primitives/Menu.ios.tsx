@@ -27,6 +27,7 @@ const SYMBOLS = {
     layers: 'square.stack',
     lightbulb: 'lightbulb',
     link: 'link',
+    lock: 'lock',
     mention: 'at',
     pen: 'pencil',
     pin: 'pin',

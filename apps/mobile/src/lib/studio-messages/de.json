@@ -2169,6 +2169,7 @@
             "other": "{count} Projekte"
         }
     },
+    "shared_private_stays_private": "Diese Unterhaltung bleibt privat. Starten Sie eine neue Unterhaltung, um sie mit einem Projekt zu teilen.",
     "shared_scope_channel": "Kanal",
     "shared_scope_cross_project": "Mehrere Projekte",
     "shared_scope_label": "Bereich der Unterhaltung",

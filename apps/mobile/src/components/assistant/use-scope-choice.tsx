@@ -60,8 +60,9 @@ export function useScopeChoice({
             {
                 id: 'scope-project',
                 icon: 'folder',
-                label: say(scopeWords.project.name),
-                value: projects.find(({ id }) => id === projectId)?.name ?? '',
+                label:
+                    projects.find(({ id }) => id === projectId)?.name ??
+                    say(scopeWords.project.name),
                 selected: chosen(project),
                 onPress: () => onChoose(project),
             },
