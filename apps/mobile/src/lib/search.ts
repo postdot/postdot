@@ -229,5 +229,27 @@ export function groupSearchResults(
         }
     }
 
-    return { posts, channels, media, projects }
+    // A post found by its text brings the channels it goes to, found or not.
+    const complete = posts.map((group): SearchPostGroup => {
+        if (group.postId === null) return group
+        const known = new Set(group.channels.map(({ publicationId }) => publicationId))
+        const all = [
+            ...group.channels,
+            ...[...publicationIndex]
+                .filter(
+                    ([id, { postId, state }]) =>
+                        postId === group.postId && state !== 'cancelled' && !known.has(id)
+                )
+                .map(([publicationId, info]) => ({
+                    publicationId,
+                    channelName: info.channelName,
+                    channelProfileId: info.channelProfileId,
+                    state: info.state,
+                })),
+        ]
+        return all.length === known.size
+            ? group
+            : { ...group, channels: all, state: summarizeGroupState(all.map(({ state }) => state)) }
+    })
+    return { posts: complete, channels, media, projects }
 }

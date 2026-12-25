@@ -38,6 +38,7 @@ import { fontFor, RADIUS } from '../lib/theme'
 import { useCachedQuery } from '../lib/use-query'
 import { ChannelAvatar } from './brand/ChannelAvatar'
 import { ProjectMark } from './brand/ProjectMark'
+import { ProviderLogo } from './brand/ProviderLogo'
 import { SolarIcon } from './Icon'
 import { GroupedSection } from './primitives/GroupedSection'
 import { MenuRow } from './primitives/MenuRow'
@@ -510,17 +511,23 @@ export function SearchOverlay({ onClose }: { readonly onClose: () => void }) {
                     accessibilityLabel={t('search_open')}
                     value={query}
                     onChangeText={setQuery}
-                    placeholder={t('search_placeholder')}
+                    placeholder={say('search_placeholder')}
                     placeholderTextColor={theme.muted}
                     autoFocus
                     autoCorrect={false}
                     style={{
                         flex: 1,
                         color: theme.ink,
-                        minHeight: 52,
+                        minHeight: 44,
+                        paddingHorizontal: 12,
+                        marginEnd: 4,
+                        borderRadius: RADIUS,
+                        borderWidth: 1,
+                        borderColor: theme.accent,
+                        backgroundColor: theme.surface,
                         fontFamily: fontFor(400, locale),
                         fontSize: 16,
-                        ...contentTextStyle(query.length > 0 ? query : t('search_placeholder')),
+                        ...contentTextStyle(query.length > 0 ? query : say('search_placeholder')),
                     }}
                 />
             </View>
@@ -663,7 +670,7 @@ function ResultRow({
                 paddingVertical: 8,
                 opacity: pressed ? 0.6 : 1,
             })}>
-            <View style={{ width: 32, alignItems: 'center' }}>{icon}</View>
+            <View style={{ minWidth: 24, alignItems: 'center' }}>{icon}</View>
             <View style={{ flex: 1, gap: 1 }}>
                 <Text
                     numberOfLines={1}
@@ -739,14 +746,10 @@ function PostResult({
             ) : null}
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingTop: 2 }}>
                 {group.channels.map(channel => (
-                    <ChannelAvatar
+                    <ProviderLogo
                         key={channel.publicationId}
-                        name={channel.channelName}
                         profileId={channel.channelProfileId}
-                        size={22}
-                        showBadge
-                        backgroundColor={theme.recessed}
-                        foregroundColor={theme.ink}
+                        size={14}
                     />
                 ))}
                 <Text

@@ -21,6 +21,8 @@ type Area = 'work' | 'personal' | 'project' | 'workspace' | 'installation'
 interface Section {
     readonly title: StudioMessageKey
     readonly keywords?: StudioMessageKey
+    /** In place of the one of its page. */
+    readonly icon?: IconName
     /** Its own page, when it has one. */
     readonly path?: string
     readonly control?: PlaceControl
@@ -193,12 +195,13 @@ const pages: readonly PlacePage[] = [
         sections: [
             {
                 title: studioKey('preferences_theme'),
+                icon: 'moon',
                 keywords: studioKey('search_aliases_section_display'),
                 control: 'appearance',
             },
             {
                 title: studioKey('preferences_language'),
-                keywords: studioKey('search_aliases_section_display'),
+                icon: 'globe',
                 control: 'language',
             },
             {
@@ -459,6 +462,7 @@ export function findPlaces(
                 score: sectionScore + (section.control === undefined ? 0.5 : -0.5),
                 result: {
                     ...base,
+                    icon: section.icon ?? page.icon,
                     id: `${page.path} ${section.title}`,
                     title: words(section.title),
                     context: [area, words(page.title)].filter(name => name !== null).join(', '),

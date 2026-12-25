@@ -134,7 +134,31 @@ describe('groupSearchResults', () => {
         )
         expect(grouped.posts).toHaveLength(1)
         expect(grouped.posts[0]?.excerpt).toBe('Late excerpt')
-        expect(grouped.posts[0]?.channels).toHaveLength(1)
+        // Both channels of the post, though only one was found.
+        expect(grouped.posts[0]?.channels).toHaveLength(2)
+    })
+})
+
+describe('a post found by its text', () => {
+    it('shows every channel it goes to, but not the cancelled ones', () => {
+        const at = (postId: string, state: string) => ({
+            postId,
+            state,
+            channelName: 'X',
+            channelProfileId: 'x',
+        })
+        const grouped = groupSearchResults(
+            [result('post', { id: 'post-1' })],
+            new Map([
+                ['pub-1', at('post-1', 'scheduled')],
+                ['pub-2', at('post-1', 'cancelled')],
+                ['pub-3', at('post-2', 'draft')],
+            ])
+        )
+        expect(grouped.posts[0]?.channels.map(({ publicationId }) => publicationId)).toEqual([
+            'pub-1',
+        ])
+        expect(grouped.posts[0]?.state).toBe('scheduled')
     })
 })
 
