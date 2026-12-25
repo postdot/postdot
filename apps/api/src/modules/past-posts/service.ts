@@ -119,10 +119,10 @@ export function createPastPostsService(options: PastPostsServiceOptions) {
         channelId: string
     ): Promise<PastPostsStatus> {
         const { billed, network, unavailable } = await support(userId, projectId, channelId)
-        const [current, imported, undoable] = await Promise.all([
+        const [current, imported, removable] = await Promise.all([
             store.get(projectId, channelId),
             store.count(projectId, channelId),
-            store.undoable(projectId, channelId),
+            store.removable(projectId, channelId),
         ])
         return {
             channelId,
@@ -138,7 +138,7 @@ export function createPastPostsService(options: PastPostsServiceOptions) {
             },
             import: current,
             imported,
-            ...undoable,
+            ...removable,
         }
     }
 
@@ -225,7 +225,7 @@ export function createPastPostsService(options: PastPostsServiceOptions) {
                 pictureIds.push(...batch.assetIds)
                 await Bun.sleep(0)
             }
-            const { keeps } = await store.undoable(projectId, channelId)
+            const { keeps } = await store.removable(projectId, channelId)
             await store.closeUndo({ projectId, channelId, userId, removed, at: now() })
             // Each picture is looked for in the whole project before it goes, which nobody waits for.
             // One that stays behind is only a picture of the library that no post uses.

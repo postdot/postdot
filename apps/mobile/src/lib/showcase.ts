@@ -443,6 +443,30 @@ export function createShowcaseFetcher(initial: ShowcaseData = showcaseData): Sho
     const channels = [...initial.channels]
     let publications = [...initial.publications]
     let approvalRequests = [...initial.approvalRequests]
+    /** The showcase brings a fixed number of past posts, at once. */
+    const pastPosts = new Map<string, { range: string; copyPictures: boolean }>()
+    const pastPostsImport = (channelId: string) => {
+        const asked = pastPosts.get(channelId)
+        return asked === undefined
+            ? null
+            : {
+                  state: 'completed',
+                  problem: null,
+                  ...asked,
+                  since: null,
+                  brought: 214,
+                  joined: 12,
+                  alreadyHere: 0,
+                  leftOut: 31,
+                  pictures: 96,
+                  picturesMissed: 0,
+                  more: false,
+                  resumeAt: null,
+                  startedAt: 1,
+                  updatedAt: 1,
+                  finishedAt: 1,
+              }
+    }
     let linksPage: LinksPage = {
         projectId: project.id,
         name: 'northwind',
@@ -500,6 +524,36 @@ export function createShowcaseFetcher(initial: ShowcaseData = showcaseData): Sho
 
         if (rest === 'channels' && method === 'GET') {
             return jsonResponse(200, { channels })
+        }
+        if (rest === 'past-posts')
+            return jsonResponse(200, {
+                channels: [...pastPosts.keys()].map(channelId => ({
+                    channelId,
+                    import: pastPostsImport(channelId),
+                    imported: 214,
+                })),
+            })
+        const pastPostsChannel = /^channels\/([^/]+)\/past-posts(?:\/stop)?$/.exec(rest)?.[1]
+        if (pastPostsChannel !== undefined) {
+            if (method === 'DELETE') {
+                pastPosts.delete(pastPostsChannel)
+                return jsonResponse(200, { removed: 214, kept: 0 })
+            }
+            if (method === 'POST' && init?.body !== undefined)
+                pastPosts.set(pastPostsChannel, JSON.parse(String(init.body)))
+            const brought = pastPosts.has(pastPostsChannel)
+            return jsonResponse(200, {
+                channelId: pastPostsChannel,
+                network: null,
+                available: true,
+                unavailable: null,
+                billed: false,
+                limits: { posts: 1_000, picturesPerPost: 4, pictureBytes: 2_400_000_000 },
+                import: pastPostsImport(pastPostsChannel),
+                imported: brought ? 214 : 0,
+                removes: brought ? 214 : 0,
+                keeps: 0,
+            })
         }
         const channelProfileMatch = /^channels\/([^/]+)\/profile$/.exec(rest)
         if (channelProfileMatch !== null && method === 'GET') {

@@ -931,7 +931,7 @@ export function createPastPostsStore(
             }, 'immediate')
         },
         /** How many imported posts of a channel would go, and how many somebody worked on. */
-        async undoable(
+        async removable(
             projectId: string,
             channelId: string
         ): Promise<{ readonly removes: number; readonly keeps: number }> {

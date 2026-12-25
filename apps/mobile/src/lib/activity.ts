@@ -17,6 +17,8 @@ const names: Readonly<Record<string, StudioMessageKey>> = {
     'channel.project_attached': studioKey('activity_channel_added_message'),
     'channel.project_detached': studioKey('activity_channel_removed_message'),
     'channel.renamed': studioKey('activity_channel_renamed_message'),
+    'channel.past_posts_imported': studioKey('activity_past_posts_imported_message'),
+    'channel.past_posts_removed': studioKey('past_posts_removed_label'),
     'channel.restored': studioKey('activity_channel_restored_message'),
     'idea.created': studioKey('activity_idea_created'),
     'post.assigned': studioKey('activity_post_assigned_message'),
@@ -154,6 +156,8 @@ export interface ActivityEntry {
 
 export interface ActivityStep {
     readonly name: StudioMessageKey
+    /** How many posts it is about, when the entry says so. */
+    readonly count?: number
     readonly channels: readonly string[]
 }
 
@@ -200,9 +204,12 @@ export function groupActivity(
     return groups.map(group => {
         const lead = group[0]!
         const steps = new Map<StudioMessageKey, string[]>()
+        const counts = new Map<StudioMessageKey, number>()
         // Oldest first: the steps read in the order they were done.
-        for (const { action, channelName } of [...group].reverse()) {
+        for (const { action, channelName, metadata } of [...group].reverse()) {
             const name = activityName(action)
+            if (typeof metadata.count === 'number')
+                counts.set(name, (counts.get(name) ?? 0) + metadata.count)
             const channels = steps.get(name) ?? []
             if (channelName !== null && !channels.includes(channelName)) channels.push(channelName)
             steps.set(name, channels)
@@ -214,7 +221,11 @@ export function groupActivity(
             actorName: lead.actorName,
             publicationId: group.find(entry => entry.publicationId !== null)?.publicationId ?? null,
             createdAt: lead.createdAt,
-            steps: [...steps].map(([name, channels]) => ({ name, channels })),
+            steps: [...steps].map(([name, channels]) => ({
+                name,
+                channels,
+                ...(counts.has(name) ? { count: counts.get(name)! } : {}),
+            })),
         }
     })
 }

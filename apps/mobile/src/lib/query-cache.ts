@@ -334,6 +334,7 @@ export const queryKeys = {
         `${queryKeys.automations(projectId)}:runs:${automationId}`,
     imageDesigns: (projectId: string) => `${queryKeys.project(projectId)}image-designs`,
     linksPage: (projectId: string) => `${queryKeys.project(projectId)}links-page`,
+    pastPosts: (projectId: string) => `${queryKeys.project(projectId)}past-posts`,
     projectSettings: (projectId: string) => `${queryKeys.project(projectId)}settings`,
     projectFeeds: (projectId: string) => `${queryKeys.project(projectId)}feeds`,
     feedItems: (projectId: string, feedId: string) =>
