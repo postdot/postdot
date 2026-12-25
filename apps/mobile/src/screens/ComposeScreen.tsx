@@ -1,6 +1,7 @@
 import type { Channel } from '@postdot/client'
 import {
     adaptSourceContentToProfile,
+    buildComposerAssistantHandoffPrompt,
     collectTargetEditorFields,
     countGraphemes,
     createSubmissionNames,
@@ -103,6 +104,7 @@ import {
     type PickedMediaFile,
 } from '../lib/api'
 import { askBefore } from '../lib/ask'
+import { forgetComposer, handToAssistant } from '../lib/assistant-handoff'
 import {
     channelTimes,
     plansFor,
@@ -1082,6 +1084,50 @@ export function ComposeScreen({
             label: say('common_undo'),
             run: () => setText(before),
         })
+    }
+
+    const takeAnswer = useRef(takeWhole)
+    takeAnswer.current = takeWhole
+    useEffect(() => forgetComposer, [])
+
+    /** The whole text, whatever was chosen in it when the conversation began. */
+    function takeWhole(answer: string) {
+        const before = text
+        setBodySelection({ start: answer.length, end: answer.length })
+        setText(answer)
+        showToast(say('composer_bridge_replaced_message'), {
+            label: say('common_undo'),
+            run: () => setText(before),
+        })
+    }
+
+    /** Opens the assistant on this draft. The person reads the message before it is sent. */
+    function continueInAssistant(suggestion?: string) {
+        const names = formatList(
+            locale,
+            chosenChannels.map(({ name }) => name)
+        )
+        handToAssistant(
+            buildComposerAssistantHandoffPrompt({
+                intro:
+                    names === ''
+                        ? say('composer_bridge_handoff_intro_no_channels')
+                        : say('composer_bridge_handoff_intro', { channels: names }),
+                titleLabel: say('composer_bridge_handoff_title_label'),
+                title: title.trim(),
+                draftLabel: say('composer_bridge_handoff_draft_label'),
+                body: text.trim(),
+                ...(suggestion === undefined
+                    ? {}
+                    : {
+                          proposalLabel: say('composer_bridge_handoff_proposal_label'),
+                          proposalText: suggestion,
+                      }),
+            }),
+            answer => takeAnswer.current(answer)
+        )
+        setHelpOpen(false)
+        router.push('/assistant')
     }
 
     function takeVersions(wordings: Readonly<Record<string, string>>) {
@@ -3376,6 +3422,9 @@ export function ComposeScreen({
                 canAdapt={channelId === null && helpChannels.length > 1 && helpSelection === null}
                 onAccept={takeWording}
                 onAcceptVersions={takeVersions}
+                {...(connection?.credentials.kind === 'cookie'
+                    ? { onContinue: continueInAssistant }
+                    : {})}
             />
 
             <GifSheet
