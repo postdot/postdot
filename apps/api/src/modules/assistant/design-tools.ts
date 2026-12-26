@@ -53,7 +53,17 @@ const changesParameter = {
         properties: {
             do: {
                 type: 'string',
-                enum: ['page', 'add', 'set', 'place', 'remove', 'order', 'group', 'ungroup', 'split'],
+                enum: [
+                    'page',
+                    'add',
+                    'set',
+                    'place',
+                    'remove',
+                    'order',
+                    'group',
+                    'ungroup',
+                    'split',
+                ],
             },
             id: { type: 'string' },
             ids: { type: 'array', items: { type: 'string' } },
