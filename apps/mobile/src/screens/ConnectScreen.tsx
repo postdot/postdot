@@ -1,10 +1,19 @@
 import type { Project } from '@postdot/client'
-import { useEffect, useRef, useState, type ComponentRef } from 'react'
+import {
+    useCallback,
+    useEffect,
+    useMemo,
+    useRef,
+    useState,
+    useSyncExternalStore,
+    type ComponentRef,
+} from 'react'
 import { Pressable, Text, type TextInput, View } from 'react-native'
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
 import { ForgottenPasswordSheet } from '../components/account/ForgottenPasswordSheet'
+import { NewAccountForm } from '../components/account/NewAccountForm'
 import { PostdotLogo } from '../components/brand/PostdotLogo'
 import { SolarIcon } from '../components/Icon'
 import { AppearanceOptions, LanguageOptions, ProjectOptions } from '../components/pickers'
@@ -12,6 +21,7 @@ import { ActionButton } from '../components/primitives/ActionButton'
 import { BottomSheet } from '../components/primitives/BottomSheet'
 import { SegmentedControl } from '../components/primitives/SegmentedControl'
 import { TextField } from '../components/primitives/TextField'
+import { FirstProject } from '../components/project/FirstProject'
 import { serverHostLabel } from '../components/tabs/tabs-logic'
 import { ErrorBanner } from '../components/ui'
 import {
@@ -33,6 +43,22 @@ import {
     type BrowserWay,
 } from '../lib/browser-sign-in'
 import { connectStart } from '../lib/connection'
+import {
+    acceptInvitation,
+    acceptRefusal,
+    accountExists,
+    createAccount,
+    createFirstAccount,
+    heldLink,
+    holdLink,
+    invitedEmailRefusal,
+    newAccountRefusal,
+    onHeldLink,
+    parseJoinLink,
+    readInvitedEmail,
+    type Join,
+    type NewAccount,
+} from '../lib/join'
 import { phoneBrowser } from '../lib/phone-browser'
 import { peekPendingTarget } from '../lib/push'
 import { isPublicHttpServerUrl, normalizeServerUrl } from '../lib/server-url'
@@ -41,6 +67,8 @@ import { isWebTarget, tokenStorage } from '../lib/storage'
 import { fontFor, RADIUS } from '../lib/theme'
 
 type AuthMethod = 'email' | 'apiKey'
+/** Somebody invited makes an account here, or signs in to the one they have. */
+type Way = 'new' | 'known'
 type Step = 'server' | 'auth' | 'project'
 
 export function ConnectScreen() {
@@ -94,23 +122,48 @@ export function ConnectScreen() {
     const [inBrowser, setInBrowser] = useState<BrowserWay | null>(null)
     const [forgotten, setForgotten] = useState(false)
     useEffect(() => {
-        setWays(passwordOnly)
-        if (serverUrl === null) return
+        if (start.serverUrl === null) return
         let live = true
-        void readSignInWays(serverUrl).then(found => {
+        void readSignInWays(start.serverUrl).then(found => {
             if (live) setWays(found)
         })
         return () => {
             live = false
         }
-    }, [serverUrl])
+    }, [start])
 
-    async function signInThroughBrowser(way: BrowserWay) {
+    // What the link brings, once its server is the one being signed in to.
+    const [join, setJoin] = useState<Join | null>(null)
+    const [invitedEmail, setInvitedEmail] = useState<string | null>(null)
+    const [way, setWay] = useState<Way>('known')
+    const invitation = join === null || join.kind === 'setup' ? null : join
+    const makesFirst = ways.firstAccount !== null
+    const makesAccount = makesFirst || (invitation !== null && way === 'new')
+
+    // A link that opened the app stops at its server: the person sees where they are led first.
+    const link = useSyncExternalStore(onHeldLink, heldLink, heldLink)
+    const [shownLink, setShownLink] = useState<typeof link>(null)
+    if (link !== shownLink) {
+        setShownLink(link)
+        if (link !== null) {
+            setServerInput(link.serverUrl)
+            setServerError(null)
+            setStep('server')
+        }
+    }
+    const typedLink = useMemo(() => {
+        const pasted = parseJoinLink(serverInput)
+        if (pasted !== null) return pasted
+        return link !== null && normalizeServerUrl(serverInput) === link.serverUrl ? link : null
+    }, [serverInput, link])
+    const typedServer = typedLink?.serverUrl ?? normalizeServerUrl(serverInput)
+
+    async function signInThroughBrowser(through: BrowserWay) {
         if (serverUrl === null || ways.studioUrl === null || signingIn || inBrowser !== null) return
         clearRefusal()
-        setInBrowser(way)
+        setInBrowser(through)
         try {
-            const result = await signInWithBrowser(serverUrl, ways.studioUrl, way, phoneBrowser)
+            const result = await signInWithBrowser(serverUrl, ways.studioUrl, through, phoneBrowser)
             if (result !== null)
                 await finishSignIn({ kind: 'cookie', cookie: result.cookie }, result.email)
         } catch (error) {
@@ -125,7 +178,7 @@ export function ConnectScreen() {
     }
 
     async function checkEnteredServer() {
-        const normalized = normalizeServerUrl(serverInput)
+        const normalized = typedServer
         if (normalized === null) {
             setServerError(
                 isPublicHttpServerUrl(serverInput)
@@ -136,9 +189,12 @@ export function ConnectScreen() {
         }
         setChecking(true)
         setServerError(null)
-        const result = await checkServer(normalized)
-        setChecking(false)
+        const [result, found] = await Promise.all([
+            checkServer(normalized),
+            readSignInWays(normalized),
+        ])
         if (!result.ok) {
+            setChecking(false)
             setServerError(
                 result.reason === 'tls'
                     ? t('server_tls_error')
@@ -150,6 +206,32 @@ export function ConnectScreen() {
             )
             return
         }
+        const brought = typedLink?.join ?? null
+        let invited: string | null = null
+        if (brought?.kind === 'installation') {
+            try {
+                invited = await readInvitedEmail(normalized, brought.token)
+            } catch (caught) {
+                setChecking(false)
+                setServerError(say(invitedEmailRefusal(caught)))
+                return
+            }
+        }
+        setChecking(false)
+        if (brought?.kind === 'setup' && found.firstAccount === null) {
+            setAuthError(say('auth_setup_unavailable'))
+        } else {
+            clearRefusal()
+        }
+        holdLink(null)
+        setWays(found)
+        setJoin(brought)
+        setInvitedEmail(invited)
+        if (invited !== null) setEmail(invited)
+        if (brought !== null) setMethod('email')
+        // An invitation to the installation goes to somebody who has no account there yet.
+        setWay(brought?.kind === 'installation' ? 'new' : 'known')
+        setStarted(null)
         rememberServer(normalized)
         setServerUrl(normalized)
         setServerVersion(result.version)
@@ -167,25 +249,39 @@ export function ConnectScreen() {
         setAuthError(null)
         setRefused(false)
         try {
+            if (invitation !== null && creds.kind === 'cookie') {
+                try {
+                    await acceptInvitation(serverUrl, creds.cookie, invitation)
+                } catch (caught) {
+                    setAuthError(say(acceptRefusal(caught)))
+                    // The account exists from now on, whatever became of the invitation.
+                    setWay('known')
+                    return
+                }
+                // It is used up: trying again must only sign in.
+                setJoin(null)
+                setInvitedEmail(null)
+            }
             const client = createMobileClient(serverUrl, creds)
             const loaded = await listProjects(client)
-            if (loaded.length === 0) {
-                setAuthError(t('sign_in_failed'))
-                return
-            }
             setCredentials(creds)
             setUserLabel(label)
             setProjects(loaded)
             setStep('project')
+            if (loaded.length === 0) return
             // A push tap that arrived signed out kept its target in secure
             // storage. When this account can see that project, land on it
             // directly instead of asking for a project first; the app
             // provider opens the publication once the session is in.
             const pending = await peekPendingTarget(tokenStorage).catch(() => null)
+            const joined = invitation?.kind === 'workspace' ? invitation.projectId : null
             const pendingProjectId =
-                pending?.name === 'publication' && loaded.some(p => p.id === pending.projectId)
-                    ? pending.projectId
-                    : null
+                joined !== null && loaded.some(p => p.id === joined)
+                    ? joined
+                    : pending?.name === 'publication' &&
+                        loaded.some(p => p.id === pending.projectId)
+                      ? pending.projectId
+                      : null
             if (loaded.length === 1 || pendingProjectId !== null) {
                 await connect(
                     { serverUrl, credentials: creds, userLabel: label },
@@ -197,6 +293,38 @@ export function ConnectScreen() {
             // sends the person to retype a password that was never the problem.
             setAuthError(t(isTimeoutError(error) ? 'request_timeout' : 'sign_in_failed'))
             setRefused(isAuthenticationError(error))
+        } finally {
+            setSigningIn(false)
+        }
+    }
+
+    async function submitNewAccount(account: NewAccount, token: string) {
+        if (serverUrl === null || signingIn) return
+        setSigningIn(true)
+        clearRefusal()
+        try {
+            const result = makesFirst
+                ? await createFirstAccount(
+                      serverUrl,
+                      account,
+                      join?.kind === 'setup' ? join.token : token
+                  )
+                : await createAccount(serverUrl, account)
+            setWays(now => ({ ...now, firstAccount: null }))
+            setEmail(result.email)
+            await finishSignIn({ kind: 'cookie', cookie: result.cookie }, result.email)
+        } catch (error) {
+            setAuthError(say(newAccountRefusal(error)))
+            if (accountExists(error)) setWay('known')
+            if (!(error instanceof MobileApiError)) return
+            // The link was of an older start: the field comes back to type the right one.
+            if (error.code === 'invalid_bootstrap_token') setJoin(null)
+            if (error.code === 'already_claimed') setWays(now => ({ ...now, firstAccount: null }))
+            if (error.code === 'cookie_unavailable') {
+                setCookieNote(true)
+                setWays(now => ({ ...now, firstAccount: null }))
+                setMethod('apiKey')
+            }
         } finally {
             setSigningIn(false)
         }
@@ -284,6 +412,27 @@ export function ConnectScreen() {
         void (method === 'email' ? submitEmail() : submitApiKey())
     }
 
+    const sessionClient = useMemo(
+        () =>
+            serverUrl === null || credentials === null
+                ? null
+                : createMobileClient(serverUrl, credentials),
+        [serverUrl, credentials]
+    )
+    const openProject = useCallback(
+        async (projectId: string) => {
+            if (serverUrl !== null && credentials !== null)
+                await connect({ serverUrl, credentials, userLabel }, projectId)
+        },
+        [connect, serverUrl, credentials, userLabel]
+    )
+    const noteStyle = {
+        color: theme.muted,
+        fontFamily: fontFor(400, locale),
+        fontSize: 14,
+        lineHeight: 20,
+    }
+
     return (
         <SafeAreaView
             style={{ flex: 1, backgroundColor: theme.background }}
@@ -362,11 +511,18 @@ export function ConnectScreen() {
 
                 {step === 'server' ? (
                     <View style={{ gap: 16 }}>
+                        {typedLink === null ? null : (
+                            <Text style={noteStyle}>
+                                {typedLink.join.kind === 'setup'
+                                    ? say('auth_setup_administrator_description')
+                                    : say('auth_invitation_description')}
+                            </Text>
+                        )}
                         <TextField
                             label={t('server_url_label')}
                             value={serverInput}
                             onChangeText={setServerInput}
-                            hint={t('server_url_hint')}
+                            hint={`${t('server_url_hint')}\n${t('server_link_hint')}`}
                             error={serverError ?? undefined}
                             placeholder="https://postdot.example.com"
                             keyboardType="url"
@@ -375,7 +531,7 @@ export function ConnectScreen() {
                             testID="server-url"
                             submit="go"
                             onSubmit={() => {
-                                if (!checking && normalizeServerUrl(serverInput) !== null) {
+                                if (!checking && typedServer !== null) {
                                     void checkEnteredServer()
                                 }
                             }}
@@ -383,7 +539,7 @@ export function ConnectScreen() {
                         <ActionButton
                             label={t('continue_button')}
                             loading={checking}
-                            disabled={checking || normalizeServerUrl(serverInput) === null}
+                            disabled={checking || typedServer === null}
                             onPress={() => void checkEnteredServer()}
                         />
                     </View>
@@ -452,10 +608,29 @@ export function ConnectScreen() {
                                     fontFamily: fontFor(600, locale),
                                     fontSize: 22,
                                 }}>
-                                {started === null
-                                    ? t('auth_sign_in_title')
-                                    : say('two_factor_challenge_title')}
+                                {started !== null
+                                    ? say('two_factor_challenge_title')
+                                    : makesFirst
+                                      ? say('auth_setup_postdot')
+                                      : invitation !== null
+                                        ? say('auth_join_postdot')
+                                        : t('auth_sign_in_title')}
                             </Text>
+                            {started !== null ? null : makesFirst ? (
+                                [
+                                    say('auth_setup_step_admin'),
+                                    say('auth_setup_step_close'),
+                                    say('auth_setup_step_invite'),
+                                ].map(line => (
+                                    <Text key={line} style={noteStyle}>
+                                        {line}
+                                    </Text>
+                                ))
+                            ) : invitation !== null ? (
+                                <Text style={noteStyle}>
+                                    {say('auth_invitation_account_description')}
+                                </Text>
+                            ) : null}
                             {showInsecureNote ? (
                                 <Text
                                     style={{
@@ -469,7 +644,21 @@ export function ConnectScreen() {
                             ) : null}
                         </View>
 
-                        {started === null ? (
+                        {started === null && invitation !== null && !makesFirst ? (
+                            <SegmentedControl<Way>
+                                label={say('auth_invitation_account_choice_label')}
+                                value={way}
+                                onChange={next => {
+                                    setWay(next)
+                                    clearRefusal()
+                                }}
+                                options={[
+                                    { value: 'new', label: say('auth_create_account_tab') },
+                                    { value: 'known', label: say('auth_sign_in_tab') },
+                                ]}
+                            />
+                        ) : null}
+                        {started === null && invitation === null && !makesFirst ? (
                             <SegmentedControl<AuthMethod>
                                 label={t('auth_sign_in_title')}
                                 value={method}
@@ -481,6 +670,20 @@ export function ConnectScreen() {
                                     { value: 'email', label: t('auth_method_email') },
                                     { value: 'apiKey', label: t('auth_method_key') },
                                 ]}
+                            />
+                        ) : null}
+
+                        {started !== null ? null : makesAccount ? (
+                            <NewAccountForm
+                                email={email}
+                                onEmail={setEmail}
+                                password={password}
+                                onPassword={setPassword}
+                                invitedEmail={makesFirst ? null : invitedEmail}
+                                asksToken={ways.firstAccount === 'token' && join?.kind !== 'setup'}
+                                busy={signingIn}
+                                error={authError}
+                                onSubmit={(account, token) => void submitNewAccount(account, token)}
                             />
                         ) : null}
 
@@ -533,7 +736,7 @@ export function ConnectScreen() {
                                     }}
                                 />
                             </View>
-                        ) : method === 'email' ? (
+                        ) : makesAccount ? null : method === 'email' ? (
                             <View style={{ gap: 16 }}>
                                 <TextField
                                     label={t('email_label')}
@@ -618,7 +821,7 @@ export function ConnectScreen() {
                             </View>
                         )}
 
-                        {authError !== null && !refused ? (
+                        {authError !== null && !refused && !makesAccount ? (
                             <Text
                                 accessibilityLiveRegion="polite"
                                 style={{
@@ -631,17 +834,22 @@ export function ConnectScreen() {
                             </Text>
                         ) : null}
 
-                        <ActionButton
-                            label={
-                                started === null
-                                    ? t('sign_in_button')
-                                    : say('two_factor_challenge_submit')
-                            }
-                            loading={signingIn}
-                            disabled={!filled || inBrowser !== null}
-                            onPress={signIn}
-                        />
-                        {started === null && method === 'email' && ways.provider !== null ? (
+                        {makesAccount ? null : (
+                            <ActionButton
+                                label={
+                                    started === null
+                                        ? t('sign_in_button')
+                                        : say('two_factor_challenge_submit')
+                                }
+                                loading={signingIn}
+                                disabled={!filled || inBrowser !== null}
+                                onPress={signIn}
+                            />
+                        )}
+                        {started === null &&
+                        !makesFirst &&
+                        method === 'email' &&
+                        ways.provider !== null ? (
                             <ActionButton
                                 variant="secondary"
                                 icon="login"
@@ -651,7 +859,7 @@ export function ConnectScreen() {
                                 onPress={() => void signInThroughBrowser('sso')}
                             />
                         ) : null}
-                        {started === null && method === 'email' && ways.passkeys ? (
+                        {started === null && !makesFirst && method === 'email' && ways.passkeys ? (
                             <ActionButton
                                 variant="secondary"
                                 icon="fingerprint"
@@ -696,14 +904,24 @@ export function ConnectScreen() {
                                 {userLabel}
                             </Text>
                         </View>
-                        <ProjectOptions
-                            projects={projects}
-                            projectId={null}
-                            server={{ serverUrl, credentials }}
-                            onSelect={projectId => {
-                                void connect({ serverUrl, credentials, userLabel }, projectId)
-                            }}
-                        />
+                        {projects.length === 0 && sessionClient !== null ? (
+                            <FirstProject
+                                client={sessionClient}
+                                onMade={openProject}
+                                onLeave={() => {
+                                    setCredentials(null)
+                                    setPassword('')
+                                    setStep('auth')
+                                }}
+                            />
+                        ) : (
+                            <ProjectOptions
+                                projects={projects}
+                                projectId={null}
+                                server={{ serverUrl, credentials }}
+                                onSelect={projectId => void openProject(projectId)}
+                            />
+                        )}
                     </View>
                 ) : null}
             </KeyboardAwareScrollView>

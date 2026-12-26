@@ -3,7 +3,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 
 import { AuthShell } from '@/components/auth-shell'
-import type { SignInWay } from '@/lib/app-hand-off'
+import { appInvitationUrl, hasApp, type SignInWay } from '@/lib/app-hand-off'
 import { authApi, type Session } from '@/lib/auth-api'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
@@ -76,5 +76,29 @@ export function BackToApp({ title, url }: { readonly title: string; readonly url
                 {m.app_hand_off_open_button()}
             </Button>
         </AppHandOffPage>
+    )
+}
+
+/** On a phone, an invitation can go on in the app instead of in this page. */
+export function InvitationInApp({
+    token,
+    invitationId,
+    projectId,
+}: {
+    readonly token?: string
+    readonly invitationId?: string
+    readonly projectId?: string
+}) {
+    if (!hasApp(window.navigator.userAgent)) return null
+    const url = appInvitationUrl(window.location.origin, { token, invitationId, projectId })
+    return (
+        <Button
+            className="mt-3 h-11 w-full"
+            size="lg"
+            type="button"
+            variant="outline"
+            onClick={() => window.location.assign(url)}>
+            {m.app_sign_in_approve_button()}
+        </Button>
     )
 }

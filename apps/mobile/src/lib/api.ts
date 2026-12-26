@@ -603,18 +603,18 @@ export interface CodeNeeded {
  */
 const originOf = (serverUrl: string) => ({ origin: new URL(serverUrl).origin })
 
-export async function postAuth(
+export async function postToServer(
     serverUrl: string,
     path: string,
     body: Readonly<Record<string, unknown>>,
-    cookie: string | null,
+    headers: Readonly<Record<string, string>>,
     fetcher: Fetcher
 ): Promise<{ readonly headers: HeaderLike; readonly body: unknown }> {
     let response: Response
     try {
         response = await fetchWithTimeout(
             fetcher,
-            `${serverUrl}/api/auth/${path}`,
+            `${serverUrl}${path}`,
             {
                 method: 'POST',
                 credentials: 'omit',
@@ -622,7 +622,7 @@ export async function postAuth(
                 headers: {
                     'content-type': 'application/json',
                     ...originOf(serverUrl),
-                    ...(cookie === null ? {} : { cookie }),
+                    ...headers,
                 },
                 body: JSON.stringify(body),
             },
@@ -642,7 +642,19 @@ export async function postAuth(
     return { headers: response.headers, body: await readJsonBody(response) }
 }
 
-function signedIn(answer: { readonly headers: HeaderLike; readonly body: unknown }, email: string) {
+export const postAuth = (
+    serverUrl: string,
+    path: string,
+    body: Readonly<Record<string, unknown>>,
+    cookie: string | null,
+    fetcher: Fetcher
+) => postToServer(serverUrl, `/api/auth/${path}`, body, cookie === null ? {} : { cookie }, fetcher)
+
+/** The session an answer opens. */
+export function signedIn(
+    answer: { readonly headers: HeaderLike; readonly body: unknown },
+    email: string
+) {
     const body = answer.body as { user?: { email?: unknown } } | null
     const cookie = extractSessionCookie(answer.headers)
     if (cookie === null) throw new MobileApiError(200, 'cookie_unavailable', '')

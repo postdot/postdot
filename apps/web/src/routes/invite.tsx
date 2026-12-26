@@ -3,6 +3,7 @@ import { RefreshIcon } from '@solar-icons/react/linear/refresh'
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 
+import { InvitationInApp } from '@/components/app-hand-off'
 import { AuthForm, type AuthFormValues, type AuthMode } from '@/components/auth-form'
 import { AuthShell } from '@/components/auth-shell'
 import { ApiError, formatApiError } from '@/lib/api-error'
@@ -195,6 +196,7 @@ function InstanceInvitationPage({ token }: { readonly token?: string }) {
                         onClick={() => void acceptInvitation()}>
                         {m.access_accept_invitation_button()}
                     </Button>
+                    <InvitationInApp token={token} />
                 </div>
             </AuthShell>
         )
@@ -218,6 +220,7 @@ function InstanceInvitationPage({ token }: { readonly token?: string }) {
                 showSetupAction
                 title={m.auth_join_postdot()}
             />
+            <InvitationInApp token={token} />
         </AuthShell>
     )
 }
@@ -350,6 +353,7 @@ function OrganizationInvitationPage({
                         ? m.access_project_invitation_accept_button()
                         : m.access_workspace_invitation_accept_button()}
                 </Button>
+                <InvitationInApp invitationId={invitationId} projectId={projectId} />
             </div>
         </AuthShell>
     )

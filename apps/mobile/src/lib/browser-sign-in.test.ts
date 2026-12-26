@@ -45,11 +45,23 @@ describe('what a server offers besides a password', () => {
     it('reads the identity provider and where passkeys work', () => {
         expect(
             signInWaysOf({ studioUrl: SERVER, singleSignOn: { providerId: 'x', label: 'Acme' } })
-        ).toEqual({ studioUrl: SERVER, passkeys: true, provider: 'Acme' })
+        ).toEqual({ studioUrl: SERVER, passkeys: true, provider: 'Acme', firstAccount: null })
         // No browser offers a passkey on a page without encryption.
         expect(
             signInWaysOf({ studioUrl: 'http://192.168.1.20:3000', singleSignOn: null })
         ).toMatchObject({ passkeys: false, provider: null })
+    })
+
+    it('knows that nobody has an account yet, and whether the first takes a token', () => {
+        const first = (status: object) => signInWaysOf(status).firstAccount
+        expect(first({ studioUrl: SERVER, firstRun: true, bootstrapMode: 'token_required' })).toBe(
+            'token'
+        )
+        expect(first({ studioUrl: SERVER, firstRun: true, bootstrapMode: 'open' })).toBe('open')
+        // An older server does not say where its Studio is.
+        expect(first({ firstRun: true, bootstrapMode: 'token_required' })).toBe('token')
+        // Test servers go on accepting accounts after the first.
+        expect(first({ studioUrl: SERVER, firstRun: false, bootstrapMode: 'open' })).toBeNull()
     })
 
     it('leaves the password alone for an older server, or one that does not answer', async () => {

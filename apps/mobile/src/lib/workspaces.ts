@@ -168,9 +168,13 @@ interface WorkspaceRoutes {
 interface Routes {
     readonly workspaces: ((args: { readonly workspaceId: string }) => WorkspaceRoutes) & {
         readonly get: Call<
-            { readonly workspaces: readonly ListedWorkspace[] },
+            {
+                readonly workspaces: readonly ListedWorkspace[]
+                readonly canCreateWorkspace: boolean
+            },
             { readonly query: { readonly includeArchived: boolean } }
         >
+        readonly post: Call<{ readonly workspace: ListedWorkspace }, { readonly name: string }>
     }
 }
 
@@ -184,14 +188,28 @@ export const highestRole = (role: string): WorkspaceRole => {
     return (['owner', 'admin'] as const).find(one => roles.includes(one)) ?? 'member'
 }
 
-/** None for whoever may not list them, such as a key held to a few projects. */
-export async function listWorkspaces(client: PostdotClient): Promise<readonly ListedWorkspace[]> {
+export interface WorkspaceList {
+    readonly workspaces: readonly ListedWorkspace[]
+    /** Whoever runs the installation makes them. */
+    readonly canCreate: boolean
+}
+
+/** Empty for whoever may not list them, such as a key held to a few projects. */
+export async function readWorkspaces(client: PostdotClient): Promise<WorkspaceList> {
     try {
-        return read(await routes(client).get({ query: { includeArchived: false } })).workspaces
+        const { workspaces, canCreateWorkspace } = read(
+            await routes(client).get({ query: { includeArchived: false } })
+        )
+        return { workspaces, canCreate: canCreateWorkspace }
     } catch (caught) {
-        if (caught instanceof MobileApiError && caught.status === 403) return []
+        if (caught instanceof MobileApiError && caught.status === 403)
+            return { workspaces: [], canCreate: false }
         throw caught
     }
+}
+
+export async function createWorkspace(client: PostdotClient, name: string): Promise<string> {
+    return read(await routes(client).post({ name })).workspace.id
 }
 
 export async function renameWorkspace(client: PostdotClient, workspaceId: string, name: string) {
