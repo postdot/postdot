@@ -13,8 +13,8 @@ export type { AgenticAutomationSchedule }
  * Daylight-saving edges follow the wall clock: a local time skipped by a
  * spring-forward jump does not occur that day, so the run lands on the
  * next matching weekday; a fall-back repeated hour resolves to its first
- * occurrence. Eight days of candidates always contain a match because a
- * valid schedule names at least one weekday.
+ * occurrence. Allow a second week when the only selected
+ * weekday loses its scheduled time.
  */
 
 export class AutomationScheduleError extends Error {
@@ -153,7 +153,7 @@ function zonedInstant(
 export function nextAutomationRunAt(schedule: AgenticAutomationSchedule, fromMs: number): number {
     const days = new Set(schedule.daysOfWeek)
     const start = localPartsAt(fromMs, schedule.timeZone)
-    for (let offset = 0; offset < 8; offset++) {
+    for (let offset = 0; offset <= 14; offset++) {
         const base = new Date(Date.UTC(start.year, start.month - 1, start.day + offset))
         const year = base.getUTCFullYear()
         const month = base.getUTCMonth() + 1
@@ -167,7 +167,7 @@ export function nextAutomationRunAt(schedule: AgenticAutomationSchedule, fromMs:
         )
         if (instant !== null && instant > fromMs) return instant
     }
-    // Unreachable for a validated schedule: eight consecutive days always
-    // include a named weekday, and at most one can be swallowed by a jump.
+    // Unreachable for a validated schedule: two future occurrences of a
+    // named weekday cannot both be swallowed by a seasonal clock change.
     throw new AutomationScheduleError('This schedule has no next run.')
 }

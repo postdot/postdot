@@ -55,6 +55,10 @@ describe('automation schedule', () => {
         expect(nextAutomationRunAt(daily, Date.UTC(2026, 2, 7, 12, 0))).toBe(
             Date.UTC(2026, 2, 9, 6, 30)
         )
+        // A Sunday-only schedule must reach the Sunday after the gap.
+        expect(nextAutomationRunAt({ ...daily, daysOfWeek: [0] }, Date.UTC(2026, 2, 7, 12))).toBe(
+            Date.UTC(2026, 2, 15, 6, 30)
+        )
         // A time after the jump on the same Sunday still runs: 09:00 EDT.
         const morning = { daysOfWeek: [0], hour: 9, minute: 0, timeZone: 'America/New_York' }
         expect(nextAutomationRunAt(morning, Date.UTC(2026, 2, 7, 12, 0))).toBe(
