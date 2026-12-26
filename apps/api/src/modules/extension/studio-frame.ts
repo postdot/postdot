@@ -68,7 +68,9 @@ export function createStudioFrames({ store, secret, now = Date.now }: StudioFram
         ) as [string, string, number]
         if (expiresAt <= now()) return null
         const grant = await store.getGrant(grantId)
-        return grant === null || grant.revokedAt !== null ? null : { grantId, origin }
+        return grant === null || grant.revokedAt !== null
+            ? null
+            : { grantId, origin, projectId: grant.projectIds[0] }
     }
 
     return {
@@ -88,6 +90,8 @@ export function createStudioFrames({ store, secret, now = Date.now }: StudioFram
                 ? null
                 : {
                       origin: opened.origin,
+                      /** A project the extension was approved for, to start on. */
+                      projectId: opened.projectId,
                       cookie: sign('cookie', opened.grantId, opened.origin, cookieMs),
                       maxAge: cookieMs / 1_000,
                   }

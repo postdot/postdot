@@ -54,11 +54,15 @@ export function registerExtensionRoutes<const Routes extends Record<string, unkn
             async ({ query, status }) => {
                 const opened = await frames.open(query.ticket)
                 if (opened === null) return status(410, ended)
+                const start =
+                    opened.projectId === undefined
+                        ? ''
+                        : `?extensionProject=${encodeURIComponent(opened.projectId)}`
                 return new Response(null, {
                     status: 303,
                     headers: {
                         // Never an address of the caller's choosing.
-                        location: `${studioUrl ?? ''}/dashboard`,
+                        location: `${studioUrl ?? ''}/dashboard${start}`,
                         'cache-control': 'no-store',
                         'referrer-policy': 'no-referrer',
                         'set-cookie': `${studioFrameCookieName}=${opened.cookie}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${opened.maxAge}${secure ? '; Secure' : ''}`,

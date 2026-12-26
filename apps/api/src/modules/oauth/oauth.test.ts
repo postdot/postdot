@@ -1610,7 +1610,9 @@ describe('the browser extension', () => {
                 new Request(`${baseURL}/api/extension/studio?ticket=${ticket}`)
             )
             expect(opened.status).toBe(303)
-            expect(opened.headers.get('location')).toBe('http://localhost:5173/dashboard')
+            expect(opened.headers.get('location')).toBe(
+                `http://localhost:5173/dashboard?extensionProject=${fixture.project}`
+            )
             const holder = async (cookie: string) =>
                 (
                     await fixture.app.handle(

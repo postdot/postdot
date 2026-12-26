@@ -189,7 +189,7 @@ export const Route = createFileRoute('/dashboard')({
                 : projects.filter(project => project.workspaceId === scope.workspaceId)
         // A bare landing restores the last selected project (in any tab);
         // this shell renders only when no valid last project remains.
-        const rootProjectId = resolveDashboardRootProjectId({
+        const lastProjectId = resolveDashboardRootProjectId({
             isDashboardIndex,
             searchProjectId: deps.projectId,
             searchWorkspaceId: deps.workspaceId,
@@ -198,6 +198,12 @@ export const Route = createFileRoute('/dashboard')({
             workspaceProjectId: workspaceProjects[0]?.id,
             workspaceProjectCount: workspaceProjects.length,
         })
+        // In the extension the Assistant needs a project from the start: without a last one, the
+        // server names one the person approved for it.
+        const approvedId = new URLSearchParams(location.searchStr).get('extensionProject')
+        const rootProjectId =
+            lastProjectId ??
+            (isDashboardIndex ? (projects.find(({ id }) => id === approvedId)?.id ?? null) : null)
         if (rootProjectId !== null) {
             throw redirect({
                 to: '/dashboard/projects/$projectId/overview',

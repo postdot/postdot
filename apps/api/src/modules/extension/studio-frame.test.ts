@@ -14,7 +14,12 @@ function setUp(redirectUri = `https://${'a'.repeat(32)}.chromiumapp.org/`) {
         store: {
             getGrant: async id =>
                 id === 'grant'
-                    ? ({ id, clientId: 'c', revokedAt: state.revokedAt } as OAuthGrantRecord)
+                    ? ({
+                          id,
+                          clientId: 'c',
+                          projectIds: ['p'],
+                          revokedAt: state.revokedAt,
+                      } as unknown as OAuthGrantRecord)
                     : null,
             getClient: async () =>
                 ({ redirectUris: [redirectUri] }) as unknown as OAuthClientRecord,
@@ -51,7 +56,7 @@ test('a ticket opens Studio in that extension, until it is disconnected', async 
     const { frames, state, asked } = setUp()
     const ticket = await frames.ticket('grant', chromium)
     const opened = await frames.open(ticket!)
-    expect(opened?.origin).toBe(chromium)
+    expect(opened).toMatchObject({ origin: chromium, projectId: 'p' })
     state.now += 60 * 60_000
     expect(await asked(opened!.cookie)).toBe(chromium)
     state.revokedAt = state.now

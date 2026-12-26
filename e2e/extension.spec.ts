@@ -386,6 +386,8 @@ test('lends one tab to the Assistant, which asks before it presses a button', as
     let labsOn = false
     try {
         const { projectId, projectName } = await createAuthenticatedProject(studio)
+        // With several projects, the panel opens on one the extension was approved for.
+        await studio.request.post('/api/projects', { data: { name: 'Another project' } })
         const put = async (path: string, data: object) => {
             const response = await studio.request.put(path, { data })
             expect(response.ok(), await response.text()).toBe(true)

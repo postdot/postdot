@@ -52,7 +52,7 @@ a button of its own. One extension is let in, the one the person connected:
    installation at random, so there it is enough that the client returns to `extensions.allizom.org`,
    which only the browser can answer.
 2. It gets a ticket, signed, good for a minute. The frame opens `/api/extension/studio?ticket=`, which
-   sets a signed cookie and goes to Studio, always to the same page.
+   sets a signed cookie and goes to Studio, on the last project of the person or one they approved.
 3. With that cookie, and as long as the connection lives, Studio answers
    `frame-ancestors <that address>`. Revoked or disconnected, it is refused again at the next page.
 
