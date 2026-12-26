@@ -55,9 +55,23 @@ for (const engine of testEngines) {
                     metadataJson: JSON.stringify({ assigneeUserId: 'reader', postId: 'post' }),
                     createdAt: at,
                 })
-            const notifications = createNotificationStore(database, { now: () => at })
+            const notify = (id: string, kind: string) =>
+                insertRow(database, 'notifications', {
+                    id: `notice-${id}`,
+                    projectId: project.id,
+                    recipientUserId: 'reader',
+                    recipientActorId: actor.id,
+                    sourceEventId: id,
+                    kind,
+                    severity: 'error',
+                    subjectType: 'publication',
+                    subjectId: `publication-${id}`,
+                    title: 'Title',
+                    body: 'Body',
+                    createdAt: at,
+                })
             await append('before', 'publication.execution.failed', 'publication', actor.id)
-            await notifications.project(project.id)
+            await notify('before', 'publication_failed')
             await sql.exec(`
                 insert into user_notification_preferences
                     (id, user_id, event_kind, channel, enabled, created_at, updated_at)
@@ -76,7 +90,8 @@ for (const engine of testEngines) {
 
             await append('assigned', 'post.assigned', 'post', 'colleague')
             await append('after', 'publication.execution.failed', 'publication', actor.id)
-            await expect(notifications.project(project.id)).rejects.toThrow()
+            // The schema of that time refused the kind, which is what stopped the project.
+            await expect(notify('assigned', 'post_assigned')).rejects.toThrow()
 
             const contents = async () =>
                 Promise.all(
