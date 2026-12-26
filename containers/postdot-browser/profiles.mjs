@@ -1,4 +1,4 @@
-// cspell:ignore nolisten NEWUSER Headful infobars
+// cspell:ignore NEWUSER infobars omnibox
 import { execFile, spawn } from 'node:child_process'
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto'
 import { once } from 'node:events'
@@ -8,6 +8,7 @@ import { setTimeout as delay } from 'node:timers/promises'
 import { promisify } from 'node:util'
 
 import { logError, sessionRef } from './log.mjs'
+import { readMemoryRatio, tightMemoryRatio } from './memory.mjs'
 
 const runExecFile = promisify(execFile)
 export const defaultMaxArchiveBytes = 200 * 1024 * 1024
@@ -27,7 +28,14 @@ const defaultIdleMs = 5 * 60_000
 export const defaultMaxProfileAgeMs = 60 * 60_000
 export const defaultRecycleQuietMs = 2 * 60_000
 const defaultCheckpointIntervalMs = 60_000
-const defaultMaxSlots = 4
+/** How long a tab stays out of sight before its page is closed. */
+export const defaultTabSleepMs = 5 * 60_000
+/** The same two waits when the container is short of memory. */
+const tightTabSleepMs = 15_000
+const tightIdleMs = 60_000
+const defaultMaxSlots = 6
+/** Closed browsers whose tabs are remembered for their next opening. */
+const maxPendingRestores = 32
 const defaultMaxSlotsPerUser = 2
 const defaultMaxQueueDepth = 16
 const defaultMaxTotalQueued = 32
@@ -93,19 +101,23 @@ export function isSandboxFailureMessage(stderr) {
     )
 }
 
-export function buildChromiumArgs(directory, slot, { allowUnsandboxed = false } = {}) {
+export function buildChromiumArgs(directory, { allowUnsandboxed = false } = {}) {
     return [
-        '-a',
-        '-n',
-        String(100 + slot),
-        '-s',
-        '-screen 0 1366x900x24 -nolisten tcp',
-        '/usr/bin/chromium',
         ...(allowUnsandboxed ? ['--no-sandbox'] : []),
+        // The full browser with its own window, drawn in memory instead of
+        // on an X server. This is not --headless: the user agent, client
+        // hints and `window.chrome` stay Chromium's own (SPEC-022).
+        '--ozone-platform=headless',
+        '--ozone-override-screen-size=1366,900',
+        // No X server means no mouse to detect: say there is one, or sites
+        // hide what they show on hover.
+        '--blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4',
+        // Pages Chromium keeps ready for a person at its own window: address
+        // bar suggestions (about 40 MB per browser) and a spare renderer.
+        '--disable-features=WebUIOmniboxPopup,WebUIOmniboxAimPopup,WebUIOmniboxFullPopup,SpareRendererForSitePerProcess',
         '--no-first-run',
         '--no-default-browser-check',
-        // Headful under Xvfb (never --headless): reports the real Chrome
-        // user agent (SPEC-022). The AutomationControlled blink feature
+        // The AutomationControlled blink feature
         // must stay disabled: the container fingerprint check observed
         // navigator.webdriver=true on this CDP-connected launch path
         // without it, so it is load-bearing here, not redundant.
@@ -116,7 +128,7 @@ export function buildChromiumArgs(directory, slot, { allowUnsandboxed = false } 
         // Bound the on-disk caches: cached pages count toward the
         // container memory limit, and /run/chromium is a shared 512MiB
         // tmpfs in the shipped manifests, so 32MiB per profile keeps
-        // four profiles inside it (issue #394 measurements).
+        // every profile inside it (issue #394 measurements).
         '--disk-cache-size=33554432',
         '--media-cache-size=33554432',
         '--proxy-server=http://127.0.0.1:3128',
@@ -196,7 +208,7 @@ function parseChromiumVersion(product) {
 }
 
 /**
- * Builds the desktop presentation for one profile. Headful Chromium already
+ * Builds the desktop presentation for one profile. Chromium already
  * reports its real user agent and client hints, so those stay untouched
  * (userAgent null). Only a product that itself reports Headless gets a
  * derived Chrome UA and UA-CH brands from the actual Chromium version, so
@@ -501,6 +513,68 @@ export const maxLivePages = 8
  */
 export const maxTrackedOpenedTabs = 64
 
+/** Tabs remembered while asleep, per profile. Matches the API's tabs per set, doubled. */
+const maxSleepingTabs = 24
+/** Largest page session storage kept for a sleeping tab, in characters. */
+const maxSleepingStorage = 256 * 1024
+
+/**
+ * Runs inside a page. Says whether closing it would lose something a person
+ * or a sign-in needs, and what to give back when the tab is opened again.
+ */
+function describePageForSleep(maxStorage) {
+    const sendable = form =>
+        Boolean(form?.querySelector('button:not([type="button"]), input[type="submit"]'))
+    const fields = [...document.querySelectorAll('input, textarea')]
+    const typed = fields.some(
+        field =>
+            !['hidden', 'submit', 'button', 'reset', 'image'].includes(field.type) &&
+            (['checkbox', 'radio'].includes(field.type)
+                ? // Display settings are also boxes set by the page itself:
+                  // only a form that can be sent holds a person's choice.
+                  field.checked !== field.defaultChecked && sendable(field.form)
+                : field.value !== '')
+    )
+    const written = [...document.querySelectorAll('[contenteditable]')].some(
+        element => element.isContentEditable && element.textContent.trim() !== ''
+    )
+    const signingIn =
+        document.querySelector('input[type="password"], input[autocomplete="one-time-code"]') !==
+        null
+    const playing = [...document.querySelectorAll('video, audio')].some(
+        media => !media.paused && !media.muted
+    )
+    let storage = null
+    try {
+        if (sessionStorage.length > 0) storage = JSON.stringify({ ...sessionStorage })
+    } catch {}
+    return {
+        linked: window.opener !== null,
+        busy:
+            typed ||
+            written ||
+            signingIn ||
+            playing ||
+            (storage !== null && storage.length > maxStorage),
+        storage,
+        scroll: [window.scrollX, window.scrollY],
+    }
+}
+
+async function withTimeout(promise, timeoutMs) {
+    let timer
+    try {
+        return await Promise.race([
+            promise,
+            new Promise((_resolve, reject) => {
+                timer = setTimeout(() => reject(new Error('Page did not answer')), timeoutMs)
+            }),
+        ])
+    } finally {
+        clearTimeout(timer)
+    }
+}
+
 /**
  * @param {any} context Playwright browser context (or a test fake with the same shape).
  * @param {{maxLivePages?: number, onCurrentChange?: (page: any, previous: any, reason: string) => void, onPopupBlocked?: (page: any) => void, presentation?: () => any, shouldAutoActivate?: (page: any) => boolean}} [options]
@@ -523,6 +597,10 @@ export async function createPageTracker(context, options = {}) {
     const entries = new WeakMap()
     const currentListeners = new Set()
     const blockedListeners = new Set()
+    // Tabs whose page was closed to give its memory back. They are still
+    // tabs: showing one opens its address again (SPEC-022, sleeping tabs).
+    const sleeping = []
+    const outOfSightSince = new WeakMap()
     const maxLive = options.maxLivePages ?? maxLivePages
     let current
     // Popup auto-activation consent, installed by the stream hub while a
@@ -652,9 +730,7 @@ export async function createPageTracker(context, options = {}) {
                         // and let the drain decide site-opened there.
                         record.openerAbsent = typeof page.opener !== 'function'
                         record.openerPromise = Promise.resolve()
-                            .then(() =>
-                                typeof page.opener === 'function' ? page.opener() : null
-                            )
+                            .then(() => (typeof page.opener === 'function' ? page.opener() : null))
                             .then(opener => opener ?? null)
                             .catch(() => null)
                         record.page = null
@@ -748,26 +824,143 @@ export async function createPageTracker(context, options = {}) {
         return true
     }
 
+    function sameAddress(left, right) {
+        try {
+            const [a, b] = [new URL(left), new URL(right)]
+            return a.origin === b.origin && a.pathname === b.pathname
+        } catch {
+            return false
+        }
+    }
+
     function findPageByUrl(url) {
         const alive = pages.filter(candidate => !candidate.isClosed())
-        const exact = alive.find(candidate => pageUrl(candidate) === url)
-        if (exact) return exact
-        let target
-        try {
-            target = new URL(url)
-        } catch {
-            return null
-        }
         return (
-            alive.find(candidate => {
-                try {
-                    const parsed = new URL(pageUrl(candidate))
-                    return parsed.origin === target.origin && parsed.pathname === target.pathname
-                } catch {
-                    return false
-                }
-            }) ?? null
+            alive.find(candidate => pageUrl(candidate) === url) ??
+            alive.find(candidate => sameAddress(pageUrl(candidate), url)) ??
+            null
         )
+    }
+
+    function rememberSleeping(tab) {
+        sleeping.push(tab)
+        if (sleeping.length > maxSleepingTabs) sleeping.shift()
+    }
+
+    /**
+     * Closes the pages nobody has looked at for `idleMs` and remembers their
+     * tabs. A page stays open while it is current, holds typed text, asks for
+     * a password or a code, plays sound, or is linked to another page through
+     * `window.opener` (a sign-in popup and the page waiting for it). A page
+     * that cannot answer stays open too. Returns how many were closed.
+     */
+    async function sleepIdlePages({ idleMs, now = Date.now(), answerTimeoutMs = 2000 }) {
+        const live = pages.filter(page => !page.isClosed())
+        const due = []
+        for (const page of live) {
+            if (page === current) {
+                outOfSightSince.delete(page)
+                continue
+            }
+            if (!outOfSightSince.has(page)) outOfSightSince.set(page, now)
+            if (now - outOfSightSince.get(page) >= idleMs) due.push(page)
+        }
+        if (due.length === 0) return 0
+        const states = new Map()
+        await Promise.all(
+            live.map(async page => {
+                try {
+                    const [main, ...frames] = await withTimeout(
+                        Promise.all(
+                            page
+                                .frames()
+                                .map(frame =>
+                                    frame.evaluate(describePageForSleep, maxSleepingStorage)
+                                )
+                        ),
+                        answerTimeoutMs
+                    )
+                    states.set(page, { ...main, busy: main.busy || frames.some(f => f.busy) })
+                } catch {}
+            })
+        )
+        const linked = new Set()
+        for (const page of live) {
+            if (states.get(page)?.linked === false) continue
+            linked.add(page)
+            linked.add(await openerOf(page))
+        }
+        let closedCount = 0
+        for (const page of due) {
+            const state = states.get(page)
+            const url = pageUrl(page)
+            if (!state || state.busy || linked.has(page) || !/^https?:/.test(url)) continue
+            const title = await withTimeout(page.title(), answerTimeoutMs).catch(() => '')
+            if (page === current || page.isClosed() || pageUrl(page) !== url) continue
+            rememberSleeping({
+                url,
+                title: String(title).slice(0, 500),
+                storage: state.storage,
+                scroll: state.scroll,
+            })
+            await page.close().catch(() => {})
+            closedCount++
+        }
+        return closedCount
+    }
+
+    async function wake(tab, timeoutMs) {
+        const page = await context.newPage()
+        if (!setCurrent(page)) return null
+        let cdp
+        let script
+        if (tab.storage) {
+            // Session storage goes back before the site's own code runs, on
+            // its own origin only, then the script is taken out again.
+            try {
+                cdp = await context.newCDPSession(page)
+                await cdp.send('Page.enable')
+                const origin = JSON.stringify(new URL(tab.url).origin)
+                script = await cdp.send('Page.addScriptToEvaluateOnNewDocument', {
+                    source: `if (window === top && location.origin === ${origin}) for (const [key, value] of Object.entries(JSON.parse(${JSON.stringify(tab.storage)}))) sessionStorage.setItem(key, value)`,
+                })
+            } catch {}
+        }
+        try {
+            await page.goto(tab.url, { waitUntil: 'domcontentloaded', timeout: timeoutMs })
+            if (tab.scroll) {
+                await page.evaluate(([x, y]) => window.scrollTo(x, y), tab.scroll)
+            }
+        } catch {
+            // The tab shows whatever loaded, like any other slow page.
+        } finally {
+            if (script) {
+                await cdp
+                    .send('Page.removeScriptToEvaluateOnNewDocument', {
+                        identifier: script.identifier,
+                    })
+                    .catch(() => {})
+            }
+            await cdp?.detach().catch(() => {})
+        }
+        return page.isClosed() ? null : page
+    }
+
+    /**
+     * Shows the tab recorded at `url`: its live page when there is one, or
+     * its sleeping tab opened again. An exact address wins over one that
+     * differs only by its query. Null when no tab matches.
+     */
+    async function showByUrl(url, timeoutMs = 15_000) {
+        const live = findPageByUrl(url)
+        const exact = live && pageUrl(live) === url
+        const asleep = exact
+            ? undefined
+            : (sleeping.find(tab => tab.url === url) ??
+              (live ? undefined : sleeping.find(tab => sameAddress(tab.url, url))))
+        if (!asleep) return live && setCurrent(live) ? live : null
+        sleeping.splice(sleeping.indexOf(asleep), 1)
+        return wake(asleep, timeoutMs)
     }
 
     for (const existing of context.pages()) {
@@ -893,8 +1086,8 @@ export async function createPageTracker(context, options = {}) {
         },
         /**
          * Tab snapshot for a profile restart: live page addresses in
-         * order plus which one is current. Addresses and titles only,
-         * so the snapshot retains no page objects.
+         * order plus which one is current, then the sleeping tabs. It
+         * retains no page objects.
          */
         async snapshotPages() {
             const live = pages.filter(page => !page.isClosed())
@@ -906,45 +1099,27 @@ export async function createPageTracker(context, options = {}) {
                 } catch {}
                 tabs.push({ url: pageUrl(page), title: String(title).slice(0, 500) })
             }
-            return { tabs, activeIndex: current ? live.indexOf(current) : -1 }
+            return {
+                tabs: [...tabs, ...sleeping],
+                activeIndex: current ? live.indexOf(current) : -1,
+            }
         },
         /**
-         * Recreates snapshot tabs as live pages (bounded by the live
-         * page cap) and makes the recorded current tab current again,
-         * so tab records and address-based activation keep working
-         * across a restart. Navigation is best effort per tab.
+         * Opens the snapshot's current tab again and leaves the others
+         * asleep until somebody shows them, so a restart costs one page
+         * however many tabs there were.
          */
         async restorePages(snapshot) {
-            const tabs = Array.isArray(snapshot?.tabs) ? snapshot.tabs : []
-            const restoredByIndex = []
-            let restoredCount = 0
+            const tabs = (Array.isArray(snapshot?.tabs) ? snapshot.tabs : []).map(tab =>
+                /^https?:/.test(tab?.url) ? tab : null
+            )
+            const active = tabs[snapshot?.activeIndex] ?? tabs.find(Boolean)
+            if (!active) return 0
             for (const tab of tabs) {
-                if (
-                    restoredCount >= maxLive ||
-                    !tab ||
-                    typeof tab.url !== 'string' ||
-                    !tab.url ||
-                    tab.url === 'about:blank'
-                ) {
-                    restoredByIndex.push(null)
-                    continue
-                }
-                try {
-                    const page = await context.newPage()
-                    attach(page)
-                    await page
-                        .goto?.(tab.url, { waitUntil: 'domcontentloaded', timeout: 15_000 })
-                        .catch(() => {})
-                    restoredByIndex.push(page)
-                    restoredCount++
-                } catch {
-                    restoredByIndex.push(null)
-                }
+                if (tab && tab !== active) rememberSleeping(tab)
             }
-            const active =
-                restoredByIndex[snapshot?.activeIndex] ?? restoredByIndex.find(Boolean)
-            if (active) setCurrent(active)
-            return restoredCount
+            await wake(active, 15_000)
+            return tabs.filter(Boolean).length
         },
         /** Site-opened page events seen so far (late-popup waits key on this). */
         get openedEventCount() {
@@ -967,15 +1142,10 @@ export async function createPageTracker(context, options = {}) {
         openerOf,
         setCurrent,
         findPageByUrl,
-        /**
-         * Activates the live page for a tab URL without navigating. Returns
-         * the page, or null when no live page matches (the caller then
-         * navigates the current page, the phase 1 materialization).
-         */
-        activateByUrl(url) {
-            const found = findPageByUrl(url)
-            if (!found) return null
-            return setCurrent(found) ? found : null
+        sleepIdlePages,
+        showByUrl,
+        get sleepingCount() {
+            return sleeping.length
         },
         /** Tracks a page discovered outside the page event (CDP targets). */
         trackDiscovered(page) {
@@ -1025,15 +1195,11 @@ export async function openProfile(
             HOME: directory,
             PATH: '/usr/bin:/bin',
         }
-        child = spawn(
-            '/usr/bin/xvfb-run',
-            buildChromiumArgs(directory, slot, { allowUnsandboxed }),
-            {
-                env,
-                detached: true,
-                stdio: ['ignore', 'ignore', 'pipe'],
-            }
-        )
+        child = spawn('/usr/bin/chromium', buildChromiumArgs(directory, { allowUnsandboxed }), {
+            env,
+            detached: true,
+            stdio: ['ignore', 'ignore', 'pipe'],
+        })
         let startupStderr = ''
         let capturingStderr = true
         child.stderr?.on('data', chunk => {
@@ -1280,6 +1446,8 @@ export function createProfiles(options = {}) {
     const profilesDir = options.profilesDir ?? '/profiles'
     const maxAgeMs = options.maxAgeMs ?? defaultMaxProfileAgeMs
     const recycleQuietMs = options.recycleQuietMs ?? defaultRecycleQuietMs
+    const tabSleepMs = options.tabSleepMs ?? defaultTabSleepMs
+    const memoryRatio = options.memoryRatio ?? readMemoryRatio
     const isProtected = options.isProtected ?? (() => false)
     const protectionChecks = []
     const closeListeners = []
@@ -1413,22 +1581,33 @@ export function createProfiles(options = {}) {
         }
     }
 
-    // Saves, closes, and reopens one profile with its tabs restored.
-    // The snapshot is recorded before closing and applied on reopen;
-    // if the reopen cannot happen now, the next open applies it.
+    // Saves and closes one profile and remembers its tabs: the next open
+    // gives them back and the next command reports `restarted`.
+    async function putAway(id, profile) {
+        let snapshot = { tabs: [], activeIndex: -1 }
+        try {
+            snapshot = (await profile.pageTracker?.snapshotPages?.()) ?? snapshot
+        } catch {}
+        pendingRestores.delete(id)
+        pendingRestores.set(id, snapshot)
+        for (const oldest of pendingRestores.keys()) {
+            if (pendingRestores.size <= maxPendingRestores) break
+            pendingRestores.delete(oldest)
+            restartedPending.delete(oldest)
+        }
+        await emitRestart(id, 'closing', profile)
+        await close(id, { save: true, restart: true })
+        restartedPending.add(id)
+    }
+
+    // Saves, closes, and reopens one profile with its tabs restored. If the
+    // reopen cannot happen now, the next open applies the snapshot.
     async function restartProfile(id) {
         const current = active.get(id)
         if (!current || !current.isAlive()) return false
         const key = keys.get(id)
         if (!key) return false
-        let snapshot = { tabs: [], activeIndex: -1 }
-        try {
-            snapshot = (await current.pageTracker?.snapshotPages?.()) ?? snapshot
-        } catch {}
-        pendingRestores.set(id, snapshot)
-        await emitRestart(id, 'closing', current)
-        await close(id, { save: true, restart: true })
-        restartedPending.add(id)
+        await putAway(id, current)
         let reopened
         try {
             reopened = await openFresh(id, key)
@@ -1439,6 +1618,46 @@ export function createProfiles(options = {}) {
         return true
     }
 
+    async function memoryIsTight() {
+        return ((await memoryRatio()) ?? 0) >= tightMemoryRatio
+    }
+
+    function sleepTabs(id, idleMs) {
+        return enqueue(id, async () => {
+            const profile = active.get(id)
+            if (!profile?.isAlive() || protectedNow(id)) return
+            await profile.pageTracker?.sleepIdlePages?.({ idleMs, now: now() })
+        }).catch(() => {})
+    }
+
+    // Room for one more browser when memory is short: tabs out of sight go to
+    // sleep, and browsers nobody has used for a minute are saved and closed.
+    // Only profiles with nothing queued are touched, so two openings never
+    // wait for each other.
+    async function makeRoom() {
+        if (active.size === 0 || !(await memoryIsTight())) return
+        const resting = [...active].filter(([id]) => !operations.has(id) && !protectedNow(id))
+        await Promise.all(
+            resting.map(([id, profile]) =>
+                now() - (profile.lastUsed ?? 0) >= tightIdleMs
+                    ? enqueue(id, () => {
+                          const current = active.get(id)
+                          return current && putAway(id, current)
+                      }).catch(() => {
+                          logError('browser.profile.save_failed', { session: sessionRef(id) })
+                      })
+                    : sleepTabs(id, 0)
+            )
+        )
+        if (await memoryIsTight()) {
+            throw new BrowserLimitError(
+                429,
+                'Browser worker is short of memory; try again shortly',
+                'WORKER_FULL'
+            )
+        }
+    }
+
     function recycleEligible(id, profile) {
         if (protectedNow(id)) return false
         const openedAt = profile.openedAt ?? 0
@@ -1447,7 +1666,10 @@ export function createProfiles(options = {}) {
         return now() - activityAt >= recycleQuietMs
     }
 
-    function sweepOnce() {
+    async function sweepOnce() {
+        const tight = await memoryIsTight()
+        const idleLimitMs = tight ? Math.min(idleMs, tightIdleMs) : idleMs
+        const sleepAfterMs = tight ? Math.min(tabSleepMs, tightTabSleepMs) : tabSleepMs
         for (const [id, profile] of active) {
             if (operations.has(id)) continue
             const dead = !profile.isAlive()
@@ -1464,7 +1686,7 @@ export function createProfiles(options = {}) {
                 })
                 continue
             }
-            if (dead || (!protectedNow(id) && now() - (profile.lastUsed ?? 0) >= idleMs)) {
+            if (dead || (!protectedNow(id) && now() - (profile.lastUsed ?? 0) >= idleLimitMs)) {
                 void enqueue(id, async () => {
                     const current = active.get(id)
                     if (!current) return
@@ -1472,8 +1694,9 @@ export function createProfiles(options = {}) {
                         await close(id, { save: false })
                         return
                     }
-                    if (protectedNow(id) || now() - (current.lastUsed ?? 0) < idleMs) return
-                    await close(id, { save: true })
+                    if (protectedNow(id) || now() - (current.lastUsed ?? 0) < idleLimitMs) return
+                    if (now() - (current.lastUsed ?? 0) < idleMs) await putAway(id, current)
+                    else await close(id, { save: true })
                 }).catch(() => {
                     logError('browser.profile.save_failed', { session: sessionRef(id) })
                 })
@@ -1490,6 +1713,9 @@ export function createProfiles(options = {}) {
                 }).catch(() => {
                     logError('browser.profile.checkpoint_failed', { session: sessionRef(id) })
                 })
+            }
+            if (!protectedNow(id) && profile.pageTracker?.listPages?.().length > 1) {
+                void sleepTabs(id, sleepAfterMs)
             }
         }
     }
@@ -1592,6 +1818,7 @@ export function createProfiles(options = {}) {
                         profile = undefined
                     }
                     if (!profile) {
+                        await makeRoom()
                         profile = await openFresh(id, key)
                     }
 
@@ -1709,6 +1936,9 @@ export function createProfiles(options = {}) {
             if (stopping) throw new Error('Browser worker is stopping')
             await enqueue(id, async () => {
                 await close(id, { save: false }).catch(() => {})
+                // Signing out forgets the tabs of a browser put away, too.
+                pendingRestores.delete(id)
+                restartedPending.delete(id)
                 await rm(`${profilesDir}/${id}.aes`, { force: true }).catch(() => {})
             })
         },

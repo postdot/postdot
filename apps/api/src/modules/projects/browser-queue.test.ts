@@ -8,7 +8,7 @@ import {
 } from './browser-queue'
 
 /**
- * The browser start queue (SPEC-022 PR 5): four live sessions per
+ * The browser start queue (SPEC-022 PR 5): six live sessions per
  * installation, two per project, two per person, sixteen waiting, thirty
  * seconds at most, and a cancel that removes the request.
  *
@@ -38,27 +38,29 @@ function start(
 }
 
 describe('browser start queue', () => {
-    test('admits four sessions installation-wide and queues the fifth with its position', () => {
+    test('admits six sessions installation-wide and queues the seventh with its position', () => {
         const queue = createBrowserSessionQueue()
-        const live = ['a', 'b', 'c', 'd'].map(project => start(queue, project, `person-${project}`))
+        const live = ['a', 'b', 'c', 'd', 'e', 'f'].map(project =>
+            start(queue, project, `person-${project}`)
+        )
         for (const result of live) {
             expect(result.state).toBe('ready')
             expect(result.position).toBe(0)
         }
 
-        const fifth = queue.request({ projectId: 'e', userId: 'person-e', profile: 'default' })
-        expect(fifth.state).toBe('queued')
-        expect(fifth.position).toBe(1)
-        expect(fifth.waiting).toBe(1)
-        expect(fifth.maxWaitMs).toBe(browserQueueLimits.maxWaitMs)
+        const seventh = queue.request({ projectId: 'g', userId: 'person-g', profile: 'default' })
+        expect(seventh.state).toBe('queued')
+        expect(seventh.position).toBe(1)
+        expect(seventh.waiting).toBe(1)
+        expect(seventh.maxWaitMs).toBe(browserQueueLimits.maxWaitMs)
 
-        const sixth = queue.request({ projectId: 'f', userId: 'person-f', profile: 'default' })
-        expect(sixth.position).toBe(2)
+        const eighth = queue.request({ projectId: 'h', userId: 'person-h', profile: 'default' })
+        expect(eighth.position).toBe(2)
 
         // Releasing one live slot gives it to the head of the line.
         queue.release(live[0]!.ticket!)
-        expect(queue.status(fifth.ticket!)?.state).toBe('ready')
-        expect(queue.status(sixth.ticket!)?.state).toBe('queued')
+        expect(queue.status(seventh.ticket!)?.state).toBe('ready')
+        expect(queue.status(eighth.ticket!)?.state).toBe('queued')
     })
 
     test('two sessions per project and two per person, whichever comes first', () => {
