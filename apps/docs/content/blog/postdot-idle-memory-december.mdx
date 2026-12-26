@@ -1,0 +1,88 @@
+---
+title: 'Postdot uses 39 MiB at idle, down from 87'
+description: 'We measured every step from alpha 7 to 0.12 on the same machine. Memory fell by more than half, and the image to download grew.'
+date: '2026-12-26'
+author: Hakim Saoudi
+---
+
+In November we published [the idle memory of Postdot and Postiz](/blog/postdot-postiz-idle-memory).
+Postdot has gained a lot since that release: an assistant, an image editor, more networks and
+a phone app that talks to the same server. We wanted to know what all of it costs to an
+installation that is waiting for its next post, so we measured again.
+
+Postdot 0.12 uses **39 MiB** at idle. The version we measured in November, 0.1.0-alpha.7,
+uses 87 MiB in the same test.
+
+## Release by release
+
+Each row is a new installation with SQLite and local files, one container and nothing in it.
+
+| Release       | Mean idle memory | Image on disk |
+| ------------- | ---------------: | ------------: |
+| 0.1.0-alpha.7 |           87 MiB |        219 MB |
+| 0.5.0         |           88 MiB |        227 MB |
+| 0.6.0         |           86 MiB |        233 MB |
+| 0.7.0         |           90 MiB |        253 MB |
+| 0.8.0         |           92 MiB |        255 MB |
+| 0.9.1         |           38 MiB |        471 MB |
+| 0.10.0        |           39 MiB |        472 MB |
+| 0.11.1        |           39 MiB |        472 MB |
+| 0.12.0        |       **39 MiB** |        476 MB |
+
+Memory crept up to 92 MiB by 0.8. Then 0.9 changed two things at once: Postdot moved
+to Bun 1.5, and its server became one compiled program instead of files that Bun reads and
+compiles when it starts. We did not measure them apart, so we cannot say how much each one
+brought.
+
+## What it costs
+
+The image nearly doubled in the same release, from 255 to 471 MB. A compiled server carries
+its own copy of Bun, and the image keeps another for its tools. You download it once per
+update, and it stays on the disk rather than in memory.
+
+Postdot also takes a little longer to be ready: about 1.7 seconds for a new 0.12
+installation, against 1.0 for alpha 7. Its new database is larger too, 6.9 MB instead of 1.5,
+because it has more to keep track of.
+
+## With posts, and after some work
+
+An empty installation is the easy case, so we tried two others.
+
+| Installation                           |   0.5.0 | 0.12.0 |
+| -------------------------------------- | ------: | -----: |
+| Empty                                  |  88 MiB | 39 MiB |
+| 5,000 scheduled posts, after a restart |       - | 39 MiB |
+| The same, after a session of work      | 106 MiB | 54 MiB |
+
+Five thousand posts change nothing at idle: they stay in the database until somebody asks
+for them. The last row does ask. A script opened Studio's files, read the first thousand
+posts ten times over and opened thirty of them in the editor each time. A minute after it
+stopped, 0.12 held 54 MiB.
+
+This is the memory of the server alone. The optional browser that agents can use runs in its
+own container, and is not counted here.
+
+## How we measured it
+
+We ran the tests on December 25, 2026, on an AMD Ryzen 7 5800X workstation with 32 GB of RAM
+and Docker 29.10. Every image is the published one. Each figure is the mean of three
+installations, each made from nothing, left alone for a minute after it was ready, then read
+16 times, five seconds apart.
+
+Our first attempt was wrong. The machine was busy, and the figures changed too much from one
+round to the next to be trusted. We added what the system moves to its swap to each reading,
+since `docker stats` leaves it out, and started again. It stayed at zero for every figure on
+this page.
+
+Two differences with November: installations of several versions ran side by side, and other
+programs were running on the machine. Alpha 7 used 83 MiB then and 87 now, which gives an
+idea of what that changes. We did not measure Postiz again, so this page does not compare
+the two products.
+
+The [raw readings, the script and the image digests](/research/idle-memory-2026-12-25/README.md)
+are published with this article.
+
+## Try it
+
+[Install Postdot with one command](/docs/installation) on a server you already have. If you
+run it already, [update it](/docs/upgrade): nothing needs to be configured to use less memory.

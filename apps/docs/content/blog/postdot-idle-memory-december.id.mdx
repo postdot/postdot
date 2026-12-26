@@ -1,0 +1,92 @@
+---
+title: 'Postdot menggunakan 39 MiB saat idle, turun dari 87'
+description: 'Kami mengukur setiap langkah dari alpha 7 hingga 0.12 di mesin yang sama. Memori turun lebih dari separuh, dan image yang diunduh membesar.'
+date: '2026-12-26'
+author: Hakim Saoudi
+---
+
+Pada bulan November kami menerbitkan [memori idle Postdot dan Postiz](/blog/postdot-postiz-idle-memory).
+Sejak rilis itu, Postdot mendapat banyak tambahan: asisten, editor gambar, lebih banyak
+jejaring, dan aplikasi ponsel yang terhubung ke server yang sama. Kami ingin tahu berapa
+biaya semua itu bagi instalasi yang sedang menunggu postingan berikutnya, jadi kami
+mengukurnya lagi.
+
+Postdot 0.12 menggunakan **39 MiB** saat idle. Versi yang kami ukur pada bulan November,
+0.1.0-alpha.7, menggunakan 87 MiB dalam pengujian yang sama.
+
+## Rilis demi rilis
+
+Setiap baris adalah instalasi baru dengan SQLite dan file lokal, satu container, dan
+tanpa isi apa pun.
+
+| Rilis         | Rata-rata memori idle | Image di disk |
+| ------------- | --------------------: | ------------: |
+| 0.1.0-alpha.7 |                87 MiB |        219 MB |
+| 0.5.0         |                88 MiB |        227 MB |
+| 0.6.0         |                86 MiB |        233 MB |
+| 0.7.0         |                90 MiB |        253 MB |
+| 0.8.0         |                92 MiB |        255 MB |
+| 0.9.1         |                38 MiB |        471 MB |
+| 0.10.0        |                39 MiB |        472 MB |
+| 0.11.1        |                39 MiB |        472 MB |
+| 0.12.0        |            **39 MiB** |        476 MB |
+
+Memori merangkak naik hingga 92 MiB pada versi 0.8. Lalu 0.9 mengubah dua hal sekaligus:
+Postdot berpindah ke Bun 1.5, dan servernya menjadi satu program terkompilasi, bukan lagi
+file yang dibaca dan dikompilasi Bun saat mulai berjalan. Kami tidak mengukurnya secara
+terpisah, jadi kami tidak bisa mengatakan seberapa besar kontribusi masing-masing.
+
+## Apa biayanya
+
+Image-nya hampir dua kali lipat pada rilis yang sama, dari 255 menjadi 471 MB. Server
+yang dikompilasi membawa salinan Bun miliknya sendiri, dan image tersebut menyimpan satu
+salinan lagi untuk alat-alatnya. Anda mengunduhnya sekali per pembaruan, dan itu tinggal
+di disk, bukan di memori.
+
+Postdot juga butuh waktu sedikit lebih lama untuk siap: sekitar 1,7 detik untuk instalasi
+0.12 baru, dibanding 1,0 untuk alpha 7. Database barunya juga lebih besar, 6,9 MB
+dibanding 1,5, karena ada lebih banyak hal yang harus dicatat.
+
+## Dengan postingan, dan setelah sedikit kerja
+
+Instalasi kosong adalah kasus yang mudah, jadi kami mencoba dua kasus lain.
+
+| Instalasi                                     |   0.5.0 | 0.12.0 |
+| --------------------------------------------- | ------: | -----: |
+| Kosong                                        |  88 MiB | 39 MiB |
+| 5.000 postingan terjadwal, setelah restart    |       - | 39 MiB |
+| Sama seperti di atas, setelah satu sesi kerja | 106 MiB | 54 MiB |
+
+Lima ribu postingan tidak mengubah apa pun saat idle: semuanya tetap berada di database
+sampai ada yang memintanya. Baris terakhir memintanya. Sebuah skrip membuka file Studio,
+membaca seribu postingan pertama sepuluh kali berturut-turut, dan setiap kali membuka tiga
+puluh di antaranya di editor. Satu menit setelah berhenti, 0.12 menahan 54 MiB.
+
+Ini adalah memori server saja. Browser opsional yang dapat digunakan agent berjalan di
+container-nya sendiri dan tidak dihitung di sini.
+
+## Cara kami mengukurnya
+
+Kami menjalankan pengujian pada 25 Desember 2026 di workstation AMD Ryzen 7 5800X dengan
+RAM 32 GB dan Docker 29.10. Setiap image adalah image yang dipublikasikan. Setiap angka
+adalah rata-rata dari tiga instalasi, masing-masing dibuat dari nol, dibiarkan tenang
+selama satu menit setelah siap, lalu dibaca 16 kali dengan jarak lima detik.
+
+Percobaan pertama kami salah. Mesin sedang sibuk, dan angkanya berubah terlalu jauh dari
+satu putaran ke putaran berikutnya untuk bisa dipercaya. Kami menambahkan apa yang
+dipindahkan sistem ke swap pada setiap pembacaan, karena `docker stats` tidak
+menyertakannya, lalu memulai lagi. Nilainya tetap nol untuk setiap angka di halaman ini.
+
+Dua perbedaan dibanding November: instalasi beberapa versi berjalan berdampingan, dan
+program lain sedang berjalan di mesin tersebut. Alpha 7 menggunakan 83 MiB saat itu dan
+87 sekarang, yang memberi gambaran seberapa besar pengaruhnya. Kami tidak mengukur Postiz
+lagi, jadi halaman ini tidak membandingkan kedua produk.
+
+[Pembacaan mentah, skrip, dan digest image](/research/idle-memory-2026-12-25/README.md)
+diterbitkan bersama artikel ini.
+
+## Cobalah
+
+[Instal Postdot dengan satu perintah](/docs/installation) di server yang sudah Anda
+miliki. Jika Anda sudah menjalankannya, [perbarui saja](/docs/upgrade): tidak ada yang
+perlu dikonfigurasi untuk menggunakan lebih sedikit memori.

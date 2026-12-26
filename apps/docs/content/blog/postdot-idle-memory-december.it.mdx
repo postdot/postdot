@@ -1,0 +1,90 @@
+---
+title: 'Postdot usa 39 MiB in idle, scendendo da 87'
+description: 'Abbiamo misurato ogni passaggio da alpha 7 alla 0.12 sulla stessa macchina. La memoria è scesa di oltre la metà, mentre l’immagine da scaricare è cresciuta.'
+date: '2026-12-26'
+author: Hakim Saoudi
+---
+
+A novembre abbiamo pubblicato [la memoria in idle di Postdot e Postiz](/blog/postdot-postiz-idle-memory).
+Da quella versione Postdot ha guadagnato molto: un assistente, un editor di immagini, più
+reti e un’app per telefono che parla con lo stesso server. Volevamo sapere quanto costa
+tutto questo a un’installazione che aspetta il prossimo post, così abbiamo misurato di
+nuovo.
+
+Postdot 0.12 usa **39 MiB** in idle. La versione che avevamo misurato a novembre,
+0.1.0-alpha.7, usa 87 MiB nello stesso test.
+
+## Versione dopo versione
+
+Ogni riga è una nuova installazione con SQLite e file locali, un solo container e nulla
+dentro.
+
+| Versione      | Memoria media in idle | Immagine su disco |
+| ------------- | --------------------: | ----------------: |
+| 0.1.0-alpha.7 |                87 MiB |            219 MB |
+| 0.5.0         |                88 MiB |            227 MB |
+| 0.6.0         |                86 MiB |            233 MB |
+| 0.7.0         |                90 MiB |            253 MB |
+| 0.8.0         |                92 MiB |            255 MB |
+| 0.9.1         |                38 MiB |            471 MB |
+| 0.10.0        |                39 MiB |            472 MB |
+| 0.11.1        |                39 MiB |            472 MB |
+| 0.12.0        |            **39 MiB** |            476 MB |
+
+La memoria è salita gradualmente fino a 92 MiB con la 0.8. Poi la 0.9 ha cambiato due cose
+allo stesso tempo: Postdot è passato a Bun 1.5, e il suo server è diventato un unico
+programma compilato invece di file che Bun legge e compila all’avvio. Non le abbiamo
+misurate separatamente, quindi non possiamo dire quanto abbia portato ciascuna.
+
+## Quanto costa
+
+L’immagine è quasi raddoppiata nella stessa versione, da 255 a 471 MB. Un server compilato
+porta con sé la propria copia di Bun, e l’immagine ne mantiene un’altra per i suoi
+strumenti. La scarichi una volta per aggiornamento, e resta su disco anziché in memoria.
+
+Postdot impiega anche un po’ di più per essere pronto: circa 1,7 secondi per una nuova
+installazione 0.12, contro 1,0 per alpha 7. Anche il suo nuovo database è più grande,
+6,9 MB invece di 1,5, perché ha più cose di cui tenere traccia.
+
+## Con i post, e dopo un po’ di lavoro
+
+Un’installazione vuota è il caso facile, così ne abbiamo provati altri due.
+
+| Installazione                           |   0.5.0 | 0.12.0 |
+| --------------------------------------- | ------: | -----: |
+| Vuota                                   |  88 MiB | 39 MiB |
+| 5.000 post programmati, dopo un riavvio |       - | 39 MiB |
+| La stessa, dopo una sessione di lavoro  | 106 MiB | 54 MiB |
+
+Cinquemila post non cambiano nulla in idle: restano nel database finché qualcuno non li
+chiede. L’ultima riga li chiede. Uno script ha aperto i file di Studio, letto i primi mille
+post dieci volte di fila e aperto trenta di essi nell’editor ogni volta. Un minuto dopo
+essersi fermato, la 0.12 teneva 54 MiB.
+
+Questa è la memoria del solo server. Il browser opzionale che gli agenti possono usare
+gira nel proprio container e qui non è conteggiato.
+
+## Come abbiamo misurato
+
+Abbiamo eseguito i test il 25 dicembre 2026 su una workstation AMD Ryzen 7 5800X con
+32 GB di RAM e Docker 29.10. Ogni immagine è quella pubblicata. Ogni cifra è la media di
+tre installazioni, ciascuna creata da zero, lasciata tranquilla per un minuto dopo essere
+diventata pronta, poi letta 16 volte a cinque secondi di distanza.
+
+Il nostro primo tentativo era sbagliato. La macchina era occupata e le cifre cambiavano
+troppo da un giro all’altro per potersi fidare. Abbiamo aggiunto a ogni lettura ciò che il
+sistema sposta nello swap, visto che `docker stats` lo omette, e abbiamo ricominciato. È
+rimasto a zero per ogni cifra di questa pagina.
+
+Due differenze rispetto a novembre: installazioni di più versioni giravano fianco a
+fianco, e sulla macchina giravano altri programmi. Alpha 7 usava 83 MiB allora e 87 ora,
+il che dà un’idea di quanto cambi. Non abbiamo rimisurato Postiz, quindi questa pagina non
+confronta i due prodotti.
+
+Le [letture grezze, lo script e i digest delle immagini](/research/idle-memory-2026-12-25/README.md)
+sono pubblicati insieme a questo articolo.
+
+## Provalo
+
+[Installa Postdot con un solo comando](/docs/installation) su un server che hai già. Se lo
+usi già, [aggiornalo](/docs/upgrade): non serve configurare nulla per usare meno memoria.
