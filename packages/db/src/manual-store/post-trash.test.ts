@@ -236,6 +236,7 @@ describe('post trash', () => {
             ).toEqual({ kind: 'published_forbidden', publicationIds: [publishedId] })
             expect(await store.getProjectPostPolicy(projectId)).toEqual({
                 editorsCanRemovePublishedPosts: false,
+                latePostLimitMinutes: 360,
             })
 
             expect(
@@ -244,7 +245,7 @@ describe('post trash', () => {
                     subjectId: 'user-1',
                     editorsCanRemovePublishedPosts: true,
                 })
-            ).toEqual({ editorsCanRemovePublishedPosts: true })
+            ).toEqual({ editorsCanRemovePublishedPosts: true, latePostLimitMinutes: 360 })
             expect(
                 await store.deletePost({
                     projectId,
@@ -521,7 +522,10 @@ describe('post trash', () => {
                 subjectId: 'workspace-admin-without-grant',
                 editorsCanRemovePublishedPosts: true,
             })
-            expect(updated).toEqual({ editorsCanRemovePublishedPosts: true })
+            expect(updated).toEqual({
+                editorsCanRemovePublishedPosts: true,
+                latePostLimitMinutes: 360,
+            })
             const events = (await store.listAuditEvents(projectId, 'user-1')) ?? []
             const policyEvent = events.find(event => event.action === 'project.policy.updated')
             expect(JSON.parse(policyEvent?.metadataJson ?? '{}')).toMatchObject({

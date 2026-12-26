@@ -6549,5 +6549,12 @@
     "agent_administration_description": "Orang, kunci API, ruang kerja, pengaturan instalasi, dan penghapusan permanen.",
     "api_keys_action_write_drafts_label": "Menulis draf",
     "activity_agent_for_person_label": "{agent}, untuk {person}",
-    "approval_requests_asked_by_label": "Diminta oleh {name}"
+    "approval_requests_asked_by_label": "Diminta oleh {name}",
+    "project_policy_late_label": "Postingan terlambat",
+    "project_policy_late_description": "Berapa lama setelah waktunya postingan masih boleh terbit, misalnya saat server mati. Lebih dari itu, postingan menunggu Anda.",
+    "project_policy_late_always_label": "Selalu publikasikan",
+    "post_late_label": "Terlambat",
+    "post_late_message": "Waktunya sudah lewat lebih lama dari yang diizinkan proyek ini. Publikasikan sekarang, pilih waktu baru, atau batalkan.",
+    "post_late_title": "Postingan tidak terbit, terlambat",
+    "notifications_late_label": "Terlambat: {channels}"
 }

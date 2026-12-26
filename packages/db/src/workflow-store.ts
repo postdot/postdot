@@ -2,6 +2,7 @@ import {
     ChannelProfileCompiler,
     DomainInvariantError,
     extractTargetMediaReferences,
+    latePostErrorMessage,
     requireNonBlank,
     requireTimestamp,
     type CompleteExternalEffectInput,
@@ -307,6 +308,24 @@ export function createWorkflowStore(
         )
     `
 
+    // What the late limit watches: also work that nothing would pick, such as a post on a channel
+    // that lost its connection, so that no planned post stays in the past without a word.
+    const watchedForLatenessSql = `
+        jobs.state = 'pending'
+          and projects.late_post_limit_minutes is not null
+          and publications.state in ('scheduled', 'ready')
+          and publications.delivery_mode = 'automatic'
+          and publications.review_state = 'compatible'
+          and publications.recurrence_paused_at is null
+          and ${notInTrashSql}
+          and not exists (
+              select 1 from resource_lifecycles
+              where kind = 'project'
+                and resource_id = jobs.project_id
+                and state <> 'active'
+          )
+    `
+
     const nextEventStatement = sql.statement<{ eventAt: number | null }, []>(`
         select min(event_at) as eventAt
         from (
@@ -323,6 +342,16 @@ export function createWorkflowStore(
               and publications.review_state = 'compatible'
               and publications.confirmed_destination_revision = (select destination_revision from project_channel_contexts as channels where channels.project_id = publications.project_id and channels.id = publications.channel_id and channels.execution_mode = 'automatic')
               and publications.target_revision_id is not null
+
+            union all
+
+            select jobs.run_at + projects.late_post_limit_minutes * 60000 + 1 as event_at
+            from jobs
+            inner join projects on projects.id = jobs.project_id
+            inner join publications
+                on publications.project_id = jobs.project_id
+               and publications.id = jobs.publication_id
+            where ${watchedForLatenessSql}
 
             union all
 
@@ -471,16 +500,150 @@ export function createWorkflowStore(
         returning ${claimedJobColumns}
     `)
 
+    const listLateJobsStatement = sql.statement<
+        {
+            readonly id: string
+            readonly projectId: string
+            readonly publicationId: string
+            readonly runAt: number
+            readonly attempts: number
+            readonly publicationState: string
+            readonly scheduledAt: number | null
+            readonly limitMinutes: number
+        },
+        [actorId: string, now: number]
+    >(`
+        select jobs.id,
+               jobs.project_id as projectId,
+               jobs.publication_id as publicationId,
+               jobs.run_at as runAt,
+               jobs.attempts as attempts,
+               publications.state as publicationState,
+               publications.scheduled_at as scheduledAt,
+               projects.late_post_limit_minutes as limitMinutes
+        from jobs
+        inner join actors
+            on actors.project_id = jobs.project_id
+           and actors.id = ?1
+           and actors.kind = 'system'
+        inner join projects on projects.id = jobs.project_id
+        inner join publications
+            on publications.project_id = jobs.project_id
+           and publications.id = jobs.publication_id
+        where ${watchedForLatenessSql}
+          and jobs.run_at + projects.late_post_limit_minutes * 60000 < ?2
+        order by jobs.run_at, jobs.id
+    `)
+    const stopLatePublicationStatement = sql.statement<
+        { changes: number },
+        [errorMessage: string, now: number, actorId: string, projectId: string, id: string]
+    >(`
+        update publications
+        set state = 'failed',
+            error_message = ?1,
+            state_changed_by_actor_id = ?3,
+            updated_at = ?2
+        where project_id = ?4
+          and id = ?5
+          and state in ('scheduled', 'ready')
+    `)
+    // A finished attempt has a start and an end: this one ended without trying.
+    const stopLateJobStatement = sql.statement<
+        { changes: number },
+        [errorMessage: string, now: number, jobId: string]
+    >(`
+        update jobs
+        set state = 'failed',
+            started_at = ?2,
+            completed_at = ?2,
+            error_message = ?1,
+            updated_at = ?2
+        where id = ?3
+          and state = 'pending'
+    `)
+
+    /**
+     * Stops what should have left too long ago (SPEC-033): the server was off, the project was
+     * archived, or work was interrupted. `run_at` is the planned time, or the time of the retry, so
+     * a retry under way is never cut by how long ago the post was planned.
+     */
+    async function stopLateJobs(
+        actorId: string,
+        now: number
+    ): Promise<
+        readonly {
+            readonly id: string
+            readonly projectId: string
+            readonly publicationId: string
+        }[]
+    > {
+        const late = await listLateJobsStatement.all(actorId, now)
+        for (const job of late) {
+            const publication = await stopLatePublicationStatement.run(
+                latePostErrorMessage,
+                now,
+                actorId,
+                job.projectId,
+                job.publicationId
+            )
+            const stopped = await stopLateJobStatement.run(latePostErrorMessage, now, job.id)
+            if (publication.changes !== 1 || stopped.changes !== 1)
+                throw new DomainInvariantError(
+                    'claim_mismatch',
+                    `Could not stop the late job ${job.id}`
+                )
+            // The series goes on with its next date; this occurrence waits for a person.
+            const nextRecurrencePublicationId = await spawnNextRecurrence(database, {
+                projectId: job.projectId,
+                publicationId: job.publicationId,
+                publishedAt: now,
+                missed: true,
+                createId,
+            })
+            await insertExecutionAuditEvent({
+                id: createId(),
+                projectId: job.projectId,
+                actorId,
+                action: automaticExecutionAuditActions.late,
+                publicationId: job.publicationId,
+                jobId: job.id,
+                attempt: job.attempts,
+                occurredAt: now,
+                details: {
+                    fromState: job.publicationState,
+                    toState: 'failed',
+                    errorMessage: latePostErrorMessage,
+                    completedAt: now,
+                    runAt: Number(job.runAt),
+                    scheduledAt: job.scheduledAt === null ? null : Number(job.scheduledAt),
+                    limitMinutes: Number(job.limitMinutes),
+                    ...(nextRecurrencePublicationId === null
+                        ? {}
+                        : { nextRecurrencePublicationId }),
+                },
+            })
+        }
+        if (late.length > 0) recordDatabaseCommitProject(database, late[0]!.projectId)
+        return late
+    }
+
     const claimNextDueTransaction = defineTransaction(
         database,
-        async (input: ClaimDueJobInput): Promise<Job | null> => {
+        async (
+            input: ClaimDueJobInput
+        ): Promise<{
+            readonly claimed: Job | null
+            readonly late: Awaited<ReturnType<typeof stopLateJobs>>
+        }> => {
+            // In the transaction that picks work, so that nothing late can slip through.
+            const late = await stopLateJobs(input.actorId, input.now)
             const claimed = await claimNextDueStatement.get(
                 input.claimToken,
                 input.actorId,
                 input.now,
                 input.leaseExpiresAt
             )
-            if (claimed === null) return null
+            if (claimed === null) return { claimed, late }
 
             await insertExecutionAuditEvent({
                 id: createId(),
@@ -499,7 +662,7 @@ export function createWorkflowStore(
                 },
             })
 
-            return claimed
+            return { claimed, late }
         }
     )
 
@@ -1372,13 +1535,15 @@ export function createWorkflowStore(
         order by jobs.lease_expires_at, jobs.id
     `)
 
+    // It is due again since its worker stopped, not since somebody noticed: a server that was off
+    // for days in between must not send it as if nothing happened.
     const requeueExpiredClaimStatement = sql.statement<
         { changes: number },
         [now: number, jobId: string, claimToken: string]
     >(`
         update jobs
         set state = 'pending',
-            run_at = ?1,
+            run_at = lease_expires_at,
             claim_token = null,
             claimed_by_actor_id = null,
             claimed_at = null,
@@ -1539,7 +1704,7 @@ export function createWorkflowStore(
                             fromState: 'running',
                             toState: 'pending',
                             recoveredAt: now,
-                            runAt: now,
+                            runAt: claim.leaseExpiresAt,
                             reason: hasResumableUpload
                                 ? 'lease_expired_with_resumable_upload_checkpoint'
                                 : 'lease_expired_before_effect_boundary',
@@ -1720,12 +1885,25 @@ export function createWorkflowStore(
                 throw new DomainInvariantError('invalid_time', 'leaseExpiresAt must be after now')
             }
 
-            return claimNextDueTransaction.immediate({
+            const { claimed, late } = await claimNextDueTransaction.immediate({
                 actorId: requireNonBlank(input.actorId, 'actorId'),
                 claimToken: requireNonBlank(input.claimToken, 'claimToken'),
                 now,
                 leaseExpiresAt,
             })
+            for (const { id, projectId, publicationId } of late) {
+                try {
+                    await options.onPublicationFailed?.({
+                        projectId,
+                        publicationId,
+                        jobId: id,
+                        errorMessage: latePostErrorMessage,
+                    })
+                } catch {
+                    // Notifying about a stopped post must never keep the others from leaving.
+                }
+            }
+            return claimed
         },
 
         async renewClaim(input: {

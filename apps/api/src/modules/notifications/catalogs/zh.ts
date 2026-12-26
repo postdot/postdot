@@ -11,6 +11,11 @@ export const catalogZh: LocaleText = {
         body: '{channel}上的{post}未能发布。',
         genericBody: '一次发布未能成功。',
     },
+    publication_late: {
+        title: '帖子未发布，时间太迟',
+        body: '{post} ({channel}): 预定时间已过去太久，超出此项目允许的范围。请立即发布、选择新时间或取消。',
+        genericBody: '预定时间已过去太久，超出此项目允许的范围。请立即发布、选择新时间或取消。',
+    },
     manual_due: {
         title: '手动发布已到期',
         body: '{channel}上的{post}已到期。请立即手动发布。',

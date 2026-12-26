@@ -6653,5 +6653,12 @@
     "agent_administration_description": "Pessoas, chaves de API, espaços de trabalho, definições da instalação e eliminação definitiva.",
     "api_keys_action_write_drafts_label": "Escrever rascunhos",
     "activity_agent_for_person_label": "{agent}, para {person}",
-    "approval_requests_asked_by_label": "Pedido por {name}"
+    "approval_requests_asked_by_label": "Pedido por {name}",
+    "project_policy_late_label": "Publicações atrasadas",
+    "project_policy_late_description": "Quanto tempo depois da hora uma publicação ainda pode sair, por exemplo se o servidor esteve desligado. Depois disso, espera por si.",
+    "project_policy_late_always_label": "Publicar sempre",
+    "post_late_label": "Demasiado tarde",
+    "post_late_message": "A hora passou há mais tempo do que este projeto permite. Publique agora, escolha outra hora ou cancele.",
+    "post_late_title": "Não publicada, demasiado tarde",
+    "notifications_late_label": "Demasiado tarde: {channels}"
 }

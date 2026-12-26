@@ -6549,5 +6549,12 @@
     "agent_administration_description": "メンバー、APIキー、ワークスペース、インストール設定、完全な削除。",
     "api_keys_action_write_drafts_label": "下書きを書く",
     "activity_agent_for_person_label": "{agent}（{person}の代理）",
-    "approval_requests_asked_by_label": "依頼者：{name}"
+    "approval_requests_asked_by_label": "依頼者：{name}",
+    "project_policy_late_label": "遅れた投稿",
+    "project_policy_late_description": "サーバーが止まっていた場合などに、予定時刻からどれだけ遅れても公開するかを決めます。それより遅い投稿はあなたの判断を待ちます。",
+    "project_policy_late_always_label": "常に公開",
+    "post_late_label": "遅すぎます",
+    "post_late_message": "予定時刻から、このプロジェクトで許可された時間を過ぎていました。今すぐ公開するか、新しい時刻を選ぶか、キャンセルしてください。",
+    "post_late_title": "投稿は公開されませんでした（遅延）",
+    "notifications_late_label": "遅すぎます: {channels}"
 }

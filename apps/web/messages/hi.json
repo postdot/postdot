@@ -6555,5 +6555,12 @@
     "agent_administration_description": "लोग, API कुंजियाँ, वर्कस्पेस, इंस्टॉलेशन सेटिंग और हमेशा के लिए हटाना।",
     "api_keys_action_write_drafts_label": "ड्राफ़्ट लिखें",
     "activity_agent_for_person_label": "{agent}, {person} के लिए",
-    "approval_requests_asked_by_label": "अनुरोधकर्ता: {name}"
+    "approval_requests_asked_by_label": "अनुरोधकर्ता: {name}",
+    "project_policy_late_label": "देर हुई पोस्ट",
+    "project_policy_late_description": "अपने समय के कितनी देर बाद भी पोस्ट जा सकती है, जैसे जब सर्वर बंद था। उससे ज़्यादा देर होने पर वह आपका इंतज़ार करती है।",
+    "project_policy_late_always_label": "हमेशा प्रकाशित करें",
+    "post_late_label": "बहुत देर",
+    "post_late_message": "इसका समय इस प्रोजेक्ट की सीमा से ज़्यादा पहले निकल चुका था। अभी प्रकाशित करें, नया समय चुनें या रद्द करें।",
+    "post_late_title": "पोस्ट प्रकाशित नहीं हुई, बहुत देर",
+    "notifications_late_label": "बहुत देर: {channels}"
 }

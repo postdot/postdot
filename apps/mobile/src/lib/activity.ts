@@ -63,6 +63,7 @@ const names: Readonly<Record<string, StudioMessageKey>> = {
     'publication.destination_confirmed': studioKey('destination_confirmed'),
     'publication.draft.rebased': studioKey('activity_version_adapted_message'),
     'publication.due': studioKey('activity_publication_due_message'),
+    'publication.late': studioKey('post_late_title'),
     'publication.edit_failed': studioKey('activity_publication_edit_failed'),
     'publication.edit_uncertain': studioKey('activity_publication_edit_uncertain'),
     'publication.edit_updated': studioKey('activity_publication_edit_updated'),

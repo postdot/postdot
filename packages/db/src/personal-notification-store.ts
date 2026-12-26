@@ -87,6 +87,8 @@ export interface PersonalNotificationContext {
     readonly decision?: PublicationReviewLinkDecision | null
     /** Which repair a connection alert asks for: a new grant, or a channel that keeps failing. */
     readonly attention?: ConnectionAttentionKind | null
+    /** The post did not fail: its time had passed by too much (SPEC-033). */
+    readonly late?: boolean
 }
 
 export interface PersonalNotificationDelivery extends ExternalEffectWork {
@@ -828,6 +830,7 @@ export function createPersonalNotificationStore(
                             ? null
                             : displayPostTitle(context),
                     channelName,
+                    ...(event.name === 'publication.late' ? { late: true } : {}),
                     ...(eventKind === 'client_review_decided'
                         ? {
                               reviewer: payloadText(event.payload.reviewerName),

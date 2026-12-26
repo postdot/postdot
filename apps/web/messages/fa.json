@@ -6555,5 +6555,12 @@
     "agent_administration_description": "افراد، کلیدهای API، فضاهای کاری، تنظیمات نصب و حذف همیشگی.",
     "api_keys_action_write_drafts_label": "نوشتن پیش‌نویس",
     "activity_agent_for_person_label": "{agent}، از طرف {person}",
-    "approval_requests_asked_by_label": "درخواست از {name}"
+    "approval_requests_asked_by_label": "درخواست از {name}",
+    "project_policy_late_label": "پست‌های دیرشده",
+    "project_policy_late_description": "پست تا چه مدت پس از زمانش هنوز می‌تواند منتشر شود، مثلاً وقتی سرور خاموش بوده است. دیرتر از آن، منتظر شما می‌ماند.",
+    "project_policy_late_always_label": "همیشه منتشر شود",
+    "post_late_label": "خیلی دیر",
+    "post_late_message": "از زمانش بیش از حد مجاز این پروژه گذشته بود. اکنون منتشرش کنید، زمان تازه‌ای انتخاب کنید یا لغوش کنید.",
+    "post_late_title": "پست منتشر نشد، خیلی دیر",
+    "notifications_late_label": "خیلی دیر: {channels}"
 }

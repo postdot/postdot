@@ -252,7 +252,10 @@ describe('workflow store', () => {
                     leaseExpiresAt: dueAt + 60_000,
                 })
             ).toBeNull()
-            expect(await createWorkflowStore(database).getNextEventAt()).toBeNull()
+            // Only the late limit still watches it, to say that it did not leave.
+            expect(await createWorkflowStore(database).getNextEventAt()).toBe(
+                dueAt + 6 * 60 * 60_000 + 1
+            )
         } finally {
             await closeTestDatabase(database)
         }
@@ -270,7 +273,7 @@ describe('workflow store', () => {
                 .run('disabled', fixture.profileVersionId)
 
             const store = createWorkflowStore(database)
-            expect(await store.getNextEventAt()).toBeNull()
+            expect(await store.getNextEventAt()).toBe(dueAt + 6 * 60 * 60_000 + 1)
             expect(
                 await store.claimNextDueJob({
                     actorId: fixture.systemActorId,
@@ -1369,7 +1372,8 @@ it('discovery and claim agree on retained profile, publisher and destination eli
                 leaseExpiresAt: dueAt + 60_000,
             })
         const expectBlocked = async () => {
-            expect(await store.getNextEventAt()).toBeNull()
+            // Only the late limit still watches it.
+            expect(await store.getNextEventAt()).toBe(dueAt + 6 * 60 * 60_000 + 1)
             expect(await claim()).toBeNull()
         }
         expect(await store.getNextEventAt()).toBe(dueAt)

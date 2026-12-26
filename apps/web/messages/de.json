@@ -6557,5 +6557,12 @@
     "agent_administration_description": "Personen, API-Schlüssel, Arbeitsbereiche, Einstellungen der Installation und endgültiges Löschen.",
     "api_keys_action_write_drafts_label": "Entwürfe schreiben",
     "activity_agent_for_person_label": "{agent}, für {person}",
-    "approval_requests_asked_by_label": "Angefragt von {name}"
+    "approval_requests_asked_by_label": "Angefragt von {name}",
+    "project_policy_late_label": "Verspätete Beiträge",
+    "project_policy_late_description": "Wie lange nach seiner Zeit ein Beitrag noch hinausgehen darf, etwa wenn der Server aus war. Danach wartet er auf Sie.",
+    "project_policy_late_always_label": "Immer veröffentlichen",
+    "post_late_label": "Zu spät",
+    "post_late_message": "Seine Zeit war länger vorbei, als dieses Projekt erlaubt. Veröffentlichen Sie ihn jetzt, wählen Sie eine neue Zeit oder brechen Sie ihn ab.",
+    "post_late_title": "Beitrag nicht veröffentlicht, zu spät",
+    "notifications_late_label": "Zu spät: {channels}"
 }

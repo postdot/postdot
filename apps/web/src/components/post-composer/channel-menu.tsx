@@ -280,7 +280,7 @@ export function ChannelMenu({
                 {m.publication_restore()}
             </DropdownMenuItem>
         ) : null,
-        state === 'scheduled' && !blocked ? (
+        (state === 'scheduled' || state === 'failed') && !blocked ? (
             <DropdownMenuItem
                 key="cancel"
                 data-publication-action="cancel"

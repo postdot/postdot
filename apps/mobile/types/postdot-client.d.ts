@@ -940,7 +940,10 @@ export interface TrashedPost {
 }
 
 export interface ProjectPostPolicy {
-    readonly policy: { readonly editorsCanRemovePublishedPosts: boolean }
+    readonly policy: {
+        readonly editorsCanRemovePublishedPosts: boolean
+        readonly latePostLimitMinutes?: number | null
+    }
     readonly permissions: {
         readonly canDeletePosts: boolean
         readonly canRemovePublishedPosts: boolean

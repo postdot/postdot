@@ -6555,5 +6555,12 @@
     "agent_administration_description": "People, API keys, workspaces, installation settings, and deleting for good.",
     "api_keys_action_write_drafts_label": "Write drafts",
     "activity_agent_for_person_label": "{agent}, for {person}",
-    "approval_requests_asked_by_label": "Asked by {name}"
+    "approval_requests_asked_by_label": "Asked by {name}",
+    "project_policy_late_label": "Late posts",
+    "project_policy_late_description": "How long after its time a post may still go out, for example when the server was off. Later than that, it waits for you.",
+    "project_policy_late_always_label": "Always publish",
+    "post_late_label": "Too late",
+    "post_late_message": "Its time had passed by more than this project allows. Publish it now, choose a new time or cancel it.",
+    "post_late_title": "Post not published, too late",
+    "notifications_late_label": "Too late: {channels}"
 }
