@@ -1,7 +1,6 @@
 {
     "en": {
         "access_member_disable_description": 139,
-        "agent_connect_allow_publishing_description": 156,
         "agent_connect_waiting_description": 177,
         "api_server_failed": 104,
         "approval_requests_active_profile_mismatch": 119,
@@ -35,7 +34,6 @@
         "memory_installation_off": 129,
         "notification_email_delivery_failed": 140,
         "notification_email_unavailable": 128,
-        "oauth_consent_publish_description": 159,
         "passkeys_remove_description": 146,
         "performance_linkedin_approval_required": 111,
         "performance_x_metered_reads_required": 101,
@@ -76,7 +74,6 @@
         "youtube_consent_notice": 180
     },
     "fr": {
-        "agent_connect_allow_publishing_description": 201,
         "agent_connect_waiting_description": 211,
         "assistant_connection_disable_confirm": 151,
         "assistant_connection_remove_confirm_used": 172,
@@ -96,7 +93,6 @@
         "memory_installation_off": 155,
         "notification_email_delivery_failed": 148,
         "notification_email_unavailable": 153,
-        "oauth_consent_publish_description": 202,
         "passkeys_remove_description": 195,
         "post_delete_published_stays": 146,
         "post_delete_refused_published": 149,
@@ -124,7 +120,6 @@
         "youtube_consent_notice": 201
     },
     "es": {
-        "agent_connect_allow_publishing_description": 188,
         "agent_connect_waiting_description": 190,
         "assistant_connection_disable_confirm": 136,
         "assistant_connection_remove_confirm_used": 150,
@@ -143,7 +138,6 @@
         "memory_installation_off": 155,
         "notification_email_delivery_failed": 146,
         "notification_email_unavailable": 153,
-        "oauth_consent_publish_description": 186,
         "passkeys_remove_description": 180,
         "post_delete_published_stays": 140,
         "post_delete_refused_published": 148,
@@ -168,7 +162,6 @@
     },
     "de": {
         "account_password_failed": 136,
-        "agent_connect_allow_publishing_description": 216,
         "agent_connect_fix_full_prompt": 148,
         "agent_connect_waiting_description": 222,
         "approval_requests_active_profile_mismatch": 148,
@@ -197,7 +190,6 @@
         "memory_installation_off": 208,
         "notification_email_delivery_failed": 201,
         "notification_email_unavailable": 195,
-        "oauth_consent_publish_description": 184,
         "passkeys_remove_description": 173,
         "performance_linkedin_approval_required": 140,
         "performance_x_metered_reads_required": 147,
@@ -234,7 +226,6 @@
     },
     "it": {
         "access_member_disable_description": 166,
-        "agent_connect_allow_publishing_description": 203,
         "agent_connect_waiting_description": 200,
         "assistant_connection_disable_confirm": 147,
         "assistant_connection_remove_confirm_used": 175,
@@ -255,7 +246,6 @@
         "memory_installation_off": 160,
         "notification_email_delivery_failed": 160,
         "notification_email_unavailable": 155,
-        "oauth_consent_publish_description": 210,
         "post_delete_refused_published": 179,
         "profile_activation_consequence": 143,
         "profile_adoption_type_changed": 150,

@@ -1878,22 +1878,6 @@
             }
         }
     ],
-    "api_keys_capability_all_chip": "Mọi thao tác",
-    "api_keys_capability_limited_chip": [
-        {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural",
-                "local c = count: number numberingSystem=latn"
-            ],
-            "selectors": ["countPlural"],
-            "match": {
-                "countPlural=one": "1 thao tác",
-                "countPlural=other": "{c} thao tác"
-            }
-        }
-    ],
-    "api_keys_action_access": "Thao tác",
     "api_keys_action_access_selected": "Chỉ thao tác đã chọn",
     "api_keys_action_access_summary": "Giới hạn: {actions}",
     "api_keys_action_read_project": "Đọc dữ liệu dự án",

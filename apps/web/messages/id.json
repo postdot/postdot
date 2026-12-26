@@ -1877,22 +1877,6 @@
             }
         }
     ],
-    "api_keys_capability_all_chip": "Semua tindakan",
-    "api_keys_capability_limited_chip": [
-        {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural",
-                "local c = count: number numberingSystem=latn"
-            ],
-            "selectors": ["countPlural"],
-            "match": {
-                "countPlural=one": "1 tindakan",
-                "countPlural=other": "{c} tindakan"
-            }
-        }
-    ],
-    "api_keys_action_access": "Tindakan",
     "api_keys_action_access_selected": "Hanya tindakan terpilih",
     "api_keys_action_access_summary": "Dibatasi ke: {actions}",
     "api_keys_action_read_project": "Baca data proyek",

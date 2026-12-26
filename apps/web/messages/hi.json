@@ -1878,22 +1878,6 @@
             }
         }
     ],
-    "api_keys_capability_all_chip": "सभी क्रियाएँ",
-    "api_keys_capability_limited_chip": [
-        {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural",
-                "local c = count: number numberingSystem=latn"
-            ],
-            "selectors": ["countPlural"],
-            "match": {
-                "countPlural=one": "{c} क्रिया",
-                "countPlural=other": "{c} क्रियाएँ"
-            }
-        }
-    ],
-    "api_keys_action_access": "क्रियाएँ",
     "api_keys_action_access_selected": "सिर्फ़ चुनी गई क्रियाएँ",
     "api_keys_action_access_summary": "सीमित: {actions}",
     "api_keys_action_read_project": "प्रोजेक्ट डेटा पढ़ें",

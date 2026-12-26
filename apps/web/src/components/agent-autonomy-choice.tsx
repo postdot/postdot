@@ -1,14 +1,20 @@
-import { summarizeAutonomy, type ActedThrough, type AgentAutonomy } from '@postdot/core'
+import {
+    summarizeAutonomy,
+    type ActedThrough,
+    type AgentAutonomy,
+    type AutonomySummary,
+} from '@postdot/core'
 import { Switch } from '@postdot/ui/components/switch'
 import { useId, type ReactNode } from 'react'
 
-import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
 
-export function autonomyLabel(autonomy: AgentAutonomy | 'read'): string {
+function autonomyLabel(autonomy: AutonomySummary['autonomy']): string {
     switch (autonomy) {
         case 'read':
             return m.agent_autonomy_read_label()
+        case 'other':
+            return m.api_keys_action_access_selected()
         case 'drafts':
             return m.agent_autonomy_drafts_label()
         case 'asks':
@@ -94,7 +100,6 @@ export function AgentAutonomyChoice<Extra extends string = never>({
     readonly onChange: (value: AgentAutonomy | NoInfer<Extra>) => void
     readonly value: AgentAutonomy | NoInfer<Extra>
 }) {
-    useLanguage()
     const name = useId()
     return (
         <fieldset className="grid gap-2">
@@ -134,7 +139,6 @@ export function AdministrationSwitch({
     readonly disabled?: boolean
     readonly onChange: (checked: boolean) => void
 }) {
-    useLanguage()
     return (
         <label className="flex cursor-pointer items-start justify-between gap-4 px-3 py-2 text-sm">
             <span className="min-w-0">

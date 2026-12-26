@@ -72,9 +72,12 @@ export function capabilitiesForAutonomy(
     return [...levels[autonomy], ...(administration ? administrationCapabilities : [])]
 }
 
-/** What a set of rights amounts to, whoever chose it: `read` when it writes no post at all. */
+/**
+ * What a set of rights amounts to, whoever chose it. Without any right to write posts it is `read`
+ * when it only reads, and `other` when it does something else, such as managing channels.
+ */
 export interface AutonomySummary {
-    readonly autonomy: AgentAutonomy | 'read'
+    readonly autonomy: AgentAutonomy | 'read' | 'other'
     readonly administration: boolean
     /** Exactly what the level gives, neither less nor more. */
     readonly standard: boolean
@@ -92,8 +95,11 @@ export function summarizeAutonomy(rights: 'all' | readonly string[]): AutonomySu
               ? 'asks'
               : held.has('publication:draft')
                 ? 'drafts'
-                : 'read'
-    if (autonomy === 'read') return { autonomy, administration, standard: false }
+                : rights.every(right => right.endsWith(':read'))
+                  ? 'read'
+                  : 'other'
+    if (autonomy === 'read' || autonomy === 'other')
+        return { autonomy, administration, standard: false }
     const expected = capabilitiesForAutonomy(autonomy, administration)
     return {
         autonomy,

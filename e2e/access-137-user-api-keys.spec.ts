@@ -38,9 +38,19 @@ test('creates and edits user-owned API keys with bounded project and action acce
     const allProjectsDialog = page.getByRole('dialog')
     await expect(allProjectsDialog.getByText('Projects', { exact: true })).toBeVisible()
     await expect(allProjectsDialog.getByText('Projects :', { exact: true })).toHaveCount(0)
+    // Nothing is given silently: the person starts from asking, without administration.
+    await expect(
+        allProjectsDialog.getByRole('radio', { name: new RegExp(en.agent_autonomy_asks_label) })
+    ).toBeChecked()
+    const administration = allProjectsDialog.getByRole('switch', {
+        name: en.agent_administration_label,
+    })
+    await expect(administration).not.toBeChecked()
+    await administration.click()
     await expect(
         allProjectsDialog.getByText(en.api_keys_anti_escalation_notice, { exact: true })
     ).toBeVisible()
+    await administration.click()
     await expect(allProjectsDialog.getByRole('radio', { name: 'All projects' })).toBeChecked()
     await allProjectsDialog.getByLabel('Name (optional)', { exact: true }).fill('Retry key')
     const keyEndpoint = '**/api/api-keys'
@@ -120,7 +130,17 @@ test('creates and edits user-owned API keys with bounded project and action acce
     await selectedActionsRadio.check()
     await expect(selectedProjectsDialog.getByText('Sensitive', { exact: true })).toHaveCount(0)
     await expect(selectedProjectsDialog.getByText('Elevated', { exact: true })).toHaveCount(0)
-    await selectedProjectsDialog.getByRole('checkbox', { name: 'Read project data' }).check()
+    // The list opens on what the level gave, ready to be adjusted.
+    await expect(
+        selectedProjectsDialog.getByRole('checkbox', { name: 'Read project data' })
+    ).toBeChecked()
+    for (const label of [
+        en.api_keys_action_manage_publications,
+        en.api_keys_action_manage_media,
+        en.api_keys_action_read_notifications_title,
+        en.guideline_cap_read,
+    ])
+        await selectedProjectsDialog.getByRole('checkbox', { name: label, exact: true }).uncheck()
     await selectedProjectsDialog
         .getByRole('checkbox', { name: 'Manage channels and profiles' })
         .check()
@@ -135,7 +155,9 @@ test('creates and edits user-owned API keys with bounded project and action acce
     if (limitedKeyName === undefined) throw new Error('The limited API key name was not rendered')
     const limitedRow = page.locator('li').filter({ hasText: limitedKeyName })
     await expect(limitedRow.getByText(/1 project/)).toBeVisible()
-    await expect(limitedRow.getByText(/2 action/)).toBeVisible()
+    await expect(
+        limitedRow.getByText(en.api_keys_action_access_selected, { exact: true })
+    ).toBeVisible()
     await expect(
         limitedRow.getByRole('button', {
             name: /Limited to: Read project data, Manage channels and profiles/,
@@ -155,7 +177,7 @@ test('creates and edits user-owned API keys with bounded project and action acce
         .getByRole('checkbox', { name: 'Prepare and manage publications' })
         .check()
     await editActionsDialog.getByRole('button', { name: 'Save actions' }).click()
-    await expect(limitedKey.getByText(/2 action/)).toBeVisible()
+    await expect(limitedKey.getByText(en.agent_autonomy_asks_label, { exact: true })).toBeVisible()
     await expect(
         limitedKey.getByRole('button', {
             name: /Limited to: Prepare and manage publications, Manage channels and profiles/,

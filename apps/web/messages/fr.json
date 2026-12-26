@@ -1921,23 +1921,6 @@
             }
         }
     ],
-    "api_keys_capability_all_chip": "Toutes les actions",
-    "api_keys_capability_limited_chip": [
-        {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural",
-                "local c = count: number numberingSystem=latn"
-            ],
-            "selectors": ["countPlural"],
-            "match": {
-                "countPlural=one": "{c} action autorisée",
-                "countPlural=many": "{c} actions autorisées",
-                "countPlural=other": "{c} actions autorisées"
-            }
-        }
-    ],
-    "api_keys_action_access": "Actions autorisées",
     "api_keys_action_access_selected": "Uniquement certaines actions",
     "api_keys_action_access_summary": "Limitées à : {actions}",
     "api_keys_action_read_project": "Lire les données des projets",

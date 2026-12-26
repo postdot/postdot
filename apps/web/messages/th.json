@@ -1877,22 +1877,6 @@
             }
         }
     ],
-    "api_keys_capability_all_chip": "ทุกการกระทำ",
-    "api_keys_capability_limited_chip": [
-        {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural",
-                "local c = count: number numberingSystem=latn"
-            ],
-            "selectors": ["countPlural"],
-            "match": {
-                "countPlural=one": "1 การกระทำ",
-                "countPlural=other": "{c} การกระทำ"
-            }
-        }
-    ],
-    "api_keys_action_access": "การกระทำ",
     "api_keys_action_access_selected": "เฉพาะการกระทำที่เลือก",
     "api_keys_action_access_summary": "จำกัดที่: {actions}",
     "api_keys_action_read_project": "อ่านข้อมูลโปรเจกต์",

@@ -61,6 +61,7 @@ export function ApiKeySheet({
         apiKey?.actionAccess ?? actionsOfLevel(defaultAgentAutonomy, false)
     )
     const summary = summarizeAutonomy(actions)
+    const level = agentAutonomyLevels.find(one => one === summary.autonomy) ?? null
     const [oneByOne, setOneByOne] = useState(!summary.standard)
     const [busy, setBusy] = useState(false)
     const [error, setError] = useState<string | null>(null)
@@ -213,19 +214,17 @@ export function ApiKeySheet({
                 </View>
                 <View style={{ gap: 4 }}>
                     {heading(say('agent_autonomy_label'))}
-                    {agentAutonomyLevels.map(level => (
+                    {agentAutonomyLevels.map(one => (
                         <ChoiceRow
-                            key={level}
+                            key={one}
                             only
-                            label={say(autonomyWords[level].label)}
-                            note={say(autonomyWords[level].note)}
-                            checked={!oneByOne && summary.autonomy === level}
+                            label={say(autonomyWords[one].label)}
+                            note={say(autonomyWords[one].note)}
+                            checked={!oneByOne && level === one}
                             disabled={busy}
                             onPress={() => {
                                 setOneByOne(false)
-                                setActions(
-                                    actionsOfLevel(level, !oneByOne && summary.administration)
-                                )
+                                setActions(actionsOfLevel(one, !oneByOne && summary.administration))
                             }}
                         />
                     ))}
@@ -241,18 +240,15 @@ export function ApiKeySheet({
                                 setActions([...projectActions, ...adminActions].map(([id]) => id))
                         }}
                     />
-                    {!oneByOne ? (
+                    {!oneByOne && level !== null ? (
                         <ChoiceRow
                             label={say('agent_administration_label')}
                             note={say('agent_administration_description')}
                             checked={summary.administration}
-                            disabled={busy || summary.autonomy === 'read'}
-                            onPress={() => {
-                                if (summary.autonomy !== 'read')
-                                    setActions(
-                                        actionsOfLevel(summary.autonomy, !summary.administration)
-                                    )
-                            }}
+                            disabled={busy}
+                            onPress={() =>
+                                setActions(actionsOfLevel(level, !summary.administration))
+                            }
                         />
                     ) : (
                         <View style={{ paddingStart: 32 }}>

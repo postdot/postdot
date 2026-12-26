@@ -2050,26 +2050,6 @@
             }
         }
     ],
-    "api_keys_capability_all_chip": "كل الإجراءات",
-    "api_keys_capability_limited_chip": [
-        {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural",
-                "local cA = count: number numberingSystem=arab"
-            ],
-            "selectors": ["countPlural"],
-            "match": {
-                "countPlural=zero": "{cA} إجراءات",
-                "countPlural=one": "إجراء واحد",
-                "countPlural=two": "{cA} إجراءان",
-                "countPlural=few": "{cA} إجراءات",
-                "countPlural=many": "{cA} إجراء",
-                "countPlural=other": "{cA} إجراء"
-            }
-        }
-    ],
-    "api_keys_action_access": "الإجراءات",
     "api_keys_action_access_selected": "الإجراءات المحددة فقط",
     "api_keys_action_access_summary": "محدود بـ: {actions}",
     "api_keys_action_read_project": "قراءة بيانات المشروع",

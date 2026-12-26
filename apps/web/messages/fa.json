@@ -1878,22 +1878,6 @@
             }
         }
     ],
-    "api_keys_capability_all_chip": "همه کنش‌ها",
-    "api_keys_capability_limited_chip": [
-        {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural",
-                "local cE = count: number numberingSystem=arabext"
-            ],
-            "selectors": ["countPlural"],
-            "match": {
-                "countPlural=one": "{cE} کنش",
-                "countPlural=other": "{cE} کنش"
-            }
-        }
-    ],
-    "api_keys_action_access": "کنش‌ها",
     "api_keys_action_access_selected": "فقط کنش‌های انتخاب‌شده",
     "api_keys_action_access_summary": "محدود به: {actions}",
     "api_keys_action_read_project": "خواندن داده‌های پروژه",

@@ -1877,22 +1877,6 @@
             }
         }
     ],
-    "api_keys_capability_all_chip": "所有操作",
-    "api_keys_capability_limited_chip": [
-        {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural",
-                "local c = count: number numberingSystem=latn"
-            ],
-            "selectors": ["countPlural"],
-            "match": {
-                "countPlural=one": "1 项操作",
-                "countPlural=other": "{c} 项操作"
-            }
-        }
-    ],
-    "api_keys_action_access": "操作",
     "api_keys_action_access_selected": "仅所选操作",
     "api_keys_action_access_summary": "限于：{actions}",
     "api_keys_action_read_project": "读取项目数据",

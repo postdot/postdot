@@ -65,6 +65,7 @@ const capabilitySet = new Set<string>(allCapabilities)
 
 const autonomyWords = {
     read: 'read only',
+    other: 'selected actions',
     drafts: 'drafts only',
     asks: 'prepares and asks',
     full: 'plans and publishes',

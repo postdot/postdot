@@ -172,7 +172,7 @@ export function publicationActivityEntry(
             })
         )
     // An agent has its own line, with the person it acted for.
-    if (actorName !== null && event.via === null)
+    if (actorName !== null && event.via == null)
         details.push(m.publication_activity_by({ name: actorName }))
 
     return {
@@ -292,7 +292,7 @@ function PublicationActivityDetails({
                     {details.join(', ')}
                 </p>
             ) : null}
-            {event.via !== null && event.actorName !== null ? (
+            {event.via != null && event.actorName !== null ? (
                 <p className="mt-0.5 text-xs text-muted-foreground" dir="auto">
                     {actedByLabel(event.actorName, event.via)}
                 </p>

@@ -113,7 +113,9 @@ export function rightsWords(actions: Reach): readonly StudioMessageKey[] {
     return [
         autonomy === 'read'
             ? studioKey('agent_autonomy_read_label')
-            : autonomyWords[autonomy].label,
+            : autonomy === 'other'
+              ? studioKey('api_keys_action_access_selected')
+              : autonomyWords[autonomy].label,
         ...(administration ? [studioKey('agent_administration_label')] : []),
     ]
 }
@@ -131,7 +133,7 @@ interface ScopeBody {
 /** A level is sent as such, so that the server decides what it holds. */
 function rightsBody(actions: Reach): Partial<ScopeBody> {
     const { administration, autonomy, standard } = summarizeAutonomy(actions)
-    return standard && autonomy !== 'read'
+    return standard && autonomy !== 'read' && autonomy !== 'other'
         ? { autonomy, administration }
         : { actionAccess: listed(actions) }
 }

@@ -108,14 +108,14 @@ test('API key details render chips and labelled meta instead of one joined sente
         <ApiKeyDetails apiKey={apiKey} locale="en" projectNames={new Map()} />
     )
     expect(html).toContain('All projects')
-    expect(html).toContain('2 actions')
+    expect(html).toContain('Prepares and asks')
     expect(html).toContain('Never expires')
     expect(html).toContain('Never used')
     expect(html).not.toContain('All projects ·')
     expect(html).not.toContain('Never expires ·')
 })
 
-test('API key chips write one project and one action in the singular', () => {
+test('API key chips write one project in the singular and what a reading key amounts to', () => {
     const apiKey = {
         actionAccess: ['project:read'],
         expiresAt: null,
@@ -134,7 +134,6 @@ test('API key chips write one project and one action in the singular', () => {
         />
     )
     expect(html).toContain('1 project')
-    expect(html).toContain('1 action')
+    expect(html).toContain('Read only')
     expect(html).not.toContain('project(s)')
-    expect(html).not.toContain('action(s)')
 })

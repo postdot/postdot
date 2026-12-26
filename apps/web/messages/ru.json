@@ -1964,24 +1964,6 @@
             }
         }
     ],
-    "api_keys_capability_all_chip": "Все действия",
-    "api_keys_capability_limited_chip": [
-        {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural",
-                "local c = count: number numberingSystem=latn"
-            ],
-            "selectors": ["countPlural"],
-            "match": {
-                "countPlural=one": "{c} действие",
-                "countPlural=few": "{c} действия",
-                "countPlural=many": "{c} действий",
-                "countPlural=other": "{c} действия"
-            }
-        }
-    ],
-    "api_keys_action_access": "Действия",
     "api_keys_action_access_selected": "Только выбранные действия",
     "api_keys_action_access_summary": "Ограничено: {actions}",
     "api_keys_action_read_project": "Читать данные проекта",

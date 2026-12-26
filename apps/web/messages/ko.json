@@ -1877,22 +1877,6 @@
             }
         }
     ],
-    "api_keys_capability_all_chip": "모든 작업",
-    "api_keys_capability_limited_chip": [
-        {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural",
-                "local c = count: number numberingSystem=latn"
-            ],
-            "selectors": ["countPlural"],
-            "match": {
-                "countPlural=one": "작업 1개",
-                "countPlural=other": "작업 {c}개"
-            }
-        }
-    ],
-    "api_keys_action_access": "작업",
     "api_keys_action_access_selected": "선택한 작업만",
     "api_keys_action_access_summary": "제한: {actions}",
     "api_keys_action_read_project": "프로젝트 데이터 읽기",

@@ -86,9 +86,9 @@ const userApiKeyActionAccessSchema = Type.Union([
 ])
 /** What the rights of a key amount to, in the words people choose it with. */
 export const autonomySummaryProperties = {
-    autonomy: Type.Enum(['read', 'drafts', 'asks', 'full'], {
+    autonomy: Type.Enum(['read', 'other', 'drafts', 'asks', 'full'], {
         description:
-            'How far the key goes on its own: read only, drafts only, prepares and asks for approval, or plans and publishes.',
+            'How far the key goes on its own: read only, drafts only, prepares and asks for approval, or plans and publishes. other: it writes no post, and does something else than reading.',
     }),
     administration: Type.Boolean({
         description:

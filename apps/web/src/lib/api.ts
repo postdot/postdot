@@ -23,7 +23,6 @@ import {
     type NotificationPreference,
     type ProjectMemberRole,
     type AccessInstanceMembershipUpdate,
-    type UserApiKeyCapability,
     type UserApiKeyRights,
     type ProviderApplicationInput,
     type ProviderApplicationUpdateInput,

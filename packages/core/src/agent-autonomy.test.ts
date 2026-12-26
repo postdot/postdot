@@ -23,6 +23,9 @@ describe('agent autonomy', () => {
     })
 
     it('tells the truth about rights chosen one by one', () => {
+        expect(summarizeAutonomy(['project:read', 'channel:manage'])).toMatchObject({
+            autonomy: 'other',
+        })
         expect(summarizeAutonomy(['project:read'])).toMatchObject({ autonomy: 'read' })
         // The keys Studio made before the levels existed.
         expect(summarizeAutonomy(['project:read', 'publication:manage'])).toEqual({
@@ -34,7 +37,7 @@ describe('agent autonomy', () => {
             autonomy: 'full',
         })
         expect(summarizeAutonomy(['project:read', 'instance:admin'])).toMatchObject({
-            autonomy: 'read',
+            autonomy: 'other',
             administration: true,
         })
     })

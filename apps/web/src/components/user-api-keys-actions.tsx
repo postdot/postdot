@@ -1,8 +1,10 @@
 import {
+    agentAutonomyLevels,
     capabilitiesForAutonomy,
     defaultAgentAutonomy,
     summarizeAutonomy,
     type AgentAutonomy,
+    type AutonomySummary,
 } from '@postdot/core'
 import { Checkbox } from '@postdot/ui/components/checkbox'
 
@@ -25,11 +27,14 @@ export const newKeyRights: KeyRights = {
     selected: [],
 }
 
+const isLevel = (autonomy: AutonomySummary['autonomy']): autonomy is AgentAutonomy =>
+    (agentAutonomyLevels as readonly string[]).includes(autonomy)
+
 /** A key made from a level opens on that level; any other opens on its own list. */
 export function rightsOfKey({ actionAccess }: Pick<UserApiKey, 'actionAccess'>): KeyRights {
     const { administration, autonomy, standard } = summarizeAutonomy(actionAccess)
     return {
-        level: standard && autonomy !== 'read' ? autonomy : 'selected',
+        level: isLevel(autonomy) && standard ? autonomy : 'selected',
         administration,
         selected: actionAccess === 'all' ? [] : [...actionAccess],
     }
