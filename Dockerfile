@@ -1,6 +1,6 @@
 # cspell:words buildconf ffbuild ffplay ffprobe avcodec avformat avfilter swscale demuxer mjpeg muxer buffersink hflip vflip
 # Isolated from application sources so normal Postdot builds reuse this layer.
-FROM oven/bun:1.5.0-slim AS poster
+FROM oven/bun:1.5.0-slim@sha256:87bb0c95059d336a4f0eeb75385e4035a6027e7323ac0d91587c2fa83e44123d AS poster
 USER root
 RUN apt-get update && apt-get install -y --no-install-recommends build-essential xz-utils curl ca-certificates && rm -rf /var/lib/apt/lists/*
 WORKDIR /src
@@ -17,7 +17,7 @@ RUN ./configure --disable-everything --disable-autodetect --disable-doc --disabl
 
 # Package manifests only, so the catalog stage and the target build start from
 # the same workspace layout without copying the sources twice.
-FROM --platform=$BUILDPLATFORM oven/bun:1.5.0 AS manifests
+FROM --platform=$BUILDPLATFORM oven/bun:1.5.0@sha256:01967713f1169462f5d7a800801b3371a1061262bb44b9425a9049cee5d8eed8 AS manifests
 
 WORKDIR /app
 
@@ -77,7 +77,7 @@ COPY packages/x/package.json packages/x/package.json
 # repository operation may have committed before its acknowledgement was lost"
 # and fails. Compile once on the build platform and hand the catalog to every
 # target platform.
-FROM --platform=$BUILDPLATFORM oven/bun:1.5.0 AS catalog
+FROM --platform=$BUILDPLATFORM oven/bun:1.5.0@sha256:01967713f1169462f5d7a800801b3371a1061262bb44b9425a9049cee5d8eed8 AS catalog
 
 WORKDIR /app
 
@@ -93,7 +93,7 @@ COPY scripts/i18n-compile.ts scripts/i18n-compile.ts
 COPY scripts/i18n-split-locales.ts scripts/i18n-split-locales.ts
 RUN bun run --cwd apps/web i18n:compile
 
-FROM oven/bun:1.5.0 AS build
+FROM oven/bun:1.5.0@sha256:01967713f1169462f5d7a800801b3371a1061262bb44b9425a9049cee5d8eed8 AS build
 
 WORKDIR /app
 
@@ -135,7 +135,7 @@ RUN bun run --cwd packages/design-renderer build && cp -R packages/design-render
 # Mobile third-party notices ship with the mobile app, not the server image.
 RUN rm -f licenses/JavaScript-mobile-dependencies.LICENSE
 
-FROM oven/bun:1.5.0-slim
+FROM oven/bun:1.5.0-slim@sha256:87bb0c95059d336a4f0eeb75385e4035a6027e7323ac0d91587c2fa83e44123d
 
 WORKDIR /app
 
