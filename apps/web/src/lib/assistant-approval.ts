@@ -97,6 +97,9 @@ export function loadApprovalDetails(approval: ApprovalRequest): ApprovalDetails 
             path = targets.length === 1 ? `publications/${targets[0]!.id}` : 'queue'
             break
         }
+        case 'tab_submit':
+        case 'tab_click':
+        case 'tab_press':
         case 'browser_submit':
         case 'browser_click':
         case 'browser_press':

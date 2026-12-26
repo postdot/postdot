@@ -49,6 +49,13 @@ export const labsFeatures = [
         status: 'experimental',
     },
     {
+        id: 'assistant-lent-tab',
+        name: 'Assistant in your own tab',
+        description:
+            'With the browser extension, a person can lend the Studio assistant one tab of their own browser. It reads and acts there as that person, and asks before it presses a button. What it reads goes to the AI model. Turning this on accepts that risk.',
+        status: 'experimental',
+    },
+    {
         id: 'assistant-media-generation',
         name: 'Assistant image generation',
         description:

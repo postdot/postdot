@@ -24,14 +24,15 @@ export const oauthConsentCapabilities: readonly PostdotApiKeyCapability[] = [
 ]
 
 /**
- * Everything a consent screen may grant. Adding pictures and recording a post
- * published by hand go only to a client that asks for them by name (the browser
+ * Everything a consent screen may grant. Adding pictures, recording a post
+ * published by hand and lending a tab go only to a client that asks for them by name (the browser
  * extension, SPEC-031): they are not advertised, so MCP clients keep requesting what they requested before.
  */
 export const oauthGrantableCapabilities: readonly PostdotApiKeyCapability[] = [
     ...oauthConsentCapabilities,
     'media:manage',
     'publication:record',
+    'browser:lend',
 ]
 
 export function parseOAuthScope(scope: string | null | undefined): string[] {

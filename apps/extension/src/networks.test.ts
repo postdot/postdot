@@ -1,10 +1,11 @@
 import { expect, test } from 'bun:test'
 
 import { createManualChannelProfile } from '@postdot/core'
+import { refusesScripts } from '@postdot/core/assistant-browser'
 
 import { contentOf } from './api'
 import { withPublishedPage, type Handoff } from './handoff'
-import { networkOf, networks, refusesScripts } from './networks'
+import { networkOf, networks } from './networks'
 
 const content = (text: string, title = '', pictures = 0) => ({
     title,

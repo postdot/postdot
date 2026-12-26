@@ -337,3 +337,80 @@ export function resizeMessage(width: number, height: number, dpr: number, mobile
         mobile,
     }
 }
+
+/** The tab a person lends from their own browser (SPEC-031, step 3), in place of a session name. */
+export const lentTabProfile = '@lent-tab'
+
+export const lentTabActions = [
+    'read',
+    'open',
+    'click',
+    'submit',
+    'type',
+    'press',
+    'upload',
+    'wait',
+    'screenshot',
+] as const
+
+export type LentTabAction = (typeof lentTabActions)[number]
+
+/** What the server may ask of a lent tab. `probe` only looks at what an action would do. */
+export interface LentTabOrder {
+    readonly id: string
+    readonly action: LentTabAction | 'probe'
+    /** The action a probe is about. */
+    readonly of?: 'click' | 'submit' | 'press'
+    readonly ref?: string
+    readonly x?: number
+    readonly y?: number
+    readonly text?: string
+    readonly key?: string
+    readonly url?: string
+    readonly media?: {
+        readonly projectId: string
+        readonly assetId: string
+        readonly fileName: string
+    }
+    /** The person allowed it on a card. */
+    readonly approved?: boolean
+    /** The name of the control on that card: another name now means another control. */
+    readonly expectedLabel?: string
+}
+
+/** Why a lent tab did nothing. Closed, so no page can write into it. */
+export const lentTabRefusals = [
+    'needs_approval',
+    'changed',
+    'not_found',
+    'person_active',
+    'other_site',
+    'private_field',
+    'not_a_field',
+    'not_in_front',
+    'failed',
+] as const
+
+export type LentTabRefusal = (typeof lentTabRefusals)[number]
+
+export interface LentTabAnswer {
+    readonly url: string
+    readonly title: string
+    readonly text?: string
+    readonly controls?: string
+    /** A JPEG in base64, one pixel for one pixel of the page. */
+    readonly image?: string
+    readonly wouldSubmit?: boolean
+    readonly targetLabel?: string
+    readonly targetKind?: 'submit-button' | 'enter-in-form' | 'post-shortcut'
+}
+
+/** X and LinkedIn threaten the account of a person whose browser runs scripts in their pages. */
+export function refusesScripts(address: string | undefined): boolean {
+    if (address === undefined || !/^https?:\/\//i.test(address)) return false
+    try {
+        return /(?:^|\.)(?:x|twitter|linkedin)\.com\.?$/.test(new URL(address).hostname)
+    } catch {
+        return false
+    }
+}

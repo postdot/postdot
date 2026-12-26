@@ -179,6 +179,7 @@ import { createAssistantDueAuthorization } from './modules/assistant/due-authori
 import { createAssistantImageAccess } from './modules/assistant/image-tools'
 import type { InboxAssistComplete } from './modules/assistant/inbox-assist'
 import { createAssistantLeadership, type AssistantLeadership } from './modules/assistant/leadership'
+import { createLentTabs, type LentTabs } from './modules/assistant/lent-tab'
 import {
     createAssistantMemoryService,
     type AssistantMemoryService,
@@ -577,6 +578,7 @@ function createDomainApp({
     browserTabs,
     browserTabActivated,
     browserReadiness,
+    lentTabs,
     trustedProxies,
     auth,
     database,
@@ -704,6 +706,7 @@ function createDomainApp({
     oauthClientMetadata,
 }: PostdotAppOptions & {
     readonly browserReadiness: () => Promise<BrowserReadiness>
+    readonly lentTabs: LentTabs
     assistantState?: () => Promise<AssistantDiagnosticsState>
     assistantRelay?: AssistantRelay
     guidelines: ProjectGuidelineService
@@ -1214,6 +1217,7 @@ function createDomainApp({
                         now: manualStoreOptions?.now,
                     }),
                 browserReadiness,
+                lentTabs,
                 browserAccess: resolvedBrowserAccess,
                 browserQueue: resolvedBrowserQueue,
                 ...(browserAccessSettings === undefined ? {} : { browserAccessSettings }),
@@ -1485,6 +1489,15 @@ export function createApp({
         isLabsFeatureEnabled(resolvedLabsSettings, 'assistant-web-search')
     const browserReadiness = createBrowserReadiness(browserService)
     const browserLabsEnabled = () => isLabsFeatureEnabled(resolvedLabsSettings, 'assistant-browser')
+    // A loan lives in the memory of one server, so several servers cannot share it, and the public
+    // demo lets nobody lend a browser.
+    const lentTabs = createLentTabs({
+        enabled: async () =>
+            demo === undefined &&
+            assistant !== undefined &&
+            assistant.cluster === undefined &&
+            (await isLabsFeatureEnabled(resolvedLabsSettings, 'assistant-lent-tab')),
+    })
     const webUsage = createWebUsage()
     const webSearchAdministration =
         assistant?.webSearch === undefined
@@ -1638,6 +1651,7 @@ export function createApp({
             browser: settings.browser,
             browserEnabled: browserLabsEnabled,
             browserReadiness,
+            lentTabs,
             guidelines,
             ...(media === undefined
                 ? {}
@@ -1838,6 +1852,7 @@ export function createApp({
         ...(usageTelemetry === undefined ? {} : { usageTelemetry }),
         updateNotice,
         browserReadiness,
+        lentTabs,
         installationProblems,
         mediaStore,
         mediaDriver,

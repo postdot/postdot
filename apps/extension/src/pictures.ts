@@ -1,5 +1,6 @@
+import { refusesScripts } from '@postdot/core/assistant-browser'
+
 import { webAddress } from './capture'
-import { refusesScripts } from './networks'
 
 /**
  * The pictures of the post being written. Their bytes wait in the extension's own cache, out of

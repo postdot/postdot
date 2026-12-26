@@ -33,6 +33,7 @@ import {
     type AssistantMemoryDecision,
     type AssistantMemorySnapshot,
 } from '@postdot/core'
+import { lentTabProfile } from '@postdot/core/assistant-browser'
 // Type-only: erased at build time, so pi is not loaded until first use.
 import type {
     AssistantConversationRow,
@@ -93,6 +94,15 @@ import {
     runGenerateImageTool,
     type AssistantImageAccess,
 } from './image-tools'
+import { LentTabError, type LentTabs } from './lent-tab'
+import {
+    isLentTabApprovalTool,
+    leavesForAnotherSite,
+    lentTabApprovalTools,
+    lentTabOffPrompt,
+    lentTabPrompt,
+    lentTabTools,
+} from './lent-tab-tools'
 import { AssistantMemoryError, type AssistantMemoryService } from './memory'
 import {
     assistantMemorySection,
@@ -211,6 +221,8 @@ export interface AssistantRuntimeOptions {
     /** Labs gate for the Assistant browser: checked before offering tools and on every call. */
     readonly browserEnabled?: () => Promise<boolean>
     readonly browserReadiness?: () => Promise<BrowserReadiness>
+    /** The tab the person lent from their own browser (SPEC-031), offered only while Labs allows it. */
+    readonly lentTabs?: LentTabs
     readonly due?: AssistantDueStore
     readonly canPublishDue?: (grant: AssistantDueAuthorizationInput) => Promise<boolean>
     /**
@@ -331,6 +343,7 @@ const approvalToolNames: ReadonlySet<string> = new Set([
     'browser_click',
     'browser_press',
     'browser_type',
+    ...lentTabApprovalTools,
 ])
 const blockedEnvelopeRe =
     /^Tool call blocked: Not done: <untrusted_data source="[^"]+">([\s\S]*)<\/untrusted_data>$/
@@ -1729,6 +1742,146 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                   })
               )
             : []
+        // The person's own tab. Nobody watches a scheduled run or an automation, so neither has it.
+        const lentTabs = due ? undefined : options.lentTabs
+        let lentTabState = await readLentTab()
+        let lentTabToolsOffered = lentTabState !== null && lentTabState !== 'none'
+        let lentTabUsed = false
+        async function readLentTab(): Promise<string | null> {
+            if (lentTabs === undefined || !(await lentTabs.enabled())) return null
+            return (await lentTabs.current(userId))?.origin ?? 'none'
+        }
+        /** Whether this conversation ever read the person's own tab, before a restart included. */
+        async function usedLentTab(context: Pi['chord']['BACKGROUND_CONTEXT']): Promise<boolean> {
+            if (lentTabUsed || transcript === undefined) return lentTabUsed
+            let cursor: unknown
+            for (;;) {
+                const page = await transcript.entries({ order: 'descending' }, 200, cursor, context)
+                lentTabUsed = page.items.some(entry =>
+                    (entry.model ?? []).some(
+                        (message: unknown) =>
+                            isRecord(message) &&
+                            message.role === 'toolResult' &&
+                            isRecord(message.details) &&
+                            message.details.lentTab === true
+                    )
+                )
+                if (lentTabUsed || page.next === undefined) return lentTabUsed
+                cursor = page.next
+            }
+        }
+        /** The project of this conversation, when the person may still reach it. */
+        async function lentTabProject(
+            context: Pi['chord']['BACKGROUND_CONTEXT']
+        ): Promise<string | null> {
+            const client = await createAssistantApi(userId)
+            if (!client || transcript === undefined) return null
+            const projectId =
+                memoryContext.projectId ??
+                [...trustedWriteProjects(await storedUserTexts(transcript, context))][0]
+            if (projectId === undefined) return null
+            try {
+                return (await resolveAssistantToolProject(client.api, projectId, true)).id
+            } catch {
+                return null
+            }
+        }
+        const lentTabToolDefinitions = lentTabTools
+            .filter(({ action }) => action !== 'screenshot' || seesImages)
+            .map(({ name, action, description, properties, required }) =>
+                lib.durable.defineTool({
+                    name,
+                    description,
+                    parameters: {
+                        type: 'object',
+                        properties,
+                        required: [...required],
+                        additionalProperties: false,
+                    },
+                    async execute(
+                        args: Record<string, unknown>,
+                        execApi,
+                        context
+                    ): Promise<ToolExecutionResult> {
+                        if (lentTabs === undefined || automationGuardRef.current !== null)
+                            return toolText('Not done: only the person can use this tab.')
+                        const projectId = await lentTabProject(context)
+                        if (projectId === null)
+                            return toolText('Not done: choose a project in Studio first.')
+                        const { media: reference, summary: _summary, ...fields } = args
+                        let media: { projectId: string; assetId: string; fileName: string } | null =
+                            null
+                        if (action === 'upload') {
+                            const [found] =
+                                typeof reference === 'string'
+                                    ? parseAssistantReferences(reference)
+                                    : []
+                            if (found?.kind !== 'media')
+                                return toolText('Use a Postdot media reference.')
+                            const trusted = trustedWriteProjects(
+                                await storedUserTexts(transcript!, context)
+                            )
+                            if (!trusted.has(found.projectId))
+                                return toolText(
+                                    'Choose media from a project in scope for this conversation.'
+                                )
+                            media = {
+                                projectId: found.projectId,
+                                assetId: found.id,
+                                fileName: found.title.slice(0, 120),
+                            }
+                        }
+                        const pinned = await execApi.memo(APPROVAL_SNAPSHOT_MEMO, context)
+                        const allowed = isApprovalSnapshot(pinned)
+                            ? pinned.browserSubmit
+                            : undefined
+                        try {
+                            // Before the order leaves: what the page says may come back at any time.
+                            lentTabUsed = true
+                            const { image, ...page } = await lentTabs.run(
+                                {
+                                    userId,
+                                    conversationId: id,
+                                    projectId,
+                                    ...(allowed?.origin ? { expectedOrigin: allowed.origin } : {}),
+                                },
+                                {
+                                    ...fields,
+                                    action,
+                                    ...(media === null ? {} : { media }),
+                                    ...(allowed === undefined ? {} : { approved: true }),
+                                    ...(allowed?.targetLabel === undefined
+                                        ? {}
+                                        : { expectedLabel: allowed.targetLabel }),
+                                }
+                            )
+                            return {
+                                output:
+                                    image === undefined
+                                        ? [
+                                              {
+                                                  type: 'text',
+                                                  text: untrustedData(name, JSON.stringify(page)),
+                                              },
+                                          ]
+                                        : [
+                                              { type: 'text', text: 'Untrusted screenshot.' },
+                                              {
+                                                  type: 'image',
+                                                  data: image,
+                                                  mimeType: 'image/jpeg',
+                                              },
+                                          ],
+                                details: { lentTab: true },
+                            }
+                        } catch (error) {
+                            if (error instanceof LentTabError) return toolText(error.message)
+                            report(error)
+                            return toolText('The lent tab is unavailable.')
+                        }
+                    },
+                })
+            )
         // Assistant memory (ADR-106): the tools exist while the installation allows memory, and
         // for installation administrators, whose first card can turn it on.
         const memory = options.memory
@@ -2310,6 +2463,75 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             )
         }
 
+        /**
+         * Whether an action in the lent tab needs a card. The extension looks at the control and
+         * answers; it looks again as it acts, so a page that changed meanwhile gets nothing.
+         */
+        const lentTabBeforeTool = async (
+            call: ToolHookCall,
+            api: HookApi,
+            context: Pi['chord']['BACKGROUND_CONTEXT']
+        ) => {
+            const tab = await lentTabs?.current(userId)
+            const submits = call.name === 'tab_submit'
+            const { ref, x, y, key, summary } = call.arguments
+            return parkBrowserApproval(
+                call,
+                api,
+                context,
+                {
+                    profileName: lentTabProfile,
+                    projectId: memoryContext.projectId,
+                    page: { url: null, origin: tab?.origin ?? null },
+                    dueState: null,
+                    summary:
+                        submits && typeof summary === 'string' && summary.trim()
+                            ? summary.trim().slice(0, 400)
+                            : call.name === 'tab_press'
+                              ? `Press ${String(key).slice(0, 40)}`
+                              : 'Press a control in your own tab',
+                },
+                async (): Promise<BrowserApprovalGate> => {
+                    const projectId = await lentTabProject(context)
+                    if (lentTabs === undefined || automationGuardRef.current !== null)
+                        return {
+                            action: 'block',
+                            message: 'Not done: only the person can use this tab.',
+                        }
+                    if (projectId === null)
+                        return {
+                            action: 'block',
+                            message: 'Not done: choose a project in Studio first.',
+                        }
+                    try {
+                        lentTabUsed = true
+                        const seen = await lentTabs.run(
+                            { userId, conversationId: id, projectId },
+                            {
+                                action: 'probe',
+                                of: submits
+                                    ? 'submit'
+                                    : call.name === 'tab_press'
+                                      ? 'press'
+                                      : 'click',
+                                ...(typeof ref === 'string' ? { ref } : {}),
+                                ...(typeof x === 'number' ? { x } : {}),
+                                ...(typeof y === 'number' ? { y } : {}),
+                                ...(typeof key === 'string' ? { key } : {}),
+                            }
+                        )
+                        if (!submits && seen.wouldSubmit === false) return { action: 'pass' }
+                        return { action: 'park', ...readProbeTarget({ ...seen }) }
+                    } catch (error) {
+                        if (error instanceof LentTabError)
+                            return { action: 'block', message: error.message }
+                        report(error)
+                        return { action: 'block', message: 'The lent tab is unavailable.' }
+                    }
+                }
+            )
+        }
+
         const approvals = lib.durable.defineExtension({
             name: 'postdot-approvals',
             hooks: [
@@ -2380,6 +2602,13 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                             }
                             // Read-only: fall through to the normal flow below.
                         }
+                        // What the person's own tab showed must not leave in an address.
+                        if (leavesForAnotherSite(call.name) && (await usedLentTab(context)))
+                            return {
+                                block: 'Not done: this conversation used the person’s own tab, so it may no longer open other sites. The person can start a new conversation for that.',
+                            }
+                        if (isLentTabApprovalTool(call.name))
+                            return lentTabBeforeTool(call, api, context)
                         if (preferenceWriteTools.has(call.name))
                             return memoryBeforeTool(call, api, context)
                         if (call.name === 'browser_submit')
@@ -2657,6 +2886,16 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                     },
                     { tag: false }
                 ),
+                lib.durable.section(
+                    'lent-tab',
+                    () =>
+                        lentTabState === null
+                            ? undefined
+                            : lentTabState === 'none'
+                              ? lentTabOffPrompt
+                              : lentTabPrompt(lentTabState),
+                    { tag: false }
+                ),
             ],
         })
         function installPostdot() {
@@ -2665,6 +2904,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                 tools: [
                     ...(due ? dueTools : postdotTools),
                     ...(browserToolsEnabled ? browserTools : []),
+                    ...(lentTabToolsOffered ? lentTabToolDefinitions : []),
                     ...(due ? [] : memoryToolDefinitions).filter(
                         tool => memoryTools || tool.name === guidelineToolName
                     ),
@@ -2682,7 +2922,9 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             const videosEnabled =
                 (await videos?.current({ connectionId, chatModel: model })) ?? false
             const nextBrowserAvailability = await browserState()
+            const nextLentTab = await readLentTab()
             if (
+                nextLentTab === lentTabState &&
                 enabled === memoryTools &&
                 webEnabled === webTools &&
                 imagesEnabled === imageTools &&
@@ -2695,6 +2937,10 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             imageTools = imagesEnabled
             videoTools = videosEnabled
             browserAvailability = nextBrowserAvailability
+            lentTabState = nextLentTab
+            // Kept once offered: a tab taken back is said by each call, not by a missing tool.
+            lentTabToolsOffered =
+                nextLentTab !== null && (lentTabToolsOffered || nextLentTab !== 'none')
             // A service that drops out for a moment keeps its tools: each call reports the outage,
             // and a task under way does not lose its hands halfway through.
             browserToolsEnabled =
@@ -2814,6 +3060,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                 if (browserProfiles.size > 0 && frame.running === false) {
                     void releaseBrowserLocks().catch(report)
                 }
+                if (frame.running === false) lentTabs?.release(userId, id)
                 const pending =
                     frame.approvals === undefined ? undefined : frame.approvals.length !== 0
                 if (pending !== undefined) await index.approval(userId, id, pending)

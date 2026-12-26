@@ -108,9 +108,3 @@ export function publishedAddress(network: NetworkId | null, address: string | un
     if (known === '' || network === null) return known
     return networks[network].post(new URL(known))
 }
-
-/** X and LinkedIn threaten the account of a person whose browser runs scripts in their pages. */
-export function refusesScripts(address: string | undefined): boolean {
-    const known = webAddress(address)
-    return known !== '' && /(?:^|\.)(?:x|twitter|linkedin)\.com$/.test(new URL(known).hostname)
-}

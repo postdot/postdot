@@ -35,6 +35,7 @@ import { say } from '../words'
 import { ChannelChoice, ProjectChoice } from './destination-choices'
 import { DueList } from './due-list'
 import { HandoffView } from './handoff-view'
+import { LendView, useOfferedTab } from './lend-view'
 import { PictureRow } from './picture-row'
 import { useDraft } from './use-draft'
 import { useHandoff } from './use-handoff'
@@ -100,6 +101,8 @@ export function ComposeView({
     const [due, setDue] = useState<readonly DuePost[]>()
     const [showsDue, setShowsDue] = useState(false)
     const [handoff, changeHandoff] = useHandoff(windowId)
+    const toLend = useOfferedTab(windowId, connection)
+    const [lends, setLends] = useState(false)
     const [problem, setProblem] = useState<Problem | null>(null)
 
     const fail = useCallback(
@@ -303,7 +306,9 @@ export function ComposeView({
                 </DropdownMenu>
             </header>
 
-            {handing ? (
+            {lends && toLend !== null ? (
+                <LendView tab={toLend} onLeave={() => setLends(false)} />
+            ) : handing ? (
                 <>
                     <div className="flex items-center gap-1 px-2.5 pb-1">
                         <IconButton
@@ -365,6 +370,17 @@ export function ComposeView({
                                 disabled={saving || channels === undefined}
                                 onClick={() => setShowsDue(true)}>
                                 {say('due_count', String(due.length))}
+                                <AltArrowRightIcon className="rtl:-scale-x-100" />
+                            </Button>
+                        )}
+                        {toLend === null ? null : (
+                            <Button
+                                type="button"
+                                variant="secondary"
+                                className="justify-between"
+                                disabled={saving}
+                                onClick={() => setLends(true)}>
+                                {say('lend_tab')}
                                 <AltArrowRightIcon className="rtl:-scale-x-100" />
                             </Button>
                         )}

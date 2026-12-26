@@ -37,6 +37,7 @@ export const postdotApiKeyCapabilities = [
     'browser:read',
     'browser:write',
     'browser:manage',
+    'browser:lend',
     'automation:read',
     'automation:write',
 ] as const
@@ -92,6 +93,7 @@ const capabilityStatements: Record<PostdotApiKeyCapability, readonly [string, st
     'browser:read': ['browser', 'read'],
     'browser:write': ['browser', 'write'],
     'browser:manage': ['browser', 'manage'],
+    'browser:lend': ['browser', 'lend'],
     'automation:read': ['automation', 'read'],
     'automation:write': ['automation', 'write'],
 }
@@ -296,6 +298,8 @@ export function requiredApiKeyCapability(
     if (segments[1] === 'assistant') {
         if (segments.length === 3 && segments[2] === 'search' && normalizedMethod === 'GET')
             return 'conversation:read'
+        // The browser extension answers for the tab its person lent (SPEC-031, step 3).
+        if (segments[2] === 'lent-tab') return 'browser:lend'
         // Shared Assistant conversations (SPEC-021 step 4). Private conversation routes stay
         // closed to keys: only the shared contract is exposed here.
         if (segments[2] === 'shared') {

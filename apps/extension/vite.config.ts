@@ -47,17 +47,31 @@ function extensionFiles(): Plugin {
     }
 }
 
+/** The code put in a lent tab is a plain script: it keeps its names to itself, so two may meet. */
+function pageScript(): Plugin {
+    return {
+        name: 'postdot-page-script',
+        renderChunk: (code, { name }) => (name === 'page' ? `(()=>{${code}\n})()` : null),
+    }
+}
+
 export default defineConfig({
-    plugins: [react(), tailwindcss(), extensionFiles()],
+    plugins: [react(), tailwindcss(), extensionFiles(), pageScript()],
     build: {
         chunkSizeWarningLimit: 700,
         target: 'chrome120',
         modulePreload: { polyfill: false },
         rolldownOptions: {
-            input: { panel: join(root, 'panel.html'), worker: join(root, 'src/worker.ts') },
+            input: {
+                panel: join(root, 'panel.html'),
+                worker: join(root, 'src/worker.ts'),
+                page: join(root, 'src/page/main.ts'),
+            },
             output: {
                 entryFileNames: chunk =>
-                    chunk.name === 'worker' ? 'worker.js' : 'assets/[name]-[hash].js',
+                    ['worker', 'page'].includes(chunk.name)
+                        ? '[name].js'
+                        : 'assets/[name]-[hash].js',
             },
         },
     },
