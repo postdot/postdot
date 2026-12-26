@@ -932,7 +932,7 @@ test('configures two provider connections, switches models and reasoning across 
     await dialog.getByRole('button', { name: en.common_save, exact: true }).click()
     await expect(dialog).toBeHidden()
 
-    // Add second connection: OpenAI (with reasoning-capable model gpt-5 and non-reasoning gpt-4.1)
+    // Add second connection: OpenAI (with reasoning-capable model gpt-5.4 and non-reasoning gpt-4.1)
     await section.getByRole('button', { name: en.assistant_connection_add, exact: true }).click()
     dialog = page.locator(modalLocator)
     await expect(dialog).toBeVisible()
@@ -942,7 +942,7 @@ test('configures two provider connections, switches models and reasoning across 
     await dialog
         .getByLabel(en.assistant_settings_api_key, { exact: true })
         .fill('sk-mock-openai-key')
-    await dialog.getByLabel(en.assistant_settings_model, { exact: true }).fill('gpt-5')
+    await dialog.getByLabel(en.assistant_settings_model, { exact: true }).fill('gpt-5.4')
     await dialog.getByLabel(en.assistant_model_note, { exact: true }).fill('Deep reasoning')
     await dialog.getByRole('button', { name: en.assistant_add_model, exact: true }).click()
     await dialog.getByLabel(en.assistant_settings_model, { exact: true }).last().fill('gpt-4.1')
@@ -990,13 +990,13 @@ test('configures two provider connections, switches models and reasoning across 
     await expect(page.getByRole('tab', { name: /Local Ollama/ })).toBeVisible()
     await expect(page.getByRole('tab', { name: /Team OpenAI/ })).toBeVisible()
 
-    // Filter by provider rail to Team OpenAI and pick gpt-5 using keyboard navigation.
+    // Filter by provider rail to Team OpenAI and pick gpt-5.4 using keyboard navigation.
     await page.getByRole('tab', { name: /Team OpenAI/ }).click()
-    await expect(page.getByRole('option', { name: /gpt-5/i })).toBeVisible()
+    await expect(page.getByRole('option', { name: /gpt-5\.4/i })).toBeVisible()
     await expect(page.getByRole('option', { name: /qwen3:8b/ })).toBeHidden()
-    await searchInput.fill('gpt-5')
+    await searchInput.fill('gpt-5.4')
     await searchInput.press('Enter')
-    await expect(picker).toContainText(/gpt-5/i)
+    await expect(picker).toContainText(/gpt-5\.4/i)
 
     // Reopen picker to choose reasoning level High and capture picker open screenshots.
     await picker.click()
@@ -1041,7 +1041,7 @@ test('configures two provider connections, switches models and reasoning across 
     // Choice persists across full reload.
     await page.reload()
     await page.getByRole('button', { name: en.assistant_title, exact: true }).click()
-    await expect(picker).toContainText(/gpt-5/i)
+    await expect(picker).toContainText(/gpt-5\.4/i)
     await expect(picker).toContainText(en.assistant_reasoning_high)
 
     // Switch back to Local Ollama's qwen3:8b in a second conversation, then back to first.
@@ -1069,14 +1069,14 @@ test('configures two provider connections, switches models and reasoning across 
     await expect(confirmDialog).toBeHidden()
     await expect(settingsSection.getByText('Team OpenAI', { exact: true })).toBeHidden()
 
-    // Return to the conversation that used gpt-5 and verify it reports unavailability and lets user pick another.
+    // Return to the conversation that used gpt-5.4 and verify it reports unavailability and lets user pick another.
     await page.goto(`${base}/overview`)
     await page.getByRole('button', { name: en.assistant_title, exact: true }).click()
     await page
         .getByRole('button', { name: en.assistant_untitled_conversation, exact: true })
         .last()
         .click()
-    await expect(page.getByText(/gpt-5 is no longer available\./)).toBeVisible()
+    await expect(page.getByText(/gpt-5\.4 is no longer available\./)).toBeVisible()
     await page.getByRole('button', { name: 'Continue with qwen3:8b' }).click()
     await expect(picker).toContainText('qwen3:8b')
 })
