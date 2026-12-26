@@ -1,5 +1,5 @@
 import { keepHandover } from './handover'
-import { followLentTab, pressedTabKey, type PressedTab } from './lent-tab'
+import { followBrowser } from './lent-tab'
 import { forgetPictures } from './pictures'
 import { openPanel } from './side-panel'
 import { say } from './words'
@@ -29,31 +29,16 @@ chrome.runtime.onInstalled.addListener(() => {
 // A picture that was never handed over must not outlive the browser.
 chrome.runtime.onStartup.addListener(() => void forgetPictures())
 
-/** The tab this press gave access to: the one where the person wants the Assistant. */
-async function rememberPressed(tab: chrome.tabs.Tab) {
-    if (tab.id === undefined) return
-    const pressed: PressedTab = {
-        id: crypto.randomUUID(),
-        tabId: tab.id,
-        address: tab.url ?? '',
-        title: tab.title ?? '',
-        fresh: true,
-    }
-    await chrome.storage.session.set({ [pressedTabKey(tab.windowId)]: pressed })
-}
-
 chrome.action.onClicked.addListener((tab: chrome.tabs.Tab | null) => {
     // First, and without waiting: the browser opens the panel only during the press itself.
+    // Zen gives no tab on its start screen.
     openPanel(tab?.windowId)
-    // Zen gives no tab on its start screen: there is no page to work on, but the panel still serves.
-    if (tab !== null) void rememberPressed(tab)
 })
 
 chrome.contextMenus.onClicked.addListener((info, tab) => {
     if (tab?.id === undefined) return
     openPanel(tab.windowId)
-    void rememberPressed(tab)
     void keepHandover(tab, info.menuItemId === 'post' ? 'post' : 'assistant', info)
 })
 
-followLentTab()
+followBrowser()

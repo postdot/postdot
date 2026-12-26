@@ -1641,7 +1641,7 @@
     "labs_feature_assistant_web_search_name": "助手网络搜索",
     "labs_feature_image_generation_description": "在媒体库中生成图片。每张图片都需你批准，这会消耗提供商的额度。",
     "labs_feature_image_generation_title": "助手生成图片",
-    "labs_feature_lent_tab_description": "通过浏览器扩展借给它一个已登录的标签页。按任何按钮前都会询问。AI 模型会看到页面内容。",
+    "labs_feature_lent_tab_description": "借助扩展，它以你的身份在网页上完成你要求的事。AI 模型会看到这些网页。",
     "labs_feature_lent_tab_title": "在你自己的标签页中使用助手",
     "labs_feature_page_tools_description": "允许浏览器内置的智能体搜索、打开页面、填写新帖子和保存想法（WebMCP）。它不能发布。",
     "labs_feature_page_tools_title": "供浏览器智能体使用的 Studio",

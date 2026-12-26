@@ -1,51 +1,59 @@
+import { optInNetwork, optInNetworks, pageAutonomies } from '@postdot/core/page-actions'
 import { Button } from '@postdot/ui/components/button'
 import {
     DropdownMenu,
+    DropdownMenuCheckboxItem,
     DropdownMenuContent,
+    DropdownMenuGroup,
     DropdownMenuItem,
+    DropdownMenuLabel,
+    DropdownMenuRadioGroup,
+    DropdownMenuRadioItem,
+    DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@postdot/ui/components/dropdown-menu'
 import { IconButton } from '@postdot/ui/components/icon-button'
 import { MenuDotsIcon } from '@solar-icons/react/linear/menu-dots'
-import { useEffect, useEffectEvent, useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 
-import { webAddress } from '../capture'
-import { disconnect, lentTabKey, sitesKey, type Connection } from '../connection'
 import {
-    allowSite,
-    cannotLend,
-    claimPress,
-    isAllowedSite,
-    LendingError,
-    lendTab,
-    pressedTabKey,
-    takeBack,
+    disconnect,
+    lentTabKey,
+    pausedKey,
+    permissionFor,
+    settingsKey,
+    type Connection,
+} from '../connection'
+import {
+    frontKey,
+    problemKey,
+    resumeWorking,
+    stopWorking,
+    type FrontPage,
     type LendingProblem,
     type LentTab,
-    type PressedTab,
 } from '../lent-tab'
+import { changeSettings, defaultSettings, everySite, type Settings } from '../settings'
 import { say } from '../words'
 import { useKept } from './kept'
 
-const hostOf = (address: string) => (webAddress(address) === '' ? '' : new URL(address).host)
+const networkNames = { x: 'X', linkedin: 'LinkedIn' } as const
+const autonomyWords = {
+    all: 'autonomy_all',
+    sending: 'autonomy_sending',
+    each: 'autonomy_each',
+} as const
 
-/** The tab in front in this window. The browser gives its number, not what it shows. */
-function useFrontTab(windowId: number): number | undefined {
-    const [front, setFront] = useState<number>()
-    useEffect(() => {
-        void chrome.tabs.query({ active: true, windowId }).then(([tab]) => setFront(tab?.id))
-        const follow = (tab: chrome.tabs.OnActivatedInfo) => {
-            if (tab.windowId === windowId) setFront(tab.tabId)
-        }
-        chrome.tabs.onActivated.addListener(follow)
-        return () => chrome.tabs.onActivated.removeListener(follow)
-    }, [windowId])
-    return front
+/** Asks the browser for a site during the press itself, and keeps it when it says yes. */
+async function allowSite(front: FrontPage, settings: Settings) {
+    const { origin } = new URL(front.address)
+    if (!(await chrome.permissions.request(permissionFor(origin)))) return
+    if (settings.sites !== 'all') await changeSettings({ sites: [...settings.sites, origin] })
 }
 
 /**
- * Above Studio, and out of its reach: on which page the Assistant may work, who decides it, and the
- * way to stop. Only a press here or on the icon lends a tab.
+ * Above Studio, and out of its reach: on which page the Assistant works, how far it goes by itself,
+ * and the way to stop it. Nothing here has to be pressed for it to work.
  */
 export function WorkBar({
     connection,
@@ -54,42 +62,121 @@ export function WorkBar({
     readonly connection: Connection
     readonly windowId: number
 }) {
-    const lent = useKept<LentTab>(lentTabKey)
-    const key = pressedTabKey(windowId)
-    const pressed = useKept<PressedTab>(key)
-    const sites = useKept<readonly string[]>(sitesKey, 'local')
-    const front = useFrontTab(windowId)
-    const [lending, setLending] = useState(false)
-    const [problem, setProblem] = useState<LendingProblem | null>(null)
+    const loan = useKept<LentTab>(lentTabKey)
+    const front = useKept<FrontPage>(frontKey(windowId))
+    const paused = useKept<boolean>(pausedKey)
+    const problem = useKept<LendingProblem>(problemKey)
+    const stored = useKept<Settings>(settingsKey, 'local')
+    if ([loan, front, paused, problem, stored].includes(undefined)) return null
+    const settings = { ...defaultSettings, ...stored }
 
-    async function work(tab: PressedTab) {
-        setLending(true)
-        setProblem(null)
-        try {
-            await lendTab(tab)
-        } catch (error) {
-            setProblem(error instanceof LendingError ? error.problem : 'offline')
-        } finally {
-            setLending(false)
-        }
-    }
+    const dot = (color: string) => (
+        <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${color}`} />
+    )
+    const name = (host: string, spoken: string) => (
+        <>
+            <bdi aria-hidden="true" className="min-w-0 flex-1 truncate font-medium">
+                {host}
+            </bdi>
+            <span className="sr-only">{spoken}</span>
+        </>
+    )
+    const text = (words: string) => (
+        <span className="min-w-0 flex-1 py-1 text-muted-foreground">{words}</span>
+    )
+    const bar = (content: ReactNode, below?: ReactNode) => (
+        <section role="status" className="shrink-0 bg-surface-inset px-3 py-1">
+            <div className="flex min-h-7 items-center gap-2 text-sm">
+                {content}
+                <WorkMenu connection={connection} settings={settings} />
+            </div>
+            {below}
+        </section>
+    )
 
-    const arrive = useEffectEvent(async (tab: PressedTab) => {
-        setProblem(null)
-        if (!(await claimPress(windowId, tab.id))) return
-        const same = lent?.tabId === tab.tabId && hostOf(lent.origin) === hostOf(tab.address)
-        // Where the person already said yes, the press on the icon is enough.
-        if (!same && !cannotLend(tab.address, connection) && (await isAllowedSite(tab.address)))
-            await work(tab)
-    })
-    const ready = lent !== undefined
-    useEffect(() => {
-        if (ready && pressed?.fresh) void arrive(pressed)
-    }, [pressed, ready])
+    if (paused)
+        return bar(
+            <>
+                {dot('bg-muted-foreground/50')}
+                {text(say('paused'))}
+                <Button size="sm" onClick={() => void resumeWorking()}>
+                    {say('resume')}
+                </Button>
+            </>
+        )
+    const stop = (
+        <Button size="sm" variant="secondary" onClick={() => void stopWorking()}>
+            {say('lent_stop')}
+        </Button>
+    )
+    if (loan?.working)
+        return bar(
+            <>
+                {dot('animate-pulse bg-state-published motion-reduce:animate-none')}
+                <span className="min-w-0 flex-1 truncate font-medium">
+                    {loan.origin === null
+                        ? say('working')
+                        : say('working_on', new URL(loan.origin).host)}
+                </span>
+                <Button size="sm" onClick={() => void stopWorking()}>
+                    {say('lent_stop')}
+                </Button>
+            </>
+        )
+    if (problem) return bar(<>{text(say(problem))}</>)
+    if (!front || front.closed === 'nothing') return bar(text(say('work_none')))
+    const { host, closed } = front
+    if (closed === null)
+        return bar(
+            <>
+                {dot('bg-state-published')}
+                {name(host, say('lent_title', host))}
+                {stop}
+            </>
+        )
+    if (closed === 'postdot') return bar(text(say('work_refused', host)))
+    const network = optInNetwork(front.address)
+    if (closed === 'network' && network !== null)
+        return bar(
+            text(say('network_warning', networkNames[network])),
+            <Button
+                size="sm"
+                className="mb-1 w-full"
+                onClick={() => {
+                    void allowSite(front, settings)
+                    void changeSettings({ networks: [...settings.networks, network] })
+                }}>
+                {say('network_allow', networkNames[network])}
+            </Button>
+        )
+    if (closed === 'permission' && settings.sites === 'all')
+        return bar(
+            <>
+                {text(say('permission_missing'))}
+                <Button size="sm" onClick={() => void chrome.permissions.request(everySite)}>
+                    {say('allow')}
+                </Button>
+            </>
+        )
+    return bar(
+        <>
+            {dot('bg-muted-foreground/50')}
+            {name(host, say('work_refused', host))}
+            <Button size="sm" onClick={() => void allowSite(front, settings)}>
+                {say('site_allow')}
+            </Button>
+        </>
+    )
+}
 
-    if (lent === undefined || pressed === undefined) return null
-
-    const menu = (
+function WorkMenu({
+    connection,
+    settings,
+}: {
+    readonly connection: Connection
+    readonly settings: Settings
+}) {
+    return (
         <DropdownMenu>
             <DropdownMenuTrigger
                 render={
@@ -103,7 +190,54 @@ export function WorkBar({
                 }>
                 <MenuDotsIcon />
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-max">
+            <DropdownMenuContent align="end" className="w-max max-w-[calc(100vw-1rem)]">
+                <DropdownMenuRadioGroup
+                    value={settings.autonomy}
+                    onValueChange={value => {
+                        const autonomy = pageAutonomies.find(level => level === value)
+                        if (autonomy !== undefined) void changeSettings({ autonomy })
+                    }}>
+                    <DropdownMenuLabel>{say('autonomy_title')}</DropdownMenuLabel>
+                    {pageAutonomies.map(level => (
+                        <DropdownMenuRadioItem key={level} value={level}>
+                            {say(autonomyWords[level])}
+                        </DropdownMenuRadioItem>
+                    ))}
+                </DropdownMenuRadioGroup>
+                <DropdownMenuSeparator />
+                <DropdownMenuRadioGroup
+                    value={settings.sites === 'all' ? 'all' : 'chosen'}
+                    onValueChange={value => {
+                        if (value === 'all') void chrome.permissions.request(everySite)
+                        void changeSettings({ sites: value === 'all' ? 'all' : [] })
+                    }}>
+                    <DropdownMenuLabel>{say('sites_title')}</DropdownMenuLabel>
+                    <DropdownMenuRadioItem value="all">{say('sites_all')}</DropdownMenuRadioItem>
+                    <DropdownMenuRadioItem value="chosen">
+                        {say('sites_chosen')}
+                    </DropdownMenuRadioItem>
+                </DropdownMenuRadioGroup>
+                {settings.networks.length === 0 ? null : (
+                    <DropdownMenuGroup>
+                        {optInNetworks
+                            .filter(network => settings.networks.includes(network))
+                            .map(network => (
+                                <DropdownMenuCheckboxItem
+                                    key={network}
+                                    checked
+                                    onCheckedChange={() =>
+                                        void changeSettings({
+                                            networks: settings.networks.filter(
+                                                other => other !== network
+                                            ),
+                                        })
+                                    }>
+                                    {networkNames[network]}
+                                </DropdownMenuCheckboxItem>
+                            ))}
+                    </DropdownMenuGroup>
+                )}
+                <DropdownMenuSeparator />
                 <DropdownMenuItem
                     onClick={() =>
                         void chrome.tabs.create({ url: `${connection.studio}/dashboard` })
@@ -115,92 +249,5 @@ export function WorkBar({
                 </DropdownMenuItem>
             </DropdownMenuContent>
         </DropdownMenu>
-    )
-    const row = (content: ReactNode, below?: ReactNode) => (
-        <section role="status" className="shrink-0 bg-surface-inset px-3 py-1">
-            <div className="flex min-h-7 items-center gap-2 text-sm">
-                {content}
-                {menu}
-            </div>
-            {below}
-        </section>
-    )
-    const dot = (color: string) => (
-        <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${color}`} />
-    )
-
-    const inFront = front === undefined || front === lent?.tabId
-    if (lent !== null)
-        return row(
-            <>
-                {dot('bg-state-published')}
-                <bdi aria-hidden="true" className="min-w-0 flex-1 truncate font-medium">
-                    {new URL(lent.origin).host}
-                </bdi>
-                <span className="sr-only">{say('lent_title', new URL(lent.origin).host)}</span>
-                {inFront ? null : (
-                    <Button
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => void chrome.tabs.update(lent.tabId, { active: true })}>
-                        {say('work_show')}
-                    </Button>
-                )}
-                <Button size="sm" onClick={() => void takeBack(lent.id)}>
-                    {say('lent_stop')}
-                </Button>
-            </>
-        )
-
-    const host = pressed === null ? '' : hostOf(pressed.address)
-    // Another tab came in front: what is asked must be about the page the person sees.
-    if (pressed === null || host === '' || (front !== undefined && front !== pressed.tabId))
-        return row(
-            <>
-                {dot('bg-muted-foreground/50')}
-                <span className="min-w-0 flex-1 py-1 text-muted-foreground">
-                    {say('work_none')}
-                </span>
-            </>
-        )
-    if (cannotLend(pressed.address, connection) || problem === 'work_refused')
-        return row(
-            <>
-                {dot('bg-muted-foreground/50')}
-                <span className="min-w-0 flex-1 py-1 text-muted-foreground">
-                    {say('work_refused', host)}
-                </span>
-            </>
-        )
-    const alert =
-        problem === null ? null : (
-            <p role="alert" className="py-1 text-sm text-state-failed">
-                {say(problem)}
-            </p>
-        )
-    // What it means was said the first time.
-    if (sites?.includes(new URL(pressed.address).origin))
-        return row(
-            <>
-                {dot('bg-muted-foreground/50')}
-                <bdi className="min-w-0 flex-1 truncate font-medium">{host}</bdi>
-                <Button size="sm" disabled={lending} onClick={() => void work(pressed)}>
-                    {say('work_button')}
-                </Button>
-            </>,
-            alert
-        )
-    return row(
-        <span className="min-w-0 flex-1 font-medium break-words">{say('work_ask', host)}</span>,
-        <div className="mt-1 grid gap-2.5 pb-1.5 text-sm">
-            <p>{say('work_can')}</p>
-            <p className="text-xs text-muted-foreground">{say('lend_reads')}</p>
-            {alert}
-            <Button
-                disabled={lending}
-                onClick={() => void allowSite(pressed.address).then(() => work(pressed))}>
-                {say('work_button')}
-            </Button>
-        </div>
     )
 }

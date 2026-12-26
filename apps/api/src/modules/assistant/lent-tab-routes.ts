@@ -24,9 +24,6 @@ const ended = {
 const onlyExtension = {
     error: { code: 'forbidden', message: 'Only the browser extension can lend a tab' },
 } as const
-const refusedSite = {
-    error: { code: 'site_refused', message: 'This site cannot be lent' },
-} as const
 
 const reportSchema = Type.Object({
     orderId: Type.String({ maxLength: 64 }),
@@ -41,6 +38,19 @@ const reportSchema = Type.Object({
                 Type.String({ maxLength: 4_000_000, pattern: '^[A-Za-z0-9+/]+={0,2}$' })
             ),
             wouldSubmit: Type.Optional(Type.Boolean()),
+            risk: Type.Optional(Type.Union([Type.Literal('destructive'), Type.Literal('payment')])),
+            linked: Type.Optional(Type.Boolean()),
+            tabs: Type.Optional(
+                Type.Array(
+                    Type.Object({
+                        tab: Type.Integer({ minimum: 1 }),
+                        url: Type.String({ maxLength: 4_096 }),
+                        title: Type.String({ maxLength: 300 }),
+                        current: Type.Boolean(),
+                    }),
+                    { maxItems: 20 }
+                )
+            ),
             targetLabel: Type.Optional(Type.String({ maxLength: 120 })),
             targetKind: Type.Optional(
                 Type.Union([
@@ -53,8 +63,13 @@ const reportSchema = Type.Object({
     ),
 })
 
+const pageSchema = Type.Object({
+    url: Type.Union([Type.String({ maxLength: 4_096 }), Type.Null()]),
+    title: Type.String({ maxLength: 300 }),
+})
+
 const tabSchema = Type.Object({
-    origin: Type.String(),
+    origin: Type.Union([Type.String(), Type.Null()]),
     title: Type.String(),
     lentAt: Type.Integer(),
 })
@@ -84,13 +99,9 @@ export function registerLentTabRoutes<const Routes extends Record<string, unknow
             '/api/assistant/lent-tab',
             {
                 auth: true,
-                body: Type.Object({
-                    url: Type.String({ maxLength: 4_096 }),
-                    title: Type.String({ maxLength: 300 }),
-                }),
+                body: pageSchema,
                 response: {
-                    201: Type.Object({ id: Type.String(), origin: Type.String() }),
-                    400: errorResponse,
+                    201: Type.Object({ id: Type.String() }),
                     401: errorResponse,
                     403: labsForbidden,
                 },
@@ -108,7 +119,31 @@ export function registerLentTabRoutes<const Routes extends Record<string, unknow
                     },
                     body
                 )
-                return loan === null ? status(400, refusedSite) : status(201, loan)
+                return status(201, loan)
+            }
+        )
+        .post(
+            '/api/assistant/lent-tab/:id/page',
+            {
+                auth: true,
+                params: Type.Object({ id: Type.String({ maxLength: 64 }) }),
+                body: pageSchema,
+                response: {
+                    200: Type.Object({ shown: Type.Boolean() }),
+                    401: errorResponse,
+                    403: labsForbidden,
+                    410: errorResponse,
+                },
+                detail,
+            },
+            async ({ user, apiKeyId, params, body, status }) => {
+                if (apiKeyId === undefined) return status(403, onlyExtension)
+                const shown = await lentTabs.show(
+                    { userId: user.id, connectionId: apiKeyId },
+                    params.id,
+                    body
+                )
+                return shown ? { shown } : status(410, ended)
             }
         )
         .post(
@@ -118,7 +153,10 @@ export function registerLentTabRoutes<const Routes extends Record<string, unknow
                 params: Type.Object({ id: Type.String({ maxLength: 64 }) }),
                 body: Type.Object({ report: Type.Optional(reportSchema) }),
                 response: {
-                    200: Type.Object({ order: Type.Union([Type.Any(), Type.Null()]) }),
+                    200: Type.Object({
+                        order: Type.Union([Type.Any(), Type.Null()]),
+                        working: Type.Boolean(),
+                    }),
                     401: errorResponse,
                     403: labsForbidden,
                     410: errorResponse,

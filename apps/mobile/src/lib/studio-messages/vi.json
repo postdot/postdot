@@ -1641,7 +1641,7 @@
     "labs_feature_assistant_web_search_name": "Tìm kiếm web của trợ lý",
     "labs_feature_image_generation_description": "Tạo ảnh trong thư viện phương tiện. Bạn phê duyệt từng ảnh và điều này dùng tín dụng của nhà cung cấp.",
     "labs_feature_image_generation_title": "Tạo ảnh bằng trợ lý",
-    "labs_feature_lent_tab_description": "Dùng tiện ích để cho mượn một thẻ đã đăng nhập. Trợ lý hỏi trước khi nhấn nút. Mô hình AI thấy nội dung trang.",
+    "labs_feature_lent_tab_description": "Với tiện ích, Trợ lý làm việc trên các trang của bạn thay bạn theo yêu cầu. Mô hình AI nhìn thấy chúng.",
     "labs_feature_lent_tab_title": "Trợ lý trong thẻ của bạn",
     "labs_feature_page_tools_description": "Cho phép tác nhân có sẵn trong trình duyệt tìm kiếm, mở trang, soạn sẵn bài đăng và lưu ý tưởng (WebMCP). Nó không thể đăng bài.",
     "labs_feature_page_tools_title": "Studio cho tác nhân của trình duyệt",

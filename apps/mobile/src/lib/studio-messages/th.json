@@ -1641,7 +1641,7 @@
     "labs_feature_assistant_web_search_name": "การค้นเว็บของผู้ช่วย",
     "labs_feature_image_generation_description": "สร้างภาพในคลังสื่อ คุณอนุมัติแต่ละภาพ และใช้เครดิตของผู้ให้บริการ",
     "labs_feature_image_generation_title": "สร้างภาพด้วยผู้ช่วย",
-    "labs_feature_lent_tab_description": "ใช้ส่วนขยายเพื่อให้ยืมแท็บที่ลงชื่อเข้าใช้อยู่ ผู้ช่วยจะถามก่อนกดปุ่ม โมเดล AI จะเห็นเนื้อหาในหน้า",
+    "labs_feature_lent_tab_description": "เมื่อใช้ส่วนขยาย ผู้ช่วยทำงานบนหน้าเว็บในนามของคุณตามที่ขอ โมเดล AI เห็นหน้าเหล่านั้น",
     "labs_feature_lent_tab_title": "ผู้ช่วยในแท็บของคุณเอง",
     "labs_feature_page_tools_description": "ให้เอเจนต์ในตัวเบราว์เซอร์ค้นหา เปิดหน้า เตรียมโพสต์ และบันทึกไอเดีย (WebMCP) แต่เผยแพร่ไม่ได้",
     "labs_feature_page_tools_title": "Studio สำหรับเอเจนต์ของเบราว์เซอร์",

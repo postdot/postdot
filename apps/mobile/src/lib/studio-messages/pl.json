@@ -1665,7 +1665,7 @@
     "labs_feature_assistant_web_search_name": "Wyszukiwanie w sieci przez Asystenta",
     "labs_feature_image_generation_description": "Generuj obrazy w bibliotece multimediów. Każdy obraz wymaga Twojej akceptacji i zużywa kredyty dostawcy.",
     "labs_feature_image_generation_title": "Generowanie obrazów przez asystenta",
-    "labs_feature_lent_tab_description": "Dzięki rozszerzeniu udostępnij mu zalogowaną kartę. Pyta przed każdym przyciskiem. Model AI widzi stronę.",
+    "labs_feature_lent_tab_description": "Z rozszerzeniem pracuje na Twoich stronach w Twoim imieniu i robi to, o co prosisz. Model AI je widzi.",
     "labs_feature_lent_tab_title": "Asystent w Twojej karcie",
     "labs_feature_page_tools_description": "Agent wbudowany w przeglądarkę może szukać, otwierać strony, przygotować post i zapisywać pomysły (WebMCP). Nie może publikować.",
     "labs_feature_page_tools_title": "Studio dla agenta przeglądarki",

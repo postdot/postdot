@@ -108,6 +108,9 @@ export function loadApprovalDetails(approval: ApprovalRequest): ApprovalDetails 
         case 'tab_submit':
         case 'tab_click':
         case 'tab_press':
+        case 'tab_open':
+        case 'tab_type':
+        case 'tab_upload':
         case 'browser_submit':
         case 'browser_click':
         case 'browser_press':

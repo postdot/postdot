@@ -5252,7 +5252,7 @@
     "labs_feature_image_generation_title": "सहायक द्वारा छवि निर्माण",
     "labs_feature_image_generation_description": "मीडिया लाइब्रेरी में छवियाँ बनाएँ। आप हर एक को मंज़ूरी देते हैं और इससे प्रदाता क्रेडिट खर्च होते हैं।",
     "labs_feature_lent_tab_title": "आपके अपने टैब में सहायक",
-    "labs_feature_lent_tab_description": "एक्सटेंशन से उसे साइन इन किया हुआ टैब उधार दें। हर बटन से पहले वह पूछता है। AI मॉडल पेज देखता है।",
+    "labs_feature_lent_tab_description": "एक्सटेंशन के साथ वह आपकी ओर से आपके पेजों पर आपका कहा काम करता है। AI मॉडल उन्हें देखता है।",
     "labs_feature_page_tools_title": "ब्राउज़र के एजेंट के लिए Studio",
     "labs_feature_page_tools_description": "ब्राउज़र में बने एजेंट को खोजने, पेज खोलने, नई पोस्ट भरने और विचार सहेजने दें (WebMCP)। वह प्रकाशित नहीं कर सकता।",
     "labs_browser_connected": "ब्राउज़र सेवा जुड़ी है",
