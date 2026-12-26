@@ -5359,6 +5359,7 @@
     "browser_auto_open": "Asistan kullandığında tarayıcıyı aç",
     "browser_keyboard_hint": "Yazmak veya tıklamak için sayfaya odaklanın. Tab sayfadan çıkar. Escape kontrolü geri verir.",
     "browser_loading_page": "Sayfa yükleniyor",
+    "browser_keyboard": "Klavye",
     "browser_state_starting": "Tarayıcı başlatılıyor",
     "browser_state_queued": "Tarayıcı başlatılıyor, sıra {position}",
     "browser_state_queue_cancelled": "Tarayıcı başlatma iptal edildi",

@@ -9,12 +9,14 @@ import { Screen } from '../components/ui'
 import { formatLocaleNumber } from '../lib/dates'
 import { useApp } from '../lib/state'
 import type { Destination } from '../lib/theme'
+import { useProjectBrowser } from '../lib/use-project-browser'
 
 /** Everything Studio keeps in its sidebar and the tab bar has no room for. */
 export function MoreScreen() {
     const { say, t, theme, locale } = useApp()
     const router = useRouter()
     const approvals = useApprovalCount()
+    const browser = useProjectBrowser()
     const row = (
         icon: IconName,
         label: string,
@@ -62,6 +64,9 @@ export function MoreScreen() {
                     <GroupedSection title={say('nav_project')}>
                         {row('plug', say('nav_channels'), '/channels', { destination: 'channels' })}
                         {row('gallery', say('nav_media'), '/media', { destination: 'media' })}
+                        {browser
+                            ? row('globe', say('assistant_browser_title'), '/assistant/browser')
+                            : null}
                         {row('tag', say('project_tags_title'), '/tags')}
                         {row('user', say('access_members_title'), '/people')}
                         {row('upload', say('csv_import_open'), '/import-posts')}

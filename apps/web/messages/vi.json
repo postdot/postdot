@@ -5359,6 +5359,7 @@
     "browser_auto_open": "Mở trình duyệt khi trợ lý dùng nó",
     "browser_keyboard_hint": "Tập trung trang để gõ hoặc nhấp. Tab rời trang. Escape trả lại quyền điều khiển.",
     "browser_loading_page": "Đang tải trang",
+    "browser_keyboard": "Bàn phím",
     "browser_state_starting": "Đang khởi động trình duyệt",
     "browser_state_queued": "Đang khởi động trình duyệt, vị trí {position}",
     "browser_state_queue_cancelled": "Đã hủy khởi động trình duyệt",

@@ -101,6 +101,7 @@ function RootLayout() {
                 <Stack.Screen name="media" />
                 <Stack.Screen name="assistant/index" />
                 <Stack.Screen name="assistant/shared" />
+                <Stack.Screen name="assistant/browser" />
                 <Stack.Screen name="assistant/settings" />
                 <Stack.Screen name="assistant/connection" />
                 <Stack.Screen name="assistant/limits" />

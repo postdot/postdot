@@ -3,6 +3,7 @@ import { expect, test } from 'bun:test'
 import {
     normalizeAddressInput,
     sanitizeBrowserTabUrl,
+    showsTabPage,
     tabTitle,
     pointerTravelMs,
     deriveBrowserPhase,
@@ -126,4 +127,10 @@ test('builds tab titles without inventing pages', () => {
     expect(tabTitle('about:blank', '', 'New tab')).toBe('New tab')
     expect(tabTitle('https://blog.example/', 'Launch post', 'New tab')).toBe('Launch post')
     expect(browserStreamPath('p 1')).toBe('/api/projects/p%201/browser/stream?profile=default')
+})
+
+test('knows a tab by its page, whatever the address carries besides', () => {
+    expect(showsTabPage('https://a.example/p?q=1#part', 'https://a.example/p?q=1')).toBe(true)
+    expect(showsTabPage('https://a.example/p?q=2', 'https://a.example/p?q=1')).toBe(false)
+    expect(showsTabPage(undefined, 'about:blank')).toBe(false)
 })

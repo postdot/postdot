@@ -5359,6 +5359,7 @@
     "browser_auto_open": "معاون کے براؤزر استعمال کرتے وقت اسے کھولیں",
     "browser_keyboard_hint": "لکھنے یا کلک کرنے کے لیے صفحہ فوکس کریں۔ Tab صفحہ چھوڑ دیتا ہے۔ Escape کنٹرول واپس دیتا ہے۔",
     "browser_loading_page": "صفحہ لوڈ ہو رہا ہے",
+    "browser_keyboard": "کی بورڈ",
     "browser_state_starting": "براؤزر شروع ہو رہا ہے",
     "browser_state_queued": "براؤزر شروع ہو رہا ہے، مقام {position}",
     "browser_state_queue_cancelled": "براؤزر کی شروعات منسوخ ہو گئی",

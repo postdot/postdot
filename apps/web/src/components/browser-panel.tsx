@@ -13,6 +13,7 @@ import {
     pointerTravelMs,
     resizeMessage,
     sanitizeBrowserTabUrl,
+    showsTabPage,
     tabTitle,
 } from '@postdot/core/assistant-browser'
 import { Button } from '@postdot/ui/components/button'
@@ -1175,7 +1176,7 @@ export function BrowserPanel({
             } catch {}
             if (materialized) return
             const live = stillFrames ? fallbackState?.url : streamStateRef.current?.url
-            if (tab.url !== 'about:blank' && live !== tab.url) {
+            if (tab.url !== 'about:blank' && !showsTabPage(live, tab.url)) {
                 await navigateTo(tab.url)
             } else if (tab.url === 'about:blank' && live && live !== 'about:blank') {
                 await navigateTo('about:blank')
@@ -1213,7 +1214,7 @@ export function BrowserPanel({
                     const next = set.tabs.find(entry => entry.ordinal === set.activeOrdinal)
                     const live = stillFrames ? fallbackState?.url : streamStateRef.current?.url
                     const target = next?.url ?? 'about:blank'
-                    if (live !== target) await navigateTo(target)
+                    if (!showsTabPage(live, target)) await navigateTo(target)
                 }
             } catch {
                 setInlineError(m.assistant_browser_error())
@@ -1229,7 +1230,7 @@ export function BrowserPanel({
         if (materializedRef.current === scopeKey) return
         if (!activeTab || streamState === null) return
         materializedRef.current = scopeKey
-        if (activeTab.url !== 'about:blank' && activeTab.url !== streamState.url) {
+        if (activeTab.url !== 'about:blank' && !showsTabPage(streamState.url, activeTab.url)) {
             void navigateTo(activeTab.url)
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps -- once per scope and mount

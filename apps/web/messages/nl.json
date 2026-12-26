@@ -5124,6 +5124,7 @@
     "browser_auto_open": "Browser openen wanneer de Assistent hem gebruikt",
     "browser_keyboard_hint": "Focus de pagina om te typen of klikken. Tab verlaat de pagina. Escape geeft de bediening terug.",
     "browser_loading_page": "Pagina laden",
+    "browser_keyboard": "Toetsenbord",
     "browser_state_starting": "Browser starten",
     "browser_state_queued": "Browser starten, positie {position}",
     "browser_state_queue_cancelled": "Browserstart geannuleerd",

@@ -47,6 +47,7 @@ import {
     readInstallationAccess,
     uploadPickedMedia,
 } from '../lib/api'
+import { tellBrowserBusy } from '../lib/assistant-at-work'
 import {
     approvalCard,
     changeConversation,
@@ -74,7 +75,7 @@ import { seedComposer } from '../lib/share'
 import { useApp } from '../lib/state'
 import { studioKey } from '../lib/studio-messages'
 import { contentTextStyle } from '../lib/text-direction'
-import { fontFor, RADIUS } from '../lib/theme'
+import { circle, fontFor, RADIUS } from '../lib/theme'
 import { useCachedQuery } from '../lib/use-query'
 import { MediaLibraryPickerSheet } from './MediaScreen'
 
@@ -119,10 +120,13 @@ function useConversation(conversationId: string | null): PanelState {
 function Round({
     icon,
     label,
+    marked = false,
     onPress,
 }: {
     readonly icon: IconName
     readonly label: string
+    /** Something happens there. */
+    readonly marked?: boolean
     readonly onPress: () => void
 }) {
     const { theme } = useApp()
@@ -140,6 +144,19 @@ function Round({
                 opacity: pressed ? 0.6 : 1,
             })}>
             <SolarIcon name={icon} color={theme.ink} size={22} />
+            {marked ? (
+                <View
+                    style={{
+                        position: 'absolute',
+                        top: 10,
+                        end: 10,
+                        width: 8,
+                        height: 8,
+                        borderRadius: circle(8),
+                        backgroundColor: theme.highlight,
+                    }}
+                />
+            ) : null}
         </Pressable>
     )
 }
@@ -526,6 +543,24 @@ export function AssistantChatScreen({
     }
 
     const written = messageWith(attached, draftWithMentions(draft, mentions))
+    // Beside a design there is no room for it.
+    const hasBrowser =
+        openDesign === undefined &&
+        status.data?.browserEnabled === true &&
+        access.data?.enabledLabsFeatures.includes('assistant-browser') === true
+    const browsing =
+        hasBrowser &&
+        state.running &&
+        (state.activity?.tools ?? []).some(({ name }) => name.startsWith('browser_'))
+    useEffect(() => {
+        tellBrowserBusy(browsing)
+        return () => tellBrowserBusy(false)
+    }, [browsing])
+    const openBrowser = () =>
+        router.push({
+            pathname: '/assistant/browser',
+            params: conversationId === null ? {} : { conversation: conversationId },
+        })
     const slash = detectAssistantSlashQuery(draft)
     const images = access.data?.enabledLabsFeatures.includes('assistant-media-generation') === true
     const projectLine = (id: string) => {
@@ -628,6 +663,14 @@ export function AssistantChatScreen({
                             <SolarIcon name="chevronDown" color={theme.muted} size={16} />
                         )}
                     </Pressable>
+                    {hasBrowser ? (
+                        <Round
+                            icon="globe"
+                            label={say('assistant_browser_title')}
+                            marked={browsing}
+                            onPress={openBrowser}
+                        />
+                    ) : null}
                     {started ? (
                         <Round icon="pen" label={t('assistant_new')} onPress={() => open(null)} />
                     ) : null}
@@ -913,6 +956,35 @@ export function AssistantChatScreen({
                                 </Pressable>
                             ))}
                         </ScrollView>
+                    ) : null}
+                    {browsing ? (
+                        <View
+                            accessibilityLiveRegion="polite"
+                            style={{
+                                flexDirection: 'row',
+                                alignItems: 'center',
+                                gap: 12,
+                                paddingStart: 16,
+                                paddingEnd: 12,
+                                paddingBottom: 8,
+                            }}>
+                            <Text
+                                numberOfLines={2}
+                                style={{
+                                    flex: 1,
+                                    color: theme.muted,
+                                    fontFamily: fontFor(400, locale),
+                                    fontSize: 14,
+                                }}>
+                                {say('browser_agent_using')}
+                            </Text>
+                            <ActionButton
+                                label={say('browser_show')}
+                                variant="secondary"
+                                fontSize={14}
+                                onPress={openBrowser}
+                            />
+                        </View>
                     ) : null}
                     {problem === null ? null : (
                         <View style={{ paddingHorizontal: 12, paddingBottom: 8 }}>

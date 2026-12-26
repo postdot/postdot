@@ -124,6 +124,11 @@ export function sanitizeBrowserTabUrl(value: string): string {
     return parsed.href.slice(0, 2_048)
 }
 
+/** Whether the live page is the one a tab stands for: a tab keeps its address without the rest. */
+export function showsTabPage(live: string | undefined, tabUrl: string): boolean {
+    return live !== undefined && sanitizeBrowserTabUrl(live) === sanitizeBrowserTabUrl(tabUrl)
+}
+
 /** `blank` names a tab that shows no page yet. */
 export function tabTitle(
     url: string | undefined,

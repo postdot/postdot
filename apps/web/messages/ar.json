@@ -5723,6 +5723,7 @@
     "browser_auto_open": "فتح المتصفح عندما يستخدمه المساعد",
     "browser_keyboard_hint": "ركّز على الصفحة للكتابة أو النقر. مفتاح Tab يخرج من الصفحة. مفتاح Escape يعيد التحكم.",
     "browser_loading_page": "جارٍ تحميل الصفحة",
+    "browser_keyboard": "لوحة المفاتيح",
     "browser_state_starting": "جارٍ بدء المتصفح",
     "browser_state_queued": "جارٍ بدء المتصفح، الموضع {position}",
     "browser_state_queue_cancelled": "أُلغي بدء المتصفح",
