@@ -8,6 +8,8 @@ import {
     requireTimestamp,
     type CreateDomainEventInput,
     type DomainEvent,
+    readActedThrough,
+    type ActedThrough,
 } from '@postdot/core'
 
 import { performerParameters, performerValues } from './acting-through'
@@ -22,10 +24,13 @@ export type EventJournalCursor = string & { readonly __eventJournalCursor: uniqu
 
 export interface EventJournalEntry extends DomainEvent {
     readonly cursor: EventJournalCursor
+    /** The agent, key or client that acted for the actor; null for their own hand. */
+    readonly via: ActedThrough | null
 }
 
 export interface WorkspaceEventJournalEntry extends WorkspaceDomainEvent {
     readonly cursor: EventJournalCursor
+    readonly via: ActedThrough | null
 }
 
 export type JournalEntry = EventJournalEntry | WorkspaceEventJournalEntry
@@ -88,6 +93,8 @@ interface EventJournalRow {
     readonly occurredAt: number
     readonly correlationId: string | null
     readonly causationId: string | null
+    readonly viaKind: string | null
+    readonly viaName: string | null
 }
 
 export function createEventJournalStore(
@@ -97,7 +104,11 @@ export function createEventJournalStore(
     const sql = database.sql
     const createId = options.createId ?? (() => crypto.randomUUID())
     const appendStatement = sql.statement<
-        { readonly sequence: number },
+        {
+            readonly sequence: number
+            readonly viaKind: string | null
+            readonly viaName: string | null
+        },
         [
             id: string,
             projectId: string | null,
@@ -132,7 +143,7 @@ export function createEventJournalStore(
             via_kind,
             via_name
         ) values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ${performerValues('?3', '?13', '?14', '?15')})
-        returning sequence
+        returning sequence, via_kind as viaKind, via_name as viaName
     `)
     const readStatement = sql.statement<
         EventJournalRow,
@@ -150,7 +161,9 @@ export function createEventJournalStore(
                metadata_json as payloadJson,
                created_at as occurredAt,
                correlation_id as correlationId,
-               causation_id as causationId
+               causation_id as causationId,
+               via_kind as viaKind,
+               via_name as viaName
         from audit_events
         where project_id = ?1
           and sequence > ?2
@@ -173,7 +186,9 @@ export function createEventJournalStore(
                metadata_json as payloadJson,
                created_at as occurredAt,
                correlation_id as correlationId,
-               causation_id as causationId
+               causation_id as causationId,
+               via_kind as viaKind,
+               via_name as viaName
         from audit_events
         where workspace_id = ?1
           and sequence > ?2
@@ -196,7 +211,9 @@ export function createEventJournalStore(
                metadata_json as payloadJson,
                created_at as occurredAt,
                correlation_id as correlationId,
-               causation_id as causationId
+               causation_id as causationId,
+               via_kind as viaKind,
+               via_name as viaName
         from audit_events
         where sequence > ?1
         order by sequence
@@ -246,7 +263,7 @@ export function createEventJournalStore(
                     ...performerParameters()
                 )
 
-                return { ...event, cursor: encodeCursor(requireAppended(result).sequence) }
+                return appended(event, requireAppended(result))
             }
 
             return database.sql.inTransaction()
@@ -274,7 +291,7 @@ export function createEventJournalStore(
                     event.workspaceId,
                     ...performerParameters()
                 )
-                return { ...event, cursor: encodeCursor(requireAppended(result).sequence) }
+                return appended(event, requireAppended(result))
             }
             return database.sql.inTransaction()
                 ? await append()
@@ -384,11 +401,14 @@ function toEventJournalEntry(row: EventJournalRow): JournalEntry {
         correlationId: row.correlationId,
         causationId: row.causationId,
     }
-    const cursor = encodeCursor(row.cursorSequence)
+    const read = {
+        cursor: encodeCursor(row.cursorSequence),
+        via: readActedThrough(row.viaKind, row.viaName),
+    }
     if (row.projectId !== null)
-        return { ...createDomainEvent({ ...input, projectId: row.projectId }), cursor }
+        return { ...createDomainEvent({ ...input, projectId: row.projectId }), ...read }
     if (row.workspaceId === null) throw new Error('Journal event has no scope')
-    return { ...createWorkspaceDomainEvent({ ...input, workspaceId: row.workspaceId }), cursor }
+    return { ...createWorkspaceDomainEvent({ ...input, workspaceId: row.workspaceId }), ...read }
 }
 
 function requireReadLimit(value: number | undefined): number {
@@ -400,6 +420,21 @@ function requireReadLimit(value: number | undefined): number {
         )
     }
     return limit
+}
+
+function appended<Event>(
+    event: Event,
+    row: {
+        readonly sequence: number
+        readonly viaKind: string | null
+        readonly viaName: string | null
+    }
+) {
+    return {
+        ...event,
+        cursor: encodeCursor(row.sequence),
+        via: readActedThrough(row.viaKind, row.viaName),
+    }
 }
 
 function requireAppended<T>(row: T | null): T {

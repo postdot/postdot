@@ -53,6 +53,7 @@ export interface PublicationApprovalRequestRow extends PublicationApprovalReques
  */
 export interface PendingPublicationApprovalRequest {
     readonly request: PublicationApprovalRequest
+    readonly requestedByName: string
     readonly requestedByCaller: boolean
     readonly canDecide: boolean
 }
@@ -124,8 +125,7 @@ export function createPublicationApprovalStore(
     options: PublicationApprovalStoreOptions
 ) {
     const sql = database.sql
-    const selectApprovalRequest = `
-        select id,
+    const approvalRequestColumns = `id,
                project_id as projectId,
                publication_id as publicationId,
                target_revision_id as targetRevisionId,
@@ -140,20 +140,23 @@ export function createPublicationApprovalStore(
                scheduled_at as scheduledAt,
                rejection_reason as rejectionReason,
                created_at as createdAt,
-               updated_at as updatedAt
-        from publication_approval_requests
-    `
+               updated_at as updatedAt`
     const loadRequestStatement = sql.statement<
         ApprovalRequestDbRow,
         [projectId: string, requestId: string, publicationId: string]
-    >(`${selectApprovalRequest}
+    >(`select ${approvalRequestColumns}
+        from publication_approval_requests
         where project_id = ?1
           and id = ?2
           and publication_id = ?3`)
     const listPendingRequestsStatement = sql.statement<
-        ApprovalRequestDbRow,
+        ApprovalRequestDbRow & { readonly requestedByName: string | null },
         [projectId: string]
-    >(`${selectApprovalRequest}
+    >(`select ${approvalRequestColumns},
+               (select display_name from actors
+                 where actors.id = publication_approval_requests.requested_by_actor_id
+               ) as requestedByName
+        from publication_approval_requests
         where project_id = ?1
           and state = 'pending'
           -- Requests of posts in the trash wait there with their post (ADR-107).
@@ -357,6 +360,7 @@ export function createPublicationApprovalStore(
                 return (await listPendingRequestsStatement.all(normalizedProjectId)).map(row => {
                     return {
                         request: toApprovalRequest(row),
+                        requestedByName: row.requestedByName ?? '',
                         requestedByCaller: row.requestedByActorId === actor.id,
                         canDecide:
                             decisionRefusal(caller.throughAgent, actor, policy, row) === null,

@@ -150,5 +150,6 @@ export const auditEventRowSchema = Type.Object({
     correlationId: Type.Union([Type.String(), Type.Null()]),
     causationId: Type.Union([Type.String(), Type.Null()]),
     createdAt: safeInteger,
+    actorName: Type.Union([Type.String(), Type.Null()]),
     via: actedThroughSchema,
 })

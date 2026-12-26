@@ -328,6 +328,7 @@ export function toAuditEvent(row: AuditEventRow): AuditEvent {
         entityId: row.entityId,
         metadataJson: row.metadataJson,
         createdAt: row.createdAt,
+        actorName: row.actorName,
         via: readActedThrough(row.viaKind, row.viaName),
     }
 }

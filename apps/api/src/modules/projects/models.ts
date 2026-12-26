@@ -195,6 +195,7 @@ export const publicationApprovalRequestSchema = Type.Unsafe<PublicationApprovalR
  */
 export const pendingPublicationApprovalRequestSchema = Type.Object({
     ...publicationApprovalRequestRowSchema.properties,
+    requestedByName: Type.String(),
     requestedByCaller: Type.Boolean(),
     canDecide: Type.Boolean(),
 })
@@ -251,6 +252,7 @@ export const auditEventSchema = Type.Unsafe<AuditEvent>(
         'metadataJson',
         'createdAt',
         'via',
+        'actorName',
     ])
 )
 

@@ -783,6 +783,7 @@ export function registerPublicationRoutes<const Routes extends Record<string, un
                 return {
                     requests: pending.map(entry => ({
                         ...entry.request,
+                        requestedByName: entry.requestedByName,
                         requestedByCaller: entry.requestedByCaller,
                         canDecide: entry.canDecide,
                     })),

@@ -287,6 +287,7 @@ export interface AuditEventRow {
     readonly entityId: string
     readonly metadataJson: string | null
     readonly createdAt: number
+    readonly actorName: string | null
     readonly viaKind: string | null
     readonly viaName: string | null
 }

@@ -625,6 +625,8 @@ export interface AuditEvent {
     readonly entityId: string
     readonly metadataJson: string | null
     readonly createdAt: Timestamp
+    /** The person behind the entry; null for what Postdot did by itself. */
+    readonly actorName: string | null
     /** The agent, key or client that acted for the actor; null for their own hand and old entries. */
     readonly via: ActedThrough | null
 }
@@ -995,7 +997,10 @@ export function createManualStore(database: DatabaseHandle, options: ManualStore
                metadata_json as metadataJson,
                created_at as createdAt,
                via_kind as viaKind,
-               via_name as viaName
+               via_name as viaName,
+               (select display_name from actors
+                 where actors.id = audit_events.actor_id and actors.kind <> 'system'
+               ) as actorName
         from audit_events
         where project_id = ?1
         order by created_at desc, sequence desc
