@@ -887,7 +887,14 @@ export function AgentConnectDialog({
                                 </div>
                             ) : null}
                             {apiKeyPathOpen ? (
-                                <div className="grid min-w-0 gap-2">
+                                <div className="grid min-w-0 gap-3">
+                                    {minted !== null ? (
+                                        <AgentAutonomyChoice
+                                            disabled={togglePending}
+                                            value={autonomy}
+                                            onChange={next => void changeAutonomy(next)}
+                                        />
+                                    ) : null}
                                     {promptInput !== null ? (
                                         <div className="flex items-center justify-between gap-2">
                                             <p className="text-sm font-medium">
@@ -988,13 +995,6 @@ export function AgentConnectDialog({
                                                 ? m.agent_connect_prompt_full_note()
                                                 : m.agent_connect_prompt_masked_note()}
                                         </p>
-                                    ) : null}
-                                    {minted !== null ? (
-                                        <AgentAutonomyChoice
-                                            disabled={togglePending}
-                                            value={autonomy}
-                                            onChange={next => void changeAutonomy(next)}
-                                        />
                                     ) : null}
                                 </div>
                             ) : null}

@@ -739,10 +739,14 @@ describe('MCP endpoint', () => {
             expect(hidden.isError).toBe(true)
             expect(textOf(hidden)).toContain('not_found')
             // A tool the key lacks is not callable even by name.
-            expect(textOf(await reader.client.callTool({
-                    name: 'create_project_channel',
-                    arguments: { projectId: first, name: 'Nope' },
-                }))).toContain('channel:manage')
+            expect(
+                textOf(
+                    await reader.client.callTool({
+                        name: 'create_project_channel',
+                        arguments: { projectId: first, name: 'Nope' },
+                    })
+                )
+            ).toContain('channel:manage')
             await reader.client.close()
 
             const full = await connect(f.app, await f.apiKey({ name: 'Full', projectIds: null }))
@@ -1182,10 +1186,14 @@ describe('MCP endpoint', () => {
                 upgradeAvailable: true,
             })
 
-            expect(textOf(await reader.client.callTool({
-                    name: 'upgrade_channel_profile',
-                    arguments: { projectId, channelId: channel.id, confirm: true },
-                }))).toContain('channel:manage')
+            expect(
+                textOf(
+                    await reader.client.callTool({
+                        name: 'upgrade_channel_profile',
+                        arguments: { projectId, channelId: channel.id, confirm: true },
+                    })
+                )
+            ).toContain('channel:manage')
             await reader.client.close()
 
             const manager = await connect(
