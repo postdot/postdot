@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test } from 'bun:test'
 
 import { connectionKey, lentTabKey, type Connection } from './connection'
-import { followLentTab, takeBack, type LentTab } from './lent-tab'
+import { claimPress, followLentTab, pressedTabKey, takeBack, type LentTab } from './lent-tab'
 
 const origin = 'https://postdot.example.com'
 const realFetch = globalThis.fetch
@@ -127,6 +127,14 @@ beforeEach(() => {
 afterEach(() => {
     globalThis.fetch = realFetch
     Reflect.deleteProperty(globalThis, 'chrome')
+})
+
+test('one press is acted upon by a single panel', async () => {
+    const pressed = { id: 'press', tabId: 42, address: 'https://forum.example/', title: '' }
+    sessionStored[pressedTabKey(1)] = { ...pressed, fresh: true }
+    const claims = await Promise.all([claimPress(1, 'press'), claimPress(1, 'press')])
+    expect(claims.toSorted()).toEqual([false, true])
+    expect(await claimPress(1, 'older')).toBe(false)
 })
 
 test('a tab lent again at once keeps its frame', async () => {

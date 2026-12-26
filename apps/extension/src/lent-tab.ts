@@ -56,6 +56,20 @@ export const pressedTabKey = (windowId: number) => `pressed:${windowId}`
 
 const largestFile = 10 * 1024 * 1024
 
+/**
+ * Whether this panel is the one to act on a press. A window may show several, and lending the tab
+ * twice would leave the first loan, already ended on the server, in place of the second.
+ */
+export async function claimPress(windowId: number, id: string): Promise<boolean> {
+    const key = pressedTabKey(windowId)
+    return navigator.locks.request('postdot-press', async () => {
+        const pressed = (await chrome.storage.session.get<Record<string, PressedTab>>(key))[key]
+        if (pressed?.id !== id || !pressed.fresh) return false
+        await chrome.storage.session.set({ [key]: { ...pressed, fresh: false } })
+        return true
+    })
+}
+
 export async function savedLentTab(): Promise<LentTab | null> {
     return (
         (await chrome.storage.session.get<Record<string, LentTab>>(lentTabKey))[lentTabKey] ?? null

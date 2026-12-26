@@ -7,13 +7,14 @@ import {
 } from '@postdot/ui/components/dropdown-menu'
 import { IconButton } from '@postdot/ui/components/icon-button'
 import { MenuDotsIcon } from '@solar-icons/react/linear/menu-dots'
-import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useEffectEvent, useState, type ReactNode } from 'react'
 
 import { webAddress } from '../capture'
 import { disconnect, lentTabKey, sitesKey, type Connection } from '../connection'
 import {
     allowSite,
     cannotLend,
+    claimPress,
     isAllowedSite,
     LendingError,
     lendTab,
@@ -73,12 +74,9 @@ export function WorkBar({
         }
     }
 
-    const handled = useRef<string>(undefined)
     const arrive = useEffectEvent(async (tab: PressedTab) => {
-        if (handled.current === tab.id) return
-        handled.current = tab.id
         setProblem(null)
-        await chrome.storage.session.set({ [key]: { ...tab, fresh: false } })
+        if (!(await claimPress(windowId, tab.id))) return
         const same = lent?.tabId === tab.tabId && hostOf(lent.origin) === hostOf(tab.address)
         // Where the person already said yes, the press on the icon is enough.
         if (!same && !cannotLend(tab.address, connection) && (await isAllowedSite(tab.address)))
