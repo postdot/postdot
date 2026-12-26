@@ -4,6 +4,7 @@ import type { ChannelProfileDefinition } from '@postdot/core'
 import { DomainInvariantError } from '@postdot/core'
 
 import { createAnalyticsStore } from './analytics-store'
+import { setupAutomatic } from './automatic-post-fixture'
 import { createEventJournalStore } from './event-journal-store'
 import { createManualStore } from './manual-store'
 import {
@@ -194,6 +195,61 @@ function byState(
 }
 
 describe('analytics store', () => {
+    it('counts a late stop as a failed publication without inventing an attempt', async () => {
+        const planned = 1_800_003_600_000
+        const f = await setupAutomatic(planned)
+        try {
+            await grantProjectAccess(f.database, f.projectId, 'user-1')
+            const back = planned + dayMs
+            expect(await f.claim('late', back)).toBeNull()
+            const report = await createAnalyticsStore(f.database, {
+                now: () => back + 1,
+            }).getProjectAnalytics({ projectId: f.projectId, subjectId: 'user-1', from: planned })
+            expect(report?.historical.publications.failed).toBe(1)
+            expect(report?.historical.executions).toMatchObject({ attempts: 0, failed: 0 })
+            expect(report?.coverage.skippedFactCount).toBe(0)
+        } finally {
+            await closeTestDatabase(f.database)
+        }
+    })
+
+    it('stops counting a missed retry as pending when a person sets a new time', async () => {
+        const planned = 1_800_003_600_000
+        const f = await setupAutomatic(planned)
+        try {
+            await grantProjectAccess(f.database, f.projectId, 'user-1')
+            const job = (await f.claim('first', planned))!
+            await f.workflow.startExternalEffect(job.id, 'first', planned)
+            await f.workflow.completeExternalEffect({
+                jobId: job.id,
+                claimToken: 'first',
+                completedAt: planned,
+                retryAt: planned + 60_000,
+                outcome: {
+                    type: 'retryable_failure',
+                    effectOccurred: false,
+                    errorMessage: 'Try again later',
+                },
+            })
+            const back = planned + dayMs
+            f.setTime(back)
+            expect(await f.claim('late', back)).toBeNull()
+            await f.store.reschedulePublications({
+                projectId: f.projectId,
+                publicationIds: [f.publication.id],
+                subjectId: 'user-1',
+                scheduledAt: back + dayMs,
+            })
+            const report = await createAnalyticsStore(f.database, {
+                now: () => back + 1,
+            }).getProjectAnalytics({ projectId: f.projectId, subjectId: 'user-1' })
+            expect(report?.current.executions).toMatchObject({ scheduled: 1, retryablePending: 0 })
+            expect(report?.historical.executions).toMatchObject({ attempts: 1, retryable: 1 })
+        } finally {
+            await closeTestDatabase(f.database)
+        }
+    })
+
     it('returns current publication, execution, and workload snapshots independently of history', async () => {
         const observedAt = Date.UTC(2026, 5, 1, 12)
         const fixture = await createFixture('Europe/Paris', observedAt - 1_000)
