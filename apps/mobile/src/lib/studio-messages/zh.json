@@ -1417,7 +1417,7 @@
     "image_discard_description": "对此图片的编辑将会丢失。",
     "image_discard_title": "放弃更改？",
     "image_draw_label": "绘制",
-    "image_drawing_label": "手绘",
+    "image_drawing_label": "绘图",
     "image_effects_label": "效果",
     "image_empty_hint": "添加文字或图片开始创作",
     "image_eraser_hint": "只擦除手绘内容，不会擦除图片或文字。",
