@@ -250,7 +250,7 @@
     "api_keys_capability_limited_chip": {
         "by": "count",
         "forms": {
-            "one": "1 کنش",
+            "one": "{count} کنش",
             "other": "{count} کنش"
         }
     },
@@ -279,7 +279,7 @@
     "api_keys_scope_selected_chip": {
         "by": "count",
         "forms": {
-            "one": "1 پروژه",
+            "one": "{count} پروژه",
             "other": "{count} پروژه"
         }
     },
@@ -2459,7 +2459,7 @@
     "projects_home_summary_projects": {
         "by": "count",
         "forms": {
-            "one": "1 پروژه",
+            "one": "{count} پروژه",
             "other": "{count} پروژه"
         }
     },
@@ -3039,7 +3039,7 @@
     "shared_pill_project_count": {
         "by": "count",
         "forms": {
-            "one": "1 پروژه",
+            "one": "{count} پروژه",
             "other": "{count} پروژه"
         }
     },

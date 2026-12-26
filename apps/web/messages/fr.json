@@ -1884,7 +1884,7 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "1 projet",
+                "countPlural=one": "{c} projet",
                 "countPlural=many": "{c} projets",
                 "countPlural=other": "{c} projets"
             }
@@ -1900,7 +1900,7 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "1 projet: {projects}",
+                "countPlural=one": "{c} projet: {projects}",
                 "countPlural=many": "{c} projets: {projects}",
                 "countPlural=other": "{c} projets: {projects}"
             }
@@ -1915,7 +1915,7 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "1 projet",
+                "countPlural=one": "{c} projet",
                 "countPlural=many": "{c} projets",
                 "countPlural=other": "{c} projets"
             }
@@ -1931,7 +1931,7 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "1 action autorisée",
+                "countPlural=one": "{c} action autorisée",
                 "countPlural=many": "{c} actions autorisées",
                 "countPlural=other": "{c} actions autorisées"
             }
@@ -2324,7 +2324,7 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "+1 autre",
+                "countPlural=one": "+{c} autre",
                 "countPlural=many": "+{c} autres",
                 "countPlural=other": "+{c} autres"
             }
@@ -3942,7 +3942,7 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "1 autre",
+                "countPlural=one": "{c} autre",
                 "countPlural=many": "{c} autres",
                 "countPlural=other": "{c} autres"
             }
@@ -5533,7 +5533,7 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "1 projet",
+                "countPlural=one": "{c} projet",
                 "countPlural=many": "{c} projets",
                 "countPlural=other": "{c} projets"
             }
@@ -5562,7 +5562,7 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "1 projet sélectionné sur {m}",
+                "countPlural=one": "{c} projet sélectionné sur {m}",
                 "countPlural=many": "{c} projets sélectionnés sur {m}",
                 "countPlural=other": "{c} projets sélectionnés sur {m}"
             }
@@ -5622,7 +5622,7 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "1 projet",
+                "countPlural=one": "{c} projet",
                 "countPlural=many": "{c} projets",
                 "countPlural=other": "{c} projets"
             }

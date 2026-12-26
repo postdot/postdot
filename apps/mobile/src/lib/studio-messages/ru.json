@@ -252,7 +252,7 @@
     "api_keys_capability_limited_chip": {
         "by": "count",
         "forms": {
-            "one": "1 действие",
+            "one": "{count} действие",
             "few": "{count} действия",
             "many": "{count} действий",
             "other": "{count} действия"
@@ -283,7 +283,7 @@
     "api_keys_scope_selected_chip": {
         "by": "count",
         "forms": {
-            "one": "1 проект",
+            "one": "{count} проект",
             "few": "{count} проекта",
             "many": "{count} проектов",
             "other": "{count} проекта"
@@ -2539,7 +2539,7 @@
     "projects_home_summary_projects": {
         "by": "count",
         "forms": {
-            "one": "1 проект",
+            "one": "{count} проект",
             "few": "{count} проекта",
             "many": "{count} проектов",
             "other": "{count} проекта"
@@ -3131,7 +3131,7 @@
     "shared_pill_project_count": {
         "by": "count",
         "forms": {
-            "one": "1 проект",
+            "one": "{count} проект",
             "few": "{count} проекта",
             "many": "{count} проектов",
             "other": "{count} проекта"

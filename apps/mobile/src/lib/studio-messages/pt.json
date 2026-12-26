@@ -251,7 +251,7 @@
     "api_keys_capability_limited_chip": {
         "by": "count",
         "forms": {
-            "one": "1 ação",
+            "one": "{count} ação",
             "many": "{count} ações",
             "other": "{count} ações"
         }
@@ -281,7 +281,7 @@
     "api_keys_scope_selected_chip": {
         "by": "count",
         "forms": {
-            "one": "1 projeto",
+            "one": "{count} projeto",
             "many": "{count} projetos",
             "other": "{count} projetos"
         }
@@ -2499,7 +2499,7 @@
     "projects_home_summary_projects": {
         "by": "count",
         "forms": {
-            "one": "1 projeto",
+            "one": "{count} projeto",
             "many": "{count} projetos",
             "other": "{count} projetos"
         }
@@ -3085,7 +3085,7 @@
     "shared_pill_project_count": {
         "by": "count",
         "forms": {
-            "one": "1 projeto",
+            "one": "{count} projeto",
             "many": "{count} projetos",
             "other": "{count} projetos"
         }
