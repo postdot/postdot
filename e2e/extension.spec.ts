@@ -1,4 +1,8 @@
+// cspell:ignore keyout
+import { execFileSync } from 'node:child_process'
 import { cpSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { createServer } from 'node:https'
+import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
@@ -30,7 +34,13 @@ const picture = Buffer.from(
     'base64'
 )
 
-async function launch(): Promise<{ context: BrowserContext; extensionId: string }> {
+/**
+ * `networkPort` is the local server that stands in for the networks. Every other host is cut off:
+ * the first request of a tab opened by the extension escapes the interception of Playwright.
+ */
+async function launch(
+    networkPort?: number
+): Promise<{ context: BrowserContext; extensionId: string }> {
     const extension = mkdtempSync(join(tmpdir(), 'postdot-extension-'))
     cpSync(resolve('apps/extension/dist'), extension, { recursive: true })
     const manifestPath = join(extension, 'manifest.json')
@@ -48,6 +58,17 @@ async function launch(): Promise<{ context: BrowserContext; extensionId: string 
             `--disable-extensions-except=${extension}`,
             `--load-extension=${extension}`,
             '--enable-unsafe-extension-debugging',
+            '--ignore-certificate-errors',
+            `--host-resolver-rules=${[
+                ...(networkPort === undefined
+                    ? []
+                    : ['x.com', 'app.daily.dev'].map(
+                          host => `MAP ${host} 127.0.0.1:${networkPort}`
+                      )),
+                'MAP * ~NOTFOUND',
+                'EXCLUDE 127.0.0.1',
+                'EXCLUDE localhost',
+            ].join(', ')}`,
         ],
     })
     context.setDefaultTimeout(10_000)
@@ -80,6 +101,16 @@ async function pressIcon(page: Page, extensionId: string) {
     )
 }
 
+/** Pairs the panel with the server: the address, then one approval in Studio. */
+async function pair(panel: Page, projectName: string) {
+    await panel.getByLabel(en.pair_address).fill(server)
+    const approvalOpens = panel.context().waitForEvent('page')
+    await panel.getByRole('button', { name: en.pair_button }).click()
+    const approval = await approvalOpens
+    await approval.getByRole('checkbox', { name: projectName }).click()
+    return approval
+}
+
 test('keeps a page, a selection and a picture as a draft, then an idea', async ({
     browserName: _browserName,
 }, testInfo) => {
@@ -105,11 +136,7 @@ test('keeps a page, a selection and a picture as a draft, then an idea', async (
         await panel.getByRole('button', { name: en.pair_button }).click()
         await expect(panel.getByRole('alert')).toHaveText(en.pair_https)
         await captureEvidenceScreenshot(panel, testInfo, 'extension-connect.png')
-        await panel.getByLabel(en.pair_address).fill(server)
-        const approvalOpens = context.waitForEvent('page')
-        await panel.getByRole('button', { name: en.pair_button }).click()
-        const approval = await approvalOpens
-        await approval.getByRole('checkbox', { name: projectName }).click()
+        const approval = await pair(panel, projectName)
         await captureEvidenceScreenshot(approval, testInfo, 'extension-approval.png')
         await approval.getByRole('button', { name: 'Allow connection' }).click()
         await expect(panel.getByText(projectName)).toBeVisible()
@@ -184,6 +211,7 @@ test('keeps a page, a selection and a picture as a draft, then an idea', async (
             'media:manage',
             'project:read',
             'publication:manage',
+            'publication:record',
         ])
         await panel.getByRole('button', { name: en.menu }).click()
         await panel.getByRole('menuitem', { name: en.disconnect }).click()
@@ -191,5 +219,189 @@ test('keeps a page, a selection and a picture as a draft, then an idea', async (
         expect(await grants()).toEqual([])
     } finally {
         await context.close()
+    }
+})
+
+/**
+ * Stands in for the two networks: nothing is ever sent to the real ones. Like them, each fills its
+ * composer from the address, takes a pasted picture and gives the post an address of its own.
+ */
+async function serveNetworks() {
+    const composer = (fields: string, published: string) => `<!doctype html><title>Composer</title>
+        <form>${fields}<output></output><button>Post</button></form>
+        <script>
+            const given = new URLSearchParams(location.search)
+            for (const field of document.querySelectorAll('textarea'))
+                field.value = given.get(field.name) ?? ''
+            document.addEventListener('paste', event => {
+                document.querySelector('output').textContent =
+                    [...event.clipboardData.files].map(file => file.type).join()
+            })
+            document.querySelector('form').onsubmit = event => {
+                event.preventDefault()
+                history.pushState(null, '', '${published}')
+                document.title = 'Published'
+            }
+        </script>`
+    const x = composer(
+        '<textarea name="text" aria-label="Post text"></textarea>',
+        '/ada/status/1234567890'
+    )
+    const daily = composer(
+        `<textarea name="title" aria-label="Title"></textarea>
+         <textarea name="body" aria-label="Body"></textarea>`,
+        '/posts/bread-at-home-a1b2'
+    )
+    const directory = mkdtempSync(join(tmpdir(), 'postdot-networks-'))
+    const [key, cert] = [join(directory, 'key.pem'), join(directory, 'cert.pem')]
+    execFileSync(
+        'openssl',
+        [
+            'req',
+            '-x509',
+            '-newkey',
+            'rsa:2048',
+            '-nodes',
+            '-days',
+            '1',
+            '-subj',
+            '/CN=networks',
+        ].concat('-keyout', key, '-out', cert),
+        { stdio: 'ignore' }
+    )
+    const networks = createServer(
+        { key: readFileSync(key), cert: readFileSync(cert) },
+        (request, response) => {
+            response.setHeader('content-type', 'text/html')
+            response.end(request.headers.host === 'x.com' ? x : daily)
+        }
+    )
+    await new Promise<void>(ready => networks.listen(0, '127.0.0.1', ready))
+    return networks
+}
+
+test('opens the composer of a network filled, and records what the person published', async ({
+    browserName: _browserName,
+}, testInfo) => {
+    test.setTimeout(60_000)
+    const networks = await serveNetworks()
+    const { context, extensionId } = await launch((networks.address() as AddressInfo).port)
+    try {
+        const studio = await context.newPage()
+        const { projectId, projectName } = await createAuthenticatedProject(studio, {
+            freshAccount: true,
+        })
+        const project = `/api/projects/${projectId}`
+        const create = async (path: string, data: object) => {
+            const response = await studio.request.post(`${project}/${path}`, { data })
+            expect(response.ok(), await response.text()).toBe(true)
+            return response.json()
+        }
+        const { asset, upload } = await create('media/uploads', {
+            originalFilename: 'loaf.png',
+            expectedSize: picture.length,
+            contentType: 'image/png',
+        })
+        const stored = `${project}/media/uploads/${upload.intentId}`
+        await studio.request.put(stored, {
+            headers: { 'content-type': 'image/png' },
+            data: picture,
+        })
+        await studio.request.post(`${stored}/finalize`)
+        const x = await create('channels', { name: 'Bakery on X', profile: 'x' })
+        const daily = await create('channels', { name: 'daily.dev' })
+        const text = 'Bread & salt, 100% flour #baking'
+        for (const [channelId, media] of [
+            [x.channel.id, [{ assetId: asset.id, accessibilityText: 'A loaf' }]],
+            [daily.channel.id, []],
+        ])
+            await create('posts', {
+                title: 'Bread at home',
+                sourceContent: { body: { text, format: 'plain_text' }, media },
+                publications: [{ channelId, deliveryMode: 'manual', publishNow: true }],
+            })
+
+        const panel = await context.newPage()
+        await panel.setViewportSize({ width: 380, height: 760 })
+        await panel.goto(`chrome-extension://${extensionId}/panel.html`)
+        const approval = await pair(panel, projectName)
+        await approval.getByRole('button', { name: 'Allow connection' }).click()
+
+        await panel.getByRole('button', { name: en.due_count.replace('$1', '2') }).click()
+        await expect(panel.getByRole('button', { name: 'Bakery on X' })).toBeVisible()
+        await expect(panel.locator('li svg').first()).toBeVisible()
+        await captureEvidenceScreenshot(panel, testInfo, 'extension-due.png')
+        await panel.getByRole('button', { name: 'Bakery on X' }).click()
+        await expect(panel.getByText(text)).toBeVisible()
+        // X has no title: the name of the post in Postdot stays out.
+        await expect(panel.getByText('Bread at home')).toBeHidden()
+
+        const opens = context.waitForEvent('page')
+        await panel.getByRole('button', { name: en.handoff_open.replace('$1', 'X') }).click()
+        const xTab = await opens
+        await expect(xTab.getByLabel('Post text')).toHaveValue(text)
+        await xTab.getByLabel('Post text').focus()
+        await xTab.keyboard.press('ControlOrMeta+V')
+        await expect(xTab.locator('output')).toHaveText('image/png')
+        await captureEvidenceScreenshot(panel, testInfo, 'extension-handoff.png')
+        expect((await new AxeBuilder({ page: panel }).analyze()).violations).toEqual([])
+
+        // The composer is not the post, and the icon says so.
+        await pressIcon(xTab, extensionId)
+        await expect(panel.getByRole('alert')).toHaveText(en.handoff_elsewhere)
+        await xTab.getByRole('button', { name: 'Post' }).click()
+        // The panel was closed meanwhile: it comes back to the same post.
+        await panel.reload()
+        await pressIcon(xTab, extensionId)
+        const address = panel.getByLabel(en.handoff_address)
+        await expect(address).toHaveValue('https://x.com/ada/status/1234567890')
+        await panel.getByRole('button', { name: en.handoff_done }).click()
+        await expect(panel.getByText(en.handoff_recorded)).toBeVisible()
+
+        await panel.getByRole('button', { name: en.new_post }).click()
+        await panel.getByRole('button', { name: en.due_count.replace('$1', '1') }).click()
+        await panel.getByRole('button', { name: 'daily.dev' }).click()
+        const dailyOpens = context.waitForEvent('page')
+        await panel
+            .getByRole('button', { name: en.handoff_open.replace('$1', 'daily.dev') })
+            .click()
+        const dailyTab = await dailyOpens
+        await expect(dailyTab.getByLabel('Title')).toHaveValue('Bread at home')
+        await expect(dailyTab.getByLabel('Body')).toHaveValue(text)
+        // Without an address, it is still recorded.
+        await panel.getByRole('button', { name: en.handoff_done }).click()
+        await expect(panel.getByText(en.handoff_recorded)).toBeVisible()
+
+        const listed = await studio.request.get(`${project}/publications`)
+        const { publications } = (await listed.json()) as {
+            publications: { channelName: string; state: string; externalUrl: string | null }[]
+        }
+        const results = publications.map(({ channelName, state, externalUrl }) => ({
+            channelName,
+            state,
+            externalUrl,
+        }))
+        expect(results).toHaveLength(2)
+        expect(results).toContainEqual({
+            channelName: 'Bakery on X',
+            state: 'published',
+            externalUrl: 'https://x.com/ada/status/1234567890',
+        })
+        expect(results).toContainEqual({
+            channelName: 'daily.dev',
+            state: 'published',
+            externalUrl: null,
+        })
+
+        // Nothing waits any more: the icon brings pages in again.
+        const reading = await context.newPage()
+        await reading.goto(article)
+        await pressIcon(reading, extensionId)
+        await expect(panel.getByRole('textbox', { name: en.post_text })).toHaveValue(
+            `Bread at home\n\n${article}`
+        )
+    } finally {
+        await context.close()
+        networks.close()
     }
 })

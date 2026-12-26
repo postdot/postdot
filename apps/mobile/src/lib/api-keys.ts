@@ -14,6 +14,7 @@ export const projectActions: readonly (readonly [string, StudioMessageKey])[] = 
     ['publication:manage', studioKey('api_keys_action_manage_publications')],
     ['publication:approve', studioKey('api_keys_action_approve_publications')],
     ['publication:dispatch', studioKey('api_keys_action_dispatch_publications')],
+    ['publication:record', studioKey('api_keys_action_record_publications')],
     ['publication:delete', studioKey('api_keys_action_delete_posts')],
     ['publication:permanently_delete', studioKey('api_keys_action_permanently_delete_posts')],
     ['publication:remove_remote', studioKey('api_keys_action_remove_remote_publications')],

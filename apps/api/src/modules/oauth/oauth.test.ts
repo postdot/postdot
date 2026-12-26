@@ -724,9 +724,16 @@ describe('OAuth agent sign-in', () => {
                 return { requestId, binding, defaults: body.defaultCapabilities }
             }
             const plain = await defaultsFor('project:read publication:manage')
-            expect(plain.defaults).not.toContain('media:manage')
-            const asked = await defaultsFor('project:read publication:manage media:manage')
-            expect(asked.defaults).toContain('media:manage')
+            expect(plain.defaults).toEqual(['project:read', 'publication:manage'])
+            const asked = await defaultsFor(
+                'project:read publication:manage publication:record media:manage'
+            )
+            expect(asked.defaults).toEqual([
+                'project:read',
+                'publication:manage',
+                'publication:record',
+                'media:manage',
+            ])
             const approved = await approveConsent(
                 fixture,
                 asked.requestId,

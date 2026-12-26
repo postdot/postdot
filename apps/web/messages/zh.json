@@ -1899,6 +1899,7 @@
     "api_keys_action_manage_publications": "准备和管理发布内容",
     "api_keys_action_approve_publications": "批准或拒绝发布内容",
     "api_keys_action_dispatch_publications": "安排和控制发布内容",
+    "api_keys_action_record_publications": "标记手动发布的帖子",
     "api_keys_action_share_channels": "与其他项目共享渠道",
     "api_keys_action_manage_channels": "管理渠道和主页",
     "api_keys_action_manage_media": "上传、导入和管理媒体",

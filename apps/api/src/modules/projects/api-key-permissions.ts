@@ -9,6 +9,7 @@ export const postdotApiKeyCapabilities = [
     'project:permanently_delete',
     'publication:manage',
     'publication:dispatch',
+    'publication:record',
     'publication:delete',
     'publication:permanently_delete',
     'publication:remove_remote',
@@ -50,6 +51,9 @@ export function apiKeyHasCapability(
     if (permissions === null) return true
 
     if (capability === 'guidelines:read' && permissions.project?.includes('read')) return true
+    // Whoever may publish may say that a person did.
+    if (capability === 'publication:record' && permissions.publication?.includes('dispatch'))
+        return true
     const [resource, action] = capabilityStatements[capability]
     return permissions[resource]?.includes(action) ?? false
 }
@@ -60,6 +64,7 @@ const capabilityStatements: Record<PostdotApiKeyCapability, readonly [string, st
     'project:permanently_delete': ['project', 'permanently_delete'],
     'publication:manage': ['publication', 'manage'],
     'publication:dispatch': ['publication', 'dispatch'],
+    'publication:record': ['publication', 'record'],
     'publication:delete': ['publication', 'delete'],
     'publication:permanently_delete': ['publication', 'permanently_delete'],
     'publication:remove_remote': ['publication', 'remove_remote'],
@@ -1229,19 +1234,22 @@ export function requiredApiKeyCapability(
         }
         if (
             detail.length === 2 &&
-            ['publish', 'retry', 'reconcile', 'confirm-destination'].includes(detail[1] ?? '') &&
+            ['retry', 'reconcile', 'confirm-destination'].includes(detail[1] ?? '') &&
             normalizedMethod === 'POST'
         ) {
             return 'publication:dispatch'
         }
-        // Undoing a manual "published" record is the same authority as recording it.
+        // It sends nothing: it records what a person published by hand (SPEC-031).
+        if (detail.length === 2 && detail[1] === 'publish' && normalizedMethod === 'POST')
+            return 'publication:record'
+        // Undoing that record is the same authority as making it.
         if (
             detail.length === 3 &&
             detail[1] === 'publish' &&
             detail[2] === 'undo' &&
             normalizedMethod === 'POST'
         ) {
-            return 'publication:dispatch'
+            return 'publication:record'
         }
         return null
     }

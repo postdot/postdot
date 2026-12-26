@@ -234,6 +234,7 @@
     "api_keys_action_read_memory": "อ่านความจำของผู้ช่วยของคุณ",
     "api_keys_action_read_notifications_title": "อ่านการตั้งค่าการแจ้งเตือนของคุณ",
     "api_keys_action_read_project": "อ่านข้อมูลโปรเจกต์",
+    "api_keys_action_record_publications": "ทำเครื่องหมายโพสต์ที่เผยแพร่ด้วยตนเอง",
     "api_keys_action_refresh_analytics": "รีเฟรชการวิเคราะห์ของผู้ให้บริการ",
     "api_keys_action_remove_remote_publications": "ลบโพสต์ที่เผยแพร่แล้วบนแพลตฟอร์ม",
     "api_keys_action_share_channels": "แชร์ช่องทางกับโปรเจกต์อื่น",

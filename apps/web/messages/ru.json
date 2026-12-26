@@ -1988,6 +1988,7 @@
     "api_keys_action_manage_publications": "Готовить публикации и управлять ими",
     "api_keys_action_approve_publications": "Одобрять или отклонять публикации",
     "api_keys_action_dispatch_publications": "Планировать публикации и управлять отправкой",
+    "api_keys_action_record_publications": "Отмечать посты, опубликованные вручную",
     "api_keys_action_share_channels": "Делиться каналами с другими проектами",
     "api_keys_action_manage_channels": "Управлять каналами и правилами контента",
     "api_keys_action_manage_media": "Загружать, импортировать медиа и управлять ими",

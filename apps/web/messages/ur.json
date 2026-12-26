@@ -1900,6 +1900,7 @@
     "api_keys_action_manage_publications": "اشاعتیں تیار اور منظم کریں",
     "api_keys_action_approve_publications": "اشاعتیں منظور یا مسترد کریں",
     "api_keys_action_dispatch_publications": "اشاعتیں شیڈول اور کنٹرول کریں",
+    "api_keys_action_record_publications": "ہاتھ سے شائع شدہ پوسٹس کو نشان زد کریں",
     "api_keys_action_share_channels": "چینل دیگر منصوبوں کے ساتھ شیئر کریں",
     "api_keys_action_manage_channels": "چینل اور مواد کے قواعد منظم کریں",
     "api_keys_action_manage_media": "میڈیا اپ لوڈ، درآمد اور منظم کریں",

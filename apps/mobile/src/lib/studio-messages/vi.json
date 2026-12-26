@@ -234,6 +234,7 @@
     "api_keys_action_read_memory": "Đọc bộ nhớ trợ lý của bạn",
     "api_keys_action_read_notifications_title": "Đọc cài đặt thông báo của bạn",
     "api_keys_action_read_project": "Đọc dữ liệu dự án",
+    "api_keys_action_record_publications": "Đánh dấu bài đăng thủ công",
     "api_keys_action_refresh_analytics": "Làm mới phân tích của nhà cung cấp",
     "api_keys_action_remove_remote_publications": "Xóa bài đã đăng trên nền tảng",
     "api_keys_action_share_channels": "Chia sẻ kênh với dự án khác",

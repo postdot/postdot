@@ -1900,6 +1900,7 @@
     "api_keys_action_manage_publications": "Chuẩn bị và quản lý bản đăng",
     "api_keys_action_approve_publications": "Phê duyệt hoặc từ chối bản đăng",
     "api_keys_action_dispatch_publications": "Lên lịch và điều khiển việc gửi",
+    "api_keys_action_record_publications": "Đánh dấu bài đăng thủ công",
     "api_keys_action_share_channels": "Chia sẻ kênh với dự án khác",
     "api_keys_action_manage_channels": "Quản lý kênh và quy tắc nội dung",
     "api_keys_action_manage_media": "Tải lên, nhập và quản lý phương tiện",

@@ -5,8 +5,11 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from '@postdot/ui/components/dropdown-menu'
+import { IconButton } from '@postdot/ui/components/icon-button'
 import { PostdotLogo } from '@postdot/ui/components/postdot-logo'
 import { Textarea } from '@postdot/ui/components/textarea'
+import { AltArrowLeftIcon } from '@solar-icons/react/linear/alt-arrow-left'
+import { AltArrowRightIcon } from '@solar-icons/react/linear/alt-arrow-right'
 import { CheckCircleIcon } from '@solar-icons/react/linear/check-circle'
 import { GalleryAddIcon } from '@solar-icons/react/linear/gallery-add'
 import { MenuDotsIcon } from '@solar-icons/react/linear/menu-dots'
@@ -14,21 +17,27 @@ import { useCallback, useEffect, useState } from 'react'
 
 import {
     listChannels,
+    listDuePosts,
     listProjects,
     PictureError,
     savePost,
     ServerRefusal,
     type Channel,
+    type DuePost,
     type Project,
     type Saved,
 } from '../api'
 import { ConnectionError, disconnect, type Connection } from '../connection'
 import { isEmptyDraft } from '../draft'
+import { networkOf } from '../networks'
 import { largestPicture } from '../pictures'
 import { say } from '../words'
 import { ChannelChoice, ProjectChoice } from './destination-choices'
+import { DueList } from './due-list'
+import { HandoffView } from './handoff-view'
 import { PictureRow } from './picture-row'
 import { useDraft } from './use-draft'
+import { useHandoff } from './use-handoff'
 
 /** The project and channels last used, offered again. */
 const choiceKey = 'choice'
@@ -36,6 +45,12 @@ interface Choice {
     readonly projectId: string
     readonly channels: Readonly<Record<string, readonly string[]>>
 }
+
+const savedWords = {
+    draft: 'saved_draft',
+    idea: 'saved_idea',
+    published: 'handoff_recorded',
+} as const
 
 interface Problem {
     readonly text: string
@@ -51,6 +66,19 @@ function problemOf(error: unknown): Problem {
         text: say('save_failed'),
         detail: (error instanceof ServerRefusal && error.message) || undefined,
     }
+}
+
+function ProblemNote({ problem }: { readonly problem: Problem }) {
+    return (
+        <div role="alert" className="px-4 text-sm">
+            <p className="text-state-failed">{problem.text}</p>
+            {problem.detail === undefined ? null : (
+                <p className="mt-1 text-muted-foreground" dir="auto">
+                    {problem.detail}
+                </p>
+            )}
+        </div>
+    )
 }
 
 export function ComposeView({
@@ -69,6 +97,9 @@ export function ComposeView({
     const [choice, setChoice] = useState<Choice>({ projectId: '', channels: {} })
     const [saving, setSaving] = useState(false)
     const [saved, setSaved] = useState<Saved | null>(null)
+    const [due, setDue] = useState<readonly DuePost[]>()
+    const [showsDue, setShowsDue] = useState(false)
+    const [handoff, changeHandoff] = useHandoff(windowId)
     const [problem, setProblem] = useState<Problem | null>(null)
 
     const fail = useCallback(
@@ -114,6 +145,41 @@ export function ComposeView({
         }
     }, [projectId, fail])
 
+    // Posts become due, or are published from elsewhere, while the panel is open.
+    useEffect(() => {
+        if (projectId === '') return
+        let current = true
+        setDue(undefined)
+        let read = false
+        const refresh = () =>
+            listDuePosts(projectId).then(
+                posts => {
+                    if (!current) return
+                    read = true
+                    // The same posts stay the same, so the one on screen is not read again.
+                    setDue(before =>
+                        JSON.stringify(before) === JSON.stringify(posts) ? before : posts
+                    )
+                },
+                // Once they are known, a failed refresh changes nothing on screen.
+                error => current && !read && fail(error)
+            )
+        void refresh()
+        window.addEventListener('focus', refresh)
+        return () => {
+            current = false
+            window.removeEventListener('focus', refresh)
+        }
+    }, [projectId, fail])
+
+    // Published from elsewhere meanwhile: the icon must bring pages in again.
+    useEffect(() => {
+        if (handoff === null || due === undefined) return
+        const waits =
+            handoff.projectId === projectId && due.some(({ id }) => id === handoff.publicationId)
+        if (!waits) changeHandoff(null)
+    }, [handoff, due, projectId, changeHandoff])
+
     // A page brought in after a save starts the next post.
     const written = draft !== null && !isEmptyDraft(draft)
     useEffect(() => {
@@ -126,6 +192,8 @@ export function ComposeView({
     }
 
     if (draft === null) return null
+    // Closed in the middle of publishing: go back there, without showing the form first.
+    if (handoff !== null && due === undefined && problem === null) return null
 
     const channelIds = (choice.channels[projectId] ?? []).filter(id =>
         channels?.some(channel => channel.id === id)
@@ -155,6 +223,45 @@ export function ComposeView({
         }
     }
 
+    const publishing =
+        handoff?.projectId === projectId
+            ? due?.find(({ id }) => id === handoff.publicationId)
+            : undefined
+    const handing = showsDue || publishing !== undefined
+
+    function openDue(post: DuePost) {
+        const channel = channels?.find(({ id }) => id === post.channelId)
+        setProblem(null)
+        changeHandoff({
+            projectId,
+            publicationId: post.id,
+            network: networkOf({
+                name: post.channelName,
+                contractId: channel?.execution?.contractId,
+            }),
+            started: false,
+            address: '',
+            elsewhere: false,
+        })
+    }
+
+    function leaveDue() {
+        setProblem(null)
+        // Back from a post to the list, and from the list to the post being written.
+        setShowsDue(publishing !== undefined && (due?.length ?? 0) > 1)
+        changeHandoff(null)
+    }
+
+    function recorded(post: DuePost) {
+        setDue(current => current?.filter(({ id }) => id !== post.id))
+        setShowsDue(false)
+        changeHandoff(null)
+        setSaved({
+            kind: 'published',
+            path: `/dashboard/projects/${projectId}/posts/${post.postId}`,
+        })
+    }
+
     const openStudio = (path: string) =>
         void chrome.tabs.create({ url: `${connection.studio}${path}` })
 
@@ -167,7 +274,7 @@ export function ComposeView({
                 <ProjectChoice
                     projects={projects ?? []}
                     value={projectId}
-                    disabled={saving}
+                    disabled={saving || publishing !== undefined}
                     onChange={next => choose({ ...choice, projectId: next })}
                 />
                 <DropdownMenu>
@@ -196,16 +303,42 @@ export function ComposeView({
                 </DropdownMenu>
             </header>
 
-            {saved !== null ? (
+            {handing ? (
+                <>
+                    <div className="flex items-center gap-1 px-2.5 pb-1">
+                        <IconButton
+                            type="button"
+                            variant="ghost"
+                            label={say('back')}
+                            onClick={leaveDue}>
+                            <AltArrowLeftIcon className="rtl:-scale-x-100" />
+                        </IconButton>
+                        <h2 className="min-w-0 truncate text-sm font-medium">
+                            <bdi>{publishing?.channelName ?? say('due_title')}</bdi>
+                        </h2>
+                    </div>
+                    {problem === null ? null : <ProblemNote problem={problem} />}
+                    {publishing === undefined || handoff === null ? (
+                        <DueList posts={due ?? []} channels={channels ?? []} onOpen={openDue} />
+                    ) : (
+                        <HandoffView
+                            key={publishing.id}
+                            due={publishing}
+                            handoff={handoff}
+                            onChange={changeHandoff}
+                            onFail={fail}
+                            onRecorded={() => recorded(publishing)}
+                        />
+                    )}
+                </>
+            ) : saved !== null ? (
                 <section className="flex flex-1 flex-col items-center justify-center gap-5 px-6 pb-20 text-center">
                     <div role="status" className="flex flex-col items-center gap-3">
                         <CheckCircleIcon
                             aria-hidden="true"
                             className="size-10 text-state-published"
                         />
-                        <h2 className="text-lg font-semibold">
-                            {say(saved.kind === 'draft' ? 'saved_draft' : 'saved_idea')}
-                        </h2>
+                        <h2 className="text-lg font-semibold">{say(savedWords[saved.kind])}</h2>
                     </div>
                     <div className="grid w-full max-w-56 gap-2">
                         <Button size="lg" onClick={() => openStudio(saved.path)}>
@@ -224,6 +357,17 @@ export function ComposeView({
                         void save()
                     }}>
                     <div className="flex flex-1 flex-col gap-4 px-4 pt-1 pb-4">
+                        {due === undefined || due.length === 0 ? null : (
+                            <Button
+                                type="button"
+                                variant="secondary"
+                                className="justify-between"
+                                disabled={saving || channels === undefined}
+                                onClick={() => setShowsDue(true)}>
+                                {say('due_count', String(due.length))}
+                                <AltArrowRightIcon className="rtl:-scale-x-100" />
+                            </Button>
+                        )}
                         <Textarea
                             dir="auto"
                             aria-label={say('post_text')}
@@ -307,13 +451,8 @@ export function ComposeView({
 
                     <footer className="sticky bottom-0 grid gap-3 bg-background px-4 pt-2 pb-4">
                         {problem === null ? null : (
-                            <div role="alert" className="text-sm">
-                                <p className="text-state-failed">{problem.text}</p>
-                                {problem.detail === undefined ? null : (
-                                    <p className="mt-1 text-muted-foreground" dir="auto">
-                                        {problem.detail}
-                                    </p>
-                                )}
+                            <div className="-mx-4">
+                                <ProblemNote problem={problem} />
                             </div>
                         )}
                         {projects === undefined && problem !== null ? (

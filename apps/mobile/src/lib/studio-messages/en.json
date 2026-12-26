@@ -234,6 +234,7 @@
     "api_keys_action_read_memory": "Read your Assistant memory",
     "api_keys_action_read_notifications_title": "Read your notification settings",
     "api_keys_action_read_project": "Read project data",
+    "api_keys_action_record_publications": "Mark posts published by hand",
     "api_keys_action_refresh_analytics": "Refresh provider analytics",
     "api_keys_action_remove_remote_publications": "Delete published posts on platforms",
     "api_keys_action_share_channels": "Share channels with other projects",

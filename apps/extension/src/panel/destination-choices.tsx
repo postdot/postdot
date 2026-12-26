@@ -64,7 +64,7 @@ export function ProjectChoice({
     )
 }
 
-function ChannelLogo({ profileId }: { readonly profileId: string }) {
+export function ChannelLogo({ profileId }: { readonly profileId: string }) {
     const logo = Object.hasOwn(channelIcons, profileId)
         ? channelIcons[profileId as keyof typeof channelIcons]
         : undefined

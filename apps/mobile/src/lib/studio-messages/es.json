@@ -235,6 +235,7 @@
     "api_keys_action_read_memory": "Leer tu memoria del Asistente",
     "api_keys_action_read_notifications_title": "Leer su configuración de notificaciones",
     "api_keys_action_read_project": "Leer datos del proyecto",
+    "api_keys_action_record_publications": "Marcar las publicaciones hechas a mano",
     "api_keys_action_refresh_analytics": "Actualizar analíticas del proveedor",
     "api_keys_action_remove_remote_publications": "Eliminar publicaciones en las plataformas",
     "api_keys_action_share_channels": "Compartir canales con otros proyectos",

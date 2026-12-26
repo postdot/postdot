@@ -234,6 +234,7 @@
     "api_keys_action_read_memory": "Je Assistentgeheugen lezen",
     "api_keys_action_read_notifications_title": "Lees je meldingsinstellingen",
     "api_keys_action_read_project": "Projectgegevens lezen",
+    "api_keys_action_record_publications": "Met de hand gepubliceerde berichten markeren",
     "api_keys_action_refresh_analytics": "Aanbiedersanalyses vernieuwen",
     "api_keys_action_remove_remote_publications": "Gepubliceerde berichten op platforms verwijderen",
     "api_keys_action_share_channels": "Kanalen delen met andere projecten",

@@ -1743,6 +1743,7 @@
     "api_keys_action_manage_publications": "Publicaties voorbereiden en beheren",
     "api_keys_action_approve_publications": "Publicaties goedkeuren of afwijzen",
     "api_keys_action_dispatch_publications": "Publicaties plannen en beheren",
+    "api_keys_action_record_publications": "Met de hand gepubliceerde berichten markeren",
     "api_keys_action_share_channels": "Kanalen delen met andere projecten",
     "api_keys_action_manage_channels": "Kanalen en profielen beheren",
     "api_keys_action_manage_media": "Media uploaden, importeren en beheren",

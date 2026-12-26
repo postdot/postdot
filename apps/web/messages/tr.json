@@ -1900,6 +1900,7 @@
     "api_keys_action_manage_publications": "Yayınları hazırla ve yönet",
     "api_keys_action_approve_publications": "Yayınları onayla veya reddet",
     "api_keys_action_dispatch_publications": "Yayınları zamanla ve teslimatı yönet",
+    "api_keys_action_record_publications": "Elle yayınlanan gönderileri işaretle",
     "api_keys_action_share_channels": "Kanalları diğer projelerle paylaş",
     "api_keys_action_manage_channels": "Kanalları ve içerik kurallarını yönet",
     "api_keys_action_manage_media": "Medya yükle, içe aktar ve yönet",

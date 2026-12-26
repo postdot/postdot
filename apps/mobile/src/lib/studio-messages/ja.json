@@ -234,6 +234,7 @@
     "api_keys_action_read_memory": "自分のアシスタントの記憶を読む",
     "api_keys_action_read_notifications_title": "通知設定を読む",
     "api_keys_action_read_project": "プロジェクトのデータを読み取る",
+    "api_keys_action_record_publications": "手動で公開した投稿を記録",
     "api_keys_action_refresh_analytics": "プラットフォームの分析を更新する",
     "api_keys_action_remove_remote_publications": "プラットフォーム上の公開済み投稿を削除",
     "api_keys_action_share_channels": "チャンネルを他のプロジェクトと共有する",

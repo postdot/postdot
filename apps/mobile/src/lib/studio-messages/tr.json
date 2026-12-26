@@ -234,6 +234,7 @@
     "api_keys_action_read_memory": "Asistan belleğinizi oku",
     "api_keys_action_read_notifications_title": "Bildirim ayarlarınızı oku",
     "api_keys_action_read_project": "Proje verilerini oku",
+    "api_keys_action_record_publications": "Elle yayınlanan gönderileri işaretle",
     "api_keys_action_refresh_analytics": "Sağlayıcı analizlerini yenile",
     "api_keys_action_remove_remote_publications": "Platformlarda yayınlanan gönderileri sil",
     "api_keys_action_share_channels": "Kanalları diğer projelerle paylaş",

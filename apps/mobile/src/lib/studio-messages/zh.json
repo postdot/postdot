@@ -234,6 +234,7 @@
     "api_keys_action_read_memory": "读取你的助手记忆",
     "api_keys_action_read_notifications_title": "读取你的通知设置",
     "api_keys_action_read_project": "读取项目数据",
+    "api_keys_action_record_publications": "标记手动发布的帖子",
     "api_keys_action_refresh_analytics": "刷新提供方分析数据",
     "api_keys_action_remove_remote_publications": "在平台上删除已发布的帖子",
     "api_keys_action_share_channels": "与其他项目共享渠道",

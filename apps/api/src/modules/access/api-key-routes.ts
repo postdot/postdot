@@ -40,6 +40,7 @@ export const userApiKeyCapabilitySchema = Type.Union([
     Type.Literal('project:permanently_delete'),
     Type.Literal('publication:manage'),
     Type.Literal('publication:dispatch'),
+    Type.Literal('publication:record'),
     Type.Literal('publication:delete'),
     Type.Literal('publication:permanently_delete'),
     Type.Literal('publication:remove_remote'),

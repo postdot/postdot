@@ -21,6 +21,7 @@ const allCapabilities = [
     'project:permanently_delete',
     'publication:manage',
     'publication:dispatch',
+    'publication:record',
     'publication:delete',
     'publication:permanently_delete',
     'publication:remove_remote',

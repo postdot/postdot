@@ -160,6 +160,16 @@ describe('user API-key capability policy', () => {
             '/api/projects/project-1/publications/publication-1/retry',
             'publication:dispatch',
         ],
+        [
+            'POST',
+            '/api/projects/project-1/publications/publication-1/publish',
+            'publication:record',
+        ],
+        [
+            'POST',
+            '/api/projects/project-1/publications/publication-1/publish/undo',
+            'publication:record',
+        ],
         ['POST', '/api/projects/project-1/channels', 'channel:manage'],
         ['GET', '/api/projects/project-1/audit-events', 'project:read'],
         ['GET', '/api/projects/project-1/channel-occupancy', 'project:read'],
@@ -698,4 +708,12 @@ it('changing a reaction or repost uses dispatch permission', () => {
     const path = '/api/projects/project-1/publications/publication-1/engagement-remote'
     expect(requiredApiKeyCapability('GET', path)).toBe('project:read')
     expect(requiredApiKeyCapability('POST', path)).toBe('publication:dispatch')
+})
+
+it('recording a post published by hand never allows publishing, and publishing includes it', () => {
+    const recorder = permissionsForCapabilities(['publication:record'])
+    expect(apiKeyHasCapability(recorder, 'publication:record')).toBe(true)
+    expect(apiKeyHasCapability(recorder, 'publication:dispatch')).toBe(false)
+    const publisher = permissionsForCapabilities(['publication:dispatch'])
+    expect(apiKeyHasCapability(publisher, 'publication:record')).toBe(true)
 })
