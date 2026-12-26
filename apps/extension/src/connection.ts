@@ -1,6 +1,7 @@
 import { normalizeServerUrl } from '@postdot/core/server-url'
 
 import { webAddress } from './capture'
+import { forgetHandoffs } from './handoff'
 
 /**
  * The connection to one Postdot: how it is approved, kept, renewed and ended (SPEC-031). Only the
@@ -244,6 +245,7 @@ export async function disconnect(): Promise<void> {
     ).catch(() => undefined)
     await forgetRegistration(connection)
     await chrome.storage.local.remove(connectionKey)
+    await forgetHandoffs().catch(() => undefined)
     await chrome.permissions.remove(permissionFor(connection.origin)).catch(() => undefined)
 }
 
@@ -273,6 +275,7 @@ async function liveConnection(refused?: string): Promise<Connection> {
             if (response.status !== 400 && response.status !== 401)
                 throw new ConnectionError('offline')
             await chrome.storage.local.remove(connectionKey)
+            await forgetHandoffs().catch(() => undefined)
             throw new ConnectionError('session_ended')
         }
         const renewed = { ...connection, ...tokens }

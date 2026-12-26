@@ -2418,6 +2418,10 @@ describe('postdot-browser lifetime bounds', () => {
                 goto: async (url: string) => {
                     state.url = url
                 },
+                close: async () => {
+                    state.closed = true
+                    emitter.emit('close')
+                },
                 opener: async () => null,
             })
         }
@@ -2453,11 +2457,7 @@ describe('postdot-browser lifetime bounds', () => {
         const target = await createPageTracker(targetContext)
         await target.restorePages(snapshot)
 
-        const openUrls = () =>
-            target
-                .listPages()
-                .map(page => page.url())
-                .filter(url => url !== 'about:blank')
+        const openUrls = () => target.listPages().map(page => page.url())
         expect(openUrls()).toEqual(['https://app.example/second'])
         expect(target.current?.url()).toBe('https://app.example/second')
         expect((await target.showByUrl('https://app.example/first'))?.url()).toBe(

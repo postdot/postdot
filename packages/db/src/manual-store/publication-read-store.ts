@@ -361,25 +361,28 @@ export function createPublicationReadStore(
     // publicationPageDetailStatement loads the detail rows for those ids alone.
     // The detail joins and the per-row tag aggregate stay out of the phase that
     // scans and sorts the whole project.
-    const listPublicationSummaryPageStatement = sql.statement<
-        { readonly id: string },
-        [
-            projectId: string,
-            tagIdsJson: string,
-            cursorBucket: number | null,
-            cursorScheduledAt: number | null,
-            cursorUpdatedAt: number | null,
-            cursorId: string | null,
-            from: number | null,
-            to: number | null,
-            state: PublicationListState | null,
-            limit: number,
-            channelId: string | null,
-            postId: string | null,
-            assigneeUserId: string | null,
-            campaignId: string | null,
-        ]
-    >(`
+    // Keep both calendar bounds visible to the planner. Optional OR guards
+    // force SQLite to walk the project from the beginning on every page.
+    const queueStatement = (bounded: boolean) =>
+        sql.statement<
+            { readonly id: string },
+            [
+                projectId: string,
+                tagIdsJson: string,
+                cursorBucket: number | null,
+                cursorScheduledAt: number | null,
+                cursorUpdatedAt: number | null,
+                cursorId: string | null,
+                from: number | null,
+                to: number | null,
+                state: PublicationListState | null,
+                limit: number,
+                channelId: string | null,
+                postId: string | null,
+                assigneeUserId: string | null,
+                campaignId: string | null,
+            ]
+        >(`
         with selected_tag_ids as (
             select selected_tag.value as tagId
             from ${jsonEachTextFromSql(sql.dialect, '?2', 'selected_tag')}
@@ -451,21 +454,28 @@ export function createPublicationReadStore(
                   )
               )
           )
+          ${
+              bounded
+                  ? 'and publications.scheduled_at >= ?7 and publications.scheduled_at < ?8'
+                  : `
           and (cast(?7 as bigint) is null or publications.scheduled_at >= ?7)
           and (cast(?8 as bigint) is null or publications.scheduled_at < ?8)
+`
+          }
           and (cast(?9 as text) is null or publications.state = ?9)
           and (cast(?11 as text) is null or publications.channel_id = ?11)
           and (cast(?12 as text) is null or publications.post_id = ?12)
           and (cast(?13 as text) is null or posts.assignee_user_id = ?13)
           and (cast(?14 as text) is null or posts.campaign_id = ?14)
         order by
-            case when publications.scheduled_at is null then 1 else 0 end,
-            publications.scheduled_at,
+            publications.scheduled_at asc nulls last,
             publications.updated_at desc,
             publications.id
         limit ?10
     `)
 
+    const calendarPage = queueStatement(true)
+    const queuePage = queueStatement(false)
     const publicationSummaryCommonCtes = `
         with selected_tag_ids as (
             select selected_tag.value as tagId
@@ -876,6 +886,12 @@ export function createPublicationReadStore(
     `)
     // Phase two: detail rows for the ids phase one selected, in no particular
     // order; the caller restores phase-one order from the id list.
+    // With IN (subquery), PostgreSQL can join all the project's drafts and
+    // revisions before testing page membership. An array gives its index
+    // scan the selected ids up front. SQLite already indexes the IN list.
+    const pageIds = `select page_ids.value from ${jsonEachTextFromSql(sql.dialect, '?2', 'page_ids')}`
+    const pageMembership =
+        sql.dialect === 'postgres' ? `= any(array(${pageIds}))` : `in (${pageIds})`
     const publicationPageDetailStatement = sql.statement<
         PublicationSummaryRow,
         [projectId: string, publicationIdsJson: string]
@@ -884,10 +900,7 @@ export function createPublicationReadStore(
         ${publicationDetailJoins}
         where publications.project_id = ?1
           and posts.deleted_at is null
-          and publications.id in (
-              select page_ids.value
-              from ${jsonEachTextFromSql(sql.dialect, '?2', 'page_ids')}
-          )
+          and publications.id ${pageMembership}
     `)
     const listPublicationSummaryCountsStatement = sql.statement<
         PublicationSummaryCountsRow,
@@ -1205,14 +1218,18 @@ export function createPublicationReadStore(
             let pageIdRows: { readonly id: string }[]
             if (sort === 'queue') {
                 const queueCursor = cursor?.sort === 'queue' ? cursor : null
-                pageIdRows = await listPublicationSummaryPageStatement.all(
+                const bounded = from !== null && to !== null
+                const statement = bounded ? calendarPage : queuePage
+                pageIdRows = await statement.all(
                     normalizedProjectId,
                     tagIdsJson,
                     queueCursor?.scheduledAt === null ? 1 : queueCursor === null ? null : 0,
                     queueCursor?.scheduledAt ?? null,
                     queueCursor?.updatedAt ?? null,
                     queueCursor?.id ?? null,
-                    from,
+                    // Include ties at the cursor time. The cursor predicate above
+                    // breaks them by update time and id.
+                    bounded ? Math.max(from, queueCursor?.scheduledAt ?? from) : from,
                     to,
                     state,
                     limit + 1,

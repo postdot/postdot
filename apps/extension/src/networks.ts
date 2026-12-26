@@ -86,7 +86,7 @@ export const networks: Readonly<Record<NetworkId, Network>> = {
         },
         post({ hostname, origin, pathname }) {
             if (!/^(?:app\.|www\.)?daily\.dev$/.test(hostname)) return ''
-            const post = /^\/posts\/[\w-]+/.exec(pathname)?.[0]
+            const post = /^\/posts\/[^/]+/.exec(pathname)?.[0]
             return post === undefined ? '' : `${origin}${post}`
         },
     },

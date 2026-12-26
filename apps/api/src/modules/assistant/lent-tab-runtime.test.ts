@@ -136,7 +136,7 @@ test('what the tab of a person showed never leaves in an address, even after a r
                 })
                 if (sent.status === 200) break
                 // The answer before is still being closed.
-                expect(sent.status).toBe(409)
+                expect(await sent.json()).toMatchObject({ error: { code: 'assistant_busy' } })
                 await Bun.sleep(20)
             }
             while (results.length === before) await Bun.sleep(10)
