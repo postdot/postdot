@@ -16,12 +16,12 @@ function hasWhitespaceOrControl(value: string): boolean {
 }
 
 /**
- * Normalize a Matrix homeserver URL to its origin: HTTPS is required except
- * for loopback HTTP used by local development and tests. Trailing slashes
- * are stripped so callers can append `/_matrix/...`. Embedded credentials,
- * query strings, fragments and non-root paths are rejected. Callers still
- * route requests through Postdot's outbound fetcher, which governs private
- * destinations.
+ * Normalize a Matrix homeserver URL: HTTPS is required except for loopback HTTP
+ * used by local development and tests. Trailing slashes are stripped so callers
+ * can append `/_matrix/...`; an optional installation path below the origin is
+ * preserved. Embedded credentials, query strings and fragments are rejected.
+ * Callers still route requests through Postdot's outbound fetcher, which
+ * governs private destinations.
  */
 export function normalizeMatrixHomeserverUrl(value: string): string {
     const exact = value.trim()
@@ -42,12 +42,12 @@ export function normalizeMatrixHomeserverUrl(value: string): string {
         url.username.length > 0 ||
         url.password.length > 0 ||
         url.search.length > 0 ||
-        url.hash.length > 0 ||
-        (!/^\/+$/u.test(url.pathname) && url.pathname !== '')
+        url.hash.length > 0
     ) {
-        throw new TypeError('Matrix homeserver URL must be an HTTPS origin without credentials')
+        throw new TypeError('Matrix homeserver URL must be an HTTPS address without credentials')
     }
-    return url.origin
+    const path = url.pathname.replace(/\/+$/, '')
+    return `${url.origin}${path}`
 }
 
 export function isMatrixHomeserverUrl(value: string): boolean {

@@ -200,7 +200,7 @@ describe('Matrix publisher connection routes', () => {
             })
             expect(badToken.status).toBe(400)
             expect(await badToken.json()).toMatchObject({
-                error: { code: 'invalid_connection' },
+                error: { code: 'invalid_token' },
             })
             expect(matrix.calls).toHaveLength(0)
         } finally {

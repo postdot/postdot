@@ -26,6 +26,7 @@ import { errorResponse } from '../../modules/projects/models'
 import { publisherChannelsReturnPath } from '../../modules/projects/publisher-providers/publisher-redirect'
 import type { PublisherRuntime } from '../../modules/publishers/runtime'
 import { sessionSecurity, type AuthenticatedElysia } from '../../plugins/auth'
+import { hasUnsupportedEndpointPath } from '../endpoint-url'
 import { mastodonConnectionSchema, mastodonConnectionBody } from './models'
 
 interface MastodonAuthorizationState {
@@ -137,6 +138,20 @@ export function registerMastodonPublisherRoutes<const Routes extends Record<stri
                 try {
                     instanceUrl = normalizeMastodonInstanceOrigin(body.instanceUrl)
                 } catch {
+                    if (
+                        hasUnsupportedEndpointPath(
+                            body.instanceUrl,
+                            normalizeMastodonInstanceOrigin
+                        )
+                    ) {
+                        return status(400, {
+                            error: {
+                                code: 'endpoint_path_not_supported',
+                                message:
+                                    'Mastodon does not support a path in the server URL; enter only the site origin',
+                            },
+                        })
+                    }
                     return status(400, {
                         error: {
                             code: 'invalid_instance',

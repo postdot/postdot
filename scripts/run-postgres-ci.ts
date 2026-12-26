@@ -91,6 +91,9 @@ export function partitionTestFiles(
         .filter(bucket => bucket.length > 0)
 }
 
+/** The limit of the packages' own `test` scripts: Bun's 5 s is short for a loaded runner. */
+const bunTest = ['bun', 'test', '--timeout', '30000'] as const
+
 export function buildPostgresCiTasks(
     root: string,
     scope: PostgresCiScope,
@@ -99,7 +102,7 @@ export function buildPostgresCiTasks(
     if (scope === 'web') {
         return [
             { name: 'apps/web', cwd: 'apps/web', command: ['bun', 'run', 'test'] },
-            { name: 'packages/client', cwd: 'packages/client', command: ['bun', 'test'] },
+            { name: 'packages/client', cwd: 'packages/client', command: [...bunTest] },
         ]
     }
     const dbShards = partitionTestFiles(
@@ -115,35 +118,35 @@ export function buildPostgresCiTasks(
         ...apiShards.map((files, index) => ({
             name: `apps/api (${index + 1}/${apiShards.length}, ${files.length} files)`,
             cwd: 'apps/api',
-            command: ['bun', 'test', ...files],
+            command: [...bunTest, ...files],
         })),
         ...dbShards.map((files, index) => ({
             name: `packages/db (${index + 1}/${dbShards.length}, ${files.length} files)`,
             cwd: 'packages/db',
-            command: ['bun', 'test', ...files],
+            command: [...bunTest, ...files],
         })),
         {
             name: 'scripts/multi-instance.test.ts',
             cwd: '.',
-            command: ['bun', 'test', 'scripts/multi-instance.test.ts'],
+            command: [...bunTest, 'scripts/multi-instance.test.ts'],
         },
         {
             name: 'scripts/profile-transfer.test.ts',
             cwd: '.',
-            command: ['bun', 'test', 'scripts/profile-transfer.test.ts'],
+            command: [...bunTest, 'scripts/profile-transfer.test.ts'],
         },
         { name: 'apps/web', cwd: 'apps/web', command: ['bun', 'run', 'test'] },
-        { name: 'packages/auth', cwd: 'packages/auth', command: ['bun', 'test'] },
-        { name: 'packages/client', cwd: 'packages/client', command: ['bun', 'test'] },
+        { name: 'packages/auth', cwd: 'packages/auth', command: [...bunTest] },
+        { name: 'packages/client', cwd: 'packages/client', command: [...bunTest] },
         {
             name: 'scripts/postgres-profile.test.ts',
             cwd: '.',
-            command: ['bun', 'test', 'scripts/postgres-profile.test.ts'],
+            command: [...bunTest, 'scripts/postgres-profile.test.ts'],
         },
         {
             name: 'scripts/release-pins.test.ts',
             cwd: '.',
-            command: ['bun', 'test', 'scripts/release-pins.test.ts'],
+            command: [...bunTest, 'scripts/release-pins.test.ts'],
         },
     ]
 }

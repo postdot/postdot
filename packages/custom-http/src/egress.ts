@@ -130,8 +130,13 @@ export function normalizeCustomHttpEndpoint(value: string): NormalizedCustomHttp
     if (url.username.length > 0 || url.password.length > 0) {
         throw new TypeError('Custom HTTP endpoint must not contain credentials')
     }
-    if (url.pathname !== '/' || url.search.length > 0 || url.hash.length > 0) {
-        throw new TypeError('Custom HTTP endpoint must contain only an origin')
+    if (url.search.length > 0 || url.hash.length > 0) {
+        throw new TypeError('Custom HTTP endpoint must not contain a query or fragment')
+    }
+
+    const normalizedPath = url.pathname.replace(/\/+$/, '')
+    if (normalizedPath.length > 0) {
+        url.pathname = normalizedPath
     }
 
     const hostname = stripIpv6Brackets(url.hostname).toLowerCase()
