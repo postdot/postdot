@@ -274,6 +274,7 @@ async function liveConnection(refused?: string): Promise<Connection> {
             // Only a clear refusal ends the connection. A server that is starting does not.
             if (response.status !== 400 && response.status !== 401)
                 throw new ConnectionError('offline')
+            await chrome.storage.session.remove(lentTabKey).catch(() => undefined)
             await chrome.storage.local.remove(connectionKey)
             await forgetHandoffs().catch(() => undefined)
             throw new ConnectionError('session_ended')

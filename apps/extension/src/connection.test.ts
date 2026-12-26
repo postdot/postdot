@@ -6,6 +6,7 @@ import {
     connect,
     connectionKey,
     disconnect,
+    lentTabKey,
     type ConnectionError,
     permissionFor,
     serverOrigin,
@@ -157,6 +158,12 @@ test('a revoked connection is forgotten, one whose server restarts is kept', asy
 
     stored[connectionKey] = connection(3_600_000)
     sessionStored['handoff:1'] = { projectId: 'p', publicationId: 'q', started: true }
+    sessionStored[lentTabKey] = {
+        id: 'loan-1',
+        tabId: 7,
+        origin: 'https://forum.example',
+        title: 'Forum',
+    }
     sessionStored['draft:1'] = { text: 'kept' }
     answer = url =>
         url.endsWith('/oauth/token')
@@ -165,6 +172,7 @@ test('a revoked connection is forgotten, one whose server restarts is kept', asy
     expect(await problem(() => callAsPerson('/api/projects'))).toBe('session_ended')
     expect(stored[connectionKey]).toBeUndefined()
     expect(sessionStored['handoff:1']).toBeUndefined()
+    expect(sessionStored[lentTabKey]).toBeUndefined()
     expect(sessionStored['draft:1']).toEqual({ text: 'kept' })
 })
 
