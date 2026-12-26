@@ -1057,7 +1057,6 @@ export function EditorWorkspace({
                                     onFinishText={finishText}
                                     onCrop={setCropping}
                                     onEditPoints={editPoints}
-                                    onSplit={split}
                                     onPickColor={
                                         picking &&
                                         (color => {
