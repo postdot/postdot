@@ -350,6 +350,7 @@ function PostsPage({
                         <Text
                             accessibilityRole="header"
                             numberOfLines={2}
+                            onPress={() => open({ lead: first })}
                             style={{
                                 paddingHorizontal: 4,
                                 color: theme.ink,

@@ -55,6 +55,13 @@ written here.
 
 Each step is used on an emulator with real data before the next one, in light, dark and Arabic.
 
+### What is left to Studio on 2026-12-26
+
+Only the browser of Assistant. It waits for the work that makes that browser lighter and gives it to
+several people, because both change the stream a phone would have to show. The full report, project
+archives, the error reporting settings and the precise path gestures of the image editor are in the
+app; their rules are shared with Studio or compared with it by `phone-parity.test.ts`.
+
 ## The rest of the release
 
 | Lot           | Done when                                                                                                                                                            |
