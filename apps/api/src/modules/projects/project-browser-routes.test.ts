@@ -4,6 +4,9 @@ import { createAuth } from '@postdot/auth'
 import { metadataForProjectAccess, postdotUserApiKeyConfigId } from '@postdot/core'
 import {
     createAccessStore,
+    createAssistantConnectionsStore,
+    createAssistantMemoryStore,
+    createAssistantPeopleStore,
     createInstallationLabsSettingsStore,
     createNotificationStore,
     createProjectBrowserAccessStore,
@@ -19,6 +22,7 @@ import {
 
 import { createApp } from '../../app'
 import { createBrowserArchivePurger } from '../assistant/browser-purge'
+import { createAssistantSettingsService } from '../assistant/settings'
 import { createPublisherRuntime } from '../publishers/runtime'
 import { permissionsForCapabilities } from './api-key-permissions'
 import { createBrowserSessionQueue } from './browser-queue'
@@ -290,6 +294,13 @@ describe('project browser routes', () => {
             })
         )
         const auth = createAuth(database, { baseURL, secret, access, allowAdditionalSignups: true })
+        const cipher = createSecretCipher({
+            domain: 'postdot.installation-assistant',
+            keyId: 'test-v1',
+            key: new Uint8Array(32).fill(7),
+        })
+        let clock = now
+        const queue = createBrowserSessionQueue({ maxLive: 1, now: () => clock })
         const app = createApp({
             auth,
             access,
@@ -298,7 +309,21 @@ describe('project browser routes', () => {
             browserSessions: sessions,
             browserAccessSettings: createProjectBrowserAccessStore(database, { now: () => now }),
             // One live session, so the second project has to wait in line.
-            browserQueue: createBrowserSessionQueue({ maxLive: 1 }),
+            browserQueue: queue,
+            assistant: {
+                settings: await createAssistantSettingsService({
+                    connectionsStore: createAssistantConnectionsStore(database, cipher),
+                    memoryStore: createAssistantMemoryStore(database),
+                }),
+                people: createAssistantPeopleStore(database, cipher),
+                directory: 'assistant',
+                origin: baseURL,
+                conversations: false,
+                browser: async () => {
+                    clock += 2_000
+                    return {}
+                },
+            },
             labsSettings: labs,
             manualStore: { now: () => now },
             notifications: createNotificationStore(database, { now: () => now + 1_000 }),
@@ -420,6 +445,17 @@ describe('project browser routes', () => {
             )
             expect(cancelled.status).toBe(200)
             expect(await cancelled.json()).toMatchObject({ state: 'cancelled', waiting: 0 })
+
+            // The slot opens with one second left to wait. Starting the page takes two.
+            expect((await call(app, secondPath, { cookie: ownerCookie }, post({}))).status).toBe(
+                202
+            )
+            clock += 29_000
+            queue.releaseProject(projectId)
+            expect((await call(app, secondPath, { cookie: ownerCookie }, post({}))).status).toBe(
+                200
+            )
+            expect((await call(app, startPath, { cookie: ownerCookie }, post({}))).status).toBe(202)
         } finally {
             await closeTestDatabase(database)
         }

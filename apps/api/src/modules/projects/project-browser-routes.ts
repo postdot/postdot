@@ -567,7 +567,10 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                 const existingTicket = input.queue.liveTicketFor(projectId, name)
                 if (existingTicket !== undefined) {
                     const existingState = input.queue.status(existingTicket)?.state
-                    input.queue.touch(existingTicket)
+                    // The wait ends when startup begins. Rendering the first frame can
+                    // take longer than the time left on a promoted ticket.
+                    if (existingState === 'ready') input.queue.claim(existingTicket)
+                    else input.queue.touch(existingTicket)
                     try {
                         await input.startSession?.({
                             projectId,
@@ -586,7 +589,7 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                         }
                         throw error
                     }
-                    input.queue.claim(existingTicket)
+                    input.queue.touch(existingTicket)
                     const sessions = await input.sessions.list(projectId)
                     const session = sessions.find(candidate => candidate.name === name)
                     return {
@@ -626,6 +629,7 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                         waitMsRemaining: reserved.waitMsRemaining,
                     })
                 }
+                if (reserved.ticket !== undefined) input.queue.claim(reserved.ticket)
                 try {
                     await input.startSession?.({
                         projectId,
@@ -646,7 +650,7 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                     }
                     throw error
                 }
-                if (reserved.ticket !== undefined) input.queue.claim(reserved.ticket)
+                if (reserved.ticket !== undefined) input.queue.touch(reserved.ticket)
                 const sessions = await input.sessions.list(projectId)
                 const session = sessions.find(candidate => candidate.name === name)
                 return {

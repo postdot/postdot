@@ -20,6 +20,7 @@ import {
     setDatabaseCommitObserver,
     type DatabaseHandle,
 } from './client'
+import { createManualStore } from './manual-store'
 import { runMigrations } from './migrations'
 import { createResourceLifecycleStore } from './resource-lifecycle-store'
 import type { SqlDatabase, SqlParams } from './sql/port'
@@ -351,6 +352,45 @@ describe('workflow store', () => {
                         .all(fixture.publicationId)
                 ).map(row => fromDbRow<TestRow>(row, { profileAssessmentIssuesJson: 'json' }))
             ).toEqual([expect.objectContaining({ state: 'scheduled' })])
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    it('leaves no replacement channel when a bulk edit cannot cancel a claimed publication', async () => {
+        const { database } = await openTestDatabase()
+        try {
+            const { projectId, systemActorId, humanActorId } = await seedDueJob(database)
+            await database.sql
+                .statement("update actors set subject_id = 'editor' where id = ?1")
+                .run(humanActorId)
+            const store = createManualStore(database, { now: () => dueAt })
+            const replacement = await store.createChannel({
+                projectId,
+                subjectId: 'editor',
+                name: 'Replacement',
+            })
+            const worker = createWorkflowStore(database)
+            expect(
+                await worker.claimNextDueJob({
+                    actorId: systemActorId,
+                    claimToken: 'active',
+                    now: dueAt,
+                    leaseExpiresAt: dueAt + 60000,
+                })
+            ).not.toBeNull()
+            const result = await store.bulkEditPublications({
+                projectId,
+                subjectId: 'editor',
+                postIds: ['post-one'],
+                addChannelIds: [replacement!.id],
+                removeChannelIds: ['channel-one'],
+            })
+            expect(result?.refused).toEqual([{ postId: 'post-one', code: 'invalid_state' }])
+            const rows = await database.sql
+                .statement<{ id: string }>('select id from publications where project_id = ?1')
+                .all(projectId)
+            expect(rows).toEqual([{ id: 'publication-one' }])
         } finally {
             await closeTestDatabase(database)
         }

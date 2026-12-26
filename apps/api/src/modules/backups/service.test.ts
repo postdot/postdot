@@ -176,6 +176,19 @@ describe('backups on a server', () => {
         expect((await view(backups)).nextAutomaticAt).toBe(Date.UTC(2027, 0, 3, 3))
     })
 
+    it('remembers the daily backup after a busy day of downloads', async () => {
+        const backups = service()
+        await backups.runDue()
+        expect(await files()).toHaveLength(1)
+        const store = createInstallationBackupStore(database, { now: () => time })
+        time += 60_000
+        for (let i = 0; i < 200; i++) {
+            await store.record({ action: 'backup.downloaded', actor: ada })
+        }
+        await service().runDue()
+        expect(await files()).toHaveLength(1)
+    })
+
     it('leaves an unused installation, a stopped schedule and a held server alone', async () => {
         await service({ inUse: async () => false }).runDue()
         await service({ automaticAllowed: () => false }).runDue()

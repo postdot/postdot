@@ -335,16 +335,7 @@ export function createBackupService(options: BackupServiceOptions) {
         return today <= at ? { last: today, next: onDay(1) } : { last: onDay(-1), next: today }
     }
 
-    async function lastAutomaticAttempt(): Promise<number | null> {
-        const events = await store.listEvents(200)
-        return (
-            events.find(
-                event =>
-                    (event.action === 'backup.created' || event.action === 'backup.failed') &&
-                    event.payload.origin === 'automatic'
-            )?.occurredAt ?? null
-        )
-    }
+    const { lastAutomaticAttempt } = store
 
     /**
      * Makes the backup of the day if its hour has passed. A server that sleeps at night makes
