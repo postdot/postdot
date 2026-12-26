@@ -82,6 +82,13 @@ test('keeps the address of a post of the network, and nothing else', () => {
     expect(press('https://app.daily.dev/posts/bread-a1?utm=x', 'daily').address).toBe(
         'https://app.daily.dev/posts/bread-a1'
     )
+    expect(press('https://app.daily.dev/posts/caf%C3%A9-a1?utm=x', 'daily').address).toBe(
+        'https://app.daily.dev/posts/caf%C3%A9-a1'
+    )
+    expect(press('https://app.daily.dev/posts/خبز-a1', 'daily')).toMatchObject({
+        address: 'https://app.daily.dev/posts/%D8%AE%D8%A8%D8%B2-a1',
+        elsewhere: false,
+    })
     for (const other of [
         'https://x.com/home',
         'https://x.com.evil.example/ada/status/12',
