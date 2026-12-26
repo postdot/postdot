@@ -109,7 +109,7 @@ export function PublicHome({ locale }: { locale: DocsLanguage }) {
                                 ))}
                                 <li>
                                     <Link
-                                        href={docs('/docs/channels')}
+                                        href={docs('/docs/providers/provider-capabilities')}
                                         className="home-platforms-more">
                                         {copy.hero.channelsMore}
                                     </Link>
