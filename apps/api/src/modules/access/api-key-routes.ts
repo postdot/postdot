@@ -4,7 +4,14 @@ import {
     type PostdotApiKeyRecord,
     type PostdotAuth,
 } from '@postdot/auth'
-import { metadataForProjectAccess, readUserApiKeyMetadata } from '@postdot/core'
+import {
+    capabilitiesForAutonomy,
+    defaultAgentAutonomy,
+    metadataForProjectAccess,
+    readUserApiKeyMetadata,
+    summarizeAutonomy,
+    type AgentAutonomy,
+} from '@postdot/core'
 import type { AccessStore, ApiKeyUsageRecord, ApiKeyUsageStore } from '@postdot/db'
 import { everySequential } from '@postdot/db'
 import { Type } from 'typebox'
@@ -38,6 +45,7 @@ export const userApiKeyCapabilitySchema = Type.Union([
     Type.Literal('project:read'),
     Type.Literal('project:manage'),
     Type.Literal('project:permanently_delete'),
+    Type.Literal('publication:draft'),
     Type.Literal('publication:manage'),
     Type.Literal('publication:dispatch'),
     Type.Literal('publication:record'),
@@ -76,12 +84,72 @@ const userApiKeyActionAccessSchema = Type.Union([
     Type.Literal('all'),
     Type.Array(userApiKeyCapabilitySchema),
 ])
+/** What the rights of a key amount to, in the words people choose it with. */
+export const autonomySummaryProperties = {
+    autonomy: Type.Enum(['read', 'drafts', 'asks', 'full'], {
+        description:
+            'How far the key goes on its own: read only, drafts only, prepares and asks for approval, or plans and publishes.',
+    }),
+    administration: Type.Boolean({
+        description:
+            'Whether it also holds rights over people, keys, workspaces, the installation or deleting for good.',
+    }),
+}
+export function describeAutonomy(actionAccess: 'all' | readonly string[]) {
+    const { autonomy, administration } = summarizeAutonomy(actionAccess)
+    return { autonomy, administration }
+}
+
+const autonomyChoice = {
+    autonomy: Type.Optional(
+        Type.Enum(['drafts', 'asks', 'full'], {
+            description:
+                'drafts: writes drafts only. asks: writes drafts and asks for approval (the default). full: plans and publishes. Not together with actionAccess.',
+        })
+    ),
+    administration: Type.Optional(
+        Type.Boolean({
+            description:
+                'Adds the rights over people, API keys, workspaces, installation settings and deleting for good. Off unless asked for. Not together with actionAccess.',
+        })
+    ),
+}
+interface RightsChoice {
+    readonly autonomy?: AgentAutonomy
+    readonly administration?: boolean
+    readonly actionAccess?: readonly PostdotApiKeyCapability[] | null
+}
+
+export const isMixedRightsChoice = (choice: RightsChoice): boolean =>
+    choice.actionAccess !== undefined &&
+    (choice.autonomy !== undefined || choice.administration !== undefined)
+
+/** The rights a new key gets: those listed, or those of its level. Null is every right. */
+export function chosenRights(choice: RightsChoice): readonly PostdotApiKeyCapability[] | null {
+    return choice.actionAccess !== undefined
+        ? choice.actionAccess
+        : capabilitiesForAutonomy(
+              choice.autonomy ?? defaultAgentAutonomy,
+              choice.administration ?? false
+          )
+}
+
+export function mixedRightsResponse() {
+    return {
+        error: {
+            code: 'invalid_capabilities',
+            message: 'Choose a level of autonomy or a list of rights (actionAccess), not both',
+        },
+    }
+}
+
 const userApiKeySchema = Type.Object({
     id: Type.String({ minLength: 1 }),
     name: Type.String({ minLength: 1 }),
     tokenPrefix: Type.String({ minLength: 1 }),
     projectAccess: userApiKeyProjectAccessSchema,
     actionAccess: userApiKeyActionAccessSchema,
+    ...autonomySummaryProperties,
     expiresAt: Type.Union([Type.Integer({ minimum: 0 }), Type.Null()]),
     createdAt: Type.Integer({ minimum: 0 }),
     updatedAt: Type.Integer({ minimum: 0 }),
@@ -97,8 +165,12 @@ export const createUserApiKeyBody = Type.Object({
     projectIds: Type.Optional(
         Type.Union([Type.Array(Type.String({ minLength: 1 }), { minItems: 1 }), Type.Null()])
     ),
+    ...autonomyChoice,
     actionAccess: Type.Optional(
-        Type.Union([Type.Array(userApiKeyCapabilitySchema, { minItems: 1 }), Type.Null()])
+        Type.Union([Type.Array(userApiKeyCapabilitySchema, { minItems: 1 }), Type.Null()], {
+            description:
+                'The exact rights, instead of a level. null gives every right, administration included.',
+        })
     ),
     expiresAt: Type.Optional(Type.Union([Type.Integer({ minimum: 0 }), Type.Null()])),
     // Set only by the Studio quick-start flow, which names the agent the key was minted for.
@@ -111,6 +183,7 @@ const updateUserApiKeyBody = Type.Object(
         projectIds: Type.Optional(
             Type.Union([Type.Array(Type.String({ minLength: 1 }), { minItems: 1 }), Type.Null()])
         ),
+        ...autonomyChoice,
         actionAccess: Type.Optional(
             Type.Union([Type.Array(userApiKeyCapabilitySchema, { minItems: 1 }), Type.Null()])
         ),
@@ -142,6 +215,7 @@ export function toUserApiKey(key: PostdotApiKeyRecord, usage?: ApiKeyUsageRecord
         tokenPrefix: key.prefix ?? 'postdot_pat_',
         projectAccess: projectAccessFromMetadata(key.metadata),
         actionAccess: capabilitiesForPermissions(key.permissions),
+        ...describeAutonomy(capabilitiesForPermissions(key.permissions)),
         expiresAt: key.expiresAt?.getTime() ?? null,
         createdAt: key.createdAt.getTime(),
         updatedAt: key.updatedAt.getTime(),
@@ -366,6 +440,8 @@ export function registerUserApiKeyRoutes<const Routes extends Record<string, unk
                 },
             },
             async ({ apiKeyPermissions, apiKeyProjectIds, authMethod, body, status, user }) => {
+                if (isMixedRightsChoice(body)) return status(400, mixedRightsResponse())
+                const rights = chosenRights(body)
                 const projectIds = await projectIdsForRequest(body.projectIds, access, user.id)
                 if (projectIds === undefined) return status(400, invalidProjectAccessResponse())
                 if (
@@ -374,7 +450,7 @@ export function registerUserApiKeyRoutes<const Routes extends Record<string, unk
                         callerProjectIds: apiKeyProjectIds,
                         callerPermissions: apiKeyPermissions,
                         targetProjectIds: projectIds,
-                        targetActionAccess: body.actionAccess ?? null,
+                        targetActionAccess: rights,
                     }) ||
                     (await browserGrantExceedsRole({
                         access,
@@ -423,9 +499,7 @@ export function registerUserApiKeyRoutes<const Routes extends Record<string, unk
                     const requested = new Set(
                         expand(
                             capabilitiesForPermissions(
-                                permissionsForCapabilities(
-                                    body.actionAccess as readonly PostdotApiKeyCapability[]
-                                )
+                                rights === null ? null : permissionsForCapabilities(rights)
                             )
                         )
                     )
@@ -470,13 +544,9 @@ export function registerUserApiKeyRoutes<const Routes extends Record<string, unk
                             origin: body.origin,
                             agent: body.agent,
                         }),
-                        ...(body.actionAccess === undefined || body.actionAccess === null
+                        ...(rights === null
                             ? {}
-                            : {
-                                  permissions: permissionsForCapabilities(
-                                      body.actionAccess as readonly PostdotApiKeyCapability[]
-                                  ),
-                              }),
+                            : { permissions: permissionsForCapabilities(rights) }),
                         ...(expiresIn === undefined ? {} : { expiresIn }),
                     },
                 })
@@ -511,6 +581,18 @@ export function registerUserApiKeyRoutes<const Routes extends Record<string, unk
                 status,
                 user,
             }) => {
+                if (isMixedRightsChoice(body)) return status(400, mixedRightsResponse())
+                if (body.administration !== undefined && body.autonomy === undefined)
+                    return status(400, {
+                        error: {
+                            code: 'invalid_capabilities',
+                            message: 'Name the level of autonomy together with administration',
+                        },
+                    })
+                const nextRights =
+                    body.actionAccess === undefined && body.autonomy === undefined
+                        ? undefined
+                        : chosenRights(body)
                 const projectIds =
                     body.projectIds === undefined
                         ? undefined
@@ -550,7 +632,7 @@ export function registerUserApiKeyRoutes<const Routes extends Record<string, unk
                         callerProjectIds: apiKeyProjectIds,
                         callerPermissions: apiKeyPermissions,
                         targetProjectIds: body.projectIds === undefined ? undefined : projectIds,
-                        targetActionAccess: body.actionAccess,
+                        targetActionAccess: nextRights,
                     }) ||
                     (body.actionAccess !== undefined &&
                         (await browserGrantExceedsRole({
@@ -582,15 +664,13 @@ export function registerUserApiKeyRoutes<const Routes extends Record<string, unk
                                       agent: readUserApiKeyMetadata(current.metadata)?.postdotAgent,
                                   }),
                               }),
-                        ...(body.actionAccess === undefined
+                        ...(nextRights === undefined
                             ? {}
                             : {
                                   permissions:
-                                      body.actionAccess === null
+                                      nextRights === null
                                           ? null
-                                          : permissionsForCapabilities(
-                                                body.actionAccess as readonly PostdotApiKeyCapability[]
-                                            ),
+                                          : permissionsForCapabilities(nextRights),
                               }),
                         ...(body.expiresAt === undefined ? {} : { expiresIn }),
                     },

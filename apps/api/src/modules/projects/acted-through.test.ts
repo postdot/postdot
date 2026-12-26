@@ -124,7 +124,10 @@ async function fixture() {
         project,
         base,
         async key(who: Credential, name: string) {
-            const created = await call<{ token: string }>(who, '/api/api-keys', 'POST', { name })
+            const created = await call<{ token: string }>(who, '/api/api-keys', 'POST', {
+                name,
+                autonomy: 'full',
+            })
             expect(created.status).toBe(201)
             return { token: created.body.token }
         },

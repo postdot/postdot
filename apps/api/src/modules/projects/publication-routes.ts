@@ -4,7 +4,7 @@ import { Type } from 'typebox'
 
 import { preserveAuthenticatedRoutes, widenAuthenticatedElysia } from '../../plugins/auth'
 import type { createQuoteValidation } from '../../providers/quote-validation'
-import { apiKeyHasCapability } from './api-key-permissions'
+import { apiKeyHasCapability, missingCapabilityResponse } from './api-key-permissions'
 import { accountChanged, canAccessProjectRole, forbiddenProjectMutation } from './authorization'
 import { publicationCsvDocument } from './csv-export'
 import { parseImportTimestamp } from './csv-import'
@@ -164,13 +164,7 @@ export function registerPublicationRoutes<const Routes extends Record<string, un
                     current.publication.scheduledAt !== null &&
                     !apiKeyHasCapability(apiKeyPermissions ?? null, 'publication:dispatch')
                 )
-                    return status(403, {
-                        error: {
-                            code: 'insufficient_api_key_permissions',
-                            message:
-                                'Moving scheduled work requires publication dispatch permission',
-                        },
-                    })
+                    return status(403, missingCapabilityResponse('publication:dispatch'))
                 const editor = await manualStore.movePublication({
                     ...params,
                     ...body,
@@ -304,23 +298,13 @@ export function registerPublicationRoutes<const Routes extends Record<string, un
                     authMethod === 'user_api_key' &&
                     !apiKeyHasCapability(apiKeyPermissions ?? null, 'publication:manage')
                 )
-                    return status(403, {
-                        error: {
-                            code: 'insufficient_api_key_permissions',
-                            message: 'Changing recurrence requires publication manage permission',
-                        },
-                    })
+                    return status(403, missingCapabilityResponse('publication:manage'))
                 if (
                     body.enabled &&
                     authMethod === 'user_api_key' &&
                     !apiKeyHasCapability(apiKeyPermissions ?? null, 'publication:dispatch')
                 )
-                    return status(403, {
-                        error: {
-                            code: 'insufficient_api_key_permissions',
-                            message: 'Enabling recurrence requires publication dispatch permission',
-                        },
-                    })
+                    return status(403, missingCapabilityResponse('publication:dispatch'))
                 const { cadenceKind, weekday, time, ...recurrenceBody } = body
                 const publication = await manualStore.setPublicationRecurrence({
                     ...params,

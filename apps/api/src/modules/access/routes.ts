@@ -24,17 +24,22 @@ import {
 import {
     apiKeyHasCapability,
     capabilitiesForPermissions,
+    missingCapabilityResponse,
     permissionsForCapabilities,
-    type PostdotApiKeyCapability,
 } from '../projects/api-key-permissions'
 import {
     apiKeyEscalationDeniedResponse,
+    autonomySummaryProperties,
     canApiKeyGrantScope,
+    chosenRights,
     createdUserApiKeySchema,
     createUserApiKeyBody,
+    describeAutonomy,
     expiresInFrom,
     generatedUserApiKeyName,
+    isMixedRightsChoice,
     metadataForProjectAccess,
+    mixedRightsResponse,
     toUserApiKey,
     userApiKeyCapabilitySchema,
 } from './api-key-routes'
@@ -107,7 +112,11 @@ const currentApiKeyAccessSchema = Type.Object({
     name: Type.Union([Type.String({ minLength: 1 }), Type.Null()]),
     projectAccess: Type.Union([Type.Literal('all'), Type.Array(Type.String({ minLength: 1 }))]),
     actionAccess: Type.Union([Type.Literal('all'), Type.Array(userApiKeyCapabilitySchema)]),
-    isInstanceAdmin: Type.Boolean(),
+    ...autonomySummaryProperties,
+    isInstanceAdmin: Type.Boolean({
+        description:
+            'Whether this credential itself may administer the installation, whatever its owner may do.',
+    }),
 })
 
 const createInstanceMemberBody = Type.Object({
@@ -156,12 +165,6 @@ const forbiddenResponse = () => ({
     error: {
         code: 'forbidden',
         message: 'An enabled installation administrator is required for access administration',
-    },
-})
-const insufficientApiKeyPermissionsResponse = () => ({
-    error: {
-        code: 'insufficient_api_key_permissions',
-        message: 'This API key is not allowed to perform this action',
     },
 })
 const adminSyncFailedResponse = () => ({
@@ -268,6 +271,8 @@ export function registerAccessRoutes<const Routes extends Record<string, unknown
                         name: null,
                         projectAccess: 'all' as const,
                         actionAccess: 'all' as const,
+                        autonomy: 'full' as const,
+                        administration: isInstanceAdmin,
                         isInstanceAdmin,
                     }
                 }
@@ -280,7 +285,11 @@ export function registerAccessRoutes<const Routes extends Record<string, unknown
                             ? ('all' as const)
                             : [...apiKeyProjectIds],
                     actionAccess: capabilitiesForPermissions(apiKeyPermissions ?? null),
-                    isInstanceAdmin,
+                    ...describeAutonomy(capabilitiesForPermissions(apiKeyPermissions ?? null)),
+                    isInstanceAdmin:
+                        isInstanceAdmin &&
+                        (apiKeyProjectIds === null || apiKeyProjectIds === undefined) &&
+                        apiKeyHasCapability(apiKeyPermissions ?? null, 'instance:admin'),
                 }
             }
         )
@@ -349,6 +358,7 @@ export function registerAccessRoutes<const Routes extends Record<string, unknown
                 let requestedProjectIds: readonly string[] | null = null
                 let expiresIn: number | undefined
                 if (body.apiKey !== undefined) {
+                    if (isMixedRightsChoice(body.apiKey)) return status(400, mixedRightsResponse())
                     requestedProjectIds =
                         body.apiKey.projectIds === undefined || body.apiKey.projectIds === null
                             ? null
@@ -360,7 +370,7 @@ export function registerAccessRoutes<const Routes extends Record<string, unknown
                             callerProjectIds: apiKeyProjectIds,
                             callerPermissions: apiKeyPermissions,
                             targetProjectIds: requestedProjectIds,
-                            targetActionAccess: body.apiKey.actionAccess ?? null,
+                            targetActionAccess: chosenRights(body.apiKey),
                         })
                     ) {
                         return status(403, apiKeyEscalationDeniedResponse())
@@ -407,6 +417,7 @@ export function registerAccessRoutes<const Routes extends Record<string, unknown
                     }
                 }
 
+                const memberRights = body.apiKey === undefined ? null : chosenRights(body.apiKey)
                 let createdUserId: string
                 try {
                     const created = await runWithAuthorizedMemberProvisioning(() =>
@@ -439,14 +450,11 @@ export function registerAccessRoutes<const Routes extends Record<string, unknown
                                       name: body.apiKey.name?.trim() || generatedUserApiKeyName(),
                                       userId: createdUserId,
                                       metadata: metadataForProjectAccess(requestedProjectIds),
-                                      ...(body.apiKey.actionAccess === undefined ||
-                                      body.apiKey.actionAccess === null
+                                      ...(memberRights === null
                                           ? {}
                                           : {
-                                                permissions: permissionsForCapabilities(
-                                                    body.apiKey
-                                                        .actionAccess as readonly PostdotApiKeyCapability[]
-                                                ),
+                                                permissions:
+                                                    permissionsForCapabilities(memberRights),
                                             }),
                                       ...(expiresIn === undefined ? {} : { expiresIn }),
                                   },
@@ -626,7 +634,7 @@ export function registerAccessRoutes<const Routes extends Record<string, unknown
                     authMethod === 'user_api_key' &&
                     !apiKeyHasCapability(apiKeyPermissions ?? null, 'api_key:manage')
                 ) {
-                    return status(403, insufficientApiKeyPermissionsResponse())
+                    return status(403, missingCapabilityResponse('api_key:manage'))
                 }
                 if ((await access.getInstanceMembership(params.userId)) === null) {
                     return status(404, {
@@ -674,7 +682,7 @@ export function registerAccessRoutes<const Routes extends Record<string, unknown
                     authMethod === 'user_api_key' &&
                     !apiKeyHasCapability(apiKeyPermissions ?? null, 'api_key:manage')
                 ) {
-                    return status(403, insufficientApiKeyPermissionsResponse())
+                    return status(403, missingCapabilityResponse('api_key:manage'))
                 }
                 if ((await access.getInstanceMembership(params.userId)) === null) {
                     return status(404, {

@@ -3004,7 +3004,7 @@ describe('Postdot API', () => {
             })
             const key = await jsonRequest(app, '/api/api-keys', cookie, {
                 method: 'POST',
-                body: JSON.stringify({ projectIds: [projectId] }),
+                body: JSON.stringify({ actionAccess: null, projectIds: [projectId] }),
             })
             const token = ((await key.json()) as { token: string }).token
             expect(
@@ -3823,6 +3823,7 @@ describe('Postdot API', () => {
             const apiKeyResponse = await jsonRequest(app, '/api/api-keys', cookie, {
                 method: 'POST',
                 body: JSON.stringify({
+                    actionAccess: null,
                     name: 'Realtime machine key',
                     projectIds: [projectId],
                 }),
@@ -4229,6 +4230,7 @@ describe('Postdot API', () => {
             const apiKeyResponse = await jsonRequest(app, '/api/api-keys', ownerCookie, {
                 method: 'POST',
                 body: JSON.stringify({
+                    actionAccess: null,
                     name: 'Lifecycle API key',
                     projectIds: [ownerProject.project.id],
                 }),
@@ -4664,6 +4666,7 @@ describe('Postdot API', () => {
             const createKeyResponse = await jsonRequest(app, '/api/api-keys', cookie, {
                 method: 'POST',
                 body: JSON.stringify({
+                    actionAccess: null,
                     name: 'Release agent',
                     projectIds: [projectId],
                 }),
@@ -6705,6 +6708,7 @@ describe('Postdot API', () => {
             const apiKeyResponse = await jsonRequest(app, '/api/api-keys', cookie, {
                 method: 'POST',
                 body: JSON.stringify({
+                    actionAccess: null,
                     name: 'LinkedIn automation agent',
                     projectIds: [projectBody.project.id],
                 }),
@@ -7085,6 +7089,7 @@ describe('Postdot API', () => {
             const apiKeyResponse = await jsonRequest(app, '/api/api-keys', cookie, {
                 method: 'POST',
                 body: JSON.stringify({
+                    actionAccess: null,
                     name: 'X automation agent',
                     projectIds: [projectBody.project.id],
                 }),
@@ -7936,7 +7941,7 @@ it('restricts SMTP settings to human instance administrators and never returns c
         const projectId = ((await projectResponse.json()) as { project: { id: string } }).project.id
         const keyResponse = await jsonRequest(app, '/api/api-keys', cookie, {
             method: 'POST',
-            body: JSON.stringify({ projectIds: [projectId] }),
+            body: JSON.stringify({ actionAccess: null, projectIds: [projectId] }),
         })
         expect(keyResponse.status).toBe(201)
         const key = ((await keyResponse.json()) as { token: string }).token

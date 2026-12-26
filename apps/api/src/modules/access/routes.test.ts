@@ -338,7 +338,7 @@ describe('access HTTP routes', () => {
 
             const createAllResponse = await jsonRequest(app, '/api/api-keys', cookie, {
                 method: 'POST',
-                body: JSON.stringify({ projectIds: null }),
+                body: JSON.stringify({ actionAccess: null, projectIds: null }),
             })
             expect(createAllResponse.status).toBe(201)
             const createdAll = (await createAllResponse.json()) as {
@@ -366,6 +366,7 @@ describe('access HTTP routes', () => {
             const createSelectedResponse = await jsonRequest(app, '/api/api-keys', cookie, {
                 method: 'POST',
                 body: JSON.stringify({
+                    actionAccess: null,
                     name: 'Postdot MCP',
                     projectIds: [firstProject.project.id],
                 }),
@@ -1027,6 +1028,7 @@ describe('access HTTP routes', () => {
             const tokenResponse = await jsonRequest(app, '/api/api-keys', adminCookie, {
                 method: 'POST',
                 body: JSON.stringify({
+                    actionAccess: null,
                     name: 'instance-route-test',
                     projectIds: [projectBody.project.id],
                 }),
@@ -1052,6 +1054,7 @@ describe('access HTTP routes', () => {
             const unrestrictedAdminResponse = await jsonRequest(app, '/api/api-keys', adminCookie, {
                 method: 'POST',
                 body: JSON.stringify({
+                    actionAccess: null,
                     name: 'instance-admin-unrestricted',
                     projectIds: null,
                 }),
@@ -1075,6 +1078,7 @@ describe('access HTTP routes', () => {
                 {
                     method: 'POST',
                     body: JSON.stringify({
+                        actionAccess: null,
                         name: 'member-unrestricted',
                         projectIds: null,
                     }),
@@ -1171,6 +1175,7 @@ describe('access HTTP routes', () => {
             const tokenResponse = await jsonRequest(app, '/api/api-keys', adminCookie, {
                 method: 'POST',
                 body: JSON.stringify({
+                    actionAccess: null,
                     name: 'member-administration-test',
                     projectIds: [project.project.id],
                 }),
@@ -2068,7 +2073,11 @@ describe('access HTTP routes', () => {
                 (await (
                     await jsonRequest(app, '/api/api-keys', adminCookie, {
                         method: 'POST',
-                        body: JSON.stringify({ name: 'Admin unrestricted', projectIds: null }),
+                        body: JSON.stringify({
+                            actionAccess: null,
+                            name: 'Admin unrestricted',
+                            projectIds: null,
+                        }),
                     })
                 ).json()) as { token: string }
             ).token
@@ -2234,7 +2243,11 @@ describe('access HTTP routes', () => {
                 (await (
                     await jsonRequest(app, '/api/api-keys', ownerCookie, {
                         method: 'POST',
-                        body: JSON.stringify({ name: 'Broader unrestricted', projectIds: null }),
+                        body: JSON.stringify({
+                            actionAccess: null,
+                            name: 'Broader unrestricted',
+                            projectIds: null,
+                        }),
                     })
                 ).json()) as { key: { id: string } }
             ).key.id

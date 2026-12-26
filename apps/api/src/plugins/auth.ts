@@ -58,6 +58,12 @@ export interface AuthenticatedElysiaOptions {
         permissions: PostdotApiKeyPermissions,
         projectIds?: readonly string[] | null
     ) => boolean
+    /** Which right the refused request needed, so that the refusal can say it. */
+    readonly explainApiKeyRefusal?: (
+        method: string,
+        requestPath: string,
+        permissions: PostdotApiKeyPermissions
+    ) => string
     /**
      * Current project access for an authenticated caller. Session requests and
      * API-key requests share this single decision so machine access can never
@@ -245,7 +251,12 @@ export function createAuthenticatedElysia(
                             return status(403, {
                                 error: {
                                     code: 'insufficient_api_key_permissions',
-                                    message: 'This API key is not allowed to perform this action',
+                                    message:
+                                        options.explainApiKeyRefusal?.(
+                                            request.method,
+                                            new URL(request.url).pathname,
+                                            authentication.permissions
+                                        ) ?? 'This API key is not allowed to perform this action',
                                 },
                             })
                         }
