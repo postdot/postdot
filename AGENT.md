@@ -50,6 +50,7 @@ posts and writes outside the projects in scope
 | ----------------------- | ---------------------------------------------------------------- |
 | `apps/api/`             | Elysia API process                                               |
 | `apps/web/`             | React 19 + TanStack Router Vite SPA                              |
+| `apps/extension/`       | Browser extension: a page, a selection or a picture as a draft   |
 | `packages/core/`        | Framework-independent domain model                               |
 | `packages/image-model/` | Image editor document and geometry, for Studio and the app       |
 | `packages/post-look/`   | How each network draws and counts a post, for Studio and the app |

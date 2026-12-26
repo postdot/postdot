@@ -87,6 +87,20 @@ export function ConsentClientIdentity({
     )
 }
 
+/**
+ * What approving grants. A client may ask for publishing itself, so only the
+ * person's switch adds it: the page would otherwise grant what it does not show.
+ */
+export function consentedCapabilities(
+    detail: Pick<ConsentDetail, 'defaultCapabilities'>,
+    allowPublishing: boolean
+): string[] {
+    return [
+        ...detail.defaultCapabilities.filter(capability => capability !== 'publication:dispatch'),
+        ...(allowPublishing ? ['publication:dispatch'] : []),
+    ]
+}
+
 type PanelState = 'loading' | 'unavailable' | 'ready' | 'done' | 'denied'
 
 /**
@@ -179,10 +193,7 @@ export function OAuthConsentPanel({
         setError(null)
         try {
             if (approve) {
-                const capabilities = [
-                    ...detail.defaultCapabilities,
-                    ...(allowPublishing ? ['publication:dispatch'] : []),
-                ].filter((capability, index, all) => all.indexOf(capability) === index)
+                const capabilities = consentedCapabilities(detail, allowPublishing)
                 const result = await onApprove({
                     projectIds: projects
                         .filter(project => selected.has(project.id))
@@ -269,9 +280,7 @@ export function OAuthConsentPanel({
     }
 
     if (detail === null) return null
-    const baseCapabilities = detail.defaultCapabilities.filter(
-        capability => capability !== 'publication:dispatch'
-    )
+    const baseCapabilities = consentedCapabilities(detail, false)
     return (
         <section className="rounded-md border bg-surface-raised p-6">
             <ConsentClientIdentity

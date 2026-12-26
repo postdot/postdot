@@ -17,7 +17,7 @@ import {
 import { oauthCliClientId } from './routes'
 import {
     defaultConsentCapabilities,
-    oauthConsentCapabilities,
+    oauthGrantableCapabilities,
     oauthMcpResource,
     oauthOfflineAccessScope,
     parseOAuthScope,
@@ -147,7 +147,7 @@ export function registerOAuthConsentRoutes<const Routes extends Record<string, u
                     error: {
                         code: 'invalid_capabilities',
                         message:
-                            'A connected agent can only receive the drafts ceiling or publishing',
+                            'A connected agent can only receive drafts, pictures or publishing',
                     },
                 },
             }
@@ -277,7 +277,7 @@ export function registerOAuthConsentRoutes<const Routes extends Record<string, u
                     clientHost: clientHostOf(request.clientId),
                     requestedScopes,
                     defaultCapabilities: defaultConsentCapabilities(requestedScopes),
-                    consentCapabilities: [...oauthConsentCapabilities],
+                    consentCapabilities: [...oauthGrantableCapabilities],
                     expiresAt: request.expiresAt,
                     redirectUriHost: redirectHostOf(request.redirectUri),
                     unverified: true,
@@ -490,7 +490,7 @@ export function registerOAuthConsentRoutes<const Routes extends Record<string, u
                     clientHost: clientHostOf(request.clientId),
                     requestedScopes,
                     defaultCapabilities: defaultConsentCapabilities(requestedScopes),
-                    consentCapabilities: [...oauthConsentCapabilities],
+                    consentCapabilities: [...oauthGrantableCapabilities],
                     expiresAt: request.expiresAt,
                     redirectUriHost: null,
                     unverified: request.clientId !== oauthCliClientId,

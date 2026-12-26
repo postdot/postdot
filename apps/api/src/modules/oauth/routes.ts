@@ -16,6 +16,7 @@ import {
     signBrowserBinding,
 } from './crypto'
 import {
+    oauthApiResource,
     oauthConsentCapabilities,
     oauthOfflineAccessScope,
     oauthSupportedScopes,
@@ -834,7 +835,12 @@ export function createOAuthRoutes(options: OAuthRoutesOptions) {
             if (scopes.some(scope => !oauthSupportedScopes.includes(scope))) {
                 return oauthError(400, 'invalid_scope', 'A requested scope is not supported')
             }
-            const resource = resolveRequestedResource(form.get('resource'), issuerOf(request))
+            // The CLI calls the whole API and names no resource; a token for the
+            // MCP endpoint alone would be refused at its first command.
+            const resource =
+                form.get('resource') === null && clientId === oauthCliClientId
+                    ? oauthApiResource(issuerOf(request))
+                    : resolveRequestedResource(form.get('resource'), issuerOf(request))
             if (resource === null) {
                 return oauthError(
                     400,

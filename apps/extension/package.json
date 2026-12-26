@@ -1,0 +1,42 @@
+{
+    "name": "@postdot/extension",
+    "version": "0.1.0",
+    "private": true,
+    "description": "Postdot in the browser: keep a page, a selection or a picture as a draft",
+    "license": "AGPL-3.0-only",
+    "type": "module",
+    "scripts": {
+        "build": "bun run --bun vite build --configLoader native",
+        "dev": "bun run --bun vite build --configLoader native --watch",
+        "lint": "bun lint --deny-warnings .",
+        "lint:fix": "bun lint --fix .",
+        "format": "bun fmt --check .",
+        "format:fix": "bun fmt --write .",
+        "typecheck": "tsc --noEmit",
+        "test": "bun test --timeout 30000",
+        "clean": "rimraf dist .turbo"
+    },
+    "dependencies": {
+        "@iconify/react": "6.0.5",
+        "@postdot/core": "workspace:*",
+        "@postdot/ui": "workspace:*",
+        "@postdot/web": "workspace:*",
+        "@solar-icons/react": "2.8.0",
+        "react": "19.3.1",
+        "react-dom": "19.3.1"
+    },
+    "devDependencies": {
+        "@tailwindcss/vite": "4.3.5",
+        "@tala-tools/tsconfig": "0.2.0",
+        "@types/bun": "1.5.0",
+        "@types/chrome": "0.3.10",
+        "@types/react": "19.3.4",
+        "@types/react-dom": "19.3.0",
+        "@vitejs/plugin-react": "6.4.0",
+        "tailwindcss": "4.3.5",
+        "vite": "8.4.6"
+    },
+    "engines": {
+        "bun": ">=1.5.0"
+    }
+}

@@ -21,6 +21,10 @@
       "path": "apps/mobile",
     },
     {
+      "name": "extension",
+      "path": "apps/extension",
+    },
+    {
       "name": "ui",
       "path": "packages/ui",
     },

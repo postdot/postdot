@@ -1,0 +1,336 @@
+import { Button } from '@postdot/ui/components/button'
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@postdot/ui/components/dropdown-menu'
+import { PostdotLogo } from '@postdot/ui/components/postdot-logo'
+import { Textarea } from '@postdot/ui/components/textarea'
+import { CheckCircleIcon } from '@solar-icons/react/linear/check-circle'
+import { GalleryAddIcon } from '@solar-icons/react/linear/gallery-add'
+import { MenuDotsIcon } from '@solar-icons/react/linear/menu-dots'
+import { useCallback, useEffect, useState } from 'react'
+
+import {
+    listChannels,
+    listProjects,
+    PictureError,
+    savePost,
+    ServerRefusal,
+    type Channel,
+    type Project,
+    type Saved,
+} from '../api'
+import { ConnectionError, disconnect, type Connection } from '../connection'
+import { isEmptyDraft } from '../draft'
+import { largestPicture } from '../pictures'
+import { say } from '../words'
+import { ChannelChoice, ProjectChoice } from './destination-choices'
+import { PictureRow } from './picture-row'
+import { useDraft } from './use-draft'
+
+/** The project and channels last used, offered again. */
+const choiceKey = 'choice'
+interface Choice {
+    readonly projectId: string
+    readonly channels: Readonly<Record<string, readonly string[]>>
+}
+
+interface Problem {
+    readonly text: string
+    /** What the server said, in its own words. */
+    readonly detail?: string
+}
+
+function problemOf(error: unknown): Problem {
+    if (error instanceof PictureError)
+        return { text: say('picture_failed'), detail: error.message || undefined }
+    if (error instanceof ConnectionError) return { text: say('offline') }
+    return {
+        text: say('save_failed'),
+        detail: (error instanceof ServerRefusal && error.message) || undefined,
+    }
+}
+
+export function ComposeView({
+    connection,
+    windowId,
+    onEnded,
+}: {
+    readonly connection: Connection
+    readonly windowId: number
+    readonly onEnded: () => void
+}) {
+    const { draft, refusal, change, edit, addPicture, bringPicture, removePicture, clear } =
+        useDraft(windowId)
+    const [projects, setProjects] = useState<readonly Project[]>()
+    const [channels, setChannels] = useState<readonly Channel[]>()
+    const [choice, setChoice] = useState<Choice>({ projectId: '', channels: {} })
+    const [saving, setSaving] = useState(false)
+    const [saved, setSaved] = useState<Saved | null>(null)
+    const [problem, setProblem] = useState<Problem | null>(null)
+
+    const fail = useCallback(
+        (error: unknown) => {
+            if (error instanceof ConnectionError && error.problem === 'session_ended') onEnded()
+            else setProblem(problemOf(error))
+        },
+        [onEnded]
+    )
+
+    const loadProjects = useCallback(async () => {
+        setProblem(null)
+        try {
+            const [found, stored] = await Promise.all([
+                listProjects(),
+                chrome.storage.local.get<Record<string, Choice>>(choiceKey),
+            ])
+            const last = stored[choiceKey]
+            const known = found.some(({ id }) => id === last?.projectId)
+            setChoice({
+                projectId: known ? last!.projectId : (found[0]?.id ?? ''),
+                channels: last?.channels ?? {},
+            })
+            setProjects(found)
+        } catch (error) {
+            fail(error)
+        }
+    }, [fail])
+
+    useEffect(() => void loadProjects(), [loadProjects])
+
+    const { projectId } = choice
+    useEffect(() => {
+        if (projectId === '') return
+        let current = true
+        setChannels(undefined)
+        listChannels(projectId).then(
+            found => current && setChannels(found),
+            error => current && fail(error)
+        )
+        return () => {
+            current = false
+        }
+    }, [projectId, fail])
+
+    // A page brought in after a save starts the next post.
+    const written = draft !== null && !isEmptyDraft(draft)
+    useEffect(() => {
+        if (written) setSaved(null)
+    }, [written])
+
+    function choose(next: Choice) {
+        setChoice(next)
+        void chrome.storage.local.set({ [choiceKey]: next })
+    }
+
+    if (draft === null) return null
+
+    const channelIds = (choice.channels[projectId] ?? []).filter(id =>
+        channels?.some(channel => channel.id === id)
+    )
+
+    async function save() {
+        if (draft === null) return
+        setSaving(true)
+        setProblem(null)
+        try {
+            const result = await savePost(draft, { projectId, channelIds }, (pictureId, assetId) =>
+                change(current => ({
+                    ...current,
+                    pictures: current.pictures.map(picture =>
+                        picture.id === pictureId
+                            ? { ...picture, assets: { ...picture.assets, [projectId]: assetId } }
+                            : picture
+                    ),
+                }))
+            )
+            clear()
+            setSaved(result)
+        } catch (error) {
+            fail(error)
+        } finally {
+            setSaving(false)
+        }
+    }
+
+    const openStudio = (path: string) =>
+        void chrome.tabs.create({ url: `${connection.studio}${path}` })
+
+    return (
+        <>
+            <header className="flex h-12 items-center gap-2 px-4">
+                <h1 className="shrink-0">
+                    <PostdotLogo className="size-5" aria-label="Postdot" />
+                </h1>
+                <ProjectChoice
+                    projects={projects ?? []}
+                    value={projectId}
+                    disabled={saving}
+                    onChange={next => choose({ ...choice, projectId: next })}
+                />
+                <DropdownMenu>
+                    <DropdownMenuTrigger
+                        render={
+                            <Button
+                                className="ms-auto"
+                                variant="ghost"
+                                size="icon"
+                                aria-label={say('menu')}
+                            />
+                        }>
+                        <MenuDotsIcon />
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-max">
+                        <DropdownMenuItem onClick={() => openStudio('/dashboard')}>
+                            {say('open_in_postdot')}
+                        </DropdownMenuItem>
+                        <DropdownMenuItem disabled={!written || saving} onClick={clear}>
+                            {say('clear')}
+                        </DropdownMenuItem>
+                        <DropdownMenuItem disabled={saving} onClick={() => void disconnect()}>
+                            {say('disconnect')}
+                        </DropdownMenuItem>
+                    </DropdownMenuContent>
+                </DropdownMenu>
+            </header>
+
+            {saved !== null ? (
+                <section className="flex flex-1 flex-col items-center justify-center gap-5 px-6 pb-20 text-center">
+                    <div role="status" className="flex flex-col items-center gap-3">
+                        <CheckCircleIcon
+                            aria-hidden="true"
+                            className="size-10 text-state-published"
+                        />
+                        <h2 className="text-lg font-semibold">
+                            {say(saved.kind === 'draft' ? 'saved_draft' : 'saved_idea')}
+                        </h2>
+                    </div>
+                    <div className="grid w-full max-w-56 gap-2">
+                        <Button size="lg" onClick={() => openStudio(saved.path)}>
+                            {say('open_in_postdot')}
+                        </Button>
+                        <Button size="lg" variant="ghost" onClick={() => setSaved(null)}>
+                            {say('new_post')}
+                        </Button>
+                    </div>
+                </section>
+            ) : (
+                <form
+                    className="flex flex-1 flex-col"
+                    onSubmit={event => {
+                        event.preventDefault()
+                        void save()
+                    }}>
+                    <div className="flex flex-1 flex-col gap-4 px-4 pt-1 pb-4">
+                        <Textarea
+                            dir="auto"
+                            aria-label={say('post_text')}
+                            className="min-h-40 max-h-[50svh]"
+                            placeholder={say('post_placeholder')}
+                            value={draft.text}
+                            disabled={saving}
+                            onChange={event => edit({ text: event.target.value })}
+                            onPaste={event => {
+                                const files = [...event.clipboardData.files].filter(
+                                    ({ size, type }) =>
+                                        type.startsWith('image/') && size <= largestPicture
+                                )
+                                if (files.length === 0) return
+                                event.preventDefault()
+                                for (const file of files) void addPicture(file)
+                            }}
+                        />
+
+                        {draft.pictures.length === 0 ? null : (
+                            <ul className="grid gap-2">
+                                {draft.pictures.map(picture => (
+                                    <PictureRow
+                                        key={picture.id}
+                                        picture={picture}
+                                        disabled={saving}
+                                        onDescribe={description =>
+                                            edit({
+                                                pictures: draft.pictures.map(item =>
+                                                    item.id === picture.id
+                                                        ? { ...item, description }
+                                                        : item
+                                                ),
+                                            })
+                                        }
+                                        onRemove={() => removePicture(picture.id)}
+                                    />
+                                ))}
+                            </ul>
+                        )}
+
+                        {draft.offered === null ? null : (
+                            <Button
+                                className="self-start"
+                                variant="secondary"
+                                disabled={saving}
+                                onClick={() => {
+                                    const offered = draft.offered!
+                                    change(current => ({ ...current, offered: null }))
+                                    void bringPicture({ ...offered, frameId: 0 })
+                                }}>
+                                <GalleryAddIcon />
+                                {say('page_picture')}
+                            </Button>
+                        )}
+
+                        {refusal === null ? null : (
+                            <p role="alert" className="text-sm text-muted-foreground">
+                                {say(refusal)}
+                            </p>
+                        )}
+
+                        {projects?.length === 0 ? (
+                            <p role="alert" className="text-sm">
+                                {say('no_project')}
+                            </p>
+                        ) : (
+                            <ChannelChoice
+                                channels={channels}
+                                chosen={channelIds}
+                                disabled={saving}
+                                onChange={ids =>
+                                    choose({
+                                        ...choice,
+                                        channels: { ...choice.channels, [projectId]: ids },
+                                    })
+                                }
+                            />
+                        )}
+                    </div>
+
+                    <footer className="sticky bottom-0 grid gap-3 bg-background px-4 pt-2 pb-4">
+                        {problem === null ? null : (
+                            <div role="alert" className="text-sm">
+                                <p className="text-state-failed">{problem.text}</p>
+                                {problem.detail === undefined ? null : (
+                                    <p className="mt-1 text-muted-foreground" dir="auto">
+                                        {problem.detail}
+                                    </p>
+                                )}
+                            </div>
+                        )}
+                        {projects === undefined && problem !== null ? (
+                            <Button size="lg" type="button" onClick={() => void loadProjects()}>
+                                {say('try_again')}
+                            </Button>
+                        ) : (
+                            <Button
+                                size="lg"
+                                type="submit"
+                                disabled={!written || saving || channels === undefined}>
+                                {say(channelIds.length > 0 ? 'save_draft' : 'save_idea')}
+                            </Button>
+                        )}
+                    </footer>
+                </form>
+            )}
+        </>
+    )
+}

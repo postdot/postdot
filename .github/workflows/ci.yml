@@ -412,7 +412,7 @@ jobs:
                   retention-days: 7
 
     e2e-dev:
-        name: Browser tests (editor lab)
+        name: Browser tests (editor lab, extension)
         needs: scope
         if: needs.scope.outputs.product == 'true'
         runs-on: ubuntu-latest
@@ -436,6 +436,15 @@ jobs:
               env:
                   TMPDIR: /dev/shm
               run: npx --no-install playwright test e2e/editor-experiment.spec.ts
+
+            # The headless shell cannot load an extension.
+            - name: Install Playwright Chromium
+              run: npx --no-install playwright install --no-shell chromium
+
+            - name: Browser extension test
+              env:
+                  TMPDIR: /dev/shm
+              run: bun run test:e2e:extension
 
             - name: Preserve failed browser evidence
               if: failure()
