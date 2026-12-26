@@ -9647,7 +9647,7 @@ const ar: Catalog = {
     cadence_confirm: 'التأكيد والنشر على أي حال',
     media_file_too_large: 'هذه الصورة أكبر مما يسمح به الخادم.',
     media_file_type_not_allowed: 'لا يقبل الخادم هذا النوع من الملفات.',
-    channel_finish_in_browser: 'اسمح بالحساب في متصفحك، ثم عد إلى هنا.',
+    channel_finish_in_browser: 'وافق على ربط الحساب في متصفحك، ثم عد إلى هنا.',
     channel_link_send: 'إرسال الرابط إلى صاحب الحساب',
     channel_connect_refused: 'لم يتم ربط الحساب. تحقق من البيانات وحاول مجددًا.',
     notices_read_all: 'تعليم الكل كمقروء',
@@ -9850,7 +9850,7 @@ const ar: Catalog = {
     feeds_items_title: 'أحدث العناصر',
     feeds_items_empty: 'لم يصل شيء من هذه الخلاصة بعد.',
     feeds_item_open_page: 'فتح صفحة الويب',
-    totp_open_app: 'افتح تطبيق المصادقة',
+    totp_open_app: 'فتح تطبيق المصادقة',
     totp_no_app: 'لم يُفتح أي تطبيق مصادقة. انسخ المفتاح إلى تطبيقك بدلاً من ذلك.',
     totp_steps:
         'أضف Postdot إلى تطبيق المصادقة بالزر أدناه، أو انسخ المفتاح إليه. ثم أدخل الرمز المكوّن من 6 أرقام الذي يعرضه.',
