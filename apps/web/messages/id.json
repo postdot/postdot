@@ -86,6 +86,7 @@
     "common_archived": "Diarsipkan",
     "common_manual": "Manual",
     "common_automatic": "Otomatis",
+    "common_none": "Tidak ada",
     "date_time_picker_date": "Tanggal",
     "date_time_picker_time_zone": "Zona waktu: {timeZone}",
     "date_time_picker_time": "Waktu",

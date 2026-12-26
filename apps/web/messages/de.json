@@ -86,6 +86,7 @@
     "common_archived": "Archiviert",
     "common_manual": "Manuell",
     "common_automatic": "Automatisch",
+    "common_none": "Keine",
     "date_time_picker_date": "Datum",
     "date_time_picker_time_zone": "Zeitzone: {timeZone}",
     "date_time_picker_time": "Uhrzeit",

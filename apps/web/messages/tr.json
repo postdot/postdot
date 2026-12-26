@@ -86,6 +86,7 @@
     "common_archived": "Arşivlendi",
     "common_manual": "Elle",
     "common_automatic": "Otomatik",
+    "common_none": "Yok",
     "date_time_picker_date": "Tarih",
     "date_time_picker_time_zone": "Saat dilimi: {timeZone}",
     "date_time_picker_time": "Saat",

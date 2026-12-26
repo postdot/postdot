@@ -86,6 +86,7 @@
     "common_archived": "已归档",
     "common_manual": "手动",
     "common_automatic": "自动",
+    "common_none": "无",
     "date_time_picker_date": "日期",
     "date_time_picker_time_zone": "时区：{timeZone}",
     "date_time_picker_time": "时间",

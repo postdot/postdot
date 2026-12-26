@@ -994,6 +994,7 @@
     "common_loading": "Loading…",
     "common_name_required": "Enter a name.",
     "common_never_expires": "Never expires",
+    "common_none": "None",
     "common_remove": "Remove",
     "common_retry": "Retry",
     "common_save": "Save",

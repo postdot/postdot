@@ -86,6 +86,7 @@
     "common_archived": "आर्काइव किया गया",
     "common_manual": "हाथ से",
     "common_automatic": "स्वचालित",
+    "common_none": "कोई नहीं",
     "date_time_picker_date": "तारीख़",
     "date_time_picker_time_zone": "टाइम ज़ोन: {timeZone}",
     "date_time_picker_time": "समय",

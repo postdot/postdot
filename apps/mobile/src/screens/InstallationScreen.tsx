@@ -348,7 +348,7 @@ function MediaBlock({ rules, client, busy, run }: BlockProps & { readonly rules:
                     label={say('media_settings_budget')}
                     value={
                         budget === ''
-                            ? say('image_filter_none')
+                            ? say('common_none')
                             : `${budget} ${say('media_settings_budget_unit')}`
                     }
                     disabled={busy}
