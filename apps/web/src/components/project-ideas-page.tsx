@@ -225,7 +225,7 @@ export function ProjectIdeasPage({ projectId, timeZone }: ProjectIdeasPageProps)
                                             size="icon-sm"
                                             type="button"
                                             variant="ghost"
-                                            className="text-muted-foreground hover:text-destructive"
+                                            className="text-muted-foreground hover:text-destructive-foreground"
                                             onClick={() => removeIdea.mutate(idea.post.id)}>
                                             <TrashBinMinimalisticIcon aria-hidden="true" />
                                         </IconButton>

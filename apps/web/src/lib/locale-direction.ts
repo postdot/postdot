@@ -11,3 +11,7 @@ export function isRtlLocale(locale: string): boolean {
 export function localeDir(locale: string): 'ltr' | 'rtl' {
     return isRtlLocale(locale) ? 'rtl' : 'ltr'
 }
+
+export function isRtlDocument(): boolean {
+    return typeof document !== 'undefined' && document.documentElement.dir === 'rtl'
+}

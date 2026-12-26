@@ -14,6 +14,7 @@ import type { Dispatch, KeyboardEvent, SetStateAction } from 'react'
 
 import { ChannelAvatar } from '@/components/identity-visuals'
 import type { ProviderApplicationFormState } from '@/components/provider-application-form'
+import { isRtlDocument } from '@/lib/locale-direction'
 import * as m from '@/paraglide/messages.js'
 import type { ProviderDefinition } from '@/providers/contract'
 import { installedProviders, providerRegistry } from '@/providers/registry'
@@ -131,12 +132,15 @@ export function ApplicationPlatformPicker({
 
     function navigate(event: KeyboardEvent<HTMLButtonElement>, index: number) {
         const last = providers.length - 1
+        const rtl = isRtlDocument()
+        const nextKey = rtl ? 'ArrowLeft' : 'ArrowRight'
+        const prevKey = rtl ? 'ArrowRight' : 'ArrowLeft'
         const next =
-            event.key === 'ArrowRight' || event.key === 'ArrowDown'
+            event.key === nextKey || event.key === 'ArrowDown'
                 ? index === last
                     ? 0
                     : index + 1
-                : event.key === 'ArrowLeft' || event.key === 'ArrowUp'
+                : event.key === prevKey || event.key === 'ArrowUp'
                   ? index === 0
                       ? last
                       : index - 1

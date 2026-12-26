@@ -234,12 +234,12 @@ export function ProjectArchiveImportDialogBody({
             </div>
 
             {fileError !== null ? (
-                <p className="text-sm text-destructive" role="alert">
+                <p className="text-sm text-destructive-foreground" role="alert">
                     {m.project_archive_too_large_message()}
                 </p>
             ) : null}
             {errorMessage !== null ? (
-                <p className="text-sm text-destructive" role="alert">
+                <p className="text-sm text-destructive-foreground" role="alert">
                     {errorMessage}
                 </p>
             ) : null}

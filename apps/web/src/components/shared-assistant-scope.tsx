@@ -22,6 +22,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 
 import { useDashboardGlobal } from '@/lib/dashboard-context'
+import { isRtlDocument } from '@/lib/locale-direction'
 import { projectResourceQueries } from '@/lib/project-resources'
 import { scopeProjects, type SharedScope } from '@/lib/shared-assistant'
 import * as m from '@/paraglide/messages.js'
@@ -249,10 +250,12 @@ export function SharedScopePill({
     function handleKindKeyDown(event: KeyboardEvent<HTMLButtonElement>, kind: ScopeKind) {
         const enabledKinds = scopeKinds.filter(candidate => !kindDisabled(candidate))
         const index = enabledKinds.indexOf(kind)
+        const rtl = isRtlDocument()
+        const nextKey = rtl ? 'ArrowLeft' : 'ArrowRight'
+        const prevKey = rtl ? 'ArrowRight' : 'ArrowLeft'
         let next: ScopeKind | undefined
-        if (event.key === 'ArrowDown' || event.key === 'ArrowRight') next = enabledKinds[index + 1]
-        else if (event.key === 'ArrowUp' || event.key === 'ArrowLeft')
-            next = enabledKinds[index - 1]
+        if (event.key === 'ArrowDown' || event.key === nextKey) next = enabledKinds[index + 1]
+        else if (event.key === 'ArrowUp' || event.key === prevKey) next = enabledKinds[index - 1]
         else if (event.key === 'Home') next = enabledKinds[0]
         else if (event.key === 'End') next = enabledKinds[enabledKinds.length - 1]
         if (next === undefined) return
@@ -269,9 +272,12 @@ export function SharedScopePill({
         select: (id: string) => void
     ) {
         const index = ids.indexOf(currentId)
+        const rtl = isRtlDocument()
+        const nextKey = rtl ? 'ArrowLeft' : 'ArrowRight'
+        const prevKey = rtl ? 'ArrowRight' : 'ArrowLeft'
         let next: string | undefined
-        if (event.key === 'ArrowDown' || event.key === 'ArrowRight') next = ids[index + 1]
-        else if (event.key === 'ArrowUp' || event.key === 'ArrowLeft') next = ids[index - 1]
+        if (event.key === 'ArrowDown' || event.key === nextKey) next = ids[index + 1]
+        else if (event.key === 'ArrowUp' || event.key === prevKey) next = ids[index - 1]
         else if (event.key === 'Home') next = ids[0]
         else if (event.key === 'End') next = ids[ids.length - 1]
         if (next === undefined) return

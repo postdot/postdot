@@ -341,7 +341,7 @@ export function IdentityImageSection({
                     }
                 />
                 {error ? (
-                    <p role="alert" className="px-4 py-2.5 text-sm text-destructive">
+                    <p role="alert" className="px-4 py-2.5 text-sm text-destructive-foreground">
                         {error}
                     </p>
                 ) : null}

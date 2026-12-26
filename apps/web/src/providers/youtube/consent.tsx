@@ -63,7 +63,7 @@ export default function YouTubeConsent({
                 <FieldLabel htmlFor={fieldId}>{m.youtube_consent_accept()}</FieldLabel>
             </Field>
             {error ? (
-                <p className="text-destructive" role="alert">
+                <p className="text-destructive-foreground" role="alert">
                     {error}
                 </p>
             ) : null}

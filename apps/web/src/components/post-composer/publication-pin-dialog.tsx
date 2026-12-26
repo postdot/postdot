@@ -50,7 +50,7 @@ export function PublicationPinDialog({
                     <p className="text-sm text-muted-foreground">{m.publication_pin_replace()}</p>
                 ) : null}
                 {pin.error ? (
-                    <p role="alert" className="text-sm text-destructive">
+                    <p role="alert" className="text-sm text-destructive-foreground">
                         {pin.error}
                     </p>
                 ) : null}

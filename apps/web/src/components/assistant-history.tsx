@@ -197,7 +197,7 @@ export function AssistantHistory({ projectId }: { readonly projectId: string | n
                 ) : null}
             </div>
             {workspace.historyError || workspace.sharedHistoryError || (failed && !action) ? (
-                <p role="alert" className="px-2 text-xs text-destructive">
+                <p role="alert" className="px-2 text-xs text-destructive-foreground">
                     {m.assistant_history_error()}
                 </p>
             ) : null}
@@ -378,7 +378,9 @@ export function AssistantHistory({ projectId }: { readonly projectId: string | n
                                 />
                             ) : null}
                             {failed ? (
-                                <p role="alert" className="my-2 text-sm text-destructive">
+                                <p
+                                    role="alert"
+                                    className="my-2 text-sm text-destructive-foreground">
                                     {m.assistant_history_error()}
                                 </p>
                             ) : null}

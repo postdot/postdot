@@ -84,7 +84,7 @@ export function PublicationCadenceStatus({
                     </Button>
                 )}
                 {error ? (
-                    <p role="alert" className="mt-2 text-destructive">
+                    <p role="alert" className="mt-2 text-destructive-foreground">
                         {error}
                     </p>
                 ) : null}

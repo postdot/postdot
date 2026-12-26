@@ -360,7 +360,7 @@ export function PostCommentThread({
                 </div>
             ) : null}
             {mutationError !== null ? (
-                <p role="alert" className="mt-2 text-sm text-destructive">
+                <p role="alert" className="mt-2 text-sm text-destructive-foreground">
                     {mutationError instanceof Error ? mutationError.message : String(mutationError)}
                 </p>
             ) : null}

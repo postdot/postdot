@@ -257,7 +257,7 @@ function EmailSettingsFields({
                     <p className="text-sm text-muted-foreground">{m.smtp_save_hint()}</p>
                 ) : null}
                 {error && (
-                    <p role="alert" className="text-sm text-destructive">
+                    <p role="alert" className="text-sm text-destructive-foreground">
                         {error}
                     </p>
                 )}

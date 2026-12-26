@@ -82,7 +82,7 @@ function ComposerAssistPreferenceFields({ optedOut }: { readonly optedOut: boole
                     }
                 />
                 {error !== null ? (
-                    <p role="alert" className="px-4 pb-3 text-sm text-destructive">
+                    <p role="alert" className="px-4 pb-3 text-sm text-destructive-foreground">
                         {error}
                     </p>
                 ) : null}

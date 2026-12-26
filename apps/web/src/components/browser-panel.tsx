@@ -2032,7 +2032,7 @@ export function BrowserPanel({
                                 <>
                                     <DropdownMenuSeparator />
                                     <DropdownMenuItem
-                                        className="text-destructive focus:text-destructive"
+                                        className="text-destructive-foreground focus:text-destructive-foreground"
                                         onClick={() => setSignOutOpen(true)}>
                                         {m.browser_sign_out_action()}
                                     </DropdownMenuItem>
@@ -2430,7 +2430,7 @@ export function BrowserPanel({
             </div>
 
             {inlineError ? (
-                <p role="alert" className="shrink-0 px-4 pt-2 text-sm text-destructive">
+                <p role="alert" className="shrink-0 px-4 pt-2 text-sm text-destructive-foreground">
                     {inlineError}
                 </p>
             ) : null}

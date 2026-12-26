@@ -1,3 +1,4 @@
+import { DirectionProvider } from '@base-ui/react/direction-provider'
 import { DialogCloseLabel } from '@postdot/ui/components/dialog-close-label'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { createContext, useContext } from 'react'
@@ -96,7 +97,9 @@ export function LanguageProvider({ children }: { readonly children: ReactNode })
 
     return (
         <LanguageContext.Provider value={value}>
-            <DialogCloseLabel value={common_close({}, { locale })}>{children}</DialogCloseLabel>
+            <DirectionProvider direction={localeDir(locale)}>
+                <DialogCloseLabel value={common_close({}, { locale })}>{children}</DialogCloseLabel>
+            </DirectionProvider>
         </LanguageContext.Provider>
     )
 }

@@ -27,6 +27,7 @@ import {
 } from '@/lib/delivery-analytics'
 import { createDateTimeFormatter, formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
+import { isRtlDocument } from '@/lib/locale-direction'
 import { formatMessageNumber } from '@/lib/message-number'
 import { projectQueryKeys } from '@/lib/project-realtime'
 import {
@@ -378,13 +379,20 @@ export function DeliveryAnalyticsDashboard({
                                                     onFocus={() => setPreviewDate(day.date)}
                                                     onBlur={() => setPreviewDate(null)}
                                                     onKeyDown={event => {
+                                                        const rtl = isRtlDocument()
+                                                        const nextKey = rtl
+                                                            ? 'ArrowLeft'
+                                                            : 'ArrowRight'
+                                                        const prevKey = rtl
+                                                            ? 'ArrowRight'
+                                                            : 'ArrowLeft'
                                                         const next =
-                                                            event.key === 'ArrowRight'
+                                                            event.key === nextKey
                                                                 ? Math.min(
                                                                       daily.length - 1,
                                                                       index + 1
                                                                   )
-                                                                : event.key === 'ArrowLeft'
+                                                                : event.key === prevKey
                                                                   ? Math.max(0, index - 1)
                                                                   : event.key === 'Home'
                                                                     ? 0

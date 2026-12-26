@@ -167,7 +167,7 @@ function ThreadControl({
                                         className={cn(
                                             'tabular-nums',
                                             invalid && message.text.trim()
-                                                ? 'text-destructive'
+                                                ? 'text-destructive-foreground'
                                                 : 'text-muted-foreground'
                                         )}>
                                         {m.thread_count({
@@ -177,7 +177,9 @@ function ThreadControl({
                                         })}
                                     </span>
                                     {invalid && message.text.trim() ? (
-                                        <span id={`${id}-error`} className="text-destructive">
+                                        <span
+                                            id={`${id}-error`}
+                                            className="text-destructive-foreground">
                                             {m.thread_message_invalid()}
                                         </span>
                                     ) : null}
@@ -257,7 +259,10 @@ function ThreadControl({
                 ) : null}
             </div>
             {error ? (
-                <p id={`${fieldId}-error`} role="alert" className="text-sm text-destructive">
+                <p
+                    id={`${fieldId}-error`}
+                    role="alert"
+                    className="text-sm text-destructive-foreground">
                     {error}
                 </p>
             ) : null}

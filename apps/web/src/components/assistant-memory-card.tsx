@@ -356,7 +356,7 @@ export function AssistantMemorySaved({
                 </bdi>
             </p>
             {state === 'failed' ? (
-                <p className="mt-1 text-destructive" role="alert">
+                <p className="mt-1 text-destructive-foreground" role="alert">
                     {guideline ? m.guideline_undo_failed() : m.memory_undo_failed()}
                 </p>
             ) : null}
