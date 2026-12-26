@@ -5613,7 +5613,21 @@
     "checklist_action_draft": "Rédiger un article",
     "checklist_action_schedule": "Programmer",
     "checklist_action_connect": "Connecter",
-    "projects_home_summary_projects": "{count} projets",
+    "projects_home_summary_projects": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "1 projet",
+                "countPlural=many": "{c} projets",
+                "countPlural=other": "{c} projets"
+            }
+        }
+    ],
     "projects_home_summary_published_week": "{count} publiées cette semaine",
     "projects_home_summary_attention_clear": "rien ne demande votre attention",
     "projects_home_summary_attention": "vérification requise pour {count}",

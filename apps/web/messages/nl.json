@@ -5285,7 +5285,17 @@
     "checklist_action_draft": "Bericht schrijven",
     "checklist_action_schedule": "Plannen",
     "checklist_action_connect": "Verbinden",
-    "projects_home_summary_projects": "{count} projecten",
+    "projects_home_summary_projects": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": { "countPlural=one": "1 project", "countPlural=other": "{c} projecten" }
+        }
+    ],
     "projects_home_summary_published_week": "{count} gepubliceerd deze week",
     "projects_home_summary_attention_clear": "niets vereist aandacht",
     "projects_home_summary_attention": "{count} te bekijken",

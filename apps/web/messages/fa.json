@@ -5520,7 +5520,17 @@
     "checklist_action_draft": "نوشتن پست",
     "checklist_action_schedule": "زمان‌بندی",
     "checklist_action_connect": "اتصال",
-    "projects_home_summary_projects": "{count} پروژه",
+    "projects_home_summary_projects": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
+            "selectors": ["countPlural"],
+            "match": { "countPlural=one": "1 پروژه", "countPlural=other": "{cE} پروژه" }
+        }
+    ],
     "projects_home_summary_published_week": "{count} انتشار این هفته",
     "projects_home_summary_attention_clear": "چیزی نیازمند توجه نیست",
     "projects_home_summary_attention": "{count} برای بررسی",

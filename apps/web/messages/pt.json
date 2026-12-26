@@ -5378,7 +5378,21 @@
     "checklist_action_draft": "Escreva um post",
     "checklist_action_schedule": "Agendar",
     "checklist_action_connect": "Conectar",
-    "projects_home_summary_projects": "{count} projetos",
+    "projects_home_summary_projects": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "1 projeto",
+                "countPlural=many": "{c} projetos",
+                "countPlural=other": "{c} projetos"
+            }
+        }
+    ],
     "projects_home_summary_published_week": "{count} publicadas esta semana",
     "projects_home_summary_attention_clear": "nada precisa de atenção",
     "projects_home_summary_attention": "{count} para olhar",
