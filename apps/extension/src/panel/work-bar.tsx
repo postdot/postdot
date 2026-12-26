@@ -10,7 +10,7 @@ import { MenuDotsIcon } from '@solar-icons/react/linear/menu-dots'
 import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react'
 
 import { webAddress } from '../capture'
-import { disconnect, lentTabKey, type Connection } from '../connection'
+import { disconnect, lentTabKey, sitesKey, type Connection } from '../connection'
 import {
     allowSite,
     cannotLend,
@@ -56,6 +56,7 @@ export function WorkBar({
     const lent = useKept<LentTab>(lentTabKey)
     const key = pressedTabKey(windowId)
     const pressed = useKept<PressedTab>(key)
+    const sites = useKept<readonly string[]>(sitesKey, 'local')
     const front = useFrontTab(windowId)
     const [lending, setLending] = useState(false)
     const [problem, setProblem] = useState<LendingProblem | null>(null)
@@ -175,16 +176,30 @@ export function WorkBar({
                 </span>
             </>
         )
+    const alert =
+        problem === null ? null : (
+            <p role="alert" className="py-1 text-sm text-state-failed">
+                {say(problem)}
+            </p>
+        )
+    // What it means was said the first time.
+    if (sites?.includes(new URL(pressed.address).origin))
+        return row(
+            <>
+                {dot('bg-muted-foreground/50')}
+                <bdi className="min-w-0 flex-1 truncate font-medium">{host}</bdi>
+                <Button size="sm" disabled={lending} onClick={() => void work(pressed)}>
+                    {say('work_button')}
+                </Button>
+            </>,
+            alert
+        )
     return row(
         <span className="min-w-0 flex-1 font-medium break-words">{say('work_ask', host)}</span>,
         <div className="mt-1 grid gap-2.5 pb-1.5 text-sm">
             <p>{say('work_can')}</p>
             <p className="text-xs text-muted-foreground">{say('lend_reads')}</p>
-            {problem === null ? null : (
-                <p role="alert" className="text-state-failed">
-                    {say(problem)}
-                </p>
-            )}
+            {alert}
             <Button
                 disabled={lending}
                 onClick={() => void allowSite(pressed.address).then(() => work(pressed))}>
