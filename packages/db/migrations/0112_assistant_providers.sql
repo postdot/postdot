@@ -1,10 +1,10 @@
--- OpenCode Models and OpenCode Go as model providers of the Assistant.
+-- OpenCode Models, OpenCode Go, Mistral and Meta as model providers of the Assistant.
 --
--- 0015 named the providers a connection may have, so the two new ones would trip its CHECK.
+-- 0015 named the providers a connection may have, so the new ones would trip its CHECK.
 -- SQLite cannot alter a CHECK constraint: the table is rebuilt with its rows. PostgreSQL drops
 -- and adds the widened constraint in place.
 --
--- Expand-only: two values are allowed, nothing is rewritten.
+-- Expand-only: four values are allowed, nothing is rewritten.
 
 -- postdot:sqlite
 ALTER TABLE "assistant_provider_connections" RENAME TO "assistant_provider_connections_old";
@@ -23,7 +23,7 @@ CREATE TABLE "assistant_provider_connections" (
 	"api_key_ciphertext" blob,
 	"created_at" bigint NOT NULL,
 	"updated_at" bigint NOT NULL,
-	CONSTRAINT "assistant_provider_connections_provider_valid" CHECK("provider" IN ('openai-compatible', 'openai', 'anthropic', 'google', 'openrouter', 'opencode', 'opencode-go')),
+	CONSTRAINT "assistant_provider_connections_provider_valid" CHECK("provider" IN ('openai-compatible', 'openai', 'anthropic', 'google', 'openrouter', 'opencode', 'opencode-go', 'mistral', 'meta')),
 	CONSTRAINT "assistant_provider_connections_enabled_valid" CHECK("enabled" IN (0, 1))
 );
 
@@ -34,4 +34,4 @@ DROP TABLE "assistant_provider_connections_old";
 -- postdot:postgres
 ALTER TABLE "assistant_provider_connections" DROP CONSTRAINT "assistant_provider_connections_provider_valid";
 
-ALTER TABLE "assistant_provider_connections" ADD CONSTRAINT "assistant_provider_connections_provider_valid" CHECK("provider" IN ('openai-compatible', 'openai', 'anthropic', 'google', 'openrouter', 'opencode', 'opencode-go'));
+ALTER TABLE "assistant_provider_connections" ADD CONSTRAINT "assistant_provider_connections_provider_valid" CHECK("provider" IN ('openai-compatible', 'openai', 'anthropic', 'google', 'openrouter', 'opencode', 'opencode-go', 'mistral', 'meta'));

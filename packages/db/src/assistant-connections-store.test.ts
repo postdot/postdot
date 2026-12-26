@@ -236,9 +236,9 @@ describe('assistant connections store', () => {
 })
 
 for (const engine of testEngines)
-    it(`OpenCode joins the providers without losing a connection or its key on ${engine.name}`, async () => {
+    it(`new providers are allowed without losing a connection or its key on ${engine.name}`, async () => {
         const before = loadPortableMigrations().findIndex(
-            migration => migration.name === 'opencode_providers'
+            migration => migration.name === 'assistant_providers'
         )
         const { database, close } = await engine.open()
         try {
@@ -262,7 +262,7 @@ for (const engine of testEngines)
 
             expect(await store.readConnection('kept')).toEqual(kept)
             expect(kept?.apiKey).toBe('sk-kept')
-            for (const provider of ['opencode', 'opencode-go'])
+            for (const provider of ['opencode', 'opencode-go', 'mistral', 'meta'])
                 await store.upsertConnection({ ...connection, id: provider, provider })
             expect((await store.readConnection('opencode-go'))?.provider).toBe('opencode-go')
         } finally {
