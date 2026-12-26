@@ -10,12 +10,13 @@ import { queryCache, queryKeys } from '../../lib/query-cache'
 import { useApp } from '../../lib/state'
 import { useCachedQuery } from '../../lib/use-query'
 import { SolarIcon } from '../Icon'
+import { GroupedSection } from '../primitives/GroupedSection'
 import { MenuRow } from '../primitives/MenuRow'
 import { SettingsRow } from '../primitives/SettingsRow'
 import { showToast } from '../Toast'
 
 /** The passkeys of the person. The browser adds one, because only it can for any server. */
-export function PasskeyRows({ connection }: { readonly connection: Connection }) {
+export function PasskeysBlock({ connection }: { readonly connection: Connection }) {
     const { say, theme, locale } = useApp()
     const [adding, setAdding] = useState(false)
     const passkeys = useCachedQuery(queryKeys.passkeys(), () => listPasskeys(connection))
@@ -46,8 +47,10 @@ export function PasskeyRows({ connection }: { readonly connection: Connection })
 
     const nameOf = (passkey: Passkey) => passkey.name?.trim() || say('passkeys_unnamed')
 
+    // An older server, or one without encryption: there is nothing to show and nothing to add.
+    if (studioUrl === null && (passkeys.data ?? []).length === 0) return null
     return (
-        <>
+        <GroupedSection title={say('passkeys_title')}>
             {(passkeys.data ?? []).map(passkey => (
                 <MenuRow
                     key={passkey.id}
@@ -105,12 +108,12 @@ export function PasskeyRows({ connection }: { readonly connection: Connection })
             ))}
             {studioUrl === null ? null : (
                 <SettingsRow
-                    icon={icon}
+                    icon={<SolarIcon name="plus" color={theme.muted} size={20} />}
                     label={say('passkeys_add')}
                     disabled={adding}
                     onPress={() => void add(studioUrl)}
                 />
             )}
-        </>
+        </GroupedSection>
     )
 }

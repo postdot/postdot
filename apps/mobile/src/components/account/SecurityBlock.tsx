@@ -9,7 +9,7 @@ import { SolarIcon } from '../Icon'
 import { GroupedSection } from '../primitives/GroupedSection'
 import { MenuRow } from '../primitives/MenuRow'
 import { SettingsRow } from '../primitives/SettingsRow'
-import { PasskeyRows } from './PasskeyRows'
+import { PasskeysBlock } from './PasskeysBlock'
 import { PasswordSheet } from './PasswordSheet'
 import { BackupCodesSheet, TwoFactorOffSheet, TwoFactorSetupSheet } from './TwoFactorSheets'
 
@@ -78,8 +78,8 @@ export function SecurityBlock() {
                         onPress={() => setOpened('set-up')}
                     />
                 )}
-                <PasskeyRows connection={connection!} />
             </GroupedSection>
+            <PasskeysBlock connection={connection!} />
             {opened === 'password' ? <PasswordSheet onClose={close} /> : null}
             {opened === 'set-up' ? (
                 <TwoFactorSetupSheet onClose={close} onChanged={changed} />

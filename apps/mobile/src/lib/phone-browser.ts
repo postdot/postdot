@@ -27,5 +27,6 @@ export const phoneBrowser: PhoneBrowser = {
 export function phoneName(): string {
     if (Platform.OS !== 'android') return ''
     const { Brand, Model } = Platform.constants
-    return Model.toLowerCase().startsWith(Brand.toLowerCase()) ? Model : `${Brand} ${Model}`
+    const name = Model.toLowerCase().startsWith(Brand.toLowerCase()) ? Model : `${Brand} ${Model}`
+    return name.charAt(0).toUpperCase() + name.slice(1)
 }
