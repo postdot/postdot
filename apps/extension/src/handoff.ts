@@ -13,7 +13,14 @@ export interface Handoff {
     readonly elsewhere: boolean
 }
 
-export const handoffKey = (windowId: number) => `handoff:${windowId}`
+export const handoffPrefix = 'handoff:'
+export const handoffKey = (windowId: number) => `${handoffPrefix}${windowId}`
+
+export async function forgetHandoffs(): Promise<void> {
+    const entries = await chrome.storage.session.get(null)
+    const keys = Object.keys(entries).filter(key => key.startsWith(handoffPrefix))
+    if (keys.length > 0) await chrome.storage.session.remove(keys)
+}
 
 export async function savedHandoff(windowId: number): Promise<Handoff | null> {
     const key = handoffKey(windowId)

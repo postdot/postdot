@@ -5,6 +5,7 @@ import {
     callAsPerson,
     connect,
     connectionKey,
+    disconnect,
     type ConnectionError,
     permissionFor,
     serverOrigin,
@@ -21,12 +22,14 @@ interface Call {
 
 let calls: Call[]
 let stored: Record<string, unknown>
+let sessionStored: Record<string, unknown>
 let answer: (url: string, init: RequestInit) => Response | Promise<Response>
 
 /** The browser as far as a connection sees it: storage, locks and the approval window. */
 beforeEach(() => {
     calls = []
     stored = {}
+    sessionStored = {}
     globalThis.fetch = (async (url: string, init: RequestInit) => {
         calls.push({ url, init })
         return answer(url, init)
@@ -44,11 +47,22 @@ beforeEach(() => {
     })
     Object.assign(globalThis, {
         chrome: {
+            permissions: {
+                remove: async () => true,
+            },
             storage: {
                 local: {
                     get: async (key: string) => ({ [key]: stored[key] }),
                     set: async (values: object) => void Object.assign(stored, values),
                     remove: async (key: string) => void delete stored[key],
+                },
+                session: {
+                    get: async (keys: string | null) =>
+                        keys === null ? { ...sessionStored } : { [keys]: sessionStored[keys] },
+                    remove: async (keys: string | string[]) => {
+                        for (const key of Array.isArray(keys) ? keys : [keys])
+                            delete sessionStored[key]
+                    },
                 },
             },
             identity: {
@@ -142,10 +156,27 @@ test('a revoked connection is forgotten, one whose server restarts is kept', asy
     expect(stored[connectionKey]).toBeDefined()
 
     stored[connectionKey] = connection(3_600_000)
+    sessionStored['handoff:1'] = { projectId: 'p', publicationId: 'q', started: true }
+    sessionStored['draft:1'] = { text: 'kept' }
     answer = url =>
         url.endsWith('/oauth/token')
             ? Response.json({ error: 'invalid_grant' }, { status: 400 })
             : new Response('', { status: 401 })
     expect(await problem(() => callAsPerson('/api/projects'))).toBe('session_ended')
     expect(stored[connectionKey]).toBeUndefined()
+    expect(sessionStored['handoff:1']).toBeUndefined()
+    expect(sessionStored['draft:1']).toEqual({ text: 'kept' })
+})
+
+test('disconnecting clears active handoffs without touching drafts', async () => {
+    stored[connectionKey] = connection(3_600_000)
+    sessionStored['handoff:1'] = { projectId: 'p', publicationId: 'q', started: true }
+    sessionStored['handoff:2'] = { projectId: 'p', publicationId: 'r', started: false }
+    sessionStored['draft:1'] = { text: 'kept' }
+    answer = () => new Response('', { status: 204 })
+    await disconnect()
+    expect(stored[connectionKey]).toBeUndefined()
+    expect(sessionStored['handoff:1']).toBeUndefined()
+    expect(sessionStored['handoff:2']).toBeUndefined()
+    expect(sessionStored['draft:1']).toEqual({ text: 'kept' })
 })
