@@ -713,7 +713,8 @@ export function createBrowserStreamHubs(
         // A pointer that moves sends a hundred messages a second, so input rides on the last
         // check for a second; taking, navigating and the rest are checked every time.
         const checkIsFresh =
-            inputTypes.has(String(message.type)) && Date.now() - viewer.authorizedAt < inputAuthorizationMs
+            inputTypes.has(String(message.type)) &&
+            Date.now() - viewer.authorizedAt < inputAuthorizationMs
         if (viewer.reauthorize && !checkIsFresh) {
             let authorized = false
             try {
