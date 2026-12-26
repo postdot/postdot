@@ -171,7 +171,8 @@ const copy: SiteCopy = {
             description: 'Neem je werkruimte mee.',
         },
         note: {
-            mobilePlanned: 'De mobiele client is gepland.',
+            mobileNote:
+                'Android-app beschikbaar als APK bij elke GitHub-release. Nog niet in de appwinkels en geen iPhone-app.',
         },
     },
     capabilities: {

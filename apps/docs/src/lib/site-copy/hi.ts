@@ -167,7 +167,8 @@ const copy: SiteCopy = {
             description: 'अपना वर्कस्पेस साथ ले जाएँ।',
         },
         note: {
-            mobilePlanned: 'मोबाइल क्लाइंट की योजना है।',
+            mobileNote:
+                'Android ऐप हर GitHub रिलीज़ पर APK के रूप में उपलब्ध है। अभी ऐप स्टोर में नहीं है, और कोई iPhone ऐप नहीं है।',
         },
     },
     capabilities: {

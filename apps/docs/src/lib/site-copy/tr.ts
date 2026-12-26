@@ -170,7 +170,8 @@ const copy: SiteCopy = {
             description: 'Çalışma alanınızı yanınızda taşıyın.',
         },
         note: {
-            mobilePlanned: 'Mobil istemci planlanıyor.',
+            mobileNote:
+                'Android uygulaması her GitHub sürümünde APK olarak sunulur. Henüz uygulama mağazalarında değil ve iPhone uygulaması yok.',
         },
     },
     capabilities: {

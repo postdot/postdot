@@ -167,7 +167,8 @@ const copy: SiteCopy = {
             description: 'خذ مساحة عملك معك.',
         },
         note: {
-            mobilePlanned: 'تطبيق الهاتف المحمول مخطط له.',
+            mobileNote:
+                'تطبيق Android متاح كملف APK مع كل إصدار على GitHub. ليس في متاجر التطبيقات بعد، ولا يوجد تطبيق لأجهزة iPhone.',
         },
     },
     capabilities: {

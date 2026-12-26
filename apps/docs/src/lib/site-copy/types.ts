@@ -143,7 +143,7 @@ export interface SiteCopy {
             description: string
         }
         note: {
-            mobilePlanned: string
+            mobileNote: string
         }
     }
     capabilities: {

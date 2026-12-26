@@ -169,7 +169,8 @@ const copy: SiteCopy = {
             description: 'Bawa ruang kerja Anda ke mana saja.',
         },
         note: {
-            mobilePlanned: 'Klien seluler direncanakan.',
+            mobileNote:
+                'Aplikasi Android tersedia sebagai APK di setiap rilis GitHub. Belum tersedia di toko aplikasi dan belum ada aplikasi iPhone.',
         },
     },
     capabilities: {
