@@ -2921,7 +2921,7 @@
     "search_start_typing": "İçerikte aramak için en az iki karakter yazın.",
     "search_refine": "Kategori başına en fazla 10 sonuç gösteriliyor. Daha fazlası için aramayı daraltın.",
     "search_aliases_preferences": "tercihler ayarlar genel görünüm dil tema",
-    "search_aliases_account": "hesap profil parola e-posta",
+    "search_aliases_account": "hesap profil parola şifre e-posta",
     "search_aliases_api_keys": "api anahtar token erişim kimlik bilgileri",
     "search_aliases_connect_agent": "bağlan ajan asistan mcp oauth giriş claude chatgpt cursor codex",
     "search_aliases_installation_general": "sistem kurulum yönetim sürüm kurtarma yedek depolama",
