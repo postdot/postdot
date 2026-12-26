@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ActivityIndicator, Pressable, Text, View } from 'react-native'
+import { ActivityIndicator, Pressable, Text, View, type GestureResponderEvent } from 'react-native'
 import Svg, { Circle, Polyline } from 'react-native-svg'
 
 import {
@@ -215,9 +215,16 @@ function Curve({
 }) {
     const { say, theme, locale } = useApp()
     const [width, setWidth] = useState(0)
+    /** The reading under the finger. It stays when the finger leaves. */
+    const [touched, setTouched] = useState<number | null>(null)
     // The end of the line keeps its dot whole.
     const points = curvePoints(readings, Math.max(0, width - 8), curveHeight - 8)
-    const last = points.at(-1)
+    const held = touched === null ? undefined : readings[touched]
+    const dot = held === undefined ? points.at(-1) : points[touched!]
+    const read = ({ nativeEvent }: GestureResponderEvent) => {
+        const away = points.map(({ x }) => Math.abs(x + 4 - nativeEvent.locationX))
+        if (away.length > 0) setTouched(away.indexOf(Math.min(...away)))
+    }
     const day = (at: number) => formatDateTime(locale, at, timeZone)
     return (
         <View
@@ -229,8 +236,12 @@ function Curve({
             })}
             // Time runs to the right in every language, as in the other charts.
             style={{ gap: 6, direction: 'ltr' }}
+            onStartShouldSetResponder={() => true}
+            onResponderGrant={read}
+            onResponderMove={read}
             onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)}>
-            <Svg width={width} height={curveHeight}>
+            {/* Where the finger is counts from the curve, not from what is drawn in it. */}
+            <Svg width={width} height={curveHeight} pointerEvents="none">
                 <Polyline
                     points={points.map(({ x, y }) => `${x + 4},${y + 4}`).join(' ')}
                     fill="none"
@@ -239,13 +250,19 @@ function Curve({
                     strokeLinejoin="round"
                     strokeLinecap="round"
                 />
-                {last === undefined ? null : (
-                    <Circle cx={last.x + 4} cy={last.y + 4} r={4} fill={theme.published} />
+                {dot === undefined ? null : (
+                    <Circle cx={dot.x + 4} cy={dot.y + 4} r={4} fill={theme.published} />
                 )}
             </Svg>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
-                <Note>{day(readings[0]!.at)}</Note>
-                <Note>{day(readings.at(-1)!.at)}</Note>
+                {held === undefined ? (
+                    <>
+                        <Note>{day(readings[0]!.at)}</Note>
+                        <Note>{day(readings.at(-1)!.at)}</Note>
+                    </>
+                ) : (
+                    <Note>{`${day(held.at)}: ${formatLocaleNumber(locale, held.value)}`}</Note>
+                )}
             </View>
         </View>
     )

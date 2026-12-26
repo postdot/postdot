@@ -528,6 +528,9 @@ const en = {
     image_pen_hint:
         'Tap to place points, or drag to bend the line. Tap the first point to close the path.',
     image_points_hint: 'Drag a point to move it. Tap the line to add one.',
+    image_points_several: 'Pick several',
+    image_points_several_hint: 'Tap points to pick them, or draw a box around them.',
+    image_points_apart: 'Split',
     assistant_not_configured_body:
         'An administrator sets it up in Studio under Settings, Assistant. Conversations appear here once it is ready.',
     assistant_shared_off_title: 'Shared conversations are off',
@@ -1052,6 +1055,9 @@ const fr: Catalog = {
     image_pen_hint:
         'Touchez pour placer des points, ou glissez pour courber le trait. Touchez le premier point pour fermer le tracé.',
     image_points_hint: 'Glissez un point pour le déplacer. Touchez le trait pour en ajouter un.',
+    image_points_several: 'Choisir plusieurs points',
+    image_points_several_hint: 'Touchez les points à choisir, ou tracez un cadre autour.',
+    image_points_apart: 'Séparé',
     assistant_not_configured_body:
         'Un administrateur le configure dans Studio, sous Paramètres, Assistant. Les conversations apparaîtront ici une fois prêt.',
     assistant_shared_off_title: 'Les conversations partagées sont désactivées',
@@ -1586,6 +1592,9 @@ const de: Catalog = {
         'Tippe, um Punkte zu setzen, oder ziehe, um die Linie zu biegen. Tippe auf den ersten Punkt, um den Pfad zu schließen.',
     image_points_hint:
         'Ziehe einen Punkt, um ihn zu verschieben. Tippe auf die Linie, um einen hinzuzufügen.',
+    image_points_several: 'Mehrere auswählen',
+    image_points_several_hint: 'Tippen Sie auf Punkte oder ziehen Sie einen Rahmen um sie.',
+    image_points_apart: 'Getrennt',
     assistant_not_configured_body:
         'Eine Administratorin oder ein Administrator richtet ihn in Studio unter Einstellungen, Assistent ein. Gespräche erscheinen hier, sobald er bereit ist.',
     assistant_shared_off_title: 'Gemeinsame Gespräche sind aus',
@@ -2106,6 +2115,9 @@ const es: Catalog = {
     image_pen_hint:
         'Toca para colocar puntos o arrastra para curvar la línea. Toca el primer punto para cerrar el trazado.',
     image_points_hint: 'Arrastra un punto para moverlo. Toca la línea para añadir uno.',
+    image_points_several: 'Elegir varios',
+    image_points_several_hint: 'Toca los puntos para elegirlos o traza un recuadro a su alrededor.',
+    image_points_apart: 'Separado',
     assistant_not_configured_body:
         'Una persona administradora lo configura en Studio, en Ajustes, Asistente. Las conversaciones aparecerán aquí cuando esté listo.',
     assistant_shared_off_title: 'Las conversaciones compartidas están desactivadas',
@@ -2626,6 +2638,9 @@ const it: Catalog = {
     image_pen_hint:
         'Tocca per posizionare i punti o trascina per curvare la linea. Tocca il primo punto per chiudere il tracciato.',
     image_points_hint: 'Trascina un punto per spostarlo. Tocca la linea per aggiungerne uno.',
+    image_points_several: 'Scegli più punti',
+    image_points_several_hint: 'Tocca i punti per sceglierli o traccia un riquadro intorno.',
+    image_points_apart: 'Separato',
     assistant_not_configured_body:
         'Un amministratore lo configura in Studio, in Impostazioni, Assistente. Le conversazioni appariranno qui quando sarà pronto.',
     assistant_shared_off_title: 'Le conversazioni condivise sono disattivate',
@@ -3140,6 +3155,10 @@ const pt: Catalog = {
     image_pen_hint:
         'Toque para colocar pontos ou arraste para curvar a linha. Toque no primeiro ponto para fechar o caminho.',
     image_points_hint: 'Arraste um ponto para movê-lo. Toque na linha para adicionar um.',
+    image_points_several: 'Escolher vários',
+    image_points_several_hint:
+        'Toque nos pontos para escolhê-los ou trace uma caixa em volta deles.',
+    image_points_apart: 'Separado',
     assistant_not_configured_body:
         'Um administrador o configura no Studio, em Configurações, Assistente. As conversas aparecem aqui quando ele estiver pronto.',
     assistant_shared_off_title: 'As conversas compartilhadas estão desativadas',
@@ -3657,6 +3676,10 @@ const ptPt: Catalog = {
     image_pen_hint:
         'Toque para colocar pontos ou arraste para curvar a linha. Toque no primeiro ponto para fechar o traçado.',
     image_points_hint: 'Arraste um ponto para o mover. Toque na linha para adicionar um.',
+    image_points_several: 'Escolher vários',
+    image_points_several_hint:
+        'Toque nos pontos para os escolher ou desenhe uma caixa à volta deles.',
+    image_points_apart: 'Separado',
     assistant_not_configured_body:
         'Um administrador configura-o no Studio, em Definições, Assistente. As conversas aparecem aqui quando estiver pronto.',
     assistant_shared_off_title: 'As conversas partilhadas estão desativadas',
@@ -4176,6 +4199,9 @@ const nl: Catalog = {
         'Tik om punten te plaatsen of sleep om de lijn te buigen. Tik op het eerste punt om het pad te sluiten.',
     image_points_hint:
         'Sleep een punt om het te verplaatsen. Tik op de lijn om er een toe te voegen.',
+    image_points_several: 'Meerdere kiezen',
+    image_points_several_hint: 'Tik op punten om ze te kiezen of trek er een kader omheen.',
+    image_points_apart: 'Gesplitst',
     assistant_not_configured_body:
         'Een beheerder stelt hem in Studio in onder Instellingen, Assistent. Gesprekken verschijnen hier zodra hij klaar is.',
     assistant_shared_off_title: 'Gedeelde gesprekken staan uit',
@@ -4691,6 +4717,9 @@ const pl: Catalog = {
     image_pen_hint:
         'Dotykaj, aby stawiać punkty, lub przeciągnij, aby wygiąć linię. Dotknij pierwszego punktu, aby zamknąć ścieżkę.',
     image_points_hint: 'Przeciągnij punkt, aby go przesunąć. Dotknij linii, aby dodać nowy.',
+    image_points_several: 'Wybierz kilka',
+    image_points_several_hint: 'Dotknij punktów, aby je wybrać, lub obrysuj je ramką.',
+    image_points_apart: 'Rozdzielony',
     assistant_not_configured_body:
         'Administrator konfiguruje go w Studio, w Ustawieniach, Asystent. Rozmowy pojawią się tutaj, gdy będzie gotowy.',
     assistant_shared_off_title: 'Współdzielone rozmowy są wyłączone',
@@ -5207,6 +5236,9 @@ const ja: Catalog = {
     image_pen_hint:
         'タップでポイントを置き、ドラッグで線を曲げます。最初のポイントをタップするとパスが閉じます。',
     image_points_hint: 'ポイントをドラッグして動かします。線をタップするとポイントを追加できます。',
+    image_points_several: '複数を選択',
+    image_points_several_hint: 'ポイントをタップして選ぶか、囲んで選びます。',
+    image_points_apart: '分割',
     assistant_not_configured_body:
         '管理者が Studio の設定、アシスタントで設定します。準備ができると会話がここに表示されます。',
     assistant_shared_off_title: '共有会話はオフになっています',
@@ -5700,6 +5732,9 @@ const zh: Catalog = {
     image_assistant_hint: '说说页面上要改什么。',
     image_pen_hint: '点按放置锚点，拖动可弯曲线条。点按第一个锚点可闭合路径。',
     image_points_hint: '拖动锚点即可移动。点按线条可添加锚点。',
+    image_points_several: '选择多个',
+    image_points_several_hint: '点按锚点即可选择，也可以拖出方框圈选。',
+    image_points_apart: '分离',
     assistant_not_configured_body:
         '由管理员在 Studio 的设置、助手中配置。准备好后，对话会出现在这里。',
     assistant_shared_off_title: '共享对话已关闭',
@@ -6205,6 +6240,9 @@ const ko: Catalog = {
     image_pen_hint:
         '탭해 점을 놓거나 드래그해 선을 구부리세요. 첫 번째 점을 탭하면 패스가 닫힙니다.',
     image_points_hint: '점을 드래그해 옮기세요. 선을 탭하면 점이 추가됩니다.',
+    image_points_several: '여러 점 선택',
+    image_points_several_hint: '점을 탭해 선택하거나 상자를 그려 둘러싸세요.',
+    image_points_apart: '분리',
     assistant_not_configured_body:
         '관리자가 Studio의 설정, 어시스턴트에서 설정합니다. 준비되면 대화가 여기에 표시됩니다.',
     assistant_shared_off_title: '공유 대화가 꺼져 있습니다',
@@ -6719,6 +6757,9 @@ const id: Catalog = {
     image_pen_hint:
         'Ketuk untuk menaruh titik, atau seret untuk melengkungkan garis. Ketuk titik pertama untuk menutup jalur.',
     image_points_hint: 'Seret titik untuk memindahkannya. Ketuk garis untuk menambahkan titik.',
+    image_points_several: 'Pilih beberapa',
+    image_points_several_hint: 'Ketuk titik untuk memilihnya, atau tarik kotak di sekelilingnya.',
+    image_points_apart: 'Terpisah',
     assistant_not_configured_body:
         'Administrator mengaturnya di Studio pada Pengaturan, Asisten. Percakapan muncul di sini setelah siap.',
     assistant_shared_off_title: 'Percakapan bersama nonaktif',
@@ -7231,6 +7272,9 @@ const ru: Catalog = {
         'Касайтесь, чтобы ставить точки, или тяните, чтобы изогнуть линию. Коснитесь первой точки, чтобы замкнуть контур.',
     image_points_hint:
         'Перетащите точку, чтобы сдвинуть её. Коснитесь линии, чтобы добавить точку.',
+    image_points_several: 'Выбрать несколько',
+    image_points_several_hint: 'Касайтесь точек, чтобы выбрать их, или обведите их рамкой.',
+    image_points_apart: 'Раздельная',
     assistant_not_configured_body:
         'Администратор настраивает его в Studio, в разделе Настройки, Ассистент. Разговоры появятся здесь, когда он будет готов.',
     assistant_shared_off_title: 'Общие разговоры отключены',
@@ -7742,6 +7786,9 @@ const tr: Catalog = {
     image_pen_hint:
         'Nokta koymak için dokunun, çizgiyi eğmek için sürükleyin. Yolu kapatmak için ilk noktaya dokunun.',
     image_points_hint: 'Taşımak için bir noktayı sürükleyin. Nokta eklemek için çizgiye dokunun.',
+    image_points_several: 'Birkaçını seç',
+    image_points_several_hint: 'Seçmek için noktalara dokunun veya çevrelerine bir kutu çizin.',
+    image_points_apart: 'Ayrık',
     assistant_not_configured_body:
         'Bir yönetici, Studio’da Ayarlar, Asistan altında kurar. Hazır olduğunda görüşmeler burada görünür.',
     assistant_shared_off_title: 'Paylaşılan görüşmeler kapalı',
@@ -8253,6 +8300,9 @@ const vi: Catalog = {
     image_pen_hint:
         'Chạm để đặt điểm hoặc kéo để uốn cong đường. Chạm vào điểm đầu tiên để khép kín đường vẽ.',
     image_points_hint: 'Kéo một điểm để di chuyển. Chạm vào đường để thêm điểm.',
+    image_points_several: 'Chọn nhiều điểm',
+    image_points_several_hint: 'Chạm vào các điểm để chọn, hoặc kéo khung bao quanh chúng.',
+    image_points_apart: 'Tách rời',
     assistant_not_configured_body:
         'Quản trị viên thiết lập trong Studio tại Cài đặt, Trợ lý. Cuộc trò chuyện sẽ xuất hiện ở đây khi sẵn sàng.',
     assistant_shared_off_title: 'Trò chuyện dùng chung đang tắt',
@@ -8743,6 +8793,9 @@ const th: Catalog = {
     image_assistant_hint: 'บอกสิ่งที่ต้องการเปลี่ยนบนหน้านี้',
     image_pen_hint: 'แตะเพื่อวางจุด หรือลากเพื่อดัดเส้นให้โค้ง แตะจุดแรกเพื่อปิดเส้นทาง',
     image_points_hint: 'ลากจุดเพื่อย้าย แตะที่เส้นเพื่อเพิ่มจุด',
+    image_points_several: 'เลือกหลายจุด',
+    image_points_several_hint: 'แตะจุดเพื่อเลือก หรือลากกรอบล้อมรอบจุด',
+    image_points_apart: 'แยก',
     assistant_not_configured_body: 'ผู้ดูแลจะตั้งค่าใน Studio ที่ การตั้งค่า ผู้ช่วย การสนทนาจะแสดงที่นี่เมื่อพร้อม',
     assistant_shared_off_title: 'ปิดการสนทนาแบบใช้ร่วมไว้',
     assistant_shared_off_body: 'เปิดการสนทนาผู้ช่วยแบบใช้ร่วมใน Studio ที่ การตั้งค่า ทั่วไป Labs แล้วกลับมาที่นี่',
@@ -9241,6 +9294,9 @@ const hi: Catalog = {
     image_assistant_hint: 'बताएँ कि पेज पर क्या बदलना है।',
     image_pen_hint: 'बिंदु रखने के लिए टैप करें या रेखा मोड़ने के लिए खींचें। पाथ बंद करने के लिए पहले बिंदु पर टैप करें।',
     image_points_hint: 'बिंदु को खिसकाने के लिए खींचें। नया बिंदु जोड़ने के लिए रेखा पर टैप करें।',
+    image_points_several: 'कई बिंदु चुनें',
+    image_points_several_hint: 'चुनने के लिए बिंदुओं पर टैप करें, या उनके चारों ओर घेरा बनाएँ।',
+    image_points_apart: 'अलग',
     assistant_not_configured_body:
         'व्यवस्थापक Studio में सेटिंग्स, सहायक के अंतर्गत सेट करता है। तैयार होने पर बातचीत यहाँ दिखाई देगी।',
     assistant_shared_off_title: 'साझा बातचीत बंद हैं',
@@ -9740,6 +9796,9 @@ const ar: Catalog = {
     image_assistant_hint: 'قل ما الذي تريد تغييره في الصفحة.',
     image_pen_hint: 'المس لوضع النقاط، أو اسحب لثني الخط. المس النقطة الأولى لإغلاق المسار.',
     image_points_hint: 'اسحب نقطة لتحريكها. المس الخط لإضافة نقطة.',
+    image_points_several: 'اختيار عدة نقاط',
+    image_points_several_hint: 'المس النقاط لاختيارها، أو ارسم إطارًا حولها.',
+    image_points_apart: 'منفصلة',
     assistant_not_configured_body:
         'يقوم المشرف بإعداده في Studio ضمن الإعدادات، المساعد. ستظهر المحادثات هنا عند جاهزيته.',
     assistant_shared_off_title: 'المحادثات المشتركة متوقفة',
@@ -10247,6 +10306,9 @@ const fa: Catalog = {
     image_pen_hint:
         'برای گذاشتن نقطه ضربه بزنید یا برای خم کردن خط بکشید. برای بستن مسیر روی نقطهٔ اول ضربه بزنید.',
     image_points_hint: 'نقطه را بکشید تا جابه‌جا شود. برای افزودن نقطه روی خط ضربه بزنید.',
+    image_points_several: 'انتخاب چند نقطه',
+    image_points_several_hint: 'برای انتخاب روی نقطه‌ها ضربه بزنید یا دورشان کادر بکشید.',
+    image_points_apart: 'جدا',
     assistant_not_configured_body:
         'مدیر آن را در Studio زیر تنظیمات، دستیار راه‌اندازی می‌کند. وقتی آماده شود، گفت‌وگوها اینجا نشان داده می‌شوند.',
     assistant_shared_off_title: 'گفت‌وگوهای اشتراکی خاموش‌اند',
@@ -10758,6 +10820,9 @@ const ur: Catalog = {
         'نقطے رکھنے کے لیے ٹیپ کریں یا لکیر موڑنے کے لیے گھسیٹیں۔ پاتھ بند کرنے کے لیے پہلے نقطے پر ٹیپ کریں۔',
     image_points_hint:
         'نقطے کو منتقل کرنے کے لیے گھسیٹیں۔ نیا نقطہ شامل کرنے کے لیے لکیر پر ٹیپ کریں۔',
+    image_points_several: 'کئی نقطے چنیں',
+    image_points_several_hint: 'چننے کے لیے نقطوں پر ٹیپ کریں یا ان کے گرد خانہ بنائیں۔',
+    image_points_apart: 'الگ',
     assistant_not_configured_body:
         'منتظم اسے Studio میں ترتیبات، معاون کے تحت ترتیب دیتا ہے۔ تیار ہونے پر گفتگو یہاں ظاہر ہوگی۔',
     assistant_shared_off_title: 'مشترکہ گفتگو بند ہیں',

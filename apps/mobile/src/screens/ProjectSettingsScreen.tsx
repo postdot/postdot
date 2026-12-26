@@ -18,6 +18,7 @@ import { PageScroll } from '../components/primitives/PageScroll'
 import { SettingsRow } from '../components/primitives/SettingsRow'
 import { TextField as LineField } from '../components/primitives/TextField'
 import { Toggle } from '../components/primitives/Toggle'
+import { ArchivesBlock } from '../components/project/ArchivesBlock'
 import { Block } from '../components/project/Block'
 import { FeedsBlock } from '../components/project/FeedsBlock'
 import { IdentityBlock } from '../components/project/IdentityBlock'
@@ -289,6 +290,7 @@ export function ProjectSettingsScreen({ onClose }: { readonly onClose: () => voi
                         <FeedsBlock />
                         <WebhooksBlock />
                         <RetentionBlock />
+                        <ArchivesBlock onOpened={onClose} />
                         <LifecycleBlock kind="project" id={projectId} onLeft={onClose} />
                     </PageScroll>
                 )}

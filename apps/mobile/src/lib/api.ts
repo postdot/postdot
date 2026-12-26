@@ -1384,18 +1384,68 @@ export async function setPublicationRecurrence(
     )
 }
 
-/** Asks the network for the numbers of one published post, now. */
+/** Asks the network for the numbers of one published post, or of the account, now. */
 export async function collectPostResults(
     client: PostdotClient,
     projectId: string,
     provider: string,
-    body: { readonly channelId: string; readonly publicationId: string }
+    { channelId, publicationId }: { readonly channelId: string; readonly publicationId?: string }
 ): Promise<void> {
     unwrap(
-        await client.api
-            .projects({ projectId })
+        await client.api.projects({ projectId }).analytics.provider[provider].collect.post({
+            channelId,
+            ...(publicationId === undefined
+                ? {}
+                : // Bluesky reads several posts at once.
+                  provider === 'bluesky'
+                  ? { publicationIds: [publicationId] }
+                  : { publicationId }),
+        })
+    )
+}
 
-            .analytics.provider[provider].collect.post(body)
+/** The last reading of each measure of these posts, 25 at most. */
+export async function listLatestPostReadings(
+    client: PostdotClient,
+    projectId: string,
+    provider: string,
+    publicationIds: readonly string[],
+    signal?: AbortSignal
+): Promise<ProviderAnalyticsPage['observations']> {
+    return withReadSignal(
+        signal,
+        async () =>
+            unwrap(
+                await client.api.projects({ projectId }).analytics.provider[provider].latest.get({
+                    query: { publicationIds: [...publicationIds] },
+                    ...readOptions(signal),
+                })
+            ).observations
+    )
+}
+
+/** What was last read of the account behind a channel. */
+export async function listAccountReadings(
+    client: PostdotClient,
+    projectId: string,
+    provider: string,
+    channelId: string,
+    signal?: AbortSignal
+): Promise<ProviderAnalyticsPage['observations']> {
+    return withReadSignal(
+        signal,
+        async () =>
+            unwrap(
+                await client.api.projects({ projectId }).analytics.provider[provider].get({
+                    query: {
+                        subjectType: 'account',
+                        postdotEntityType: 'channel',
+                        postdotEntityId: channelId,
+                        limit: 30,
+                    },
+                    ...readOptions(signal),
+                })
+            ).observations
     )
 }
 
@@ -1965,11 +2015,13 @@ export interface PerformanceQuery {
     readonly from?: number
     readonly to?: number
     readonly channelId?: string
+    readonly campaignId?: string
 }
 
-const performanceQuery = ({ days, from, to, channelId }: PerformanceQuery) => ({
+const performanceQuery = ({ days, from, to, channelId, campaignId }: PerformanceQuery) => ({
     ...(from === undefined || to === undefined ? { days } : { from, to }),
     ...(channelId === undefined ? {} : { channelId }),
+    ...(campaignId === undefined ? {} : { campaignId }),
 })
 
 export async function getProjectAnalytics(

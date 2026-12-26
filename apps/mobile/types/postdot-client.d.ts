@@ -886,6 +886,8 @@ export interface WorkspaceAnalytics {
 export interface ProviderAnalyticsObservation {
     readonly id: string
     readonly metricName: string
+    /** The post or the channel it was read of. */
+    readonly postdotEntityId: string | null
     /** `measured`, or why there is no value. */
     readonly availability: string
     readonly value: number | null
@@ -1039,8 +1041,17 @@ interface ProjectRoute {
                 readonly collect: {
                     post(body: {
                         readonly channelId: string
-                        readonly publicationId: string
+                        readonly publicationId?: string
+                        /** What Bluesky takes instead. */
+                        readonly publicationIds?: readonly string[]
                     }): Promise<TreatyResult<unknown>>
+                }
+                readonly latest: {
+                    get(
+                        args: {
+                            readonly query: { readonly publicationIds: string[] }
+                        } & ReadOptions
+                    ): Promise<TreatyResult<ProviderAnalyticsPage>>
                 }
                 get(
                     args?: {
@@ -1065,6 +1076,7 @@ interface ProjectRoute {
                     readonly from?: number
                     readonly to?: number
                     readonly channelId?: string
+                    readonly campaignId?: string
                 }
             } & ReadOptions
         ): Promise<TreatyResult<ProjectAnalytics>>
@@ -1354,7 +1366,12 @@ export declare function createPostdotClient(
 export function exportProjectPerformanceCsv(
     client: PostdotClient,
     projectId: string,
-    query?: { readonly from?: number; readonly to?: number; readonly channelId?: string }
+    query?: {
+        readonly from?: number
+        readonly to?: number
+        readonly channelId?: string
+        readonly tagIds?: string[]
+    }
 ): Promise<{
     readonly data: { readonly csv: string; readonly filename: string } | null
     readonly error: unknown

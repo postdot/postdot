@@ -1,12 +1,14 @@
 import { expect, test } from 'bun:test'
 
 import { applicationPlatforms } from '../../../mobile/src/lib/application-platforms'
-import { metricsHelp, postMetrics } from '../../../mobile/src/lib/post-results'
+import { analyticsProvider, mustReconnect } from '../../../mobile/src/lib/full-report'
+import { accountMetrics, metricsHelp, postMetrics } from '../../../mobile/src/lib/post-results'
 import {
     providerEditors,
     providerRemoteCapabilities,
 } from '../../../mobile/src/lib/provider-capabilities'
 import phoneWords from '../../../mobile/src/lib/studio-messages/en.json'
+import { performanceProviderForChannel } from '../lib/publication-performance'
 import type { ProviderDefinition } from './contract'
 import { providerMetaTable } from './meta'
 import { installedProviders } from './registry'
@@ -104,6 +106,45 @@ test('the phone counts for a post what Studio counts, in the same words and orde
     }))
     expect(phone).toEqual(studio)
     expect(Object.keys(postMetrics).sort()).toEqual(studio.map(({ id }) => id).sort())
+})
+
+test('the phone counts for an account what Studio counts', () => {
+    const studio = Object.fromEntries(
+        definitions.flatMap(({ id, analytics }) =>
+            analytics?.accountMetrics === undefined
+                ? []
+                : [[id, analytics.accountMetrics.map(({ key, label }) => [key, label()])]]
+        )
+    )
+    const phone = Object.fromEntries(
+        Object.entries(accountMetrics).map(([id, metrics]) => [
+            id,
+            metrics.map(({ key, label }) => [key, phoneWords[label]]),
+        ])
+    )
+    expect(phone).toEqual(studio)
+})
+
+test('the phone asks to reconnect where Studio does', () => {
+    for (const { id, analytics } of definitions) {
+        const connection = { state: 'active', scopes: [] as string[] }
+        expect(mustReconnect(id, connection)).toBe(
+            analytics?.requiresReconnectForInsights?.(connection as never) ?? false
+        )
+    }
+    const agreed = { state: 'active', scopes: ['instagram_manage_insights', 'read_insights'] }
+    for (const { id } of definitions) expect(mustReconnect(id, agreed)).toBe(false)
+})
+
+test('the phone reads the numbers of the same channels as Studio', () => {
+    for (const { id } of definitions) {
+        for (const channel of [
+            { profileId: id, execution: { kind: 'built_in', contractId: id } },
+            { profileId: id, execution: { kind: 'none' } },
+            { profileId: 'my-own', execution: { kind: 'built_in', contractId: id } },
+        ] as const)
+            expect(analyticsProvider(channel)).toBe(performanceProviderForChannel(channel as never))
+    }
 })
 
 test('the phone sets up the applications of the same networks as Studio', () => {

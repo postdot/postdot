@@ -30,8 +30,6 @@ const studioOnly = new Set([
     'access_members_title',
     'nav_instance_diagnostics',
     'smtp_title',
-    'error_reporting_title',
-    'error_reporting_dsn',
 ])
 
 describe('the settings the search finds', () => {

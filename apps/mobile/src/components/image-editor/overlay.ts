@@ -6,6 +6,7 @@ import {
     pagePath,
     pictureCorners,
     shownHandles,
+    type Bounds,
     type CropState,
     type Guides,
     type PathLayer,
@@ -147,6 +148,14 @@ export function paintPoints(
         canvas.drawRect(square, fillPaint(inside))
         canvas.drawRect(square, strokePaint(edge, 2))
     })
+}
+
+/** The area a finger draws around points to pick them. */
+export function paintMarquee(canvas: SkCanvas, area: Bounds, view: View, accent: string): void {
+    const { x, y } = toScreen(view, area)
+    const rect = Skia.XYWHRect(x, y, area.width * view.scale, area.height * view.scale)
+    canvas.drawRect(rect, fillPaint(`${accent}22`))
+    canvas.drawRect(rect, strokePaint(accent, 1.5))
 }
 
 export function paintGuides(canvas: SkCanvas, guides: Guides, page: Size, view: View): void {

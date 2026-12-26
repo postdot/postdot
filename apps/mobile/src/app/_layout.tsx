@@ -148,6 +148,7 @@ function RootLayout() {
                 <Stack.Screen name="workspace-channels" />
                 <Stack.Screen name="automations" />
                 <Stack.Screen name="performance" />
+                <Stack.Screen name="report" />
                 <Stack.Screen name="approvals" />
                 <Stack.Screen name="publication" />
                 <Stack.Screen name="sub-page" />

@@ -52,6 +52,8 @@ import {
     type Size,
     type TextLayer,
     type TextStyle,
+    jointOf,
+    pagePath,
 } from '@postdot/image-model'
 import type { SkImage } from '@shopify/react-native-skia'
 import { Image } from 'expo-image'
@@ -60,6 +62,7 @@ import { Pressable, ScrollView, Text, TextInput, View } from 'react-native'
 
 import { askName } from '../../lib/ask'
 import { formatLocaleNumber } from '../../lib/dates'
+import type { MobileLocale } from '../../lib/i18n'
 import { useApp } from '../../lib/state'
 import { studioKey, type StudioMessageKey } from '../../lib/studio-messages'
 import { contentTextStyle } from '../../lib/text-direction'
@@ -655,16 +658,61 @@ export function LineTray({
     )
 }
 
+/** A place typed by hand, with the comma of many languages. Null for what is not a number. */
+function typedNumber(typed: string): number | null {
+    const text = typed.trim().replace(',', '.')
+    const value = Number(text)
+    return text !== '' && Number.isFinite(value) && Math.abs(value) < 100_000 ? value : null
+}
+
+const shownNumber = (locale: MobileLocale, value: number) =>
+    formatLocaleNumber(locale, Math.round(value))
+
 /** The points of the path that is open, also for who does not touch them one by one. */
-export function PointsTray({ pen, onDone }: { readonly pen: Pen; readonly onDone: () => void }) {
-    const { say, t, theme, rtl } = useApp()
+export function PointsTray({
+    pen,
+    several,
+    onSeveral,
+    apart,
+    onApart,
+    onDone,
+}: {
+    readonly pen: Pen
+    readonly several: boolean
+    readonly onSeveral: (several: boolean) => void
+    /** The next pull of a handle leaves the one that faces it. */
+    readonly apart: boolean
+    readonly onApart: (apart: boolean) => void
+    readonly onDone: () => void
+}) {
+    const { say, t, theme, rtl, locale } = useApp()
     const { picked, shaped } = pen
     if (shaped === null) return null
     const count = shaped.points.length
     const index = picked.length === 1 ? picked[0]! : null
-    const smooth = pen.smooth()
+    const point = index === null ? null : pagePath(shaped)[index]!
+    const joint = apart ? 'apart' : jointOf(pen)
     const step = (by: 1 | -1) =>
         pen.pick([index === null ? (by === 1 ? 0 : count - 1) : (index + by + count) % count])
+    const place = (axis: 'x' | 'y') => {
+        if (point === null || index === null) return
+        const label = `${say('image_position_label')} ${axis.toUpperCase()}`
+        askName(
+            {
+                title: label,
+                value: String(Math.round(point[axis] * 10) / 10),
+                keyboardType: 'number',
+                maxLength: 8,
+                yes: say('common_save'),
+                no: say('common_cancel'),
+                validate: typed => (typedNumber(typed) === null ? label : null),
+            },
+            typed => {
+                const to = typedNumber(typed)
+                if (to !== null) pen.place(index, { [axis]: to }, `point ${axis} ${index}`)
+            }
+        )
+    }
     const key = (icon: IconName, label: string, onPress: () => void) => (
         <Pressable
             accessibilityRole="button"
@@ -684,9 +732,11 @@ export function PointsTray({ pen, onDone }: { readonly pen: Pen; readonly onDone
         <>
             <TrayHeader
                 title={
-                    index === null
-                        ? say('image_path_points_label')
-                        : say('image_path_point_label', { number: index + 1, count })
+                    index !== null
+                        ? say('image_path_point_label', { number: index + 1, count })
+                        : picked.length > 0
+                          ? `${formatLocaleNumber(locale, picked.length)} / ${formatLocaleNumber(locale, count)}`
+                          : say('image_path_points_label')
                 }
                 onDone={onDone}>
                 {key(rtl ? 'chevronRight' : 'chevronLeft', say('image_path_previous_label'), () =>
@@ -695,27 +745,65 @@ export function PointsTray({ pen, onDone }: { readonly pen: Pen; readonly onDone
                 {key(rtl ? 'chevronLeft' : 'chevronRight', say('image_path_next_label'), () =>
                     step(1)
                 )}
+                {picked.length === 0 ? null : key('trash', say('common_delete'), pen.removePicked)}
             </TrayHeader>
             {/* One height with and without a picked point: the page stays under the finger. */}
             <View style={{ minHeight: 44, justifyContent: 'center' }}>
-                {picked.length === 0 ? (
-                    <Label>{t('image_points_hint')}</Label>
-                ) : (
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                        <Chip
-                            label={say('image_path_corner_label')}
-                            selected={smooth === false}
-                            onPress={() => pen.join(picked, false)}
-                        />
-                        <Chip
-                            label={say('image_path_smooth_label')}
-                            selected={smooth === true}
-                            onPress={() => pen.join(picked, true)}
-                        />
-                        <View style={{ flex: 1 }} />
-                        {key('trash', say('common_delete'), pen.removePicked)}
-                    </View>
-                )}
+                <ChipRow>
+                    <Chip
+                        icon="checklist"
+                        label={t('image_points_several')}
+                        selected={several}
+                        onPress={() => onSeveral(!several)}
+                    />
+                    {picked.length === 0 ? (
+                        <View style={{ justifyContent: 'center' }}>
+                            <Label>
+                                {t(several ? 'image_points_several_hint' : 'image_points_hint')}
+                            </Label>
+                        </View>
+                    ) : (
+                        <>
+                            <Chip
+                                label={say('image_path_corner_label')}
+                                selected={joint === 'corner'}
+                                onPress={() => {
+                                    onApart(false)
+                                    pen.join(picked, false)
+                                }}
+                            />
+                            <Chip
+                                label={say('image_path_smooth_label')}
+                                selected={joint === 'smooth'}
+                                onPress={() => {
+                                    onApart(false)
+                                    if (pen.smooth() !== true) pen.join(picked, true)
+                                }}
+                            />
+                            <Chip
+                                label={t('image_points_apart')}
+                                selected={joint === 'apart'}
+                                onPress={() => {
+                                    // A corner has no handle to pull until it is bent.
+                                    if (joint === 'corner') pen.join(picked, true)
+                                    onApart(true)
+                                }}
+                            />
+                            {point === null ? null : (
+                                <>
+                                    <Chip
+                                        label={`X ${shownNumber(locale, point.x)}`}
+                                        onPress={() => place('x')}
+                                    />
+                                    <Chip
+                                        label={`Y ${shownNumber(locale, point.y)}`}
+                                        onPress={() => place('y')}
+                                    />
+                                </>
+                            )}
+                        </>
+                    )}
+                </ChipRow>
             </View>
         </>
     )

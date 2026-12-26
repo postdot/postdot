@@ -34,9 +34,16 @@ export interface Telemetry {
     readonly endpointConfigured: boolean
 }
 
+/** Where the errors of Studio go, when an administrator chose a tracker. */
+export interface ErrorReporting {
+    readonly enabled: boolean
+    readonly dsn: string | null
+}
+
 export interface Installation {
     readonly checkForUpdates: boolean
     readonly telemetry: Telemetry
+    readonly errorReporting: ErrorReporting
     readonly postRetentionDays: number
     readonly feeds: boolean
     /** Null where the server cannot keep media or a key. */
@@ -60,6 +67,7 @@ interface Routes {
             { readonly checkForUpdates: boolean }
         >
         readonly 'usage-telemetry': Setting<Telemetry, { readonly enabled: boolean }>
+        readonly 'error-reporting': Setting<ErrorReporting, ErrorReporting>
         readonly trash: Setting<
             { readonly postRetentionDays: number },
             { readonly postRetentionDays: number }
@@ -110,19 +118,22 @@ async function ifSetUp<T>(work: Promise<T>): Promise<T | null> {
 
 export async function readInstallation(client: PostdotClient): Promise<Installation> {
     const settings = settingsOf(client)
-    const [updates, telemetry, trash, feeds, media, gif, labs, recovery] = await Promise.all([
-        settings.updates.get().then(read),
-        settings['usage-telemetry'].get().then(read),
-        settings.trash.get().then(read),
-        settings.feeds.get().then(read),
-        ifSetUp(settings.media.get().then(read)),
-        ifSetUp(settings.gif.get().then(read)),
-        settings.labs.get().then(read),
-        ifSetUp(settings.recovery.get().then(read)),
-    ])
+    const [updates, telemetry, errors, trash, feeds, media, gif, labs, recovery] =
+        await Promise.all([
+            settings.updates.get().then(read),
+            settings['usage-telemetry'].get().then(read),
+            settings['error-reporting'].get().then(read),
+            settings.trash.get().then(read),
+            settings.feeds.get().then(read),
+            ifSetUp(settings.media.get().then(read)),
+            ifSetUp(settings.gif.get().then(read)),
+            settings.labs.get().then(read),
+            ifSetUp(settings.recovery.get().then(read)),
+        ])
     return {
         checkForUpdates: updates.checkForUpdates,
         telemetry,
+        errorReporting: errors,
         postRetentionDays: trash.postRetentionDays,
         feeds: feeds.enabled,
         media,
@@ -142,6 +153,10 @@ export async function setUpdateCheck(client: PostdotClient, checkForUpdates: boo
 }
 export async function setTelemetry(client: PostdotClient, enabled: boolean) {
     read(await settingsOf(client)['usage-telemetry'].put({ enabled }))
+}
+/** Without an address to send to, nothing is sent. */
+export async function setErrorReporting(client: PostdotClient, { enabled, dsn }: ErrorReporting) {
+    read(await settingsOf(client)['error-reporting'].put({ enabled: enabled && dsn !== null, dsn }))
 }
 export async function setTrashDays(client: PostdotClient, postRetentionDays: number) {
     read(await settingsOf(client).trash.put({ postRetentionDays }))

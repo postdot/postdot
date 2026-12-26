@@ -74,6 +74,42 @@ export const postMetrics: Readonly<Record<string, readonly PostMetric[]>> = {
     }),
 }
 
+const followers = studioKey('performance_followers')
+const following = studioKey('performance_following')
+const posts = studioKey('performance_posts')
+
+/** What each network counts for an account, in the order Studio shows it. */
+export const accountMetrics: Readonly<Record<string, readonly PostMetric[]>> = {
+    bluesky: metrics({ followersCount: followers, followsCount: following, postsCount: posts }),
+    facebook: metrics({
+        page_follows: followers,
+        page_media_view: views,
+        page_views_total: studioKey('performance_page_views'),
+        page_post_engagements: studioKey('performance_engagements'),
+    }),
+    instagram: metrics({
+        views,
+        reach,
+        accounts_engaged: studioKey('performance_accounts_engaged'),
+        total_interactions: studioKey('performance_interactions'),
+    }),
+    linkedin: metrics({
+        followersCount: followers,
+        organicFollowerGain: studioKey('performance_organic_follower_gain'),
+        paidFollowerGain: studioKey('performance_paid_follower_gain'),
+        impressionCount: views,
+        likeCount: likes,
+        commentCount: comments,
+        shareCount: shares,
+    }),
+    mastodon: metrics({
+        followers_count: followers,
+        following_count: following,
+        statuses_count: posts,
+    }),
+    x: metrics({ followers_count: followers, following_count: following, tweet_count: posts }),
+}
+
 /** What to do first where a network's numbers are behind a switch or a paid read. */
 export const metricsHelp: Readonly<Record<string, StudioMessageKey>> = {
     linkedin: studioKey('performance_linkedin_approval_required'),
@@ -91,14 +127,23 @@ export interface PostResult extends PostMetric {
     readonly readings: readonly MetricReading[]
 }
 
+interface Results {
+    readonly results: readonly PostResult[]
+    readonly readAt: number | null
+}
+
 /** The numbers of a post, from every reading kept of it. A number nobody measured is left out. */
-export function postResults(
-    provider: string,
-    observations: readonly PostReading[]
-): { readonly results: readonly PostResult[]; readonly readAt: number | null } {
+export const postResults = (provider: string, observations: readonly PostReading[]): Results =>
+    resultsOf(postMetrics[provider] ?? [], observations)
+
+/** The same for the account of a channel. */
+export const accountResults = (provider: string, observations: readonly PostReading[]): Results =>
+    resultsOf(accountMetrics[provider] ?? [], observations)
+
+function resultsOf(measures: readonly PostMetric[], observations: readonly PostReading[]): Results {
     const results: PostResult[] = []
     let readAt: number | null = null
-    for (const metric of postMetrics[provider] ?? []) {
+    for (const metric of measures) {
         const readings = observations
             .filter(
                 item =>
