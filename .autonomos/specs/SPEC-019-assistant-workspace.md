@@ -242,3 +242,20 @@ from the conversation composer without changing installation settings.
   conversation's connection or model was removed or disabled, Studio shows `assistant_model_disabled`,
   offers one-click fallback to the installation default when available, and keeps the picker
   open to choose any other available model.
+
+## Amendment: editing drafts, and tools that wait (2026-12-26, ASSIST-EVAL)
+
+- **`edit_draft`** changes the text of a draft or a scheduled post, on every channel or on the
+  named ones. It always asks: the card shows the complete new text and the channels it changes,
+  and the call fails closed if any of them changed meanwhile. A scheduled publication keeps its
+  time and gets the new text. Automations may not use it, since nobody sees the card.
+- **`create_draft` takes `versions`**, the channels whose text differs from the shared one.
+- **Tools wait by subject.** A model reads every offered tool before each answer; some providers
+  refuse more than 64. A private conversation offers the everyday tools and `open_tools`, which adds
+  one subject (tags, signatures, campaigns, client review...) to the conversation for good. The
+  list is in `tool-loading.ts`. A new tool that is not needed every day belongs there. Waiting only
+  hides a tool from the model: it stays registered, so a card already waiting still runs. Shared
+  conversations keep the whole list, because their turns keep no state between requests.
+- **Ids are forgiving, writes are not.** Where a tool needs a post it accepts the id of one of its
+  publications or its exact title. An action on the whole post (cancel, delete) refuses both when
+  the post is on several channels, and says how to reach one channel or all.

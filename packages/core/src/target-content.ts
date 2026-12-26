@@ -75,6 +75,18 @@ export function adaptSourceContentToProfile(
     return target
 }
 
+/** Replaces the main text of one channel version and keeps everything else it holds. */
+export function setTargetPrimaryText(
+    profile: ChannelProfileDefinition,
+    content: TargetContent,
+    text: string
+): TargetContent {
+    const target = structuredClone(content) as Record<string, unknown>
+    for (const binding of profile.fieldBindings)
+        if (binding.semantic === 'primary_text') setJsonPointer(target, binding.path, text)
+    return target
+}
+
 /** Explicitly replace source-owned copy and attachments, preserving other target fields. */
 export function applySourceContentToTarget(
     source: SourceContent,

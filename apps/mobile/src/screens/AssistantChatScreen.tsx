@@ -6,6 +6,7 @@ import {
 import { detectAssistantSlashQuery } from '@postdot/core/assistant-commands'
 import {
     applyStreamFrame,
+    assistantDailyLimit,
     assistantModelUnavailable,
     assistantProjectChanges,
     assistantTranscriptRows,
@@ -902,9 +903,11 @@ export function AssistantChatScreen({
                                                     <Gesture gesture="failed" on={theme.surface} />
                                                 }
                                                 message={
-                                                    assistantModelUnavailable(state.failure)
-                                                        ? say('assistant_model_unavailable_error')
-                                                        : say('assistant_failure')
+                                                    assistantDailyLimit(state.failure)
+                                                        ? say('assistant_daily_limit_error')
+                                                        : assistantModelUnavailable(state.failure)
+                                                          ? say('assistant_model_unavailable_error')
+                                                          : say('assistant_failure')
                                                 }
                                                 {...(lastQuestion === undefined
                                                     ? {}

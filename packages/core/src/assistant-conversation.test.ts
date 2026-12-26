@@ -3,6 +3,8 @@ import { expect, test } from 'bun:test'
 import {
     applyFrame,
     applyStreamFrame,
+    assistantDailyLimit,
+    assistantModelUnavailable,
     assistantProjectChanges,
     assistantTranscriptRows,
     emptyState,
@@ -273,4 +275,11 @@ test('a call written wrong then right is one quiet step; a refused action still 
     expect(
         rows.map(row => ('call' in row ? row.status : 'entry' in row && row.entry.text))
     ).toEqual(['done', 'failed', 'Not done: the channel is archived.', 'done', 'failed'])
+})
+
+test('tells a daily limit from a refusal that passes', () => {
+    const daily = 'model_error: 429: {"message":"Rate limit exceeded: free-models-per-day. "}'
+    const passing = 'model_error: 429: {"message":"Temporarily rate-limited upstream"}'
+    expect([daily, passing].map(assistantDailyLimit)).toEqual([true, false])
+    expect(assistantModelUnavailable(passing)).toBe(true)
 })

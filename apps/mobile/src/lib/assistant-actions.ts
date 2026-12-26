@@ -15,6 +15,8 @@ const names: Readonly<Record<string, StudioMessageKey>> = {
     list_signatures: studioKey('assistant_action_list_signatures_label'),
     list_clients: studioKey('assistant_action_list_clients_label'),
     create_draft: studioKey('assistant_action_create_draft'),
+    edit_draft: studioKey('assistant_action_edit_draft_label'),
+    open_tools: studioKey('assistant_action_open_tools_label'),
     attach_media: studioKey('assistant_action_attach_media'),
     schedule_publications: studioKey('assistant_action_schedule_publications'),
     cancel_publications: studioKey('assistant_action_cancel_publications'),
@@ -73,7 +75,7 @@ const names: Readonly<Record<string, StudioMessageKey>> = {
     list_memories: studioKey('assistant_action_list_memories'),
 }
 
-const others = new Set(['search', 'see_design', 'read_reference'])
+const others = new Set(['search', 'see_design', 'read_reference', 'open_tools'])
 
 /** Whether it only looks something up. */
 export const isReadAction = (tool: string) => /^(?:list|read)_/u.test(tool) || others.has(tool)

@@ -1,5 +1,6 @@
 import { displayAssistantReferences, type AssistantReference } from '@postdot/core'
 import {
+    assistantDailyLimit,
     assistantModelUnavailable,
     assistantProjectChanges,
     assistantTranscriptRows,
@@ -94,6 +95,8 @@ const actionLabels: Record<string, () => string> = {
     list_signatures: m.assistant_action_list_signatures_label,
     list_clients: m.assistant_action_list_clients_label,
     create_draft: m.assistant_action_create_draft,
+    edit_draft: m.assistant_action_edit_draft_label,
+    open_tools: m.assistant_action_open_tools_label,
     attach_media: m.assistant_action_attach_media,
     schedule_publications: m.assistant_action_schedule_publications,
     cancel_publications: m.assistant_action_cancel_publications,
@@ -172,6 +175,7 @@ const readTools = new Set([
     'list_review_links',
     'read_designs',
     'see_design',
+    'open_tools',
 ])
 
 async function post(path: string, body?: unknown, method: 'POST' | 'DELETE' = 'POST') {
@@ -807,9 +811,11 @@ export function AssistantConversation({
                                     <div className="mt-3 flex flex-wrap items-center gap-3">
                                         <AssistantGesture gesture="failed" className="-me-0.5" />
                                         <p className="text-sm text-destructive-foreground">
-                                            {assistantModelUnavailable(state.failure)
-                                                ? m.assistant_model_unavailable_error()
-                                                : m.assistant_failure()}
+                                            {assistantDailyLimit(state.failure)
+                                                ? m.assistant_daily_limit_error()
+                                                : assistantModelUnavailable(state.failure)
+                                                  ? m.assistant_model_unavailable_error()
+                                                  : m.assistant_failure()}
                                         </p>
                                         {lastQuestion === undefined ? null : (
                                             <Button
