@@ -1,5 +1,11 @@
 # @postdot/cli
 
+## 0.13.0
+
+### Minor Changes
+
+- Add `designs` (compose, change, see, export, `.postdot` files), `backups` (list, create, schedule, delete, history), `channels past-posts`, `channels connect-link`, `projects links-page`, `analytics export-csv`, `publications restore` and the models of a shared conversation. `channels create --preset` accepts every platform the server knows and `--profile-file` creates a custom channel. Every command accepts `--confirm`.
+
 ## 0.12.0
 
 ### Minor Changes

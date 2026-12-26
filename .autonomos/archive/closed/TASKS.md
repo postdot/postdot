@@ -907,3 +907,9 @@ UX-262 validation: full `bun run check` passed (44 browser journeys, 2 password-
       [Worklog](../../worklogs/2026-12-12-DOCS-962.md)
 - [x] **[RELEASE-1005]** Publish Postdot 0.12.0 `Priority: 🔴` `Complexity: M` Completed: 2026-12-23
   [Worklog](../../worklogs/2026-12-23-RELEASE-1005.md)
+
+## Closed 2026-12-26
+
+- [x] **[FIRST-013]** First contact: one-command install, #704, backup and restore from Studio ([SPEC-025](../../specs/SPEC-025-release-0-13.md)) `Priority: 🟠` `Complexity: L` `Completed: 2026-12-26`
+- [x] **[CAPTURE-013]** Installable Studio, share target, links page, past posts, undo of a cancellation, WebMCP trial ([SPEC-025](../../specs/SPEC-025-release-0-13.md)) `Priority: 🟠` `Complexity: XL` `Completed: 2026-12-26`
+- [x] **[PERF-013]** Measure and lower the cost of the most expensive reads ([reads of 24 December](../../benchmarks/read-timing-2026-12-24.md)) `Priority: 🔵` `Complexity: M` `Completed: 2026-12-26`

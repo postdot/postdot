@@ -8,6 +8,8 @@ const texts: AlternativesTexts = {
         manual: '수동 게시 대상',
         people: '사용자와 권한',
         review: '검토와 승인',
+        editor: '이미지 편집기',
+        apps: '휴대폰 앱',
         networks: '네트워크와 형식',
         languages: '인터페이스 언어',
         agents: '에이전트와 API',
@@ -23,6 +25,8 @@ const texts: AlternativesTexts = {
         manual: '직접 전달하는 발행을 준비하고 예약하고 기록하세요.',
         people: '워크스페이스 소유자, 관리자 또는 멤버; 프로젝트 소유자, 편집자 또는 조회자; 그룹과 초대입니다.',
         review: '권한이 있는 멤버가 결정할 때까지 발행을 보류하는 승인과, 계정이 없는 고객을 위한 만료되는 검토 링크입니다.',
+        editor: '레이어, 저장된 디자인, 템플릿, 그리기 도구를 갖춘 편집기로, 에이전트도 API, CLI, MCP를 통해 사용할 수 있습니다.',
+        apps: '내 설치에 연결되는 Android 앱으로, 릴리스마다 APK로 제공됩니다. 아직 앱 스토어에는 없습니다.',
         networks:
             'Bluesky, Mastodon, X부터 블로그, 포럼, 피드, 채팅까지 26개 내장 네트워크에 더해 수동 및 맞춤 HTTP 게시 대상을 지원합니다. 형식은 제공자마다 다릅니다.',
         languages:
@@ -33,7 +37,7 @@ const texts: AlternativesTexts = {
             '모든 발행의 전달 기록, 저장된 참여 지표, 플랫폼이 공유하는 경우 댓글 인박스(Bluesky, Mastodon, X, LinkedIn, Facebook, Instagram, DEV.to 등)를 제공합니다.',
         model: '유료 기능 에디션이나 좌석 라이선스가 없는 AGPL-3.0-only 애플리케이션입니다.',
         hosting:
-            '애플리케이션 서비스 하나입니다. SQLite 또는 PostgreSQL; 로컬 또는 S3 호환 미디어를 독립적으로 선택합니다.',
+            '애플리케이션 서비스 하나입니다. SQLite 또는 PostgreSQL; 로컬 또는 S3 호환 미디어를 독립적으로 선택합니다. SQLite를 쓰면 백업은 Studio에서 만들고 복원합니다.',
     },
     alternatives: {
         postiz: {
@@ -60,6 +64,8 @@ const texts: AlternativesTexts = {
                 review: [
                     '댓글 기능이 있는 공개 미리보기 링크입니다. 예약은 별도 작업으로 남으며 승인은 차단 상태가 아닙니다.',
                 ],
+                editor: ['내장 디자인 편집기. 셀프 호스팅 설치에는 자체 Polotno 키가 필요합니다.'],
+                apps: ['확인되지 않았습니다.'],
                 networks: [
                     'Google Business Profile, Twitch, Kick, Tumblr, VK를 포함해 30개 이상의 게시 대상을 문서화합니다.',
                 ],
@@ -107,6 +113,8 @@ const texts: AlternativesTexts = {
                     '승인 흐름은 Pro에 나열되어 있습니다.',
                     '검토 댓글과 활동 기록이 있는 승인 워크플로입니다.',
                 ],
+                editor: ['확인되지 않았습니다.', '확인되지 않았습니다.'],
+                apps: ['확인되지 않았습니다.', '확인되지 않았습니다.'],
                 networks: [
                     'Facebook 페이지, X, Mastodon, Bluesky, Pixelfed입니다.',
                     'Instagram, LinkedIn, Threads, YouTube, TikTok, Pinterest, Google Business Profile을 더한 12개 네트워크입니다.',
@@ -155,6 +163,8 @@ const texts: AlternativesTexts = {
                 review: [
                     '승인된 게시물만 발행됩니다. 이 관문은 사람이나 연동이 만든 게시물에 적용됩니다.',
                 ],
+                editor: ['Canva 디자인을 가져옵니다. 내장 편집기는 확인되지 않았습니다.'],
+                apps: ['iOS 및 Android 네이티브 앱.'],
                 networks: [
                     'YouTube, TikTok, Pinterest, Threads, Google Business Profile을 포함해 11개 네트워크를 안내합니다.',
                 ],

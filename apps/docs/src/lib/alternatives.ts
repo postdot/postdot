@@ -1,8 +1,9 @@
+// cspell:ignore canva polotno
 /** Public, dated comparison facts. Narrative remains in the alternatives MDX collection. */
 export const comparisonGroups = [
     {
         title: 'Planning and collaboration',
-        keys: ['organization', 'sharing', 'manual', 'people', 'review'],
+        keys: ['organization', 'sharing', 'manual', 'people', 'review', 'editor', 'apps'],
     },
     {
         title: 'Connections and automation',
@@ -17,6 +18,8 @@ export const comparisonDimensions = {
     manual: 'Manual destinations',
     people: 'Users and permissions',
     review: 'Review and approval',
+    editor: 'Image editor',
+    apps: 'Phone app',
     networks: 'Networks and formats',
     languages: 'Interface languages',
     agents: 'Agents and API',
@@ -59,6 +62,14 @@ export const postdotComparison: Record<ComparisonKey, ComparisonValue> = {
         'Approval that holds a publication until a member with the right decides, and expiring review links for clients without an account.',
         '/docs/approvals'
     ),
+    editor: value(
+        'Editor with layers, saved designs, templates and drawing tools, also open to agents through the API, CLI and MCP.',
+        '/features/image-editor'
+    ),
+    apps: value(
+        'Android app that connects to your installation, as an APK with each release; not in the app stores yet.',
+        '/docs/mobile-app'
+    ),
     networks: value(
         '26 built-in networks, from Bluesky, Mastodon and X to blogs, forums, feeds and chat, plus manual and custom HTTP destinations; formats vary by provider.',
         '/docs/providers/provider-capabilities'
@@ -84,7 +95,7 @@ export const postdotComparison: Record<ComparisonKey, ComparisonValue> = {
         'https://github.com/postdot/postdot'
     ),
     hosting: value(
-        'One application service. SQLite or PostgreSQL; local or S3-compatible media, chosen independently.',
+        'One application service. SQLite or PostgreSQL; local or S3-compatible media, chosen independently. With SQLite, backups are made and restored in Studio.',
         '/docs/installation'
     ),
 }
@@ -147,6 +158,13 @@ export const alternatives: Alternative[] = [
                     `${pz}/general/approvals`
                 ),
             ],
+            editor: [
+                value(
+                    'Built-in design editor; self-hosted installations need their own Polotno key.',
+                    `${pz}/self-host/configuration/polotno`
+                ),
+            ],
+            apps: [value('Not confirmed.', 'https://github.com/gitroomhq/postiz-mobile', true)],
             networks: [
                 value(
                     'Documents more than 30 destinations, including Google Business Profile, Twitch, Kick, Tumblr and VK.',
@@ -232,6 +250,14 @@ export const alternatives: Alternative[] = [
                     'Approval workflows with review comments and activity history.',
                     `${mx}/features`
                 ),
+            ],
+            editor: [
+                value('Not confirmed.', `${mx}/pricing`, true),
+                value('Not confirmed.', `${mx}/features`, true),
+            ],
+            apps: [
+                value('Not confirmed.', `${mx}/pricing`, true),
+                value('Not confirmed.', `${mx}/features`, true),
             ],
             networks: [
                 value(
@@ -331,6 +357,14 @@ export const alternatives: Alternative[] = [
                     `${pf}/features/post-approvals`
                 ),
             ],
+            editor: [
+                value(
+                    'Imports designs from Canva; a built-in editor is not confirmed.',
+                    `${pf}/canva`,
+                    true
+                ),
+            ],
+            apps: [value('Native apps for iOS and Android.', `${pf}/`)],
             networks: [
                 value(
                     'Advertises 11 networks, including YouTube, TikTok, Pinterest, Threads and Google Business Profile.',

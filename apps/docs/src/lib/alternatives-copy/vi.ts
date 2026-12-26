@@ -8,6 +8,8 @@ const texts: AlternativesTexts = {
         manual: 'Nơi đăng thủ công',
         people: 'Người dùng và quyền',
         review: 'Duyệt và phê duyệt',
+        editor: 'Trình chỉnh sửa ảnh',
+        apps: 'Ứng dụng điện thoại',
         networks: 'Mạng và định dạng',
         languages: 'Ngôn ngữ giao diện',
         agents: 'Agent và API',
@@ -23,6 +25,8 @@ const texts: AlternativesTexts = {
         manual: 'Chuẩn bị, lên lịch và ghi nhận những bản đăng bạn tự thực hiện.',
         people: 'Chủ sở hữu, quản trị viên hoặc thành viên không gian làm việc; chủ sở hữu, biên tập viên hoặc người xem dự án; nhóm và lời mời.',
         review: 'Phê duyệt giữ bản đăng lại cho đến khi thành viên có quyền quyết định, cùng liên kết duyệt có thời hạn cho khách hàng không có tài khoản.',
+        editor: 'Trình chỉnh sửa có lớp, thiết kế đã lưu, mẫu và công cụ vẽ, tác nhân cũng dùng được qua API, CLI và MCP.',
+        apps: 'Ứng dụng Android kết nối với bản cài đặt của bạn, phát hành dưới dạng APK cùng mỗi phiên bản; chưa có trên các cửa hàng ứng dụng.',
         networks:
             '26 mạng tích hợp sẵn, từ Bluesky, Mastodon và X đến blog, diễn đàn, nguồn cấp và trò chuyện, cộng thêm nơi đăng thủ công và HTTP tùy chỉnh; định dạng tùy từng nhà cung cấp.',
         languages:
@@ -33,7 +37,7 @@ const texts: AlternativesTexts = {
             'Lịch sử gửi cho mọi bản đăng, tương tác đã lưu và hộp thư bình luận khi nền tảng chia sẻ, như Bluesky, Mastodon, X, LinkedIn, Facebook, Instagram và DEV.to.',
         model: 'Ứng dụng AGPL-3.0-only, không có phiên bản tính năng trả phí hay giấy phép theo người dùng.',
         hosting:
-            'Một dịch vụ ứng dụng. SQLite hoặc PostgreSQL; media cục bộ hoặc tương thích S3, chọn độc lập.',
+            'Một dịch vụ ứng dụng. SQLite hoặc PostgreSQL; media cục bộ hoặc tương thích S3, chọn độc lập. Với SQLite, bản sao lưu được tạo và khôi phục ngay trong Studio.',
     },
     alternatives: {
         postiz: {
@@ -60,6 +64,8 @@ const texts: AlternativesTexts = {
                 review: [
                     'Liên kết xem trước công khai kèm bình luận. Lên lịch vẫn là thao tác riêng; phê duyệt không phải trạng thái chặn.',
                 ],
+                editor: ['Trình thiết kế tích hợp; bản tự lưu trữ cần khóa Polotno riêng.'],
+                apps: ['Chưa xác nhận.'],
                 networks: [
                     'Tài liệu ghi nhận hơn 30 nơi đăng, gồm Google Business Profile, Twitch, Kick, Tumblr và VK.',
                 ],
@@ -109,6 +115,8 @@ const texts: AlternativesTexts = {
                     'Quy trình phê duyệt được nêu trong Pro.',
                     'Quy trình phê duyệt kèm bình luận duyệt và lịch sử hoạt động.',
                 ],
+                editor: ['Chưa xác nhận.', 'Chưa xác nhận.'],
+                apps: ['Chưa xác nhận.', 'Chưa xác nhận.'],
                 networks: [
                     'Facebook Pages, X, Mastodon, Bluesky và Pixelfed.',
                     'Mười hai mạng, bổ sung Instagram, LinkedIn, Threads, YouTube, TikTok, Pinterest và Google Business Profile.',
@@ -159,6 +167,8 @@ const texts: AlternativesTexts = {
                 review: [
                     'Chỉ bài ở trạng thái Approved mới được đăng. Cổng này áp dụng cho cả bài do người và do tích hợp tạo.',
                 ],
+                editor: ['Nhập thiết kế từ Canva; chưa xác nhận có trình chỉnh sửa tích hợp.'],
+                apps: ['Ứng dụng gốc cho iOS và Android.'],
                 networks: [
                     'Công bố 11 mạng, gồm YouTube, TikTok, Pinterest, Threads và Google Business Profile.',
                 ],

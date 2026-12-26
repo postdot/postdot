@@ -12,6 +12,8 @@ const texts: AlternativesTexts = {
         manual: 'Tujuan manual',
         people: 'Pengguna dan izin',
         review: 'Peninjauan dan persetujuan',
+        editor: 'Editor gambar',
+        apps: 'Aplikasi ponsel',
         networks: 'Jaringan dan format',
         languages: 'Bahasa antarmuka',
         agents: 'Agen dan API',
@@ -27,6 +29,8 @@ const texts: AlternativesTexts = {
         manual: 'Siapkan, jadwalkan, dan catat publikasi yang Anda kirim sendiri.',
         people: 'Pemilik, administrator, atau anggota ruang kerja; pemilik, editor, atau pembaca proyek; grup dan undangan.',
         review: 'Persetujuan yang menahan publikasi sampai anggota yang berhak memutuskan, serta tautan peninjauan yang kedaluwarsa untuk klien tanpa akun.',
+        editor: 'Editor dengan lapisan, desain tersimpan, templat, dan alat gambar, juga untuk agen melalui API, CLI, dan MCP.',
+        apps: 'Aplikasi Android yang terhubung ke instalasi Anda, berupa APK di setiap rilis; belum tersedia di toko aplikasi.',
         networks:
             '26 jaringan bawaan, dari Bluesky, Mastodon, dan X hingga blog, forum, umpan, dan obrolan, ditambah tujuan manual dan HTTP kustom; format bervariasi menurut penyedia.',
         languages:
@@ -37,7 +41,7 @@ const texts: AlternativesTexts = {
             'Riwayat pengiriman untuk setiap publikasi, keterlibatan tersimpan, dan kotak masuk komentar tempat platform membagikannya, seperti Bluesky, Mastodon, X, LinkedIn, Facebook, Instagram, dan DEV.to.',
         model: 'Aplikasi AGPL-3.0-only, tanpa edisi berbayar atau lisensi per kursi.',
         hosting:
-            'Satu layanan aplikasi. SQLite atau PostgreSQL; penyimpanan lokal atau kompatibel dengan S3, dipilih secara independen.',
+            'Satu layanan aplikasi. SQLite atau PostgreSQL; penyimpanan lokal atau kompatibel dengan S3, dipilih secara independen. Dengan SQLite, cadangan dibuat dan dipulihkan dari Studio.',
     },
     alternatives: {
         postiz: {
@@ -64,6 +68,10 @@ const texts: AlternativesTexts = {
                 review: [
                     'Tautan pratinjau publik dengan komentar. Penjadwalan tetap merupakan tindakan terpisah; persetujuan bukan keadaan yang memblokir.',
                 ],
+                editor: [
+                    'Editor desain bawaan; instalasi yang dihosting sendiri memerlukan kunci Polotno sendiri.',
+                ],
+                apps: ['Belum dikonfirmasi.'],
                 networks: [
                     'Mendokumentasikan lebih dari 30 tujuan, termasuk Google Business Profile, Twitch, Kick, Tumblr, dan VK.',
                 ],
@@ -113,6 +121,8 @@ const texts: AlternativesTexts = {
                     'Alur persetujuan tercantum dalam Pro.',
                     'Alur persetujuan dengan komentar peninjauan dan riwayat aktivitas.',
                 ],
+                editor: ['Belum dikonfirmasi.', 'Belum dikonfirmasi.'],
+                apps: ['Belum dikonfirmasi.', 'Belum dikonfirmasi.'],
                 networks: [
                     'Halaman Facebook, X, Mastodon, Bluesky, dan Pixelfed.',
                     'Dua belas jaringan, menambahkan Instagram, LinkedIn, Threads, YouTube, TikTok, Pinterest, dan Google Business Profile.',
@@ -161,6 +171,8 @@ const texts: AlternativesTexts = {
                 review: [
                     'Hanya publikasi yang disetujui yang diterbitkan. Penghalang ini berlaku untuk publikasi yang dibuat oleh orang atau integrasi.',
                 ],
+                editor: ['Mengimpor desain dari Canva; editor bawaan belum dikonfirmasi.'],
+                apps: ['Aplikasi native untuk iOS dan Android.'],
                 networks: [
                     'Mengumumkan 11 jaringan, termasuk YouTube, TikTok, Pinterest, Threads, dan Google Business Profile.',
                 ],

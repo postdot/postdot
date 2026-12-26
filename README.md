@@ -51,6 +51,11 @@ with a key limited to drafting ([setup guide](https://postdot.app/docs/mcp)).
   to delivery, media added to existing posts and changes in other projects wait for your
   approval
   ([guide](https://postdot.app/docs/assistant)).
+- **Phone:** an Android app for your own installation, as an APK on each
+  [release](https://github.com/postdot/postdot/releases)
+  ([guide](https://postdot.app/docs/mobile-app)).
+- **Image editor:** layers, templates, drawing and photo filters. Designs stay editable, and
+  agents can make them too ([overview](https://postdot.app/features/image-editor)).
 - **Organization:** keep each campaign in its own project and share channels across
   projects. Prepare and review posts with the media library and publication queue.
 - **Sign-in:** two-factor authentication, passkeys and single sign-on with your own
@@ -60,8 +65,8 @@ with a key limited to drafting ([setup guide](https://postdot.app/docs/mcp)).
 ## Self-hosting
 
 Start with SQLite and local media. Studio, the API, scheduler and publication worker
-run in one service. The same Docker image also works with PostgreSQL or S3-compatible
-storage. You can [move your data](https://postdot.app/docs/transfer) as your setup changes
+run in one service, and administrators can make and restore backups
+from Studio. The same Docker image also works with PostgreSQL or S3-compatible storage. You can [move your data](https://postdot.app/docs/transfer) as your setup changes
 or run [coordinated Postdot servers](https://postdot.app/docs/postgresql) with PostgreSQL and S3.
 
 Keep [Assistant transcripts](https://postdot.app/docs/assistant#where-conversations-are-stored)
