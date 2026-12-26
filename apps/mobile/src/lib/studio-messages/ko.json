@@ -545,6 +545,8 @@
     "assistant_settings_max_running_hint": "모든 자리가 사용 중이면 잠시 후 다시 시도하세요. 승인을 기다리는 대화는 포함되지 않습니다.",
     "assistant_settings_max_turns": "답변당 단계 수",
     "assistant_settings_max_turns_hint": "한 답변이 중단되기 전에 Postdot을 사용할 수 있는 횟수입니다.",
+    "assistant_settings_meta_key_hint": "사용한 만큼 내는 키를 사용하세요. Meta는 Muse Code 구독 키를 Muse Code 전용으로 제한합니다.",
+    "assistant_settings_mistral_key_hint": "Mistral의 Pro, Max, Team 요금제에는 월간 API 사용량이 포함되며, Postdot은 이 사용량을 씁니다.",
     "assistant_settings_model": "모델",
     "assistant_settings_model_hint_catalog": "목록에서 선택하거나 더 새로운 모델 이름을 입력하세요.",
     "assistant_settings_provider": "제공자",

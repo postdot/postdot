@@ -4402,6 +4402,8 @@
     "assistant_settings_api_key_saved": "ذخیره شد، برای نگه داشتن آن خالی بگذارید",
     "assistant_settings_api_key_hint": "رمزنگاری‌شده ذخیره می‌شود و دیگر نمایش داده نمی‌شود.",
     "assistant_settings_api_key_hint_server": "فقط اگر سرور شما آن را بخواهد.",
+    "assistant_settings_mistral_key_hint": "طرح‌های Pro، Max و Team در Mistral سهمیهٔ ماهانهٔ API دارند و Postdot از همان استفاده می‌کند.",
+    "assistant_settings_meta_key_hint": "از کلید پرداخت به میزان مصرف استفاده کنید. Meta کلید اشتراک Muse Code را فقط برای Muse Code نگه می‌دارد.",
     "assistant_settings_api_key_remove": "حذف کلید ذخیره‌شده",
     "assistant_settings_context": "بودجه بافت (توکن)",
     "assistant_settings_context_hint": "گفتگوهای بلند برای ماندن زیر آن خلاصه می‌شوند. برای استفاده از ۳۲۰۰۰ خالی بگذارید.",

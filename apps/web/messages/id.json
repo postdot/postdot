@@ -4396,6 +4396,8 @@
     "assistant_settings_api_key_saved": "Tersimpan, biarkan kosong untuk mempertahankannya",
     "assistant_settings_api_key_hint": "Disimpan terenkripsi dan tidak ditampilkan lagi.",
     "assistant_settings_api_key_hint_server": "Hanya jika server Anda memintanya.",
+    "assistant_settings_mistral_key_hint": "Paket Mistral Pro, Max, dan Team mencakup jatah API bulanan, dan jatah itulah yang dipakai Postdot.",
+    "assistant_settings_meta_key_hint": "Gunakan kunci bayar sesuai pemakaian. Meta mengkhususkan kunci langganan Muse Code untuk Muse Code.",
     "assistant_settings_api_key_remove": "Hapus kunci tersimpan",
     "assistant_settings_context": "Anggaran konteks (token)",
     "assistant_settings_context_hint": "Percakapan panjang diringkas agar tetap di bawahnya. Biarkan kosong untuk memakai 32.000.",

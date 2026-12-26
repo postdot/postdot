@@ -4402,6 +4402,8 @@
     "assistant_settings_api_key_saved": "Saved, leave empty to keep it",
     "assistant_settings_api_key_hint": "Stored encrypted and never shown again.",
     "assistant_settings_api_key_hint_server": "Only if your server asks for one.",
+    "assistant_settings_mistral_key_hint": "Mistral Pro, Max and Team plans include a monthly API allowance, and Postdot uses that one.",
+    "assistant_settings_meta_key_hint": "Use a pay-as-you-go key. Meta reserves the key of a Muse Code subscription for Muse Code.",
     "assistant_settings_api_key_remove": "Remove the saved key",
     "assistant_settings_context": "Context budget (tokens)",
     "assistant_settings_context_hint": "Long conversations are summarized to stay under it. Leave empty to use 32,000.",

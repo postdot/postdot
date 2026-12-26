@@ -4396,6 +4396,8 @@
     "assistant_settings_api_key_saved": "บันทึกแล้ว เว้นว่างเพื่อเก็บไว้",
     "assistant_settings_api_key_hint": "เก็บแบบเข้ารหัสและไม่แสดงอีก",
     "assistant_settings_api_key_hint_server": "เฉพาะเมื่อเซิร์ฟเวอร์ของคุณขอ",
+    "assistant_settings_mistral_key_hint": "แพ็กเกจ Pro, Max และ Team ของ Mistral มีโควตา API รายเดือน และ Postdot ใช้โควตานั้น",
+    "assistant_settings_meta_key_hint": "ใช้คีย์แบบจ่ายตามการใช้งาน Meta สงวนคีย์ของการสมัครสมาชิก Muse Code ไว้สำหรับ Muse Code เท่านั้น",
     "assistant_settings_api_key_remove": "เอาคีย์ที่บันทึกไว้ออก",
     "assistant_settings_context": "งบประมาณบริบท (โทเคน)",
     "assistant_settings_context_hint": "บทสนทนายาวจะถูกสรุปเพื่อให้อยู่ใต้ค่านี้ เว้นว่างเพื่อใช้ 32,000",

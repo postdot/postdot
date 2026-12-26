@@ -545,6 +545,8 @@
     "assistant_settings_max_running_hint": "Jika semua slot terpakai, coba lagi sebentar. Percakapan yang menunggu persetujuan tidak dihitung.",
     "assistant_settings_max_turns": "Langkah per jawaban",
     "assistant_settings_max_turns_hint": "Berapa kali satu jawaban boleh memakai Postdot sebelum berhenti.",
+    "assistant_settings_meta_key_hint": "Gunakan kunci bayar sesuai pemakaian. Meta mengkhususkan kunci langganan Muse Code untuk Muse Code.",
+    "assistant_settings_mistral_key_hint": "Paket Mistral Pro, Max, dan Team mencakup jatah API bulanan, dan jatah itulah yang dipakai Postdot.",
     "assistant_settings_model": "Model",
     "assistant_settings_model_hint_catalog": "Pilih dari daftar atau ketik nama model yang lebih baru.",
     "assistant_settings_provider": "Penyedia",

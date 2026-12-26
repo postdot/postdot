@@ -4402,6 +4402,8 @@
     "assistant_settings_api_key_saved": "Kayıtlı, korumak için boş bırakın",
     "assistant_settings_api_key_hint": "Şifreli saklanır ve bir daha gösterilmez.",
     "assistant_settings_api_key_hint_server": "Yalnızca sunucunuz istiyorsa.",
+    "assistant_settings_mistral_key_hint": "Mistral Pro, Max ve Team planları aylık bir API hakkı içerir; Postdot bu hakkı kullanır.",
+    "assistant_settings_meta_key_hint": "Kullandıkça öde anahtarı kullanın. Meta, Muse Code aboneliğinin anahtarını yalnızca Muse Code için ayırır.",
     "assistant_settings_api_key_remove": "Kayıtlı anahtarı kaldır",
     "assistant_settings_context": "Bağlam bütçesi (token)",
     "assistant_settings_context_hint": "Uzun konuşmalar bu sınırın altında kalmak için özetlenir. 32.000 kullanmak için boş bırakın.",

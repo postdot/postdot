@@ -4396,6 +4396,8 @@
     "assistant_settings_api_key_saved": "저장됨, 유지하려면 비워 두세요",
     "assistant_settings_api_key_hint": "암호화되어 저장되며 다시 표시되지 않습니다.",
     "assistant_settings_api_key_hint_server": "서버에서 요구하는 경우에만 입력하세요.",
+    "assistant_settings_mistral_key_hint": "Mistral의 Pro, Max, Team 요금제에는 월간 API 사용량이 포함되며, Postdot은 이 사용량을 씁니다.",
+    "assistant_settings_meta_key_hint": "사용한 만큼 내는 키를 사용하세요. Meta는 Muse Code 구독 키를 Muse Code 전용으로 제한합니다.",
     "assistant_settings_api_key_remove": "저장된 키 삭제",
     "assistant_settings_context": "컨텍스트 예산(토큰)",
     "assistant_settings_context_hint": "예산을 넘지 않도록 긴 대화는 요약됩니다. 비워 두면 32,000을 사용합니다.",

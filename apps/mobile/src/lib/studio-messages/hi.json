@@ -545,6 +545,8 @@
     "assistant_settings_max_running_hint": "अगर सारी जगह भरी है, थोड़ी देर में फिर कोशिश करें। स्वीकृति की प्रतीक्षा वाली बातचीत नहीं गिनी जाती।",
     "assistant_settings_max_turns": "प्रति उत्तर चरण",
     "assistant_settings_max_turns_hint": "एक उत्तर रुकने से पहले Postdot को कितनी बार इस्तेमाल कर सकता है।",
+    "assistant_settings_meta_key_hint": "इस्तेमाल के हिसाब से भुगतान वाली कुंजी लगाएँ। Meta, Muse Code सदस्यता की कुंजी केवल Muse Code के लिए रखता है।",
+    "assistant_settings_mistral_key_hint": "Mistral के Pro, Max और Team प्लान में हर महीने का API कोटा शामिल है, और Postdot वही इस्तेमाल करता है।",
     "assistant_settings_model": "मॉडल",
     "assistant_settings_model_hint_catalog": "सूची से चुनें या नए मॉडल का नाम लिखें।",
     "assistant_settings_provider": "प्रोवाइडर",

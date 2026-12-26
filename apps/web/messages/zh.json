@@ -4396,6 +4396,8 @@
     "assistant_settings_api_key_saved": "已保存，留空则保持不变",
     "assistant_settings_api_key_hint": "加密存储，之后不会再次显示。",
     "assistant_settings_api_key_hint_server": "仅当服务器要求时填写。",
+    "assistant_settings_mistral_key_hint": "Mistral 的 Pro、Max 和 Team 套餐包含每月 API 额度，Postdot 使用的就是这份额度。",
+    "assistant_settings_meta_key_hint": "请使用按量付费的密钥。Meta 规定 Muse Code 订阅的密钥只能用于 Muse Code。",
     "assistant_settings_api_key_remove": "移除已保存的密钥",
     "assistant_settings_context": "上下文预算（token）",
     "assistant_settings_context_hint": "长对话会被摘要以保持在预算内。留空则使用 32000。",

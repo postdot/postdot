@@ -4478,6 +4478,8 @@
     "assistant_settings_api_key_saved": "Guardada, deixe vazio para a manter",
     "assistant_settings_api_key_hint": "Guardada encriptada e nunca mais mostrada.",
     "assistant_settings_api_key_hint_server": "Apenas se o seu servidor a pedir.",
+    "assistant_settings_mistral_key_hint": "Os planos Pro, Max e Team da Mistral incluem uma quota mensal de API, e é essa que o Postdot usa.",
+    "assistant_settings_meta_key_hint": "Utilize uma chave paga por utilização. A Meta reserva a chave de uma subscrição do Muse Code para o Muse Code.",
     "assistant_settings_api_key_remove": "Remover a chave guardada",
     "assistant_settings_context": "Orçamento de contexto (tokens)",
     "assistant_settings_context_hint": "As conversas longas são resumidas para caberem neste limite. Deixe vazio para usar 32 000.",
