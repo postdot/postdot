@@ -344,13 +344,14 @@ async function startServer(config = createPostdotConfig(), options: ProductionMa
         }
         return
     }
+    const { url: databaseUrl } = config.database
     if (media === 'local') {
         // Local media keeps state on this server: one server per database.
         const locked = await waitForStartupDependency({
             name: 'PostgreSQL',
             signal: startupAbort.signal,
             attempt: () =>
-                acquirePostgresInstanceLock(config.database.url, {
+                acquirePostgresInstanceLock(databaseUrl, {
                     onLost: () => lose('The single-server lock'),
                 }),
         })
@@ -391,14 +392,14 @@ async function startServer(config = createPostdotConfig(), options: ProductionMa
         name: 'PostgreSQL',
         signal: startupAbort.signal,
         attempt: () =>
-            acquirePostgresInstanceLock(config.database.url, {
+            acquirePostgresInstanceLock(databaseUrl, {
                 shared: true,
                 onLost: () => lose('The shared server lock'),
             }),
     })
     if (locked.status === 'aborted') return
     const lock = locked.value
-    const coordination = createPostgresCoordination(config.database.url)
+    const coordination = createPostgresCoordination(databaseUrl)
     let topologyClosed = false
     const closeTopology = async () => {
         if (topologyClosed) return
