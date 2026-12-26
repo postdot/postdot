@@ -1156,6 +1156,8 @@ default; catalog providers keep the capability their catalog declares. `connecti
 `settings assistant models --provider openrouter` lists the models Postdot knows with their
 context window and supported reasoning levels. Pass provider keys with `--api-key-file` or
 `--api-key-stdin`. See [Assistant](/docs/assistant-setup#set-it-up).
+For `opencode` and `opencode-go`, the list comes from OpenCode and adds the price per million tokens
+(input/output), or `free` with what the model asks in return.
 
 From alpha.11, the address of an OpenAI-compatible model server is `--server-url`, for the
 assistant and for dictation; `--base-url` always names the Postdot server. Dictation commands

@@ -13,6 +13,8 @@ You need the installation administrator role. Open **Settings â†’ Installation â
 Under **Models and providers**, connect a provider, then turn on **Enable the assistant**:
 
 - **OpenAI**, **Anthropic**, **Google Gemini**, or **OpenRouter** with an API key from the provider.
+- **OpenCode Go** or **OpenCode Models (Zen)** with an API key from the OpenCode Console. See
+  [Use OpenCode](#use-opencode).
 - **OpenAI-compatible server** for Ollama, LM Studio, vLLM, or a gateway. Enter its server
   address, usually ending in `/v1`, such as `http://ollama:11434/v1` for Ollama in the same
   Compose project.
@@ -27,6 +29,27 @@ Postdot encrypts each connection's API key and never shows it again. Leave the k
 to keep the saved key while the provider and server address stay the same. Changing either
 clears the key. If you disable or remove a connection used by a conversation, Postdot keeps the
 history and asks the person to choose another model before continuing.
+
+### Use OpenCode
+
+OpenCode sells its models in two ways, and Postdot has one entry for each:
+
+- **OpenCode Go** uses your subscription and its monthly allowance.
+- **OpenCode Models (Zen)** uses the balance of your workspace. Zen is its former name.
+
+In the OpenCode Console, open **API keys** from the account menu and create a key for the workspace
+that holds the subscription or the balance. Postdot cannot sign in with an OpenCode account. When
+several people use your installation, a key of a service account keeps the usage apart from yours.
+Go Teams does not cover service accounts.
+
+The list of models comes from OpenCode, with the price of each. Two things to know before you choose:
+
+- The free models of OpenCode Models only work inside OpenCode. Postdot leaves them out.
+- The free models of OpenCode Go may use what you send to train the model. Postdot says so beside
+  their names. OpenCode may also ask an owner to allow them in its privacy settings.
+
+OpenCode made Go for coding agents and watches for unusual traffic. If your team writes a lot with
+Assistant, OpenCode Models is the safer choice.
 
 ## Set up dictation
 
