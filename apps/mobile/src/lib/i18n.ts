@@ -522,6 +522,10 @@ const en = {
     assistant_empty_title: 'No conversations yet',
     assistant_empty_body: 'Start a conversation to ask the Assistant about this project.',
     assistant_not_configured_title: 'The Assistant is not set up',
+    image_assistant_hint: 'Say what to change on the page.',
+    image_pen_hint:
+        'Tap to place points, or drag to bend the line. Tap the first point to close the path.',
+    image_points_hint: 'Drag a point to move it. Tap the line to add one.',
     assistant_not_configured_body:
         'An administrator sets it up in Studio under Settings, Assistant. Conversations appear here once it is ready.',
     assistant_shared_off_title: 'Shared conversations are off',
@@ -1039,6 +1043,10 @@ const fr: Catalog = {
     assistant_empty_body:
         'Commencez une conversation pour poser vos questions à l’Assistant sur ce projet.',
     assistant_not_configured_title: 'L’Assistant n’est pas configuré',
+    image_assistant_hint: 'Dites ce qu’il faut changer sur la page.',
+    image_pen_hint:
+        'Touchez pour placer des points, ou glissez pour courber le trait. Touchez le premier point pour fermer le tracé.',
+    image_points_hint: 'Glissez un point pour le déplacer. Touchez le trait pour en ajouter un.',
     assistant_not_configured_body:
         'Un administrateur le configure dans Studio, sous Paramètres, Assistant. Les conversations apparaîtront ici une fois prêt.',
     assistant_shared_off_title: 'Les conversations partagées sont désactivées',
@@ -1565,6 +1573,11 @@ const de: Catalog = {
     assistant_empty_body:
         'Beginnen Sie ein Gespräch, um den Assistenten zu diesem Projekt zu fragen.',
     assistant_not_configured_title: 'Der Assistent ist nicht eingerichtet',
+    image_assistant_hint: 'Sag, was sich auf der Seite ändern soll.',
+    image_pen_hint:
+        'Tippe, um Punkte zu setzen, oder ziehe, um die Linie zu biegen. Tippe auf den ersten Punkt, um den Pfad zu schließen.',
+    image_points_hint:
+        'Ziehe einen Punkt, um ihn zu verschieben. Tippe auf die Linie, um einen hinzuzufügen.',
     assistant_not_configured_body:
         'Eine Administratorin oder ein Administrator richtet ihn in Studio unter Einstellungen, Assistent ein. Gespräche erscheinen hier, sobald er bereit ist.',
     assistant_shared_off_title: 'Gemeinsame Gespräche sind aus',
@@ -2078,6 +2091,10 @@ const es: Catalog = {
     assistant_empty_body:
         'Inicia una conversación para preguntar al Asistente sobre este proyecto.',
     assistant_not_configured_title: 'El Asistente no está configurado',
+    image_assistant_hint: 'Di qué quieres cambiar en la página.',
+    image_pen_hint:
+        'Toca para colocar puntos o arrastra para curvar la línea. Toca el primer punto para cerrar el trazado.',
+    image_points_hint: 'Arrastra un punto para moverlo. Toca la línea para añadir uno.',
     assistant_not_configured_body:
         'Una persona administradora lo configura en Studio, en Ajustes, Asistente. Las conversaciones aparecerán aquí cuando esté listo.',
     assistant_shared_off_title: 'Las conversaciones compartidas están desactivadas',
@@ -2591,6 +2608,10 @@ const it: Catalog = {
     assistant_empty_body:
         'Avvia una conversazione per chiedere all’Assistente informazioni su questo progetto.',
     assistant_not_configured_title: 'L’Assistente non è configurato',
+    image_assistant_hint: 'Di’ che cosa cambiare nella pagina.',
+    image_pen_hint:
+        'Tocca per posizionare i punti o trascina per curvare la linea. Tocca il primo punto per chiudere il tracciato.',
+    image_points_hint: 'Trascina un punto per spostarlo. Tocca la linea per aggiungerne uno.',
     assistant_not_configured_body:
         'Un amministratore lo configura in Studio, in Impostazioni, Assistente. Le conversazioni appariranno qui quando sarà pronto.',
     assistant_shared_off_title: 'Le conversazioni condivise sono disattivate',
@@ -3099,6 +3120,10 @@ const pt: Catalog = {
     assistant_empty_title: 'Nenhuma conversa ainda',
     assistant_empty_body: 'Inicie uma conversa para perguntar ao Assistente sobre este projeto.',
     assistant_not_configured_title: 'O Assistente não está configurado',
+    image_assistant_hint: 'Diga o que mudar na página.',
+    image_pen_hint:
+        'Toque para colocar pontos ou arraste para curvar a linha. Toque no primeiro ponto para fechar o caminho.',
+    image_points_hint: 'Arraste um ponto para movê-lo. Toque na linha para adicionar um.',
     assistant_not_configured_body:
         'Um administrador o configura no Studio, em Configurações, Assistente. As conversas aparecem aqui quando ele estiver pronto.',
     assistant_shared_off_title: 'As conversas compartilhadas estão desativadas',
@@ -3610,6 +3635,10 @@ const ptPt: Catalog = {
     assistant_empty_title: 'Ainda não há conversas',
     assistant_empty_body: 'Inicie uma conversa para perguntar ao Assistente sobre este projeto.',
     assistant_not_configured_title: 'O Assistente não está configurado',
+    image_assistant_hint: 'Diga o que quer mudar na página.',
+    image_pen_hint:
+        'Toque para colocar pontos ou arraste para curvar a linha. Toque no primeiro ponto para fechar o traçado.',
+    image_points_hint: 'Arraste um ponto para o mover. Toque na linha para adicionar um.',
     assistant_not_configured_body:
         'Um administrador configura-o no Studio, em Definições, Assistente. As conversas aparecem aqui quando estiver pronto.',
     assistant_shared_off_title: 'As conversas partilhadas estão desativadas',
@@ -4121,6 +4150,11 @@ const nl: Catalog = {
     assistant_empty_title: 'Nog geen gesprekken',
     assistant_empty_body: 'Start een gesprek om de Assistent over dit project te vragen.',
     assistant_not_configured_title: 'De Assistent is niet ingesteld',
+    image_assistant_hint: 'Zeg wat er op de pagina moet veranderen.',
+    image_pen_hint:
+        'Tik om punten te plaatsen of sleep om de lijn te buigen. Tik op het eerste punt om het pad te sluiten.',
+    image_points_hint:
+        'Sleep een punt om het te verplaatsen. Tik op de lijn om er een toe te voegen.',
     assistant_not_configured_body:
         'Een beheerder stelt hem in Studio in onder Instellingen, Assistent. Gesprekken verschijnen hier zodra hij klaar is.',
     assistant_shared_off_title: 'Gedeelde gesprekken staan uit',
@@ -4629,6 +4663,10 @@ const pl: Catalog = {
     assistant_empty_title: 'Brak rozmów',
     assistant_empty_body: 'Rozpocznij rozmowę, aby zapytać Asystenta o ten projekt.',
     assistant_not_configured_title: 'Asystent nie jest skonfigurowany',
+    image_assistant_hint: 'Powiedz, co zmienić na stronie.',
+    image_pen_hint:
+        'Dotykaj, aby stawiać punkty, lub przeciągnij, aby wygiąć linię. Dotknij pierwszego punktu, aby zamknąć ścieżkę.',
+    image_points_hint: 'Przeciągnij punkt, aby go przesunąć. Dotknij linii, aby dodać nowy.',
     assistant_not_configured_body:
         'Administrator konfiguruje go w Studio, w Ustawieniach, Asystent. Rozmowy pojawią się tutaj, gdy będzie gotowy.',
     assistant_shared_off_title: 'Współdzielone rozmowy są wyłączone',
@@ -5138,6 +5176,10 @@ const ja: Catalog = {
     assistant_empty_title: '会話はまだありません',
     assistant_empty_body: '会話を開始して、このプロジェクトについてアシスタントに質問できます。',
     assistant_not_configured_title: 'アシスタントは設定されていません',
+    image_assistant_hint: 'ページのどこを変えるか伝えてください。',
+    image_pen_hint:
+        'タップでポイントを置き、ドラッグで線を曲げます。最初のポイントをタップするとパスが閉じます。',
+    image_points_hint: 'ポイントをドラッグして動かします。線をタップするとポイントを追加できます。',
     assistant_not_configured_body:
         '管理者が Studio の設定、アシスタントで設定します。準備ができると会話がここに表示されます。',
     assistant_shared_off_title: '共有会話はオフになっています',
@@ -5626,6 +5668,9 @@ const zh: Catalog = {
     assistant_empty_title: '暂无对话',
     assistant_empty_body: '开始一次对话，向助手询问这个项目的情况。',
     assistant_not_configured_title: '助手尚未设置',
+    image_assistant_hint: '说说页面上要改什么。',
+    image_pen_hint: '点按放置锚点，拖动可弯曲线条。点按第一个锚点可闭合路径。',
+    image_points_hint: '拖动锚点即可移动。点按线条可添加锚点。',
     assistant_not_configured_body:
         '由管理员在 Studio 的设置、助手中配置。准备好后，对话会出现在这里。',
     assistant_shared_off_title: '共享对话已关闭',
@@ -6124,6 +6169,10 @@ const ko: Catalog = {
     assistant_empty_title: '아직 대화가 없습니다',
     assistant_empty_body: '대화를 시작하여 이 프로젝트에 대해 어시스턴트에게 질문하세요.',
     assistant_not_configured_title: '어시스턴트가 설정되지 않았습니다',
+    image_assistant_hint: '페이지에서 바꿀 점을 말해 주세요.',
+    image_pen_hint:
+        '탭해 점을 놓거나 드래그해 선을 구부리세요. 첫 번째 점을 탭하면 패스가 닫힙니다.',
+    image_points_hint: '점을 드래그해 옮기세요. 선을 탭하면 점이 추가됩니다.',
     assistant_not_configured_body:
         '관리자가 Studio의 설정, 어시스턴트에서 설정합니다. 준비되면 대화가 여기에 표시됩니다.',
     assistant_shared_off_title: '공유 대화가 꺼져 있습니다',
@@ -6631,6 +6680,10 @@ const id: Catalog = {
     assistant_empty_title: 'Belum ada percakapan',
     assistant_empty_body: 'Mulai percakapan untuk bertanya kepada Asisten tentang proyek ini.',
     assistant_not_configured_title: 'Asisten belum diatur',
+    image_assistant_hint: 'Katakan apa yang perlu diubah di halaman.',
+    image_pen_hint:
+        'Ketuk untuk menaruh titik, atau seret untuk melengkungkan garis. Ketuk titik pertama untuk menutup jalur.',
+    image_points_hint: 'Seret titik untuk memindahkannya. Ketuk garis untuk menambahkan titik.',
     assistant_not_configured_body:
         'Administrator mengaturnya di Studio pada Pengaturan, Asisten. Percakapan muncul di sini setelah siap.',
     assistant_shared_off_title: 'Percakapan bersama nonaktif',
@@ -7136,6 +7189,11 @@ const ru: Catalog = {
     assistant_empty_title: 'Разговоров пока нет',
     assistant_empty_body: 'Начните разговор, чтобы спросить Ассистента об этом проекте.',
     assistant_not_configured_title: 'Ассистент не настроен',
+    image_assistant_hint: 'Скажите, что изменить на странице.',
+    image_pen_hint:
+        'Касайтесь, чтобы ставить точки, или тяните, чтобы изогнуть линию. Коснитесь первой точки, чтобы замкнуть контур.',
+    image_points_hint:
+        'Перетащите точку, чтобы сдвинуть её. Коснитесь линии, чтобы добавить точку.',
     assistant_not_configured_body:
         'Администратор настраивает его в Studio, в разделе Настройки, Ассистент. Разговоры появятся здесь, когда он будет готов.',
     assistant_shared_off_title: 'Общие разговоры отключены',
@@ -7641,6 +7699,10 @@ const tr: Catalog = {
     assistant_empty_title: 'Henüz görüşme yok',
     assistant_empty_body: 'Bu proje hakkında Asistan’a sormak için bir görüşme başlatın.',
     assistant_not_configured_title: 'Asistan kurulmadı',
+    image_assistant_hint: 'Sayfada neyin değişeceğini söyleyin.',
+    image_pen_hint:
+        'Nokta koymak için dokunun, çizgiyi eğmek için sürükleyin. Yolu kapatmak için ilk noktaya dokunun.',
+    image_points_hint: 'Taşımak için bir noktayı sürükleyin. Nokta eklemek için çizgiye dokunun.',
     assistant_not_configured_body:
         'Bir yönetici, Studio’da Ayarlar, Asistan altında kurar. Hazır olduğunda görüşmeler burada görünür.',
     assistant_shared_off_title: 'Paylaşılan görüşmeler kapalı',
@@ -8145,6 +8207,10 @@ const vi: Catalog = {
     assistant_empty_title: 'Chưa có cuộc trò chuyện nào',
     assistant_empty_body: 'Bắt đầu cuộc trò chuyện để hỏi Trợ lý về dự án này.',
     assistant_not_configured_title: 'Trợ lý chưa được thiết lập',
+    image_assistant_hint: 'Hãy nói điều cần thay đổi trên trang.',
+    image_pen_hint:
+        'Chạm để đặt điểm hoặc kéo để uốn cong đường. Chạm vào điểm đầu tiên để khép kín đường vẽ.',
+    image_points_hint: 'Kéo một điểm để di chuyển. Chạm vào đường để thêm điểm.',
     assistant_not_configured_body:
         'Quản trị viên thiết lập trong Studio tại Cài đặt, Trợ lý. Cuộc trò chuyện sẽ xuất hiện ở đây khi sẵn sàng.',
     assistant_shared_off_title: 'Trò chuyện dùng chung đang tắt',
@@ -8630,6 +8696,9 @@ const th: Catalog = {
     assistant_empty_title: 'ยังไม่มีการสนทนา',
     assistant_empty_body: 'เริ่มการสนทนาเพื่อถามผู้ช่วยเกี่ยวกับโปรเจ็กต์นี้',
     assistant_not_configured_title: 'ยังไม่ได้ตั้งค่าผู้ช่วย',
+    image_assistant_hint: 'บอกสิ่งที่ต้องการเปลี่ยนบนหน้านี้',
+    image_pen_hint: 'แตะเพื่อวางจุด หรือลากเพื่อดัดเส้นให้โค้ง แตะจุดแรกเพื่อปิดเส้นทาง',
+    image_points_hint: 'ลากจุดเพื่อย้าย แตะที่เส้นเพื่อเพิ่มจุด',
     assistant_not_configured_body: 'ผู้ดูแลจะตั้งค่าใน Studio ที่ การตั้งค่า ผู้ช่วย การสนทนาจะแสดงที่นี่เมื่อพร้อม',
     assistant_shared_off_title: 'ปิดการสนทนาแบบใช้ร่วมไว้',
     assistant_shared_off_body: 'เปิดการสนทนาผู้ช่วยแบบใช้ร่วมใน Studio ที่ การตั้งค่า ทั่วไป Labs แล้วกลับมาที่นี่',
@@ -9123,6 +9192,9 @@ const hi: Catalog = {
     assistant_empty_title: 'अभी कोई बातचीत नहीं',
     assistant_empty_body: 'इस प्रोजेक्ट के बारे में सहायक से पूछने के लिए बातचीत शुरू करें।',
     assistant_not_configured_title: 'सहायक सेट अप नहीं है',
+    image_assistant_hint: 'बताएँ कि पेज पर क्या बदलना है।',
+    image_pen_hint: 'बिंदु रखने के लिए टैप करें या रेखा मोड़ने के लिए खींचें। पाथ बंद करने के लिए पहले बिंदु पर टैप करें।',
+    image_points_hint: 'बिंदु को खिसकाने के लिए खींचें। नया बिंदु जोड़ने के लिए रेखा पर टैप करें।',
     assistant_not_configured_body:
         'व्यवस्थापक Studio में सेटिंग्स, सहायक के अंतर्गत सेट करता है। तैयार होने पर बातचीत यहाँ दिखाई देगी।',
     assistant_shared_off_title: 'साझा बातचीत बंद हैं',
@@ -9617,6 +9689,9 @@ const ar: Catalog = {
     assistant_empty_title: 'لا توجد محادثات بعد',
     assistant_empty_body: 'ابدأ محادثة لسؤال المساعد عن هذا المشروع.',
     assistant_not_configured_title: 'المساعد غير مُعدّ بعد',
+    image_assistant_hint: 'قل ما الذي تريد تغييره في الصفحة.',
+    image_pen_hint: 'المس لوضع النقاط، أو اسحب لثني الخط. المس النقطة الأولى لإغلاق المسار.',
+    image_points_hint: 'اسحب نقطة لتحريكها. المس الخط لإضافة نقطة.',
     assistant_not_configured_body:
         'يقوم المشرف بإعداده في Studio ضمن الإعدادات، المساعد. ستظهر المحادثات هنا عند جاهزيته.',
     assistant_shared_off_title: 'المحادثات المشتركة متوقفة',
@@ -10118,6 +10193,10 @@ const fa: Catalog = {
     assistant_empty_title: 'هنوز گفت‌وگویی نیست',
     assistant_empty_body: 'گفت‌وگویی را آغاز کنید تا دربارهٔ این پروژه از دستیار بپرسید.',
     assistant_not_configured_title: 'دستیار راه‌اندازی نشده است',
+    image_assistant_hint: 'بگویید چه چیزی در صفحه تغییر کند.',
+    image_pen_hint:
+        'برای گذاشتن نقطه ضربه بزنید یا برای خم کردن خط بکشید. برای بستن مسیر روی نقطهٔ اول ضربه بزنید.',
+    image_points_hint: 'نقطه را بکشید تا جابه‌جا شود. برای افزودن نقطه روی خط ضربه بزنید.',
     assistant_not_configured_body:
         'مدیر آن را در Studio زیر تنظیمات، دستیار راه‌اندازی می‌کند. وقتی آماده شود، گفت‌وگوها اینجا نشان داده می‌شوند.',
     assistant_shared_off_title: 'گفت‌وگوهای اشتراکی خاموش‌اند',
@@ -10622,6 +10701,11 @@ const ur: Catalog = {
     assistant_empty_title: 'ابھی کوئی گفتگو نہیں',
     assistant_empty_body: 'اس منصوبے کے بارے میں معاون سے پوچھنے کے لیے گفتگو شروع کریں۔',
     assistant_not_configured_title: 'معاون ترتیب نہیں دیا گیا',
+    image_assistant_hint: 'بتائیں کہ صفحے پر کیا بدلنا ہے۔',
+    image_pen_hint:
+        'نقطے رکھنے کے لیے ٹیپ کریں یا لکیر موڑنے کے لیے گھسیٹیں۔ پاتھ بند کرنے کے لیے پہلے نقطے پر ٹیپ کریں۔',
+    image_points_hint:
+        'نقطے کو منتقل کرنے کے لیے گھسیٹیں۔ نیا نقطہ شامل کرنے کے لیے لکیر پر ٹیپ کریں۔',
     assistant_not_configured_body:
         'منتظم اسے Studio میں ترتیبات، معاون کے تحت ترتیب دیتا ہے۔ تیار ہونے پر گفتگو یہاں ظاہر ہوگی۔',
     assistant_shared_off_title: 'مشترکہ گفتگو بند ہیں',

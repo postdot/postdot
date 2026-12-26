@@ -115,9 +115,12 @@ export function DoneButton({ onPress }: { readonly onPress: () => void }) {
 /** What is open, in the place of the tools: the picture keeps the rest of the screen. */
 export function TrayHeader({
     title,
+    children,
     onDone,
 }: {
     readonly title: string
+    /** What moves through it, beside its name. */
+    readonly children?: ReactNode
     readonly onDone: () => void
 }) {
     const { theme, locale } = useApp()
@@ -134,6 +137,7 @@ export function TrayHeader({
                 }}>
                 {title}
             </Text>
+            {children}
             <DoneButton onPress={onDone} />
         </View>
     )

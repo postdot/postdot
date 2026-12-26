@@ -60,6 +60,7 @@ export function HistoryDrawer({
     onClose,
     onSelect,
     onNew,
+    inside = false,
     children,
 }: {
     readonly visible: boolean
@@ -75,11 +76,14 @@ export function HistoryDrawer({
     readonly onClose: () => void
     readonly onSelect: (id: string | null, messageId?: string) => void
     readonly onNew: () => void
+    /** In a part of the screen, away from its edges. */
+    readonly inside?: boolean
     readonly children: ReactNode
 }) {
     const { say, t, theme, locale, rtl, connection } = useApp()
     const router = useRouter()
-    const insets = useSafeAreaInsets()
+    const edges = useSafeAreaInsets()
+    const insets = inside ? { top: 0, bottom: 0 } : edges
     const width = Math.min(360, useWindowDimensions().width * 0.86)
     const [search, setSearch] = useState('')
     const [found, setFound] = useState<readonly FoundConversation[] | null>(null)

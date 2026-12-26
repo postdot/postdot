@@ -1,9 +1,15 @@
+// cspell:ignore XYWH
 import {
     boxCorners,
     fromLocal,
+    isSmooth,
+    pagePath,
     pictureCorners,
+    shownHandles,
     type CropState,
     type Guides,
+    type PathLayer,
+    type PathPoint,
     type PlacedBox,
     type Point,
     type ResizeHandle,
@@ -11,7 +17,7 @@ import {
 } from '@postdot/image-model'
 import { Skia, StrokeCap, type SkCanvas } from '@shopify/react-native-skia'
 
-import { fillPaint, strokePaint } from './paint'
+import { curveOf, fillPaint, strokePaint } from './paint'
 import { toScreen, type View } from './view'
 
 /** How far under a box the finger finds the handle that turns it. */
@@ -95,6 +101,52 @@ export function paintSelection(
         dot(canvas, toScreen(view, fromLocal(box, at[edge]!)), 5, accent)
     }
     for (const corner of corners) dot(canvas, corner, 7, accent)
+}
+
+/**
+ * The points of a path and the handles of the picked ones, at one size whatever the zoom. A
+ * corner is a square, a smooth point is round.
+ */
+export function paintPoints(
+    canvas: SkCanvas,
+    layer: PathLayer,
+    picked: readonly number[],
+    view: View,
+    accent: string
+): void {
+    const points = pagePath(layer)
+    const far = (at: Point | null) => at && { x: at.x * view.scale, y: at.y * view.scale }
+    const shown = points.map((point): PathPoint => ({
+        ...toScreen(view, point),
+        in: far(point.in),
+        out: far(point.out),
+    }))
+    // A line that is seen by itself keeps its own color: that is what is being chosen.
+    if (layer.stroke === null || layer.strokeWidth * view.scale < 1) {
+        const line = curveOf(shown, layer.closed)
+        canvas.drawPath(line, strokePaint('#ffffff99', 3))
+        canvas.drawPath(line, strokePaint(accent, 1.5))
+    }
+    for (const { index, at } of shownHandles(points, layer.closed, picked)) {
+        const foot = shown[index]!
+        const end = toScreen(view, at)
+        for (const paint of [strokePaint('#ffffff99', 3), strokePaint(accent, 1.5)])
+            canvas.drawLine(foot.x, foot.y, end.x, end.y, paint)
+        dot(canvas, end, 5, accent)
+    }
+    shown.forEach((point, index) => {
+        const on = picked.includes(index)
+        const half = on ? 7 : 5.5
+        const [inside, edge] = on ? [accent, '#ffffff'] : ['#ffffff', accent]
+        if (isSmooth(point)) {
+            canvas.drawCircle(point.x, point.y, half, fillPaint(inside))
+            canvas.drawCircle(point.x, point.y, half, strokePaint(edge, 2))
+            return
+        }
+        const square = Skia.XYWHRect(point.x - half, point.y - half, half * 2, half * 2)
+        canvas.drawRect(square, fillPaint(inside))
+        canvas.drawRect(square, strokePaint(edge, 2))
+    })
 }
 
 export function paintGuides(canvas: SkCanvas, guides: Guides, page: Size, view: View): void {

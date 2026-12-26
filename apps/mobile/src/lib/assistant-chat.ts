@@ -112,6 +112,8 @@ export function sendMessage(
         readonly projectId: string
         /** The answer whose choices this picks from. */
         readonly choiceEntryId?: string
+        /** The design open in the image editor, which the message is about. */
+        readonly designId?: string
     }
 ) {
     const path = `${BASE}/messages?conversationId=${encodeURIComponent(id)}`

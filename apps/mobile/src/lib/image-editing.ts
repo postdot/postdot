@@ -12,8 +12,31 @@ export type EditingSource =
           readonly mimeType: string | null
       }
     /** A copy is a new design that begins as this one. */
-    | { readonly kind: 'design'; readonly designId: string; readonly asCopy: boolean }
+    | {
+          readonly kind: 'design'
+          readonly designId: string
+          readonly asCopy: boolean
+          /** The conversation it was opened from, which goes on beside it. */
+          readonly conversationId?: string | null
+      }
     | { readonly kind: 'blank' }
+
+/** What the conversation beside a design tells the editor. */
+export interface DesignTalk {
+    readonly conversationId: string | null
+    /** Another value says that the assistant may have saved the design again. */
+    readonly changes: string
+    readonly working: boolean
+}
+
+/** The design open in the editor, for the conversation beside it. */
+export interface OpenDesign {
+    /** Null until it is saved for the first time. */
+    readonly id: string | null
+    /** Saves what is on the page and says which design it is, or null when it could not. */
+    readonly keep: () => Promise<string | null>
+    readonly onTalk: (talk: DesignTalk) => void
+}
 
 interface Session {
     readonly source: EditingSource
