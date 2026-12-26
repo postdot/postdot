@@ -1,0 +1,62 @@
+---
+title: 'Postdot dùng 39 MiB khi không tải, giảm từ 87'
+description: 'Chúng tôi đo từng bước từ alpha 7 đến 0.12 trên cùng một máy. Bộ nhớ giảm hơn một nửa, còn image cần tải về thì lớn hơn.'
+date: '2026-12-26'
+author: Hakim Saoudi
+---
+
+Tháng 11 chúng tôi đã công bố [bộ nhớ khi không tải của Postdot và Postiz](/blog/postdot-postiz-idle-memory). Từ phiên bản đó đến nay, Postdot có thêm rất nhiều thứ: một trợ lý, trình chỉnh sửa ảnh, nhiều mạng xã hội hơn và ứng dụng điện thoại kết nối với cùng máy chủ. Chúng tôi muốn biết tất cả những thứ đó tốn bao nhiêu với một bản cài đặt chỉ đang chờ bài đăng tiếp theo, nên đã đo lại.
+
+Postdot 0.12 dùng **39 MiB** khi không tải. Phiên bản chúng tôi đo vào tháng 11, 0.1.0-alpha.7, dùng 87 MiB trong cùng bài thử.
+
+## Từng phiên bản
+
+Mỗi hàng là một bản cài đặt mới với SQLite và tệp cục bộ, một container và không có gì bên trong.
+
+| Phiên bản     | Bộ nhớ trung bình khi không tải | Image trên đĩa |
+| ------------- | ------------------------------: | -------------: |
+| 0.1.0-alpha.7 |                          87 MiB |         219 MB |
+| 0.5.0         |                          88 MiB |         227 MB |
+| 0.6.0         |                          86 MiB |         233 MB |
+| 0.7.0         |                          90 MiB |         253 MB |
+| 0.8.0         |                          92 MiB |         255 MB |
+| 0.9.1         |                          38 MiB |         471 MB |
+| 0.10.0        |                          39 MiB |         472 MB |
+| 0.11.1        |                          39 MiB |         472 MB |
+| 0.12.0        |                      **39 MiB** |         476 MB |
+
+Bộ nhớ nhích dần lên 92 MiB ở bản 0.8. Sau đó bản 0.9 thay đổi hai thứ cùng lúc: Postdot chuyển sang Bun 1.5, và máy chủ của nó trở thành một chương trình đã biên dịch duy nhất thay vì các tệp mà Bun phải đọc và biên dịch khi khởi động. Chúng tôi không đo tách riêng hai thay đổi này, nên không thể nói mỗi phần đóng góp bao nhiêu.
+
+## Cái giá phải trả
+
+Image gần như tăng gấp đôi trong cùng phiên bản đó, từ 255 lên 471 MB. Một máy chủ đã biên dịch mang theo bản sao Bun riêng, và image giữ thêm một bản nữa cho các công cụ của nó. Bạn chỉ tải một lần cho mỗi đợt cập nhật, và nó nằm trên đĩa thay vì trong bộ nhớ.
+
+Postdot cũng mất thêm một chút thời gian để sẵn sàng: khoảng 1,7 giây cho một bản cài đặt 0.12 mới, so với 1,0 giây của alpha 7. Cơ sở dữ liệu mới của nó cũng lớn hơn, 6,9 MB thay vì 1,5, vì có nhiều dữ liệu cần theo dõi hơn.
+
+## Khi có bài đăng và sau một phiên làm việc
+
+Một bản cài đặt trống là trường hợp dễ, nên chúng tôi thử thêm hai trường hợp khác.
+
+| Bản cài đặt                                   |   0.5.0 | 0.12.0 |
+| --------------------------------------------- | ------: | -----: |
+| Trống                                         |  88 MiB | 39 MiB |
+| 5.000 bài đăng đã lên lịch, sau khởi động lại |       - | 39 MiB |
+| Tương tự, sau một phiên làm việc              | 106 MiB | 54 MiB |
+
+Năm nghìn bài đăng không làm thay đổi gì khi không tải: chúng nằm yên trong cơ sở dữ liệu cho đến khi có ai yêu cầu. Hàng cuối cùng thì có yêu cầu. Một script mở các tệp của Studio, đọc một nghìn bài đăng đầu tiên mười lần liên tiếp và mỗi lần mở ba mươi bài trong trình soạn thảo. Một phút sau khi dừng, bản 0.12 giữ ở mức 54 MiB.
+
+Đây chỉ là bộ nhớ của riêng máy chủ. Trình duyệt tùy chọn mà agent có thể dùng chạy trong container riêng và không tính ở đây.
+
+## Chúng tôi đo như thế nào
+
+Chúng tôi chạy các bài thử vào ngày 25 tháng 12 năm 2026 trên máy trạm AMD Ryzen 7 5800X với 32 GB RAM và Docker 29.10. Mọi image đều là bản đã phát hành. Mỗi con số là trung bình của ba bản cài đặt, mỗi bản được tạo từ đầu, để yên một phút sau khi sẵn sàng rồi đọc 16 lần, mỗi lần cách nhau năm giây.
+
+Lần thử đầu tiên của chúng tôi bị sai. Máy lúc đó đang bận và các con số dao động quá nhiều giữa các lượt nên không đáng tin. Chúng tôi cộng thêm phần bộ nhớ mà hệ thống chuyển sang swap vào mỗi lần đọc, vì `docker stats` bỏ qua phần này, rồi bắt đầu lại. Phần đó luôn bằng không cho mọi con số trên trang này.
+
+Có hai điểm khác biệt so với tháng 11: các bản cài đặt của nhiều phiên bản chạy song song cạnh nhau, và có những chương trình khác đang chạy trên máy. Alpha 7 dùng 83 MiB lúc trước và 87 MiB lần này, điều đó cho thấy mức ảnh hưởng của khác biệt đó. Chúng tôi không đo lại Postiz nên trang này không so sánh hai sản phẩm.
+
+[Số liệu thô, script và digest của image](/research/idle-memory-2026-12-25/README.md) được công bố kèm theo bài viết này.
+
+## Dùng thử
+
+[Cài đặt Postdot bằng một lệnh](/docs/installation) trên máy chủ bạn đang có. Nếu bạn đã chạy Postdot, hãy [cập nhật lên bản mới](/docs/upgrade): không cần cấu hình gì thêm để dùng ít bộ nhớ hơn.
