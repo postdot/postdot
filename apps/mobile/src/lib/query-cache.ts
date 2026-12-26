@@ -112,6 +112,8 @@ export class QueryCache {
      * a cursor list. Readers of the key are notified so they can repaint.
      */
     set<T>(key: string, value: T): void {
+        // An older read must neither replace this value nor absorb the next refresh.
+        this.cancelRead(key)
         this.entries.set(key, { value, storedAt: this.clock(), stale: false })
         this.notify(key)
     }
@@ -148,10 +150,9 @@ export class QueryCache {
             this.entries.set(key, { ...entry, stale: true })
             notified = true
         }
-        for (const [key, record] of this.inFlight) {
+        for (const key of this.inFlight.keys()) {
             if (!key.startsWith(prefix)) continue
-            this.inFlight.delete(key)
-            record.controller.abort()
+            this.cancelRead(key)
             notified = true
         }
         if (notified) this.notify(prefix)
@@ -213,11 +214,15 @@ export class QueryCache {
                 return
             }
             this.holders.delete(key)
-            const record = this.inFlight.get(key)
-            if (record === undefined) return
-            this.inFlight.delete(key)
-            record.controller.abort()
+            this.cancelRead(key)
         }
+    }
+
+    private cancelRead(key: string): void {
+        const record = this.inFlight.get(key)
+        if (record === undefined) return
+        this.inFlight.delete(key)
+        record.controller.abort()
     }
 
     private async execute<T>(key: string, record: InFlight, loader: QueryLoader<T>): Promise<T> {
