@@ -34,8 +34,9 @@ import type { BackupJobRunner } from './jobs'
 import {
     BackupRefusedError,
     describeProblem,
-    diskReserve,
+    hasEnoughDiskSpace,
     outOfSpace,
+    requiredDiskBytes,
     type BackupActivity,
     type BackupFailure,
     type BackupProblemCode,
@@ -211,14 +212,12 @@ export function createBackupService(options: BackupServiceOptions) {
         const directory = requireFolder().directory
         const size = estimateBackupSize(databaseFilename!, !options.mediaInBucket)
         const disk = await readDisk(directory)
-        const neededBytes = Math.ceil(
-            size.databaseBytes * 2 + size.mediaBytes + disk.totalBytes * diskReserve
-        )
+        const neededBytes = requiredDiskBytes(size.databaseBytes * 2 + size.mediaBytes, disk)
         return {
             ...disk,
             neededBytes,
             estimatedBytes: size.databaseBytes + size.mediaBytes,
-            enough: disk.freeBytes >= neededBytes,
+            enough: hasEnoughDiskSpace(disk, neededBytes),
         }
     }
 
@@ -654,5 +653,13 @@ const failureReasons: Partial<Record<BackupProblemCode, string>> & { readonly fa
 async function readDiskSpace(directory: string): Promise<DiskSpace> {
     // The folder appears with the first backup.
     const disk = await statfsNearestExisting(directory)
-    return { freeBytes: disk.bavail * disk.bsize, totalBytes: disk.blocks * disk.bsize }
+    const freeBytes = Number(disk.bavail) * Number(disk.bsize)
+    const totalBytes = Number(disk.blocks) * Number(disk.bsize)
+    if (!Number.isFinite(freeBytes) || freeBytes < 0) {
+        throw new Error('Invalid disk space measurement')
+    }
+    return {
+        freeBytes,
+        totalBytes: Number.isFinite(totalBytes) && totalBytes > 0 ? totalBytes : 0,
+    }
 }

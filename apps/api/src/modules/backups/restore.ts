@@ -16,9 +16,11 @@ import type { BackupFolder } from './files'
 import type { BackupJobRunner } from './jobs'
 import {
     BackupRefusedError,
+    computeDiskReserve,
     describeProblem,
-    diskReserve,
+    hasEnoughDiskSpace,
     outOfSpace,
+    requiredDiskBytes,
     type BackupActivity,
     type BackupProblem,
     type DiskSpace,
@@ -86,8 +88,8 @@ export function createRestoreDesk(options: RestoreDeskOptions) {
         signal: AbortSignal
     ): Promise<void> {
         const disk = await options.readDisk(files.directory)
-        const neededBytes = Math.ceil(backup.size + disk.totalBytes * diskReserve)
-        if (disk.freeBytes < neededBytes) throw outOfSpace({ ...disk, neededBytes })
+        const neededBytes = requiredDiskBytes(backup.size, disk)
+        if (!hasEnoughDiskSpace(disk, neededBytes)) throw outOfSpace({ ...disk, neededBytes })
         const bucket = await options.openBucket()
         if (bucket === null)
             throw new BackupRefusedError('not_found', 'This backup is in a bucket no longer used')
@@ -113,11 +115,14 @@ export function createRestoreDesk(options: RestoreDeskOptions) {
         if (!backup.onServer) await bringBack(backup, update, signal)
         update({ step: 'checking', doneBytes: 0, totalBytes: backup.size })
         const disk = await options.readDisk(files.directory)
+        const reserve = computeDiskReserve(disk)
         const staged = await options.runJob(
             {
                 kind: 'stage',
                 archiveFilename: files.path(backup.name),
-                maximumDatabaseBytes: Math.max(0, disk.freeBytes - disk.totalBytes * diskReserve),
+                maximumDatabaseBytes: Number.isFinite(disk.freeBytes)
+                    ? Math.max(0, disk.freeBytes - reserve)
+                    : 0,
             },
             progress => update({ ...progress, step: 'checking' }),
             signal
@@ -126,7 +131,7 @@ export function createRestoreDesk(options: RestoreDeskOptions) {
         // Still to come: a backup of the present state, and the media that are no longer here.
         const room = await options.measure()
         const neededBytes = room.neededBytes + staged.missingMediaBytes
-        if (room.freeBytes < neededBytes) {
+        if (!hasEnoughDiskSpace(room, neededBytes)) {
             await discardStagedRestore(databaseFilename)
             throw outOfSpace({ ...room, neededBytes })
         }

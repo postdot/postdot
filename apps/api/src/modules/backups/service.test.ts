@@ -173,27 +173,87 @@ describe('backups on a server', () => {
         expect((await view(backups)).nextAutomaticAt).toBeNull()
     })
 
-    it('refuses a backup that would fill the disk, and says how much it needs', async () => {
-        const tight = { freeBytes: 105e9, totalBytes: 1_000e9 }
-        const full = { freeBytes: 100e9, totalBytes: 1_000e9 }
-        let disk = tight
+    it('allows a big almost-full disk, refuses when below the reserve, and says how much it needs', async () => {
+        const bigAlmostFull = { freeBytes: 70e9, totalBytes: 900e9 }
+        const tooFull = { freeBytes: 500 * 1024 * 1024, totalBytes: 900e9 }
+        let disk = bigAlmostFull
         const backups = service({ readDisk: async () => disk })
         await backups.create(ada)
         await backups.settled()
         expect(await files()).toHaveLength(1)
 
-        disk = full
+        disk = tooFull
         const refusal = await backups.create(ada).catch((error: unknown) => error)
-        expect(refusal).toMatchObject({ code: 'disk_full', freeBytes: 100e9 })
-        expect((refusal as { neededBytes: number }).neededBytes).toBeGreaterThan(100e9)
+        expect(refusal).toMatchObject({ code: 'disk_full', freeBytes: tooFull.freeBytes })
+        expect((refusal as { neededBytes: number }).neededBytes).toBeGreaterThan(tooFull.freeBytes)
         // Asked by a person, the answer is enough. At night, nobody is there to read it.
         expect((await view(backups)).failure).toBeNull()
         time += day
         await backups.runDue()
         const state = await view(backups)
-        expect(state.failure).toMatchObject({ code: 'disk_full', at: time, freeBytes: 100e9 })
+        expect(state.failure).toMatchObject({
+            code: 'disk_full',
+            at: time,
+            freeBytes: tooFull.freeBytes,
+        })
         expect(state.lastBackupAt).not.toBeNull()
         expect(await files()).toHaveLength(1)
+    })
+
+    it('keeps a safe reserve on small disks and when disk size is unknown', async () => {
+        const MiB = 1024 * 1024
+        const GiB = 1024 * MiB
+        let disk: DiskSpace = { freeBytes: 500 * MiB, totalBytes: 2 * GiB }
+        const backups = service({ readDisk: async () => disk })
+
+        // 2 GiB disk keeps 10% (~205 MiB): 500 MiB free fits, 150 MiB free is refused.
+        await backups.create(ada)
+        await backups.settled()
+        expect(await files()).toHaveLength(1)
+
+        disk = { freeBytes: 150 * MiB, totalBytes: 2 * GiB }
+        await expect(backups.create(ada)).rejects.toMatchObject({ code: 'disk_full' })
+
+        // Tiny 256 MiB disk keeps the 64 MiB floor: 50 MiB free is refused, 150 MiB fits.
+        disk = { freeBytes: 50 * MiB, totalBytes: 256 * MiB }
+        await expect(backups.create(ada)).rejects.toMatchObject({ code: 'disk_full' })
+        disk = { freeBytes: 150 * MiB, totalBytes: 256 * MiB }
+        await backups.create(ada)
+        await backups.settled()
+        expect(await files()).toHaveLength(2)
+
+        // Unknown total disk size (0) falls back to the full 1 GiB reserve.
+        disk = { freeBytes: 500 * MiB, totalBytes: 0 }
+        await expect(backups.create(ada)).rejects.toMatchObject({ code: 'disk_full' })
+        disk = { freeBytes: 2 * GiB, totalBytes: 0 }
+        await backups.create(ada)
+        await backups.settled()
+        expect(await files()).toHaveLength(3)
+
+        // Unreadable or non-finite free space fails safely without bypassing the check.
+        disk = { freeBytes: Number.NaN, totalBytes: 0 }
+        await expect(backups.create(ada)).rejects.toMatchObject({ code: 'disk_full' })
+
+        const unreadable = service({
+            readDisk: async () => {
+                throw new Error('statfs unsupported')
+            },
+        })
+        await expect(unreadable.create(ada)).rejects.toThrow('statfs unsupported')
+    })
+
+    it('applies the same reserve rule consistently to uploads', async () => {
+        let disk: DiskSpace = { freeBytes: 70e9, totalBytes: 900e9 }
+        const backups = service({ readDisk: async () => disk })
+
+        const started = await backups.uploads.begin(50 * 1024 * 1024, ada.userId!)
+        expect(started.id).toBeTruthy()
+        await backups.uploads.cancel(started.id, ada.userId!)
+
+        disk = { freeBytes: 500 * 1024 * 1024, totalBytes: 900e9 }
+        await expect(backups.uploads.begin(50 * 1024 * 1024, ada.userId!)).rejects.toMatchObject({
+            code: 'disk_full',
+        })
     })
 
     it('makes another at once after one whose process was killed', async () => {
@@ -307,16 +367,18 @@ describe('backups on a server', () => {
             const [good] = (await view(backups)).backups
             const bytes = await Bun.file(join(directory, 'backups', good!.name)).bytes()
             await Bun.write(join(directory, 'backups', 'cut.tar'), bytes.slice(0, -4_000))
-            const verdict = async (name: string) => {
+            const verdict = async (name: string, expectStaged: boolean) => {
                 await backups.inspect(name)
                 await backups.settled()
-                expect(await staging()).toHaveLength(name === good!.name && disk === roomy ? 1 : 0)
+                expect(await staging()).toHaveLength(expectStaged ? 1 : 0)
                 return (await view(backups)).check?.problem?.code ?? null
             }
-            expect(await verdict('cut.tar')).toBe('incomplete')
-            expect(await verdict(good!.name)).toBeNull()
-            disk = { freeBytes: 100e9 + 4e6, totalBytes: 1_000e9 }
-            expect(await verdict(good!.name)).toBe('disk_full')
+            expect(await verdict('cut.tar', false)).toBe('incomplete')
+            expect(await verdict(good!.name, true)).toBeNull()
+            disk = { freeBytes: 70e9, totalBytes: 900e9 }
+            expect(await verdict(good!.name, true)).toBeNull()
+            disk = { freeBytes: 500 * 1024 * 1024, totalBytes: 900e9 }
+            expect(await verdict(good!.name, false)).toBe('disk_full')
         }, 20_000)
     })
 
