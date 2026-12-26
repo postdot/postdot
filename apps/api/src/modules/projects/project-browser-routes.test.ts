@@ -158,7 +158,7 @@ describe('project browser routes', () => {
                     },
                 ],
                 access: 'editors',
-                queue: { live: 0, waiting: 0, maxLive: 4, maxWaiting: 16, maxWaitMs: 30_000 },
+                queue: { live: 0, waiting: 0, maxLive: 6, maxWaiting: 16, maxWaitMs: 30_000 },
             })
 
             // Destructive confirmation is required in the body.

@@ -1220,8 +1220,9 @@ export function createBrowserServer({
                         if (action === 'activatePage') {
                             // Tab activation (SPEC-022): switch to the live
                             // page for the tab URL when one exists (a popup
-                            // keeps its state and its opener link that way);
-                            // otherwise navigate the current page as before.
+                            // keeps its state and its opener link that way),
+                            // or open its sleeping tab again; otherwise
+                            // navigate the current page as before.
                             if (actor === 'assistant') {
                                 control.assertAssistantAction(id, { conversationId, expectedEpoch })
                             }
@@ -1235,7 +1236,7 @@ export function createBrowserServer({
                             // whole-browser outage.
                             const rawUrl = typeof input?.url === 'string' ? input.url.trim() : ''
                             let switched = rawUrl
-                                ? (profile.pageTracker?.activateByUrl?.(rawUrl) ?? null)
+                                ? ((await profile.pageTracker?.showByUrl?.(rawUrl)) ?? null)
                                 : null
                             let url = rawUrl
                             if (!switched) {
@@ -1250,7 +1251,7 @@ export function createBrowserServer({
                                     )
                                 }
                                 if (url !== rawUrl) {
-                                    switched = profile.pageTracker?.activateByUrl?.(url) ?? null
+                                    switched = (await profile.pageTracker?.showByUrl?.(url)) ?? null
                                 }
                             }
                             const stateNow = control.describe(id, {

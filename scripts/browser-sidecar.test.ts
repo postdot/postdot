@@ -20,6 +20,7 @@ import {
 } from '../apps/api/src/modules/assistant/browser'
 import { createProfileControl, describePageOrigin } from '../containers/postdot-browser/control.mjs'
 import { logError, errorReasonForLog, redactForLog } from '../containers/postdot-browser/log.mjs'
+import { readMemoryRatio } from '../containers/postdot-browser/memory.mjs'
 import {
     applyBrowserPresentation,
     ArchiveLimitError,
@@ -284,15 +285,13 @@ describe('postdot-browser control server and launch flags', () => {
         expect(isUnsandboxedAllowed({ POSTDOT_BROWSER_ALLOW_UNSANDBOXED: 'yes' })).toBe(false)
         expect(isUnsandboxedAllowed({ POSTDOT_BROWSER_ALLOW_UNSANDBOXED: 'true' })).toBe(true)
 
-        const args = buildChromiumArgs('/run/chromium/profile-test', 2)
+        const args = buildChromiumArgs('/run/chromium/profile-test')
         expect(args).not.toContain('--no-sandbox')
         expect(args).not.toContain('--disable-setuid-sandbox')
-        expect(args).toContain('/usr/bin/chromium')
         expect(args).toContain('--proxy-server=http://127.0.0.1:3128')
         expect(args).toContain('--user-data-dir=/run/chromium/profile-test/data')
-        expect(args).toContain('102')
 
-        const optOutArgs = buildChromiumArgs('/run/chromium/profile-test', 2, {
+        const optOutArgs = buildChromiumArgs('/run/chromium/profile-test', {
             allowUnsandboxed: true,
         })
         expect(optOutArgs).toContain('--no-sandbox')
@@ -300,8 +299,8 @@ describe('postdot-browser control server and launch flags', () => {
     })
 
     test('launches windowed without automation telltales', () => {
-        const args = buildChromiumArgs('/run/chromium/profile-test', 0)
-        // Windowed under Xvfb: no headless switch and no automation
+        const args = buildChromiumArgs('/run/chromium/profile-test')
+        // A window drawn in memory: no headless switch and no automation
         // switches. AutomationControlled stays disabled because the
         // container fingerprint check saw navigator.webdriver=true on
         // this launch path without it.
@@ -731,7 +730,7 @@ describe('postdot-browser crash recovery and popup tracking', () => {
         ])
     })
 
-    test('activates a live page by tab URL without navigating', async () => {
+    test('shows a live page by tab URL without navigating', async () => {
         const contextEmitter = new EventEmitter()
         const opener = createFakePage('https://app.example/start')
         const createdPages: ReturnType<typeof createFakePage>[] = [opener]
@@ -747,10 +746,10 @@ describe('postdot-browser crash recovery and popup tracking', () => {
         contextEmitter.emit('page', popup)
         tracker.setCurrent(opener)
 
-        const activated = tracker.activateByUrl('https://oauth.example/authorize?state=2')
+        const activated = await tracker.showByUrl('https://oauth.example/authorize?state=2')
         expect(activated?.url()).toBe('https://oauth.example/authorize?state=1')
         expect((await tracker.getPage()).url()).toBe('https://oauth.example/authorize?state=1')
-        expect(tracker.activateByUrl('https://missing.example/page')).toBeNull()
+        expect(await tracker.showByUrl('https://missing.example/page')).toBeNull()
         expect((await tracker.getPage()).url()).toBe('https://oauth.example/authorize?state=1')
     })
 
@@ -798,7 +797,7 @@ describe('postdot-browser crash recovery and popup tracking', () => {
         const popupPage = createFakePage('https://popup.example/one')
         const profile = {
             pageTracker: {
-                activateByUrl: (url: string) =>
+                showByUrl: async (url: string) =>
                     url === popupPage.url() || url.startsWith('blob:') ? popupPage : null,
             },
             getPage: async () => openerPage,
@@ -1164,7 +1163,7 @@ describe('postdot-browser profile lifecycle, streaming archives, cancellation, a
         expect(saves).toBe(1)
 
         nowMs += 30_000
-        profiles.sweepNow()
+        await profiles.sweepNow()
         await Promise.resolve()
         await Promise.resolve()
         expect(saves).toBe(2)
@@ -2215,14 +2214,14 @@ describe('postdot-browser exclusive takeover, conversation lock, and origin bar'
 
         // Advance past idleMs while lease is still active: profile must stay open.
         clock += 120_000
-        profiles.sweepNow()
+        await profiles.sweepNow()
         await profiles.run(id, key, async () => 'still-open')
         expect(closed).toBe(0)
 
         // Release lease and advance past idleMs again: idle profile is now evicted.
         control.release(id, { clientId: 'tab-a', leaseToken })
         clock += 120_000
-        profiles.sweepNow()
+        await profiles.sweepNow()
         await closedDone.promise
         expect(closed).toBe(1)
     })
@@ -2267,14 +2266,14 @@ describe('postdot-browser lifetime bounds', () => {
         // no restart may land inside the active task.
         clock += 70_000
         await profiles.run(id, key, async () => 'used-again')
-        profiles.sweepNow()
+        await profiles.sweepNow()
         await profiles.run(id, key, async () => 'still-open')
         expect(opens).toBe(1)
 
         // Two quiet minutes pass with no command: the sweep recycles,
         // saving first, and the reopened profile carries the sign-in.
         clock += 31_000
-        profiles.sweepNow()
+        await profiles.sweepNow()
         const cookie = await profiles.run(
             id,
             key,
@@ -2318,13 +2317,13 @@ describe('postdot-browser lifetime bounds', () => {
 
         await profiles.run(id, key, async () => 'ok')
         clock += 120_000
-        profiles.sweepNow()
+        await profiles.sweepNow()
         await profiles.run(id, key, async () => 'still-open')
         expect(opens).toBe(1)
 
         watched = false
         clock += 31_000
-        profiles.sweepNow()
+        await profiles.sweepNow()
         await profiles.run(id, key, async () => 'restarted')
         expect(opens).toBe(2)
         await profiles.stop()
@@ -2356,7 +2355,7 @@ describe('postdot-browser lifetime bounds', () => {
 
         await profiles.run(id, key, async () => 'ok')
         clock += 120_000
-        profiles.sweepNow()
+        await profiles.sweepNow()
         // The lease lands after the scan enqueued the restart but
         // before its task runs: the recheck must stop the restart.
         control.take(id, { clientId: 'tab-a' })
@@ -2395,19 +2394,19 @@ describe('postdot-browser lifetime bounds', () => {
         control.take(id, { clientId: 'tab-a' })
         // The lease lapses into paused; aged and quiet must not recycle.
         clock += 120_000
-        profiles.sweepNow()
+        await profiles.sweepNow()
         await profiles.run(id, key, async () => 'still-open')
         expect(opens).toBe(1)
 
         control.resume(id, { clientId: 'tab-a' })
         clock += 31_000
-        profiles.sweepNow()
+        await profiles.sweepNow()
         await profiles.run(id, key, async () => 'restarted')
         expect(opens).toBe(2)
         await profiles.stop()
     })
 
-    test('snapshots tabs and restores them in order with the current tab active', async () => {
+    test('restores the current tab after a restart and opens the others when shown', async () => {
         function makeTrackedPage(initialUrl: string, titleText: string) {
             const emitter = new EventEmitter()
             const state = { url: initialUrl, closed: false }
@@ -2454,19 +2453,135 @@ describe('postdot-browser lifetime bounds', () => {
         const target = await createPageTracker(targetContext)
         await target.restorePages(snapshot)
 
-        const urls = target
-            .listPages()
-            .map(page => page.url())
-            .filter(url => url !== 'about:blank')
-        expect(urls).toEqual([
-            'https://app.example/start',
-            'https://app.example/first',
-            'https://app.example/second',
-        ])
+        const openUrls = () =>
+            target
+                .listPages()
+                .map(page => page.url())
+                .filter(url => url !== 'about:blank')
+        expect(openUrls()).toEqual(['https://app.example/second'])
         expect(target.current?.url()).toBe('https://app.example/second')
-        expect(target.activateByUrl('https://app.example/first')?.url()).toBe(
+        expect((await target.showByUrl('https://app.example/first'))?.url()).toBe(
             'https://app.example/first'
         )
+        expect(target.current?.url()).toBe('https://app.example/first')
+        // A tab nobody opened again is still a tab for the next restart.
+        expect((await target.snapshotPages()).tabs.map(tab => tab.url)).toContain(
+            'https://app.example/start'
+        )
+    })
+
+    test('closes tabs out of sight, but none that would lose something', async () => {
+        const idle = { linked: false, busy: false, storage: null, scroll: [0, 0] }
+        const states: Record<string, object | Error> = {
+            'https://app.example/current': idle,
+            'https://app.example/idle': idle,
+            'https://app.example/typing': { ...idle, busy: true },
+            'https://app.example/stuck': new Error('no answer'),
+            'https://login.example/popup': { ...idle, linked: true },
+            'https://app.example/waiting-for-popup': idle,
+        }
+        const pages = new Map<string, ReturnType<typeof makePage>>()
+        function makePage(url: string) {
+            const state = { closed: false }
+            const emitter = new EventEmitter()
+            return Object.assign(emitter, {
+                url: () => url,
+                title: async () => 'Title',
+                isClosed: () => state.closed,
+                bringToFront: async () => {},
+                opener: async (): Promise<unknown> =>
+                    url.includes('popup') && url.includes('login')
+                        ? pages.get('https://app.example/waiting-for-popup')
+                        : null,
+                frames: () => [
+                    {
+                        evaluate: async () => {
+                            const answer = states[url]
+                            if (answer instanceof Error) throw answer
+                            return answer
+                        },
+                    },
+                ],
+                close: async () => {
+                    state.closed = true
+                    emitter.emit('close')
+                },
+            })
+        }
+        for (const url of Object.keys(states)) pages.set(url, makePage(url))
+        const context = Object.assign(new EventEmitter(), {
+            pages: () => [...pages.values()],
+            newPage: async () => makePage('about:blank'),
+        })
+        const tracker = await createPageTracker(context)
+        tracker.setCurrent(pages.get('https://app.example/current'))
+
+        expect(await tracker.sleepIdlePages({ idleMs: 1000, now: 0 })).toBe(0)
+        expect(await tracker.sleepIdlePages({ idleMs: 1000, now: 999 })).toBe(0)
+        expect(await tracker.sleepIdlePages({ idleMs: 1000, now: 1000 })).toBe(1)
+        expect(tracker.listPages().map(page => page.url())).toEqual(
+            Object.keys(states).filter(url => url !== 'https://app.example/idle')
+        )
+        expect((await tracker.snapshotPages()).tabs).toHaveLength(6)
+    })
+
+    function memoryBoundProfiles(readings: number[]) {
+        let nowMs = 1_000_000
+        const closed: string[] = []
+        const profiles = createProfiles({
+            now: () => nowMs,
+            memoryRatio: async () => readings.shift() ?? 0,
+            openProfile: async (id: string) => ({
+                isAlive: () => true,
+                save: async () => {},
+                close: async ({ save }: { save: boolean }) => {
+                    closed.push(`${id[0]}:${save}`)
+                },
+            }),
+        } as never)
+        return {
+            closed,
+            advance: (ms: number) => {
+                nowMs += ms
+            },
+            open: (letter: string) =>
+                profiles.run(letter.repeat(64), Buffer.alloc(32, 1), async () => letter),
+            stop: () => profiles.stop(),
+        }
+    }
+
+    test('short of memory, saves and closes an unused browser to let one more in', async () => {
+        const pool = memoryBoundProfiles([0.9, 0.5])
+        await pool.open('a')
+        pool.advance(60_000)
+        expect(await pool.open('b')).toBe('b')
+        expect(pool.closed).toEqual(['a:true'])
+        await pool.stop()
+    })
+
+    test('short of memory with every browser in use, refuses one more and keeps the others', async () => {
+        const pool = memoryBoundProfiles([0.9, 0.9])
+        await pool.open('a')
+        pool.advance(5_000)
+        await expect(pool.open('b')).rejects.toMatchObject({ status: 429, code: 'WORKER_FULL' })
+        expect(pool.closed).toEqual([])
+        expect(await pool.open('a')).toBe('a')
+        await pool.stop()
+    })
+
+    test('reads how full the container is, leaving out cache the kernel can drop', async () => {
+        const root = await mkdtemp(join(tmpdir(), 'postdot-cgroup-'))
+        try {
+            expect(await readMemoryRatio(root)).toBeNull()
+            await writeFile(join(root, 'memory.current'), '900\n')
+            await writeFile(join(root, 'memory.stat'), 'anon 500\ninactive_file 100\n')
+            await writeFile(join(root, 'memory.max'), 'max\n')
+            expect(await readMemoryRatio(root)).toBeNull()
+            await writeFile(join(root, 'memory.max'), '1000\n')
+            expect(await readMemoryRatio(root)).toBe(0.8)
+        } finally {
+            await rm(root, { recursive: true, force: true })
+        }
     })
 
     test('bounds pending popup records, dropping the oldest', async () => {

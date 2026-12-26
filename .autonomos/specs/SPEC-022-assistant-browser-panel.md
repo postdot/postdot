@@ -1,6 +1,6 @@
 # SPEC-022 The Assistant browser panel
 
-<!-- cspell:ignore Browserbase Browserless Kasm KasmVNC noVNC OpenCode neko screencast screencasts xvfb favicon favicons headful HeadlessChrome llvmpipe Multitab Streamlit muxed exfiltration webdriver -->
+<!-- cspell:ignore Lightpanda Browserbase Browserless Kasm KasmVNC noVNC OpenCode neko screencast screencasts xvfb favicon favicons headful HeadlessChrome llvmpipe Multitab Streamlit muxed exfiltration webdriver -->
 
 - Status: proposed for Labs. Owner: Product.
 - Amendments: orchestrator decisions of 2026-12-10 on the access default, frames for API
@@ -63,7 +63,7 @@ plumbing with no interface worth using.
 
 | Area        | Current behavior                                                                                                                                                                                                                                       |
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Engine      | Debian `chromium` in `containers/postdot-browser`, started with `xvfb-run` on a 1366x900 display at `--window-size=1280,800`, driven by `playwright-core` over `connectOverCDP`.                                                                       |
+| Engine      | Debian `chromium` in `containers/postdot-browser`, its window drawn in memory at `--window-size=1280,800` on a 1366x900 screen, driven by `playwright-core` over `connectOverCDP`. No X server since 2026-12-26.                                       |
 | Streaming   | `POST /command` with `action: screenshot` returns one base64 JPEG at quality 65. Studio polls it every second and renders it in an image.                                                                                                              |
 | Input       | Coordinates as JSON over `POST /api/assistant/browser`: click, type, press, scroll, upload. Studio actions lose `selector`, so a person cannot target a locator.                                                                                       |
 | Control     | `take`, `heartbeat`, `release` and `resume` with a 10 minute lease, a 30 second heartbeat, `clientId` and a lease token. States are `assistant`, `taken` and `paused`, plus a conversation lock.                                                       |
@@ -306,7 +306,8 @@ reconciles any page target the page event has not tracked yet. Non-page targets
 The browser presents as a normal desktop Chrome for its own user, with flags and
 CDP overrides only. No third-party stealth code ships.
 
-- Headful under Xvfb (1366x900, window 1280x800), never `--headless` and no
+- The full browser with its window drawn in memory (`--ozone-platform=headless`,
+  screen 1366x900, window 1280x800), never `--headless` and no
   automation switches (`--enable-automation` never ships). The one exception
   is `--disable-blink-features=AutomationControlled`: the container
   fingerprint check observed `navigator.webdriver=true` on this
@@ -330,12 +331,12 @@ CDP overrides only. No third-party stealth code ships.
   return from the phone surface) and the tracker applies the profile default to
   every new page, so agent-driven pages present the same way.
 - Screen, window size and device pixel ratio follow the existing panel geometry:
-  the Xvfb display for the window, and the resized viewport override per surface.
-- WebGL stays honest software rendering: under Xvfb there is no GPU, so Mesa
+  the 1366x900 screen for the window, and the resized viewport override per surface.
+- WebGL stays honest software rendering: there is no GPU, so Mesa
   llvmpipe may still name itself. No WebGL flags ship (the container check
   page proves a context creates with defaults); nothing fakes a renderer
   string. Fonts are unchanged (the shipped Noto and Liberation families).
-- Image impact: none. No package is added; Xvfb, Chromium and fonts already
+- Image impact: none. No package is added; Chromium and fonts already
   ship, and the launch adds flags only, so image size and startup time stand.
   Compose gains two optional environment entries with empty defaults.
 
@@ -343,16 +344,52 @@ CDP overrides only. No third-party stealth code ships.
 
 | Budget           | Value                                                                                                                                                                                | Reason                                            |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------- |
-| Live sessions    | 4 per installation, 2 per project, 2 per person                                                                                                                                      | The existing container cap of 2 GB and 2 vCPU     |
+| Live sessions    | 6 per installation, 2 per project, 2 per person, and room in memory (below)                                                                                                          | The container cap of 2 GB and 2 vCPU              |
 | Viewers          | 3 watchers and 1 controller per session                                                                                                                                              | One encode, one buffer                            |
 | Waiting sessions | 16, 30 s maximum wait, then a clear `The browser is busy` state                                                                                                                      | Never leave a person on a spinner                 |
 | Tabs             | 12 per set, 3 live pages per session                                                                                                                                                 | Chromium memory, not database size                |
 | Frame            | Viewport follows the panel from 800 to 1600 px wide on desktop and tablet; on the phone surface it follows the screen with mobile emulation and touch; quality 62 moving, 90 settled | Text legibility at native scale against bandwidth |
 | Idle             | 5 minutes without viewers or commands closes the page and keeps the archive                                                                                                          | Existing behavior, unchanged                      |
 
-A fifth project that asks for a browser waits in the sidecar queue. The API returns `202`
+A seventh project that asks for a browser waits in the sidecar queue. The API returns `202`
 with the queue position, and the panel shows `Starting the browser, position 2`. The person
 can cancel, which removes the request.
+
+### Memory: what is kept and what sleeps (2026-12-26)
+
+Measured with two heavy pages per person (react.dev, a GitHub repository, Wikimedia
+Commons, Arabic Wikipedia), container memory, medians of three runs (six people: one run
+before, two after):
+
+| People | Before   | After    | After, tabs out of sight asleep |
+| ------ | -------- | -------- | ------------------------------- |
+| 1      | 502 MB   | 449 MB   | 312 MB                          |
+| 3      | 1,378 MB | 1,144 MB | 823 MB                          |
+| 6      | 2,620 MB | 2,118 MB | 1,500 MB                        |
+
+- **What made the difference.** No X server, and three things Chromium keeps ready for a
+  person sitting at its window: two address bar suggestion pages (about 40 MB per browser)
+  and a spare renderer. Turning off extensions, sync, the GPU process, the back-forward
+  cache or animations changed nothing measurable, so none of those flags ship.
+- **A tab out of sight for five minutes sleeps.** Its page closes; its address, scroll
+  position and session storage stay in the sidecar's memory and come back when somebody
+  shows the tab. Its back history does not. A page never sleeps while it is current, holds
+  typed text or a ticked box in a form, asks for a password or a code, plays sound, is
+  linked to another page by `window.opener`, or does not answer; nothing sleeps while a
+  person holds control. After the hourly restart only the current tab is opened.
+- **Six people instead of four, with a guard.** From 80 % of the container limit, tabs
+  sleep after 15 seconds and unused browsers close after one minute. If that is not enough,
+  one more browser is refused as busy, so the ones in use are not killed. Six people with
+  two heavy pages each peaked at 1.8 GB under the 2 GB limit, with no crash.
+- **One browser per session, still.** One process shared by everybody saves about 190 MB
+  more at three people. It would lose everybody's page in one crash and put every
+  project's sign-ins in one process. Not worth it.
+- **`chromium-headless-shell` is refused.** It is lighter (about 980 MB for three people),
+  and a profile moves to it and back with its sign-ins. But X answers 403 to it on its
+  sign-in page, where the full browser is served. Making it pass for something else is not
+  an option, and a project account is not worth the risk.
+- **No second engine for public pages.** Lightpanda, Obscura and Blood Browser were
+  measured on the same day; none is ready, and a second engine costs more than it saves.
 
 ### Access control
 
@@ -704,7 +741,7 @@ control, and sends back the `leaseToken` it was given.
    surface: the model may act while a person watches and trusts what they see. Confirm mode,
    the untrusted-page prompt rule, egress filtering and the epoch rules stay; captions must
    describe tool calls, never page text.
-3. **Resource cost on a small VPS.** Four Chromium sessions at 250 to 450 MB each, plus a
+3. **Resource cost on a small VPS.** Six Chromium sessions at 200 to 450 MB each, plus a
    screencast each, can exceed 2 GB and take the API down with it. Mitigation: existing
    container caps, 2 sessions per project, queue with a clear state, and a measured footprint
    in phase 1 before the panel ships.

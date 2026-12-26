@@ -172,7 +172,7 @@ test('browser status prints the access level and the start queue', async () => {
                 projectId: 'proj-1',
                 access: 'owners',
                 sessions: [{ name: 'default', createdAt: 1, updatedAt: 2 }],
-                queue: { live: 1, waiting: 2, maxLive: 4, maxWaiting: 16, maxWaitMs: 30_000 },
+                queue: { live: 1, waiting: 2, maxLive: 6, maxWaiting: 16, maxWaitMs: 30_000 },
             }),
         captured
     )
@@ -180,7 +180,7 @@ test('browser status prints the access level and the start queue', async () => {
     const rendered = captured.join('')
     expect(rendered).toContain('Only project owners open this browser.')
     expect(rendered).toContain('Sessions: default.')
-    expect(rendered).toContain('Live starts: 1 of 4. Waiting: 2 of 16.')
+    expect(rendered).toContain('Live starts: 1 of 6. Waiting: 2 of 16.')
 })
 
 test('browser tab open writes the project strip and reports where it landed', async () => {

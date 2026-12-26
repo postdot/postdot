@@ -953,7 +953,7 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
     {
         operationId: 'browserStart',
         guidance:
-            'Starts the project browser page. Four sessions run per installation, two per project and two per person: beyond that the call answers 202 with a queue position and a ticket. Poll browserQueueStatus with that ticket until it reports ready or live, then start again, or cancel with cancelBrowserStart. An API key drives the page but never receives a frame and never takes control. Needs the Labs feature assistant-browser and an API key with browser:write for this project.',
+            'Starts the project browser page. Six sessions run per installation, two per project and two per person: beyond that the call answers 202 with a queue position and a ticket. Poll browserQueueStatus with that ticket until it reports ready or live, then start again, or cancel with cancelBrowserStart. An API key drives the page but never receives a frame and never takes control. Needs the Labs feature assistant-browser and an API key with browser:write for this project.',
     },
     {
         operationId: 'browserQueueStatus',

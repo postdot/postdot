@@ -203,7 +203,7 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
          * below asks this gate instead of naming a role itself.
          */
         readonly browserAccess: ProjectBrowserAccessGate
-        /** The start queue: four live sessions, sixteen waiting, thirty seconds. */
+        /** The start queue: six live sessions, sixteen waiting, thirty seconds. */
         readonly queue: BrowserSessionQueue
         readonly labsSettings: Pick<InstallationLabsSettingsStore, 'isEnabled'>
         readonly sessions: ProjectBrowserSessionsStore | undefined
@@ -527,7 +527,7 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                     summary:
                         'Start a project browser session, waiting in line when the server is full',
                     description:
-                        'Ensures the named project browser session and starts its page. Four sessions run per installation, two per project and two per person: beyond that the request waits in line and answers 202 with its position, then 200 once a slot frees. Sixteen requests may wait, thirty seconds each, and a full queue answers 429 `browser_busy`. Cancel a waiting request with `cancelBrowserStart`. Needs `browser:write` for the project, or an editor session in Studio.',
+                        'Ensures the named project browser session and starts its page. Six sessions run per installation, two per project and two per person: beyond that the request waits in line and answers 202 with its position, then 200 once a slot frees. Sixteen requests may wait, thirty seconds each, and a full queue answers 429 `browser_busy`. Cancel a waiting request with `cancelBrowserStart`. Needs `browser:write` for the project, or an editor session in Studio.',
                     tags: ['Assistant browser'],
                 },
             },
