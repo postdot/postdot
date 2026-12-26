@@ -519,13 +519,14 @@ export function AssistantBrowserScreen({
                         }}>
                         <BarKey
                             icon="arrowLeft"
+                            mirrored={rtl}
                             label={say('browser_back')}
                             disabled={!reachable || (!now.still && live?.canBack !== true)}
                             onPress={() => void view.history('back')}
                         />
                         <BarKey
                             icon="arrowLeft"
-                            mirrored
+                            mirrored={!rtl}
                             label={say('browser_forward')}
                             disabled={!reachable || (!now.still && live?.canForward !== true)}
                             onPress={() => void view.history('forward')}
