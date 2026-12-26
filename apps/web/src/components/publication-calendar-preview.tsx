@@ -190,6 +190,7 @@ export function PublicationCalendarPreview({
                                 <IconButton
                                     label={m.common_close()}
                                     size="icon-sm"
+                                    tooltip={false}
                                     variant="ghost"
                                 />
                             }>
@@ -280,8 +281,9 @@ export function PublicationCalendarPreview({
                             })}
                         </ul>
                         <div
-                            className="min-h-0 flex-1 overflow-y-auto bg-surface-canvas px-5 py-4"
-                            data-calendar-preview-body="true">
+                            className="min-h-0 flex-1 overflow-y-auto bg-surface-canvas px-5 py-4 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                            data-calendar-preview-body="true"
+                            tabIndex={0}>
                             {['scheduled', 'ready'].includes(publication.state) &&
                             publication.deliveryMode === 'automatic' ? (
                                 <PublicationCadenceStatus
@@ -423,6 +425,7 @@ function MenuTrigger() {
                     data-calendar-preview-menu="true"
                     label={m.post_actions()}
                     size="icon-sm"
+                    tooltip={false}
                     variant="ghost">
                     <MenuDotsVerticalIcon aria-hidden="true" />
                 </IconButton>
