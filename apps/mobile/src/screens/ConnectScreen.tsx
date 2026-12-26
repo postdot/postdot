@@ -154,8 +154,9 @@ export function ConnectScreen() {
     const typedLink = useMemo(() => {
         const pasted = parseJoinLink(serverInput)
         if (pasted !== null) return pasted
-        return link !== null && normalizeServerUrl(serverInput) === link.serverUrl ? link : null
-    }, [serverInput, link])
+        const waiting = link ?? (join === null || serverUrl === null ? null : { serverUrl, join })
+        return normalizeServerUrl(serverInput) === waiting?.serverUrl ? (waiting ?? null) : null
+    }, [serverInput, link, join, serverUrl])
     const typedServer = typedLink?.serverUrl ?? normalizeServerUrl(serverInput)
 
     async function signInThroughBrowser(through: BrowserWay) {
