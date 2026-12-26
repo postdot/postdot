@@ -86,20 +86,23 @@ describe('Ghost Admin API key', () => {
 })
 
 describe('Ghost site URL', () => {
-    test('normalizes HTTPS origins', () => {
+    test('normalizes HTTPS origins and subdirectory paths', () => {
         expect(normalizeGhostSiteUrl('https://Blog.Example.test/')).toBe(
             'https://blog.example.test'
         )
         expect(normalizeGhostSiteUrl('https://example.ghost.io')).toBe('https://example.ghost.io')
+        expect(normalizeGhostSiteUrl('https://example.test/blog/')).toBe(
+            'https://example.test/blog'
+        )
         expect(normalizeGhostSiteUrl('http://localhost:2368')).toBe('http://localhost:2368')
         expect(isGhostSiteUrl('https://example.test')).toBe(true)
+        expect(isGhostSiteUrl('https://example.test/blog')).toBe(true)
     })
 
-    test('rejects non-origin and credentialed URLs', () => {
+    test('rejects insecure, credentialed, query, and fragment URLs', () => {
         const invalid = [
             'http://example.test',
             'https://user:secret@example.test',
-            'https://example.test/blog',
             'https://example.test/?draft=1',
             'https://example.test/#top',
             'ftp://example.test',

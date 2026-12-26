@@ -610,4 +610,70 @@ describe('custom HTTP retraction', () => {
         ).toMatchObject({ type: 'permanent_failure', code: 'invalid_request' })
         expect(requests).toEqual([])
     })
+
+    test('preserves endpoint base paths for webhook and mapped HTTP deliveries', async () => {
+        const { requester, requests } = createRequester({
+            status: 200,
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ id: 'remote-1' }),
+            bodyTruncated: false,
+        })
+        const transport = createCustomHttpTransport({
+            requester,
+            resolveHostname: endpointResolver,
+        })
+
+        const webhookResult = await transport.deliver(
+            createInput(
+                {
+                    kind: 'declarative_http',
+                    contractId: 'custom-webhook',
+                    revision: '1',
+                    mode: 'postdot_webhook',
+                },
+                {
+                    connection: {
+                        endpointUrl: 'https://receiver.example.test/social/',
+                        authentication: { kind: 'none' },
+                        secret,
+                    },
+                }
+            )
+        )
+        expect(webhookResult.type).toBe('published')
+        const mappedResult = await transport.deliver(
+            createInput(
+                {
+                    kind: 'declarative_http',
+                    contractId: 'custom-mapped',
+                    revision: '1',
+                    mode: 'mapped_http',
+                    request: {
+                        method: 'POST',
+                        path: ['v1', 'publish'],
+                        response: {
+                            successStatuses: [200],
+                            retryableStatuses: [429],
+                            rejectedStatuses: [400],
+                            ambiguousStatuses: [500],
+                            externalIdPointer: '/id',
+                        },
+                    },
+                },
+                {
+                    connection: {
+                        endpointUrl: 'https://receiver.example.test/social',
+                        authentication: { kind: 'none' },
+                        secret,
+                    },
+                }
+            )
+        )
+        expect(mappedResult.type).toBe('published')
+
+        expect(requests.map(request => request.url.href)).toEqual([
+            'https://receiver.example.test/social',
+            'https://receiver.example.test/social/v1/publish',
+        ])
+    })
 })

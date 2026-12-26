@@ -148,16 +148,16 @@ export function registerPublisherRoutes<const Routes extends Record<string, unkn
                 } catch {
                     return status(400, {
                         error: {
-                            code: 'invalid_connection',
+                            code: 'invalid_endpoint_url',
                             message:
-                                'The custom HTTP endpoint must be a valid origin-only HTTP URL',
+                                'The custom HTTP endpoint must be a valid HTTP or HTTPS URL without credentials, query, or fragment',
                         },
                     })
                 }
                 if (!isCustomHttpAuthentication(body.authentication)) {
                     return status(400, {
                         error: {
-                            code: 'invalid_connection',
+                            code: 'invalid_authentication',
                             message: 'The custom HTTP authentication configuration is invalid',
                         },
                     })
@@ -189,13 +189,14 @@ export function registerPublisherRoutes<const Routes extends Record<string, unkn
                     })
                 }
 
+                const normalizedEndpointPath = endpoint.url.pathname.replace(/\/+$/, '')
                 const connection = await publisherStore.createPublisherConnection({
                     projectId: params.projectId,
                     channelId: params.channelId,
                     subjectId: user.id,
                     kind: CUSTOM_HTTP_PUBLISHER_KIND,
                     credentialId: credential.credential.id,
-                    endpointUrl: endpoint.url.origin,
+                    endpointUrl: `${endpoint.url.origin}${normalizedEndpointPath}`,
                     authentication: body.authentication,
                     replaceNonActiveConnection,
                 })

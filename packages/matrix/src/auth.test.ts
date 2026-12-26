@@ -12,24 +12,27 @@ import {
 } from './index'
 
 describe('Matrix homeserver URL', () => {
-    test('accepts HTTPS and loopback HTTP and strips trailing slashes', () => {
+    test('accepts HTTPS and loopback HTTP, preserves base paths, and strips trailing slashes', () => {
         expect(normalizeMatrixHomeserverUrl('https://matrix.org')).toBe('https://matrix.org')
         expect(normalizeMatrixHomeserverUrl('https://matrix.org/')).toBe('https://matrix.org')
         expect(normalizeMatrixHomeserverUrl('https://chat.example.com///')).toBe(
             'https://chat.example.com'
         )
+        expect(normalizeMatrixHomeserverUrl('https://chat.example.com/matrix/')).toBe(
+            'https://chat.example.com/matrix'
+        )
         expect(normalizeMatrixHomeserverUrl('http://localhost:8008')).toBe('http://localhost:8008')
         expect(normalizeMatrixHomeserverUrl('http://127.0.0.1:8008/')).toBe('http://127.0.0.1:8008')
         expect(isMatrixHomeserverUrl('https://matrix.org')).toBe(true)
+        expect(isMatrixHomeserverUrl('https://chat.example.com/matrix')).toBe(true)
     })
 
-    test('rejects insecure, credentialed, query, fragment and path addresses', () => {
+    test('rejects insecure, credentialed, query, and fragment addresses', () => {
         for (const value of [
             'http://matrix.org',
             'https://user:secret@matrix.org',
             'https://matrix.org?x=1',
             'https://matrix.org#top',
-            'https://matrix.org/_matrix',
             'ftp://matrix.org',
             ' https://matrix.org',
             'matrix.org',

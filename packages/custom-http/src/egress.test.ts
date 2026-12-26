@@ -9,21 +9,30 @@ import {
 const publicResolver = async () => [{ address: '8.8.8.8', family: 4 as const }]
 
 describe('custom HTTP egress policy', () => {
-    test('normalizes origin-only HTTPS endpoints', () => {
+    test('normalizes HTTPS endpoints with and without a base path', () => {
         expect(normalizeCustomHttpEndpoint('https://Example.test')).toEqual({
             url: new URL('https://Example.test/'),
             hostname: 'example.test',
             port: 443,
             scheme: 'https',
         })
+        expect(normalizeCustomHttpEndpoint('https://Example.test/social/')).toEqual({
+            url: new URL('https://Example.test/social'),
+            hostname: 'example.test',
+            port: 443,
+            scheme: 'https',
+        })
     })
 
-    test('rejects credentials and endpoint paths', () => {
+    test('rejects credentials, query strings, and fragments', () => {
         expect(() => normalizeCustomHttpEndpoint('https://user:pass@example.test')).toThrow(
             'must not contain credentials'
         )
-        expect(() => normalizeCustomHttpEndpoint('https://example.test/publish')).toThrow(
-            'must contain only an origin'
+        expect(() => normalizeCustomHttpEndpoint('https://example.test/social?a=1')).toThrow(
+            'must not contain a query or fragment'
+        )
+        expect(() => normalizeCustomHttpEndpoint('https://example.test/social#top')).toThrow(
+            'must not contain a query or fragment'
         )
     })
 
