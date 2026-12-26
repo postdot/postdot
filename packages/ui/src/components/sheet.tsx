@@ -7,6 +7,7 @@ import { animate, useMotionValue, useMotionValueEvent, type Transition } from '.
 import { SPRINGS, useMotionPrefs } from '../motion/springs'
 import { Button } from './button'
 import { DialogCloseLabel } from './dialog-close-label'
+import { RememberOpener, resolveOpenerFocus } from './opener-focus'
 import { resolveSheetDismiss } from './sheet-gesture'
 
 interface SheetPresence {
@@ -149,14 +150,6 @@ interface SheetDrag {
     moved: boolean
 }
 
-function RememberSheetOpener({ opener }: { opener: React.RefObject<Element | null> }) {
-    const [focused] = React.useState(() => document.activeElement)
-    React.useLayoutEffect(() => {
-        opener.current = focused
-    }, [focused, opener])
-    return null
-}
-
 function SheetContent({
     className,
     children,
@@ -195,14 +188,7 @@ function SheetContent({
     )
 
     function returnToOpener() {
-        const active = document.activeElement
-        if (active !== null && active !== document.body && !panelRef.current?.contains(active)) {
-            return false
-        }
-        const element = opener.current
-        return element instanceof HTMLElement && element !== document.body && element.isConnected
-            ? element
-            : true
+        return resolveOpenerFocus(panelRef.current, opener.current)
     }
     const track = useMotionValue(0)
     const dragRef = React.useRef<SheetDrag | null>(null)
@@ -408,7 +394,7 @@ function SheetContent({
                     className
                 )}
                 {...props}>
-                <RememberSheetOpener opener={opener} />
+                <RememberOpener opener={opener} />
                 {children}
                 {showCloseButton && (
                     <SheetPrimitive.Close

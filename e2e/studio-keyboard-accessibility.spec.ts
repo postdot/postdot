@@ -24,6 +24,17 @@ test('write, choose channels and schedule a post using only the keyboard', async
         page.getByRole('button', { name: en.publication_new_common_tab, exact: true })
     ).toHaveAttribute('aria-pressed', 'true')
 
+    // Opening a dialog with an auto-focused field and pressing Escape returns focus to its trigger.
+    const newChannelTrigger = page.getByRole('button', {
+        name: en.channel_new_ellipsis,
+        exact: true,
+    })
+    await newChannelTrigger.press('Enter')
+    await expect(page.getByRole('dialog')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(newChannelTrigger).toBeFocused()
+
     // Write post body via keyboard.
     const textbox = page.getByRole('textbox', {
         name: en.publication_new_source_content,

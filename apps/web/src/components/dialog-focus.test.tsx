@@ -1,23 +1,13 @@
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test } from 'bun:test'
 
 import { GlobalRegistrator } from '@happy-dom/global-registrator'
-import type * as DialogNamespace from '@postdot/ui/components/dialog'
-import type * as DialogCloseLabelNamespace from '@postdot/ui/components/dialog-close-label'
-import type * as SheetNamespace from '@postdot/ui/components/sheet'
-import { act, useState } from 'react'
+import { RememberOpener, resolveOpenerFocus } from '@postdot/ui/components/opener-focus'
+import { act, useRef, useState } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 
-let DialogModule: typeof DialogNamespace
-let DialogCloseLabelModule: typeof DialogCloseLabelNamespace
-let SheetModule: typeof SheetNamespace
-
-beforeAll(async () => {
+beforeAll(() => {
     GlobalRegistrator.register()
     Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
-    // Base UI reads DOM availability when its modules load, so register Happy DOM first.
-    DialogModule = await import('@postdot/ui/components/dialog')
-    DialogCloseLabelModule = await import('@postdot/ui/components/dialog-close-label')
-    SheetModule = await import('@postdot/ui/components/sheet')
 })
 
 afterAll(() => {
@@ -41,26 +31,31 @@ afterEach(async () => {
     container.remove()
 })
 
-test('closing a dialog with an auto-focused field returns focus to the button that opened it', async () => {
-    const { Dialog, DialogContent, DialogTitle } = DialogModule
-    const { DialogCloseLabel } = DialogCloseLabelModule
-    let setDialogOpen: (value: boolean) => void = () => {}
+test('opener focus is recorded before an auto-focused field steals focus and returned on close', async () => {
+    let openPanel: (value: boolean) => void = () => {}
+    let readFocusTarget: () => HTMLElement | boolean = () => true
 
     function Fixture() {
         const [open, setOpen] = useState(false)
-        setDialogOpen = setOpen
+        const opener = useRef<Element | null>(null)
+        const panel = useRef<HTMLDivElement | null>(null)
+        openPanel = setOpen
+        readFocusTarget = () => resolveOpenerFocus(panel.current, opener.current)
         return (
-            <DialogCloseLabel value="Dismiss">
-                <button data-testid="opener" onClick={() => setOpen(true)} type="button">
-                    Open dialog
+            <div>
+                <button data-testid="opener" type="button">
+                    Open
                 </button>
-                <Dialog open={open} onOpenChange={setOpen}>
-                    <DialogContent>
-                        <DialogTitle>Edit item</DialogTitle>
+                <button data-testid="other" type="button">
+                    Other
+                </button>
+                {open ? (
+                    <div ref={panel} role="dialog">
+                        <RememberOpener opener={opener} />
                         <input autoFocus data-testid="field" />
-                    </DialogContent>
-                </Dialog>
-            </DialogCloseLabel>
+                    </div>
+                ) : null}
+            </div>
         )
     }
 
@@ -69,72 +64,25 @@ test('closing a dialog with an auto-focused field returns focus to the button th
     })
 
     const opener = container.querySelector<HTMLButtonElement>('[data-testid="opener"]')!
+    const other = container.querySelector<HTMLButtonElement>('[data-testid="other"]')!
     opener.focus()
-
-    await act(async () => {
-        setDialogOpen(true)
-    })
-
-    const field = document.querySelector<HTMLInputElement>('[data-testid="field"]')
-    const closeButton = document.querySelector<HTMLButtonElement>('button[aria-label="Dismiss"]')
-    expect(closeButton).not.toBeNull()
-    expect(document.activeElement).toBe(field)
-
-    await act(async () => {
-        setDialogOpen(false)
-    })
-    await act(async () => {
-        await new Promise(resolve => setTimeout(resolve, 20))
-    })
-
     expect(document.activeElement).toBe(opener)
-})
-
-test('closing a sheet with an auto-focused field uses the localized close label and returns focus to its opener', async () => {
-    const { Sheet, SheetContent, SheetTitle } = SheetModule
-    const { DialogCloseLabel } = DialogCloseLabelModule
-    let setSheetOpen: (value: boolean) => void = () => {}
-
-    function Fixture() {
-        const [open, setOpen] = useState(false)
-        setSheetOpen = setOpen
-        return (
-            <DialogCloseLabel value="Dismiss">
-                <button data-testid="opener" onClick={() => setOpen(true)} type="button">
-                    Open sheet
-                </button>
-                <Sheet open={open} onOpenChange={setOpen}>
-                    <SheetContent>
-                        <SheetTitle>Details</SheetTitle>
-                        <input autoFocus data-testid="field" />
-                    </SheetContent>
-                </Sheet>
-            </DialogCloseLabel>
-        )
-    }
 
     await act(async () => {
-        root.render(<Fixture />)
+        openPanel(true)
     })
 
-    const opener = container.querySelector<HTMLButtonElement>('[data-testid="opener"]')!
-    opener.focus()
-
-    await act(async () => {
-        setSheetOpen(true)
-    })
-
-    const field = document.querySelector<HTMLInputElement>('[data-testid="field"]')
-    const closeButton = document.querySelector<HTMLButtonElement>('button[aria-label="Dismiss"]')
-    expect(closeButton).not.toBeNull()
+    // The auto-focused field inside the panel now owns focus, yet closing returns to the opener.
+    const field = container.querySelector<HTMLInputElement>('[data-testid="field"]')!
     expect(document.activeElement).toBe(field)
+    expect(readFocusTarget()).toBe(opener)
 
-    await act(async () => {
-        setSheetOpen(false)
-    })
-    await act(async () => {
-        await new Promise(resolve => setTimeout(resolve, 20))
-    })
+    // If focus already moved to another control outside the panel, closing leaves it there.
+    other.focus()
+    expect(readFocusTarget()).toBe(false)
 
-    expect(document.activeElement).toBe(opener)
+    // If the opener was removed from the document before closing, fall back to the primitive default.
+    field.focus()
+    opener.remove()
+    expect(readFocusTarget()).toBe(true)
 })
