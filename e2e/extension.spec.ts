@@ -80,7 +80,9 @@ async function pressIcon(page: Page, extensionId: string) {
     )
 }
 
-test('keeps a page, a selection and a picture as a draft, then an idea', async ({}, testInfo) => {
+test('keeps a page, a selection and a picture as a draft, then an idea', async ({
+    browserName: _browserName,
+}, testInfo) => {
     test.setTimeout(60_000)
     const { context, extensionId } = await launch()
     try {
