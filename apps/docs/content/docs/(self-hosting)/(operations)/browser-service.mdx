@@ -13,7 +13,7 @@ requirement 5](/docs/reverse-proxy#proxy-requirements).
 A project browser is a shared credential, so **Settings → Installation → General → Labs** offers
 **Project browser access**: **Editors and owners** (the default) or **Owners only**. Change
 it at runtime from Studio, `postdot settings browser-access owners`, MCP or
-`PUT /api/settings/labs`; `POSTDOT_BROWSER_ACCESS` only seeds the first value. Four browser
+`PUT /api/settings/labs`; `POSTDOT_BROWSER_ACCESS` only seeds the first value. Six browser
 sessions run at once per installation, two per project and two per person, with sixteen
 requests waiting thirty seconds at most. The waiting queue is counted per API process, so
 a deployment with several API processes keeps one line per process. See
@@ -100,14 +100,17 @@ seccomp profile in either case. See the Kubernetes
 
 The manifest requests 250m CPU and 512Mi memory, then caps the service at 2 CPUs and 2G memory. Those CPU and memory limits match Compose.
 
-A live browser session uses roughly 250 to 450 MB of memory, and a busy page can grow
+A live browser session uses roughly 200 to 450 MB of memory, and a busy page can grow
 beyond that over hours. After one hour of use, at the first gap with no command, panel
 input, or frame changes for two minutes, the sidecar closes and reopens the session's
 browser with its tabs restored and sign-ins kept, so memory stays near the starting cost
 instead of growing all day, even when a panel stays open. Text typed but not submitted
-and page session storage do not survive the restart. The 2G limit fits one busy session
-with room for light ones. If four sessions run busy pages at the same time, raise the
-limit to 3G or 4G. Set `POSTDOT_BROWSER_MAX_PROFILE_AGE_MS` and
+and page session storage do not survive the restart. Measured with two heavy pages
+per person, one person takes about 450 MB, three about 1.1 GB, and six peak near 1.8 GB,
+so the 2G limit fits them. From 80% of the limit, the sidecar puts hidden tabs to sleep
+after 15 seconds and closes browsers unused for one minute, then answers that the browser
+is busy instead of opening one more. Raise the limit to 3G or 4G if people often meet
+that answer. Set `POSTDOT_BROWSER_MAX_PROFILE_AGE_MS` and
 `POSTDOT_BROWSER_RECYCLE_QUIET_MS` to millisecond values to change the recycle age and
 quiet gap.
 

@@ -158,18 +158,22 @@ workflow.
 
 ## Cost and limits
 
-A live Chromium session uses roughly 250 to 450 MB of memory, plus the encode time for
+A live Chromium session uses roughly 200 to 450 MB of memory, plus the encode time for
 each frame, so the limits keep a small server responsive:
 
 | Limit           | Value                                                                                                           |
 | --------------- | --------------------------------------------------------------------------------------------------------------- |
-| Live sessions   | 4 per installation, 2 per project, 2 per person                                                                 |
+| Live sessions   | 6 per installation, 2 per project, 2 per person                                                                 |
 | Waiting starts  | 16, thirty seconds at most                                                                                      |
 | Viewers         | 3 watching and 1 controlling each session                                                                       |
 | Tabs            | 12 per strip                                                                                                    |
 | Live pages      | 8 per project session, including the opener                                                                     |
+| Sleeping tabs   | a tab out of sight for five minutes closes its page and opens it again, at the same place, when you show it     |
 | Idle            | a session closes its page after five minutes without viewers or commands                                        |
 | Browser restart | one hour after a session starts, at the first quiet gap; sign-ins and tabs stay, typed-but-unsent input is lost |
+
+A tab never sleeps while it holds text you typed, asks for a password or a code, plays
+sound, or belongs to a sign-in window, nor while you hold control.
 
 A start beyond the live limit waits in line, and Studio shows **Starting the browser,
 position 2** with **Cancel**, which removes the request. A full queue or a wait past thirty
