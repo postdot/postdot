@@ -1,3 +1,4 @@
+import { foldSearchText } from '@postdot/core/settings-search'
 import { Button } from '@postdot/ui/components/button'
 import {
     Dialog,
@@ -92,9 +93,9 @@ export function ImageDesignsLibrary({
             />
         )
 
-    const wanted = search.trim().toLocaleLowerCase()
+    const wanted = foldSearchText(search.trim())
     const shown = designs
-        .filter(({ name }) => name.toLocaleLowerCase().includes(wanted))
+        .filter(({ name }) => foldSearchText(name).includes(wanted))
         .filter(({ isTemplate }) => kind === 'all' || isTemplate === (kind === 'template'))
         .toSorted(SORTS[sort][1])
     const filters: FilterGroup[] = [

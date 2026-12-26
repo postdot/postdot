@@ -1844,7 +1844,7 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "1 پروژه",
+                "countPlural=one": "{cE} پروژه",
                 "countPlural=other": "{cE} پروژه"
             }
         }
@@ -1859,7 +1859,7 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "1 پروژه: {projects}",
+                "countPlural=one": "{cE} پروژه: {projects}",
                 "countPlural=other": "{cE} پروژه: {projects}"
             }
         }
@@ -1873,7 +1873,7 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "1 پروژه",
+                "countPlural=one": "{cE} پروژه",
                 "countPlural=other": "{cE} پروژه"
             }
         }
@@ -1888,7 +1888,7 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "1 کنش",
+                "countPlural=one": "{cE} کنش",
                 "countPlural=other": "{cE} کنش"
             }
         }
@@ -2279,7 +2279,7 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "1 مورد دیگر",
+                "countPlural=one": "{cE} مورد دیگر",
                 "countPlural=other": "{cE} مورد دیگر"
             }
         }
@@ -3871,7 +3871,7 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "1 مورد دیگر",
+                "countPlural=one": "{cE} مورد دیگر",
                 "countPlural=other": "{cE} مورد دیگر"
             }
         }
@@ -5443,7 +5443,7 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "1 پروژه",
+                "countPlural=one": "{cE} پروژه",
                 "countPlural=other": "{cE} پروژه"
             }
         }
@@ -5471,7 +5471,7 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "1 از {mE} پروژه انتخاب شد",
+                "countPlural=one": "{cE} از {mE} پروژه انتخاب شد",
                 "countPlural=other": "{cE} از {mE} پروژه انتخاب شد"
             }
         }
@@ -5521,7 +5521,17 @@
     "checklist_action_draft": "نوشتن پست",
     "checklist_action_schedule": "زمان‌بندی",
     "checklist_action_connect": "اتصال",
-    "projects_home_summary_projects": "{count} پروژه",
+    "projects_home_summary_projects": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
+            "selectors": ["countPlural"],
+            "match": { "countPlural=one": "{cE} پروژه", "countPlural=other": "{cE} پروژه" }
+        }
+    ],
     "projects_home_summary_published_week": "{count} انتشار این هفته",
     "projects_home_summary_attention_clear": "چیزی نیازمند توجه نیست",
     "projects_home_summary_attention": "{count} برای بررسی",

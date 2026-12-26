@@ -2457,7 +2457,13 @@
     "projects_home_review_count": "{count} 个待核对",
     "projects_home_summary_attention": "{count} 项待查看",
     "projects_home_summary_attention_clear": "无需处理",
-    "projects_home_summary_projects": "{count} 个项目",
+    "projects_home_summary_projects": {
+        "by": "count",
+        "forms": {
+            "one": "1 个项目",
+            "other": "{count} 个项目"
+        }
+    },
     "projects_home_summary_published_week": "本周已发布 {count} 条",
     "projects_home_uncertain_count": "{count} 个未确认",
     "provider_apps_active": "启用中",

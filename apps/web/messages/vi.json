@@ -5521,7 +5521,17 @@
     "checklist_action_draft": "Viết bài đăng",
     "checklist_action_schedule": "Lên lịch",
     "checklist_action_connect": "Kết nối",
-    "projects_home_summary_projects": "{count} dự án",
+    "projects_home_summary_projects": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": { "countPlural=one": "1 dự án", "countPlural=other": "{c} dự án" }
+        }
+    ],
     "projects_home_summary_published_week": "{count} đã đăng tuần này",
     "projects_home_summary_attention_clear": "không gì cần xử lý",
     "projects_home_summary_attention": "{count} cần xem",

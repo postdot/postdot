@@ -273,8 +273,8 @@ export function DashboardSearch({
     const matchingShortcuts = allShortcuts.filter(item => {
         if (isShortcutsMode) return true
         if (!searching || scope !== 'all') return false
-        const text = `${item.title()} ${item.keywords}`.toLowerCase()
-        return text.includes(needle.toLowerCase())
+        const text = foldSearchText(`${item.title()} ${item.keywords}`)
+        return text.includes(foldSearchText(needle))
     })
 
     function go(href: string) {

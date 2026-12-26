@@ -1924,7 +1924,7 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "1 проект",
+                "countPlural=one": "{c} проект",
                 "countPlural=few": "{c} проекта",
                 "countPlural=many": "{c} проектов",
                 "countPlural=other": "{c} проекта"
@@ -1941,7 +1941,7 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "1 проект: {projects}",
+                "countPlural=one": "{c} проект: {projects}",
                 "countPlural=few": "{c} проекта: {projects}",
                 "countPlural=many": "{c} проектов: {projects}",
                 "countPlural=other": "{c} проекта: {projects}"
@@ -1957,7 +1957,7 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "1 проект",
+                "countPlural=one": "{c} проект",
                 "countPlural=few": "{c} проекта",
                 "countPlural=many": "{c} проектов",
                 "countPlural=other": "{c} проекта"
@@ -1974,7 +1974,7 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "1 действие",
+                "countPlural=one": "{c} действие",
                 "countPlural=few": "{c} действия",
                 "countPlural=many": "{c} действий",
                 "countPlural=other": "{c} действия"
@@ -2371,7 +2371,7 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "ещё 1",
+                "countPlural=one": "ещё {c}",
                 "countPlural=few": "ещё {c}",
                 "countPlural=many": "ещё {c}",
                 "countPlural=other": "ещё {c}"
@@ -4015,7 +4015,7 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "ещё 1",
+                "countPlural=one": "ещё {c}",
                 "countPlural=few": "ещё {c}",
                 "countPlural=many": "ещё {c}",
                 "countPlural=other": "ещё {c}"
@@ -5625,7 +5625,7 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "1 проект",
+                "countPlural=one": "{c} проект",
                 "countPlural=few": "{c} проекта",
                 "countPlural=many": "{c} проектов",
                 "countPlural=other": "{c} проекта"
@@ -5655,7 +5655,7 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Выбран 1 из {m} проектов",
+                "countPlural=one": "Выбран {c} из {m} проектов",
                 "countPlural=few": "Выбрано {c} из {m} проектов",
                 "countPlural=many": "Выбрано {c} из {m} проектов",
                 "countPlural=other": "Выбрано {c} из {m} проектов"
@@ -5707,7 +5707,22 @@
     "checklist_action_draft": "Написать пост",
     "checklist_action_schedule": "Запланировать",
     "checklist_action_connect": "Подключить",
-    "projects_home_summary_projects": "{count} проектов",
+    "projects_home_summary_projects": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} проект",
+                "countPlural=few": "{c} проекта",
+                "countPlural=many": "{c} проектов",
+                "countPlural=other": "{c} проекта"
+            }
+        }
+    ],
     "projects_home_summary_published_week": "{count} опубликовано на этой неделе",
     "projects_home_summary_attention_clear": "ничего не требует внимания",
     "projects_home_summary_attention": "{count} нужно посмотреть",

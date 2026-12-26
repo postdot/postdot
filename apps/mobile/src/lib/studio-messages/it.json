@@ -2497,7 +2497,14 @@
     "projects_home_review_count": "{count} da revisionare",
     "projects_home_summary_attention": "{count} da controllare",
     "projects_home_summary_attention_clear": "nulla richiede attenzione",
-    "projects_home_summary_projects": "{count} progetti",
+    "projects_home_summary_projects": {
+        "by": "count",
+        "forms": {
+            "one": "1 progetto",
+            "many": "{count} progetti",
+            "other": "{count} progetti"
+        }
+    },
     "projects_home_summary_published_week": "{count} pubblicate questa settimana",
     "projects_home_uncertain_count": "{count} senza conferma",
     "provider_apps_active": "Attiva",

@@ -2457,7 +2457,13 @@
     "projects_home_review_count": "{count} inceleme bekliyor",
     "projects_home_summary_attention": "{count} bakılacak",
     "projects_home_summary_attention_clear": "dikkat isteyen yok",
-    "projects_home_summary_projects": "{count} proje",
+    "projects_home_summary_projects": {
+        "by": "count",
+        "forms": {
+            "one": "1 proje",
+            "other": "{count} proje"
+        }
+    },
     "projects_home_summary_published_week": "Bu hafta {count} yayınlandı",
     "projects_home_uncertain_count": "{count} doğrulanamadı",
     "provider_apps_active": "Etkin",

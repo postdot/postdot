@@ -5515,7 +5515,17 @@
     "checklist_action_draft": "เขียนโพสต์",
     "checklist_action_schedule": "ตั้งเวลา",
     "checklist_action_connect": "เชื่อมต่อ",
-    "projects_home_summary_projects": "{count} โปรเจกต์",
+    "projects_home_summary_projects": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": { "countPlural=one": "1 โปรเจกต์", "countPlural=other": "{c} โปรเจกต์" }
+        }
+    ],
     "projects_home_summary_published_week": "เผยแพร่ {count} รายการในสัปดาห์นี้",
     "projects_home_summary_attention_clear": "ไม่มีอะไรต้องดูแล",
     "projects_home_summary_attention": "ต้องดู {count} รายการ",

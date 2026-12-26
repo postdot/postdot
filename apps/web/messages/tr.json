@@ -5521,7 +5521,17 @@
     "checklist_action_draft": "Gönderi yaz",
     "checklist_action_schedule": "Planla",
     "checklist_action_connect": "Bağla",
-    "projects_home_summary_projects": "{count} proje",
+    "projects_home_summary_projects": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": { "countPlural=one": "1 proje", "countPlural=other": "{c} proje" }
+        }
+    ],
     "projects_home_summary_published_week": "Bu hafta {count} yayınlandı",
     "projects_home_summary_attention_clear": "dikkat isteyen yok",
     "projects_home_summary_attention": "{count} bakılacak",

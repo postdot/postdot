@@ -5523,7 +5523,17 @@
     "checklist_action_draft": "Beitrag schreiben",
     "checklist_action_schedule": "Einplanen",
     "checklist_action_connect": "Verbinden",
-    "projects_home_summary_projects": "{count} Projekte",
+    "projects_home_summary_projects": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": { "countPlural=one": "1 Projekt", "countPlural=other": "{c} Projekte" }
+        }
+    ],
     "projects_home_summary_published_week": "{count} diese Woche veröffentlicht",
     "projects_home_summary_attention_clear": "nichts braucht Aufmerksamkeit",
     "projects_home_summary_attention": "Prüfung bei {count} nötig",

@@ -13,6 +13,7 @@ import {
     assistantProviderDisplayName,
     type AssistantProviderKind,
 } from '@postdot/core/assistant-models'
+import { foldSearchText } from '@postdot/core/settings-search'
 import { Button } from '@postdot/ui/components/button'
 import { Checkbox } from '@postdot/ui/components/checkbox'
 import {
@@ -96,12 +97,13 @@ export function AssistantConnectionDialog({
 
     const filteredCatalog = useMemo(() => {
         const list = catalog.data?.models ?? []
-        const query = catalogSearch.trim().toLowerCase()
+        const query = foldSearchText(catalogSearch.trim())
         if (query === '') return list.slice(0, 12)
         return list
             .filter(
                 item =>
-                    item.id.toLowerCase().includes(query) || item.name.toLowerCase().includes(query)
+                    foldSearchText(item.id).includes(query) ||
+                    foldSearchText(item.name).includes(query)
             )
             .slice(0, 20)
     }, [catalog.data?.models, catalogSearch])

@@ -27,7 +27,7 @@ export function EditorHeader({
     readonly children?: ReactNode
 }) {
     return (
-        <header className="flex h-12 shrink-0 items-center gap-1 bg-surface-raised px-2 max-md:gap-0">
+        <header className="flex min-h-12 shrink-0 flex-wrap items-center gap-1 bg-surface-raised px-2 py-1 max-md:gap-x-0">
             <IconButton
                 type="button"
                 variant="ghost"

@@ -5515,7 +5515,17 @@
     "checklist_action_draft": "撰写帖子",
     "checklist_action_schedule": "排期",
     "checklist_action_connect": "连接",
-    "projects_home_summary_projects": "{count} 个项目",
+    "projects_home_summary_projects": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": { "countPlural=one": "1 个项目", "countPlural=other": "{c} 个项目" }
+        }
+    ],
     "projects_home_summary_published_week": "本周已发布 {count} 条",
     "projects_home_summary_attention_clear": "无需处理",
     "projects_home_summary_attention": "{count} 项待查看",

@@ -2457,7 +2457,13 @@
     "projects_home_review_count": "{count} to review",
     "projects_home_summary_attention": "{count} to look at",
     "projects_home_summary_attention_clear": "nothing needs attention",
-    "projects_home_summary_projects": "{count} projects",
+    "projects_home_summary_projects": {
+        "by": "count",
+        "forms": {
+            "one": "1 project",
+            "other": "{count} projects"
+        }
+    },
     "projects_home_summary_published_week": "{count} published this week",
     "projects_home_uncertain_count": "{count} could not be confirmed",
     "provider_apps_active": "Active",

@@ -2457,7 +2457,13 @@
     "projects_home_review_count": "ต้องตรวจ {count} รายการ",
     "projects_home_summary_attention": "ต้องดู {count} รายการ",
     "projects_home_summary_attention_clear": "ไม่มีอะไรต้องดูแล",
-    "projects_home_summary_projects": "{count} โปรเจกต์",
+    "projects_home_summary_projects": {
+        "by": "count",
+        "forms": {
+            "one": "1 โปรเจกต์",
+            "other": "{count} โปรเจกต์"
+        }
+    },
     "projects_home_summary_published_week": "เผยแพร่ {count} รายการในสัปดาห์นี้",
     "projects_home_uncertain_count": "ยืนยันไม่ได้ {count} รายการ",
     "provider_apps_active": "ใช้งานอยู่",

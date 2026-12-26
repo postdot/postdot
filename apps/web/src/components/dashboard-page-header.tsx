@@ -35,10 +35,10 @@ export function DashboardPageHeader({
             {tabs ? <div className="mb-6 min-w-0">{tabs}</div> : null}
             {back !== undefined ? <div className="-ms-2 mb-1 flex min-w-0">{back}</div> : null}
             <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2">
-                {/* On a phone the action keeps the title's row and the aside takes the next one. */}
+                {/* Keep the action beside the title when both fit. Wrap before splitting a long word. */}
                 <div className="contents page-sm:flex page-sm:min-w-0 page-sm:flex-wrap page-sm:items-center page-sm:gap-x-4 page-sm:gap-y-2">
                     <h1
-                        className="line-clamp-2 min-w-0 flex-1 break-words page-sm:flex-initial font-heading text-2xl leading-tight font-semibold"
+                        className="line-clamp-2 min-w-0 max-w-full flex-auto break-words page-sm:flex-initial font-heading text-2xl leading-tight font-semibold"
                         dir="auto">
                         {title}
                     </h1>
