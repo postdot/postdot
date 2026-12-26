@@ -99,7 +99,7 @@ async function createApiKey(
 ) {
     const response = await sessionRequest(app, '/api/api-keys', cookie, {
         method: 'POST',
-        body: JSON.stringify({ projectIds }),
+        body: JSON.stringify({ actionAccess: null, projectIds }),
     })
     expect(response.status).toBe(201)
     return ((await response.json()) as { token: string }).token

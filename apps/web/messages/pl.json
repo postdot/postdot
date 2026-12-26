@@ -1964,25 +1964,6 @@
             }
         }
     ],
-    "api_keys_capability_all_chip": "Wszystkie akcje",
-    "api_keys_capability_limited_chip": [
-        {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural",
-                "local c = count: number numberingSystem=latn"
-            ],
-            "selectors": ["countPlural"],
-            "match": {
-                "countPlural=one": "1 akcja",
-                "countPlural=few": "{c} akcje",
-                "countPlural=many": "{c} akcji",
-                "countPlural=other": "{c} akcji"
-            }
-        }
-    ],
-    "api_keys_action_access": "Akcje",
-    "api_keys_action_access_all": "Wszystkie akcje dostępne na moim koncie",
     "api_keys_action_access_selected": "Tylko wybrane akcje",
     "api_keys_action_access_summary": "Ograniczone do: {actions}",
     "api_keys_action_read_project": "Przeczytaj dane projektu",
@@ -2039,8 +2020,6 @@
     "oauth_consent_projects": "Projekty",
     "oauth_consent_projects_help": "Wybierz przynajmniej jeden projekt.",
     "oauth_consent_actions": "Akcje w wybranych projektach",
-    "oauth_consent_publish": "Pozwól mu publikować za Ciebie",
-    "oauth_consent_publish_description": "Domyślnie wyłączone. Połączenie może odczytywać projekty i edytować szkice. Nie może publikować ani planować, dopóki tego nie włączysz.",
     "oauth_consent_approve": "Zezwól na połączenie",
     "oauth_consent_deny": "Odrzuć",
     "oauth_consent_unavailable_title": "To żądanie nie jest już dostępne",
@@ -2084,8 +2063,6 @@
     "agent_connect_description": "Połącz asystenta z Postdot w około minutę.",
     "agent_connect_pick_agent": "Wybierz swojego agenta",
     "agent_connect_choose_first": "Wybierz agenta, aby kontynuować.",
-    "agent_connect_allow_publishing": "Zaawansowane: pozwól mu opublikować za Ciebie",
-    "agent_connect_allow_publishing_description": "Domyślnie wyłączone. Klucz odczytuje projekty oraz przygotowuje i edytuje szkice. Nie może publikować ani planować, dopóki tego nie włączysz.",
     "agent_connect_prompt_label": "Wklej to do swojego agenta",
     "agent_connect_show_full_prompt": "Pokaż pełny monit",
     "agent_connect_hide_full_prompt": "Ukryj klucz",
@@ -6761,5 +6738,18 @@
     "past_posts_remove_network_message": "Nic nie znika z {network}.",
     "past_posts_removed_label": "Usunięto zaimportowane posty",
     "past_posts_imported_label": "Zaimportowany",
-    "activity_past_posts_imported_message": "Pobrane dawne posty: {count}"
+    "activity_past_posts_imported_message": "Pobrane dawne posty: {count}",
+    "agent_autonomy_label": "Jak daleko może się posunąć",
+    "agent_autonomy_drafts_label": "Tylko szkice",
+    "agent_autonomy_drafts_description": "Pisze szkice. Reszta należy do Ciebie.",
+    "agent_autonomy_asks_label": "Przygotowuje i pyta",
+    "agent_autonomy_asks_description": "Pisze szkice i prosi o zatwierdzenie. Bez niego nic nie trafia do planu.",
+    "agent_autonomy_full_label": "Planuje i publikuje",
+    "agent_autonomy_full_description": "Robi wszystko bez pytania.",
+    "agent_autonomy_read_label": "Tylko odczyt",
+    "agent_administration_label": "Administracja",
+    "agent_administration_description": "Osoby, klucze API, przestrzenie robocze, ustawienia instalacji i trwałe usuwanie.",
+    "api_keys_action_write_drafts_label": "Pisanie szkiców",
+    "activity_agent_for_person_label": "{agent}, w imieniu: {person}",
+    "approval_requests_asked_by_label": "Prosi: {name}"
 }

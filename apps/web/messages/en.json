@@ -1880,23 +1880,6 @@
             }
         }
     ],
-    "api_keys_capability_all_chip": "All actions",
-    "api_keys_capability_limited_chip": [
-        {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural",
-                "local c = count: number numberingSystem=latn"
-            ],
-            "selectors": ["countPlural"],
-            "match": {
-                "countPlural=one": "1 action",
-                "countPlural=other": "{c} actions"
-            }
-        }
-    ],
-    "api_keys_action_access": "Actions",
-    "api_keys_action_access_all": "All actions available to my account",
     "api_keys_action_access_selected": "Only selected actions",
     "api_keys_action_access_summary": "Limited to: {actions}",
     "api_keys_action_read_project": "Read project data",
@@ -1953,8 +1936,6 @@
     "oauth_consent_projects": "Projects",
     "oauth_consent_projects_help": "Select at least one project.",
     "oauth_consent_actions": "Actions in the selected projects",
-    "oauth_consent_publish": "Let it publish for you",
-    "oauth_consent_publish_description": "Off by default. This connection can read your projects and prepare and edit drafts. It cannot publish, schedule, or move scheduled work until you turn this on.",
     "oauth_consent_approve": "Allow connection",
     "oauth_consent_deny": "Deny",
     "oauth_consent_unavailable_title": "This request is no longer available",
@@ -1998,8 +1979,6 @@
     "agent_connect_description": "Connect an assistant to Postdot in about a minute.",
     "agent_connect_pick_agent": "Pick your agent",
     "agent_connect_choose_first": "Choose an agent to continue.",
-    "agent_connect_allow_publishing": "Advanced: let it publish for you",
-    "agent_connect_allow_publishing_description": "Off by default. This key can read your projects and prepare and edit drafts, but it cannot publish, schedule, or move scheduled work until you turn this on.",
     "agent_connect_prompt_label": "Paste this into your agent",
     "agent_connect_show_full_prompt": "Show full prompt",
     "agent_connect_hide_full_prompt": "Hide the key",
@@ -5536,7 +5515,10 @@
                 "local c = count: number numberingSystem=latn"
             ],
             "selectors": ["countPlural"],
-            "match": { "countPlural=one": "1 project", "countPlural=other": "{c} projects" }
+            "match": {
+                "countPlural=one": "1 project",
+                "countPlural=other": "{c} projects"
+            }
         }
     ],
     "projects_home_summary_published_week": "{count} published this week",
@@ -6560,5 +6542,18 @@
     "past_posts_remove_network_message": "Nothing is removed from {network}.",
     "past_posts_removed_label": "Imported posts removed",
     "past_posts_imported_label": "Imported",
-    "activity_past_posts_imported_message": "Past posts brought: {count}"
+    "activity_past_posts_imported_message": "Past posts brought: {count}",
+    "agent_autonomy_label": "How far it may go",
+    "agent_autonomy_drafts_label": "Drafts only",
+    "agent_autonomy_drafts_description": "Writes drafts. The rest is up to you.",
+    "agent_autonomy_asks_label": "Prepares and asks",
+    "agent_autonomy_asks_description": "Writes drafts and asks for approval. Nothing is planned without it.",
+    "agent_autonomy_full_label": "Plans and publishes",
+    "agent_autonomy_full_description": "Goes all the way without asking.",
+    "agent_autonomy_read_label": "Read only",
+    "agent_administration_label": "Administration",
+    "agent_administration_description": "People, API keys, workspaces, installation settings, and deleting for good.",
+    "api_keys_action_write_drafts_label": "Write drafts",
+    "activity_agent_for_person_label": "{agent}, for {person}",
+    "approval_requests_asked_by_label": "Asked by {name}"
 }

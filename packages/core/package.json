@@ -8,6 +8,7 @@
     "sideEffects": false,
     "exports": {
         ".": "./src/index.ts",
+        "./agent-autonomy": "./src/agent-autonomy.ts",
         "./assistant-browser": "./src/assistant-browser.ts",
         "./assistant-commands": "./src/assistant-commands.ts",
         "./assistant-connection-form": "./src/assistant-connection-form.ts",

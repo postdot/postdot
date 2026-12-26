@@ -1,5 +1,6 @@
 import {
     DomainInvariantError,
+    readActedThrough,
     type Actor,
     type Post,
     type PostComment,
@@ -110,6 +111,7 @@ export function toPostComment(row: PostCommentRow): PostComment {
         authorUserId: row.authorUserId,
         reviewLinkId: row.reviewLinkId,
         authorName: row.authorName,
+        authorVia: readActedThrough(row.authorViaKind, row.authorViaName),
         body: row.body,
         mentionUserIds: parseJsonStringArray(row.mentionUserIds, 'comment mentions'),
         resolvedAt: row.resolvedAt,
@@ -326,5 +328,7 @@ export function toAuditEvent(row: AuditEventRow): AuditEvent {
         entityId: row.entityId,
         metadataJson: row.metadataJson,
         createdAt: row.createdAt,
+        actorName: row.actorName,
+        via: readActedThrough(row.viaKind, row.viaName),
     }
 }

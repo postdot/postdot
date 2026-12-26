@@ -29,8 +29,9 @@ test('shows an API-prepared publication for human approval before it is schedule
 
     const keyResponse = await page.request.post('/api/api-keys', {
         data: {
+            name: 'Field agent',
             projectIds: [projectId],
-            actionAccess: ['publication:manage'],
+            autonomy: 'asks',
         },
     })
     expect(keyResponse.status()).toBe(201)
@@ -66,20 +67,14 @@ test('shows an API-prepared publication for human approval before it is schedule
     )
     expect(requestResponse.status()).toBe(201)
 
-    // The key acts for the signed-in person, so this is their own request: the
-    // author sees it waiting and has no decision (ADR-103 §1, one approval pool).
+    // The key asked for the signed-in person, who sees which agent it was and decides (SPEC-032).
     await page.goto(`/dashboard/projects/${projectId}/queue`)
     const approvalSection = page.getByRole('region', { name: 'Awaiting approval' })
     await expect(approvalSection).toBeVisible()
     await expect(approvalSection.getByRole('link', { name: title, exact: true })).toBeVisible()
     await expect(approvalSection).toContainText('Proposed for')
-    await expect(approvalSection).toContainText('Waiting for someone else to decide.')
-    await expect(
-        approvalSection.getByRole('button', { name: 'Approve & schedule', exact: true })
-    ).toHaveCount(0)
-    await expect(approvalSection.getByRole('button', { name: 'Reject', exact: true })).toHaveCount(
-        0
-    )
+    await expect(approvalSection).toContainText('Asked by Field agent, for ')
+    await expect(approvalSection.getByRole('button', { name: 'Reject', exact: true })).toBeVisible()
 
     for (const width of [1280, 820, 390]) {
         await page.setViewportSize({ width, height: 900 })
@@ -96,7 +91,9 @@ test('shows an API-prepared publication for human approval before it is schedule
     await expect(page.getByRole('menu')).toHaveCount(0)
     const translatedSection = page.getByRole('region', { name: fr.approval_requests_title })
     await expect(translatedSection).toBeVisible()
-    await expect(translatedSection).toContainText(fr.approval_requests_waiting_message)
+    await expect(translatedSection).toContainText(
+        fr.approval_requests_asked_by_label.replace('{name}', 'Field agent, ')
+    )
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
 
     // The waiting request keeps the publication in its draft.
@@ -107,13 +104,21 @@ test('shows an API-prepared publication for human approval before it is schedule
     expect(await retainedResponse.json()).toMatchObject({
         editor: { publication: { state: 'draft', scheduledAt: null } },
     })
-    const refusedApproval = await page.request.post(
+    const agentDecides = await page.request.post(
         `/api/projects/${projectId}/publications/${publication.id}/approval-request/approve`,
-        { data: {} }
+        { headers: { authorization: `Bearer ${token}` }, data: {} }
     )
-    expect(refusedApproval.status()).toBe(403)
-    expect(await refusedApproval.json()).toMatchObject({
-        error: { code: 'self_approval_forbidden' },
+    expect(agentDecides.status()).toBe(403)
+
+    await translatedSection
+        .getByRole('button', { name: fr.approval_requests_approve, exact: true })
+        .click()
+    await expect(translatedSection).toHaveCount(0)
+    const scheduled = await page.request.get(
+        `/api/projects/${projectId}/publications/${publication.id}/editor`
+    )
+    expect(await scheduled.json()).toMatchObject({
+        editor: { publication: { state: 'scheduled', scheduledAt: proposedScheduledAt } },
     })
 })
 

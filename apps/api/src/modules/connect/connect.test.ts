@@ -103,7 +103,7 @@ async function setup() {
         ).channel.id
     const key = await create<{ token: string; apiKey: { id: string } }>('/api/api-keys', {
         name: 'Agent',
-        permissions: { project: ['read'], channel: ['manage'] },
+        actionAccess: ['project:read', 'channel:manage'],
     })
     const bearer = { authorization: `Bearer ${key.token}` }
     const channel = await addChannel('x')

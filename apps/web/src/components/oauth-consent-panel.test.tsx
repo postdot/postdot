@@ -69,14 +69,25 @@ test('a client registered by the installation shows its name without a source ho
     expect(html).not.toContain(m.oauth_consent_name_self_declared_label())
 })
 
-test('a client that asks to publish receives it only from the switch', () => {
+test('a client that asks to publish receives only the level the person chose', () => {
     const detail = {
-        defaultCapabilities: ['project:read', 'publication:manage', 'publication:dispatch'],
+        defaultCapabilities: [
+            'project:read',
+            'media:manage',
+            'publication:manage',
+            'publication:dispatch',
+        ],
     }
-    expect(consentedCapabilities(detail, false)).toEqual(['project:read', 'publication:manage'])
-    expect(consentedCapabilities(detail, true)).toEqual([
-        'project:read',
+    const others = ['project:read', 'media:manage']
+    expect(consentedCapabilities(detail, 'drafts')).toEqual([...others, 'publication:draft'])
+    expect(consentedCapabilities(detail, 'asks')).toEqual([...others, 'publication:manage'])
+    expect(consentedCapabilities(detail, 'full')).toEqual([
+        ...others,
         'publication:manage',
         'publication:dispatch',
+    ])
+    // It asked to read only: no level may give it more.
+    expect(consentedCapabilities({ defaultCapabilities: ['project:read'] }, 'full')).toEqual([
+        'project:read',
     ])
 })

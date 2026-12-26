@@ -213,7 +213,8 @@ describe('assistant approval workflow', () => {
             )
         const waiting = await harness.store.listPendingPublicationApprovalRequests(
             project.id,
-            owner.userId
+            owner.userId,
+            { throughAgent: false }
         )
         expect(waiting?.map(entry => entry.request.publicationId)).toEqual([draft.publicationId])
 
@@ -238,7 +239,9 @@ describe('assistant approval workflow', () => {
                 .run({ project: project.id, publication: draft.publicationId }, viewerApi)
         ).rejects.toThrow()
         expect(
-            await harness.store.listPendingPublicationApprovalRequests(project.id, owner.userId)
+            await harness.store.listPendingPublicationApprovalRequests(project.id, owner.userId, {
+                throughAgent: false,
+            })
         ).toHaveLength(1)
 
         // The owner decides it and the publication takes the proposed time.
@@ -286,7 +289,9 @@ describe('assistant approval workflow', () => {
         )
         expect(rejected).toContain('Rejected')
         expect(
-            await harness.store.listPendingPublicationApprovalRequests(project.id, owner.userId)
+            await harness.store.listPendingPublicationApprovalRequests(project.id, owner.userId, {
+                throughAgent: false,
+            })
         ).toEqual([])
         const afterRejection = await harness.store.listPostPublicationSummaries(
             project.id,

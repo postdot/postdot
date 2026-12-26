@@ -34,6 +34,7 @@ export function groupActivity(
             entry.postId !== null &&
             last.postId === entry.postId &&
             last.actorId === entry.actorId &&
+            last.via?.name === entry.via?.name &&
             last.createdAt - entry.createdAt <= SITTING
         )
             group.entries.push(entry)

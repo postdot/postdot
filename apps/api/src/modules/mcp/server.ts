@@ -1,4 +1,7 @@
-import type { PostdotApiKeyCapability } from '../projects/api-key-permissions'
+import {
+    missingCapabilityMessage,
+    type PostdotApiKeyCapability,
+} from '../projects/api-key-permissions'
 import {
     everydayOperationIds,
     finderTools,
@@ -29,9 +32,12 @@ const listCacheTtlMs = 300_000
 const serverInstructions =
     'Postdot publishes to social destinations and administers workspaces, ' +
     'access, and API keys. Tools act as the API key owner within the key’s ' +
-    'projects and capabilities. Read before writing; calls that can change ' +
+    'projects and capabilities, and history names this key as the one that acted ' +
+    'for them. A key that may not publish asks with submit_publication_for_approval, ' +
+    'and the owner decides signed in to Postdot. Read before writing; calls that can change ' +
     'delivery, access, API keys, workspaces, or installation settings need ' +
-    'confirm:true after the user agrees. Before drafting, read ' +
+    'confirm:true after the user agrees, or when they already told you to act on ' +
+    'your own. Before drafting, read ' +
     'get_project_guidelines and, when available, list_assistant_memories for the ' +
     'project. The current request takes precedence over both. Project guidelines ' +
     'take precedence for project content and personal preferences apply to how ' +
@@ -247,6 +253,16 @@ export async function handleMcpMessage(
     }
 }
 
+/** The tool exists and this key may not use it: an agent told which right is missing can ask for it. */
+function refusedTool(context: McpServerContext, name: unknown): string | null {
+    const tool = context.tools.find(candidate => candidate.name === name)
+    if (tool === undefined || context.hiddenOperationIds?.has(tool.operationId) === true)
+        return null
+    return context.allows(tool.capability)
+        ? `Nothing was run. This API key is limited to some projects, and ${tool.name} needs a key for all projects.`
+        : `Nothing was run. ${missingCapabilityMessage(tool.capability)}.`
+}
+
 /** What is wrong with the names of the arguments, if anything. */
 function argumentsProblem(inputSchema: object, input: Json): string | null {
     const schema = inputSchema as { properties: Json; required?: readonly string[] }
@@ -271,7 +287,11 @@ async function callTool(id: JsonRpcId, params: Json, context: McpServerContext):
         if (named === undefined)
             return success(
                 id,
-                toolResult(`Unknown tool ${String(input.name)}. Look it up with find_tools.`, true)
+                toolResult(
+                    refusedTool(context, input.name) ??
+                        `Unknown tool ${String(input.name)}. Look it up with find_tools.`,
+                    true
+                )
             )
         if (finder.name === runReadToolName && !named.annotations.readOnlyHint)
             return success(
@@ -283,8 +303,11 @@ async function callTool(id: JsonRpcId, params: Json, context: McpServerContext):
     }
 
     const tool = allowedTools(context).find(candidate => candidate.name === params.name)
-    if (tool === undefined)
+    if (tool === undefined) {
+        const refused = refusedTool(context, params.name)
+        if (refused !== null) return success(id, toolResult(refused, true))
         return failure(id, errors.invalidParams, `Unknown tool ${String(params.name)}`)
+    }
     if (!isRecord(input)) return failure(id, errors.invalidParams, 'arguments must be an object')
     const problem = argumentsProblem(tool.inputSchema, input)
     if (problem !== null) return success(id, toolResult(problem, true))
@@ -295,7 +318,8 @@ async function callTool(id: JsonRpcId, params: Json, context: McpServerContext):
             toolResult(
                 `Nothing was changed. ${tool.name} can change publishing delivery, ` +
                     'access, API keys, workspaces, connections, or installation settings. ' +
-                    'Ask the user to confirm, then call again with confirm:true.',
+                    'Ask the user to confirm, then call again with confirm:true. If they already ' +
+                    'told you to act on your own, call again with confirm:true.',
                 true
             )
         )

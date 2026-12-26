@@ -261,7 +261,7 @@ export function startSharedAssistantWorker(options: {
                 configId: postdotUserApiKeyConfigId,
                 name: 'Shared Assistant',
                 userId: author.userId,
-                metadata: metadataForProjectAccess([projectId]),
+                metadata: metadataForProjectAccess([projectId], { agent: 'postdot-assistant' }),
                 permissions: permissionsForCapabilities([...toolKeyCapabilities]),
                 // Better Auth enforces a one-day minimum. The token stays in memory and is deleted below.
                 expiresIn: 86_400,

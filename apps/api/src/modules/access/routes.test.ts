@@ -338,7 +338,7 @@ describe('access HTTP routes', () => {
 
             const createAllResponse = await jsonRequest(app, '/api/api-keys', cookie, {
                 method: 'POST',
-                body: JSON.stringify({ projectIds: null }),
+                body: JSON.stringify({ actionAccess: null, projectIds: null }),
             })
             expect(createAllResponse.status).toBe(201)
             const createdAll = (await createAllResponse.json()) as {
@@ -366,6 +366,7 @@ describe('access HTTP routes', () => {
             const createSelectedResponse = await jsonRequest(app, '/api/api-keys', cookie, {
                 method: 'POST',
                 body: JSON.stringify({
+                    actionAccess: null,
                     name: 'Postdot MCP',
                     projectIds: [firstProject.project.id],
                 }),
@@ -695,36 +696,19 @@ describe('access HTTP routes', () => {
                     {
                         publicationId: publication.id,
                         state: 'pending',
-                        // The key acts for this person, so this is their own request.
+                        // The key acted for this person, who decides once they sign in.
                         requestedByCaller: true,
-                        canDecide: false,
+                        requestedVia: { kind: 'api_token' },
+                        canDecide: true,
                     },
                 ],
                 otherApproverCount: 0,
             })
 
-            // The author of the request is the person behind the key, so only a
-            // second member can decide it.
-            const reviewer = await addApprovalReviewer(
-                app,
-                project.id,
-                cookie,
-                'approval-reviewer@postdot.local'
-            )
-            expect(
-                (
-                    await jsonRequest(
-                        app,
-                        `/api/projects/${project.id}/publications/${publication.id}/approval-request/approve`,
-                        cookie,
-                        { method: 'POST', body: JSON.stringify({}) }
-                    )
-                ).status
-            ).toBe(403)
             const approved = await jsonRequest(
                 app,
                 `/api/projects/${project.id}/publications/${publication.id}/approval-request/approve`,
-                reviewer.cookie,
+                cookie,
                 { method: 'POST', body: JSON.stringify({}) }
             )
             expect(approved.status).toBe(200)
@@ -1044,6 +1028,7 @@ describe('access HTTP routes', () => {
             const tokenResponse = await jsonRequest(app, '/api/api-keys', adminCookie, {
                 method: 'POST',
                 body: JSON.stringify({
+                    actionAccess: null,
                     name: 'instance-route-test',
                     projectIds: [projectBody.project.id],
                 }),
@@ -1069,6 +1054,7 @@ describe('access HTTP routes', () => {
             const unrestrictedAdminResponse = await jsonRequest(app, '/api/api-keys', adminCookie, {
                 method: 'POST',
                 body: JSON.stringify({
+                    actionAccess: null,
                     name: 'instance-admin-unrestricted',
                     projectIds: null,
                 }),
@@ -1092,6 +1078,7 @@ describe('access HTTP routes', () => {
                 {
                     method: 'POST',
                     body: JSON.stringify({
+                        actionAccess: null,
                         name: 'member-unrestricted',
                         projectIds: null,
                     }),
@@ -1188,6 +1175,7 @@ describe('access HTTP routes', () => {
             const tokenResponse = await jsonRequest(app, '/api/api-keys', adminCookie, {
                 method: 'POST',
                 body: JSON.stringify({
+                    actionAccess: null,
                     name: 'member-administration-test',
                     projectIds: [project.project.id],
                 }),
@@ -2085,7 +2073,11 @@ describe('access HTTP routes', () => {
                 (await (
                     await jsonRequest(app, '/api/api-keys', adminCookie, {
                         method: 'POST',
-                        body: JSON.stringify({ name: 'Admin unrestricted', projectIds: null }),
+                        body: JSON.stringify({
+                            actionAccess: null,
+                            name: 'Admin unrestricted',
+                            projectIds: null,
+                        }),
                     })
                 ).json()) as { token: string }
             ).token
@@ -2251,7 +2243,11 @@ describe('access HTTP routes', () => {
                 (await (
                     await jsonRequest(app, '/api/api-keys', ownerCookie, {
                         method: 'POST',
-                        body: JSON.stringify({ name: 'Broader unrestricted', projectIds: null }),
+                        body: JSON.stringify({
+                            actionAccess: null,
+                            name: 'Broader unrestricted',
+                            projectIds: null,
+                        }),
                     })
                 ).json()) as { key: { id: string } }
             ).key.id

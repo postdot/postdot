@@ -81,7 +81,7 @@ async function signUpAdmin(page: Page, prefix: string) {
         ).status()
     ).toBe(200)
     const keyResponse = await page.request.post('/api/api-keys', {
-        data: { name: `Reset key ${randomUUID().slice(0, 6)}` },
+        data: { name: `Reset key ${randomUUID().slice(0, 6)}`, actionAccess: null },
     })
     expect(keyResponse.status()).toBe(201)
     const { token: adminApiKey } = (await keyResponse.json()) as { token: string }

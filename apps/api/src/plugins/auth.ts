@@ -1,5 +1,6 @@
 import type { PostdotApiKeyRecord, PostdotAuth } from '@postdot/auth'
-import type { ResourceLifecycleStore } from '@postdot/db'
+import { actedThroughName, type ActedThrough } from '@postdot/core'
+import { setActingThrough, type ResourceLifecycleStore } from '@postdot/db'
 import { Elysia } from 'elysia'
 
 import type { ConnectionLinkService } from '../modules/connect/service'
@@ -16,6 +17,8 @@ interface UserApiKeyAuthentication {
     readonly projectIds: readonly string[] | null
     readonly ownerUserId: string
     readonly displayName: string
+    /** Whether an agent or a plain key acts for the owner, for the history. */
+    readonly actsAs?: ActedThrough['kind']
     readonly permissions: PostdotApiKeyPermissions
 }
 
@@ -55,6 +58,12 @@ export interface AuthenticatedElysiaOptions {
         permissions: PostdotApiKeyPermissions,
         projectIds?: readonly string[] | null
     ) => boolean
+    /** Which right the refused request needed, so that the refusal can say it. */
+    readonly explainApiKeyRefusal?: (
+        method: string,
+        requestPath: string,
+        permissions: PostdotApiKeyPermissions
+    ) => string
     /**
      * Current project access for an authenticated caller. Session requests and
      * API-key requests share this single decision so machine access can never
@@ -242,7 +251,12 @@ export function createAuthenticatedElysia(
                             return status(403, {
                                 error: {
                                     code: 'insufficient_api_key_permissions',
-                                    message: 'This API key is not allowed to perform this action',
+                                    message:
+                                        options.explainApiKeyRefusal?.(
+                                            request.method,
+                                            new URL(request.url).pathname,
+                                            authentication.permissions
+                                        ) ?? 'This API key is not allowed to perform this action',
                                 },
                             })
                         }
@@ -280,6 +294,14 @@ export function createAuthenticatedElysia(
                                 },
                             })
                         if (await guardTrash(request)) return status(404, postInTrash)
+                        setActingThrough({
+                            kind: authentication.actsAs ?? 'api_token',
+                            name:
+                                actedThroughName(authentication.name) ??
+                                actedThroughName(authentication.displayName) ??
+                                'API key',
+                            subjectId: authentication.ownerUserId,
+                        })
                         return {
                             user: {
                                 id: authentication.ownerUserId,

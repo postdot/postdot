@@ -17,6 +17,8 @@ function event(
         entityType: 'publication',
         metadataJson: null,
         createdAt: 1_800_000_000_000,
+        actorName: null,
+        via: null,
         ...overrides,
     }
 }

@@ -36,6 +36,31 @@ export async function seedTestWorkspace(
     return id
 }
 
+/**
+ * Test fixture: a project and the person who made it, written without the stores, which only know
+ * the current schema. For databases stopped at an earlier migration.
+ */
+export async function seedTestProject(
+    database: DatabaseHandle,
+    input: { readonly name: string; readonly subjectId: string; readonly displayName: string }
+): Promise<{ readonly project: { readonly id: string }; readonly actor: { readonly id: string } }> {
+    const project = { id: `project-${input.subjectId}` }
+    const actor = { id: `actor-${input.subjectId}` }
+    await insertRow(database, 'projects', {
+        ...project,
+        name: input.name,
+        workspaceId: await seedTestWorkspace(database),
+    })
+    await insertRow(database, 'actors', {
+        ...actor,
+        projectId: project.id,
+        kind: 'human',
+        subjectId: input.subjectId,
+        displayName: input.displayName,
+    })
+    return { project, actor }
+}
+
 /** Test fixture: the workspace that owns a project, for rows that are workspace-scoped. */
 export async function workspaceOf(database: DatabaseHandle, projectId: string): Promise<string> {
     const row = await database.sql

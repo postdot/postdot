@@ -17,7 +17,7 @@ describe('agent setup prompts', () => {
     it('masks the key to its prefix and last four characters', () => {
         expect(maskApiKey(token)).toBe('postdot_pat_…abcd')
         for (const agent of agentIds) {
-            const masked = maskedAgentPrompt({ agent, baseUrl, token, allowPublishing: false })
+            const masked = maskedAgentPrompt({ agent, baseUrl, token, autonomy: 'asks' })
             expect(masked).not.toContain(token)
             expect(masked).not.toContain('1234567890')
             // ChatGPT signs in with OAuth and its prompt carries no key.
@@ -27,7 +27,7 @@ describe('agent setup prompts', () => {
 
     it('embeds the real connection values and the proof call for every agent', () => {
         for (const agent of agentIds) {
-            const prompt = buildAgentPrompt({ agent, baseUrl, token, allowPublishing: false })
+            const prompt = buildAgentPrompt({ agent, baseUrl, token, autonomy: 'asks' })
             expect(prompt).toContain('list my Postdot projects')
             expect(prompt).toContain('cannot publish, schedule, move scheduled work, or delete')
             if (agent === 'chatgpt') {
@@ -43,17 +43,17 @@ describe('agent setup prompts', () => {
             expect(prompt).toContain('secure configuration or environment')
         }
         expect(
-            buildAgentPrompt({ agent: 'claude-code', baseUrl, token, allowPublishing: false })
+            buildAgentPrompt({ agent: 'claude-code', baseUrl, token, autonomy: 'asks' })
         ).toContain(`claude mcp add --transport http postdot ${baseUrl}/mcp`)
-        expect(
-            buildAgentPrompt({ agent: 'n8n', baseUrl, token, allowPublishing: false })
-        ).toContain(`Postdot URL: ${baseUrl}`)
-        expect(
-            buildAgentPrompt({ agent: 'grok', baseUrl, token, allowPublishing: false })
-        ).toContain(`"url": "${baseUrl}/mcp"`)
-        expect(
-            buildAgentPrompt({ agent: 'other', baseUrl, token, allowPublishing: false })
-        ).toContain(`"url": "${baseUrl}/mcp"`)
+        expect(buildAgentPrompt({ agent: 'n8n', baseUrl, token, autonomy: 'asks' })).toContain(
+            `Postdot URL: ${baseUrl}`
+        )
+        expect(buildAgentPrompt({ agent: 'grok', baseUrl, token, autonomy: 'asks' })).toContain(
+            `"url": "${baseUrl}/mcp"`
+        )
+        expect(buildAgentPrompt({ agent: 'other', baseUrl, token, autonomy: 'asks' })).toContain(
+            `"url": "${baseUrl}/mcp"`
+        )
     })
 
     it('changes the limits wording when publishing is allowed', () => {
@@ -61,9 +61,9 @@ describe('agent setup prompts', () => {
             agent: 'codex',
             baseUrl,
             token,
-            allowPublishing: true,
+            autonomy: 'full',
         })
-        expect(prompt).toContain('can also publish and schedule when I ask')
+        expect(prompt).toContain('can also publish and schedule on its own')
         expect(prompt).not.toContain('cannot publish, schedule, move scheduled work, or delete')
     })
 
