@@ -6328,6 +6328,7 @@
     "image_pen_label": "Pena",
     "image_path_label": "Jalur",
     "image_path_edit_label": "Edit titik",
+    "image_vector_split_label": "Pisahkan bentuk",
     "image_path_points_label": "Titik",
     "image_path_point_label": "Titik {number} dari {count}",
     "image_path_corner_label": "Sudut",

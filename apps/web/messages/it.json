@@ -6436,6 +6436,7 @@
     "image_pen_label": "Penna",
     "image_path_label": "Tracciato",
     "image_path_edit_label": "Modifica punti",
+    "image_vector_split_label": "Separa le forme",
     "image_path_points_label": "Punti",
     "image_path_point_label": "Punto {number} di {count}",
     "image_path_corner_label": "Angolo",

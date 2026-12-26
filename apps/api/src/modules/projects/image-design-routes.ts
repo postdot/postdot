@@ -191,6 +191,12 @@ const changeSchema = Type.Union([
         do: Type.Literal('add'),
         layer: Type.Object({ kind, ...layerFields }, loose),
         place: optional(place),
+        split: optional(
+            Type.Boolean({
+                description:
+                    'For a vector layer: takes the drawing apart at once into shapes, paths and texts that can be changed one by one.',
+            })
+        ),
     }),
     Type.Object({
         do: Type.Literal('set'),
@@ -216,6 +222,7 @@ const changeSchema = Type.Union([
         name: Type.Optional(Type.String({ maxLength: 80 })),
     }),
     Type.Object({ do: Type.Literal('ungroup'), ids: layerIds }),
+    Type.Object({ do: Type.Literal('split'), ids: layerIds }),
     Type.Object({
         do: Type.Literal('page'),
         width: optional(Type.Integer()),

@@ -6733,6 +6733,7 @@
     "image_pen_label": "قلم",
     "image_path_label": "مسار",
     "image_path_edit_label": "تعديل النقاط",
+    "image_vector_split_label": "فصل الأشكال",
     "image_path_points_label": "النقاط",
     "image_path_point_label": "النقطة {number} من {count}",
     "image_path_corner_label": "زاوية",

@@ -6331,6 +6331,7 @@
     "image_pen_label": "ペン",
     "image_path_label": "パス",
     "image_path_edit_label": "ポイントを編集",
+    "image_vector_split_label": "図形に分ける",
     "image_path_points_label": "ポイント",
     "image_path_point_label": "ポイント {number}/{count}",
     "image_path_corner_label": "コーナー",

@@ -25,7 +25,9 @@ import {
     visibleSize,
     patchLayers,
     copyLayers,
+    canSplit,
     canUngroup,
+    splitVector,
     groupLayers,
     ungroupLayers,
     wholeGroup,
@@ -260,6 +262,20 @@ export function EditorWorkspace({
         chooseTool('select')
         setSelection([id])
         pen.shape(id)
+    }
+
+    /** The shapes of a drawing, picked together. */
+    function split(id: string) {
+        const apart = splitVector(history.read(), id)
+        if (apart === null) return
+        finishText()
+        history.update(() => ({
+            ...apart.document,
+            layers: apart.document.layers.map(layer =>
+                layer.kind === 'text' && apart.ids.includes(layer.id) ? fitText(layer) : layer
+            ),
+        }))
+        setSelection([...apart.ids])
     }
 
     function editText(id: string, before?: ImageDocument) {
@@ -763,6 +779,10 @@ export function EditorWorkspace({
             (selected[0]!.kind === 'path' || selected[0]!.kind === 'shape')
                 ? () => editPoints(selected[0]!.id)
                 : null,
+        split:
+            selected.length === 1 && !selected[0]!.locked && canSplit(doc, selected[0]!)
+                ? () => split(selected[0]!.id)
+                : null,
         hidden: selected.every(layer => layer.hidden),
         locked: selected.every(layer => layer.locked),
         copy,
@@ -1037,6 +1057,7 @@ export function EditorWorkspace({
                                     onFinishText={finishText}
                                     onCrop={setCropping}
                                     onEditPoints={editPoints}
+                                    onSplit={split}
                                     onPickColor={
                                         picking &&
                                         (color => {
@@ -1123,6 +1144,7 @@ export function EditorWorkspace({
                                 pen={pen}
                                 onCrop={setCropping}
                                 onEditPoints={editPoints}
+                                onSplit={split}
                             />
                         )}
                     </aside>

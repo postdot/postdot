@@ -6334,6 +6334,7 @@
     "image_pen_label": "قلم",
     "image_path_label": "مسیر",
     "image_path_edit_label": "ویرایش نقطه‌ها",
+    "image_vector_split_label": "جدا کردن شکل‌ها",
     "image_path_points_label": "نقطه‌ها",
     "image_path_point_label": "نقطهٔ {number} از {count}",
     "image_path_corner_label": "گوشه",

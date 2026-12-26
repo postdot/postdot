@@ -6328,6 +6328,7 @@
     "image_pen_label": "钢笔",
     "image_path_label": "路径",
     "image_path_edit_label": "编辑锚点",
+    "image_vector_split_label": "拆分形状",
     "image_path_points_label": "锚点",
     "image_path_point_label": "第 {number} 个锚点，共 {count} 个",
     "image_path_corner_label": "尖角",

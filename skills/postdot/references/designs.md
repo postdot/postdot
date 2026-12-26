@@ -52,7 +52,7 @@ Reading needs `project:read`; everything that writes needs `media:manage`.
 ]
 ```
 
-`do` is `page`, `add`, `set`, `place`, `remove`, `order`, `group` or `ungroup`. A layer is a
+`do` is `page`, `add`, `set`, `place`, `remove`, `order`, `group`, `ungroup` or `split`. A layer is a
 `text`, `image` (with the `assetId` of a ready image of the project), `shape`, `vector` (with its
 `svg`), `path` (with its `points`, in page pixels), `blur` or `drawing` (with its `strokes`, in page
 pixels). To make a drawing yourself, prefer a `vector`, or a `path` for a single line or area that
@@ -62,6 +62,10 @@ someone may want to change by hand: a `drawing` is what someone drew. The last l
   where every layer stands. Use those numbers to see what overlaps.
 - Give a `name` to the layers and groups you make (`{ "do": "group", "ids": […], "name": "Header" }`):
   it is what the person reads in their list of layers. A group can hold other groups.
+- To illustrate, write an SVG and add it as a `vector` with `"split": true`: it becomes shapes, paths
+  and groups the person can change one by one. Use a `viewBox`, flat `#rrggbb` fills and a `g` with an
+  `id` for each thing. A gradient, a mask or a hole stays a small drawing of its own. `split` with
+  `ids` does it later.
 - A text finds its own height. Give it a `width` to make it wrap.
 - A `path` goes from point to point: `{ "x": 100, "y": 200, "in": null, "out": { "x": 0, "y": -80 } }`.
   `in` and `out` are the handles of a cubic Bézier curve, given from the point; without them the

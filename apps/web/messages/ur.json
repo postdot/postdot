@@ -6334,6 +6334,7 @@
     "image_pen_label": "قلم",
     "image_path_label": "پاتھ",
     "image_path_edit_label": "نقطے ترمیم کریں",
+    "image_vector_split_label": "شکلیں الگ کریں",
     "image_path_points_label": "نقطے",
     "image_path_point_label": "نقطہ {number} از {count}",
     "image_path_corner_label": "کونا",

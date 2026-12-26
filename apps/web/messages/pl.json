@@ -6535,6 +6535,7 @@
     "image_pen_label": "Pióro",
     "image_path_label": "Ścieżka",
     "image_path_edit_label": "Edytuj punkty",
+    "image_vector_split_label": "Rozdziel kształty",
     "image_path_points_label": "Punkty",
     "image_path_point_label": "Punkt {number} z {count}",
     "image_path_corner_label": "Narożny",

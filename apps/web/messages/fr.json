@@ -6436,6 +6436,7 @@
     "image_pen_label": "Plume",
     "image_path_label": "Tracé",
     "image_path_edit_label": "Modifier les points",
+    "image_vector_split_label": "Séparer les formes",
     "image_path_points_label": "Points",
     "image_path_point_label": "Point {number} sur {count}",
     "image_path_corner_label": "Angle",

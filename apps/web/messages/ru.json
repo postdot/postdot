@@ -6535,6 +6535,7 @@
     "image_pen_label": "Перо",
     "image_path_label": "Контур",
     "image_path_edit_label": "Изменить точки",
+    "image_vector_split_label": "Разделить на фигуры",
     "image_path_points_label": "Точки",
     "image_path_point_label": "Точка {number} из {count}",
     "image_path_corner_label": "Угловая",
