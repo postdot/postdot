@@ -4,6 +4,7 @@ import { captureKey, pageCapture, readPage, webAddress, type Capture } from './c
 import { keepHandoff, savedHandoff, withPublishedPage } from './handoff'
 import { followLentTab, pressedTabKey, type PressedTab } from './lent-tab'
 import { forgetPictures } from './pictures'
+import { openPanel } from './side-panel'
 import { say } from './words'
 
 /**
@@ -78,16 +79,18 @@ async function pressed(tab: chrome.tabs.Tab) {
     await capturePage(tab)
 }
 
-chrome.action.onClicked.addListener(tab => {
+chrome.action.onClicked.addListener((tab: chrome.tabs.Tab | null) => {
     // First, and without waiting: the browser opens the panel only during the press itself.
-    void chrome.sidePanel.open({ windowId: tab.windowId })
+    openPanel(tab?.windowId)
+    // Zen gives no tab on its start screen: there is no page to keep, but the panel still serves.
+    if (tab === null) return
     void rememberPressed(tab)
     void pressed(tab)
 })
 
 chrome.contextMenus.onClicked.addListener((info, tab) => {
     if (tab?.id === undefined) return
-    void chrome.sidePanel.open({ windowId: tab.windowId })
+    openPanel(tab.windowId)
     void rememberPressed(tab)
     // The menu says it adds to a post, so the post being written comes back.
     void keepHandoff(tab.windowId, null)

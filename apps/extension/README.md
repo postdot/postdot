@@ -13,6 +13,13 @@ It is not in the Chrome Web Store yet. To load it in Chrome, Edge, Brave or anot
    `apps/extension/dist`.
 3. Press the Postdot icon and type the address of your Postdot.
 
+To load it in Firefox 140 or later, Zen or LibreWolf:
+
+1. `bun install`, then `bun run --cwd apps/extension build:firefox`.
+2. Open `about:debugging#/runtime/this-firefox`, choose "Load Temporary Add-on" and pick
+   `apps/extension/dist-firefox/manifest.json`. The browser forgets it when it closes.
+3. Press the Postdot icon: the panel opens in the sidebar.
+
 The server must be recent enough to grant pictures to the extension: the same version of the
 repository, or later.
 
