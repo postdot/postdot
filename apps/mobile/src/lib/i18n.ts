@@ -1587,11 +1587,11 @@ const de: Catalog = {
     assistant_empty_body:
         'Beginnen Sie ein Gespräch, um den Assistenten zu diesem Projekt zu fragen.',
     assistant_not_configured_title: 'Der Assistent ist nicht eingerichtet',
-    image_assistant_hint: 'Sag, was sich auf der Seite ändern soll.',
+    image_assistant_hint: 'Sagen Sie, was sich auf der Seite ändern soll.',
     image_pen_hint:
-        'Tippe, um Punkte zu setzen, oder ziehe, um die Linie zu biegen. Tippe auf den ersten Punkt, um den Pfad zu schließen.',
+        'Tippen Sie, um Punkte zu setzen, oder ziehen Sie, um die Linie zu biegen. Tippen Sie auf den ersten Punkt, um den Pfad zu schließen.',
     image_points_hint:
-        'Ziehe einen Punkt, um ihn zu verschieben. Tippe auf die Linie, um einen hinzuzufügen.',
+        'Ziehen Sie einen Punkt, um ihn zu verschieben. Tippen Sie auf die Linie, um einen hinzuzufügen.',
     image_points_several: 'Mehrere auswählen',
     image_points_several_hint: 'Tippen Sie auf Punkte oder ziehen Sie einen Rahmen um sie.',
     image_points_apart: 'Getrennt',
