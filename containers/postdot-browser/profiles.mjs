@@ -1115,10 +1115,16 @@ export async function createPageTracker(context, options = {}) {
             )
             const active = tabs[snapshot?.activeIndex] ?? tabs.find(Boolean)
             if (!active) return 0
+            const blanks = pages.filter(page => !page.isClosed() && pageUrl(page) === 'about:blank')
             for (const tab of tabs) {
                 if (tab && tab !== active) rememberSleeping(tab)
             }
-            await wake(active, 15_000)
+            const woken = await wake(active, 15_000)
+            if (woken) {
+                for (const blank of blanks) {
+                    if (blank !== woken && !blank.isClosed()) await blank.close?.().catch(() => {})
+                }
+            }
             return tabs.filter(Boolean).length
         },
         /** Site-opened page events seen so far (late-popup waits key on this). */

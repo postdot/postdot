@@ -13,7 +13,14 @@ export interface Handoff {
     readonly elsewhere: boolean
 }
 
-export const handoffKey = (windowId: number) => `handoff:${windowId}`
+export const handoffPrefix = 'handoff:'
+export const handoffKey = (windowId: number) => `${handoffPrefix}${windowId}`
+
+export async function forgetHandoffs(): Promise<void> {
+    const entries = await chrome.storage.session.get(null)
+    const keys = Object.keys(entries).filter(key => key.startsWith(handoffPrefix))
+    if (keys.length > 0) await chrome.storage.session.remove(keys)
+}
 
 export async function savedHandoff(windowId: number): Promise<Handoff | null> {
     const key = handoffKey(windowId)
@@ -33,4 +40,17 @@ export function withPublishedPage(handoff: Handoff, address: string | undefined)
     return found === ''
         ? { ...handoff, elsewhere: true }
         : { ...handoff, address: found, elsewhere: false }
+}
+
+/** The project a window opens on: an active handoff keeps its own project even if another window switched. */
+export function projectForWindow(
+    projects: readonly { readonly id: string }[],
+    lastProjectId: string | undefined,
+    handoff: Pick<Handoff, 'projectId'> | null
+): string {
+    if (handoff !== null && projects.some(({ id }) => id === handoff.projectId))
+        return handoff.projectId
+    if (lastProjectId !== undefined && projects.some(({ id }) => id === lastProjectId))
+        return lastProjectId
+    return projects[0]?.id ?? ''
 }

@@ -21,6 +21,8 @@ test('text of a page is cut to a length and loses its control characters', () =>
     const capture = page({ title: `Bread\u0000\u001b[31m\nat home${'!'.repeat(600)}` })
     expect(capture.title.startsWith('Bread[31m at home!')).toBe(true)
     expect(capture.title).toHaveLength(500)
+    const prefix = 'a'.repeat(499)
+    expect(page({ title: prefix + '🍞' }).title).toBe(prefix)
 })
 
 test('the address shared is the clean one of the page being read', () => {
