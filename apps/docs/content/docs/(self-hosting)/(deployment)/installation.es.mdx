@@ -351,7 +351,8 @@ tu clave de cifrado, tus claves de API y tus conexiones de proveedores. Solo cam
   modo de contrato `postdot_webhook`; actualiza los receptores que verifican las cabeceras antiguas.
 - **Claves de API.** Las claves emitidas antes conservan su prefijo `postbot_pat_` y siguen
   funcionando. Las claves nuevas empiezan con `postdot_pat_`.
-- **Scripts de shell.** La CLI y la habilidad de agente siguen leyendo `POSTBOT_URL` y
-  `POSTBOT_API_KEY` cuando los nombres `POSTDOT_` están sin definir.
+- **Scripts de shell.** La habilidad de agente sigue leyendo `POSTBOT_URL` y
+  `POSTBOT_API_KEY` cuando los nombres `POSTDOT_` están sin definir. La CLI lee
+  `POSTDOT_URL` y `POSTDOT_API_KEY`.
 
 Haz una copia de seguridad de la base de datos y la multimedia antes de actualizar, como con cualquier versión.

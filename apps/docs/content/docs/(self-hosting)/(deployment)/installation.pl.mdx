@@ -392,8 +392,9 @@ klucz szyfrowania, klucze API i połączenia dostawców. Zmieniają się tylko n
   którzy weryfikują stare nagłówki.
 - **Klucze API.** Klucze wydane wcześniej zachowują prefiks `postbot_pat_`
   i nadal działają. Nowe klucze zaczynają się od `postdot_pat_`.
-- **Skrypty shell.** CLI i umiejętność agenta nadal odczytują `POSTBOT_URL`
-  i `POSTBOT_API_KEY`, gdy nazwy `POSTDOT_` są nieustawione.
+- **Skrypty shell.** Umiejętność agenta nadal odczytuje `POSTBOT_URL`
+  i `POSTBOT_API_KEY`, gdy nazwy `POSTDOT_` są nieustawione. CLI odczytuje
+  `POSTDOT_URL` i `POSTDOT_API_KEY`.
 
 Przed aktualizacją wykonaj kopię zapasową bazy danych i mediów, jak przy każdym
 wydaniu.
