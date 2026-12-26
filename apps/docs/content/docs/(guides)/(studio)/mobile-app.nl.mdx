@@ -46,13 +46,11 @@ Android vraagt eenmalig of je browser apps mag installeren. Sta dat toe en open 
 
 ### Verbind met je Postdot
 
-Vul het adres van je installatie in, zoals `postdot.example.com`, en log in met je e-mailadres en
-wachtwoord of met een [persoonlijke API-sleutel](/nl/docs/reference/authentication#use-an-api-key).
-Kies daarna een project. Heeft je account tweefactorauthenticatie, dan vraagt de app na het
-wachtwoord om je code.
+Vul het adres van je installatie in, zoals `postdot.example.com`, en log in met je e-mailadres en wachtwoord. Heeft je account tweefactorauthenticatie, dan vraagt de app na het wachtwoord om je code. **Wachtwoord vergeten?** stuurt je een herstellink.
 
-Kies bij voorkeur je wachtwoord boven een API-sleutel: de Assistant en schrijfhulp werken alleen met
-een ingelogd account volledig.
+Je kunt ook een passkey gebruiken, of je bedrijfsaccount als je beheerder [eenmalige aanmelding](/nl/docs/sign-in-and-security) heeft ingesteld. Beide openen je browser: een passkey hoort bij het adres van je installatie, en alleen een browser kan hem daar gebruiken. Log in op die pagina, dan brengt ze je terug naar de app.
+
+Een [persoonlijke API-sleutel](/nl/docs/reference/authentication#use-an-api-key) werkt ook, maar de Assistant en schrijfhulp hebben een ingelogd account nodig.
 
 </Step>
 </Steps>
@@ -63,6 +61,14 @@ en niet-verzonden concepten blijven op de telefoon staan.
 Een adres met `http://` werkt alleen op je eigen netwerk, en de app meldt dat de verbinding niet
 versleuteld is. Gebruikt je server een eigen certificeringsinstantie, voeg die dan eerst op de
 telefoon toe.
+
+## Bij een team komen, of er een beginnen
+
+**Je hebt een uitnodiging gekregen.** Open de link op je telefoon en kies **Verder in de app**, of plak de link waar de app om het serveradres vraagt. Ben je al ingelogd, deel de link dan met Postdot of kies **Uitnodiging accepteren** in het menu van **Meer → Werkruimte**. Er wordt niets geaccepteerd voordat je op de knop drukt, onder de naam van de server en je account.
+
+**Je installatie is nieuw.** De app biedt aan het eerste account te maken, dat beheerder wordt. Vul het bootstrap-token in als de app erom vraagt, of plak de installatielink die het installatieprogramma toonde. Maak daarna je eerste project.
+
+**Je hebt nog een werkruimte nodig.** Open **Meer → Werkruimte**, dan het menu bovenaan, en kies **Werkruimte maken**.
 
 ## Je weg vinden
 
@@ -122,22 +128,9 @@ te delen.
 
 ## Wat in Studio blijft
 
-De app bevat ook de instellingen van je project, je werkruimte en, voor beheerders, de installatie.
-Voor een paar dingen heb je nog Studio in een browser nodig:
+De app bevat de instellingen van je project, je werkruimte en, voor beheerders, de installatie. Alleen de browser van de Assistant, als je beheerder die heeft aangezet, zit nog uitsluitend in Studio.
 
-- **Je account:** het eerste account van een installatie maken, een uitnodiging accepteren, een
-  vergeten wachtwoord opnieuw instellen en een passkey toevoegen. In de app kun je niet inloggen met
-  een passkey of eenmalige aanmelding: gebruik dan een API-sleutel.
-- **Werkruimtes en projecten:** een werkruimte maken, en een projectarchief exporteren of
-  importeren.
-- **Prestaties:** het uitgebreide rapport, met alle metingen en de vergelijking per tag.
-- **Assistent:** zijn eigen browser, als je beheerder die heeft ingeschakeld.
-- **Afbeeldingseditor:** de exacte positie van een punt op een pad typen, of meerdere punten
-  tegelijk verplaatsen.
-- **Installatie:** de instellingen voor foutrapportage.
-
-Sommige netwerken openen ook je browser terwijl je een account verbindt. Rond het daar af en ga dan
-terug naar de app.
+De browser van je telefoon opent voor een passkey, voor eenmalige aanmelding en om op sommige netwerken een account te verbinden. Rond het daar af en ga dan terug naar de app.
 
 ## Uitloggen of een telefoon verliezen
 

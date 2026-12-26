@@ -47,14 +47,11 @@ die Datei.
 
 ### Mit Ihrem Postdot verbinden
 
-Geben Sie die Adresse Ihrer Installation ein, etwa `postdot.example.com`, und melden Sie sich mit
-E-Mail und Passwort an oder mit einem
-[persönlichen API-Schlüssel](/de/docs/reference/authentication#use-an-api-key). Wählen Sie danach
-ein Projekt. Wenn Ihr Konto eine Zwei-Faktor-Authentifizierung hat, fragt die App nach dem Passwort
-nach Ihrem Code.
+Geben Sie die Adresse Ihrer Installation ein, etwa `postdot.example.com`, und melden Sie sich mit E-Mail und Passwort an. Wenn Ihr Konto eine Zwei-Faktor-Authentifizierung hat, fragt die App nach dem Passwort nach Ihrem Code. Über **Passwort vergessen?** erhalten Sie einen Link zum Zurücksetzen.
 
-Ziehen Sie Ihr Passwort einem API-Schlüssel vor: Der Assistant und die Schreibhilfe funktionieren
-nur mit einem angemeldeten Konto vollständig.
+Sie können auch einen Passkey verwenden oder Ihr Firmenkonto, wenn Ihr Administrator [Single Sign-on](/de/docs/sign-in-and-security) eingerichtet hat. Beides öffnet Ihren Browser: Ein Passkey gehört zur Adresse Ihrer Installation, und nur ein Browser kann ihn dort verwenden. Melden Sie sich auf dieser Seite an, sie bringt Sie zurück in die App.
+
+Ein [persönlicher API-Schlüssel](/de/docs/reference/authentication#use-an-api-key) funktioniert ebenfalls, der Assistant und die Schreibhilfe brauchen aber ein angemeldetes Konto.
 
 </Step>
 </Steps>
@@ -65,6 +62,14 @@ angemeldet, und nicht gesendete Entwürfe bleiben auf dem Smartphone.
 Eine Adresse mit `http://` funktioniert nur in Ihrem eigenen Netzwerk, und die App weist Sie darauf
 hin, dass die Verbindung nicht verschlüsselt ist. Wenn Ihr Server eine private Zertifizierungsstelle
 nutzt, fügen Sie diese zuerst auf dem Smartphone hinzu.
+
+## Einem Team beitreten oder eines gründen
+
+**Sie haben eine Einladung erhalten.** Öffnen Sie den Link auf Ihrem Telefon und wählen Sie **In der App fortfahren**, oder fügen Sie ihn dort ein, wo die App nach der Serveradresse fragt. Sind Sie bereits angemeldet, teilen Sie den Link mit Postdot oder wählen Sie **Einladung annehmen** im Menü von **Mehr → Arbeitsbereich**. Nichts wird angenommen, bevor Sie auf die Schaltfläche unter dem Namen des Servers und Ihres Kontos tippen.
+
+**Ihre Installation ist neu.** Die App bietet an, das erste Konto anzulegen, das zum Administrator wird. Geben Sie das Bootstrap-Token ein, wenn sie danach fragt, oder fügen Sie den Einrichtungslink ein, den das Installationsprogramm ausgegeben hat. Legen Sie danach Ihr erstes Projekt an.
+
+**Sie brauchen einen weiteren Arbeitsbereich.** Öffnen Sie **Mehr → Arbeitsbereich**, dann das Menü oben, und wählen Sie **Arbeitsbereich erstellen**.
 
 ## Zurechtfinden
 
@@ -127,22 +132,9 @@ bieten Websites nicht als Ziel zum Teilen an.
 
 ## Was in Studio bleibt
 
-Die App enthält auch die Einstellungen Ihres Projekts, Ihres Arbeitsbereichs und, für
-Administratoren, der Installation. Für einige Dinge brauchen Sie weiterhin Studio im Browser:
+Die App enthält die Einstellungen Ihres Projekts, Ihres Arbeitsbereichs und, für Administratoren, der Installation. Nur der Browser des Assistant, sofern Ihr Administrator ihn eingeschaltet hat, bleibt Studio vorbehalten.
 
-- **Ihr Konto:** das erste Konto einer Installation erstellen, eine Einladung annehmen, ein
-  vergessenes Passwort zurücksetzen und einen Passkey hinzufügen. Die App unterstützt keine
-  Anmeldung mit Passkey oder Single Sign-on: Verwenden Sie stattdessen einen API-Schlüssel.
-- **Arbeitsbereiche und Projekte:** einen Arbeitsbereich erstellen und ein Projektarchiv exportieren
-  oder importieren.
-- **Leistung:** der ausführliche Bericht mit allen Messwerten und dem Vergleich nach Tags.
-- **Assistent:** sein eigener Browser, sofern Ihr Administrator ihn aktiviert hat.
-- **Bildeditor:** die genaue Position eines Pfadpunkts eingeben oder mehrere Punkte gleichzeitig
-  verschieben.
-- **Installation:** die Einstellungen für Fehlerberichte.
-
-Einige Netzwerke öffnen beim Verbinden eines Kontos auch Ihren Browser. Schließen Sie den Vorgang
-dort ab und kehren Sie dann zur App zurück.
+Der Browser Ihres Telefons öffnet sich für einen Passkey, für Single Sign-on und beim Verbinden eines Kontos in einigen Netzwerken. Schließen Sie den Vorgang dort ab und kehren Sie dann zur App zurück.
 
 ## Abmelden oder ein Smartphone verlieren
 

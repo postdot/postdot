@@ -47,13 +47,11 @@ O Android pergunta uma vez se o navegador pode instalar aplicações. Permita-o 
 
 ### Ligar ao seu Postdot
 
-Introduza o endereço da sua instalação, como `postdot.example.com`, e inicie sessão com o seu email
-e palavra-passe, ou com uma [chave de API pessoal](/pt-pt/docs/reference/authentication#use-an-api-key).
-Depois escolha um projeto. Se a sua conta tiver autenticação em dois fatores, a aplicação pede o
-código após a palavra-passe.
+Introduza o endereço da sua instalação, como `postdot.example.com`, e inicie sessão com o seu email e palavra-passe. Se a sua conta tiver autenticação em dois fatores, a aplicação pede o código após a palavra-passe. **Esqueceu-se da palavra-passe?** envia-lhe uma ligação de reposição.
 
-Prefira a palavra-passe a uma chave de API: o Assistant e a ajuda na escrita funcionam plenamente
-apenas com uma conta com sessão iniciada.
+Também pode usar uma chave de acesso, ou a sua conta da empresa se o administrador configurou o [início de sessão único](/pt-pt/docs/sign-in-and-security). Ambos abrem o navegador: uma chave de acesso pertence ao endereço da sua instalação, e só um navegador a pode usar aí. Inicie sessão nessa página, que o traz de volta à aplicação.
+
+Uma [chave de API pessoal](/pt-pt/docs/reference/authentication#use-an-api-key) também funciona, mas o Assistant e a ajuda na escrita precisam de uma conta com sessão iniciada.
 
 </Step>
 </Steps>
@@ -64,6 +62,14 @@ iniciada e os rascunhos não enviados ficam no telemóvel.
 Um endereço com `http://` funciona apenas na sua própria rede, e a aplicação avisa que a ligação
 não está cifrada. Se o servidor usar uma autoridade de certificação privada, adicione-a primeiro ao
 telemóvel.
+
+## Entrar numa equipa ou começar uma
+
+**Recebeu um convite.** Abra a ligação no telemóvel e escolha **Continuar na aplicação**, ou cole-a onde a aplicação pede o endereço do servidor. Se já tem sessão iniciada, partilhe a ligação com o Postdot ou escolha **Aceitar convite** no menu de **Mais → Espaço de trabalho**. Nada é aceite antes de tocar no botão, por baixo do nome do servidor e da sua conta.
+
+**A sua instalação é nova.** A aplicação propõe criar a primeira conta, que passa a ser a administradora. Introduza o token de arranque se lhe for pedido, ou cole a ligação de configuração mostrada pelo instalador. Depois crie o seu primeiro projeto.
+
+**Precisa de outro espaço de trabalho.** Abra **Mais → Espaço de trabalho**, depois o menu no topo, e escolha **Criar espaço de trabalho**.
 
 ## Orientar-se
 
@@ -123,22 +129,9 @@ sites como destino de partilha.
 
 ## O que fica no Studio
 
-A aplicação também tem as definições do seu projeto, do seu espaço de trabalho e, para
-administradores, da instalação. Algumas coisas ainda precisam do Studio num navegador:
+A aplicação tem as definições do seu projeto, do seu espaço de trabalho e, para administradores, da instalação. Só o navegador do Assistant, se o administrador o ativou, continua apenas no Studio.
 
-- **A sua conta:** criar a primeira conta de uma instalação, aceitar um convite, repor uma
-  palavra-passe esquecida e adicionar uma chave de acesso. A aplicação não permite iniciar sessão
-  com uma chave de acesso nem com o início de sessão único: use antes uma chave de API.
-- **Espaços de trabalho e projetos:** criar um espaço de trabalho, e exportar ou importar o arquivo
-  de um projeto.
-- **Desempenho:** o relatório detalhado, com todas as medições e a comparação por etiqueta.
-- **Assistente:** o seu próprio navegador, se o administrador o tiver ativado.
-- **Editor de imagens:** escrever a posição exata de um ponto de um traçado, ou mover vários pontos
-  ao mesmo tempo.
-- **Instalação:** as definições do relatório de erros.
-
-Algumas redes também abrem o navegador enquanto liga uma conta. Conclua aí a ligação e depois volte
-à aplicação.
+O navegador do telemóvel abre para uma chave de acesso, para o início de sessão único e para ligar uma conta em algumas redes. Conclua aí a operação e depois volte à aplicação.
 
 ## Terminar sessão ou perder um telemóvel
 

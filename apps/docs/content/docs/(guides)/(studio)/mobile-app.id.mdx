@@ -42,9 +42,11 @@ Android akan menanyakan satu kali apakah peramban Anda boleh memasang aplikasi. 
 
 ### Hubungkan ke Postdot Anda
 
-Masukkan alamat instalasi Anda, seperti `postdot.example.com`, lalu masuk dengan email dan kata sandi, atau dengan [kunci API pribadi](/id/docs/reference/authentication#use-an-api-key). Kemudian pilih proyek. Jika akun Anda memakai autentikasi dua faktor, aplikasi meminta kode setelah kata sandi.
+Masukkan alamat instalasi Anda, seperti `postdot.example.com`, lalu masuk dengan email dan kata sandi. Jika akun Anda memakai autentikasi dua faktor, aplikasi meminta kode setelah kata sandi. **Lupa kata sandi?** mengirimkan tautan untuk mengatur ulang.
 
-Utamakan kata sandi dibandingkan kunci API: Asisten dan bantuan menulis hanya bekerja penuh dengan akun yang masuk.
+Anda juga bisa memakai kunci sandi, atau akun perusahaan jika administrator sudah mengatur [masuk tunggal](/id/docs/sign-in-and-security). Keduanya membuka browser: kunci sandi terikat pada alamat instalasi Anda, dan hanya browser yang bisa memakainya di sana. Masuk di halaman itu, lalu halaman itu membawa Anda kembali ke aplikasi.
+
+[Kunci API pribadi](/id/docs/reference/authentication#use-an-api-key) juga bisa dipakai, tetapi Asisten dan bantuan menulis memerlukan akun yang masuk.
 
 </Step>
 </Steps>
@@ -52,6 +54,14 @@ Utamakan kata sandi dibandingkan kunci API: Asisten dan bantuan menulis hanya be
 Untuk memperbarui, pasang APK rilis berikutnya menimpa aplikasi yang ada. Anda tetap masuk, dan draf yang belum terkirim tetap berada di ponsel.
 
 Alamat dengan `http://` hanya bekerja di jaringan Anda sendiri, dan aplikasi memberi tahu bahwa koneksi tidak terenkripsi. Jika server Anda memakai otoritas sertifikat pribadi, tambahkan dulu ke ponsel.
+
+## Bergabung dengan tim, atau memulai tim baru
+
+**Anda menerima undangan.** Buka tautannya di ponsel dan pilih **Lanjutkan di aplikasi**, atau tempelkan tautan itu di tempat aplikasi meminta alamat server. Jika sudah masuk, bagikan tautan ke Postdot atau pilih **Terima undangan** di menu **Lainnya → Ruang kerja**. Tidak ada yang diterima sebelum Anda menekan tombol di bawah nama server dan akun Anda.
+
+**Instalasi Anda baru.** Aplikasi menawarkan untuk membuat akun pertama, yang menjadi administrator. Masukkan token bootstrap jika diminta, atau tempelkan tautan penyiapan yang ditampilkan penginstal. Setelah itu buat proyek pertama Anda.
+
+**Anda perlu ruang kerja lain.** Buka **Lainnya → Ruang kerja**, lalu menu di bagian atas, dan pilih **Buat ruang kerja**.
 
 ## Mengenali navigasi
 
@@ -93,16 +103,9 @@ Studio yang terpasang terbuka di jendelanya sendiri dan muncul sebagai tujuan be
 
 ## Yang tetap di Studio
 
-Aplikasi ini juga memuat pengaturan proyek, ruang kerja, dan, untuk administrator, instalasi. Beberapa hal masih memerlukan Studio di browser:
+Aplikasi memuat pengaturan proyek, ruang kerja, dan, untuk administrator, instalasi. Hanya browser milik Asisten, jika administrator mengaktifkannya, yang masih ada di Studio saja.
 
-- **Akun Anda:** membuat akun pertama sebuah instalasi, menerima undangan, mengatur ulang kata sandi yang terlupa, dan menambahkan passkey. Aplikasi tidak mendukung masuk dengan passkey atau masuk tunggal: gunakan kunci API sebagai gantinya.
-- **Ruang kerja dan proyek:** membuat ruang kerja, serta mengekspor atau mengimpor arsip proyek.
-- **Performa:** laporan terperinci, dengan semua hasil pengukuran dan perbandingan menurut tag.
-- **Asisten:** browser miliknya sendiri, jika administrator mengaktifkannya.
-- **Editor gambar:** mengetik posisi persis sebuah titik pada jalur, atau memindahkan beberapa titik sekaligus.
-- **Instalasi:** pengaturan pelaporan galat.
-
-Beberapa jaringan juga membuka browser saat Anda menghubungkan akun. Selesaikan di sana, lalu kembali ke aplikasi.
+Browser ponsel terbuka untuk kunci sandi, untuk masuk tunggal, dan untuk menghubungkan akun di beberapa jaringan. Selesaikan di sana, lalu kembali ke aplikasi.
 
 ## Keluar atau kehilangan ponsel
 
