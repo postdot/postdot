@@ -464,6 +464,7 @@ export function AssistantBrowserScreen({
                                 page={page}
                                 action={now.action}
                                 label={say('assistant_browser_page')}
+                                address={url}
                                 onTap={y => {
                                     address.current?.blur()
                                     touched.set((box.height - drawn.height) / 2 + y)

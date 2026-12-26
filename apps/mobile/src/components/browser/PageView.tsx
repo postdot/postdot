@@ -15,6 +15,7 @@ import Animated, {
 import Svg, { Path } from 'react-native-svg'
 
 import type { BrowserView } from '../../lib/assistant-browser'
+import { dragZoom, NO_ZOOM, pinchZoom, underFinger, type Zoom } from '../../lib/picture-zoom'
 import { useApp } from '../../lib/state'
 import { circle } from '../../lib/theme'
 import { useTouches } from '../image-editor/touches'
@@ -36,6 +37,7 @@ export function PageView({
     page,
     action,
     label,
+    address,
     onTap,
 }: {
     readonly view: BrowserView
@@ -46,6 +48,8 @@ export function PageView({
     readonly page: { readonly width: number; readonly height: number }
     readonly action: { readonly event: BrowserActionEvent; readonly at: number } | null
     readonly label: string
+    /** Another page begins at its own size. */
+    readonly address: string
     /** How far down the picture, for the keyboard not to cover it. */
     readonly onTap: (y: number) => void
 }) {
@@ -56,15 +60,31 @@ export function PageView({
     }
     useEffect(() => settle, [])
 
+    const zoom = useRef(NO_ZOOM)
+    const drawn = useSharedValue(NO_ZOOM)
+    const enlarge = (next: Zoom) => {
+        zoom.current = next
+        drawn.set(next)
+    }
+    const enlarged = useAnimatedStyle(() => {
+        const { scale, x, y } = drawn.get()
+        return { transform: [{ translateX: x }, { translateY: y }, { scale }] }
+    })
+    useEffect(() => enlarge(NO_ZOOM), [address, width, height])
+
     const touches = useTouches({
         drag: start => {
             const gliding = glide.current !== null
             settle()
             let last = { ...start, at: Date.now() }
             let speed = { x: 0, y: 0 }
-            const at = { x: start.x / width, y: start.y / height }
-            const scroll = (dx: number, dy: number) =>
-                view.scroll(at.x, at.y, dx / width, dy / height)
+            const spot = underFinger(zoom.current, start)
+            const at = { x: spot.x / width, y: spot.y / height }
+            const scroll = (dx: number, dy: number) => {
+                const moved = dragZoom(zoom.current, dx, dy, { width, height })
+                if (zoom.current.scale > 1) enlarge(moved.zoom)
+                view.scroll(at.x, at.y, moved.left.x / width, moved.left.y / height)
+            }
             return {
                 move: to => {
                     const now = Date.now()
@@ -100,7 +120,15 @@ export function PageView({
                 cancel: () => undefined,
             }
         },
-        pinch: () => ({ move: () => undefined, end: () => undefined }),
+        pinch: start => {
+            settle()
+            const from = zoom.current
+            return {
+                move: ({ center, factor }) =>
+                    enlarge(pinchZoom(from, start, center, factor, { width, height })),
+                end: () => undefined,
+            }
+        },
     })
 
     return (
@@ -110,10 +138,19 @@ export function PageView({
                 accessibilityLabel={label}
                 // Positions on a page are counted from its left, in every language.
                 style={{ width, height, direction: 'ltr', overflow: 'hidden' }}>
-                <Canvas style={{ width, height }}>
-                    <Picture image={picture} x={0} y={0} width={width} height={height} fit="fill" />
-                </Canvas>
-                <AssistantHand action={action} width={width} height={height} page={page} />
+                <Animated.View style={[{ width, height, transformOrigin: 'left top' }, enlarged]}>
+                    <Canvas style={{ width, height }}>
+                        <Picture
+                            image={picture}
+                            x={0}
+                            y={0}
+                            width={width}
+                            height={height}
+                            fit="fill"
+                        />
+                    </Canvas>
+                    <AssistantHand action={action} width={width} height={height} page={page} />
+                </Animated.View>
             </View>
         </GestureDetector>
     )

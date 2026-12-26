@@ -67,17 +67,15 @@ function finiteNumber(value, label) {
     return value
 }
 
-export const mobileUserAgent =
-    'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1'
-
 /**
  * Derives the Chromium viewport and the screencast capture box from a panel
  * resize. On desktop and tablet the viewport follows the pane, clamped to
  * 800 to 1600 px wide and 600 to 1000 px high, whatever the pane width.
  * On the phone surface (`mobile: true`) the viewport follows the screen
  * like a real mobile browser (the pane CSS size), and the hub applies
- * mobile emulation with touch events and a mobile user agent, so pages
- * render their mobile layout at native scale. The capture box is the
+ * mobile emulation with touch events, so pages that follow the screen
+ * render their mobile layout at native scale. The user agent stays the
+ * browser's own. The capture box is the
  * viewport at the server-chosen scale, capped at 1600x1200 device pixels,
  * so raster is never upscaled from a smaller pane.
  */
@@ -611,16 +609,6 @@ export function createStreamHub(options = {}) {
 
     async function applySessionPresentation(session) {
         if (!session.cdp || !session.presentation) return
-        if (session.geometry.mobile) {
-            // The mobile UA rides the device metrics override; locale and
-            // zone still apply through the header and emulation domains.
-            await applyBrowserPresentation(session.cdp, {
-                locale: session.presentation.locale,
-                timeZone: session.presentation.timeZone,
-                acceptLanguage: session.presentation.acceptLanguage,
-            })
-            return
-        }
         await applyBrowserPresentation(session.cdp, session.presentation)
     }
 
@@ -632,7 +620,6 @@ export function createStreamHub(options = {}) {
             height: geometry.viewportHeight,
             deviceScaleFactor: geometry.deviceScaleFactor,
             mobile: geometry.mobile,
-            ...(geometry.mobile ? { userAgent: mobileUserAgent } : {}),
         })
         if (geometry.mobile !== session.touchEnabled) {
             session.touchEnabled = geometry.mobile
@@ -1842,12 +1829,6 @@ export function createStreamHub(options = {}) {
                 session.geometry = geometry
                 session.geometryApplied = true
                 await applySessionGeometry(session)
-                if (generation !== session.resizeGeneration) return
-                if (!geometry.mobile) {
-                    // Leaving the phone surface restores the desktop UA that
-                    // the mobile metrics override replaced.
-                    await applySessionPresentation(session).catch(() => {})
-                }
                 if (generation !== session.resizeGeneration) return
                 // Force a repaint at the new metrics before capture
                 // restarts: the compositor surface otherwise still holds

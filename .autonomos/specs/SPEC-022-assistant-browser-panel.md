@@ -592,7 +592,7 @@ A desktop or tablet pane narrower than the clamped viewport (every split under 8
 the frame scaled to fit. The pane's minimum width is 480 px so the scaled page stays readable.
 There is no `Actual size` toggle: on desktop and tablet the raster is never upscaled beyond
 the viewport, and on the phone surface the viewport follows the screen at native scale like a
-real mobile browser, with touch events and a mobile user agent. A tap is a click and a
+real mobile browser, with touch events and the browser's own user agent. A tap is a click and a
 one-finger drag scrolls; long-press does nothing. Because the phone viewport follows each
 person's screen, the Assistant re-reads the page after a phone resize (the epoch bump above),
 which keeps publish runs reproducible.
@@ -614,6 +614,9 @@ screen.
   hand, for a page that draws its own text field.
 - The page keeps its size under the keyboard and slides up, so opening it neither moves the layout
   nor makes the Assistant read the page again.
+- The user agent is still the browser's own, so a site that chooses its layout by it sends the one for
+  computers, drawn small. Two fingers enlarge the picture; a drag then moves it, and scrolls the page
+  at its edge.
 - What the keyboard corrects or composes reaches the page as erasing, then writing.
 - A line that drops while the person has control gives it back to them when it returns within a
   minute, unless somebody took it or Assistant started to work.
