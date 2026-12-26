@@ -1,4 +1,4 @@
-<!-- cspell:ignore allizom clickjacking -->
+<!-- cspell:ignore deepseek allizom clickjacking -->
 
 # SPEC-031: The browser extension
 
