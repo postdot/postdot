@@ -38,10 +38,6 @@ export async function createTestHarness() {
         webOrigin: 'http://localhost:5173',
         publisherEncryptionKey: encryptionKey,
         publisherEncryptionKeyId: 'test-v1',
-        bluesky: {
-            clientMetadataUrl: 'https://postdot.example.test/oauth/bluesky/client-metadata.json',
-            handleResolver: 'https://bsky.social',
-        },
     })
     const access = createAccessStore(database, { now: () => now })
     const auth = createAuth(database, {
