@@ -347,7 +347,7 @@
         {
             "name": "nodemailer",
             "from": "10.6.11",
-            "to": "11.2.1",
+            "to": "11.3.0",
             "reason": "A new major of the package that sends every email of an installation: it needs its own check against real SMTP servers, with STARTTLS, implicit TLS and OAuth, before it rides a release."
         },
         {

@@ -12,6 +12,8 @@ const texts: AlternativesTexts = {
         manual: 'Destinos manuales',
         people: 'Usuarios y permisos',
         review: 'Revisión y aprobación',
+        editor: 'Editor de imágenes',
+        apps: 'Aplicación para el teléfono',
         networks: 'Redes y formatos',
         languages: 'Idiomas de la interfaz',
         agents: 'Agentes y API',
@@ -27,6 +29,8 @@ const texts: AlternativesTexts = {
         manual: 'Prepare, programe y registre las publicaciones que entrega usted mismo.',
         people: 'Propietario, administrador o miembro del espacio; propietario, editor o espectador del proyecto; grupos e invitaciones.',
         review: 'Aprobación que retiene una publicación hasta que un miembro con permiso decide, y enlaces de revisión con caducidad para clientes sin cuenta.',
+        editor: 'Editor con capas, diseños guardados, plantillas y herramientas de dibujo, también para agentes mediante API, CLI y MCP.',
+        apps: 'Aplicación Android que se conecta a tu instalación, como APK con cada versión; aún no está en las tiendas.',
         networks:
             '26 redes integradas, desde Bluesky, Mastodon y X hasta blogs, foros, feeds y chat, además de destinos manuales y HTTP personalizados; los formatos varían según el proveedor.',
         languages:
@@ -37,7 +41,7 @@ const texts: AlternativesTexts = {
             'Historial de entrega de cada publicación, interacción guardada y bandeja de comentarios donde una plataforma los comparte, como Bluesky, Mastodon, X, LinkedIn, Facebook, Instagram y DEV.to.',
         model: 'Aplicación AGPL-3.0-only, sin edición de funciones de pago ni licencia por puesto.',
         hosting:
-            'Un solo servicio de aplicación. SQLite o PostgreSQL; medios locales o compatibles con S3, elegidos de forma independiente.',
+            'Un solo servicio de aplicación. SQLite o PostgreSQL; medios locales o compatibles con S3, elegidos de forma independiente. Con SQLite, las copias de seguridad se crean y se restauran desde Studio.',
     },
     alternatives: {
         postiz: {
@@ -64,6 +68,10 @@ const texts: AlternativesTexts = {
                 review: [
                     'Enlaces públicos de vista previa con comentarios. La programación sigue siendo una acción separada; la aprobación no es un estado bloqueante.',
                 ],
+                editor: [
+                    'Editor de diseño integrado; las instalaciones autoalojadas necesitan su propia clave de Polotno.',
+                ],
+                apps: ['Sin confirmar.'],
                 networks: [
                     'Documenta más de 30 destinos, incluidos Google Business Profile, Twitch, Kick, Tumblr y VK.',
                 ],
@@ -113,6 +121,8 @@ const texts: AlternativesTexts = {
                     'El flujo de aprobación figura en Pro.',
                     'Flujos de aprobación con comentarios de revisión e historial de actividad.',
                 ],
+                editor: ['Sin confirmar.', 'Sin confirmar.'],
+                apps: ['Sin confirmar.', 'Sin confirmar.'],
                 networks: [
                     'Páginas de Facebook, X, Mastodon, Bluesky y Pixelfed.',
                     'Doce redes, añadiendo Instagram, LinkedIn, Threads, YouTube, TikTok, Pinterest y Google Business Profile.',
@@ -166,6 +176,8 @@ const texts: AlternativesTexts = {
                 review: [
                     'Solo publican las entradas en estado Aprobado. La barrera se aplica a entradas creadas por personas o integraciones.',
                 ],
+                editor: ['Importa diseños de Canva; no se ha confirmado un editor integrado.'],
+                apps: ['Aplicaciones nativas para iOS y Android.'],
                 networks: [
                     'Anuncia 11 redes, incluidas YouTube, TikTok, Pinterest, Threads y Google Business Profile.',
                 ],

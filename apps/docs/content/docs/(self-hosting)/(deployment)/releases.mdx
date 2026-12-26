@@ -3,12 +3,154 @@ title: Releases
 description: Every Postdot release with its date, changes, upgrade steps and image to pin.
 ---
 
-{/* cspell:ignore MLKEM mrhx xmqj albanobattistella */}
+{/* cspell:ignore domutils MLKEM mrhx xmqj albanobattistella */}
 
 Find the changes, upgrade steps and exact image to pin for your release. Back up your
 installation before you upgrade. The [stability page](/docs/stability) explains what
 each version number promises and how we test upgrades. So far, we've shipped about
 one release a week.
+
+## 0.13.0
+
+[GitHub Release and installation files](https://github.com/postdot/postdot/releases/tag/v0.13.0)
+
+- Released: pending
+- Image: `ghcr.io/postdot/postdot:0.13.0`
+- Manifest digest: `pending`
+- Platforms: Linux AMD64 and ARM64, with verified anonymous registry access.
+- Studio archive: `postdot-studio-0.13.0.tar.gz`, listed in `SHA256SUMS`.
+- Android app: `postdot-android-0.13.0.apk`, with its own `.sha256` file.
+- [Matching source](https://github.com/postdot/postdot/tree/pending).
+- [Publication and native acceptance](pending).
+
+This release brings Postdot to Android phones, makes backups from Studio, brings the past posts of
+your channels, and gives designs a place of their own.
+
+### Upgrade from 0.12.0
+
+**Before you upgrade:** back up the database and media and preserve your deployment secrets.
+This release applies seven migrations, `0102` to `0108`, on start:
+
+- `0102` adds the links that connect an account without a Postdot session.
+- `0103` to `0105` add designs, their previous version, and the setting that lets the server draw
+  them.
+- `0106` adds the public page of links.
+- `0107` adds backups and their settings. It rebuilds the notifications table with its rows on
+  SQLite, so that a failed backup can be told.
+- `0108` adds the imported posts.
+
+Upgrading from 0.11.1 or 0.11.0 applies migrations `0099` to `0108`, and from 0.10.0 `0098` to
+`0108`.
+
+What changes for people and clients:
+
+- **Posts leave by themselves by default.** A channel with a connected account now publishes by
+  itself when nobody says otherwise, in Studio as in the API, the CLI and MCP. `deliveryMode` is
+  optional when creating a post, and an explicit value still wins. Posts that exist keep their
+  mode.
+- **MCP lists fewer tools.** `tools/list` returns the everyday ones, and `find_tools` finds the
+  others. Every tool can still be called by its name, and `/mcp?tools=all` gives the complete
+  list.
+- **Backups stay off on an installation that already has people**, until an administrator turns
+  them on. A new installation backs up every day.
+- The performance export quotes a cell only when it needs it, leaves out channels that were never
+  connected, and stops at the 5,000 most recent publications.
+- The image is about 100 MB larger, for the part that draws designs and its fonts.
+  `POSTDOT_DESIGN_RENDERER_DIR=off` keeps it from running.
+
+Packages shipped with this release: `@postdot/cli` `0.13.0` and
+`@postdot/n8n-nodes-postdot` `0.1.1`.
+
+### Postdot on your phone
+
+- An [Android app](/docs/mobile-app) for your own installation: write, plan and approve posts,
+  publish by hand, answer comments, look at results and change settings
+  ([#705](https://github.com/postdot/postdot/pull/705),
+  [#742](https://github.com/postdot/postdot/pull/742),
+  [#749](https://github.com/postdot/postdot/pull/749),
+  [#767](https://github.com/postdot/postdot/pull/767)).
+- A draft begun in Studio is finished on the phone, and the other way round. Text, links and
+  pictures shared from another app become a post or an idea
+  ([#708](https://github.com/postdot/postdot/pull/708),
+  [#744](https://github.com/postdot/postdot/pull/744)).
+- The Assistant and the image editor are there too, with the pen
+  ([#735](https://github.com/postdot/postdot/pull/735),
+  [#772](https://github.com/postdot/postdot/pull/772)).
+- Notifications arrive while the app is closed, encrypted from your server to the phone
+  ([#731](https://github.com/postdot/postdot/pull/731)).
+- The app is an APK to install yourself. It is not in an app store, and there is no iPhone app.
+  The [guide](/docs/mobile-app) lists what still needs Studio.
+
+### Installing and backing up
+
+- One command installs Postdot, and the same command updates it:
+  `curl -fsSL https://postdot.app/install.sh | sh`
+  ([#747](https://github.com/postdot/postdot/pull/747)).
+- With SQLite, administrators make, schedule and restore backups from Studio, and can send a copy
+  to an S3-compatible bucket. PostgreSQL keeps its own tools
+  ([#754](https://github.com/postdot/postdot/pull/754)).
+
+### Your channels
+
+- **Bring past posts** reads what an account already published, on fifteen networks. Nothing is
+  published again, and the import can be undone. X bills each post it returns
+  ([#758](https://github.com/postdot/postdot/pull/758)).
+- A link connects an account from any browser, without a Postdot session
+  ([#713](https://github.com/postdot/postdot/pull/713)).
+- **Fixed:** connecting X with an application saved in the settings failed on return
+  ([#713](https://github.com/postdot/postdot/pull/713)).
+- Each project can have a public page of links at `/l/<name>`, fed by its posts. It is off until a
+  project owner turns it on ([#751](https://github.com/postdot/postdot/pull/751)).
+
+### Image editor
+
+- Designs and templates are saved apart from pictures, and a `.postdot` file carries one to
+  another server ([#720](https://github.com/postdot/postdot/pull/720),
+  [#725](https://github.com/postdot/postdot/pull/725)).
+- Groups, a color dropper that works in every browser, shadows, grain and photo filters
+  ([#717](https://github.com/postdot/postdot/pull/717),
+  [#719](https://github.com/postdot/postdot/pull/719)).
+- Pencil, brush, eraser and pen, SVG files as vector layers, and export to SVG
+  ([#726](https://github.com/postdot/postdot/pull/726),
+  [#746](https://github.com/postdot/postdot/pull/746)).
+- The Assistant works beside the open design. The API, the CLI and MCP can make, change and export
+  designs ([#721](https://github.com/postdot/postdot/pull/721),
+  [#730](https://github.com/postdot/postdot/pull/730)).
+
+### Studio
+
+- Studio installs as an app and receives what other apps share
+  ([#744](https://github.com/postdot/postdot/pull/744)).
+- A cancelled publication can go back to drafts, and undoing a deletion brings scheduled channels
+  back as drafts ([#725](https://github.com/postdot/postdot/pull/725),
+  [#743](https://github.com/postdot/postdot/pull/743)).
+- The logo shows what the Assistant is doing, beside its word
+  ([#766](https://github.com/postdot/postdot/pull/766)).
+- **Fixed:** over plain HTTP, Studio froze from the second open tab
+  ([#729](https://github.com/postdot/postdot/pull/729)).
+- **Labs:** Studio can offer a few actions to the agent of a browser (WebMCP). Off by default
+  ([#748](https://github.com/postdot/postdot/pull/748)).
+
+### API, CLI and MCP
+
+- 42 new API operations. The CLI covers those an API key may use; restoring or downloading a
+  backup needs a signed-in person.
+- The performance export comes from the server, for every client
+  ([#762](https://github.com/postdot/postdot/pull/762)).
+- A refused request names the fields at fault, and the CLI creates a channel for every platform
+  ([#716](https://github.com/postdot/postdot/pull/716)).
+
+### Known issue
+
+- Zod 3 copies remain under `@atproto/*` and under `@n8n/*` in `integrations/`, affected by
+  [GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5): an oversized input
+  can exhaust memory. Only an authenticated client or a server you connect can send one. Tracked
+  in [#78](https://github.com/postdot/postdot/issues/78).
+- The phone app carries advisories of `css-what` and `domutils` through `react-native-svg`. They
+  concern deeply nested or hostile documents. The server uses a fixed `domutils`. Tracked in
+  [#78](https://github.com/postdot/postdot/issues/78).
+- Past posts were tried against test servers of Mastodon and Bluesky only; the other networks
+  follow their documentation.
 
 ## 0.12.0
 

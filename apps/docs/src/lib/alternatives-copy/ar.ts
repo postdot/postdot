@@ -8,6 +8,8 @@ const texts: AlternativesTexts = {
         manual: 'الوجهات اليدوية',
         people: 'المستخدمون والأذونات',
         review: 'المراجعة والموافقة',
+        editor: 'محرر الصور',
+        apps: 'تطبيق الهاتف',
         networks: 'الشبكات والصيغ',
         languages: 'لغات الواجهة',
         agents: 'الوكلاء والواجهة البرمجية',
@@ -22,6 +24,8 @@ const texts: AlternativesTexts = {
         manual: 'جهّز المنشورات التي تنشرها بنفسك وجدوِلها وسجّلها.',
         people: 'مالك مساحة العمل أو مسؤولها أو عضوها؛ مالك المشروع أو محرّره أو مشاهدته؛ والمجموعات والدعوات.',
         review: 'موافقة توقف النشر حتى يقرر عضو يملك الصلاحية، وروابط مراجعة تنتهي صلاحيتها للعملاء دون حساب.',
+        editor: 'محرر بطبقات وتصاميم محفوظة وقوالب وأدوات رسم، متاح أيضًا للوكلاء عبر API وCLI وMCP.',
+        apps: 'تطبيق Android يتصل بتثبيتك، ويأتي كملف APK مع كل إصدار؛ وليس في متاجر التطبيقات بعد.',
         networks:
             '26 شبكة مدمجة، من Bluesky وMastodon وX إلى المدونات والمنتديات والخلاصات والدردشة، بالإضافة إلى الوجهات اليدوية ووجهات HTTP المخصصة؛ وتختلف الصيغ بحسب المزوّد.',
         languages: '21 لغة واجهة في Studio، منها العربية والفارسية والأردية من اليمين إلى اليسار.',
@@ -31,7 +35,7 @@ const texts: AlternativesTexts = {
             'سجل التسليم لكل منشور، والتفاعل المحفوظ وصندوق وارد للتعليقات عندما تشاركها المنصة، مثل Bluesky وMastodon وX وLinkedIn وFacebook وInstagram وDEV.to.',
         model: 'تطبيق AGPL-3.0-only، بلا إصدار ميزات مدفوع ولا ترخيص لكل مقعد.',
         hosting:
-            'خدمة تطبيق واحدة. SQLite أو PostgreSQL؛ ووسائط محلية أو متوافقة مع S3، تُختار باستقلال.',
+            'خدمة تطبيق واحدة. SQLite أو PostgreSQL؛ ووسائط محلية أو متوافقة مع S3، تُختار باستقلال. مع SQLite، تُنشأ النسخ الاحتياطية وتُستعاد من Studio.',
     },
     alternatives: {
         postiz: {
@@ -58,6 +62,10 @@ const texts: AlternativesTexts = {
                 review: [
                     'روابط معاينة عامة مع تعليقات. تبقى الجدولة إجراءً منفصلًا؛ والموافقة ليست حالة مانعة.',
                 ],
+                editor: [
+                    'محرر تصميم مدمج؛ تحتاج التثبيتات المستضافة ذاتيًا إلى مفتاح Polotno خاص بها.',
+                ],
+                apps: ['غير مؤكد.'],
                 networks: [
                     'يوثّق أكثر من 30 وجهة، تشمل Google Business Profile وTwitch وKick وTumblr وVK.',
                 ],
@@ -102,6 +110,8 @@ const texts: AlternativesTexts = {
                     'مستخدمو مساحة العمل وأدوارها وأذونات الموافقة.',
                 ],
                 review: ['سير الموافقة مذكور في Pro.', 'سير موافقة مع تعليقات مراجعة وسجل نشاط.'],
+                editor: ['غير مؤكد.', 'غير مؤكد.'],
+                apps: ['غير مؤكد.', 'غير مؤكد.'],
                 networks: [
                     'صفحات Facebook وX وMastodon وBluesky وPixelfed.',
                     'اثنتا عشرة شبكة، بإضافة Instagram وLinkedIn وThreads وYouTube وTikTok وPinterest وGoogle Business Profile.',
@@ -150,6 +160,8 @@ const texts: AlternativesTexts = {
                 review: [
                     'لا تُنشر إلا المنشورات المعتمدة. وينطبق الشرط على المنشورات التي ينشئها الأشخاص أو التكاملات.',
                 ],
+                editor: ['يستورد التصاميم من Canva؛ ولم يتأكد وجود محرر مدمج.'],
+                apps: ['تطبيقات أصلية لنظامي iOS وAndroid.'],
                 networks: [
                     'يعلن 11 شبكة، تشمل YouTube وTikTok وPinterest وThreads وGoogle Business Profile.',
                 ],

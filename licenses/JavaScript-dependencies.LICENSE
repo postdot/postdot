@@ -1,4 +1,4 @@
-Installed production dependency notices, snapshot 2026-12-24.
+Installed production dependency notices, snapshot 2026-12-26.
 
 Conservative closure of workspace dependencies and installed optional dependencies.
 Individual texts apply only to their respective upstream material.
@@ -4582,7 +4582,7 @@ SOFTWARE.
 
 
 ========================================================================
-@better-auth/api-key@1.7.31
+@better-auth/api-key@1.7.32
 Declared license: MIT
 
 
@@ -4611,7 +4611,7 @@ DEALINGS IN THE SOFTWARE.
 
 
 ========================================================================
-@better-auth/core@1.7.31
+@better-auth/core@1.7.32
 Declared license: MIT
 
 
@@ -4640,7 +4640,7 @@ DEALINGS IN THE SOFTWARE.
 
 
 ========================================================================
-@better-auth/drizzle-adapter@1.7.31
+@better-auth/drizzle-adapter@1.7.32
 Declared license: MIT
 
 
@@ -4669,7 +4669,7 @@ DEALINGS IN THE SOFTWARE.
 
 
 ========================================================================
-@better-auth/kysely-adapter@1.7.31
+@better-auth/kysely-adapter@1.7.32
 Declared license: MIT
 
 
@@ -4698,7 +4698,7 @@ DEALINGS IN THE SOFTWARE.
 
 
 ========================================================================
-@better-auth/memory-adapter@1.7.31
+@better-auth/memory-adapter@1.7.32
 Declared license: MIT
 
 
@@ -4727,7 +4727,7 @@ DEALINGS IN THE SOFTWARE.
 
 
 ========================================================================
-@better-auth/mongo-adapter@1.7.31
+@better-auth/mongo-adapter@1.7.32
 Declared license: MIT
 
 
@@ -4756,7 +4756,7 @@ DEALINGS IN THE SOFTWARE.
 
 
 ========================================================================
-@better-auth/passkey@1.7.31
+@better-auth/passkey@1.7.32
 Declared license: MIT
 
 
@@ -4785,7 +4785,7 @@ DEALINGS IN THE SOFTWARE.
 
 
 ========================================================================
-@better-auth/prisma-adapter@1.7.31
+@better-auth/prisma-adapter@1.7.32
 Declared license: MIT
 
 
@@ -4814,7 +4814,7 @@ DEALINGS IN THE SOFTWARE.
 
 
 ========================================================================
-@better-auth/telemetry@1.7.31
+@better-auth/telemetry@1.7.32
 Declared license: MIT
 
 
@@ -17380,7 +17380,7 @@ SOFTWARE.
 
 
 ========================================================================
-@tanstack/history@1.162.5
+@tanstack/history@1.162.6
 Declared license: MIT
 
 
@@ -17440,7 +17440,7 @@ SOFTWARE.
 
 
 ========================================================================
-@tanstack/query-core@5.108.9
+@tanstack/query-core@5.108.10
 Declared license: MIT
 
 
@@ -17500,7 +17500,7 @@ SOFTWARE.
 
 
 ========================================================================
-@tanstack/react-query@5.108.9
+@tanstack/react-query@5.108.10
 Declared license: MIT
 
 
@@ -17530,7 +17530,7 @@ SOFTWARE.
 
 
 ========================================================================
-@tanstack/react-router@1.172.0
+@tanstack/react-router@1.172.1
 Declared license: MIT
 
 
@@ -17560,7 +17560,7 @@ SOFTWARE.
 
 
 ========================================================================
-@tanstack/react-start-client@1.168.47
+@tanstack/react-start-client@1.168.48
 Declared license: MIT
 
 
@@ -17590,7 +17590,7 @@ SOFTWARE.
 
 
 ========================================================================
-@tanstack/react-start-rsc@0.1.71
+@tanstack/react-start-rsc@0.1.72
 Declared license: MIT
 
 
@@ -17620,7 +17620,7 @@ SOFTWARE.
 
 
 ========================================================================
-@tanstack/react-start-server@1.167.54
+@tanstack/react-start-server@1.167.55
 Declared license: MIT
 
 
@@ -17650,7 +17650,7 @@ SOFTWARE.
 
 
 ========================================================================
-@tanstack/react-start@1.170.2
+@tanstack/react-start@1.170.3
 Declared license: MIT
 
 
@@ -17710,7 +17710,7 @@ SOFTWARE.
 
 
 ========================================================================
-@tanstack/router-core@1.173.0
+@tanstack/router-core@1.173.1
 Declared license: MIT
 
 
@@ -17740,7 +17740,7 @@ SOFTWARE.
 
 
 ========================================================================
-@tanstack/router-generator@1.169.2
+@tanstack/router-generator@1.169.3
 Declared license: MIT
 
 
@@ -17770,7 +17770,7 @@ SOFTWARE.
 
 
 ========================================================================
-@tanstack/router-plugin@1.170.2
+@tanstack/router-plugin@1.170.3
 Declared license: MIT
 
 
@@ -17800,7 +17800,7 @@ SOFTWARE.
 
 
 ========================================================================
-@tanstack/router-utils@1.163.0
+@tanstack/router-utils@1.163.1
 Declared license: MIT
 
 
@@ -17830,7 +17830,7 @@ SOFTWARE.
 
 
 ========================================================================
-@tanstack/start-client-core@1.170.41
+@tanstack/start-client-core@1.170.42
 Declared license: MIT
 
 
@@ -17860,7 +17860,7 @@ SOFTWARE.
 
 
 ========================================================================
-@tanstack/start-fn-stubs@1.162.0
+@tanstack/start-fn-stubs@1.162.1
 Declared license: MIT
 
 
@@ -17890,7 +17890,7 @@ SOFTWARE.
 
 
 ========================================================================
-@tanstack/start-plugin-core@1.173.2
+@tanstack/start-plugin-core@1.173.3
 Declared license: MIT
 
 
@@ -17920,7 +17920,7 @@ SOFTWARE.
 
 
 ========================================================================
-@tanstack/start-server-core@1.170.0
+@tanstack/start-server-core@1.170.1
 Declared license: MIT
 
 
@@ -17950,7 +17950,7 @@ SOFTWARE.
 
 
 ========================================================================
-@tanstack/start-static-server-functions@1.167.46
+@tanstack/start-static-server-functions@1.167.47
 Declared license: MIT
 
 
@@ -17980,7 +17980,7 @@ SOFTWARE.
 
 
 ========================================================================
-@tanstack/start-storage-context@1.167.43
+@tanstack/start-storage-context@1.167.44
 Declared license: MIT
 
 
@@ -18040,7 +18040,7 @@ SOFTWARE.
 
 
 ========================================================================
-@tanstack/virtual-file-routes@1.162.0
+@tanstack/virtual-file-routes@1.162.1
 Declared license: MIT
 
 
@@ -19624,7 +19624,7 @@ PERFORMANCE OF THIS SOFTWARE.
 
 
 ========================================================================
-@uppy/core@6.4.0
+@uppy/core@6.5.0
 Declared license: MIT
 
 
@@ -19684,7 +19684,7 @@ SOFTWARE.
 
 
 ========================================================================
-@uppy/react@6.2.0
+@uppy/react@6.2.1
 Declared license: MIT
 
 
@@ -20577,7 +20577,7 @@ Declared license: Apache-2.0
 
 
 ========================================================================
-better-auth@1.7.31
+better-auth@1.7.32
 Declared license: MIT
 
 
@@ -33998,7 +33998,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 
 ========================================================================
-typebox@1.4.10
+typebox@1.4.12
 Declared license: MIT
 
 

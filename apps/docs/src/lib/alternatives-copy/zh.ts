@@ -8,6 +8,8 @@ const texts: AlternativesTexts = {
         manual: '手动目标渠道',
         people: '用户与权限',
         review: '审阅与批准',
+        editor: '图片编辑器',
+        apps: '手机应用',
         networks: '网络与格式',
         languages: '界面语言',
         agents: '智能体与 API',
@@ -22,6 +24,8 @@ const texts: AlternativesTexts = {
         manual: '准备、排期并记录由你亲自交付的发布。',
         people: '工作区所有者、管理员或成员；项目所有者、编辑者或读者；分组与邀请。',
         review: '在有权限的成员决定前暂停发布的审批机制，以及面向无账号客户的有时效审阅链接。',
+        editor: '编辑器支持图层、已保存的设计、模板和绘图工具，智能体也可通过 API、CLI 和 MCP 使用。',
+        apps: '连接到您自己安装实例的 Android 应用，随每个版本以 APK 提供；尚未上架应用商店。',
         networks:
             '内置 26 个网络，涵盖 Bluesky、Mastodon 和 X 到博客、论坛、订阅源与聊天工具，另有手动和自定义 HTTP 目标渠道；格式因提供方而异。',
         languages: 'Studio 提供 21 种界面语言，包括从右向左布局的阿拉伯语、波斯语和乌尔都语。',
@@ -30,7 +34,8 @@ const texts: AlternativesTexts = {
         insights:
             '每次发布的投递历史、已保存的互动数据，以及在平台支持分享时的评论收件箱，例如 Bluesky、Mastodon、X、LinkedIn、Facebook、Instagram 和 DEV.to。',
         model: 'AGPL-3.0-only 应用，没有付费版本，也没有按席位授权。',
-        hosting: '单个应用服务。SQLite 或 PostgreSQL；本地存储或兼容 S3 的存储，可独立选择。',
+        hosting:
+            '单个应用服务。SQLite 或 PostgreSQL；本地存储或兼容 S3 的存储，可独立选择。使用 SQLite 时，可在 Studio 中创建和恢复备份。',
     },
     alternatives: {
         postiz: {
@@ -52,6 +57,8 @@ const texts: AlternativesTexts = {
                 manual: ['未确认。'],
                 people: ['User、Admin 和 Super Admin 角色。自托管部署包含团队成员。'],
                 review: ['带评论的公开预览链接。排期仍是独立操作；批准不是阻塞状态。'],
+                editor: ['内置设计编辑器；自托管安装需要自备 Polotno 密钥。'],
+                apps: ['未确认。'],
                 networks: [
                     '文档记录了超过 30 个目标渠道，包括 Google Business Profile、Twitch、Kick、Tumblr 和 VK。',
                 ],
@@ -85,6 +92,8 @@ const texts: AlternativesTexts = {
                 manual: ['未确认。', '未确认。'],
                 people: ['定价页把团队协作放在 Pro 中。', '各工作区的用户、角色和批准权限。'],
                 review: ['批准工作流列在 Pro 中。', '带审阅评论和活动历史的批准工作流。'],
+                editor: ['未确认。', '未确认。'],
+                apps: ['未确认。', '未确认。'],
                 networks: [
                     'Facebook 页面、X、Mastodon、Bluesky 和 Pixelfed。',
                     '十二个网络，增加了 Instagram、LinkedIn、Threads、YouTube、TikTok、Pinterest 和 Google Business Profile。',
@@ -129,6 +138,8 @@ const texts: AlternativesTexts = {
                 manual: ['未确认。'],
                 people: ['Admin、Editor 和 Client 角色，按用户设权限；受邀审阅者计入工作区限额。'],
                 review: ['只有已批准的发布才会被发出。这一关卡适用于由人或集成创建的发布。'],
+                editor: ['可导入 Canva 设计；是否有内置编辑器尚未确认。'],
+                apps: ['iOS 和 Android 原生应用。'],
                 networks: [
                     '宣称有 11 个网络，包括 YouTube、TikTok、Pinterest、Threads 和 Google Business Profile。',
                 ],

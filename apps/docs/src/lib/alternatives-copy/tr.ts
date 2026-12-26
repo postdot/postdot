@@ -8,6 +8,8 @@ const texts: AlternativesTexts = {
         manual: 'Elle yönetilen hedefler',
         people: 'Kullanıcılar ve izinler',
         review: 'Gözden geçirme ve onay',
+        editor: 'Görsel düzenleyici',
+        apps: 'Telefon uygulaması',
         networks: 'Ağlar ve biçimler',
         languages: 'Arayüz dilleri',
         agents: 'Ajanlar ve API',
@@ -23,6 +25,8 @@ const texts: AlternativesTexts = {
         manual: 'Kendiniz yayınladığınız gönderileri hazırlayın, zamanlayın ve kaydedin.',
         people: 'Çalışma alanında sahip, yönetici veya üye; projede sahip, editör veya görüntüleyici; gruplar ve davetler.',
         review: 'Yetkili bir üye karar verene kadar yayını bekleten onay ve hesabı olmayan müşteriler için süreli inceleme bağlantıları.',
+        editor: 'Katmanlar, kayıtlı tasarımlar, şablonlar ve çizim araçları içeren düzenleyici; ajanlar da API, CLI ve MCP üzerinden kullanabilir.',
+        apps: 'Kendi kurulumunuza bağlanan Android uygulaması, her sürümle APK olarak gelir; henüz uygulama mağazalarında değil.',
         networks:
             'Bluesky, Mastodon ve X’ten bloglara, forumlara, akışlara ve sohbete kadar 26 yerleşik ağ, ayrıca elle yönetilen ve özel HTTP hedefleri; biçimler sağlayıcıya göre değişir.',
         languages: 'Studio’da 21 arayüz dili; Arapça, Farsça ve Urduca sağdan sola düzenlerle.',
@@ -32,7 +36,7 @@ const texts: AlternativesTexts = {
             'Her yayın için gönderim geçmişi, saklanan etkileşimler ve platform paylaştığında yorum gelen kutusu; örneğin Bluesky, Mastodon, X, LinkedIn, Facebook, Instagram ve DEV.to.',
         model: 'AGPL-3.0-only uygulama; ücretli özellik sürümü veya kullanıcı başına lisans yok.',
         hosting:
-            'Tek uygulama hizmeti. SQLite veya PostgreSQL; medya için bağımsız olarak seçilen yerel depolama ya da S3 uyumlu depolama.',
+            'Tek uygulama hizmeti. SQLite veya PostgreSQL; medya için bağımsız olarak seçilen yerel depolama ya da S3 uyumlu depolama. SQLite ile yedekler Studio’dan alınır ve geri yüklenir.',
     },
     alternatives: {
         postiz: {
@@ -59,6 +63,10 @@ const texts: AlternativesTexts = {
                 review: [
                     'Yorumlarla herkese açık önizleme bağlantıları. Zamanlama ayrı bir işlem olarak kalır; onay, engelleyici bir durum değildir.',
                 ],
+                editor: [
+                    'Yerleşik tasarım düzenleyici; kendi sunucunuzdaki kurulumlar için kendi Polotno anahtarınız gerekir.',
+                ],
+                apps: ['Doğrulanmadı.'],
                 networks: [
                     'Google Business Profile, Twitch, Kick, Tumblr ve VK dahil 30’dan fazla hedefi belgeliyor.',
                 ],
@@ -108,6 +116,8 @@ const texts: AlternativesTexts = {
                     'Onay akışı Pro içinde listeleniyor.',
                     'İnceleme yorumları ve etkinlik geçmişiyle onay iş akışları.',
                 ],
+                editor: ['Doğrulanmadı.', 'Doğrulanmadı.'],
+                apps: ['Doğrulanmadı.', 'Doğrulanmadı.'],
                 networks: [
                     'Facebook Sayfaları, X, Mastodon, Bluesky ve Pixelfed.',
                     'Instagram, LinkedIn, Threads, YouTube, TikTok, Pinterest ve Google Business Profile eklenerek on iki ağ.',
@@ -158,6 +168,8 @@ const texts: AlternativesTexts = {
                 review: [
                     'Yalnızca Approved durumundaki gönderiler yayınlanır. Bu kural, kişilerin veya entegrasyonların oluşturduğu gönderiler için de geçerlidir.',
                 ],
+                editor: ['Canva tasarımlarını içe aktarır; yerleşik bir düzenleyici doğrulanmadı.'],
+                apps: ['iOS ve Android için yerel uygulamalar.'],
                 networks: [
                     'YouTube, TikTok, Pinterest, Threads ve Google Business Profile dahil 11 ağ sunuyor.',
                 ],
