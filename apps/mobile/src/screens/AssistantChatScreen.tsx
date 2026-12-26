@@ -548,10 +548,14 @@ export function AssistantChatScreen({
         openDesign === undefined &&
         status.data?.browserEnabled === true &&
         access.data?.enabledLabsFeatures.includes('assistant-browser') === true
-    const browsing =
-        hasBrowser &&
-        state.running &&
-        (state.activity?.tools ?? []).some(({ name }) => name.startsWith('browser_'))
+    // Between two actions it thinks: it still has the browser, until its answer ends.
+    const acts = (state.activity?.tools ?? []).some(({ name }) => name.startsWith('browser_'))
+    const [browsed, setBrowsed] = useState(false)
+    useEffect(() => {
+        if (!state.running) setBrowsed(false)
+        else if (acts) setBrowsed(true)
+    }, [state.running, acts, conversationId])
+    const browsing = hasBrowser && state.running && (acts || browsed)
     useEffect(() => {
         tellBrowserBusy(browsing)
         return () => tellBrowserBusy(false)
