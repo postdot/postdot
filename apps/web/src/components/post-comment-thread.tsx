@@ -1,3 +1,4 @@
+import { foldSearchText } from '@postdot/core/settings-search'
 import { Avatar, AvatarFallback } from '@postdot/ui/components/avatar'
 import { Button } from '@postdot/ui/components/button'
 import {
@@ -189,9 +190,9 @@ export function PostCommentThread({
         mentionQuery === null
             ? []
             : candidates.filter(candidate =>
-                  candidate.name
-                      .toLocaleLowerCase(locale)
-                      .startsWith(mentionQuery.toLocaleLowerCase(locale))
+                  foldSearchText(candidate.name.toLocaleLowerCase(locale)).startsWith(
+                      foldSearchText(mentionQuery.toLocaleLowerCase(locale))
+                  )
               )
 
     function submitDraft() {

@@ -5,6 +5,7 @@ import {
     manualBuilderStarter,
     templatesFromPresets,
 } from '@postdot/core/channel-rules'
+import { foldSearchText } from '@postdot/core/settings-search'
 import { Alert, AlertDescription, AlertTitle } from '@postdot/ui/components/alert'
 import { Button } from '@postdot/ui/components/button'
 import {
@@ -239,12 +240,12 @@ export function ChannelCreationDialog({
         { value: 'custom', label: m.channel_custom_profile() },
     ]
     const visibleProfileChoices = useMemo(() => {
-        const query = platformSearch.trim().toLowerCase()
+        const query = foldSearchText(platformSearch.trim())
         if (query === '') return profileChoices
         return profileChoices.filter(
             profile =>
-                profile.label.toLowerCase().includes(query) ||
-                profile.value.toLowerCase().includes(query)
+                foldSearchText(profile.label).includes(query) ||
+                foldSearchText(profile.value).includes(query)
         )
     }, [platformSearch, profileChoices])
 

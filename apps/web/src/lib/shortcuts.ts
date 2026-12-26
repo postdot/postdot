@@ -1,4 +1,6 @@
 /* cspell:disable */
+import { foldSearchText } from '@postdot/core/settings-search'
+
 import * as m from '@/paraglide/messages.js'
 
 export type ShortcutCategory = 'general' | 'composer' | 'calendar' | 'media'
@@ -34,7 +36,7 @@ export function getModifierKey(): string {
 
 /** Check if search query intends to view shortcuts */
 export function isShortcutsQuery(query: string): boolean {
-    const q = query.trim().toLowerCase()
+    const q = foldSearchText(query.trim())
     // AI opens Assistant settings and also happens to prefix the French word for help.
     if (!q || q === 'ai') return false
     return (
@@ -51,7 +53,7 @@ export function isShortcutsQuery(query: string): boolean {
         'atajos'.startsWith(q) ||
         'atajo'.startsWith(q) ||
         'tastatur'.startsWith(q) ||
-        'kürzel'.startsWith(q) ||
+        'kurzel'.startsWith(q) ||
         'hotkeys'.startsWith(q) ||
         'hotkey'.startsWith(q) ||
         'help'.startsWith(q) ||

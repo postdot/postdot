@@ -1,3 +1,4 @@
+import { foldSearchText } from '@postdot/core/settings-search'
 import {
     Combobox,
     ComboboxCollection,
@@ -176,11 +177,12 @@ function ContextSelector({
                     ? undefined
                     : (item, query) => {
                           const option = item as ContextSelectorItem
-                          const needle = query.trim().toLocaleLowerCase()
+                          const needle = foldSearchText(query.trim())
                           return (
                               needle === '' ||
-                              option.label.toLocaleLowerCase().includes(needle) ||
-                              (option.groupLabel?.toLocaleLowerCase().includes(needle) ?? false)
+                              foldSearchText(option.label).includes(needle) ||
+                              (option.groupLabel != null &&
+                                  foldSearchText(option.groupLabel).includes(needle))
                           )
                       }
             }
