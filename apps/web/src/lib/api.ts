@@ -1,3 +1,5 @@
+import type { AssistantProviderKind } from '@postdot/core/assistant-models'
+
 import { providerApi } from '@/providers/api'
 
 import { ApiError, type ProfileDefinitionIssue } from './api-error'
@@ -520,9 +522,7 @@ export const api = {
         return unwrap(await client.api.settings.assistant.connections.test.post(input))
     },
 
-    async listAssistantModels(
-        provider: 'openai-compatible' | 'openai' | 'anthropic' | 'google' | 'openrouter'
-    ) {
+    async listAssistantModels(provider: AssistantProviderKind) {
         return unwrap(await client.api.settings.assistant.models.get({ query: { provider } }))
     },
 

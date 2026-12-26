@@ -796,7 +796,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             limits: current.limits,
         }
         const lib = await loadedPi()
-        const access = await createModelAccess(settings)
+        const access = await createModelAccess(settings, id)
         const byName = new Map(assistantAllTools.map(tool => [tool.name, tool]))
         // Image generation parks through the same approval flow, keyed by its spec here;
         // its definition is installed separately below, only while Labs allows it.
@@ -3105,7 +3105,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                     titled = true
                     void (
                         enabled
-                            ? nameConversation(settings, question, answer.text)
+                            ? nameConversation(settings, question, answer.text, id)
                             : Promise.resolve(conversationTitle(question))
                     )
                         .then(async title => {
@@ -3682,6 +3682,8 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                                 id: model.id,
                                 ...(info && info.name !== model.id ? { name: info.name } : {}),
                                 ...(model.note ? { note: model.note } : {}),
+                                ...(info?.free ? { free: true } : {}),
+                                ...(info?.trainsOnData ? { trainsOnData: true } : {}),
                                 ...(info && info.reasoningLevels.length > 0
                                     ? { reasoningLevels: [...info.reasoningLevels] }
                                     : {}),
@@ -3702,6 +3704,8 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                     connectionId: connection.id,
                     ...(model.name ? { name: model.name } : {}),
                     ...(model.note ? { note: model.note } : {}),
+                    ...(model.free ? { free: true } : {}),
+                    ...(model.trainsOnData ? { trainsOnData: true } : {}),
                     ...(model.reasoningLevels ? { reasoningLevels: model.reasoningLevels } : {}),
                 }))
             )

@@ -1,4 +1,5 @@
 import type {
+    AssistantCatalogEntry,
     assistantConnectionInput,
     AssistantConnectionRecord,
 } from '@postdot/core/assistant-connection-form'
@@ -180,8 +181,7 @@ export const testConnection = (
 
 export async function listCatalog(server: SharedConnection, provider: AssistantProviderKind) {
     const read = await sharedJson(server, `${BASE}/models?provider=${provider}`, { method: 'GET' })
-    return (read as { readonly models: readonly { readonly id: string; readonly name: string }[] })
-        .models
+    return (read as { readonly models: readonly AssistantCatalogEntry[] }).models
 }
 
 // --- Usage and budgets ---

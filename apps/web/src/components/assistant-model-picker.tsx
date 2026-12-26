@@ -1,4 +1,4 @@
-// cspell:ignore deepseek
+// cspell:ignore deepseek opencode
 import anthropic from '@iconify-icons/logos/anthropic-icon'
 import deepseek from '@iconify-icons/logos/deepseek-icon'
 import google from '@iconify-icons/logos/google-icon'
@@ -15,6 +15,7 @@ import {
     filterAssistantModels,
     modelLabel,
     modelMarkName,
+    openCodeMark,
     showsFreeBadge,
     type AssistantModel,
     type AssistantPickerConnection,
@@ -87,6 +88,7 @@ const modelMarks = {
     ollama: themedMark(ollama),
     openai: themedMark(openai),
     openrouter: themedMark(openrouter, '#03080a'),
+    opencode: openCodeMark,
     qwen,
     'x-ai': themedMark(grok),
 }
@@ -341,7 +343,7 @@ export function AssistantModelPicker({
                 <span className="sr-only @[460px]/composer:not-sr-only @[460px]/composer:min-w-0 @[460px]/composer:truncate">
                     {triggerModelLabel}
                 </span>
-                {showsFreeBadge(modelId, currentConnection?.provider) ? (
+                {showsFreeBadge(modelId, currentConnection?.provider, currentModel?.free) ? (
                     <FreeBadge className="sr-only @[460px]/composer:not-sr-only @[460px]/composer:inline-flex" />
                 ) : null}
                 {activeReasoningSuffix ? (
@@ -552,6 +554,11 @@ export function AssistantModelPicker({
                                                                 group.connection.provider
                                                             )}
                                                         </span>
+                                                        {model.trainsOnData ? (
+                                                            <span className="block truncate text-xs text-muted-foreground">
+                                                                {m.assistant_model_trains_label()}
+                                                            </span>
+                                                        ) : null}
                                                         {model.note ? (
                                                             <span className="block truncate text-xs text-muted-foreground">
                                                                 {model.note}
@@ -560,7 +567,8 @@ export function AssistantModelPicker({
                                                     </span>
                                                     {showsFreeBadge(
                                                         model.id,
-                                                        group.connection.provider
+                                                        group.connection.provider,
+                                                        model.free
                                                     ) ? (
                                                         <FreeBadge />
                                                     ) : null}

@@ -128,9 +128,10 @@ from the conversation composer without changing installation settings.
 
 1. **`assistant_provider_connections`** stores one row per configured provider connection:
    `id` (text primary key), `provider` (`openai-compatible`, `openai`, `anthropic`, `google`,
-   `openrouter`), `label` (optional display name, up to 80 characters), `base_url` (for
-   `openai-compatible` only), `enabled` (0 or 1), `models_json` (JSON array of up to 50
-   `{ id, note? }` entries with unique nonempty IDs per connection), `context_window` (nullable
+   `openrouter`, and since migration 0112 `opencode` and `opencode-go`), `label` (optional
+   display name, up to 80 characters), `base_url` (for `openai-compatible` only), `enabled`
+   (0 or 1), `models_json` (JSON array of up to 50 `{ id, note? }` entries with unique nonempty
+   IDs per connection), `context_window` (nullable
    integer), per-connection encrypted API key (`encryption_version`, `encryption_key_id`,
    `api_key_nonce`, `api_key_ciphertext`), `created_at` and `updated_at`.
    Each API key is encrypted with `SecretCipher` using AAD bound to the connection ID
@@ -142,6 +143,28 @@ from the conversation composer without changing installation settings.
    columns: `connection_id` (text, default `''`) and `reasoning_level` (nullable text, one of
    `off`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max`). A composite `(connection_id, model)`
    identifies a model unambiguously even when two connections enable the same model ID.
+
+### OpenCode Models and OpenCode Go
+
+Read on 26 December 2026 in OpenCode's documentation (console/models, console/go,
+console/harnesses, console/api). "Zen" is the former name of OpenCode Models.
+
+- **What other clients may do:** call every paid model and every model of Go, with an API key,
+  their own user agent and one stable `x-opencode-session` per conversation. The free models of
+  the pay-as-you-go list answer 403 outside OpenCode. Postdot says `postdot/<version>`, never
+  presents itself as OpenCode, leaves those models out and refuses one typed by hand when the
+  connection is tested or saved (`assistant_refused_model`).
+- **The list** comes from the two public addresses, without the key, once an hour at most. If
+  the service is silent, the last list serves, or the models `pi-ai` knows. Only chat models that
+  accept tools are kept. Addresses written in the list are ignored: the key goes only where
+  `pi-ai` says.
+- **The session** is a hash of the conversation identifier, the same for its title and summaries.
+- **Two models of Go cost data instead of money.** They are marked free, with "May train on what you
+  send" in the form and in the model picker, and "Not offered in every country" when it is so.
+- **No sign-in with an OpenCode account.** Its authorization server is documented for the Console
+  MCP server; for models, other applications are only told to use an API key.
+- **Open point:** the Go page describes the plan as made for "OpenCode and other coding agents that
+  produce similar types of requests". The Assistant is an agent with tools, not a coding agent.
 
 ### Migration and rollback safety
 

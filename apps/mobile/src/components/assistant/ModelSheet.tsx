@@ -255,6 +255,17 @@ export function ModelSheet({
                                             }}>
                                             {name}
                                         </Text>
+                                        {model.trainsOnData ? (
+                                            <Text
+                                                numberOfLines={2}
+                                                style={{
+                                                    color: theme.muted,
+                                                    fontFamily: fontFor(400, locale),
+                                                    fontSize: 13,
+                                                }}>
+                                                {say('assistant_model_trains_label')}
+                                            </Text>
+                                        ) : null}
                                         {model.note ? (
                                             <Text
                                                 numberOfLines={1}
@@ -268,7 +279,7 @@ export function ModelSheet({
                                             </Text>
                                         ) : null}
                                     </View>
-                                    {showsFreeBadge(model.id, connection.provider) ? (
+                                    {showsFreeBadge(model.id, connection.provider, model.free) ? (
                                         <FreeBadge />
                                     ) : null}
                                     {active ? (

@@ -1,4 +1,4 @@
-// cspell:ignore kimi deepseek mistralai
+// cspell:ignore kimi deepseek mistralai opencode
 
 /** How the models of an installation are named and found, in Studio and in the phone app. */
 
@@ -8,6 +8,8 @@ export type AssistantProviderKind =
     | 'anthropic'
     | 'google'
     | 'openrouter'
+    | 'opencode'
+    | 'opencode-go'
 
 export type AssistantReasoningLevel =
     | 'off'
@@ -23,6 +25,10 @@ export interface AssistantModel {
     readonly name?: string
     readonly note?: string
     readonly connectionId?: string
+    /** Told by the service, for the ones whose names do not say it. */
+    readonly free?: boolean
+    /** What is sent to this model may be used to train it. */
+    readonly trainsOnData?: boolean
     readonly reasoningLevels?: readonly AssistantReasoningLevel[]
 }
 
@@ -35,9 +41,10 @@ export interface AssistantPickerConnection {
 
 export function showsFreeBadge(
     id: string | undefined,
-    provider: AssistantProviderKind | undefined
+    provider: AssistantProviderKind | undefined,
+    free = false
 ) {
-    return provider === 'openrouter' && id?.endsWith(':free') === true
+    return free || (provider === 'openrouter' && id?.endsWith(':free') === true)
 }
 
 export function modelLabel(model: AssistantModel, provider: AssistantPickerConnection['provider']) {
@@ -73,6 +80,18 @@ const modelAuthors = [
     'x-ai',
 ] as const
 
+/** OpenCode names models without their maker: `gpt-6.2-sol`, `qwen3.8-max`. */
+const modelFamilies: readonly (readonly [RegExp, (typeof modelAuthors)[number]])[] = [
+    [/^claude/, 'anthropic'],
+    [/^deepseek/, 'deepseek'],
+    [/^gemini/, 'google'],
+    [/^muse/, 'meta'],
+    [/^mistral/, 'mistral'],
+    [/^gpt/, 'openai'],
+    [/^qwen/, 'qwen'],
+    [/^grok/, 'x-ai'],
+]
+
 export function modelMarkName(
     connection: AssistantPickerConnection | undefined,
     modelId: string | undefined
@@ -84,10 +103,19 @@ export function modelMarkName(
         const mark = modelAuthors.find(name => name === author)
         if (mark) return mark
     }
+    if (provider === 'opencode' || provider === 'opencode-go')
+        return modelFamilies.find(([name]) => name.test(modelId ?? ''))?.[1] ?? 'opencode'
     if (provider === 'openai-compatible') {
         return /\bollama\b/i.test(connection?.label ?? '') ? 'ollama' : undefined
     }
     return provider
+}
+
+/** The OpenCode mark, which the icon set of the other makers does not have. */
+export const openCodeMark = {
+    width: 320,
+    height: 320,
+    body: '<path fill="currentColor" fill-opacity=".4" d="M224 128v128H96V128z"/><path fill="currentColor" fill-rule="evenodd" d="M288 320H32V0h256zM224 64H96v192h128z" clip-rule="evenodd"/>',
 }
 
 export function assistantProviderDisplayName(
@@ -103,6 +131,11 @@ export function assistantProviderDisplayName(
             return 'Google Gemini'
         case 'openrouter':
             return 'OpenRouter'
+        // Its first name, Zen, is still how most people know it.
+        case 'opencode':
+            return 'OpenCode Models (Zen)'
+        case 'opencode-go':
+            return 'OpenCode Go'
         case 'openai-compatible':
             return compatibleLabel
     }

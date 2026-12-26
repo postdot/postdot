@@ -5,8 +5,10 @@ import {
     assistantLocalServers,
     assistantProviders,
     connectionModels,
+    hidesOwnFreeModels,
     maxConnectionModels,
     withCatalogModel,
+    type AssistantCatalogEntry,
     type AssistantConnectionForm,
     type AssistantConnectionModel,
 } from '@postdot/core/assistant-connection-form'
@@ -144,6 +146,23 @@ function ConnectionForm({
         update({
             models: form.models.map((item, at) => (at === index ? { ...item, ...change } : item)),
         })
+
+    /** What a model costs, in money or in data, when its service tells it. */
+    const factsOf = (model: AssistantCatalogEntry) =>
+        [
+            model.free
+                ? say('assistant_model_free')
+                : model.price
+                  ? say('assistant_model_price_label', {
+                        input: `$${formatLocaleNumber(locale, model.price.input)}`,
+                        output: `$${formatLocaleNumber(locale, model.price.output)}`,
+                    })
+                  : '',
+            model.trainsOnData ? say('assistant_model_trains_label') : '',
+            model.limitedRegions ? say('assistant_model_regions_label') : '',
+        ]
+            .filter(fact => fact !== '')
+            .join(' · ')
 
     async function run(kind: 'save' | 'test', work: () => Promise<void>) {
         setPending(kind)
@@ -358,13 +377,21 @@ function ConnectionForm({
                                 value={search}
                                 onChangeText={setSearch}
                             />
-                            {found.map(({ id, name }) => {
+                            {found.map(model => {
+                                const { id, name } = model
+                                const facts = factsOf(model)
                                 const added = form.models.some(item => item.id.trim() === id)
                                 return (
                                     <Pressable
                                         key={id}
                                         accessibilityRole="button"
-                                        accessibilityLabel={`${added ? say('assistant_catalog_added') : say('assistant_catalog_add')}, ${name}`}
+                                        accessibilityLabel={[
+                                            added
+                                                ? say('assistant_catalog_added')
+                                                : say('assistant_catalog_add'),
+                                            name,
+                                            ...(facts === '' ? [] : [facts]),
+                                        ].join(', ')}
                                         disabled={
                                             added || form.models.length >= maxConnectionModels
                                         }
@@ -401,6 +428,16 @@ function ConnectionForm({
                                                     {id}
                                                 </Text>
                                             )}
+                                            {facts === '' ? null : (
+                                                <Text
+                                                    style={{
+                                                        color: theme.muted,
+                                                        fontFamily: fontFor(400, locale),
+                                                        fontSize: 13,
+                                                    }}>
+                                                    {facts}
+                                                </Text>
+                                            )}
                                         </View>
                                         <SolarIcon
                                             name={added ? 'check' : 'plus'}
@@ -410,6 +447,9 @@ function ConnectionForm({
                                     </Pressable>
                                 )
                             })}
+                            {hidesOwnFreeModels(form.provider)
+                                ? note(say('assistant_settings_error_opencode_free'))
+                                : null}
                         </>
                     )}
                     {form.models.map((model, index) =>

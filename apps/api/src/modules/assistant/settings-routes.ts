@@ -5,7 +5,7 @@ import { preserveAuthenticatedRoutes, widenAuthenticatedElysia } from '../../plu
 import { labsFeatureDisabledError } from '../labs/gate'
 import { errorResponse } from '../projects/models'
 import type { AuthenticatedElysia } from '../projects/types'
-import { listCatalogModels, testConnection } from './provider'
+import { listCatalogModels, refusedModel, testConnection } from './provider'
 import {
     AssistantSettingsError,
     assistantConnectionCreateInputSchema,
@@ -17,6 +17,7 @@ import {
     assistantReasoningLevelSchema,
     assistantSettingsInputSchema,
     assistantSettingsSchema,
+    type AssistantProviderKind,
     type AssistantSettingsService,
 } from './settings'
 import {
@@ -50,6 +51,7 @@ const invalidSettings = Type.Object({
             Type.Literal('assistant_missing_fields'),
             Type.Literal('assistant_invalid_base_url'),
             Type.Literal('assistant_missing_api_key'),
+            Type.Literal('assistant_refused_model'),
             Type.Literal('assistant_too_many_connections'),
         ]),
         message: Type.String(),
@@ -72,6 +74,22 @@ const catalogModelsSchema = Type.Object({
             name: Type.String(),
             contextWindow: Type.Integer(),
             reasoningLevels: Type.Array(assistantReasoningLevelSchema),
+            price: Type.Optional(
+                Type.Object(
+                    { input: Type.Number(), output: Type.Number() },
+                    { description: 'OpenCode only: US dollars per million tokens.' }
+                )
+            ),
+            free: Type.Optional(Type.Boolean()),
+            trainsOnData: Type.Optional(
+                Type.Boolean({
+                    description:
+                        'OpenCode only: what is sent to this model may be used to train it.',
+                })
+            ),
+            limitedRegions: Type.Optional(
+                Type.Boolean({ description: 'OpenCode only: refused in some countries.' })
+            ),
         })
     ),
 })
@@ -170,6 +188,22 @@ function invalid(error: {
     return {
         error: { code: `assistant_${error.reason}` as const, message: error.message },
     }
+}
+
+/** Says it when the choice is made: OpenCode answers 403 to its free models in any other app. */
+async function requireOfferedModels(
+    provider: AssistantProviderKind,
+    ids: readonly string[]
+): Promise<void> {
+    const refused = await refusedModel(
+        provider,
+        ids.map(id => id.trim())
+    )
+    if (refused !== undefined)
+        throw new AssistantSettingsError(
+            'refused_model',
+            `${refused} is a free model that OpenCode keeps for its own app. Choose a paid model, or use OpenCode Go.`
+        )
 }
 
 function missingConnection(error: AssistantSettingsError) {
@@ -295,6 +329,10 @@ export function registerAssistantSettingsRoutes<const Routes extends Record<stri
                 if (!(await access.isInstanceAdmin(user.id))) return status(403, denied)
                 if (!service) return status(503, unavailable)
                 try {
+                    await requireOfferedModels(
+                        body.provider,
+                        body.models.map(model => model.id)
+                    )
                     return status(201, await service.createConnection(body))
                 } catch (error) {
                     if (!(error instanceof AssistantSettingsError)) throw error
@@ -334,6 +372,11 @@ export function registerAssistantSettingsRoutes<const Routes extends Record<stri
                 if (!(await access.isInstanceAdmin(user.id))) return status(403, denied)
                 if (!service) return status(503, unavailable)
                 try {
+                    if (body.enabled)
+                        await requireOfferedModels(
+                            body.provider,
+                            body.models.map(model => model.id)
+                        )
                     return await service.updateConnection(params.id, body)
                 } catch (error) {
                     if (!(error instanceof AssistantSettingsError)) throw error
@@ -402,6 +445,7 @@ export function registerAssistantSettingsRoutes<const Routes extends Record<stri
                 if (!(await access.isInstanceAdmin(user.id))) return status(403, denied)
                 if (!service) return status(503, unavailable)
                 try {
+                    await requireOfferedModels(body.provider, [body.model])
                     return await testConnection(service.candidateConnection(body))
                 } catch (error) {
                     if (!(error instanceof AssistantSettingsError)) throw error
@@ -427,7 +471,7 @@ export function registerAssistantSettingsRoutes<const Routes extends Record<stri
                     operationId: 'listAssistantModels',
                     summary: 'List the models Postdot knows for an assistant provider',
                     description:
-                        'Suggestions from the bundled catalog, with each model’s context window and supported reasoning levels. A newer model can still be typed by name. Empty for an OpenAI-compatible server.',
+                        'Suggestions with each model’s context window and supported reasoning levels. A newer model can still be typed by name. OpenCode Models (`opencode`) and OpenCode Go (`opencode-go`) are read from the service, with prices; the free models of `opencode` answer only to OpenCode itself and are left out. Empty for an OpenAI-compatible server.',
                     tags: ['Configuration'],
                 },
             },
@@ -439,6 +483,10 @@ export function registerAssistantSettingsRoutes<const Routes extends Record<stri
                         name: model.name,
                         contextWindow: model.contextWindow,
                         reasoningLevels: [...model.reasoningLevels],
+                        ...(model.price === undefined ? {} : { price: { ...model.price } }),
+                        ...(model.free ? { free: true } : {}),
+                        ...(model.trainsOnData ? { trainsOnData: true } : {}),
+                        ...(model.limitedRegions ? { limitedRegions: true } : {}),
                     })),
                 }
             }

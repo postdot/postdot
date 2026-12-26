@@ -62,7 +62,8 @@ export interface SharedModelPort {
     complete(
         request: SharedModelRequest,
         selection: AssistantProviderConfig,
-        onPartial: (content: string) => Promise<boolean | null>
+        onPartial: (content: string) => Promise<boolean | null>,
+        conversationId: string
     ): Promise<SharedModelReply>
 }
 
@@ -508,8 +509,11 @@ export function createSharedAssistantRuntime(options: {
                 let reply: SharedModelReply
                 try {
                     reply = await leased(run, () =>
-                        options.model.complete(request, selection, text =>
-                            options.turns.savePartial(run, text)
+                        options.model.complete(
+                            request,
+                            selection,
+                            text => options.turns.savePartial(run, text),
+                            conversationId
                         )
                     )
                 } catch {
