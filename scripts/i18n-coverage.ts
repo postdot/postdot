@@ -293,6 +293,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
         new Set([
             'backups_bucket_region', // Region is also the German noun.
             'links_page_orange_label', // Orange is spelled the same in German.
+            'links_page_links_heading', // Links is the native word in German too.
             'image_position_label', // The same word in this locale.
             'image_text_label', // The same word in this locale.
             'csv_import_mapping_date_format_iso_label', // ISO and its example date are the same in this locale.
