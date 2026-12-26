@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { connectionKey, savedConnection, type Connection } from '../connection'
 import { ComposeView } from './compose-view'
 import { ConnectView } from './connect-view'
+import { LentBar } from './lend-view'
 
 /** The connection as it is now: another window, or the server, may end it. */
 function useConnection(): Connection | null | undefined {
@@ -31,12 +32,15 @@ export function App({ windowId }: { readonly windowId: number }) {
                 {connection === null ? (
                     <ConnectView ended={ended} onConnected={() => setEnded(false)} />
                 ) : (
-                    <ComposeView
-                        key={connection.origin}
-                        connection={connection}
-                        windowId={windowId}
-                        onEnded={() => setEnded(true)}
-                    />
+                    <>
+                        <LentBar connection={connection} />
+                        <ComposeView
+                            key={connection.origin}
+                            connection={connection}
+                            windowId={windowId}
+                            onEnded={() => setEnded(true)}
+                        />
+                    </>
                 )}
             </main>
         </TooltipProvider>

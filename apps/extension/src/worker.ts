@@ -1,6 +1,8 @@
+import { refusesScripts } from '@postdot/core/assistant-browser'
+
 import { captureKey, pageCapture, readPage, webAddress, type Capture } from './capture'
 import { keepHandoff, savedHandoff, withPublishedPage } from './handoff'
-import { refusesScripts } from './networks'
+import { followLentTab, pressedTabKey, type PressedTab } from './lent-tab'
 import { forgetPictures } from './pictures'
 import { say } from './words'
 
@@ -54,6 +56,17 @@ async function capturePage(tab: chrome.tabs.Tab, frameId = 0, selection?: string
     }
 }
 
+/** The tab this press gave access to, which the person may now lend (SPEC-031, step 3). */
+async function rememberPressed(tab: chrome.tabs.Tab) {
+    if (tab.id === undefined) return
+    const pressed: PressedTab = {
+        tabId: tab.id,
+        address: tab.url ?? '',
+        title: tab.title ?? '',
+    }
+    await chrome.storage.session.set({ [pressedTabKey(tab.windowId)]: pressed })
+}
+
 /** Once the composer was opened, the icon points at the published post. Else it brings the page in. */
 async function pressed(tab: chrome.tabs.Tab) {
     const handoff = await savedHandoff(tab.windowId)
@@ -68,12 +81,14 @@ async function pressed(tab: chrome.tabs.Tab) {
 chrome.action.onClicked.addListener(tab => {
     // First, and without waiting: the browser opens the panel only during the press itself.
     void chrome.sidePanel.open({ windowId: tab.windowId })
+    void rememberPressed(tab)
     void pressed(tab)
 })
 
 chrome.contextMenus.onClicked.addListener((info, tab) => {
     if (tab?.id === undefined) return
     void chrome.sidePanel.open({ windowId: tab.windowId })
+    void rememberPressed(tab)
     // The menu says it adds to a post, so the post being written comes back.
     void keepHandoff(tab.windowId, null)
     if (info.menuItemId !== 'picture') {
@@ -96,3 +111,5 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
             : { kind: 'closed', id: crypto.randomUUID() }
     )
 })
+
+followLentTab()

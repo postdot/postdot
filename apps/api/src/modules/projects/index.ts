@@ -114,6 +114,8 @@ import {
     type InboxAssistComplete,
 } from '../assistant/inbox-assist'
 import { registerProjectInboxAssistRoutes } from '../assistant/inbox-assist-routes'
+import type { LentTabs } from '../assistant/lent-tab'
+import { registerLentTabRoutes } from '../assistant/lent-tab-routes'
 import type { AssistantMemoryService } from '../assistant/memory'
 import { registerAssistantMemoryRoutes } from '../assistant/memory-routes'
 import { getCatalogModelInfo } from '../assistant/provider'
@@ -397,6 +399,8 @@ export interface ProjectModuleOptions extends ProjectProviderOptions {
     readonly onAnalyticsCollection?: (runtime: AnalyticsCollectionRuntime) => void
     readonly onConnectionHealth?: (runtime: ConnectionHealthRuntime) => void
     readonly bestTime?: BestTimeStore
+    /** The tabs people lend to the Assistant from their own browser (SPEC-031). */
+    readonly lentTabs: LentTabs
     readonly publicationFirstComments: PublicationFirstCommentService
     readonly publicationReplies: PublicationRepliesService
     readonly publicationRemoteEdit: PublicationRemoteEditService
@@ -920,8 +924,12 @@ export function createProjectModule(input: ProjectModuleOptions) {
         widenAuthenticatedElysia(linksPageRoutes),
         options.pastPosts
     )
-    const searchRoutes = registerSearchRoutes(
+    const lentTabRoutes = registerLentTabRoutes(
         widenAuthenticatedElysia(pastPostsRoutes),
+        options.lentTabs
+    )
+    const searchRoutes = registerSearchRoutes(
+        widenAuthenticatedElysia(lentTabRoutes),
         options.manualStore,
         options.access,
         options.auth,
@@ -1357,6 +1365,7 @@ export function createProjectModule(input: ProjectModuleOptions) {
                 (typeof imageDesignRoutes)['~Routes'] &
                 (typeof linksPageRoutes)['~Routes'] &
                 (typeof pastPostsRoutes)['~Routes'] &
+                (typeof lentTabRoutes)['~Routes'] &
                 (typeof searchRoutes)['~Routes'] &
                 (typeof projectMemberRoutes)['~Routes'] &
                 (typeof projectAccessGrantRoutes)['~Routes'] &

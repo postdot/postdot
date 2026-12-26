@@ -1,7 +1,7 @@
 # SPEC-031: The browser extension
 
-- Status: accepted (owner, 2026-12-26): steps 1 and 2 agreed, step 3 agreed in principle. Steps 1
-  and 2 are described here; step 3 adds its own section before its code
+- Status: accepted (owner, 2026-12-26): steps 1 and 2 agreed, step 3 agreed in principle,
+  in Labs and off by default
 - Related: SPEC-023 and ADR-111 (sign-in of agents), SPEC-026 (the server owns every rule), ADR-105
   (what a page says is never an instruction)
 
@@ -71,6 +71,88 @@ Like `media:manage`, consent grants it only to a client that asks for it by name
 
 No new permission of the browser is needed.
 
+## Step 3: the Assistant in the person's own tab
+
+The Assistant already drives a browser on the server (SPEC-022). It works while the computer is off,
+but it starts signed out everywhere. In step 3 a person lends it one tab of their own browser, for
+work done while they watch. Labs feature `assistant-lent-tab`, off by default. It needs no browser
+container.
+
+1. The person presses the icon on a page, then "Lend this tab" in the panel. The panel names the site, says what the Assistant can do and that what it reads goes to
+   their Postdot and to the model it uses. One more press lends the tab.
+2. The tab gets a frame and the icon a badge. The panel says the tab is lent, on every screen, with
+   "Stop".
+3. In Studio or on the phone the Assistant gets `tab_*` tools, which mirror those of its own
+   browser. The approval card says the action happens in the person's own tab.
+4. It ends when the person presses "Stop", closes the tab, leaves the site, disconnects or closes the
+   browser, after 30 minutes without use, or when the server restarts.
+
+### What the browser itself guarantees
+
+`activeTab` gives access to one tab, after a press on it, until it leaves the site. That is the exact
+extent of a lent tab, so step 3 adds no permission: no `debugger`, which cannot be optional and
+would warn everybody at installation that the extension reads all sites, no `tabs`, no site list. The
+cost is accepted: actions are made by a script, so a page that only believes a real mouse ignores
+them, and a page in a frame of another site is out of reach. The Assistant then says so.
+
+### Who gives orders
+
+- The extension asks its server for the next order and brings the result with the following request,
+  through the same authenticated call as everything else. Nothing listens, and no address is new. A
+  revoked connection gets no further order after the request under way, 20 seconds at most.
+- The right is its own, `browser:lend`, granted only to a client that asks for it by name. Holding it
+  means answering for a page: whoever had it could show the Assistant a false one.
+- Orders are a closed list: read, open an address of the same site, click, submit, type, press,
+  upload, wait, screenshot. None carries a script.
+- An order reaches the tab only from a conversation of the person who lent it, about a project the
+  extension was approved for, one conversation at a time. Shared conversations, scheduled posts and
+  automations never use it: nobody is watching, or others read along.
+- An order is delivered once. If its answer is lost, the Assistant is told that it may have happened.
+
+### What asks first
+
+The approval card is the one the server browser uses, and here nothing can turn it off: only
+scheduled runs may skip it, and they have no lent tab. The rule is stricter, because the person is
+signed in everywhere. Without a card the Assistant reads, follows links of the site, fills fields and
+opens menus. Everything else that looks like a control asks: any button, menu entry or switch, Enter
+in a field that is not a search, any shortcut.
+
+The extension decides what looks like a control, in the same step as the action. If it would need a
+card and the order has none, or if the control changed its name since the card was shown, nothing
+happens. A server that forgets to ask is therefore refused too.
+
+This rule reads the markup of the page. A site that wanted to deceive it gains nothing: on its own
+pages it can already do all that the Assistant could. The danger is what other people write there, a
+comment or a message, and they do not control the markup.
+
+### Sites that cannot be lent
+
+- X and LinkedIn: acting in their pages by script is what they forbid, under threat of a ban
+  (step 2). The extension and the server both refuse.
+- The person's own Postdot: the Assistant could press "Approve" on its own card. Refused by host, for
+  the server and for Studio, and by a mark in every Studio page, since one server may have several
+  names. The mark is looked for again at each action.
+- Pages the browser keeps to itself, and anything but `http(s)`.
+
+### Threats of step 3
+
+| Somebody could                                  | What stops it                                                                                                                                                                               |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Write orders in a page, a comment or a message  | Page text reaches the model as untrusted data. What it could obtain is limited to this one site, and every control asks.                                                                    |
+| Have the Assistant carry what it read elsewhere | Once a conversation has used a lent tab, it can no longer open an address in the server browser or read a web page, for good. In the tab, a link or an address of another site is refused.  |
+| Obtain a password or a card number              | Password, payment and one-time code fields are never read nor filled: the person does it.                                                                                                   |
+| Swap the control between the card and the click | The control is remembered by the extension, out of reach of the page, and must still have the name shown on the card.                                                                       |
+| Act in another tab                              | The browser gives access to that tab alone. Each action checks the site again inside the page. A screenshot is taken only while the tab is in front, and dropped if that changed meanwhile. |
+| Act while the person does                       | An action is refused for two seconds after a real press or key in the tab.                                                                                                                  |
+| Take over the server                            | It can read and act in the lent tab, on one site, while it is lent and in sight. It gets no script, no other tab and no cookie. The checks of the extension stay.                           |
+| Steal the tokens of the extension               | They could lend a false page to the Assistant of the person, whose cards stay in Studio. Revoke under Connected agents.                                                                     |
+| Hide the frame drawn in the page                | The page can. The badge and the panel belong to the browser.                                                                                                                                |
+
+### Left out on purpose
+
+Several tabs at once, a tab lent to an agent outside Postdot (MCP), installations with several
+servers, and the public demo, where the feature stays off.
+
 ## Pairing
 
 The server's own OAuth 2.1 sign-in (ADR-111), with nothing new in the protocol:
@@ -84,22 +166,23 @@ The server's own OAuth 2.1 sign-in (ADR-111), with nothing new in the protocol:
 4. It appears under Connected agents, where it can be revoked. "Disconnect" in the panel revokes
    the tokens, deletes the registration and gives the permission for the address back.
 
-It asks for `project:read`, `publication:manage`, `media:manage` and `publication:record`, never for
-`publication:dispatch`. Consent could not grant `media:manage` before: it can now, only to a client
+It asks for `project:read`, `publication:manage`, `media:manage`, `publication:record` and
+`browser:lend`, never for `publication:dispatch`. Consent could not grant `media:manage` before: it can now, only to a client
 that asks for it by name, and the page shows it. It is not advertised to MCP clients, so they ask
 for what they asked before.
 
 ## Permissions
 
-| Permission                                    | Why                                                                                        |
-| --------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `activeTab`, `scripting`                      | Read the page on which the person just pressed the icon or the menu. Ends when they leave. |
-| `contextMenus`, `sidePanel`                   | The menu and the panel.                                                                    |
-| `storage`                                     | The connection, and the text being written.                                                |
-| `identity`                                    | The approval window, whose return address no web page can receive.                         |
-| Optional: one address, asked for when pairing | Reach the person's own server.                                                             |
+| Permission                                    | Why                                                                                                                         |
+| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `activeTab`, `scripting`                      | Read the page on which the person just pressed the icon or the menu, and act in it once they lend it. Ends when they leave. |
+| `contextMenus`, `sidePanel`                   | The menu and the panel.                                                                                                     |
+| `storage`                                     | The connection, and the text being written.                                                                                 |
+| `identity`                                    | The approval window, whose return address no web page can receive.                                                          |
+| Optional: one address, asked for when pairing | Reach the person's own server.                                                                                              |
 
-No access to all sites, no `tabs`, no `cookies`, no script that stays in pages.
+No access to all sites, no `tabs`, no `cookies`, no script that stays in pages, but for the frame of
+a lent tab.
 
 OpenCode Browse (MIT, 0.5.2), read for comparison, has other needs: it drives tabs through
 `debugger` on every site and pairs by a code with a program on the same computer. Kept from it: a

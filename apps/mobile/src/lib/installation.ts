@@ -204,6 +204,10 @@ export const labsWords: Readonly<
         name: studioKey('labs_feature_assistant_browser_name'),
         hint: studioKey('labs_feature_assistant_browser_description'),
     },
+    'assistant-lent-tab': {
+        name: studioKey('labs_feature_lent_tab_title'),
+        hint: studioKey('labs_feature_lent_tab_description'),
+    },
     'studio-page-tools': {
         name: studioKey('labs_feature_page_tools_title'),
         hint: studioKey('labs_feature_page_tools_description'),

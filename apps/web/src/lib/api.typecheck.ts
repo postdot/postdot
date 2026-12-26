@@ -299,6 +299,7 @@ export type InferredUserApiKeyContracts = [
             | 'browser:read'
             | 'browser:write'
             | 'browser:manage'
+            | 'browser:lend'
             | 'automation:read'
             | 'automation:write'
         >

@@ -65,6 +65,10 @@ const featureCopy: Record<
         name: m.labs_feature_assistant_browser_name,
         description: m.labs_feature_assistant_browser_description,
     },
+    'assistant-lent-tab': {
+        name: m.labs_feature_lent_tab_title,
+        description: m.labs_feature_lent_tab_description,
+    },
     'studio-page-tools': {
         name: m.labs_feature_page_tools_title,
         description: m.labs_feature_page_tools_description,
