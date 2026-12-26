@@ -29,9 +29,7 @@ on:
 # Versioning happens in the release pull request (`bun run release:version`), so this
 # workflow never opens a pull request of its own. A pull request pushed with GITHUB_TOKEN
 # is authored by github-actions[bot], and GitHub holds its workflow runs for approval.
-permissions:
-    contents: write
-    id-token: write
+permissions: {}
 
 concurrency:
     group: n8n-npm-publication
@@ -42,6 +40,9 @@ jobs:
         if: github.ref == 'refs/heads/main'
         runs-on: ubuntu-latest
         timeout-minutes: 45
+        permissions:
+            contents: write
+            id-token: write
         defaults:
             run:
                 working-directory: integrations

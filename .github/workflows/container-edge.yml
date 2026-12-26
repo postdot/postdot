@@ -6,6 +6,8 @@ on:
             - main
     workflow_dispatch:
 
+permissions: {}
+
 concurrency:
     group: postdot-container-edge
     cancel-in-progress: true
