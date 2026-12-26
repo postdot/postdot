@@ -380,6 +380,11 @@ function Workspace({
     // How many groups the selection is in: each second tap goes one deeper.
     const [depth, setDepth] = useState(0)
     const pen = usePen(history)
+    const [several, setSeveral] = useState(false)
+    /** The points whose handles are pulled apart: picking others goes back to pulling both. */
+    const pointsHeld = `${pen.shaped?.id} ${pen.picked.join()}`
+    const [apartOn, setApartOn] = useState<string | null>(null)
+    const apart = apartOn === pointsHeld
     const [openTray, setTray] = useState<Tray | null>(null)
     // Undoing can take away the path whose points are open.
     const tray = openTray === 'points' && pen.shaped === null ? null : openTray
@@ -550,6 +555,7 @@ function Workspace({
         leaveWords()
         setDepth(0)
         setSelectedId(id)
+        setSeveral(false)
         pen.shape(id)
         setTray('points')
     }
@@ -934,7 +940,18 @@ function Workspace({
                 />
             )
         }
-        if (tray === 'points') return <PointsTray pen={pen} onDone={() => show(null)} />
+        if (tray === 'points') {
+            return (
+                <PointsTray
+                    pen={pen}
+                    several={several}
+                    onSeveral={setSeveral}
+                    apart={apart}
+                    onApart={on => setApartOn(on ? pointsHeld : null)}
+                    onDone={() => show(null)}
+                />
+            )
+        }
         if (tray === 'draw') {
             return (
                 <DrawTray
@@ -1316,7 +1333,7 @@ function Workspace({
                             pen={pen}
                             penWork={
                                 tray === 'points'
-                                    ? { kind: 'shape' }
+                                    ? { kind: 'shape', several, apart }
                                     : drawing && strokeTool === 'pen'
                                       ? { kind: 'draw', ...drawLook }
                                       : null

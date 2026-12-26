@@ -309,6 +309,7 @@ export const queryKeys = {
     campaigns: (projectId: string) => `${queryKeys.project(projectId)}campaigns`,
     postMarketing: (projectId: string, postId: string) =>
         `${queryKeys.project(projectId)}post-marketing:${postId}`,
+    projectArchive: (projectId: string) => `${queryKeys.project(projectId)}archive`,
     mediaTrash: (projectId: string) => `${queryKeys.project(projectId)}media-trash`,
     media: (projectId: string) => `${queryKeys.project(projectId)}media`,
     assistantConversations: (projectId: string) =>

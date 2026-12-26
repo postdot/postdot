@@ -1,8 +1,6 @@
 import { expect, test } from 'bun:test'
 
-import { ApiError } from './api-transport'
 import {
-    bytesToBase64,
     canDownloadProjectArchive,
     canImportProjectArchive,
     projectArchiveImportErrorKind,
@@ -10,7 +8,7 @@ import {
     projectArchiveImportSummary,
     projectArchiveSkippedSummary,
     validateProjectArchiveFile,
-} from './project-archive'
+} from './project-archive-rules'
 
 test('only project owners and editors may download an archive', () => {
     expect(canDownloadProjectArchive('owner')).toBe(true)
@@ -38,19 +36,9 @@ test('the import limit is the server binary-upload ceiling', () => {
     expect(validateProjectArchiveFile({ size: 0 })).toBeNull()
 })
 
-test('base64 encoding matches Buffer bytes at chunk boundaries', () => {
-    const small = new Uint8Array([0, 1, 127, 128, 255, 66])
-    expect(bytesToBase64(small)).toBe(Buffer.from(small).toString('base64'))
-    expect(bytesToBase64(new Uint8Array())).toBe('')
-
-    const large = new Uint8Array(200_000)
-    for (let index = 0; index < large.length; index++) large[index] = index % 251
-    expect(bytesToBase64(large)).toBe(Buffer.from(large).toString('base64'))
-})
-
 test('import refusals map to the plain-language case each one belongs to', () => {
     const kind = (code: string, message = '') =>
-        projectArchiveImportErrorKind(new ApiError(422, code, message))
+        projectArchiveImportErrorKind(Object.assign(new Error(message), { code }))
     expect(kind('payload_too_large')).toBe('too_large')
     expect(kind('unsupported_archive_version')).toBe('newer_version')
     expect(kind('invalid_archive')).toBe('damaged')

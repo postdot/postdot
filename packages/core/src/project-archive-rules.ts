@@ -1,30 +1,18 @@
-import { ApiError } from './api-transport'
-
 /**
- * Pure rules for the Project settings archive rows (download and import).
+ * Who may take a project archive or import one, and what became of it, for Studio and the phone.
  *
  * The import size bound follows from the API contract, not from a UI
- * preference: Studio uploads the zip as binary data, and the server reads
+ * preference: both upload the zip as binary data, and the server reads
  * it with one ceiling, 128 MiB (the archive format's own bound). A file at
  * this limit is accepted; anything larger is refused before it is read.
  * The server also accepts at most 1,024 archive entries and reports that
- * refusal with its own error, which the import dialog maps below.
+ * refusal with its own error, named below.
  */
 export const projectArchiveImportLimitBytes = 128 * 1024 * 1024
 
 /** Whether a chosen file can be sent as an import, and why not when it cannot. */
 export function validateProjectArchiveFile(file: { readonly size: number }): 'too_large' | null {
     return file.size > projectArchiveImportLimitBytes ? 'too_large' : null
-}
-
-/** Base64 for a whole file without spreading megabytes into one call stack. */
-export function bytesToBase64(bytes: Uint8Array): string {
-    const chunkSize = 0x8000
-    let text = ''
-    for (let offset = 0; offset < bytes.length; offset += chunkSize) {
-        text += String.fromCharCode(...bytes.subarray(offset, offset + chunkSize))
-    }
-    return btoa(text)
 }
 
 /**
@@ -55,7 +43,7 @@ export type ProjectArchiveImportErrorKind =
 
 /** The plain-language refusal an import error belongs to, from its API code. */
 export function projectArchiveImportErrorKind(error: unknown): ProjectArchiveImportErrorKind {
-    if (!(error instanceof ApiError)) return 'failed'
+    if (!(error instanceof Error && 'code' in error)) return 'failed'
     switch (error.code) {
         case 'payload_too_large':
             return 'too_large'

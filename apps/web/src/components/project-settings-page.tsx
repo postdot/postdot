@@ -1,3 +1,8 @@
+import {
+    canDownloadProjectArchive,
+    canImportProjectArchive,
+} from '@postdot/core/project-archive-rules'
+
 import { IdentityImageSection } from '@/components/identity-image-section'
 import { ProjectArchivesSection } from '@/components/project-archives-section'
 import { ProjectClientSection } from '@/components/project-client-section'
@@ -15,7 +20,6 @@ import { SettingsPage } from '@/components/settings-layout'
 import { UnsavedChangesGroup } from '@/components/unsaved-changes-bar'
 import { useDashboardGlobal, useProjectDashboard } from '@/lib/dashboard-context'
 import { useLanguage } from '@/lib/i18n'
-import { canDownloadProjectArchive, canImportProjectArchive } from '@/lib/project-archive'
 import * as m from '@/paraglide/messages.js'
 
 /** Settings that act on the project itself; archive and deletion close the page (ADR-103 §4). */

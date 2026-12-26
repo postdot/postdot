@@ -22,6 +22,7 @@
         "@expo/ui": "~58.2.1",
         "@iconify-icons/logos": "2.0.8",
         "@legendapp/list": "^3.10.0",
+        "@postdot/browser-errors": "workspace:*",
         "@postdot/client": "workspace:*",
         "@postdot/core": "workspace:*",
         "@postdot/image-model": "workspace:*",

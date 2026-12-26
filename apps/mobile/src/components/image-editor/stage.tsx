@@ -48,7 +48,7 @@ import { GestureDetector } from 'react-native-gesture-handler'
 import type { EditorHistory } from './history'
 import type { EditorImages } from './images'
 import { boxOf, fitText, layerHeight } from './measure'
-import { paintGuides, paintPoints, paintSelection, turnHandle } from './overlay'
+import { paintGuides, paintMarquee, paintPoints, paintSelection, turnHandle } from './overlay'
 import { paintDocument, paintTransparency } from './paint'
 import { useTouches, type Drag, type Pinch } from './touches'
 import { pinchView, toPage, type View } from './view'
@@ -122,7 +122,13 @@ export function Stage({
     /** Whether the finger draws a path, moves the points of one, or neither. */
     readonly penWork:
         | { readonly kind: 'draw'; readonly color: string; readonly size: number }
-        | { readonly kind: 'shape' }
+        | {
+              readonly kind: 'shape'
+              /** Each press picks one more point, and a pull beside them picks an area. */
+              readonly several: boolean
+              /** A handle is pulled without the one that faces it. */
+              readonly apart: boolean
+          }
         | null
     /** Each time a stroke ends, or a point is placed, with what it is in. */
     readonly onDrawn: (id: string) => void
@@ -137,6 +143,7 @@ export function Stage({
 }) {
     const { document } = history
     const [guides, setGuides] = useState<Guides>(NO_GUIDES)
+    const [marquee, setMarquee] = useState<Bounds | null>(null)
     const guided = useRef(false)
     const held =
         stroke === null && penWork === null
@@ -180,6 +187,7 @@ export function Stage({
                     paintDocument(canvas, document, images.get)
                     canvas.restore()
                     paintGuides(canvas, guides, document.page, view)
+                    if (marquee !== null) paintMarquee(canvas, marquee, view, accent)
                     if (pointed !== null) {
                         paintPoints(canvas, pointed, pickedPoints, view, accent)
                     } else if (selected !== null) {
@@ -205,6 +213,7 @@ export function Stage({
             images,
             version,
             guides,
+            marquee,
             picked.join(),
             stroke === null,
             pointed,
@@ -447,24 +456,38 @@ export function Stage({
             px,
             around: (source, own) => othersOf(source, own === null ? [] : [own]),
             onGuides: showGuides,
-            onMarquee: () => undefined,
+            onMarquee: setMarquee,
             onSelect: ids => (id = ids[0] ?? null),
             onDone: onPathClosed,
         })
-        if (work.kind === 'shape' && paths.find(point, true) === null)
+        const gathers = work.kind === 'shape' && work.several
+        const target = work.kind === 'shape' ? paths.find(point, true) : null
+        if (work.kind === 'shape' && !gathers && target === null)
             return panning(at, () => paths.shape(point, FINGER)?.end(false))
-        const act = work.kind === 'draw' ? paths.draw(point, FINGER) : paths.shape(point, FINGER)
+        const act =
+            work.kind === 'draw'
+                ? paths.draw(point, FINGER)
+                : gathers
+                  ? paths.gather(point, FINGER)
+                  : paths.shape(point, FINGER)
         if (act === null) return panning(at, () => undefined)
-        tick()
+        if (!gathers || target !== null) tick()
+        // The key a mouse is helped by does here what the choice in the tray says.
+        const hand =
+            work.kind === 'shape' && work.apart && target?.on === 'handle'
+                ? { ...FINGER, altKey: true }
+                : FINGER
         return {
-            move: to => act.move(toPage(view, to), FINGER),
+            move: to => act.move(toPage(view, to), hand),
             end: moved => {
                 showGuides(NO_GUIDES)
+                setMarquee(null)
                 if (work.kind === 'draw' && id !== null) onDrawn(id)
                 act.end(moved)
             },
             cancel: () => {
                 showGuides(NO_GUIDES)
+                setMarquee(null)
                 act.cancel()
             },
         }

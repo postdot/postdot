@@ -1,11 +1,11 @@
 import { exportProjectPerformanceCsv, type TopPublications } from '@postdot/client'
 import { delta, engagementComparisonIsHonest } from '@postdot/core'
-import * as Haptics from 'expo-haptics'
 import { useRouter } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
-import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native'
+import { RefreshControl, ScrollView, Text, View } from 'react-native'
 
-import { SolarIcon } from '../components/Icon'
+import { DailyBars } from '../components/performance/DailyBars'
+import { FilterButton } from '../components/performance/FilterButton'
 import {
     ChannelResults,
     Figures,
@@ -17,7 +17,6 @@ import {
 } from '../components/performance/panels'
 import { WorkspaceResults } from '../components/performance/WorkspaceResults'
 import { ActionButton } from '../components/primitives/ActionButton'
-import { Menu } from '../components/primitives/Menu'
 import { channelPicture } from '../components/primitives/menu-types'
 import { showToast } from '../components/Toast'
 import { ErrorBanner, LoadingRow, Screen, Segmented } from '../components/ui'
@@ -37,7 +36,6 @@ import {
     channelResults,
     deliveryCounters,
     deliveryCoverageIncomplete,
-    deliveryDayLabel,
     deliveryDays,
     deliveryDestinations,
     deliveryPeriodLabel,
@@ -45,99 +43,15 @@ import {
     interactionWeeks,
     isEmptyDeliveryReport,
     previousDeliveryRange,
-    type DeliveryDay,
 } from '../lib/performance'
 import { queryCache, queryKeys } from '../lib/query-cache'
 import { saveCsv } from '../lib/share'
 import { useApp } from '../lib/state'
-import { contentTextStyle } from '../lib/text-direction'
 import { fontFor, RADIUS } from '../lib/theme'
 import { useCachedQuery } from '../lib/use-query'
 
-const chartHeight = 96
 const PERIODS = ['7', '30', '90'] as const
 const TOP_POSTS = 5
-
-/** One bar per day; a press reads it out. The newest day is on the right in every language. */
-function DailyBars({ days }: { readonly days: readonly DeliveryDay[] }) {
-    const { t, theme, locale } = useApp()
-    const [selectedDate, setSelectedDate] = useState<string | null>(null)
-    const maximum = Math.max(1, ...days.map(day => day.published + day.failed + day.ambiguous))
-    const selectedDay = days.find(day => day.date === selectedDate) ?? days.at(-1) ?? null
-    const label = (day: DeliveryDay) =>
-        deliveryDayLabel(
-            locale,
-            t('delivery_day_label'),
-            day.date,
-            day.published,
-            day.failed,
-            day.ambiguous
-        )
-    const segment = (count: number) =>
-        count > 0 ? Math.max(3, (count / maximum) * chartHeight) : 0
-    return (
-        <>
-            <View
-                accessibilityLabel={t('delivery_daily')}
-                style={{
-                    direction: 'ltr',
-                    flexDirection: 'row',
-                    alignItems: 'flex-end',
-                    gap: days.length > 31 ? 1 : 2,
-                    height: chartHeight,
-                }}>
-                {days.map(day => {
-                    const selected = selectedDay?.date === day.date
-                    return (
-                        <Pressable
-                            key={day.date}
-                            accessibilityRole="button"
-                            accessibilityLabel={label(day)}
-                            accessibilityState={{ selected }}
-                            onPress={() => {
-                                if (process.env.EXPO_OS !== 'web')
-                                    void Haptics.selectionAsync().catch(() => undefined)
-                                setSelectedDate(day.date)
-                            }}
-                            style={{
-                                flex: 1,
-                                height: chartHeight,
-                                justifyContent: 'flex-end',
-                                opacity: selected ? 1 : 0.55,
-                            }}>
-                            <View
-                                style={{
-                                    height: segment(day.ambiguous),
-                                    backgroundColor: theme.draft,
-                                }}
-                            />
-                            <View
-                                style={{
-                                    height: segment(day.failed),
-                                    backgroundColor: theme.danger,
-                                }}
-                            />
-                            <View
-                                style={{
-                                    height: segment(day.published),
-                                    backgroundColor: theme.published,
-                                }}
-                            />
-                            {day.published + day.failed + day.ambiguous === 0 ? (
-                                <View style={{ height: 2, backgroundColor: theme.border }} />
-                            ) : null}
-                        </Pressable>
-                    )
-                })}
-            </View>
-            {selectedDay === null ? null : (
-                <View accessibilityLiveRegion="polite">
-                    <Note>{label(selectedDay)}</Note>
-                </View>
-            )}
-        </>
-    )
-}
 
 /** Interactions of each week of the period, from the readings somebody collected. */
 function WeeklyInteractions({
@@ -395,8 +309,9 @@ export function PerformanceScreen() {
                         }))}
                     />
                     {channelOptions.length < 2 && !several ? null : (
-                        <Menu
+                        <FilterButton
                             label={say('delivery_destination')}
+                            value={scope}
                             groups={[
                                 [
                                     {
@@ -428,24 +343,7 @@ export function PerformanceScreen() {
                                       ]
                                     : []),
                             ]}
-                            style={{
-                                flexDirection: 'row',
-                                alignItems: 'center',
-                                gap: 6,
-                                minHeight: 44,
-                            }}>
-                            <Text
-                                numberOfLines={1}
-                                style={{
-                                    color: theme.ink,
-                                    fontFamily: fontFor(500, locale),
-                                    fontSize: 14,
-                                    ...contentTextStyle(scope),
-                                }}>
-                                {scope}
-                            </Text>
-                            <SolarIcon name="chevronDown" color={theme.muted} size={16} />
-                        </Menu>
+                        />
                     )}
                 </View>
 
@@ -550,6 +448,16 @@ export function PerformanceScreen() {
                                       })}
                             />
                         )}
+                        <ActionButton
+                            variant="secondary"
+                            label={say('performance_full_report')}
+                            onPress={() =>
+                                router.push({
+                                    pathname: '/report',
+                                    params: { days, ...(channelId === null ? {} : { channelId }) },
+                                })
+                            }
+                        />
                         <ActionButton
                             variant="secondary"
                             label={
