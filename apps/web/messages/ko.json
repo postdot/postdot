@@ -5353,6 +5353,7 @@
     "browser_auto_open": "어시스턴트가 사용할 때 브라우저 열기",
     "browser_keyboard_hint": "페이지를 클릭해 입력하거나 조작하세요. Tab을 누르면 페이지에서 나가고, Escape를 누르면 제어권이 돌아옵니다.",
     "browser_loading_page": "페이지 불러오는 중",
+    "browser_keyboard_label": "키보드",
     "browser_state_starting": "브라우저 시작 중",
     "browser_state_queued": "브라우저 시작 중, 대기 순서 {position}",
     "browser_state_queue_cancelled": "브라우저 시작이 취소되었습니다",

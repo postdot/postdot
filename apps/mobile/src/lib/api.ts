@@ -601,7 +601,7 @@ export interface CodeNeeded {
  * The server refuses a cookie sent to its sign-in routes without an origin, as a page of another
  * site would. A phone has none of its own, so it names the server it talks to, as Studio does.
  */
-const originOf = (serverUrl: string) => ({ origin: new URL(serverUrl).origin })
+export const originOf = (serverUrl: string) => ({ origin: new URL(serverUrl).origin })
 
 export async function postToServer(
     serverUrl: string,
@@ -1811,7 +1811,12 @@ export interface SharedConnection {
 export async function sharedJson(
     connection: SharedConnection,
     path: string,
-    init: { readonly method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; readonly body?: unknown },
+    init: {
+        readonly method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
+        readonly body?: unknown
+        /** For the routes that refuse a cookie without one. */
+        readonly withOrigin?: boolean
+    },
     timeoutMs: number = REQUEST_TIMEOUT_MS
 ): Promise<unknown> {
     const response = await fetchWithTimeout(
@@ -1823,6 +1828,7 @@ export async function sharedJson(
             redirect: 'error',
             headers: {
                 ...authHeaders(connection.credentials),
+                ...(init.withOrigin === true ? originOf(connection.serverUrl) : {}),
                 ...(init.body === undefined ? {} : { 'content-type': 'application/json' }),
             },
             ...(init.body === undefined ? {} : { body: JSON.stringify(init.body) }),

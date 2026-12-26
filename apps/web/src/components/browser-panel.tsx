@@ -1,3 +1,21 @@
+import {
+    type BrowserActionEvent,
+    type BrowserPhase,
+    type BrowserStreamState,
+    type BrowserTab,
+    type BrowserTabSet,
+    browserStreamUrl,
+    deriveBrowserPhase,
+    effectiveViewportSize,
+    implicitBlockedPhases,
+    mapFractionToViewport,
+    normalizeAddressInput,
+    pointerTravelMs,
+    resizeMessage,
+    sanitizeBrowserTabUrl,
+    showsTabPage,
+    tabTitle,
+} from '@postdot/core/assistant-browser'
 import { Button } from '@postdot/ui/components/button'
 import {
     Dialog,
@@ -44,63 +62,10 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 
 import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
 import { createBrowserInputQueue, getBrowserTabClientId } from '@/lib/assistant-browser-queue'
-import {
-    browserPanelLimits,
-    browserStreamUrl,
-    clampBrowserWidth,
-    deriveBrowserPhase,
-    effectiveViewportSize,
-    mapFractionToViewport,
-    normalizeAddressInput,
-    pointerTravelMs,
-    sanitizeBrowserTabUrl,
-    resizeMessage,
-    tabTitle,
-    type BrowserActionEvent,
-    type BrowserPhase,
-} from '@/lib/browser-panel'
+import { browserPanelLimits, clampBrowserWidth } from '@/lib/browser-panel'
 import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 import { getLocale } from '@/paraglide/runtime.js'
-
-interface BrowserTab {
-    readonly ordinal: number
-    readonly url: string
-    readonly title: string
-}
-
-interface BrowserTabSet {
-    readonly activeOrdinal: number | null
-    readonly tabs: readonly BrowserTab[]
-    readonly materialization?: string
-    readonly materializeError?: string
-}
-
-interface StreamState {
-    readonly control?: {
-        readonly state?: string
-        readonly epoch?: number
-        readonly leaseTimeoutMs?: number
-        readonly pauseReason?: string | null
-        readonly busy?: boolean
-        readonly busyInOtherConversation?: boolean
-        readonly ownedByCaller?: boolean
-    }
-    readonly url?: string
-    readonly origin?: string
-    readonly security?: string
-    readonly title?: string
-    readonly loading?: boolean
-    readonly canBack?: boolean
-    readonly canForward?: boolean
-    readonly favicon?: string
-    readonly viewport?: { readonly width: number; readonly height: number }
-    readonly capture?: {
-        readonly width: number
-        readonly height: number
-        readonly quality?: number
-    }
-}
 
 class PanelFetchError extends Error {
     constructor(
@@ -134,7 +99,7 @@ type FallbackFrame = {
     readonly security?: string
     readonly viewport?: { readonly width: number; readonly height: number }
     readonly leaseToken?: string
-    readonly control?: StreamState['control']
+    readonly control?: BrowserStreamState['control']
 }
 
 function captionForAction(event: BrowserActionEvent): string {
@@ -181,21 +146,6 @@ interface PointerOverlay {
     readonly transitionMs: number
     readonly pulse: boolean
 }
-
-const implicitBlockedPhases = new Set([
-    'live-acting',
-    'starting',
-    'queued',
-    'queue-cancelled',
-    'reconnecting',
-    'other-tab',
-    'busy-other-conversation',
-    'busy-server',
-    'signed-out',
-    'labs-off',
-    'access-lost',
-    'closed-idle',
-])
 
 interface RectOverlay {
     readonly x: number
@@ -319,7 +269,7 @@ export function BrowserPanel({
         })
     }, [activeOrdinal])
 
-    const [streamState, setStreamState] = useState<StreamState | null>(null)
+    const [streamState, setStreamState] = useState<BrowserStreamState | null>(null)
     const [connected, setConnected] = useState(false)
     const [hasFrame, setHasFrame] = useState(false)
     // Tabs a background popup opened and nobody has visited yet carry a
@@ -369,7 +319,7 @@ export function BrowserPanel({
     const ownedRef = useRef(false)
     const ownedTokenRef = useRef(ownedToken)
     ownedTokenRef.current = ownedToken
-    const streamStateRef = useRef<StreamState | null>(null)
+    const streamStateRef = useRef<BrowserStreamState | null>(null)
     const lastPaintedSeqRef = useRef(-1)
     const queuedFrameRef = useRef<{ seq: number; blob: Blob } | null>(null)
     const decodingFrameRef = useRef(false)
@@ -872,7 +822,7 @@ export function BrowserPanel({
                         return
                     }
                     if (message.type === 'state') {
-                        setStreamState(message as StreamState)
+                        setStreamState(message as BrowserStreamState)
                         return
                     }
                     if (message.type === 'control') {
@@ -884,7 +834,7 @@ export function BrowserPanel({
                         if (message.control) {
                             setStreamState(current => ({
                                 ...current,
-                                control: message.control as StreamState['control'],
+                                control: message.control as BrowserStreamState['control'],
                             }))
                         }
                         return
@@ -1226,7 +1176,7 @@ export function BrowserPanel({
             } catch {}
             if (materialized) return
             const live = stillFrames ? fallbackState?.url : streamStateRef.current?.url
-            if (tab.url !== 'about:blank' && live !== tab.url) {
+            if (tab.url !== 'about:blank' && !showsTabPage(live, tab.url)) {
                 await navigateTo(tab.url)
             } else if (tab.url === 'about:blank' && live && live !== 'about:blank') {
                 await navigateTo('about:blank')
@@ -1264,7 +1214,7 @@ export function BrowserPanel({
                     const next = set.tabs.find(entry => entry.ordinal === set.activeOrdinal)
                     const live = stillFrames ? fallbackState?.url : streamStateRef.current?.url
                     const target = next?.url ?? 'about:blank'
-                    if (live !== target) await navigateTo(target)
+                    if (!showsTabPage(live, target)) await navigateTo(target)
                 }
             } catch {
                 setInlineError(m.assistant_browser_error())
@@ -1280,7 +1230,7 @@ export function BrowserPanel({
         if (materializedRef.current === scopeKey) return
         if (!activeTab || streamState === null) return
         materializedRef.current = scopeKey
-        if (activeTab.url !== 'about:blank' && activeTab.url !== streamState.url) {
+        if (activeTab.url !== 'about:blank' && !showsTabPage(streamState.url, activeTab.url)) {
             void navigateTo(activeTab.url)
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps -- once per scope and mount
@@ -1300,6 +1250,8 @@ export function BrowserPanel({
         if (!url || activeOrdinal === null) return
         if (popupSyncRef.current > 0) return
         const record = tabs.find(tab => tab.ordinal === activeOrdinal)
+        // A browser that just started shows an empty page: the tab keeps its address.
+        if (url === 'about:blank' && record && record.url !== 'about:blank') return
         const title = stillFrames ? undefined : streamState?.title
         if (record?.url === url && (!title || record.title === title)) return
         const key = `${scopeKey}:${activeOrdinal}:${url}:${title ?? ''}`
@@ -1821,7 +1773,11 @@ export function BrowserPanel({
                                 )}
                                 <span className="min-w-0 flex-1 truncate text-start">
                                     {activeTab
-                                        ? tabTitle(activeTab.url, activeTab.title)
+                                        ? tabTitle(
+                                              activeTab.url,
+                                              activeTab.title,
+                                              m.browser_new_tab()
+                                          )
                                         : m.browser_new_tab()}
                                 </span>
                                 <AltArrowDownIcon aria-hidden="true" className="size-4 shrink-0" />
@@ -1840,7 +1796,7 @@ export function BrowserPanel({
                                             }
                                         />
                                         <span className="min-w-0 flex-1 truncate">
-                                            {tabTitle(tab.url, tab.title)}
+                                            {tabTitle(tab.url, tab.title, m.browser_new_tab())}
                                         </span>
                                         {tab.ordinal !== activeOrdinal &&
                                         backgroundTabOrdinals.has(tab.ordinal) ? (
@@ -1866,7 +1822,11 @@ export function BrowserPanel({
                                     <DropdownMenuItem onClick={() => void closeTab(activeTab)}>
                                         <CloseIcon aria-hidden="true" />
                                         {m.browser_close_tab({
-                                            title: tabTitle(activeTab.url, activeTab.title),
+                                            title: tabTitle(
+                                                activeTab.url,
+                                                activeTab.title,
+                                                m.browser_new_tab()
+                                            ),
                                         })}
                                     </DropdownMenuItem>
                                 ) : null}
@@ -1906,7 +1866,8 @@ export function BrowserPanel({
                                         : tab.url,
                                     tab.ordinal === activeOrdinal && streamState?.title
                                         ? streamState.title
-                                        : tab.title
+                                        : tab.title,
+                                    m.browser_new_tab()
                                 )
                                 return (
                                     <div

@@ -5359,6 +5359,7 @@
     "browser_auto_open": "जब सहायक इसका उपयोग करे तो ब्राउज़र खोलें",
     "browser_keyboard_hint": "टाइप या क्लिक करने के लिए पेज पर फ़ोकस करें। Tab पेज से बाहर जाता है। Escape नियंत्रण लौटाता है।",
     "browser_loading_page": "पेज लोड हो रहा है",
+    "browser_keyboard_label": "कीबोर्ड",
     "browser_state_starting": "ब्राउज़र शुरू हो रहा है",
     "browser_state_queued": "ब्राउज़र शुरू हो रहा है, स्थान {position}",
     "browser_state_queue_cancelled": "ब्राउज़र शुरू होना रद्द हुआ",

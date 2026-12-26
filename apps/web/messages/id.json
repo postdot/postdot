@@ -5353,6 +5353,7 @@
     "browser_auto_open": "Buka peramban saat Asisten memakainya",
     "browser_keyboard_hint": "Fokuskan halaman untuk mengetik atau mengklik. Tab keluar dari halaman. Escape mengembalikan kendali.",
     "browser_loading_page": "Memuat halaman",
+    "browser_keyboard_label": "Papan ketik",
     "browser_state_starting": "Memulai peramban",
     "browser_state_queued": "Memulai peramban, posisi {position}",
     "browser_state_queue_cancelled": "Permulaan peramban dibatalkan",

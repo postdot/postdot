@@ -3444,6 +3444,7 @@ describe('postdot-browser screencast stream', () => {
             releaseClick: null as (() => void) | null,
             callOrder: [] as string[],
             evaluateError: false,
+            typing: null as string | null,
         }
         let currentUrl = 'https://example.com/start'
         const page = Object.assign(new EventEmitter(), {
@@ -3466,6 +3467,9 @@ describe('postdot-browser screencast stream', () => {
                     fixtureState.callOrder.push('evaluate')
                     if (fixtureState.evaluateError) throw new Error('page is busy')
                     return { width: 1440, height: 900 }
+                }
+                if (typeof fn === 'function' && fn.name === 'describeTypingField') {
+                    return fixtureState.typing
                 }
                 return null
             },
@@ -4007,6 +4011,49 @@ describe('postdot-browser screencast stream', () => {
                 () => client.texts.some(text => text.code === 'LEASE_HELD_BY_OTHER'),
                 'wrong token error'
             )
+        } finally {
+            await fixture.close()
+        }
+    })
+
+    test('tells a phone, and only a phone, that the page waits for text', async () => {
+        const fixture = await startStreamFixture({ settleMs: 60_000 })
+        try {
+            const client = await fixture.connectClient()
+            await fixture.attach(client)
+            client.send({ type: 'take', clientId: 'tab-a' })
+            await waitForCondition(
+                () => client.texts.some(text => typeof text.leaseToken === 'string'),
+                'lease token'
+            )
+            const lease = {
+                clientId: 'tab-a',
+                leaseToken: String(client.texts.find(text => text.leaseToken)?.leaseToken),
+            }
+            const tap = () => {
+                for (const event of ['mousePressed', 'mouseReleased'])
+                    client.send({ type: 'pointer', event, x: 10, y: 10, button: 'left', ...lease })
+            }
+            const presses = () =>
+                fixture.fakeCdp
+                    .calls('Input.dispatchMouseEvent')
+                    .filter(call => call.params.type === 'mouseReleased').length
+            fixture.fixtureState.typing = 'password'
+            tap()
+            await waitForCondition(() => presses() === 1, 'tap on a computer')
+            await new Promise(resolve => setTimeout(resolve, 50))
+            expect(lastState(client)).not.toHaveProperty('typing')
+
+            client.send({ type: 'resize', width: 420, height: 600, dpr: 1, mobile: true, ...lease })
+            await waitForCondition(
+                () => lastState(client)?.typing === null,
+                'phone surface without a field'
+            )
+            tap()
+            await waitForCondition(() => lastState(client)?.typing === 'password', 'password field')
+            fixture.fixtureState.typing = 'a page’s own words'
+            tap()
+            await waitForCondition(() => lastState(client)?.typing === null, 'unknown field')
         } finally {
             await fixture.close()
         }

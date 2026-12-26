@@ -38,6 +38,8 @@ export interface BrowserStreamViewerHandle {
     authorizedAt: number
     droppedFrames: number
     droppedInputs: number
+    /** Input still being checked: what came after it waits, so a release never passes its press. */
+    pendingInput: Promise<void> | null
     readonly reauthorize?: () => Promise<boolean>
     readonly bufferedAmount?: () => number
     readonly sendText: (text: string) => void
@@ -525,6 +527,7 @@ export function createBrowserStreamHubs(
             authorizedAt: 0,
             droppedFrames: 0,
             droppedInputs: 0,
+            pendingInput: null,
             reauthorize: input.reauthorize,
             bufferedAmount: input.bufferedAmount,
             sendText: input.sendText,
@@ -682,6 +685,25 @@ export function createBrowserStreamHubs(
             sendViewerError(viewer, 'INVALID_INPUT', 'Invalid message')
             return
         }
+        if (!inputTypes.has(message.type)) return forwardMessage(session, viewer, message)
+        const before = viewer.pendingInput
+        const input = before
+            ? before.then(() => forwardMessage(session, viewer, message))
+            : forwardMessage(session, viewer, message)
+        const settled = input.catch(() => {})
+        viewer.pendingInput = settled
+        void settled.then(() => {
+            if (viewer.pendingInput === settled) viewer.pendingInput = null
+        })
+        return input
+    }
+
+    async function forwardMessage(
+        session: StreamSession,
+        viewer: BrowserStreamViewerHandle,
+        message: Record<string, unknown>
+    ) {
+        if (session.closed || !session.viewers.has(viewer.viewerId)) return
         if (!session.socket || session.socket.readyState !== WebSocket.OPEN) {
             sendViewerError(viewer, 'STREAM_DISCONNECTED', 'Live view disconnected')
             return
@@ -691,7 +713,8 @@ export function createBrowserStreamHubs(
         // A pointer that moves sends a hundred messages a second, so input rides on the last
         // check for a second; taking, navigating and the rest are checked every time.
         const checkIsFresh =
-            inputTypes.has(message.type) && Date.now() - viewer.authorizedAt < inputAuthorizationMs
+            inputTypes.has(String(message.type)) &&
+            Date.now() - viewer.authorizedAt < inputAuthorizationMs
         if (viewer.reauthorize && !checkIsFresh) {
             let authorized = false
             try {
@@ -706,7 +729,7 @@ export function createBrowserStreamHubs(
             if (!session.viewers.has(viewer.viewerId)) return
             viewer.authorizedAt = Date.now()
         }
-        if (inputTypes.has(message.type)) {
+        if (inputTypes.has(String(message.type))) {
             const refillAt = Date.now()
             viewer.inputTokens = Math.min(
                 inputBurst,

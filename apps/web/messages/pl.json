@@ -5541,6 +5541,7 @@
     "browser_auto_open": "Otwórz przeglądarkę, gdy Asystent z niej używa",
     "browser_keyboard_hint": "Skup się na stronie, aby pisać albo klikać. Tab opuszcza stronę. Escape zwraca kontrolę.",
     "browser_loading_page": "Ładowanie strony",
+    "browser_keyboard_label": "Klawiatura",
     "browser_state_starting": "Uruchamianie przeglądarki",
     "browser_state_queued": "Uruchamianie przeglądarki, pozycja {position}",
     "browser_state_queue_cancelled": "Anulowano uruchamianie przeglądarki",

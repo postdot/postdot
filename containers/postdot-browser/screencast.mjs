@@ -67,17 +67,15 @@ function finiteNumber(value, label) {
     return value
 }
 
-export const mobileUserAgent =
-    'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1'
-
 /**
  * Derives the Chromium viewport and the screencast capture box from a panel
  * resize. On desktop and tablet the viewport follows the pane, clamped to
  * 800 to 1600 px wide and 600 to 1000 px high, whatever the pane width.
  * On the phone surface (`mobile: true`) the viewport follows the screen
  * like a real mobile browser (the pane CSS size), and the hub applies
- * mobile emulation with touch events and a mobile user agent, so pages
- * render their mobile layout at native scale. The capture box is the
+ * mobile emulation with touch events, so pages that follow the screen
+ * render their mobile layout at native scale. The user agent stays the
+ * browser's own. The capture box is the
  * viewport at the server-chosen scale, capped at 1600x1200 device pixels,
  * so raster is never upscaled from a smaller pane.
  */
@@ -121,6 +119,37 @@ export function computeStreamGeometry(input = {}) {
 
 export function defaultGeometry() {
     return computeStreamGeometry({ width: 1280, height: 800, dpr: 1 })
+}
+
+const typingKinds = new Set([
+    'text',
+    'password',
+    'email',
+    'url',
+    'tel',
+    'number',
+    'search',
+    'multiline',
+])
+// A page often moves the focus a moment after the touch that asked for it.
+const typingSettleMs = 300
+
+/** Runs in the page: what kind of text the focused field takes, never what is in it. */
+function describeTypingField() {
+    let element = document.activeElement
+    while (element?.shadowRoot?.activeElement) element = element.shadowRoot.activeElement
+    if (!element || element === document.body) return null
+    if (element.tagName === 'IFRAME' || element.tagName === 'FRAME') return 'frame'
+    if (element.isContentEditable) return 'multiline'
+    if (element.disabled || element.readOnly) return null
+    if (element.tagName === 'TEXTAREA') return 'multiline'
+    if (element.tagName !== 'INPUT') return null
+    const type = element.type
+    if (['email', 'url', 'tel', 'number', 'search', 'password'].includes(type)) return type
+    if (type !== 'text') return null
+    const hint = element.inputMode
+    if (hint === 'numeric' || hint === 'decimal') return 'number'
+    return ['email', 'url', 'tel', 'search'].includes(hint) ? hint : 'text'
 }
 
 async function defaultOpenCdpSession(page) {
@@ -228,8 +257,7 @@ export function createStreamHub(options = {}) {
     const settleMs = options.settleMs ?? defaultSettleMs
     const wheelSliceMs = options.wheelSliceMs ?? defaultWheelSliceMs
     const wheelSendTimeoutMs = options.wheelSendTimeoutMs ?? defaultWheelSendTimeoutMs
-    const maxSocketBufferedBytes =
-        options.maxSocketBufferedBytes ?? defaultMaxSocketBufferedBytes
+    const maxSocketBufferedBytes = options.maxSocketBufferedBytes ?? defaultMaxSocketBufferedBytes
     const onTake = options.onTake
 
     const sessions = new Map()
@@ -299,7 +327,40 @@ export function createStreamHub(options = {}) {
             // The favicon rides along as a data URL fetched inside the
             // page, so the person's browser never requests the site.
             ...(session.faviconDataUrl ? { favicon: session.faviconDataUrl } : {}),
+            // A phone opens its keyboard when the page waits for text, and only then.
+            ...(session.geometry.mobile ? { typing: session.typing ?? null } : {}),
         }
+    }
+
+    async function readTypingField(page) {
+        const found = await page?.evaluate?.(describeTypingField)
+        if (found !== 'frame') return typingKinds.has(found) ? found : null
+        for (const frame of page.frames?.() ?? []) {
+            if (frame === page.mainFrame?.()) continue
+            const inside = await frame.evaluate(describeTypingField).catch(() => null)
+            if (typingKinds.has(inside)) return inside
+        }
+        return null
+    }
+
+    async function refreshTyping(session) {
+        const page = session.page
+        const found = await readTypingField(page).catch(() => null)
+        if (session.closed || session.page !== page || session.typing === found) return
+        session.typing = found
+        broadcastState(session)
+    }
+
+    /** Only for a phone: a computer has its keyboard at hand. */
+    function refreshTypingSoon(session, atOnce = false) {
+        if (session.closed || !session.geometry.mobile) return
+        if (atOnce) void refreshTyping(session)
+        if (session.typingTimer) clearTimeout(session.typingTimer)
+        session.typingTimer = setTimeout(() => {
+            session.typingTimer = null
+            void refreshTyping(session)
+        }, typingSettleMs)
+        session.typingTimer.unref?.()
     }
 
     function setSessionUrl(session, raw) {
@@ -355,6 +416,7 @@ export function createStreamHub(options = {}) {
         // document has no address worth showing. Navigating there through
         // a command still shows it, via the command-driven refresh.
         if (!isBlankAddress(rawUrl)) setSessionUrl(session, rawUrl)
+        refreshTypingSoon(session)
         session.navPending = { key: `${session.pageUrl}|${session.loading}` }
         if (session.navTimer) clearTimeout(session.navTimer)
         session.navTimer = setTimeout(() => {
@@ -547,16 +609,6 @@ export function createStreamHub(options = {}) {
 
     async function applySessionPresentation(session) {
         if (!session.cdp || !session.presentation) return
-        if (session.geometry.mobile) {
-            // The mobile UA rides the device metrics override; locale and
-            // zone still apply through the header and emulation domains.
-            await applyBrowserPresentation(session.cdp, {
-                locale: session.presentation.locale,
-                timeZone: session.presentation.timeZone,
-                acceptLanguage: session.presentation.acceptLanguage,
-            })
-            return
-        }
         await applyBrowserPresentation(session.cdp, session.presentation)
     }
 
@@ -568,7 +620,6 @@ export function createStreamHub(options = {}) {
             height: geometry.viewportHeight,
             deviceScaleFactor: geometry.deviceScaleFactor,
             mobile: geometry.mobile,
-            ...(geometry.mobile ? { userAgent: mobileUserAgent } : {}),
         })
         if (geometry.mobile !== session.touchEnabled) {
             session.touchEnabled = geometry.mobile
@@ -999,8 +1050,7 @@ export function createStreamHub(options = {}) {
         // Anything else lands as a background tab (review).
         if (typeof tracker?.setAutoActivatePolicy === 'function') {
             tracker.setAutoActivatePolicy(
-                () =>
-                    session.lastInputFromHolder === true && now() - session.lastInputAt <= 1000
+                () => session.lastInputFromHolder === true && now() - session.lastInputAt <= 1000
             )
         }
     }
@@ -1017,6 +1067,7 @@ export function createStreamHub(options = {}) {
         clearPending(session, false)
         if (session.settleTimer) clearTimeout(session.settleTimer)
         if (session.touchTimer) clearInterval(session.touchTimer)
+        if (session.typingTimer) clearTimeout(session.typingTimer)
         if (session.resizeTimer) clearTimeout(session.resizeTimer)
         session.resizeTimer = null
         session.pendingResize = null
@@ -1125,6 +1176,7 @@ export function createStreamHub(options = {}) {
     // the screencast. Used for the first attach and for every page switch.
     async function bindSessionPage(session, page) {
         session.page = page
+        refreshTypingSoon(session)
         session.cdp = await openCdpSession(page)
         try {
             // Chromium delivers Page.loadEventFired and Page.domContentEventFired
@@ -1278,6 +1330,8 @@ export function createStreamHub(options = {}) {
             pending: null,
             settleTimer: null,
             touchTimer: null,
+            typing: null,
+            typingTimer: null,
             stillSent: false,
             stillInFlight: false,
             stillEchoPending: false,
@@ -1428,6 +1482,7 @@ export function createStreamHub(options = {}) {
         // A press can change the page URL, which viewers and the submit
         // anchor need in the next state. Moves and wheels stay silent.
         if (eventType === 'mousePressed') broadcastState(session)
+        if (eventType === 'mouseReleased') refreshTypingSoon(session, true)
     }
 
     function clearWheel(session) {
@@ -1642,6 +1697,7 @@ export function createStreamHub(options = {}) {
         }
         touch(session)
         if (phase === 'down') broadcastState(session)
+        if (phase === 'down' && (key === 'Enter' || key === 'Tab')) refreshTypingSoon(session)
     }
 
     async function handleInsertText(session, message) {
@@ -1773,12 +1829,6 @@ export function createStreamHub(options = {}) {
                 session.geometry = geometry
                 session.geometryApplied = true
                 await applySessionGeometry(session)
-                if (generation !== session.resizeGeneration) return
-                if (!geometry.mobile) {
-                    // Leaving the phone surface restores the desktop UA that
-                    // the mobile metrics override replaced.
-                    await applySessionPresentation(session).catch(() => {})
-                }
                 if (generation !== session.resizeGeneration) return
                 // Force a repaint at the new metrics before capture
                 // restarts: the compositor surface otherwise still holds

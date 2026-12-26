@@ -1245,4 +1245,61 @@ describe('browser stream hub flow control', () => {
             await new Promise<void>(resolve => sidecar.close(() => resolve()))
         }
     })
+
+    test('a release waits for the press before it, whose check is slow', async () => {
+        const received: Record<string, unknown>[] = []
+        const sidecar = new WebSocketServer({ port: 0, host: '127.0.0.1' })
+        await new Promise<void>(resolve => sidecar.once('listening', () => resolve()))
+        sidecar.on('connection', socket => {
+            socket.on('message', data => {
+                const message = JSON.parse(String(data)) as Record<string, unknown>
+                received.push(message)
+                if (message.type === 'attach') socket.send(JSON.stringify({ type: 'state' }))
+            })
+        })
+        const hubs = createBrowserStreamHubs(
+            async () => ({
+                archiveId: 'd'.repeat(64),
+                profileKey: 'e'.repeat(64),
+                ownerId: 'f'.repeat(64),
+                origin: `http://127.0.0.1:${(sidecar.address() as AddressInfo).port}`,
+                token: 'hub-order-token',
+            }),
+            {
+                attachTimeoutMs: 2_000,
+                probeSubmit: async () => {
+                    await new Promise(resolve => setTimeout(resolve, 40))
+                    return { wouldSubmit: false }
+                },
+            }
+        )
+        const viewer = await hubs.join({
+            projectId: 'project-1',
+            actorUserId: 'editor',
+            profile: 'default',
+            sendText: () => {},
+            sendBinary: () => {},
+            close: () => {},
+        })
+        try {
+            // A phone sends both when the finger leaves, with nothing in between.
+            const send = (message: Record<string, unknown>) =>
+                void hubs.handleViewerMessage(viewer, JSON.stringify(message))
+            send({ type: 'pointer', event: 'mousePressed', x: 1, y: 1, button: 'left' })
+            send({ type: 'pointer', event: 'mouseReleased', x: 1, y: 1, button: 'left' })
+            send({ type: 'heartbeat' })
+            await waitForCondition(() => received.length === 4, 'all messages forwarded')
+            expect(received.map(({ type, event }) => event ?? type)).toEqual([
+                'attach',
+                'heartbeat',
+                'mousePressed',
+                'mouseReleased',
+            ])
+        } finally {
+            hubs.leave(viewer)
+            hubs.closeAll()
+            for (const client of sidecar.clients) client.terminate()
+            await new Promise<void>(resolve => sidecar.close(() => resolve()))
+        }
+    })
 })

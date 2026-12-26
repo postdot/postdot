@@ -5450,6 +5450,7 @@
     "browser_auto_open": "Apri il browser quando lo usa l’assistente",
     "browser_keyboard_hint": "Tocca la pagina per digitare o fare clic. Tab ti porta fuori dalla pagina. Esc restituisce il controllo.",
     "browser_loading_page": "Caricamento della pagina",
+    "browser_keyboard_label": "Tastiera",
     "browser_state_starting": "Avvio del browser",
     "browser_state_queued": "Avvio del browser, posizione {position}",
     "browser_state_queue_cancelled": "Avvio del browser annullato",
