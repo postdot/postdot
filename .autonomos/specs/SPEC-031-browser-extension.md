@@ -23,8 +23,9 @@ picture by hand. Later the same extension can open a network's own composer alre
   pictures survive closing the panel.
 - A picture is read in the page first, so one that needs the person's session works. Otherwise the
   server fetches its address, under its usual rules.
-- Chromium only, Manifest V3, in the language of the browser. The same code should reach Firefox
-  later: its sidebar is the main difference.
+- Manifest V3, in the language of the browser. Two builds of the same code: Chromium, and Firefox 140
+  or later with its relatives (Zen, LibreWolf), where the panel is in the sidebar and no `sidePanel`
+  permission is asked.
 
 ## Step 2: the last kilometer
 

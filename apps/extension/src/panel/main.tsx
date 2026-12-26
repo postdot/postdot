@@ -16,7 +16,8 @@ applyTheme()
 dark.addEventListener('change', applyTheme)
 
 // Nothing of this extension runs in pages. Closed all the same, should that change one day.
-void chrome.storage.local.setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' })
+// Older Firefox has no such setting. No content script is declared there either.
+void chrome.storage.local.setAccessLevel?.({ accessLevel: 'TRUSTED_CONTEXTS' })
 
 const { id: windowId } = await chrome.windows.getCurrent()
 createRoot(document.getElementById('root')!).render(<App windowId={windowId!} />)
