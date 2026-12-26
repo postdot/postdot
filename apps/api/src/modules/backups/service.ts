@@ -319,15 +319,20 @@ export function createBackupService(options: BackupServiceOptions) {
         if (backup.onServer) await requireFolder().remove(backup.name)
     }
 
-    /** The last hour a backup was meant to be made, today or yesterday. */
-    function lastPlanned(settings: InstallationBackupSettings, at: number): number {
-        const local = Temporal.Instant.fromEpochMilliseconds(at)
-            .toZonedDateTimeISO(timeZoneOf(settings))
-            .with({ minute: 0, second: 0, millisecond: 0, microsecond: 0, nanosecond: 0 })
-        const today = local.with({ hour: settings.hour }).epochMilliseconds
-        return today <= at
-            ? today
-            : local.subtract({ days: 1 }).with({ hour: settings.hour }).epochMilliseconds
+    function plannedTimes(settings: InstallationBackupSettings, at: number) {
+        const timeZone = timeZoneOf(settings)
+        const date = Temporal.Instant.fromEpochMilliseconds(at)
+            .toZonedDateTimeISO(timeZone)
+            .toPlainDate()
+        // Resolve each calendar date independently. A repeated hour runs at its first
+        // occurrence and a skipped hour moves forward by the gap.
+        const onDay = (days: number) =>
+            date.add({ days }).toZonedDateTime({
+                timeZone,
+                plainTime: { hour: settings.hour },
+            }).epochMilliseconds
+        const today = onDay(0)
+        return today <= at ? { last: today, next: onDay(1) } : { last: onDay(-1), next: today }
     }
 
     async function lastAutomaticAttempt(): Promise<number | null> {
@@ -351,7 +356,7 @@ export function createBackupService(options: BackupServiceOptions) {
         const settings = await store.readSettings()
         if (!settings.automatic) return
         const attempted = await lastAutomaticAttempt()
-        if (attempted !== null && attempted >= lastPlanned(settings, now())) return
+        if (attempted !== null && attempted >= plannedTimes(settings, now()).last) return
         if ((await options.inUse?.()) === false || activity !== null) return
         occupy({ kind: 'backup', name: null, step: 'preparing' }, async update => {
             try {
@@ -446,9 +451,7 @@ export function createBackupService(options: BackupServiceOptions) {
             return {
                 available: true as const,
                 settings: { ...settings, timeZone: timeZoneOf(settings) },
-                nextAutomaticAt: settings.automatic
-                    ? lastPlanned(settings, now() + 24 * hourMs)
-                    : null,
+                nextAutomaticAt: settings.automatic ? plannedTimes(settings, now()).next : null,
                 activity,
                 check: desk?.view() ?? null,
                 restart: supervision,

@@ -137,6 +137,22 @@ describe('backups on a server', () => {
             await expect(backups.remove(name, ada)).rejects.toMatchObject({ code: 'not_found' })
     })
 
+    it('makes one backup across both occurrences of the same local hour', async () => {
+        time = Date.UTC(2026, 9, 25, 0, 5)
+        const backups = service()
+        await backups.saveSettings(
+            { automatic: true, hour: 2, timeZone: 'Europe/Paris', keepCount: 7 },
+            ada
+        )
+        await backups.runDue()
+        expect(await files()).toHaveLength(1)
+        expect((await view(backups)).nextAutomaticAt).toBe(Date.UTC(2026, 9, 26, 1))
+        time = Date.UTC(2026, 9, 25, 1, 5)
+        await backups.runDue()
+        expect(await files()).toHaveLength(1)
+        expect((await view(backups)).nextAutomaticAt).toBe(Date.UTC(2026, 9, 26, 1))
+    })
+
     it('makes one a day, when the server wakes up after the hour, and keeps the last seven', async () => {
         const backups = service()
         await backups.create(ada)
