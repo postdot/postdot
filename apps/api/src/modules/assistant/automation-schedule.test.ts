@@ -73,6 +73,11 @@ describe('automation schedule', () => {
         expect(nextAutomationRunAt(schedule, Date.UTC(2026, 10, 1, 0, 0))).toBe(
             Date.UTC(2026, 10, 1, 5, 30)
         )
+        const paris = { ...schedule, hour: 2, timeZone: 'Europe/Paris' }
+        expect(nextAutomationRunAt(paris, Date.UTC(2026, 9, 24))).toBe(Date.UTC(2026, 9, 25, 0, 30))
+        expect(nextAutomationRunAt(paris, Date.UTC(2026, 9, 25, 0, 30))).toBe(
+            Date.UTC(2026, 10, 1, 1, 30)
+        )
     })
 
     test('validates the schedule shape and time zone', () => {

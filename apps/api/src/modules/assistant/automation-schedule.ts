@@ -1,3 +1,4 @@
+import { zonedTimeToUtc } from '@postdot/core'
 import type { AgenticAutomationSchedule } from '@postdot/db'
 
 export type { AgenticAutomationSchedule }
@@ -83,7 +84,6 @@ interface LocalParts {
     readonly day: number
     readonly hour: number
     readonly minute: number
-    readonly second: number
 }
 
 function localPartsAt(instant: number, timeZone: string): LocalParts {
@@ -94,7 +94,6 @@ function localPartsAt(instant: number, timeZone: string): LocalParts {
         day: 'numeric',
         hour: 'numeric',
         minute: 'numeric',
-        second: 'numeric',
         hourCycle: 'h23',
     }).formatToParts(new Date(instant))
     const read = (type: string) => Number(parts.find(part => part.type === type)?.value ?? 0)
@@ -105,33 +104,18 @@ function localPartsAt(instant: number, timeZone: string): LocalParts {
         // Some environments report midnight as hour 24 with h23.
         hour: read('hour') % 24,
         minute: read('minute'),
-        second: read('second'),
     }
 }
 
-function asUtc(parts: LocalParts): number {
-    return Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute, parts.second)
-}
-
-/**
- * The UTC instant whose local reading in `timeZone` is the given wall-clock
- * time, or null when that wall-clock time never occurs (spring-forward
- * gap). Iterating the offset converges except across a transition, where
- * the final reading check rejects the guess.
- */
+/** Resolve overlaps to the first occurrence, but skip a gap instead of moving the run. */
 function zonedInstant(
     wall: { readonly year: number; readonly month: number; readonly day: number },
     hour: number,
     minute: number,
     timeZone: string
 ): number | null {
-    const wanted: LocalParts = { ...wall, hour, minute, second: 0 }
-    let instant = asUtc(wanted)
-    for (let attempt = 0; attempt < 3; attempt++) {
-        const delta = asUtc(wanted) - asUtc(localPartsAt(instant, timeZone))
-        if (delta === 0) break
-        instant += delta
-    }
+    const wanted: LocalParts = { ...wall, hour, minute }
+    const instant = zonedTimeToUtc(wall.year, wall.month, wall.day, hour, minute, timeZone)
     const read = localPartsAt(instant, timeZone)
     if (
         read.year !== wanted.year ||
