@@ -378,7 +378,8 @@ before, two after):
   linked to another page by `window.opener`, or does not answer; nothing sleeps while a
   person holds control. After the hourly restart only the current tab is opened.
 - **Six people instead of four, with a guard.** From 80 % of the container limit, tabs
-  sleep after 15 seconds and unused browsers close after one minute. If that is not enough,
+  sleep after 15 seconds and unused browsers close after one minute. Their tabs come back at
+  the next command, which reports `restarted`, unless somebody signed out. If that is not enough,
   one more browser is refused as busy, so the ones in use are not killed. Six people with
   two heavy pages each peaked at 1.8 GB under the 2 GB limit, with no crash.
 - **One browser per session, still.** One process shared by everybody saves about 190 MB
