@@ -597,6 +597,30 @@ one-finger drag scrolls; long-press does nothing. Because the phone viewport fol
 person's screen, the Assistant re-reads the page after a phone resize (the epoch bump above),
 which keeps publish runs reproducible.
 
+### The app
+
+The phone app shows the same stream (2026-12-26): same socket, same messages, same fallback to one
+picture a second. The rules both clients follow live in `packages/core/src/assistant-browser.ts`; the
+app's side of the stream is `apps/mobile/src/lib/assistant-browser.ts`, which knows nothing of the
+screen.
+
+- It opens from the globe of a conversation, from `Show` when Assistant is browsing, and from More.
+- One bar on top holds the address and the tabs; the state, its one action and the page's keys are at
+  the bottom, under the thumb.
+- **The keyboard opens when the page waits for text.** On the phone surface only, `state` carries
+  `typing`: the kind of field that has the focus (`text`, `password`, `email`, `number`…) or null,
+  read after a touch, after Enter or Tab, and after a navigation. It names a kind, never a value. The
+  phone picks its keyboard from it and hides what is typed in a password. A key opens the keyboard by
+  hand, for a page that draws its own text field.
+- The page keeps its size under the keyboard and slides up, so opening it neither moves the layout
+  nor makes the Assistant read the page again.
+- What the keyboard corrects or composes reaches the page as erasing, then writing.
+- A line that drops while the person has control gives it back to them when it returns within a
+  minute, unless somebody took it or Assistant started to work.
+
+A client may send a press and its release at once. The server keeps the order of a viewer's input,
+because the check of a press, which finds out whether it submits, takes longer than a release.
+
 ### Empty state
 
 ```
