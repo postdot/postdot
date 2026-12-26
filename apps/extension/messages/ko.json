@@ -33,7 +33,7 @@
     "picture_description": "이 이미지 설명",
     "picture_remove": "이 이미지 제거",
     "picture_failed": "이 이미지를 복사할 수 없습니다. 컴퓨터에 저장한 뒤 Postdot에서 추가하세요.",
-    "page_closed": "브라우저가 확장 프로그램이 이 페이지를 읽는 것을 허용하지 않습니다.",
+    "page_closed": "브라우저에서 확장 프로그램이 이 페이지를 읽도록 허용하지 않습니다.",
     "save_failed": "Postdot에 저장하지 못했습니다. 텍스트는 그대로 있습니다.",
     "offline": "Postdot이 응답하지 않습니다. 텍스트는 그대로 있습니다.",
     "try_again": "다시 시도",
