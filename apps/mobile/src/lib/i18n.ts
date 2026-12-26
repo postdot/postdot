@@ -151,6 +151,8 @@ const en = {
         'Enter the address of your own Postdot installation. The app talks only to that server.',
     server_url_label: 'Server address',
     server_url_hint: 'Example: https://postdot.example.com',
+    server_link_hint: 'An invitation link works here too.',
+    no_project_open_to_you: 'No project is open to you yet. Ask an administrator for access.',
     server_url_error:
         'This is not a valid server address. Use an origin such as https://postdot.example.com.',
     server_checking: 'Checking the server',
@@ -663,6 +665,9 @@ const fr: Catalog = {
         'Saisissez l’adresse de votre propre installation Postdot. L’application ne communique qu’avec ce serveur.',
     server_url_label: 'Adresse du serveur',
     server_url_hint: 'Exemple : https://postdot.example.com',
+    server_link_hint: 'Un lien d’invitation fonctionne aussi ici.',
+    no_project_open_to_you:
+        'Aucun projet ne vous est encore ouvert. Demandez l’accès à un administrateur.',
     server_url_error:
         'Cette adresse de serveur est invalide. Utilisez une origine telle que https://postdot.example.com.',
     server_checking: 'Vérification du serveur',
@@ -1183,6 +1188,9 @@ const de: Catalog = {
         'Geben Sie die Adresse Ihrer eigenen Postdot-Installation ein. Die App kommuniziert nur mit diesem Server.',
     server_url_label: 'Serveradresse',
     server_url_hint: 'Beispiel: https://postdot.example.com',
+    server_link_hint: 'Ein Einladungslink funktioniert hier auch.',
+    no_project_open_to_you:
+        'Für Sie ist noch kein Projekt freigegeben. Bitten Sie einen Administrator um Zugriff.',
     server_url_error:
         'Dies ist keine gültige Serveradresse. Verwenden Sie einen Ursprung wie https://postdot.example.com.',
     server_checking: 'Server wird geprüft',
@@ -1714,6 +1722,9 @@ const es: Catalog = {
         'Introduce la dirección de tu propia instalación de Postdot. La app solo habla con ese servidor.',
     server_url_label: 'Dirección del servidor',
     server_url_hint: 'Ejemplo: https://postdot.example.com',
+    server_link_hint: 'Aquí también sirve un enlace de invitación.',
+    no_project_open_to_you:
+        'Todavía no tienes acceso a ningún proyecto. Pídeselo a un administrador.',
     server_url_error:
         'Esta no es una dirección de servidor válida. Usa un origen como https://postdot.example.com.',
     server_checking: 'Comprobando el servidor',
@@ -2230,6 +2241,9 @@ const it: Catalog = {
         'Inserisci l’indirizzo della tua installazione Postdot. L’app comunica solo con quel server.',
     server_url_label: 'Indirizzo del server',
     server_url_hint: 'Esempio: https://postdot.example.com',
+    server_link_hint: 'Qui funziona anche un link di invito.',
+    no_project_open_to_you:
+        'Non hai ancora accesso a nessun progetto. Chiedilo a un amministratore.',
     server_url_error:
         'Questo non è un indirizzo del server valido. Usa un’origine come https://postdot.example.com.',
     server_checking: 'Verifica del server',
@@ -2745,6 +2759,8 @@ const pt: Catalog = {
         'Digite o endereço da sua própria instalação do Postdot. O aplicativo fala somente com esse servidor.',
     server_url_label: 'Endereço do servidor',
     server_url_hint: 'Exemplo: https://postdot.example.com',
+    server_link_hint: 'Um link de convite também funciona aqui.',
+    no_project_open_to_you: 'Você ainda não tem acesso a nenhum projeto. Peça a um administrador.',
     server_url_error:
         'Este não é um endereço de servidor válido. Use uma origem como https://postdot.example.com.',
     server_checking: 'Verificando o servidor',
@@ -3259,6 +3275,8 @@ const ptPt: Catalog = {
         'Introduza o endereço da sua própria instalação Postdot. A aplicação comunica apenas com esse servidor.',
     server_url_label: 'Endereço do servidor',
     server_url_hint: 'Exemplo: https://postdot.example.com',
+    server_link_hint: 'Uma ligação de convite também funciona aqui.',
+    no_project_open_to_you: 'Ainda não tem acesso a nenhum projeto. Peça a um administrador.',
     server_url_error:
         'Este não é um endereço de servidor válido. Use uma origem como https://postdot.example.com.',
     server_checking: 'A verificar o servidor',
@@ -3773,6 +3791,9 @@ const nl: Catalog = {
         'Voer het adres van je eigen Postdot-installatie in. De app praat alleen met die server.',
     server_url_label: 'Serveradres',
     server_url_hint: 'Voorbeeld: https://postdot.example.com',
+    server_link_hint: 'Een uitnodigingslink werkt hier ook.',
+    no_project_open_to_you:
+        'Je hebt nog geen toegang tot een project. Vraag een beheerder om toegang.',
     server_url_error:
         'Dit is geen geldig serveradres. Gebruik een oorsprong zoals https://postdot.example.com.',
     server_checking: 'Server controleren',
@@ -4288,6 +4309,9 @@ const pl: Catalog = {
         'Wpisz adres własnej instalacji Postdot. Aplikacja rozmawia tylko z tym serwerem.',
     server_url_label: 'Adres serwera',
     server_url_hint: 'Przykład: https://postdot.example.com',
+    server_link_hint: 'Link z zaproszeniem też tu zadziała.',
+    no_project_open_to_you:
+        'Nie masz jeszcze dostępu do żadnego projektu. Poproś o niego administratora.',
     server_url_error:
         'To nie jest prawidłowy adres serwera. Użyj źródła takiego jak https://postdot.example.com.',
     server_checking: 'Sprawdzanie serwera',
@@ -4801,6 +4825,9 @@ const ja: Catalog = {
         'ご自身の Postdot インストールのアドレスを入力してください。アプリはそのサーバーとのみ通信します。',
     server_url_label: 'サーバーのアドレス',
     server_url_hint: '例：https://postdot.example.com',
+    server_link_hint: '招待リンクもここに貼り付けられます。',
+    no_project_open_to_you:
+        '利用できるプロジェクトがまだありません。管理者にアクセス権を依頼してください。',
     server_url_error:
         '有効なサーバーアドレスではありません。https://postdot.example.com のようなオリジンを使ってください。',
     server_checking: 'サーバーを確認しています',
@@ -5310,6 +5337,8 @@ const zh: Catalog = {
     connect_intro: '输入你自己 Postdot 安装的地址。应用只与那台服务器通信。',
     server_url_label: '服务器地址',
     server_url_hint: '示例：https://postdot.example.com',
+    server_link_hint: '这里也可以粘贴邀请链接。',
+    no_project_open_to_you: '你还没有可访问的项目。请向管理员申请访问权限。',
     server_url_error: '这不是有效的服务器地址。请使用 https://postdot.example.com 这样的源。',
     server_checking: '正在检查服务器',
     server_ok: '已找到服务器',
@@ -5800,6 +5829,9 @@ const ko: Catalog = {
     connect_intro: '사용자의 Postdot 설치 주소를 입력하세요. 앱은 해당 서버와만 통신합니다.',
     server_url_label: '서버 주소',
     server_url_hint: '예: https://postdot.example.com',
+    server_link_hint: '초대 링크도 여기에 붙여넣을 수 있습니다.',
+    no_project_open_to_you:
+        '아직 접근할 수 있는 프로젝트가 없습니다. 관리자에게 접근 권한을 요청하세요.',
     server_url_error:
         '유효한 서버 주소가 아닙니다. https://postdot.example.com 같은 원본을 사용하세요.',
     server_checking: '서버 확인 중',
@@ -6307,6 +6339,9 @@ const id: Catalog = {
         'Masukkan alamat instalasi Postdot Anda sendiri. Aplikasi hanya berkomunikasi dengan server itu.',
     server_url_label: 'Alamat server',
     server_url_hint: 'Contoh: https://postdot.example.com',
+    server_link_hint: 'Tautan undangan juga bisa dipakai di sini.',
+    no_project_open_to_you:
+        'Belum ada proyek yang dibuka untuk Anda. Minta akses kepada administrator.',
     server_url_error:
         'Ini bukan alamat server yang valid. Gunakan asal seperti https://postdot.example.com.',
     server_checking: 'Memeriksa server',
@@ -6816,6 +6851,8 @@ const ru: Catalog = {
         'Введите адрес вашей установки Postdot. Приложение связывается только с этим сервером.',
     server_url_label: 'Адрес сервера',
     server_url_hint: 'Пример: https://postdot.example.com',
+    server_link_hint: 'Сюда можно вставить и ссылку-приглашение.',
+    no_project_open_to_you: 'Вам пока не открыт ни один проект. Попросите доступ у администратора.',
     server_url_error:
         'Это недопустимый адрес сервера. Используйте источник вида https://postdot.example.com.',
     server_checking: 'Проверка сервера',
@@ -7326,6 +7363,8 @@ const tr: Catalog = {
         'Kendi Postdot kurulumunuzun adresini girin. Uygulama yalnızca o sunucuyla konuşur.',
     server_url_label: 'Sunucu adresi',
     server_url_hint: 'Örnek: https://postdot.example.com',
+    server_link_hint: 'Davet bağlantısı da burada çalışır.',
+    no_project_open_to_you: 'Henüz erişebildiğiniz bir proje yok. Bir yöneticiden erişim isteyin.',
     server_url_error:
         'Bu geçerli bir sunucu adresi değil. https://postdot.example.com gibi bir köken kullanın.',
     server_checking: 'Sunucu denetleniyor',
@@ -7837,6 +7876,9 @@ const vi: Catalog = {
         'Nhập địa chỉ bản cài đặt Postdot của bạn. Ứng dụng chỉ trao đổi với máy chủ đó.',
     server_url_label: 'Địa chỉ máy chủ',
     server_url_hint: 'Ví dụ: https://postdot.example.com',
+    server_link_hint: 'Bạn cũng có thể dán liên kết mời vào đây.',
+    no_project_open_to_you:
+        'Bạn chưa có quyền truy cập dự án nào. Hãy nhờ quản trị viên cấp quyền.',
     server_url_error:
         'Đây không phải địa chỉ máy chủ hợp lệ. Hãy dùng một nguồn gốc như https://postdot.example.com.',
     server_checking: 'Đang kiểm tra máy chủ',
@@ -8340,6 +8382,8 @@ const th: Catalog = {
     connect_intro: 'ป้อนที่อยู่ของการติดตั้ง Postdot ของคุณเอง แอปจะสื่อสารกับเซิร์ฟเวอร์นั้นเท่านั้น',
     server_url_label: 'ที่อยู่เซิร์ฟเวอร์',
     server_url_hint: 'ตัวอย่าง: https://postdot.example.com',
+    server_link_hint: 'วางลิงก์คำเชิญที่นี่ได้เช่นกัน',
+    no_project_open_to_you: 'ยังไม่มีโปรเจกต์ที่คุณเข้าถึงได้ ขอสิทธิ์เข้าถึงจากผู้ดูแล',
     server_url_error: 'ที่อยู่นี้ไม่ใช่ที่อยู่เซิร์ฟเวอร์ที่ถูกต้อง ใช้ต้นกำเนิดเช่น https://postdot.example.com',
     server_checking: 'กำลังตรวจสอบเซิร์ฟเวอร์',
     server_ok: 'พบเซิร์ฟเวอร์แล้ว',
@@ -8826,6 +8870,8 @@ const hi: Catalog = {
     connect_intro: 'अपने Postdot इंस्टॉलेशन का पता दर्ज करें। ऐप केवल उसी सर्वर से बात करता है।',
     server_url_label: 'सर्वर पता',
     server_url_hint: 'उदाहरण: https://postdot.example.com',
+    server_link_hint: 'न्योते का लिंक भी यहाँ काम करता है।',
+    no_project_open_to_you: 'अभी आपके लिए कोई प्रोजेक्ट खुला नहीं है। एडमिन से एक्सेस माँगें।',
     server_url_error: 'यह मान्य सर्वर पता नहीं है। https://postdot.example.com जैसा ऑरिजिन इस्तेमाल करें।',
     server_checking: 'सर्वर जाँचा जा रहा है',
     server_ok: 'सर्वर मिल गया',
@@ -9324,6 +9370,8 @@ const ar: Catalog = {
     connect_intro: 'أدخل عنوان تثبيت Postdot الخاص بك. لا يتواصل التطبيق إلا مع ذلك الخادم.',
     server_url_label: 'عنوان الخادم',
     server_url_hint: 'مثال: https://postdot.example.com',
+    server_link_hint: 'يعمل رابط الدعوة هنا أيضًا.',
+    no_project_open_to_you: 'لا يوجد مشروع متاح لك بعد. اطلب الوصول من أحد المسؤولين.',
     server_url_error: 'هذا ليس عنوان خادم صالحًا. استخدم أصلًا مثل https://postdot.example.com.',
     server_checking: 'جارٍ التحقق من الخادم',
     server_ok: 'تم العثور على الخادم',
@@ -9823,6 +9871,8 @@ const fa: Catalog = {
         'نشانی نصب Postdot خودتان را وارد کنید. برنامه فقط با همان سرور ارتباط برقرار می‌کند.',
     server_url_label: 'نشانی سرور',
     server_url_hint: 'مثال: https://postdot.example.com',
+    server_link_hint: 'پیوند دعوت هم اینجا کار می‌کند.',
+    no_project_open_to_you: 'هنوز به هیچ پروژه‌ای دسترسی ندارید. از یک مدیر دسترسی بخواهید.',
     server_url_error:
         'این نشانی سرور معتبر نیست. از یک مبدأ مانند https://postdot.example.com استفاده کنید.',
     server_checking: 'در حال بررسی سرور',
@@ -10330,6 +10380,8 @@ const ur: Catalog = {
     connect_intro: 'اپنی Postdot انسٹالیشن کا پتہ درج کریں۔ ایپ صرف اسی سرور سے بات کرتی ہے۔',
     server_url_label: 'سرور کا پتہ',
     server_url_hint: 'مثال: https://postdot.example.com',
+    server_link_hint: 'دعوت کا لنک بھی یہاں کام کرتا ہے۔',
+    no_project_open_to_you: 'ابھی آپ کے لیے کوئی منصوبہ کھلا نہیں ہے۔ کسی منتظم سے رسائی مانگیں۔',
     server_url_error:
         'یہ درست سرور پتہ نہیں ہے۔ ایسا ماخذ استعمال کریں جیسے https://postdot.example.com۔',
     server_checking: 'سرور کی جانچ ہو رہی ہے',

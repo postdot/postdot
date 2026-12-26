@@ -14,3 +14,17 @@ export type SignInWay = 'passkey' | 'sso'
 
 export const signInWay = (value: unknown): SignInWay | undefined =>
     value === 'passkey' || value === 'sso' ? value : undefined
+
+/** The app cannot know the address of this server, so the page says it with the invitation. */
+export function appInvitationUrl(
+    server: string,
+    invitation: Readonly<Record<'token' | 'invitationId' | 'projectId', string | undefined>>
+): string {
+    const search = new URLSearchParams({ server })
+    for (const [name, value] of Object.entries(invitation))
+        if (value !== undefined) search.set(name, value)
+    return `postdot://invite?${search.toString()}`
+}
+
+/** Where the app can be installed today. Elsewhere its address opens an error. */
+export const hasApp = (userAgent: string): boolean => userAgent.includes('Android')

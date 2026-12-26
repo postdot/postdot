@@ -2,6 +2,7 @@ import { usePathname, useRouter } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { Text } from 'react-native'
 
+import { invitationIn, routeOfInvitation } from '../lib/join'
 import { onShare, seedComposer, takeShare, type IncomingShare as Share } from '../lib/share'
 import { useApp } from '../lib/state'
 import { contentTextStyle } from '../lib/text-direction'
@@ -30,7 +31,10 @@ export function IncomingShare() {
             void takeShare().then(taken => {
                 if (taken === null) return
                 if (taken.missed > 0) showToast(t('media_load_failed'))
-                if (taken.text !== '' || taken.files.length > 0) setShare(taken)
+                // A link received in a message lets somebody in: it is no post, signed in or not.
+                const link = taken.files.length === 0 ? invitationIn(taken.text) : null
+                if (link !== null) router.push(routeOfInvitation(link))
+                else if (taken.text !== '' || taken.files.length > 0) setShare(taken)
             })
         read()
         return onShare(read)

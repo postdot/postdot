@@ -126,6 +126,7 @@ function RootLayout() {
                 <Stack.Screen name="notifications" />
                 <Stack.Screen name="activity" />
                 <Stack.Screen name="projects" />
+                <Stack.Screen name="invite" />
                 <Stack.Screen name="tags" />
                 <Stack.Screen name="project-settings" />
                 <Stack.Screen name="links-page" />

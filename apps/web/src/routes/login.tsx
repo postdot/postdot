@@ -5,6 +5,7 @@ import { PlayIcon } from '@solar-icons/react/linear/play'
 import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 
+import { InvitationInApp } from '@/components/app-hand-off'
 import { AuthForm, type AuthFormValues, type AuthMode } from '@/components/auth-form'
 import { AuthShell } from '@/components/auth-shell'
 import { ApiError, formatApiError } from '@/lib/api-error'
@@ -321,8 +322,20 @@ function LoginPage() {
                 showSetupAction={invitationFlow || setupStatus.setupAvailable}
                 title={invitationFlow && mode === 'sign-up' ? m.auth_join_postdot() : undefined}
             />
+            {invitationFlow ? <InvitationInApp {...invitationOf(search.continue)} /> : null}
         </AuthShell>
     )
+}
+
+function invitationOf(continuation: string | undefined) {
+    const { searchParams } = new URL(continuation ?? '', 'https://postdot.invalid')
+    return {
+        invitationId:
+            searchParams.get('invitationId') ??
+            searchParams.get('organizationInvitation') ??
+            undefined,
+        projectId: searchParams.get('projectId') ?? undefined,
+    }
 }
 
 function isOrganizationInvitationContinuation(value: string | undefined) {

@@ -20,9 +20,16 @@ export interface SignInWays {
     readonly passkeys: boolean
     /** The name of its identity provider, when it has one. */
     readonly provider: string | null
+    /** Nobody has an account yet: whether making the first one takes the token of the installation. */
+    readonly firstAccount: 'open' | 'token' | null
 }
 
-export const passwordOnly: SignInWays = { studioUrl: null, passkeys: false, provider: null }
+export const passwordOnly: SignInWays = {
+    studioUrl: null,
+    passkeys: false,
+    provider: null,
+    firstAccount: null,
+}
 
 /** Browsers offer passkeys on a secure page, or on the machine itself. */
 function allowsPasskeys(studioUrl: string): boolean {
@@ -31,17 +38,22 @@ function allowsPasskeys(studioUrl: string): boolean {
 }
 
 export function signInWaysOf(status: unknown): SignInWays {
-    const { studioUrl, singleSignOn } = (status ?? {}) as {
+    const { studioUrl, singleSignOn, firstRun, bootstrapMode } = (status ?? {}) as {
+        readonly firstRun?: unknown
+        readonly bootstrapMode?: unknown
         readonly studioUrl?: unknown
         readonly singleSignOn?: { readonly label?: unknown } | null
     }
     const studio = typeof studioUrl === 'string' ? normalizeServerUrl(studioUrl) : null
-    if (studio === null) return passwordOnly
+    const firstAccount =
+        firstRun !== true ? null : bootstrapMode === 'token_required' ? 'token' : 'open'
+    if (studio === null) return { ...passwordOnly, firstAccount }
     const label = singleSignOn?.label
     return {
         studioUrl: studio,
         passkeys: allowsPasskeys(studio),
         provider: typeof label === 'string' && label !== '' ? label : null,
+        firstAccount,
     }
 }
 

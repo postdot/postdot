@@ -85,6 +85,23 @@ Three steps, each shippable on its own, in this order.
 - `GET /api/instance/status` gives `studioUrl`. An app that does not find it, on an older server,
   offers the password and the API key as before.
 
+### 5. Coming in from the phone (2026-12-26)
+
+- An invitation link opens Studio, at an address the app cannot claim (section 4). Studio's page
+  of an invitation therefore has a button on Android, "Continue in the app", that opens
+  `postdot://invite` with the server and the invitation. The link also works pasted where the app
+  asks for a server, shared to the app, or pasted in Workspace, "Accept invitation".
+- Any page can open `postdot://invite`. Signed out, the app fills the server in and waits: the
+  person sees the address before they type a password. Signed in, nothing is accepted without a
+  button that stands under the server and the account.
+- An invitation is accepted by a session, never by an API key. It is kept in memory only.
+- On a server without an account, the app offers the first one through
+  `POST /api/instance/bootstrap`, with the bootstrap token when the server asks for it. The
+  installer's link (`/setup#token=`) can be pasted. Studio does not hand that token to the app:
+  another app that claims the `postdot:` scheme could take the installation.
+- Somebody who comes in and sees no project makes the first one when they run a workspace.
+  Otherwise the app says to ask an administrator.
+
 ### What does not change
 
 API keys, their capabilities and the bootstrap token flow. Social logins (Google, GitHub...)

@@ -25,7 +25,7 @@ import { studioKey, type StudioMessageKey } from '../../lib/studio-messages'
 import { contentTextStyle } from '../../lib/text-direction'
 import { fontFor } from '../../lib/theme'
 import { useCachedQuery } from '../../lib/use-query'
-import { listWorkspaces, managesWorkspace } from '../../lib/workspaces'
+import { readWorkspaces, managesWorkspace } from '../../lib/workspaces'
 import { ChoiceRow } from '../ChoiceRow'
 import { SolarIcon } from '../Icon'
 import { ActionButton } from '../primitives/ActionButton'
@@ -187,9 +187,9 @@ function LifecycleSheet({
     const { say, theme, locale, client } = useApp()
     const workspaces = useCachedQuery(
         client === null || resource.isDefault !== true ? null : queryKeys.workspaceList(),
-        () => listWorkspaces(client!)
+        () => readWorkspaces(client!)
     )
-    const replacements = (workspaces.data ?? []).filter(
+    const replacements = (workspaces.data?.workspaces ?? []).filter(
         workspace => workspace.id !== resource.id && managesWorkspace(workspace.role)
     )
     const [answers, setAnswers] = useState(noAnswers)
