@@ -17,10 +17,20 @@ export const oauthDraftCapabilities: readonly PostdotApiKeyCapability[] = [
     'publication:manage',
 ]
 
-/** Everything a consent screen may grant: the drafts ceiling plus publishing. */
+/** What discovery advertises: the drafts ceiling plus publishing. */
 export const oauthConsentCapabilities: readonly PostdotApiKeyCapability[] = [
     ...oauthDraftCapabilities,
     'publication:dispatch',
+]
+
+/**
+ * Everything a consent screen may grant. Adding pictures goes only to a client
+ * that asks for it by name (the browser extension, SPEC-031): it is not
+ * advertised, so MCP clients keep requesting what they requested before.
+ */
+export const oauthGrantableCapabilities: readonly PostdotApiKeyCapability[] = [
+    ...oauthConsentCapabilities,
+    'media:manage',
 ]
 
 export function parseOAuthScope(scope: string | null | undefined): string[] {
@@ -47,7 +57,7 @@ export function defaultConsentCapabilities(
     requestedScopes: readonly string[]
 ): PostdotApiKeyCapability[] {
     const allowed = requestedScopes.filter((scope): scope is PostdotApiKeyCapability =>
-        (oauthConsentCapabilities as readonly string[]).includes(scope)
+        (oauthGrantableCapabilities as readonly string[]).includes(scope)
     )
     return allowed.length > 0 ? inCanonicalOrder(allowed) : [...oauthDraftCapabilities]
 }
@@ -59,7 +69,7 @@ export function validateChosenCapabilities(
     if (chosen.length === 0) return null
     if (
         chosen.some(
-            capability => !(oauthConsentCapabilities as readonly string[]).includes(capability)
+            capability => !(oauthGrantableCapabilities as readonly string[]).includes(capability)
         )
     ) {
         return null

@@ -705,6 +705,47 @@ describe('OAuth agent sign-in', () => {
         }
     })
 
+    it('grants pictures only to a client that asks for them, without advertising it', async () => {
+        const fixture = await setup()
+        try {
+            const clientId = await registerClient(fixture.app)
+            const defaultsFor = async (scope: string) => {
+                const started = await authorize(fixture.app, clientId, { scope })
+                const requestId =
+                    new URL(started.headers.get('location') ?? '').searchParams.get('request_id') ??
+                    ''
+                const binding = bindingCookieOf(started)
+                const detail = await fixture.app.handle(
+                    new Request(`${baseURL}/api/oauth/authorize/${requestId}`, {
+                        headers: { cookie: `${fixture.cookie}; ${binding}` },
+                    })
+                )
+                const body = (await detail.json()) as { defaultCapabilities: string[] }
+                return { requestId, binding, defaults: body.defaultCapabilities }
+            }
+            const plain = await defaultsFor('project:read publication:manage')
+            expect(plain.defaults).not.toContain('media:manage')
+            const asked = await defaultsFor('project:read publication:manage media:manage')
+            expect(asked.defaults).toContain('media:manage')
+            const approved = await approveConsent(
+                fixture,
+                asked.requestId,
+                { projectIds: [fixture.project], capabilities: asked.defaults },
+                asked.binding
+            )
+            expect(approved.status).toBe(200)
+
+            const advertised = await fixture.app.handle(
+                new Request(`${baseURL}/.well-known/oauth-protected-resource/mcp`)
+            )
+            expect(
+                ((await advertised.json()) as { scopes_supported: string[] }).scopes_supported
+            ).not.toContain('media:manage')
+        } finally {
+            await closeTestDatabase(fixture.database)
+        }
+    })
+
     it('caps consent at the drafts ceiling and revokes through the grants list', async () => {
         const fixture = await setup()
         try {
@@ -875,7 +916,7 @@ describe('OAuth agent sign-in', () => {
             }
             expect(
                 (await bearerGet(fixture.app, '/api/projects', grantedBody.access_token)).status
-            ).toBe(401)
+            ).toBe(200)
 
             const revoke = await fixture.app.handle(
                 new Request(`${baseURL}/oauth/revoke`, {

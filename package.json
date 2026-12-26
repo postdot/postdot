@@ -27,6 +27,7 @@
         "test:scripts": "bun test scripts --timeout 30000",
         "test:e2e": "playwright test && bun run test:e2e:password-reset",
         "test:e2e:password-reset": "bun run scripts/e2e-password-reset.ts",
+        "test:e2e:extension": "bun run --cwd apps/extension build && POSTDOT_E2E_EXTENSION=true playwright test e2e/extension.spec.ts",
         "test:e2e:affected": "bun run scripts/e2e-affected.ts",
         "verify:changed": "bun run scripts/verify-changed.ts",
         "screenshots": "bun run scripts/product-screenshots.ts",

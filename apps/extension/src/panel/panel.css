@@ -1,0 +1,11 @@
+@import 'tailwindcss';
+@import '@postdot/ui/globals.css';
+
+@source './';
+@source '../../../../packages/ui/src';
+
+/* Browsers give the pages of an extension a font and a size of their own, on the body. */
+body {
+    font-family: var(--font-body);
+    font-size: 1rem;
+}

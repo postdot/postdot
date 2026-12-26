@@ -1,4 +1,5 @@
 import type { Project } from '@postdot/client'
+import { isPublicHttpServerUrl, normalizeServerUrl } from '@postdot/core/server-url'
 import {
     useCallback,
     useEffect,
@@ -61,7 +62,6 @@ import {
 } from '../lib/join'
 import { phoneBrowser } from '../lib/phone-browser'
 import { peekPendingTarget } from '../lib/push'
-import { isPublicHttpServerUrl, normalizeServerUrl } from '../lib/server-url'
 import { useApp } from '../lib/state'
 import { isWebTarget, tokenStorage } from '../lib/storage'
 import { fontFor, RADIUS } from '../lib/theme'

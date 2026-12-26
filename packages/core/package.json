@@ -18,6 +18,7 @@
         "./csv-import": "./src/csv-import.ts",
         "./diagnostics-agent-prompt": "./src/diagnostics-agent-prompt.ts",
         "./project-archive-rules": "./src/project-archive-rules.ts",
+        "./server-url": "./src/server-url.ts",
         "./settings-search": "./src/settings-search.ts"
     },
     "scripts": {
