@@ -29,6 +29,7 @@ import {
 } from '../api'
 import { ConnectionError, disconnect, type Connection } from '../connection'
 import { isEmptyDraft } from '../draft'
+import { projectForWindow, savedHandoff } from '../handoff'
 import { networkOf } from '../networks'
 import { largestPicture } from '../pictures'
 import { say } from '../words'
@@ -113,21 +114,21 @@ export function ComposeView({
     const loadProjects = useCallback(async () => {
         setProblem(null)
         try {
-            const [found, stored] = await Promise.all([
+            const [found, stored, active] = await Promise.all([
                 listProjects(),
                 chrome.storage.local.get<Record<string, Choice>>(choiceKey),
+                savedHandoff(windowId),
             ])
             const last = stored[choiceKey]
-            const known = found.some(({ id }) => id === last?.projectId)
             setChoice({
-                projectId: known ? last!.projectId : (found[0]?.id ?? ''),
+                projectId: projectForWindow(found, last?.projectId, active),
                 channels: last?.channels ?? {},
             })
             setProjects(found)
         } catch (error) {
             fail(error)
         }
-    }, [fail])
+    }, [fail, windowId])
 
     useEffect(() => void loadProjects(), [loadProjects])
 

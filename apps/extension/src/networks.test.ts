@@ -3,7 +3,7 @@ import { expect, test } from 'bun:test'
 import { createManualChannelProfile } from '@postdot/core'
 
 import { contentOf } from './api'
-import { withPublishedPage, type Handoff } from './handoff'
+import { projectForWindow, withPublishedPage, type Handoff } from './handoff'
 import { networkOf, networks, refusesScripts } from './networks'
 
 const content = (text: string, title = '', pictures = 0) => ({
@@ -136,4 +136,12 @@ test('reads a thread in its order, each message with its own pictures', () => {
         { text: 'Two', media: [{ assetId: 'second', description: '' }] },
         { text: 'Three', media: [] },
     ])
+})
+
+test('an active handoff keeps its own project even when another window switched', () => {
+    const projects = [{ id: 'p1' }, { id: 'p2' }]
+    expect(projectForWindow(projects, 'p2', { projectId: 'p1' })).toBe('p1')
+    expect(projectForWindow(projects, 'p2', { projectId: 'gone' })).toBe('p2')
+    expect(projectForWindow(projects, 'gone', null)).toBe('p1')
+    expect(projectForWindow([], 'p1', null)).toBe('')
 })

@@ -41,3 +41,16 @@ export function withPublishedPage(handoff: Handoff, address: string | undefined)
         ? { ...handoff, elsewhere: true }
         : { ...handoff, address: found, elsewhere: false }
 }
+
+/** The project a window opens on: an active handoff keeps its own project even if another window switched. */
+export function projectForWindow(
+    projects: readonly { readonly id: string }[],
+    lastProjectId: string | undefined,
+    handoff: Pick<Handoff, 'projectId'> | null
+): string {
+    if (handoff !== null && projects.some(({ id }) => id === handoff.projectId))
+        return handoff.projectId
+    if (lastProjectId !== undefined && projects.some(({ id }) => id === lastProjectId))
+        return lastProjectId
+    return projects[0]?.id ?? ''
+}
