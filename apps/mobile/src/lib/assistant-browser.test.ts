@@ -1,5 +1,6 @@
-import type { BrowserTabSet } from '@postdot/core/assistant-browser'
 import { afterEach, expect, test } from 'bun:test'
+
+import type { BrowserTabSet } from '@postdot/core/assistant-browser'
 
 import { MobileApiError, type sharedJson } from './api'
 import {
@@ -124,6 +125,7 @@ test('opens the stream of the project as the person who is signed in', async () 
     socket().onmessage?.({ data: Uint8Array.of(7, 0, 0, 0, 0xff, 0xd8).buffer })
     expect(socket().of('ack')).toEqual([{ type: 'ack', seq: 7 }])
     expect(frames).toEqual([Uint8Array.of(0xff, 0xd8)])
+    expect((frames[0] as Uint8Array).buffer.byteLength).toBe(2)
 })
 
 test('a touch takes control first, then clicks where the finger was', async () => {

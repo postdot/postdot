@@ -160,6 +160,8 @@ export function AssistantBrowserScreen({
     const active = tabs.find(({ ordinal }) => ordinal === now.tabs?.activeOrdinal)
     const live = now.live
     const url = live?.url === BLANK ? '' : (live?.url ?? '')
+    // At rest it says where the page is; the whole address comes to be changed.
+    const place = url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')
     const loading = now.asked || live?.loading === true
     const nothing = now.tabs !== null && tabs.length === 0
     const closed = phase === 'access-lost' || phase === 'labs-off' || phase === 'signed-out'
@@ -172,7 +174,9 @@ export function AssistantBrowserScreen({
     useEffect(() => {
         if (!nothing || invited.current || !now.connected) return
         invited.current = true
-        address.current?.focus()
+        // The field can be written in from this render on, the native one a moment later.
+        const later = setTimeout(() => address.current?.focus(), 150)
+        return () => clearTimeout(later)
     }, [nothing, now.connected])
 
     const submit = () => {
@@ -233,6 +237,8 @@ export function AssistantBrowserScreen({
             case 'access-lost':
                 return button(t('common_close'), onClose)
             case 'live-agent':
+                // Without a page there is nothing to take: an address comes first.
+                return nothing ? null : button(say('assistant_browser_take'), view.take)
             case 'live-acting':
             case 'still-frames':
                 return button(say('assistant_browser_take'), view.take)
@@ -308,8 +314,9 @@ export function AssistantBrowserScreen({
                         accessibilityLabel={say('browser_address')}
                         placeholder={say('browser_address_placeholder')}
                         placeholderTextColor={theme.muted}
-                        // At rest it says where the page is; the whole address comes to be changed.
-                        value={typed ?? url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')}
+                        value={typed ?? place}
+                        // A long address begins with the site, which is what matters at rest.
+                        {...(typed === null ? { selection: { start: 0, end: 0 } } : {})}
                         editable={!closed && reachable}
                         selectTextOnFocus
                         autoCapitalize="none"

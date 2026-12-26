@@ -441,7 +441,8 @@ export function createBrowserView({
     function readFrame(data: ArrayBuffer) {
         if (data.byteLength < 5) return
         send({ type: 'ack', seq: new DataView(data).getUint32(0, true) })
-        onFrame(new Uint8Array(data, 4))
+        // A copy, not a view: Skia reads the whole buffer behind an array, number included.
+        onFrame(new Uint8Array(data.slice(4)))
         if (!now.hasFrame) set({ hasFrame: true })
     }
 
