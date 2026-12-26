@@ -6334,6 +6334,7 @@
     "image_pen_label": "पेन",
     "image_path_label": "पाथ",
     "image_path_edit_label": "बिंदु संपादित करें",
+    "image_vector_split_label": "आकृतियाँ अलग करें",
     "image_path_points_label": "बिंदु",
     "image_path_point_label": "बिंदु {number}, कुल {count}",
     "image_path_corner_label": "कोना",

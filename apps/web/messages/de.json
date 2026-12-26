@@ -6336,6 +6336,7 @@
     "image_pen_label": "Zeichenstift",
     "image_path_label": "Pfad",
     "image_path_edit_label": "Punkte bearbeiten",
+    "image_vector_split_label": "Formen trennen",
     "image_path_points_label": "Punkte",
     "image_path_point_label": "Punkt {number} von {count}",
     "image_path_corner_label": "Ecke",

@@ -22,6 +22,7 @@ import {
 import { fitPath } from './path'
 import { groupLayers, renameLayers, reorder, ungroupLayers, type LayerMove } from './stack'
 import { cleanSvg } from './svg'
+import { splitVector } from './svg-layers'
 
 /** Where a layer goes on its page, for who cannot see it: edges and middles instead of numbers. */
 export interface Placement {
@@ -38,6 +39,8 @@ export type DesignChange =
           readonly do: 'add'
           readonly layer: Fields & { readonly kind: Layer['kind'] }
           readonly place?: Placement
+          /** Takes the drawing of a vector layer apart at once, when it can be. */
+          readonly split?: boolean
       }
     | {
           readonly do: 'set'
@@ -50,6 +53,8 @@ export type DesignChange =
     | { readonly do: 'order'; readonly ids: readonly string[]; readonly to: LayerMove }
     | { readonly do: 'group'; readonly ids: readonly string[]; readonly name?: string }
     | { readonly do: 'ungroup'; readonly ids: readonly string[] }
+    /** Vector layers become the shapes, paths and texts they are made of. */
+    | { readonly do: 'split'; readonly ids: readonly string[] }
     | {
           readonly do: 'page'
           readonly width?: number
@@ -251,6 +256,13 @@ export function applyChanges(
                 const base = { ...madeFrom(change.layer, now.page), id: layerId() }
                 const layer = written(base, change.layer, index)
                 now = { ...now, layers: [...now.layers, layer] }
+                if (change.split && layer.kind === 'vector') {
+                    if (change.place) now = placeLayers(now, [[layer.id, change.place]], heightOf)
+                    const apart = splitVector(now, layer.id)
+                    if (apart !== null) now = apart.document
+                    added.push(...(apart?.ids ?? [layer.id]))
+                    return
+                }
                 added.push(layer.id)
                 if (change.place) places.push([layer.id, change.place])
                 return
@@ -292,6 +304,20 @@ export function applyChanges(
             case 'ungroup':
                 known(change.ids)
                 now = ungroupLayers(now, change.ids)
+                return
+            case 'split':
+                known(change.ids)
+                for (const id of change.ids) {
+                    const settled = places.filter(([placed]) => placed === id)
+                    const apart = splitVector(placeLayers(now, settled, heightOf), id)
+                    if (apart === null)
+                        throw new DesignChangeError(
+                            index,
+                            `${id} cannot be taken apart: only a vector layer can, when it is not see-through, has no effect, and is made of more than one gradient or picture`
+                        )
+                    now = apart.document
+                    added.push(...apart.ids)
+                }
                 return
             case 'page': {
                 const size = {

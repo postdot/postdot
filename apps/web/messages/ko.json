@@ -6328,6 +6328,7 @@
     "image_pen_label": "펜",
     "image_path_label": "패스",
     "image_path_edit_label": "점 편집",
+    "image_vector_split_label": "도형 분리",
     "image_path_points_label": "점",
     "image_path_point_label": "점 {number}/{count}",
     "image_path_corner_label": "모서리",

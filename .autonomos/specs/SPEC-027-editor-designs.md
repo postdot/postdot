@@ -78,6 +78,22 @@ without a browser: 0.4 % of the pixels differ by more than 12 %.
 - HTML is not a format of the editor: a page needs a browser to be drawn.
 - Pictures the library does not store, such as AVIF or BMP, are written again as WebP.
 
+### Taking a drawing apart (trial, 2026-12-26)
+
+Waits for the owner: a trial, not merged. A model that writes an SVG makes an illustration nobody can
+change. `splitVector` turns a `vector` layer into the shapes, paths and texts it is made of, in named
+groups, and it looks the same: tests compare the pixels before and after.
+
+- `cleanSvg` still decides what enters: no script, no address outside the drawing. Taking apart only
+  reads what it wrote, and each piece goes through it again.
+- What no layer can show (a gradient, a hole, a mask, a dashed line) stays a `vector` of its own, as
+  large as what it shows. It can be moved and sized, not recolored.
+- A design holds 64 layers. Beyond, the smallest neighbors are joined into one drawing.
+- A see-through drawing, or one with an effect, does not come apart: its look depends on being one.
+- `split` in the changes of a design serves the API, the CLI, MCP and the assistant. Studio and the
+  phone have one button, shown only when the drawing comes apart.
+- `scripts/illustration-trial.ts` asks free models for illustrations and draws both states.
+
 ## Rights
 
 Whoever reads the project opens its designs. An editor of the project keeps, renames and deletes

@@ -6334,6 +6334,7 @@
     "image_pen_label": "Pen",
     "image_path_label": "Path",
     "image_path_edit_label": "Edit points",
+    "image_vector_split_label": "Separate shapes",
     "image_path_points_label": "Points",
     "image_path_point_label": "Point {number} of {count}",
     "image_path_corner_label": "Corner",

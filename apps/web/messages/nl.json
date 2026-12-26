@@ -6334,6 +6334,7 @@
     "image_pen_label": "Pen",
     "image_path_label": "Pad",
     "image_path_edit_label": "Punten bewerken",
+    "image_vector_split_label": "Vormen losmaken",
     "image_path_points_label": "Punten",
     "image_path_point_label": "Punt {number} van {count}",
     "image_path_corner_label": "Hoek",

@@ -13,10 +13,11 @@ export interface CleanSvg extends Size {
     readonly svg: string
 }
 
-interface Node {
+/** What is left of a drawing once cleaned, as a tree. */
+export interface SvgNode {
     readonly name: string
     readonly attributes: Map<string, string>
-    readonly children: (Node | string)[]
+    readonly children: (SvgNode | string)[]
 }
 
 const ELEMENTS = new Set(
@@ -107,8 +108,11 @@ function tagEnd(source: string, from: number): number {
     throw new Unreadable()
 }
 
-function parse(source: string): Node {
-    const top: Node = { name: '', attributes: new Map(), children: [] }
+/** Reads what `cleanSvg` wrote. Anything else goes through `cleanSvg` first. */
+export const readSvg = (clean: string): SvgNode => parse(clean)
+
+function parse(source: string): SvgNode {
+    const top: SvgNode = { name: '', attributes: new Map(), children: [] }
     const open = [top]
     let at = 0
     const after = (mark: string, from: number) => {
@@ -141,7 +145,7 @@ function parse(source: string): Node {
                 continue
             }
             const alone = inner.endsWith('/')
-            const node: Node = { ...readTag(alone ? inner.slice(0, -1) : inner), children: [] }
+            const node: SvgNode = { ...readTag(alone ? inner.slice(0, -1) : inner), children: [] }
             parent.children.push(node)
             if (!alone) open.push(node)
             if (open.length > MAX_DEPTH) throw new Unreadable()
@@ -152,7 +156,7 @@ function parse(source: string): Node {
     return roots[0]!
 }
 
-function clean(node: Node): Node[] {
+function clean(node: SvgNode): SvgNode[] {
     if (WRAPPERS.has(node.name))
         return node.children.flatMap(child => (typeof child === 'string' ? [] : clean(child)))
     if (!ELEMENTS.has(node.name)) return []
@@ -167,7 +171,7 @@ function clean(node: Node): Node[] {
         {
             name: node.name,
             attributes,
-            children: node.children.flatMap((child): (Node | string)[] =>
+            children: node.children.flatMap((child): (SvgNode | string)[] =>
                 typeof child === 'string' ? (TEXTS.has(node.name) ? [child] : []) : clean(child)
             ),
         },
@@ -260,10 +264,10 @@ function readRules(css: string): { readonly rules: Rule[]; readonly whole: boole
  * Writes styles on the shapes they are for. Some renderers read no style sheet, and drawing
  * programs name their colors in one: without this a logo would be black on the phone.
  */
-function inlineStyles(root: Node): Node {
+function inlineStyles(root: SvgNode): SvgNode {
     const sheets: string[] = []
     let shapes = 0
-    const collect = (node: Node) => {
+    const collect = (node: SvgNode) => {
         shapes += 1
         for (const child of node.children) {
             if (typeof child === 'string') continue
@@ -276,7 +280,7 @@ function inlineStyles(root: Node): Node {
     if (rules.length * shapes > MAX_COMPARED) throw new Unreadable()
     // Sorting keeps the order of equals: the later rule is the one that counts.
     rules.sort((one, other) => one.weight - other.weight)
-    const inline = (node: Node): Node => {
+    const inline = (node: SvgNode): SvgNode => {
         const attributes = new Map(node.attributes)
         const classes = (attributes.get('class') ?? '').split(/\s+/u)
         const apply = (says: Declarations) => {
@@ -299,7 +303,7 @@ function inlineStyles(root: Node): Node {
         return {
             name: node.name,
             attributes,
-            children: node.children.flatMap((child): (Node | string)[] => {
+            children: node.children.flatMap((child): (SvgNode | string)[] => {
                 if (typeof child === 'string') return [child]
                 if (child.name === 'style') return whole ? [] : [child]
                 return [inline(child)]
@@ -309,8 +313,8 @@ function inlineStyles(root: Node): Node {
     return inline(root)
 }
 
-/** What each name inside the drawing refers to, by address or in a style. */
-function references(node: Node): string[] {
+/** The names a shape refers to inside the drawing, by address or in a style. */
+export function references(node: SvgNode): string[] {
     const found: string[] = []
     for (const [name, value] of node.attributes) {
         if (name === 'href' || name === 'xlink:href') found.push(value.slice(1))
@@ -320,16 +324,16 @@ function references(node: Node): string[] {
 }
 
 /** A few shapes that repeat each other can stand for billions, or never end. */
-function refuseEndless(root: Node) {
-    const named = new Map<string, Node>()
-    const name = (node: Node) => {
+function refuseEndless(root: SvgNode) {
+    const named = new Map<string, SvgNode>()
+    const name = (node: SvgNode) => {
         const id = node.attributes.get('id')
         if (id !== undefined && !named.has(id)) named.set(id, node)
         for (const child of node.children) if (typeof child !== 'string') name(child)
     }
     name(root)
-    const known = new Map<Node, number>()
-    const weigh = (node: Node): number => {
+    const known = new Map<SvgNode, number>()
+    const weigh = (node: SvgNode): number => {
         const before = known.get(node)
         if (before !== undefined) return before
         // Met again before its own weight is known, a shape draws itself.
@@ -346,12 +350,12 @@ function refuseEndless(root: Node) {
     if (weigh(root) > MAX_DRAWN) throw new Unreadable()
 }
 
-function write(node: Node): string {
+export function writeSvg(node: SvgNode): string {
     const attributes = [...node.attributes]
         .map(([name, value]) => ` ${name}="${escape(value)}"`)
         .join('')
     const content = node.children
-        .map(child => (typeof child === 'string' ? escape(child) : write(child)))
+        .map(child => (typeof child === 'string' ? escape(child) : writeSvg(child)))
         .join('')
     return content === ''
         ? `<${node.name}${attributes}/>`
@@ -394,9 +398,9 @@ export function cleanSvg(source: string): CleanSvg | null {
             ['height', String(height)],
             ['viewBox', (view ?? [0, 0, width, height]).join(' ')],
         ])
-        const drawing: Node = { ...root, attributes }
+        const drawing: SvgNode = { ...root, attributes }
         refuseEndless(drawing)
-        const svg = write(drawing)
+        const svg = writeSvg(drawing)
         return svg.length > MAX_SVG_LENGTH ? null : { svg, width, height }
     } catch (error) {
         if (error instanceof Unreadable) return null

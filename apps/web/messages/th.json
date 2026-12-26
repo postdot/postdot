@@ -6328,6 +6328,7 @@
     "image_pen_label": "ปากกา",
     "image_path_label": "เส้นทาง",
     "image_path_edit_label": "แก้ไขจุด",
+    "image_vector_split_label": "แยกรูปร่าง",
     "image_path_points_label": "จุด",
     "image_path_point_label": "จุดที่ {number} จาก {count}",
     "image_path_corner_label": "มุม",

@@ -6334,6 +6334,7 @@
     "image_pen_label": "Bút vẽ",
     "image_path_label": "Đường vẽ",
     "image_path_edit_label": "Sửa điểm",
+    "image_vector_split_label": "Tách hình",
     "image_path_points_label": "Điểm",
     "image_path_point_label": "Điểm {number} trên {count}",
     "image_path_corner_label": "Góc",

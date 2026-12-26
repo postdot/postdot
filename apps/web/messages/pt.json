@@ -6436,6 +6436,7 @@
     "image_pen_label": "Caneta",
     "image_path_label": "Caminho",
     "image_path_edit_label": "Editar pontos",
+    "image_vector_split_label": "Separar formas",
     "image_path_points_label": "Pontos",
     "image_path_point_label": "Ponto {number} de {count}",
     "image_path_corner_label": "Canto",

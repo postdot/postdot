@@ -6334,6 +6334,7 @@
     "image_pen_label": "Dolma kalem",
     "image_path_label": "Yol",
     "image_path_edit_label": "Noktaları düzenle",
+    "image_vector_split_label": "Şekilleri ayır",
     "image_path_points_label": "Noktalar",
     "image_path_point_label": "Nokta {number} / {count}",
     "image_path_corner_label": "Köşe",

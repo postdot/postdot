@@ -6436,6 +6436,7 @@
     "image_pen_label": "Pluma",
     "image_path_label": "Trazado",
     "image_path_edit_label": "Editar puntos",
+    "image_vector_split_label": "Separar formas",
     "image_path_points_label": "Puntos",
     "image_path_point_label": "Punto {number} de {count}",
     "image_path_corner_label": "Esquina",
