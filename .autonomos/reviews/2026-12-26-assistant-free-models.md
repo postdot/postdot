@@ -31,7 +31,7 @@ which cut 9 of the last 50 requests; the two real failures are both `cancel-one`
 | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------- |
 | No tool could change a draft. The model made a second one, or said the draft was corrected | `edit_draft`, with the new text on its card                                     |
 | Asked for one text per channel, it put both in one text and said each channel had its own  | `versions` in `create_draft`                                                    |
-| 73 tools with every request: a provider refused them all, and they weigh 41,000 characters | 36 everyday tools and `open_tools` by subject: 23,000 characters                |
+| 73 tools with every request: a provider refused them all, and they weigh 41,000 characters | 38 everyday tools and `open_tools` by subject: 24,000 characters                |
 | Lists print "Blog, by hand", and it looked for a channel of that name                      | The delivery has its own column                                                 |
 | Comments, tags and cancellations asked for a post id that no list gives                    | A publication id or a title is accepted; whole-post actions ask which was meant |
 | "I do not see that draft", without having looked                                           | The instructions say to look first                                              |

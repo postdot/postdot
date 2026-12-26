@@ -25,7 +25,6 @@ const toolSubjects = {
     ],
     repeat: ['set_publication_recurrence'],
     notifications: ['list_notifications', 'mark_notifications_read', 'show_notifications'],
-    trash: ['restore_post', 'restore_publications'],
     feeds: ['read_feed_items'],
     all_projects_analytics: ['read_workspace_analytics'],
 } as const satisfies Record<string, readonly string[]>
@@ -39,7 +38,7 @@ export const openToolsName = 'open_tools'
 export const openToolsSpec = {
     name: openToolsName,
     description:
-        'Get the tools for a subject that your other tools do not cover: tags; channel_sets; signatures; clients of the workspace; campaigns; client_review (links for people outside); team_approval (send for approval, approve, reject, assign a post to a member); repeat (publish again on a rhythm); notifications; trash (restore what was cancelled or deleted); feeds (articles from followed sites); all_projects_analytics. Call it before you say that something cannot be done.',
+        'Get the tools for a subject that your other tools do not cover: tags; channel_sets; signatures; clients of the workspace; campaigns; client_review (links for people outside); team_approval (send for approval, approve, reject, assign a post to a member); repeat (publish again on a rhythm); notifications; feeds (articles from followed sites); all_projects_analytics. Call it before you say that something cannot be done.',
     parameters: {
         type: 'object',
         properties: {
