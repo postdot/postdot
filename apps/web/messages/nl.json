@@ -6555,5 +6555,11 @@
     "agent_administration_description": "Personen, API-sleutels, werkruimten, instellingen van de installatie en definitief verwijderen.",
     "api_keys_action_write_drafts_label": "Concepten schrijven",
     "activity_agent_for_person_label": "{agent}, voor {person}",
-    "approval_requests_asked_by_label": "Gevraagd door {name}"
+    "approval_requests_asked_by_label": "Gevraagd door {name}",
+    "project_policy_late_label": "Late berichten",
+    "project_policy_late_description": "Hoelang na zijn tijd een bericht nog mag uitgaan, bijvoorbeeld als de server uit stond. Daarna wacht het op jou.",
+    "project_policy_late_always_label": "Altijd publiceren",
+    "post_late_label": "Te laat",
+    "post_late_message": "De tijd was langer voorbij dan dit project toestaat. Publiceer het nu, kies een nieuwe tijd of annuleer het.",
+    "post_late_title": "Bericht niet gepubliceerd, te laat"
 }

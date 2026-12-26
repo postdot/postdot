@@ -6653,5 +6653,11 @@
     "agent_administration_description": "Personas, claves de API, espacios de trabajo, ajustes de la instalación y eliminación definitiva.",
     "api_keys_action_write_drafts_label": "Escribir borradores",
     "activity_agent_for_person_label": "{agent}, para {person}",
-    "approval_requests_asked_by_label": "Solicitado por {name}"
+    "approval_requests_asked_by_label": "Solicitado por {name}",
+    "project_policy_late_label": "Publicaciones con retraso",
+    "project_policy_late_description": "Cuánto tiempo después de su hora puede salir aún una publicación, por ejemplo si el servidor estaba apagado. Después, te espera.",
+    "project_policy_late_always_label": "Publicar siempre",
+    "post_late_label": "Demasiado tarde",
+    "post_late_message": "Su hora había pasado hace más tiempo del que permite este proyecto. Publícala ahora, elige otra hora o cancélala.",
+    "post_late_title": "No publicada, demasiado tarde"
 }

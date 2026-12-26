@@ -1,3 +1,4 @@
+import { isLatePost } from '@postdot/core'
 import { isRemoteRemovalRunning } from '@postdot/core'
 import { Button, buttonVariants } from '@postdot/ui/components/button'
 import { CheckIcon } from '@solar-icons/react/linear/check'
@@ -9,6 +10,7 @@ import { formatSchedule } from '@/components/dashboard-publication-parts'
 import { ManualPublishConfirmDialog } from '@/components/manual-publish-confirm-dialog'
 import type { Publication, PublisherConnection } from '@/lib/api'
 import { useLanguage } from '@/lib/i18n'
+import { publicationErrorText } from '@/lib/publication-lifecycle'
 import {
     canRecordManualPublication,
     needsManualPublishConfirmation,
@@ -94,7 +96,7 @@ export function PublicationLifecyclePanel({
             <p
                 className="max-w-2xl break-words text-sm text-state-failed"
                 data-publication-error="true">
-                {publication.errorMessage}
+                {publicationErrorText(publication)}
             </p>
         ) : publication.state === 'published' && remoteRemoval?.state === 'removed' ? (
             <p
@@ -223,7 +225,9 @@ export function PublicationLifecyclePanel({
                         onClick={onRetry}
                         size="sm">
                         <RestartIcon aria-hidden="true" />
-                        {m.publication_retry_delivery()}
+                        {isLatePost(publication)
+                            ? m.composer_publish_now_label()
+                            : m.publication_retry_delivery()}
                     </Button>
                 ) : null}
                 {showManualAction ? (

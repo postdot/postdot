@@ -6549,5 +6549,11 @@
     "agent_administration_description": "ผู้คน คีย์ API พื้นที่ทำงาน การตั้งค่าการติดตั้ง และการลบถาวร",
     "api_keys_action_write_drafts_label": "เขียนฉบับร่าง",
     "activity_agent_for_person_label": "{agent} ในนามของ {person}",
-    "approval_requests_asked_by_label": "ขอโดย {name}"
+    "approval_requests_asked_by_label": "ขอโดย {name}",
+    "project_policy_late_label": "โพสต์ที่ล่าช้า",
+    "project_policy_late_description": "หลังเวลาที่ตั้งไว้นานเท่าใดที่โพสต์ยังเผยแพร่ได้ เช่น เมื่อเซิร์ฟเวอร์ปิดอยู่ หากช้ากว่านั้น โพสต์จะรอคุณ",
+    "project_policy_late_always_label": "เผยแพร่เสมอ",
+    "post_late_label": "ช้าเกินไป",
+    "post_late_message": "เลยเวลามานานกว่าที่โปรเจกต์นี้อนุญาต เผยแพร่ตอนนี้ เลือกเวลาใหม่ หรือยกเลิก",
+    "post_late_title": "ไม่ได้เผยแพร่โพสต์ ช้าเกินไป"
 }

@@ -2771,10 +2771,14 @@ export const api = {
         return unwrap(await client.api.projects({ projectId }).policy.get())
     },
 
-    async updateProjectPolicy(projectId: string, editorsCanRemovePublishedPosts: boolean) {
-        return unwrap(
-            await client.api.projects({ projectId }).policy.put({ editorsCanRemovePublishedPosts })
-        )
+    async updateProjectPolicy(
+        projectId: string,
+        change: {
+            editorsCanRemovePublishedPosts?: boolean
+            latePostLimitMinutes?: number | null
+        }
+    ) {
+        return unwrap(await client.api.projects({ projectId }).policy.put(change))
     },
 
     async getTrashSettings() {

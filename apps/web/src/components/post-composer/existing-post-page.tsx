@@ -1,3 +1,4 @@
+import { isLatePost } from '@postdot/core'
 import {
     canSharePublicationForReview,
     detectStructuredText,
@@ -68,6 +69,7 @@ import {
 } from '@/lib/project-publication-actions'
 import type { PublicationCalendarView } from '@/lib/publication-calendar-events'
 import { shortExcerpt } from '@/lib/publication-identity'
+import { publicationErrorText } from '@/lib/publication-lifecycle'
 import { isManualPublicationDue } from '@/lib/publication-lifecycle'
 import { getTargetPreviewBody } from '@/lib/publication-preview'
 import { getTargetEditorFields } from '@/lib/target-editor'
@@ -1199,6 +1201,7 @@ function ExistingPostEditor({
                             </Link>
                             <PublicationStatus
                                 due={isManualPublicationDue(editor.publication)}
+                                late={isLatePost(editor.publication)}
                                 state={editor.publication.state}
                             />
                             <span className="text-xs text-muted-foreground">
@@ -1226,7 +1229,7 @@ function ExistingPostEditor({
                             ) : null}
                             {editor.publication.errorMessage ? (
                                 <p data-publication-error className="text-sm text-state-failed">
-                                    {editor.publication.errorMessage}
+                                    {publicationErrorText(editor.publication)}
                                 </p>
                             ) : null}
                             {editor.publication.externalUrl ? (

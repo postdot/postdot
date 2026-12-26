@@ -27,6 +27,7 @@ function isNotificationKind(value: string): value is NotificationKind {
     return [...notificationKinds, ...installationNotificationKinds].some(kind => kind === value)
 }
 
+export const LATE_POST_NOTIFICATION_TITLE = 'Post not published, too late'
 export const BACKUP_FAILED_NOTIFICATION_TITLE = 'Backup failed'
 
 /**
@@ -315,6 +316,13 @@ export function projectNotificationTemplate(
                 severity: 'error',
                 title: 'Publication failed',
                 body: 'The publication could not be delivered and needs attention.',
+            }
+        case 'publication.late':
+            return {
+                kind: 'publication_failed',
+                severity: 'warning',
+                title: LATE_POST_NOTIFICATION_TITLE,
+                body: 'Its planned time had passed by too much. Publish it now, choose a new time or cancel it.',
             }
         case 'publication.execution.ambiguous':
             return {

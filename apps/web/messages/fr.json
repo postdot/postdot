@@ -6653,5 +6653,11 @@
     "agent_administration_description": "Personnes, clés API, espaces de travail, réglages de l’installation et suppressions définitives.",
     "api_keys_action_write_drafts_label": "Écrire des brouillons",
     "activity_agent_for_person_label": "{agent}, pour {person}",
-    "approval_requests_asked_by_label": "Demandé par {name}"
+    "approval_requests_asked_by_label": "Demandé par {name}",
+    "project_policy_late_label": "Posts en retard",
+    "project_policy_late_description": "Combien de temps après son heure un post peut encore partir, par exemple si le serveur était éteint. Au-delà, il vous attend.",
+    "project_policy_late_always_label": "Toujours publier",
+    "post_late_label": "Trop tard",
+    "post_late_message": "Son heure était passée depuis plus longtemps que ce projet ne l’accepte. Publiez-le maintenant, choisissez une autre heure ou annulez-le.",
+    "post_late_title": "Post non publié, trop tard"
 }

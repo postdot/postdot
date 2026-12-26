@@ -1,5 +1,6 @@
 import type { PublicationEditorState, PublicationRemoteRemoval } from '@postdot/client'
 import { isRemoteRemovalRunning } from '@postdot/core'
+import { isLatePost } from '@postdot/core/late-posts'
 import * as Clipboard from 'expo-clipboard'
 import * as Haptics from 'expo-haptics'
 import { useFocusEffect, useNavigation, useRouter } from 'expo-router'
@@ -542,6 +543,8 @@ function PublicationDetail({
     const activeExternalId = editor?.publication.externalId ?? null
     const activeExternalUrl = editor?.publication.externalUrl ?? item.externalUrl
     const activeErrorMessage = editor?.publication.errorMessage ?? item.errorMessage
+    // It missed its time: a new one, or now, sends it as planned.
+    const late = isLatePost({ state: activeState, errorMessage: activeErrorMessage })
     const activeRemoteRemoval = editor?.publication.remoteRemoval ?? null
 
     const traits = useMemo(
@@ -2205,7 +2208,7 @@ function PublicationDetail({
                         />
                     ) : null}
 
-                    {actions.primary === 'reschedule' && rescheduleOpen ? (
+                    {(actions.primary === 'reschedule' || late) && rescheduleOpen ? (
                         <View style={{ gap: 10 }}>
                             <DateTimePickerFields
                                 civil={civil}
@@ -2323,6 +2326,19 @@ function PublicationDetail({
                     )}
                     {actions.primary !== null || bodyBlock !== null ? (
                         <ButtonGroup>
+                            {late && actions.primary === 'retry' ? (
+                                <ActionButton
+                                    label={t('pub_reschedule')}
+                                    icon="calendar"
+                                    variant="secondary"
+                                    disabled={busy !== null}
+                                    onPress={() => {
+                                        if (rescheduleOpen) setRescheduleOpen(false)
+                                        else openReschedule()
+                                    }}
+                                    style={{ flex: 1 }}
+                                />
+                            ) : null}
                             {actions.primary === 'edit_post' ? (
                                 <ActionButton
                                     label={t('compose_edit')}
@@ -2337,7 +2353,11 @@ function PublicationDetail({
                                 />
                             ) : actions.primary === 'retry' ? (
                                 <ActionButton
-                                    label={t('pub_retry_delivery')}
+                                    label={
+                                        late
+                                            ? say('composer_publish_now_label')
+                                            : t('pub_retry_delivery')
+                                    }
                                     icon="restart"
                                     loading={busy === 'retry'}
                                     disabled={busy !== null}

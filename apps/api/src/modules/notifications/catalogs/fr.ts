@@ -11,6 +11,12 @@ export const catalogFr: LocaleText = {
         body: '{post} sur {channel} n’a pas pu être publiée.',
         genericBody: 'Une publication n’a pas pu être publiée.',
     },
+    publication_late: {
+        title: 'Post non publié, trop tard',
+        body: '{post} ({channel}): Son heure était passée depuis plus longtemps que ce projet ne l’accepte. Publiez-le maintenant, choisissez une autre heure ou annulez-le.',
+        genericBody:
+            'Son heure était passée depuis plus longtemps que ce projet ne l’accepte. Publiez-le maintenant, choisissez une autre heure ou annulez-le.',
+    },
     manual_due: {
         title: 'Publication due',
         body: '{post} sur {channel} est due. Publiez-la à la main maintenant.',

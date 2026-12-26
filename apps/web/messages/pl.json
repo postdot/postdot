@@ -6751,5 +6751,11 @@
     "agent_administration_description": "Osoby, klucze API, przestrzenie robocze, ustawienia instalacji i trwałe usuwanie.",
     "api_keys_action_write_drafts_label": "Pisanie szkiców",
     "activity_agent_for_person_label": "{agent}, w imieniu: {person}",
-    "approval_requests_asked_by_label": "Prosi: {name}"
+    "approval_requests_asked_by_label": "Prosi: {name}",
+    "project_policy_late_label": "Spóźnione posty",
+    "project_policy_late_description": "Jak długo po swojej godzinie post może jeszcze wyjść, na przykład gdy serwer był wyłączony. Potem czeka na Ciebie.",
+    "project_policy_late_always_label": "Zawsze publikuj",
+    "post_late_label": "Za późno",
+    "post_late_message": "Jego godzina minęła dawniej, niż pozwala ten projekt. Opublikuj go teraz, wybierz nową godzinę albo anuluj.",
+    "post_late_title": "Post nieopublikowany, za późno"
 }

@@ -207,7 +207,8 @@ export function publicationSheetActions(input: PublicationActionsInput): Publica
             now,
         })
 
-    const canCancelPublication = canWrite && (state === 'scheduled' || state === 'planned')
+    const canCancelPublication =
+        canWrite && (state === 'scheduled' || state === 'planned' || state === 'failed')
     const scheduledPostPublicationIds = postPublications
         .filter(item => item.state === 'scheduled')
         .map(item => item.id)

@@ -6555,5 +6555,11 @@
     "agent_administration_description": "لوگ، API کلیدیں، ورک اسپیس، انسٹالیشن کی ترتیبات اور ہمیشہ کے لیے حذف۔",
     "api_keys_action_write_drafts_label": "مسودے لکھیں",
     "activity_agent_for_person_label": "{agent}، {person} کی طرف سے",
-    "approval_requests_asked_by_label": "درخواست از {name}"
+    "approval_requests_asked_by_label": "درخواست از {name}",
+    "project_policy_late_label": "دیر سے رہ جانے والی پوسٹس",
+    "project_policy_late_description": "اپنے وقت کے کتنی دیر بعد بھی پوسٹ جا سکتی ہے، مثلاً جب سرور بند تھا۔ اس سے زیادہ دیر ہو تو وہ آپ کا انتظار کرتی ہے۔",
+    "project_policy_late_always_label": "ہمیشہ شائع کریں",
+    "post_late_label": "بہت دیر",
+    "post_late_message": "اس کا وقت اس پروجیکٹ کی اجازت سے زیادہ پہلے گزر چکا تھا۔ اسے ابھی شائع کریں، نیا وقت چنیں یا منسوخ کریں۔",
+    "post_late_title": "پوسٹ شائع نہیں ہوئی، بہت دیر"
 }

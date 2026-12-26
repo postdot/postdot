@@ -1,3 +1,5 @@
+import { isLatePost } from '@postdot/core/late-posts'
+
 import {
     mediaThumbnailSource,
     type MediaThumbnailSource,
@@ -14,6 +16,8 @@ import { SHOWCASE_ENABLED } from '../../lib/showcase'
 
 export interface PublicationAttention {
     readonly labelKey: MessageKey
+    /** It missed its time: said instead of the label. */
+    readonly late?: boolean
     /** The row shows the failure message instead of the excerpt. */
     readonly showsError: boolean
 }
@@ -30,6 +34,8 @@ export function publicationAttention(
     now: number = Date.now()
 ): PublicationAttention | null {
     if (item.state === 'failed') {
+        // The word is Studio's; the card reads `late` first.
+        if (isLatePost(item)) return { labelKey: 'state_failed', late: true, showsError: true }
         return { labelKey: 'state_failed', showsError: true }
     }
     // An uncertain outcome is not a failure: the word stays precise, the

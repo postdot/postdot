@@ -11,6 +11,12 @@ export const catalogNl: LocaleText = {
         body: '{post} bij {channel} kon niet worden gepubliceerd.',
         genericBody: 'Een publicatie kon niet worden gepubliceerd.',
     },
+    publication_late: {
+        title: 'Bericht niet gepubliceerd, te laat',
+        body: '{post} ({channel}): De tijd was langer voorbij dan dit project toestaat. Publiceer het nu, kies een nieuwe tijd of annuleer het.',
+        genericBody:
+            'De tijd was langer voorbij dan dit project toestaat. Publiceer het nu, kies een nieuwe tijd of annuleer het.',
+    },
     manual_due: {
         title: 'Publicatie verschuldigd',
         body: '{post} bij {channel} is verschuldigd. Publiceer het nu met de hand.',

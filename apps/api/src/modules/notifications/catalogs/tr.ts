@@ -11,6 +11,12 @@ export const catalogTr: LocaleText = {
         body: '{post}, {channel} üzerinde yayımlanamadı.',
         genericBody: 'Bir yayın yayımlanamadı.',
     },
+    publication_late: {
+        title: 'Gönderi yayınlanmadı, çok geç',
+        body: '{post} ({channel}): Saati, bu projenin izin verdiğinden daha uzun süre önce geçmişti. Şimdi yayınlayın, yeni bir saat seçin veya iptal edin.',
+        genericBody:
+            'Saati, bu projenin izin verdiğinden daha uzun süre önce geçmişti. Şimdi yayınlayın, yeni bir saat seçin veya iptal edin.',
+    },
     manual_due: {
         title: 'Yayın zamanı geldi',
         body: '{post}, {channel} üzerinde zamanı geldi. Şimdi elle yayımlayın.',

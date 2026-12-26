@@ -151,6 +151,7 @@ interface SourcePublicationRow {
     readonly recurrenceVariantsJson: string
     readonly recurrenceRotation: string
     readonly recurrenceLastVariantIndex: number | null
+    readonly scheduledAt: number | null
 }
 
 interface TargetRevisionRow {
@@ -195,6 +196,8 @@ export interface SpawnNextRecurrenceInput {
     readonly projectId: string
     readonly publicationId: string
     readonly publishedAt: number
+    /** The occurrence missed its time and was stopped: the series goes on after `publishedAt`. */
+    readonly missed?: boolean
     readonly createId: () => string
     readonly insertAuditEvent?: (input: AuditEventInsert) => Promise<unknown>
 }
@@ -216,8 +219,9 @@ export async function spawnNextRecurrence(
     input: SpawnNextRecurrenceInput
 ): Promise<string | null> {
     const sql = database.sql
+    const state = input.missed === true ? 'failed' : 'published'
     const source = await sql
-        .statement<SourcePublicationRow, [string, string]>(
+        .statement<SourcePublicationRow, [string, string, string]>(
             `select id,
                     post_id as postId,
                     channel_id as channelId,
@@ -242,11 +246,12 @@ export async function spawnNextRecurrence(
                     recurrence_paused_at as recurrencePausedAt,
                     recurrence_variants_json as recurrenceVariantsJson,
                     recurrence_rotation as recurrenceRotation,
-                    recurrence_last_variant_index as recurrenceLastVariantIndex
+                    recurrence_last_variant_index as recurrenceLastVariantIndex,
+                    scheduled_at as scheduledAt
              from publications
-             where project_id = ?1 and id = ?2 and state = 'published'`
+             where project_id = ?1 and id = ?2 and state = ?3`
         )
-        .get(input.projectId, input.publicationId)
+        .get(input.projectId, input.publicationId, state)
     const cadence = source === null ? null : recurrenceCadenceOf(source)
     if (source === null || cadence === null || !source.recurrenceActive) return null
 
@@ -289,22 +294,26 @@ export async function spawnNextRecurrence(
 
     // Claim the spawn: exactly one completion wins the deactivation.
     const claimed = await sql
-        .statement<{ changes: number }, [number, string, string]>(
+        .statement<{ changes: number }, [number, string, string, string]>(
             `update publications
              set recurrence_active = 0, updated_at = ?1
-             where project_id = ?2 and id = ?3 and state = 'published' and recurrence_active = 1`
+             where project_id = ?2 and id = ?3 and state = ?4 and recurrence_active = 1`
         )
-        .run(input.publishedAt, input.projectId, source.id)
+        .run(input.publishedAt, input.projectId, source.id, state)
     if (claimed.changes !== 1) return null
 
     const runCount = source.recurrenceRunCount + 1
     // A move that chose "this occurrence only" anchored the chain at the time
     // before the move (migration 0069); the successor keeps that cadence.
-    const anchorAt = source.recurrenceAnchorAt ?? input.publishedAt
+    // A missed occurrence keeps the hour it was planned at, and dates already gone are skipped.
+    const anchorAt =
+        source.recurrenceAnchorAt ??
+        (input.missed === true ? source.scheduledAt : null) ??
+        input.publishedAt
     const scheduledAt = nextRecurrenceInstants({
         cadence,
         anchorAt,
-        afterAt: anchorAt,
+        afterAt: input.missed === true ? input.publishedAt : anchorAt,
         timeZone: projectRow?.timeZone ?? 'UTC',
         count: 1,
         runCount: source.recurrenceRunCount,
