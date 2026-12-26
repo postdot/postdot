@@ -3,10 +3,14 @@ import { expect, test } from 'bun:test'
 import * as m from '@/paraglide/messages.js'
 
 import { ApiError, describeApiError, formatApiError } from './api'
+import { errorFrom } from './api-error'
 
 // UX-705 (SPEC-016): say what failed instead of always blaming the connection.
 test('blames the connection only when Postdot could not be reached', () => {
-    expect(formatApiError(new TypeError('Failed to fetch'))).toBe(m.api_request_failed())
+    const offline = new TypeError('Failed to fetch')
+    expect(formatApiError(offline)).toBe(m.api_request_failed())
+    expect(formatApiError(errorFrom(503, { value: offline }))).toBe(m.api_request_failed())
+    expect(formatApiError(errorFrom(503, { value: {} }))).toBe(m.api_error_unavailable())
     expect(formatApiError(new Error('NotAllowedError'))).toBe(m.api_action_unfinished())
 })
 
