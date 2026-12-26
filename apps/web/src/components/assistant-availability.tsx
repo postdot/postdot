@@ -69,6 +69,7 @@ export function AssistantAvailability({
         <div className="flex min-w-0 flex-1 items-center justify-center">
             <EmptyState
                 title={m.assistant_title()}
+                titleLevel={1}
                 description={description}
                 action={
                     <>
