@@ -1,4 +1,3 @@
-import { Badge } from '@postdot/ui/components/badge'
 import { Switch } from '@postdot/ui/components/switch'
 import { toast } from '@postdot/ui/components/toast'
 import { FlaskIcon } from '@solar-icons/react/linear/flask'
@@ -84,7 +83,7 @@ export function LabsSettings() {
     useLanguage()
     const query = useQuery({
         queryKey,
-        queryFn: api.getLabsSettings,
+        queryFn: () => api.getLabsSettings(),
         refetchInterval: 10_000,
     })
     return (
@@ -319,9 +318,9 @@ function LabsSettingsList({ data }: { readonly data: LabsSettingsData }) {
                             title={
                                 <span className="flex flex-wrap items-center gap-2">
                                     <span>{name}</span>
-                                    <Badge variant="outline">
+                                    <StatusText tone="neutral">
                                         {m.labs_settings_experimental_badge()}
-                                    </Badge>
+                                    </StatusText>
                                 </span>
                             }
                         />

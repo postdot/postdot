@@ -1,4 +1,3 @@
-import { Badge } from '@postdot/ui/components/badge'
 import { Button } from '@postdot/ui/components/button'
 import { Checkbox } from '@postdot/ui/components/checkbox'
 import {
@@ -24,6 +23,7 @@ import { createPortal } from 'react-dom'
 
 import { EmptyState } from '@/components/empty-state'
 import { SettingsErrorState, SettingsLoadingState } from '@/components/settings-layout'
+import { StatusText } from '@/components/status-text'
 import { api, ApiError, formatApiError } from '@/lib/api'
 import {
     automationQueryKeys,
@@ -382,7 +382,7 @@ export function ProjectAutomationsView({
                     title={m.automations_empty()}
                 />
             ) : (
-                <ul className="divide-y divide-border rounded-lg border border-border/70 bg-surface-raised shadow-surface">
+                <ul className="rounded-lg bg-surface-raised shadow-surface">
                     {data.automations.map(automation => (
                         <AutomationRowItem
                             key={automation.id}
@@ -543,14 +543,14 @@ export function AutomationRowItem({
 }) {
     const paused = automation.status === 'paused'
     return (
-        <li className="px-4 py-4">
+        <li className="px-4 py-4 wrap-anywhere">
             <div className="flex flex-wrap items-center gap-2">
                 <p className="min-w-0 font-medium" dir="auto">
                     {automation.name}
                 </p>
-                <Badge variant={paused ? 'outline' : 'secondary'}>
+                <StatusText tone={paused ? 'attention' : 'neutral'}>
                     {paused ? m.automations_status_paused_label() : m.common_active()}
-                </Badge>
+                </StatusText>
             </div>
             {paused && automation.pausedReason !== null ? (
                 <p className="mt-1 text-sm text-muted-foreground" dir="auto">
@@ -581,7 +581,7 @@ export function AutomationRowItem({
                 ) : null}
             </p>
             <div className="mt-3 flex flex-wrap gap-2">
-                <Button onClick={onViewRuns} size="sm" type="button" variant="outline">
+                <Button onClick={onViewRuns} size="sm" type="button" variant="secondary">
                     {m.automations_runs_button()}
                 </Button>
                 {canManage ? (
@@ -600,10 +600,10 @@ export function AutomationRowItem({
                             onClick={onPauseToggle}
                             size="sm"
                             type="button"
-                            variant="outline">
+                            variant="secondary">
                             {paused ? m.automations_resume_button() : m.automations_pause_button()}
                         </Button>
-                        <Button onClick={onEdit} size="sm" type="button" variant="outline">
+                        <Button onClick={onEdit} size="sm" type="button" variant="secondary">
                             <Pen2Icon aria-hidden="true" />
                             {m.common_edit()}
                         </Button>
@@ -1057,7 +1057,7 @@ export function AutomationFormContent({
                         {m.automations_channels_all_label()}
                     </label>
                     {!allChannels && channels.length > 0 ? (
-                        <div className="mt-2.5 flex flex-wrap gap-2 border-t border-border/60 pt-2.5">
+                        <div className="mt-2.5 flex flex-wrap gap-2 pt-2.5">
                             {channels.map(channel => (
                                 <label
                                     className="flex cursor-pointer items-center gap-2 rounded-md border border-border/70 bg-surface-raised px-2.5 py-1.5 text-xs"
@@ -1099,7 +1099,7 @@ export function AutomationFormContent({
                         className="size-3.5 transition-transform duration-(--duration-fast) group-open:rotate-180"
                     />
                 </summary>
-                <div className="grid gap-3 border-t border-border/60 px-3 py-3 sm:grid-cols-2">
+                <div className="grid gap-3 px-3 py-3 sm:grid-cols-2">
                     <div className="flex flex-col gap-1.5">
                         <FieldLabel htmlFor="automation-max-actions">
                             {m.automations_max_actions_label()}
@@ -1188,18 +1188,16 @@ export function AutomationRunsContent({
     return (
         <ul className="flex flex-col gap-4">
             {runs.map(run => (
-                <li
-                    className="border-t border-border pt-3 first:border-t-0 first:pt-0"
-                    key={run.id}>
+                <li key={run.id}>
                     <div className="flex flex-wrap items-center gap-2">
-                        <Badge
-                            variant={
+                        <StatusText
+                            tone={
                                 run.status === 'failed' || run.status === 'budget_exceeded'
-                                    ? 'destructive'
-                                    : 'secondary'
+                                    ? 'critical'
+                                    : 'neutral'
                             }>
                             {automationRunStatusLabel(run.status)}
-                        </Badge>
+                        </StatusText>
                         <span className="text-sm text-muted-foreground">
                             {run.triggeredBy === 'manual'
                                 ? m.automations_run_manual_label()
