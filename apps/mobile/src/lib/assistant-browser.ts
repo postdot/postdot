@@ -391,9 +391,7 @@ export function createBrowserView({
         opened.binaryType = 'arraybuffer'
         opened.onopen = () => {
             if (socket !== opened) return
-            attempts = 0
-            clearInterval(stillPoll)
-            set({ connected: true, still: false })
+            set({ connected: true })
             send({ type: 'visibility', visible })
             sendSize()
         }
@@ -468,6 +466,13 @@ export function createBrowserView({
                 )
             }
             case 'state':
+                // Only now is the line good: a server that answers may still not reach the page.
+                attempts = 0
+                if (now.still) {
+                    clearInterval(stillPoll)
+                    now = { ...now, still: false }
+                    if (token !== null) setToken(null)
+                }
                 setLive(message as BrowserStreamState)
                 if (droppedInControlAt > 0) {
                     const free = now.live?.control?.state !== 'taken'

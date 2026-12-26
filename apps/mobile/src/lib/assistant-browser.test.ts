@@ -329,6 +329,8 @@ test('shows one picture a second where the live view cannot pass', async () => {
                   }
                 : undefined,
     })
+    // The server answers, but does not reach the page behind it.
+    socket().open()
     socket().drop()
     // The first drop is tried again on its own, after a second.
     await new Promise(resolve => setTimeout(resolve, 1_050))
@@ -342,4 +344,9 @@ test('shows one picture a second where the live view cannot pass', async () => {
     view.type({ erase: 0, write: 'hi' })
     await soon()
     expect(asked.at(-1)?.body).toMatchObject({ action: 'type', text: 'hi', leaseToken: 'still' })
+    view.setVisible(true)
+    socket().open()
+    expect(view.snapshot().still).toBe(true)
+    socket().tell(page(HOME))
+    expect(view.snapshot()).toMatchObject({ still: false, connected: true })
 })
