@@ -291,10 +291,8 @@ describe('demo HTTP routes', () => {
     it('keeps visitor workspaces isolated from each other', async () => {
         const fixture = await setup({})
         try {
-            const [visitorA, visitorB] = await Promise.all([
-                fixture.createDemoSession(),
-                fixture.createDemoSession(),
-            ])
+            const visitorA = await fixture.createDemoSession()
+            const visitorB = await fixture.createDemoSession()
             expect(visitorA.body.workspace.id).not.toBe(visitorB.body.workspace.id)
 
             const projectsResponse = await fixture.request('/api/projects', {
@@ -329,10 +327,8 @@ describe('demo HTTP routes', () => {
     it('reset wipes and re-seeds only the caller workspace', async () => {
         const fixture = await setup({})
         try {
-            const [visitorA, visitorB] = await Promise.all([
-                fixture.createDemoSession(),
-                fixture.createDemoSession(),
-            ])
+            const visitorA = await fixture.createDemoSession()
+            const visitorB = await fixture.createDemoSession()
 
             const reset = await fixture.request('/api/demo/reset', {
                 cookie: visitorA.cookie,
@@ -649,16 +645,13 @@ describe('demo HTTP routes', () => {
                 )
                 .get(body.projectId)
             const scheduled = await fixture.database.sql
-                .statement<{ id: string }, [string, string]>(
-                    `select p.id as id
-                     from publications as p
-                     inner join publishers as b
-                         on b.channel_id = p.channel_id and b.workspace_id = ?2 and b.kind = 'mastodon'
-                     where p.project_id = ?1 and p.state = 'scheduled' and p.delivery_mode = 'automatic'
-                     order by p.created_at, p.id
+                .statement<{ id: string }, [string]>(
+                    `select id from publications
+                     where project_id = ?1 and state = 'scheduled' and delivery_mode = 'automatic'
+                     order by created_at, id
                      limit 1`
                 )
-                .get(body.projectId, body.workspace.id)
+                .get(body.projectId)
             expect(published?.id).toBeDefined()
             expect(scheduled?.id).toBeDefined()
 

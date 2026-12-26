@@ -143,28 +143,14 @@ export async function seedDemoWorkspace(input: {
     })
     const projectId = project.id
 
-    const [createdChannels, createdTags] = await Promise.all([
-        Promise.all(
-            channelDefinitions.map(async channel => {
-                const { channel: created } = await call<{ channel: { id: string } }>(
-                    `/api/projects/${projectId}/channels`,
-                    { name: channel.name, profile: channel.profile }
-                )
-                return [channel.key, created.id] as const
-            })
-        ),
-        Promise.all(
-            tagNames.map(async name => {
-                const { tag } = await call<{ tag: { id: string } }>(
-                    `/api/projects/${projectId}/tags`,
-                    { name }
-                )
-                return [name, tag.id] as const
-            })
-        ),
-    ])
-    const channelIds = new Map<string, string>(createdChannels)
-    const tagIds = new Map<string, string>(createdTags)
+    const channelIds = new Map<string, string>()
+    for (const channel of channelDefinitions) {
+        const { channel: created } = await call<{ channel: { id: string } }>(
+            `/api/projects/${projectId}/channels`,
+            { name: channel.name, profile: channel.profile }
+        )
+        channelIds.set(channel.key, created.id)
+    }
 
     await input.afterChannels?.({
         projectId,
@@ -175,72 +161,68 @@ export async function seedDemoWorkspace(input: {
         })),
     })
 
-    await Promise.all([
-        ...demoPosts.map(async (post, postIndex) => {
-            const first = input.now + post.scheduledOffsetMs
-            const created = await call<{ publications: { id: string; channelId: string }[] }>(
-                `/api/projects/${projectId}/posts`,
-                {
-                    title: post.title,
-                    sourceContent: {
-                        body: { format: 'plain_text', text: post.text },
-                        media: [],
-                    },
-                    publications: post.channels.map((key, index) => ({
-                        channelId: channelIds.get(key),
-                        deliveryMode: post.mode,
-                        scheduledAt: post.status === 'draft' ? null : first + index * 10 * 60_000,
-                    })),
-                }
-            )
-            await Promise.all(
-                created.publications.flatMap((publication, publicationIndex) => {
-                    const tasks: Promise<unknown>[] = []
-                    if (post.status === 'published') {
-                        const channelKey =
-                            post.channels[publicationIndex] ?? `channel-${publicationIndex}`
-                        // Recorded by hand: a manual publication never reaches a platform.
-                        tasks.push(
-                            call(
-                                `/api/projects/${projectId}/publications/${publication.id}/publish`,
-                                {
-                                    externalUrl: `https://example.test/field-notes/demo-post-${postIndex + 1}-${channelKey}`,
-                                }
-                            )
-                        )
-                    }
-                    if (post.tags.length > 0) {
-                        tasks.push(
-                            call(
-                                `/api/projects/${projectId}/publications/${publication.id}/tags`,
-                                { tagIds: post.tags.map(name => tagIds.get(name)) },
-                                'PUT'
-                            )
-                        )
-                    }
-                    return tasks
+    const tagIds = new Map<string, string>()
+    for (const name of tagNames) {
+        const { tag } = await call<{ tag: { id: string } }>(`/api/projects/${projectId}/tags`, {
+            name,
+        })
+        tagIds.set(name, tag.id)
+    }
+
+    for (const [postIndex, post] of demoPosts.entries()) {
+        const first = input.now + post.scheduledOffsetMs
+        const created = await call<{ publications: { id: string; channelId: string }[] }>(
+            `/api/projects/${projectId}/posts`,
+            {
+                title: post.title,
+                sourceContent: {
+                    body: { format: 'plain_text', text: post.text },
+                    media: [],
+                },
+                publications: post.channels.map((key, index) => ({
+                    channelId: channelIds.get(key),
+                    deliveryMode: post.mode,
+                    scheduledAt: post.status === 'draft' ? null : first + index * 10 * 60_000,
+                })),
+            }
+        )
+        for (const [publicationIndex, publication] of created.publications.entries()) {
+            if (post.status === 'published') {
+                const channelKey = post.channels[publicationIndex] ?? `channel-${publicationIndex}`
+                // Recorded by hand: a manual publication never reaches a platform.
+                await call(`/api/projects/${projectId}/publications/${publication.id}/publish`, {
+                    externalUrl: `https://example.test/field-notes/demo-post-${postIndex + 1}-${channelKey}`,
                 })
-            )
-        }),
-        bestEffort('marketing campaign', async () => {
-            await call(`/api/projects/${projectId}/marketing`, { enabled: true }, 'PATCH')
-            await call(`/api/projects/${projectId}/campaigns`, {
-                name: 'Spring issue launch',
-                startsAt: input.now - day,
-                endsAt: input.now + 20 * day,
-            })
-        }),
-        bestEffort('sample automation', async () => {
-            await call(`/api/projects/${projectId}/automations`, {
-                name: 'Weekly digest outline',
-                instructions:
-                    'Draft an outline for the weekly digest from recent published posts. Do not publish anything.',
-                triggerKind: 'schedule',
-                schedule: { daysOfWeek: [1], hour: 9, minute: 0, timeZone: 'UTC' },
-                allowedActions: ['draft'],
-            })
-        }),
-    ])
+            }
+            if (post.tags.length > 0) {
+                await call(
+                    `/api/projects/${projectId}/publications/${publication.id}/tags`,
+                    { tagIds: post.tags.map(name => tagIds.get(name)) },
+                    'PUT'
+                )
+            }
+        }
+    }
+
+    await bestEffort('marketing campaign', async () => {
+        await call(`/api/projects/${projectId}/marketing`, { enabled: true }, 'PATCH')
+        await call(`/api/projects/${projectId}/campaigns`, {
+            name: 'Spring issue launch',
+            startsAt: input.now - day,
+            endsAt: input.now + 20 * day,
+        })
+    })
+
+    await bestEffort('sample automation', async () => {
+        await call(`/api/projects/${projectId}/automations`, {
+            name: 'Weekly digest outline',
+            instructions:
+                'Draft an outline for the weekly digest from recent published posts. Do not publish anything.',
+            triggerKind: 'schedule',
+            schedule: { daysOfWeek: [1], hour: 9, minute: 0, timeZone: 'UTC' },
+            allowedActions: ['draft'],
+        })
+    })
 
     return { projectId }
 }

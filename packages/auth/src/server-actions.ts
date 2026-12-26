@@ -1,4 +1,4 @@
-import { createHash, createHmac } from 'node:crypto'
+import { createHash } from 'node:crypto'
 
 import type {
     PostdotApiKeyRecord,
@@ -76,7 +76,6 @@ interface AuthInternalAdapter {
         email: string,
         options?: { readonly includeAccounts?: boolean }
     ): Promise<{ readonly user: AuthUserRow } | null>
-    createSession(userId: string): Promise<{ readonly token: string }>
     updateUser(userId: string, data: Record<string, unknown>): Promise<AuthUserRow | null>
     deleteUser(userId: string): Promise<void>
     deleteUserSessions(userId: string): Promise<void>
@@ -140,21 +139,6 @@ interface OrganizationHookContext {
 interface BetterAuthRuntimeContext {
     readonly adapter: AuthAdapter
     readonly internalAdapter: AuthInternalAdapter
-    readonly secret: string
-    readonly sessionConfig?: { readonly expiresIn?: number }
-    readonly authCookies: {
-        readonly sessionToken: {
-            readonly name: string
-            readonly attributes: {
-                readonly maxAge?: number
-                readonly domain?: string
-                readonly path?: string
-                readonly httpOnly?: boolean
-                readonly secure?: boolean
-                readonly sameSite?: string | boolean
-            }
-        }
-    }
     getPlugin(id: string): { readonly options?: OrganizationHookContext } | undefined | null
 }
 
@@ -304,7 +288,6 @@ export interface PostdotAuthServerActions {
     banUser(input: { readonly userId: string; readonly banReason?: string }): Promise<void>
     unbanUser(input: { readonly userId: string }): Promise<void>
     deleteUser(input: { readonly userId: string }): Promise<void>
-    createUserSessionCookies(input: { readonly userId: string }): Promise<readonly string[]>
     listUserApiKeys(input: {
         readonly userId: string
         readonly configId: string
@@ -1025,34 +1008,6 @@ export function createPostdotAuthServerActions(auth: PostdotAuth): PostdotAuthSe
             }
 
             return toOrganizationInvitation(persisted)
-        },
-
-        async createUserSessionCookies({ userId }) {
-            const ctx = await getContext(auth)
-            const session = await ctx.internalAdapter.createSession(userId)
-            const signature = createHmac('sha256', ctx.secret)
-                .update(session.token)
-                .digest('base64')
-            const cookieDef = ctx.authCookies.sessionToken
-            const attrs = cookieDef.attributes
-            const parts = [
-                `${cookieDef.name}=${encodeURIComponent(`${session.token}.${signature}`)}`,
-            ]
-            const maxAge = ctx.sessionConfig?.expiresIn ?? attrs.maxAge
-            if (typeof maxAge === 'number') parts.push(`Max-Age=${Math.floor(maxAge)}`)
-            if (attrs.domain) parts.push(`Domain=${attrs.domain}`)
-            parts.push(`Path=${attrs.path ?? '/'}`)
-            if (attrs.httpOnly !== false) parts.push('HttpOnly')
-            if (attrs.secure) parts.push('Secure')
-            if (attrs.sameSite) {
-                const sameSite =
-                    typeof attrs.sameSite === 'string'
-                        ? attrs.sameSite.charAt(0).toUpperCase() +
-                          attrs.sameSite.slice(1).toLowerCase()
-                        : 'Strict'
-                parts.push(`SameSite=${sameSite}`)
-            }
-            return [parts.join('; ')]
         },
 
         async cancelOrganizationInvitation({ invitationId }) {
