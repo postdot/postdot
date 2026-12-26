@@ -220,6 +220,20 @@ test('opens the tab the person left, without touching a page that is already the
     expect(there.socket().of('take')).toHaveLength(0)
 })
 
+test('a browser that started again goes back to the tab, which keeps its address', async () => {
+    const { view, socket, asked, give } = await start()
+    socket().open()
+    socket().tell(page(HOME))
+    socket().drop()
+    view.reconnect()
+    socket().open()
+    socket().tell(page('about:blank'))
+    await give()
+    expect(socket().of('navigate')).toEqual([{ type: 'navigate', url: HOME }])
+    await new Promise(resolve => setTimeout(resolve, 1_000))
+    expect(asked.filter(({ method }) => method === 'PATCH')).toEqual([])
+})
+
 test('a page the server already opened is not loaded a second time', async () => {
     const tabs = tabsAt(HOME, 'https://b.example/')
     const { view, socket } = await start({

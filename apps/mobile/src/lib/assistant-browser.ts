@@ -408,6 +408,8 @@ export function createBrowserView({
             over = true
             socket = null
             if (now.owned) droppedInControlAt = Date.now()
+            // The browser may have started again meanwhile, on an empty page.
+            landed = false
             if (!now.still) setToken(null)
             settleTake(false)
             set({ connected: false })
@@ -673,6 +675,8 @@ export function createBrowserView({
         }
         if (popupsMoving > 0) return
         const { url } = live
+        // A browser that just started shows nothing: that is not where the tab is.
+        if (url === BLANK && tab.url !== BLANK) return
         const title = live.title || undefined
         if (showsTabPage(url, tab.url) && (title === undefined || title === tab.title)) return
         const key = `${tab.ordinal} ${url} ${title ?? ''}`

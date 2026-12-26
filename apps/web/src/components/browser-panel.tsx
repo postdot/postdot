@@ -1250,6 +1250,8 @@ export function BrowserPanel({
         if (!url || activeOrdinal === null) return
         if (popupSyncRef.current > 0) return
         const record = tabs.find(tab => tab.ordinal === activeOrdinal)
+        // A browser that just started shows an empty page: the tab keeps its address.
+        if (url === 'about:blank' && record && record.url !== 'about:blank') return
         const title = stillFrames ? undefined : streamState?.title
         if (record?.url === url && (!title || record.title === title)) return
         const key = `${scopeKey}:${activeOrdinal}:${url}:${title ?? ''}`

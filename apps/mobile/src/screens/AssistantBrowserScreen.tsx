@@ -505,7 +505,7 @@ export function AssistantBrowserScreen({
                             fontFamily: fontFor(500, locale),
                             ...(now.problem === null ? {} : { color: theme.danger }),
                         }}>
-                        {words}
+                        {closed && now.problem === null ? '' : words}
                     </Text>
                     {answers()}
                 </View>
