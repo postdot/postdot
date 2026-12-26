@@ -6,6 +6,7 @@ import { cn } from '../lib/utils'
 import { animate, useMotionValue, useMotionValueEvent, type Transition } from '../motion'
 import { SPRINGS, useMotionPrefs } from '../motion/springs'
 import { Button } from './button'
+import { DialogCloseLabel } from './dialog-close-label'
 import { resolveSheetDismiss } from './sheet-gesture'
 
 interface SheetPresence {
@@ -148,14 +149,24 @@ interface SheetDrag {
     moved: boolean
 }
 
+function RememberSheetOpener({ opener }: { opener: React.RefObject<Element | null> }) {
+    const [focused] = React.useState(() => document.activeElement)
+    React.useLayoutEffect(() => {
+        opener.current = focused
+    }, [focused, opener])
+    return null
+}
+
 function SheetContent({
     className,
     children,
     side = 'right',
     showCloseButton = true,
-    closeLabel = 'Close',
+    closeLabel: closeLabelProp,
+    finalFocus,
     onClose,
     overlay = true,
+    ref,
     style,
     ...props
 }: SheetPrimitive.Popup.Props & {
@@ -167,10 +178,32 @@ function SheetContent({
     /** Set to false for a non-modal sheet that leaves the page visible and usable. */
     overlay?: boolean
 }) {
+    const contextCloseLabel = React.useContext(DialogCloseLabel)
+    const closeLabel = closeLabelProp ?? contextCloseLabel
     const presence = React.useContext(SheetPresenceContext)
     const { reduce, tween } = useMotionPrefs()
     const { vertical, dismissSign } = sideAxis(side)
+    const opener = React.useRef<Element | null>(null)
     const panelRef = React.useRef<HTMLDivElement | null>(null)
+    const setPanel = React.useCallback(
+        (element: HTMLDivElement | null) => {
+            panelRef.current = element
+            if (typeof ref === 'function') return ref(element)
+            if (ref) ref.current = element
+        },
+        [ref]
+    )
+
+    function returnToOpener() {
+        const active = document.activeElement
+        if (active !== null && active !== document.body && !panelRef.current?.contains(active)) {
+            return false
+        }
+        const element = opener.current
+        return element instanceof HTMLElement && element !== document.body && element.isConnected
+            ? element
+            : true
+    }
     const track = useMotionValue(0)
     const dragRef = React.useRef<SheetDrag | null>(null)
     const flightRef = React.useRef<{ stop: () => void } | null>(null)
@@ -360,7 +393,8 @@ function SheetContent({
         <SheetPortal>
             {overlay ? <SheetOverlay /> : null}
             <SheetPrimitive.Popup
-                ref={panelRef}
+                ref={setPanel}
+                finalFocus={finalFocus ?? returnToOpener}
                 data-slot="sheet-content"
                 data-side={side}
                 onPointerDown={handlePointerDown}
@@ -374,6 +408,7 @@ function SheetContent({
                     className
                 )}
                 {...props}>
+                <RememberSheetOpener opener={opener} />
                 {children}
                 {showCloseButton && (
                     <SheetPrimitive.Close
@@ -386,7 +421,7 @@ function SheetContent({
                                 onClick={onClose}
                                 type="button"
                                 variant="ghost"
-                                className="absolute top-3 right-3"
+                                className="absolute top-3 end-3"
                                 size="icon-sm"
                             />
                         }>
