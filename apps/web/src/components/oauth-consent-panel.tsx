@@ -1,12 +1,13 @@
+import { defaultAgentAutonomy, type AgentAutonomy } from '@postdot/core'
 import { Button } from '@postdot/ui/components/button'
 import { Disclosure } from '@postdot/ui/components/disclosure'
 import { PostdotLogo } from '@postdot/ui/components/postdot-logo'
-import { Switch } from '@postdot/ui/components/switch'
 import { cn } from '@postdot/ui/lib/utils'
 import { CheckIcon } from '@solar-icons/react/linear/check'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 
+import { AgentAutonomyChoice } from '@/components/agent-autonomy-choice'
 import { capabilityLabel } from '@/components/user-api-keys-actions'
 import { api, ApiError, formatApiError, type UserApiKeyCapability } from '@/lib/api'
 import { useLanguage } from '@/lib/i18n'
@@ -87,19 +88,29 @@ export function ConsentClientIdentity({
     )
 }
 
+const postRights = {
+    drafts: ['publication:draft'],
+    asks: ['publication:manage'],
+    full: ['publication:manage', 'publication:dispatch'],
+} as const satisfies Record<AgentAutonomy, readonly string[]>
+const isPostRight = (capability: string) =>
+    Object.values(postRights).some(rights => (rights as readonly string[]).includes(capability))
+
 /**
- * What approving grants. A client may ask for publishing itself, so only the
- * person's switch adds it: the page would otherwise grant what it does not show.
+ * What approving grants. A client may ask for publishing itself, so only the level the person
+ * chooses gives it: the page would otherwise grant what it does not show. A client that asked to
+ * read only is offered no level.
  */
 export function consentedCapabilities(
     detail: Pick<ConsentDetail, 'defaultCapabilities'>,
-    allowPublishing: boolean
+    autonomy: AgentAutonomy
 ): string[] {
-    return [
-        ...detail.defaultCapabilities.filter(capability => capability !== 'publication:dispatch'),
-        ...(allowPublishing ? ['publication:dispatch'] : []),
-    ]
+    const others = detail.defaultCapabilities.filter(capability => !isPostRight(capability))
+    return writesPosts(detail) ? [...others, ...postRights[autonomy]] : others
 }
+
+export const writesPosts = (detail: Pick<ConsentDetail, 'defaultCapabilities'>): boolean =>
+    detail.defaultCapabilities.some(isPostRight)
 
 type PanelState = 'loading' | 'unavailable' | 'ready' | 'done' | 'denied'
 
@@ -146,7 +157,7 @@ export function OAuthConsentPanel({
     const [detail, setDetail] = useState<ConsentDetail | null>(null)
     const [projects, setProjects] = useState<readonly ProjectOption[]>([])
     const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
-    const [allowPublishing, setAllowPublishing] = useState(false)
+    const [autonomy, setAutonomy] = useState<AgentAutonomy>(defaultAgentAutonomy)
     const [pending, setPending] = useState(false)
     const [error, setError] = useState<string | null>(null)
 
@@ -193,7 +204,7 @@ export function OAuthConsentPanel({
         setError(null)
         try {
             if (approve) {
-                const capabilities = consentedCapabilities(detail, allowPublishing)
+                const capabilities = consentedCapabilities(detail, autonomy)
                 const result = await onApprove({
                     projectIds: projects
                         .filter(project => selected.has(project.id))
@@ -280,7 +291,9 @@ export function OAuthConsentPanel({
     }
 
     if (detail === null) return null
-    const baseCapabilities = consentedCapabilities(detail, false)
+    const otherCapabilities = consentedCapabilities(detail, autonomy).filter(
+        capability => !isPostRight(capability)
+    )
     return (
         <section className="rounded-md border bg-surface-raised p-6">
             <ConsentClientIdentity
@@ -334,29 +347,24 @@ export function OAuthConsentPanel({
                 )}
             </div>
 
+            {writesPosts(detail) ? (
+                <div className="mt-5">
+                    <AgentAutonomyChoice
+                        disabled={pending}
+                        value={autonomy}
+                        onChange={setAutonomy}
+                    />
+                </div>
+            ) : null}
             <div className="mt-5">
                 <h2 className="text-sm font-medium">{m.oauth_consent_actions()}</h2>
                 <ul className="mt-2 grid gap-1 text-sm text-muted-foreground">
-                    {baseCapabilities.map(capability => (
+                    {otherCapabilities.map(capability => (
                         <li key={capability}>
                             {capabilityLabel(capability as UserApiKeyCapability)}
                         </li>
                     ))}
                 </ul>
-                <div className="mt-3 flex items-start justify-between gap-3 rounded-md border border-border bg-surface-inset/50 px-3 py-2.5">
-                    <div className="min-w-0">
-                        <p className="text-sm font-medium">{m.oauth_consent_publish()}</p>
-                        <p className="mt-0.5 text-xs text-muted-foreground">
-                            {m.oauth_consent_publish_description()}
-                        </p>
-                    </div>
-                    <Switch
-                        aria-label={m.oauth_consent_publish()}
-                        checked={allowPublishing}
-                        disabled={pending}
-                        onCheckedChange={setAllowPublishing}
-                    />
-                </div>
             </div>
 
             <Disclosure

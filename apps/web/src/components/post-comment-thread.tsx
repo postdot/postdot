@@ -12,6 +12,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMemo, useRef, useState } from 'react'
 
 import { ActionTooltip } from '@/components/action-tooltip'
+import { actedByLabel } from '@/components/agent-autonomy-choice'
 import { ListErrorNote } from '@/components/query-error-state'
 import { api, type PostComment } from '@/lib/api'
 import { formatProjectDateTime } from '@/lib/date-time'
@@ -418,7 +419,7 @@ function CommentRow({
             <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                     <span className="text-sm font-semibold" dir="auto">
-                        {comment.authorName}
+                        {actedByLabel(comment.authorName, comment.authorVia)}
                     </span>
                     {comment.authorKind === 'external' ? (
                         <span className="text-xs text-muted-foreground">

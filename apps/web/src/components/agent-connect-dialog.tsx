@@ -1,3 +1,4 @@
+import { defaultAgentAutonomy, type AgentAutonomy } from '@postdot/core'
 import { Alert, AlertDescription, AlertTitle } from '@postdot/ui/components/alert'
 import { Button } from '@postdot/ui/components/button'
 import {
@@ -8,7 +9,6 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@postdot/ui/components/dialog'
-import { Switch } from '@postdot/ui/components/switch'
 import { Tabs, TabsList, TabsTrigger } from '@postdot/ui/components/tabs'
 import { toast } from '@postdot/ui/components/toast'
 import { AltArrowDownIcon } from '@solar-icons/react/linear/alt-arrow-down'
@@ -20,6 +20,7 @@ import { RefreshIcon } from '@solar-icons/react/linear/refresh'
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 
 import { ActionTooltip } from '@/components/action-tooltip'
+import { AgentAutonomyChoice } from '@/components/agent-autonomy-choice'
 import type { PendingAgentConnection } from '@/components/agent-connect'
 import { AgentMark } from '@/components/agent-marks'
 import { ScrollRegion } from '@/components/scroll-region'
@@ -34,7 +35,7 @@ import {
     quickStartKeyName,
     type AgentId,
 } from '@/lib/agent-connect-prompts'
-import { api, formatApiError, type UserApiKeyCapability } from '@/lib/api'
+import { api, formatApiError } from '@/lib/api'
 import { getBrowserTimeZone } from '@/lib/date-time'
 import { buildDocsUrl, DOCS_PATHS } from '@/lib/docs-links'
 import { formatTime } from '@/lib/format'
@@ -45,7 +46,6 @@ import { createUserRealtimeClient } from '@/lib/project-realtime'
 import * as m from '@/paraglide/messages.js'
 
 const guideUrl = buildDocsUrl(DOCS_PATHS.connectYourAgent)
-const draftCapabilities: UserApiKeyCapability[] = ['project:read', 'publication:manage']
 
 /** Products keep their name; only "Other" is a word to translate. */
 function agentLabel(agent: AgentId): string {
@@ -298,7 +298,7 @@ export function AgentConnectDialog({
     useLanguage()
     const [step, setStep] = useState<Step>(1)
     const [agent, setAgent] = useState<AgentId | null>(null)
-    const [allowPublishing, setAllowPublishing] = useState(false)
+    const [autonomy, setAutonomy] = useState<AgentAutonomy>(defaultAgentAutonomy)
     const [minted, setMinted] = useState<MintedKey | null>(null)
     const [minting, setMinting] = useState(false)
     const [mintError, setMintError] = useState<string | null>(null)
@@ -317,7 +317,7 @@ export function AgentConnectDialog({
     const epochRef = useRef(0)
     const mintedRef = useRef<MintedKey | null>(null)
     const seenCancelRef = useRef(cancelVersion)
-    const allowPublishingRef = useRef(false)
+    const autonomyRef = useRef<AgentAutonomy>(defaultAgentAutonomy)
     const connectedRef = useRef(false)
     const baselineRef = useRef<ConnectionBaseline | null>(null)
     const baselinePromiseRef = useRef<Promise<ConnectionBaseline | null> | null>(null)
@@ -347,7 +347,7 @@ export function AgentConnectDialog({
                 quickStartKeyName(selected),
                 null,
                 Date.now() + 7 * 24 * 60 * 60 * 1000,
-                draftCapabilities,
+                { autonomy: defaultAgentAutonomy },
                 { agent: selected }
             )
             if (isStaleGeneration(epoch, epochRef.current)) {
@@ -359,12 +359,10 @@ export function AgentConnectDialog({
             const created = { id: response.key.id, token: response.token }
             mintedRef.current = created
             setMinted(created)
-            // A publish choice made before the key existed applies now, so the
-            // prompt text and the key scope never disagree.
-            if (allowPublishingRef.current) {
-                await api.updateUserApiKey(response.key.id, {
-                    actionAccess: [...draftCapabilities, 'publication:dispatch'],
-                })
+            // A choice made before the key existed applies now, so the
+            // prompt text and the key never disagree.
+            if (autonomyRef.current !== defaultAgentAutonomy) {
+                await api.updateUserApiKey(response.key.id, { autonomy: autonomyRef.current })
             }
         } catch (caughtError) {
             setMintError(formatApiError(caughtError))
@@ -404,21 +402,18 @@ export function AgentConnectDialog({
         }
     }
 
-    async function handlePublishToggle(next: boolean) {
-        setAllowPublishing(next)
-        allowPublishingRef.current = next
+    async function changeAutonomy(next: AgentAutonomy) {
+        const previous = autonomyRef.current
+        setAutonomy(next)
+        autonomyRef.current = next
         if (minted === null) return
         setTogglePending(true)
         setMintError(null)
         try {
-            await api.updateUserApiKey(minted.id, {
-                actionAccess: next
-                    ? [...draftCapabilities, 'publication:dispatch']
-                    : draftCapabilities,
-            })
+            await api.updateUserApiKey(minted.id, { autonomy: next })
         } catch (caughtError) {
-            setAllowPublishing(!next)
-            allowPublishingRef.current = !next
+            setAutonomy(previous)
+            autonomyRef.current = previous
             setMintError(formatApiError(caughtError))
         } finally {
             setTogglePending(false)
@@ -437,10 +432,10 @@ export function AgentConnectDialog({
         baselineRef.current = null
         baselinePromiseRef.current = null
         connectedRef.current = false
-        allowPublishingRef.current = false
+        autonomyRef.current = defaultAgentAutonomy
         setStep(1)
         setAgent(null)
-        setAllowPublishing(false)
+        setAutonomy(defaultAgentAutonomy)
         setMinted(null)
         setMintError(null)
         setTogglePending(false)
@@ -682,7 +677,7 @@ export function AgentConnectDialog({
 
     const promptInput =
         agent !== null && minted !== null && minted.token !== ''
-            ? { agent, baseUrl, token: minted.token, allowPublishing }
+            ? { agent, baseUrl, token: minted.token, autonomy }
             : null
     const promptUnavailable = minted !== null && minted.token === ''
     const visiblePrompt =
@@ -995,24 +990,11 @@ export function AgentConnectDialog({
                                         </p>
                                     ) : null}
                                     {minted !== null ? (
-                                        <div className="flex items-start gap-3">
-                                            <Switch
-                                                aria-label={m.agent_connect_allow_publishing()}
-                                                checked={allowPublishing}
-                                                disabled={togglePending}
-                                                onCheckedChange={next =>
-                                                    void handlePublishToggle(next)
-                                                }
-                                            />
-                                            <div className="min-w-0">
-                                                <p className="text-sm font-medium">
-                                                    {m.agent_connect_allow_publishing()}
-                                                </p>
-                                                <p className="text-sm text-muted-foreground">
-                                                    {m.agent_connect_allow_publishing_description()}
-                                                </p>
-                                            </div>
-                                        </div>
+                                        <AgentAutonomyChoice
+                                            disabled={togglePending}
+                                            value={autonomy}
+                                            onChange={next => void changeAutonomy(next)}
+                                        />
                                     ) : null}
                                 </div>
                             ) : null}

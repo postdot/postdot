@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test'
 
+import { capabilitiesForAutonomy } from '@postdot/core'
 import { renderToStaticMarkup } from 'react-dom/server'
 
 import type { UserApiKey } from '@/lib/api'
@@ -8,6 +9,9 @@ import {
     ApiKeyActionAccessFieldset,
     capabilityLabel,
     editableCapabilities,
+    newKeyRights,
+    rightsOfKey,
+    rightsToSend,
 } from './user-api-keys-actions'
 import { ApiKeyDetails } from './user-api-keys-page'
 
@@ -39,12 +43,13 @@ test('renders admin-role gating, all-projects requirement, and single-sentence a
     const restrictedMemberHtml = renderToStaticMarkup(
         <ApiKeyActionAccessFieldset
             isInstanceAdmin={false}
-            name="test-restricted"
-            onCapabilitiesChange={() => {}}
-            onScopeChange={() => {}}
+            onChange={() => {}}
             projectScope="selected"
-            scope="selected"
-            selectedCapabilities={['workspace:manage', 'api_key:manage']}
+            rights={{
+                level: 'selected',
+                administration: false,
+                selected: ['workspace:manage', 'api_key:manage'],
+            }}
         />
     )
 
@@ -58,17 +63,34 @@ test('renders admin-role gating, all-projects requirement, and single-sentence a
     const adminAllHtml = renderToStaticMarkup(
         <ApiKeyActionAccessFieldset
             isInstanceAdmin={true}
-            name="test-admin"
-            onCapabilitiesChange={() => {}}
-            onScopeChange={() => {}}
+            onChange={() => {}}
             projectScope="all"
-            scope="all"
-            selectedCapabilities={[]}
+            rights={{ level: 'full', administration: true, selected: [] }}
         />
     )
 
     expect(adminAllHtml).toContain('A key can never do more than you can.')
     expect(adminAllHtml).not.toContain('Requires installation administrator role')
+})
+
+test('a key opens on the level it was made with, and an older one on its own list', () => {
+    for (const administration of [false, true])
+        for (const level of ['drafts', 'asks', 'full'] as const)
+            expect(
+                rightsOfKey({
+                    actionAccess: [
+                        ...(capabilitiesForAutonomy(level, administration) ?? editableCapabilities),
+                    ],
+                }).level
+            ).toBe(level === 'full' && administration ? 'selected' : level)
+    expect(rightsOfKey({ actionAccess: 'all' })).toMatchObject({
+        level: 'full',
+        administration: true,
+    })
+    const older = rightsOfKey({ actionAccess: ['project:read', 'publication:manage'] })
+    expect(older.level).toBe('selected')
+    expect(rightsToSend(older)).toEqual({ actionAccess: ['project:read', 'publication:manage'] })
+    expect(rightsToSend(newKeyRights)).toEqual({ autonomy: 'asks', administration: false })
 })
 
 test('API key details render chips and labelled meta instead of one joined sentence', () => {

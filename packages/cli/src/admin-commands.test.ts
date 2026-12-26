@@ -1528,7 +1528,7 @@ test('api-keys list keeps one sanitized TSV row per key', async () => {
                 const rows = readable.trim().split('\n')
                 expect(rows).toHaveLength(1)
                 expect(rows[0]).toBe(
-                    `key-1\tClaude Code (quick start)\tpostdot_pat_\tall-projects\tevil client 1.0\t${new Date(1_800_000_060_000).toISOString()}`
+                    `key-1\tClaude Code (quick start)\tpostdot_pat_\tall-projects\tevil client 1.0\t${new Date(1_800_000_060_000).toISOString()}\tread only`
                 )
             }
         )

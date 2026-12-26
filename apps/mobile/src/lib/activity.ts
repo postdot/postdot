@@ -1,3 +1,5 @@
+import type { ActedThrough } from '@postdot/core'
+
 import { studioKey, type StudioMessageKey } from './studio-messages'
 
 /** What the history says for each action the server records, in Studio's words. */
@@ -141,10 +143,20 @@ export function activityName(action: string): StudioMessageKey {
     )
 }
 
+/** A person as history names them: alone, or with the agent that acted for them. */
+export const actedBy = (
+    say: (key: StudioMessageKey, params: { agent: string; person: string }) => string,
+    person: string,
+    via: ActedThrough | null | undefined
+): string =>
+    via ? say(studioKey('activity_agent_for_person_label'), { agent: via.name, person }) : person
+
 export interface ActivityEntry {
     readonly id: string
     readonly actorId: string
     readonly actorName: string
+    /** The agent or key that acted for them. Servers before 0.14 do not say. */
+    readonly via?: ActedThrough | null
     readonly action: string
     readonly postId: string | null
     readonly postTitle: string | null
@@ -168,6 +180,7 @@ export interface ActivityGroup {
     /** The post, or the tag or channel it is about, when the entry names it. */
     readonly subject: string | null
     readonly actorName: string
+    readonly via: ActedThrough | null
     readonly publicationId: string | null
     readonly createdAt: number
     readonly steps: readonly ActivityStep[]
@@ -195,6 +208,7 @@ export function groupActivity(
             entry.postId !== null &&
             last.postId === entry.postId &&
             last.actorId === entry.actorId &&
+            last.via?.name === entry.via?.name &&
             last.createdAt - entry.createdAt <= SITTING &&
             dayOf(last.createdAt) === dayOf(entry.createdAt)
         )
@@ -219,6 +233,7 @@ export function groupActivity(
             day: dayOf(lead.createdAt),
             subject: subjectOf(lead),
             actorName: lead.actorName,
+            via: lead.via ?? null,
             publicationId: group.find(entry => entry.publicationId !== null)?.publicationId ?? null,
             createdAt: lead.createdAt,
             steps: [...steps].map(([name, channels]) => ({

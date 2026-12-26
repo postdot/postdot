@@ -1894,7 +1894,6 @@
         }
     ],
     "api_keys_action_access": "Aktionen",
-    "api_keys_action_access_all": "Alle für mein Konto verfügbaren Aktionen",
     "api_keys_action_access_selected": "Nur ausgewählte Aktionen",
     "api_keys_action_access_summary": "Beschränkt auf: {actions}",
     "api_keys_action_read_project": "Projektdaten lesen",
@@ -1951,8 +1950,6 @@
     "oauth_consent_projects": "Projekte",
     "oauth_consent_projects_help": "Wählen Sie mindestens ein Projekt aus.",
     "oauth_consent_actions": "Aktionen in den ausgewählten Projekten",
-    "oauth_consent_publish": "Lassen Sie es für Sie veröffentlichen",
-    "oauth_consent_publish_description": "Standardmäßig aus. Diese Verbindung kann Ihre Projekte lesen und Entwürfe vorbereiten und bearbeiten. Sie kann nichts veröffentlichen, planen oder verschieben, bis Sie dies aktivieren.",
     "oauth_consent_approve": "Verbindung zulassen",
     "oauth_consent_deny": "Ablehnen",
     "oauth_consent_unavailable_title": "Diese Anfrage ist nicht mehr verfügbar",
@@ -1996,8 +1993,6 @@
     "agent_connect_description": "Verbinden Sie einen Assistenten in etwa einer Minute mit Postdot.",
     "agent_connect_pick_agent": "Wählen Sie Ihren Agenten",
     "agent_connect_choose_first": "Wählen Sie zuerst einen Agenten aus, um fortzufahren.",
-    "agent_connect_allow_publishing": "Erweitert: Er darf für Sie veröffentlichen",
-    "agent_connect_allow_publishing_description": "Standardmäßig aus. Dieser Schlüssel kann Ihre Projekte lesen und Entwürfe vorbereiten und bearbeiten, aber er kann nichts veröffentlichen, zeitlich planen oder geplante Einträge verschieben, bis Sie dies einschalten.",
     "agent_connect_prompt_label": "Fügen Sie dies in Ihren Agenten ein",
     "agent_connect_show_full_prompt": "Vollständigen Text anzeigen",
     "agent_connect_hide_full_prompt": "Schlüssel ausblenden",
@@ -5538,7 +5533,10 @@
                 "local c = count: number numberingSystem=latn"
             ],
             "selectors": ["countPlural"],
-            "match": { "countPlural=one": "1 Projekt", "countPlural=other": "{c} Projekte" }
+            "match": {
+                "countPlural=one": "1 Projekt",
+                "countPlural=other": "{c} Projekte"
+            }
         }
     ],
     "projects_home_summary_published_week": "{count} diese Woche veröffentlicht",
@@ -6562,5 +6560,18 @@
     "past_posts_remove_network_message": "Auf {network} wird nichts gelöscht.",
     "past_posts_removed_label": "Importierte Beiträge entfernt",
     "past_posts_imported_label": "Importiert",
-    "activity_past_posts_imported_message": "Frühere Beiträge geholt: {count}"
+    "activity_past_posts_imported_message": "Frühere Beiträge geholt: {count}",
+    "agent_autonomy_label": "Wie weit er gehen darf",
+    "agent_autonomy_drafts_label": "Nur Entwürfe",
+    "agent_autonomy_drafts_description": "Schreibt Entwürfe. Alles Weitere liegt bei Ihnen.",
+    "agent_autonomy_asks_label": "Bereitet vor und fragt",
+    "agent_autonomy_asks_description": "Schreibt Entwürfe und bittet um Freigabe. Ohne sie wird nichts geplant.",
+    "agent_autonomy_full_label": "Plant und veröffentlicht",
+    "agent_autonomy_full_description": "Erledigt alles, ohne zu fragen.",
+    "agent_autonomy_read_label": "Nur lesen",
+    "agent_administration_label": "Verwaltung",
+    "agent_administration_description": "Personen, API-Schlüssel, Arbeitsbereiche, Einstellungen der Installation und endgültiges Löschen.",
+    "api_keys_action_write_drafts_label": "Entwürfe schreiben",
+    "activity_agent_for_person_label": "{agent}, für {person}",
+    "approval_requests_asked_by_label": "Angefragt von {name}"
 }

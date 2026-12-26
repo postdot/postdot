@@ -36,7 +36,8 @@ const serverInstructions =
     'for them. A key that may not publish asks with submit_publication_for_approval, ' +
     'and the owner decides signed in to Postdot. Read before writing; calls that can change ' +
     'delivery, access, API keys, workspaces, or installation settings need ' +
-    'confirm:true after the user agrees. Before drafting, read ' +
+    'confirm:true after the user agrees, or when they already told you to act on ' +
+    'your own. Before drafting, read ' +
     'get_project_guidelines and, when available, list_assistant_memories for the ' +
     'project. The current request takes precedence over both. Project guidelines ' +
     'take precedence for project content and personal preferences apply to how ' +
@@ -317,7 +318,8 @@ async function callTool(id: JsonRpcId, params: Json, context: McpServerContext):
             toolResult(
                 `Nothing was changed. ${tool.name} can change publishing delivery, ` +
                     'access, API keys, workspaces, connections, or installation settings. ' +
-                    'Ask the user to confirm, then call again with confirm:true.',
+                    'Ask the user to confirm, then call again with confirm:true. If they already ' +
+                    'told you to act on your own, call again with confirm:true.',
                 true
             )
         )

@@ -1737,7 +1737,6 @@
         }
     ],
     "api_keys_action_access": "Acties",
-    "api_keys_action_access_all": "Alle acties beschikbaar voor mijn account",
     "api_keys_action_access_selected": "Alleen geselecteerde acties",
     "api_keys_action_access_summary": "Beperkt tot: {actions}",
     "api_keys_action_read_project": "Projectgegevens lezen",
@@ -1794,8 +1793,6 @@
     "oauth_consent_projects": "Projecten",
     "oauth_consent_projects_help": "Selecteer minstens één project.",
     "oauth_consent_actions": "Acties in de geselecteerde projecten",
-    "oauth_consent_publish": "Laat het voor je publiceren",
-    "oauth_consent_publish_description": "Standaard uit. Deze verbinding leest projecten en bewerkt concepten. Publiceren of plannen kan pas als je dit aanzet.",
     "oauth_consent_approve": "Verbinding toestaan",
     "oauth_consent_deny": "Weigeren",
     "oauth_consent_unavailable_title": "Dit verzoek is niet meer beschikbaar",
@@ -1839,8 +1836,6 @@
     "agent_connect_description": "Verbind een assistent in ongeveer een minuut met Postdot.",
     "agent_connect_pick_agent": "Kies je agent",
     "agent_connect_choose_first": "Kies een agent om door te gaan.",
-    "agent_connect_allow_publishing": "Geavanceerd: laat hem voor je publiceren",
-    "agent_connect_allow_publishing_description": "Standaard uit. Deze sleutel leest projecten en bewerkt concepten. Publiceren of plannen kan pas als je dit aanzet.",
     "agent_connect_prompt_label": "Plak dit in je agent",
     "agent_connect_show_full_prompt": "Volledige prompt tonen",
     "agent_connect_hide_full_prompt": "Sleutel verbergen",
@@ -5301,7 +5296,10 @@
                 "local c = count: number numberingSystem=latn"
             ],
             "selectors": ["countPlural"],
-            "match": { "countPlural=one": "1 project", "countPlural=other": "{c} projecten" }
+            "match": {
+                "countPlural=one": "1 project",
+                "countPlural=other": "{c} projecten"
+            }
         }
     ],
     "projects_home_summary_published_week": "{count} gepubliceerd deze week",
@@ -6560,5 +6558,18 @@
     "past_posts_remove_network_message": "Er wordt niets van {network} verwijderd.",
     "past_posts_removed_label": "Geïmporteerde berichten verwijderd",
     "past_posts_imported_label": "Geïmporteerd",
-    "activity_past_posts_imported_message": "Eerdere berichten opgehaald: {count}"
+    "activity_past_posts_imported_message": "Eerdere berichten opgehaald: {count}",
+    "agent_autonomy_label": "Hoe ver hij mag gaan",
+    "agent_autonomy_drafts_label": "Alleen concepten",
+    "agent_autonomy_drafts_description": "Schrijft concepten. De rest is aan jou.",
+    "agent_autonomy_asks_label": "Bereidt voor en vraagt",
+    "agent_autonomy_asks_description": "Schrijft concepten en vraagt om goedkeuring. Zonder goedkeuring wordt niets gepland.",
+    "agent_autonomy_full_label": "Plant en publiceert",
+    "agent_autonomy_full_description": "Doet alles zonder te vragen.",
+    "agent_autonomy_read_label": "Alleen lezen",
+    "agent_administration_label": "Beheer",
+    "agent_administration_description": "Personen, API-sleutels, werkruimten, instellingen van de installatie en definitief verwijderen.",
+    "api_keys_action_write_drafts_label": "Concepten schrijven",
+    "activity_agent_for_person_label": "{agent}, voor {person}",
+    "approval_requests_asked_by_label": "Gevraagd door {name}"
 }

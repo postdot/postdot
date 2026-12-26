@@ -1894,7 +1894,6 @@
         }
     ],
     "api_keys_action_access": "Thao tác",
-    "api_keys_action_access_all": "Mọi thao tác tài khoản tôi có",
     "api_keys_action_access_selected": "Chỉ thao tác đã chọn",
     "api_keys_action_access_summary": "Giới hạn: {actions}",
     "api_keys_action_read_project": "Đọc dữ liệu dự án",
@@ -1951,8 +1950,6 @@
     "oauth_consent_projects": "Dự án",
     "oauth_consent_projects_help": "Chọn ít nhất một dự án.",
     "oauth_consent_actions": "Thao tác trong dự án đã chọn",
-    "oauth_consent_publish": "Cho phép đăng thay bạn",
-    "oauth_consent_publish_description": "Mặc định tắt. Kết nối này đọc được dự án, chuẩn bị và sửa bản nháp. Nó không thể đăng, lên lịch hay dời lịch cho đến khi bạn bật mục này.",
     "oauth_consent_approve": "Cho phép kết nối",
     "oauth_consent_deny": "Từ chối",
     "oauth_consent_unavailable_title": "Yêu cầu này không còn khả dụng",
@@ -1996,8 +1993,6 @@
     "agent_connect_description": "Kết nối trợ lý với Postdot trong khoảng một phút.",
     "agent_connect_pick_agent": "Chọn agent của bạn",
     "agent_connect_choose_first": "Chọn một agent để tiếp tục.",
-    "agent_connect_allow_publishing": "Nâng cao: cho phép đăng thay bạn",
-    "agent_connect_allow_publishing_description": "Mặc định tắt. Khóa này đọc được dự án, chuẩn bị và sửa bản nháp, nhưng không thể đăng, lên lịch hay dời lịch cho đến khi bạn bật mục này.",
     "agent_connect_prompt_label": "Dán đoạn này vào agent của bạn",
     "agent_connect_show_full_prompt": "Hiện toàn bộ câu lệnh",
     "agent_connect_hide_full_prompt": "Ẩn khóa",
@@ -5536,7 +5531,10 @@
                 "local c = count: number numberingSystem=latn"
             ],
             "selectors": ["countPlural"],
-            "match": { "countPlural=one": "1 dự án", "countPlural=other": "{c} dự án" }
+            "match": {
+                "countPlural=one": "1 dự án",
+                "countPlural=other": "{c} dự án"
+            }
         }
     ],
     "projects_home_summary_published_week": "{count} đã đăng tuần này",
@@ -6560,5 +6558,18 @@
     "past_posts_remove_network_message": "Không có gì bị xóa khỏi {network}.",
     "past_posts_removed_label": "Đã gỡ các bài đã nhập",
     "past_posts_imported_label": "Đã nhập",
-    "activity_past_posts_imported_message": "Đã lấy bài đăng cũ: {count}"
+    "activity_past_posts_imported_message": "Đã lấy bài đăng cũ: {count}",
+    "agent_autonomy_label": "Được làm đến đâu",
+    "agent_autonomy_drafts_label": "Chỉ bản nháp",
+    "agent_autonomy_drafts_description": "Viết bản nháp. Phần còn lại do bạn.",
+    "agent_autonomy_asks_label": "Chuẩn bị rồi hỏi",
+    "agent_autonomy_asks_description": "Viết bản nháp và xin phê duyệt. Chưa duyệt thì không lên lịch gì.",
+    "agent_autonomy_full_label": "Lên lịch và đăng",
+    "agent_autonomy_full_description": "Tự làm đến cùng mà không hỏi.",
+    "agent_autonomy_read_label": "Chỉ đọc",
+    "agent_administration_label": "Quản trị",
+    "agent_administration_description": "Mọi người, khóa API, không gian làm việc, cài đặt của bản cài đặt và xóa vĩnh viễn.",
+    "api_keys_action_write_drafts_label": "Viết bản nháp",
+    "activity_agent_for_person_label": "{agent}, thay cho {person}",
+    "approval_requests_asked_by_label": "Người yêu cầu: {name}"
 }

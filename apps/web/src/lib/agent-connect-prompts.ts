@@ -1,3 +1,5 @@
+import type { AgentAutonomy } from '@postdot/core'
+
 /**
  * The setup prompt a person pastes into their agent. The prompt is written in
  * English on purpose: it is text for the agent to act on, and every supported
@@ -97,14 +99,16 @@ export interface AgentPromptInput {
     /** The installation origin, without a trailing slash. */
     readonly baseUrl: string
     readonly token: string
-    readonly allowPublishing: boolean
+    readonly autonomy: AgentAutonomy
 }
 
-function proofAndLimits(allowPublishing: boolean, withKey: boolean): string {
+function proofAndLimits(autonomy: AgentAutonomy, withKey: boolean): string {
     const noun = withKey ? 'This key' : 'This connection'
-    const limit = allowPublishing
-        ? `${noun} can also publish and schedule when I ask you to. Always confirm with me before you publish anything.`
-        : `${noun} can read your projects and prepare and edit drafts, including their tags, for my review. It cannot publish, schedule, move scheduled work, or delete anything. Do not try to publish, schedule, move, or delete anything.`
+    const limit = {
+        drafts: `${noun} can read your projects and prepare and edit drafts, including their tags. It cannot ask for approval, publish, schedule, move scheduled work, or delete anything. Do not try to.`,
+        asks: `${noun} can read your projects, prepare and edit drafts, including their tags, and submit them for my approval with a proposed time. It cannot publish, schedule, move scheduled work, or delete anything. Do not try to: I decide in Postdot.`,
+        full: `${noun} can also publish and schedule on its own.`,
+    }[autonomy]
     const parts: string[] = []
     if (withKey) {
         parts.push(
@@ -210,7 +214,7 @@ export function buildAgentPrompt(input: AgentPromptInput): string {
         '',
         connectionBlock({ ...input, baseUrl }),
         '',
-        proofAndLimits(input.allowPublishing, input.agent !== 'chatgpt'),
+        proofAndLimits(input.autonomy, input.agent !== 'chatgpt'),
     ].join('\n')
 }
 

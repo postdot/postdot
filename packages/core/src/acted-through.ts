@@ -3,7 +3,8 @@
  * actor and names this beside them: "Claude, for Hakim".
  *
  * The name comes from the key or from the client itself, so it is a label to show and never a
- * reason to grant or refuse anything. Nothing sent to a network may contain it.
+ * reason to grant or refuse anything. It stays in Postdot: no signature is added to what is
+ * published. What the agent itself writes is its own and its person's business, and is left alone.
  */
 export interface ActedThrough {
     readonly kind: 'agent' | 'api_token'

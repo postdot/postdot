@@ -24,6 +24,7 @@ import {
     type ProjectMemberRole,
     type AccessInstanceMembershipUpdate,
     type UserApiKeyCapability,
+    type UserApiKeyRights,
     type ProviderApplicationInput,
     type ProviderApplicationUpdateInput,
     type PublicationSummaryPage,
@@ -1092,14 +1093,14 @@ export const api = {
         name: string | undefined,
         projectIds: readonly string[] | null,
         expiresAt?: number | null,
-        actionAccess?: readonly UserApiKeyCapability[] | null,
+        rights: UserApiKeyRights = {},
         quickStart?: { readonly agent: string }
     ) {
         return unwrap(
             await client.api['api-keys'].post({
                 ...(name === undefined ? {} : { name }),
                 projectIds: projectIds === null ? null : [...projectIds],
-                actionAccess: actionAccess == null ? null : [...actionAccess],
+                ...rights,
                 ...(expiresAt === undefined ? {} : { expiresAt }),
                 ...(quickStart === undefined
                     ? {}
@@ -3081,6 +3082,7 @@ export type {
     ProviderSetupTestStep,
     UserApiKey,
     UserApiKeyCapability,
+    UserApiKeyRights,
     InstanceSetupStatus,
     AccessSummary,
     AccessInstanceStateRecord,
