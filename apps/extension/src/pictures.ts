@@ -1,17 +1,13 @@
-import { refusesScripts } from '@postdot/core/assistant-browser'
-
-import { webAddress } from './capture'
-
 /**
- * The pictures of the post being written. Their bytes wait in the extension's own cache, out of
- * reach of pages, because the panel can close at any time.
+ * The picture handed over from a page. Its bytes wait in the extension's own cache, out of reach of
+ * pages, because the panel may still be opening.
  */
 
 const cacheName = 'pictures'
 const keyOf = (id: string) => `https://picture.invalid/${id}`
 
 /** The largest picture read from a page. The server has its own limit, checked on upload. */
-export const largestPicture = 25 * 1024 * 1024
+const largestPicture = 25 * 1024 * 1024
 
 export async function keepPicture(id: string, picture: Blob): Promise<void> {
     const cache = await caches.open(cacheName)
@@ -64,37 +60,13 @@ export function pictureFromPage(value: unknown): Blob | null {
         : null
 }
 
-/** Reads a picture of a page: its bytes when the page may read them, else its address. */
-export async function takePicture(input: {
-    readonly tabId: number
-    readonly frameId: number
-    readonly source: string
-}): Promise<{ readonly bytes: Blob } | { readonly remote: string } | null> {
-    const site = await chrome.tabs.get(input.tabId).catch(() => undefined)
-    const fromPage = refusesScripts(site?.url) ? null : await readFromPage(input)
-    if (fromPage !== null) return { bytes: fromPage }
-    const remote = webAddress(input.source)
-    return remote === '' ? null : { remote }
-}
-
-/** Its bytes, read with the person's session on that site. */
-function readFromPage(input: {
-    readonly tabId: number
-    readonly frameId: number
-    readonly source: string
-}): Promise<Blob | null> {
+/** The bytes of a picture of the page, read with the person's session on that site. */
+export function readPicture(
+    target: { readonly tabId: number; readonly frameIds: number[] },
+    source: string
+): Promise<Blob | null> {
     return chrome.scripting
-        .executeScript({
-            target: { tabId: input.tabId, frameIds: [input.frameId] },
-            func: readPictureInPage,
-            args: [input.source, largestPicture],
-        })
+        .executeScript({ target, func: readPictureInPage, args: [source, largestPicture] })
         .then(([result]) => pictureFromPage(result?.result))
         .catch(() => null)
-}
-
-/** A file name the media library can show. */
-export function pictureName(type: string): string {
-    const extension = /^image\/(\w+)/.exec(type)?.[1]?.replace('jpeg', 'jpg') ?? 'png'
-    return `picture.${extension}`
 }

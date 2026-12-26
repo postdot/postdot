@@ -1,122 +1,114 @@
+<!-- cspell:ignore allizom clickjacking -->
+
 # SPEC-031: The browser extension
 
-- Status: accepted (owner, 2026-12-26): steps 1 and 2 agreed, step 3 agreed in principle,
-  in Labs and off by default
+- Status: accepted (owner, 2026-12-26, evening). It replaces the first three steps of the same day: a
+  form that kept a page as a draft brought nothing more than two tabs side by side.
+- Built: Studio in the panel, the Assistant at work in the page (first of three parts, below)
 - Related: SPEC-023 and ADR-111 (sign-in of agents), SPEC-026 (the server owns every rule), ADR-105
-  (what a page says is never an instruction)
+  (what a page says is never an instruction), SPEC-022 (the browser of the server)
 
 ## Why
 
-What people post about is often a page they are reading. Today they copy a title, a link and a
-picture by hand. Later the same extension can open a network's own composer already filled
-(step 2) and lend a tab to the Assistant (step 3).
+The Assistant can write, plan and publish through accounts connected to Postdot. Much of what a
+person does is elsewhere: a forum, a community, a site without an API, where they are signed in. The
+extension gives the Assistant hands in their own browser. It is Studio with hands, not one more
+client.
 
-## Step 1: from any page to a draft
+1. **Studio in the panel, on the Assistant, which writes in the open page when asked.** Built.
+2. Autonomy chosen by the person (sites: this one, chosen ones, all; actions: ask each time, ask
+   before publishing or sending, never ask), several tabs, and gestures made by the browser itself in
+   Chromium.
+3. The last kilometer: a channel published by hand is published by the Assistant in the person's
+   browser, then recorded with its address. X and LinkedIn are allowed, off at first, with one plain
+   warning: their rules forbid it and the account may be suspended.
 
-- The toolbar icon opens a side panel and brings in the page: its title and address. The context
-  menu does the same for a selection or a picture.
-- The panel holds the text, the pictures, the project and its channels. With a channel it saves a
-  draft; without one, an idea, which is what Postdot calls a post without a channel.
-- Nothing is saved before the person presses the button, and nothing is ever published or
-  scheduled from here. "Open in Postdot" goes on in Studio.
-- What the person wrote is never replaced: a new page or selection is added below it. Text and
-  pictures survive closing the panel.
-- A picture is read in the page first, so one that needs the person's session works. Otherwise the
-  server fetches its address, under its usual rules.
-- Manifest V3, in the language of the browser. Two builds of the same code: Chromium, and Firefox 140
-  or later with its relatives (Zen, LibreWolf), where the panel is in the sidebar and no `sidePanel`
-  permission is asked.
+## What the person sees
 
-## Step 2: the last kilometer
+- The icon opens a panel: the side panel of Chromium, the sidebar of Firefox 140 or later and its
+  relatives (Zen, LibreWolf). It holds the person's own Studio, open on the Assistant.
+- Above it, a bar of the extension says on which page the Assistant may work, with "Stop". On a new
+  site it asks once: "Let the Assistant work on forum.example?". On a site already allowed, the press on
+  the icon is enough.
+- The tab gets a frame and the icon a badge while the Assistant may use it.
+- In the panel the header of Studio is a single row, with the choice between Studio and the Assistant in
+  it. Search and notifications appear when there is room; the menu of the bar opens the whole Studio.
+- Studio knows where it is: it opens on the Assistant and offers what can be done on that page. A
+  conversation left for more than half an hour gives way to a new one, since another page is another
+  subject.
+- The menu of a page has two entries for the page, a selection or a picture: "Ask the Assistant about
+  this" writes it in the conversation, "New post from this" opens it as an incoming share. Nothing is
+  sent or saved before the person does it.
 
-A channel published by hand waits in Postdot until a person posts it on the network and says so.
-The panel lists the posts that are due, opens the network's own composer already filled, and
-records the result. The person checks the post and presses the network's button themselves.
+## Studio in the panel
 
-1. The panel shows how many posts of the project wait. One of them opens with its text and pictures.
-2. "Open X" opens the composer in a tab, through the address the network itself offers for it.
-   A text too long for an address is copied instead.
-3. The first picture is copied at the same press, to be pasted in the composer. Every text and
-   picture has its own copy button; what the clipboard cannot hold is downloaded.
-4. Once it is published, the person opens their post and presses the Postdot icon: its address
-   fills in. They may also type it, or leave it out. "Mark as published" tells Postdot.
+A page of the person's server in a frame of the panel keeps its session, `SameSite=Lax` included, once
+the browser let the extension reach that server. Tried in Zen 1.28, Firefox and Chromium.
 
-### No script on the network's page
+Every page of Studio refuses to be framed (`frame-ancestors 'none'`), so that no site can lay it under
+a button of its own. One extension is let in, the one the person connected:
 
-X forbids "non-API-based forms of automation, such as scripting the X website", under threat of a
-permanent ban ([automation rules](https://help.x.com/en/rules-and-policies/x-automation), read
-through search on 2026-12-26: the page refuses automated readers). Filling the composer or reading
-the result with a script would put the person's account at risk to save one paste. So:
+1. The panel names its own address with its token: `POST /api/extension/studio-frame`. The server
+   checks that this connection is an extension. In Chromium the address must be that of the approved
+   client, since `https://<id>.chromiumapp.org` holds its id. Firefox draws the address of each
+   installation at random, so there it is enough that the client returns to `extensions.allizom.org`,
+   which only the browser can answer.
+2. It gets a ticket, signed, good for a minute. The frame opens `/api/extension/studio?ticket=`, which
+   sets a signed cookie and goes to Studio, on the last project of the person or one they approved.
+3. With that cookie, and as long as the connection lives, Studio answers
+   `frame-ancestors <that address>`. Revoked or disconnected, it is refused again at the next page.
+   So is it when somebody else is signed in: the extension one person approved never holds the Studio of
+   another.
 
-- X: its documented [web intent](https://docs.x.com/x-for-websites/post-button/guides/web-intent),
-  `https://x.com/intent/tweet?text=`. It takes no picture, hence the clipboard.
-- daily.dev: `https://app.daily.dev/squads/create?title=&body=`, or `link=` for a link with its
-  comment. It is not documented, only read in
-  [its public code](https://github.com/dailydotdev/apps/blob/main/packages/webapp/lib/squadsCreatePrefill.ts):
-  if it changes, the composer opens empty and the copy buttons remain.
-- Any other network: the same screen, without the composer. LinkedIn stays there on purpose, since
-  it forbids extensions that automate its site.
-- The address of the published post is that of the tab, which the browser gives at the press on the
-  icon. On X and daily.dev it is kept only when it has the shape of a post there. The person sees it
-  and confirms.
-- The same caution applies to step 1: on X and LinkedIn, a page is brought in by the title and
-  address of its tab, and nothing runs in it.
+The browser enforces the rest: it is not the cookie that lets a page in, it is the name of one
+extension in the header. An ordinary site that sends the person there changes nothing for itself.
 
-### The right to record
+What does not work: a Studio served by static hosting or behind a proxy that adds its own
+`X-Frame-Options`. The panel then says so and opens Studio in a tab.
 
-`publication:dispatch` would let whoever holds the extension's tokens publish through every
-connected account. Recording sends nothing, so it has its own right, `publication:record`: it marks
-a manual post that is scheduled as published, and undoes that mark. `publication:dispatch` includes
-it, so existing keys and agents keep what they could do, and MCP still asks for confirmation.
-Like `media:manage`, consent grants it only to a client that asks for it by name.
+### What they say to each other
 
-No new permission of the browser is needed.
+`postMessage`, with both ends checked. The panel accepts only its own frame at the address of Studio.
+Studio asks the server which extension holds it and accepts only that address. The list is closed
+(`packages/core/src/extension-panel.ts`):
 
-## Step 3: the Assistant in the person's own tab
+- to Studio: the site where the Assistant may work, and what the person picked in a menu;
+- to the extension: "I listen", and "I hold what you gave me".
 
-The Assistant already drives a browser on the server (SPEC-022). It works while the computer is off,
-but it starts signed out everywhere. In step 3 a person lends it one tab of their own browser, for
-work done while they watch. Labs feature `assistant-lent-tab`, off by default. It needs no browser
-container.
+Studio cannot ask for a tab, and cannot make the extension do anything in a page. Only a press in the
+bar or on the icon lends a tab, and orders come from the server, as below.
 
-1. The person presses the icon on a page, then "Lend this tab" in the panel. The panel names the site, says what the Assistant can do and that what it reads goes to
-   their Postdot and to the model it uses. One more press lends the tab.
-2. The tab gets a frame and the icon a badge. The panel says the tab is lent, on every screen, with
-   "Stop".
-3. In Studio or on the phone the Assistant gets `tab_*` tools, which mirror those of its own
-   browser. The approval card says the action happens in the person's own tab.
-4. It ends when the person presses "Stop", closes the tab, leaves the site, disconnects or closes the
-   browser, after 30 minutes without use, or when the server restarts.
+## The Assistant in the page
 
-### What the browser itself guarantees
+Labs feature `assistant-lent-tab`, off by default. It needs no browser container.
 
-`activeTab` gives access to one tab, after a press on it, until it leaves the site. That is the exact
-extent of a lent tab, so step 3 adds no permission: no `debugger`, which cannot be optional and
-would warn everybody at installation that the extension reads all sites, no `tabs`, no site list. The
-cost is accepted: actions are made by a script, so a page that only believes a real mouse ignores
-them, and a page in a frame of another site is out of reach. The Assistant then says so.
+The Assistant knows that the message comes from the extension and that "here" means the page. It is
+told to write in the page rather than to make a draft, to read it first and again afterwards, and to
+press the button that publishes only when asked to publish.
+
+It ends when the person presses "Stop", closes the tab, leaves the site, disconnects or closes the
+browser, after 30 minutes without use, or when the server restarts.
 
 ### Who gives orders
 
 - The extension asks its server for the next order and brings the result with the following request,
-  through the same authenticated call as everything else. Nothing listens, and no address is new. A
-  revoked connection gets no further order after the request under way, 20 seconds at most.
+  through the same authenticated call as everything else. Nothing listens. A revoked connection gets
+  no further order after the request under way, 20 seconds at most.
 - The right is its own, `browser:lend`, granted only to a client that asks for it by name. Holding it
   means answering for a page: whoever had it could show the Assistant a false one.
 - Orders are a closed list: read, open an address of the same site, click, submit, type, press,
-  upload, wait, screenshot. None carries a script.
-- An order reaches the tab only from a conversation of the person who lent it, about a project the
-  extension was approved for, one conversation at a time. Shared conversations, scheduled posts and
-  automations never use it: nobody is watching, or others read along.
+  upload, wait, screenshot. None carries a script: all the code that acts in a page is in the
+  extension, as both stores require.
+- An order reaches the tab only from a conversation of the person who lent it, one conversation at a
+  time, and never about a project the extension was not approved for. Shared conversations, scheduled
+  posts and automations never use it: nobody is watching, or others read along.
 - An order is delivered once. If its answer is lost, the Assistant is told that it may have happened.
 
 ### What asks first
 
-The approval card is the one the server browser uses, and here nothing can turn it off: only
-scheduled runs may skip it, and they have no lent tab. The rule is stricter, because the person is
-signed in everywhere. Without a card the Assistant reads, follows links of the site, fills fields and
-opens menus. Everything else that looks like a control asks: any button, menu entry or switch, Enter
-in a field that is not a search, any shortcut.
+Without a card the Assistant reads, follows links of the site, fills fields and opens menus.
+Everything else that looks like a control asks: any button, menu entry or switch, Enter in a field that
+is not a search, any shortcut. Nothing can turn it off until part 2.
 
 The extension decides what looks like a control, in the same step as the action. If it would need a
 card and the order has none, or if the control changed its name since the card was shown, nothing
@@ -126,33 +118,29 @@ This rule reads the markup of the page. A site that wanted to deceive it gains n
 pages it can already do all that the Assistant could. The danger is what other people write there, a
 comment or a message, and they do not control the markup.
 
-### Sites that cannot be lent
+### Gestures
 
-- X and LinkedIn: acting in their pages by script is what they forbid, under threat of a ban
-  (step 2). The extension and the server both refuse.
+A script of the extension writes and presses, in both browsers. Tried on a plain field, ProseMirror,
+Lexical, Quill, Draft.js and a field held by React: all take a text of several lines, and replace what
+they held. Chromium gives an editor several lines as one, so there they are pasted.
+
+A page can tell: these events are not "trusted". Few look, and those that do ignore them. The Assistant
+then finds nothing changed and says so. In Chromium, part 2 makes the gestures through `debugger`,
+which the browser itself carries out. Firefox has nothing of the kind for extensions, and WebDriver
+would announce an automated browser. Nothing here disguises the browser, solves a captcha or promises to
+go unnoticed.
+
+Out of reach: pages in a frame of another site, and in Firefox a screenshot after the page changed.
+
+### Sites where it does not work
+
+- X and LinkedIn, until part 3: acting in their pages by script is what they forbid, under threat of
+  a permanent ban ([automation rules](https://help.x.com/en/rules-and-policies/x-automation), read
+  through search on 2026-12-26). The extension and the server both refuse.
 - The person's own Postdot: the Assistant could press "Approve" on its own card. Refused by host, for
   the server and for Studio, and by a mark in every Studio page, since one server may have several
   names. The mark is looked for again at each action.
 - Pages the browser keeps to itself, and anything but `http(s)`.
-
-### Threats of step 3
-
-| Somebody could                                  | What stops it                                                                                                                                                                               |
-| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Write orders in a page, a comment or a message  | Page text reaches the model as untrusted data. What it could obtain is limited to this one site, and every control asks.                                                                    |
-| Have the Assistant carry what it read elsewhere | Once a conversation has used a lent tab, it can no longer open an address in the server browser or read a web page, for good. In the tab, a link or an address of another site is refused.  |
-| Obtain a password or a card number              | Password, payment and one-time code fields are never read nor filled: the person does it.                                                                                                   |
-| Swap the control between the card and the click | The control is remembered by the extension, out of reach of the page, and must still have the name shown on the card.                                                                       |
-| Act in another tab                              | The browser gives access to that tab alone. Each action checks the site again inside the page. A screenshot is taken only while the tab is in front, and dropped if that changed meanwhile. |
-| Act while the person does                       | An action is refused for two seconds after a real press or key in the tab.                                                                                                                  |
-| Take over the server                            | It can read and act in the lent tab, on one site, while it is lent and in sight. It gets no script, no other tab and no cookie. The checks of the extension stay.                           |
-| Steal the tokens of the extension               | They could lend a false page to the Assistant of the person, whose cards stay in Studio. Revoke under Connected agents.                                                                     |
-| Hide the frame drawn in the page                | The page can. The badge and the panel belong to the browser.                                                                                                                                |
-
-### Left out on purpose
-
-Several tabs at once, a tab lent to an agent outside Postdot (MCP), installations with several
-servers, and the public demo, where the feature stays off.
 
 ## Pairing
 
@@ -164,47 +152,54 @@ The server's own OAuth 2.1 sign-in (ADR-111), with nothing new in the protocol:
    (`identity.launchWebAuthFlow`), with PKCE and a random `state`.
 3. The person signs in there if needed, chooses the projects and approves. The extension trades the
    code for an access token of one hour and a refresh token that changes at each use.
-4. It appears under Connected agents, where it can be revoked. "Disconnect" in the panel revokes
-   the tokens, deletes the registration and gives the permission for the address back.
+4. It appears under Connected agents, where it can be revoked. "Disconnect" in the panel revokes the
+   tokens, deletes the registration, forgets the allowed sites and gives every permission back.
 
-It asks for `project:read`, `publication:manage`, `media:manage`, `publication:record` and
-`browser:lend`, never for `publication:dispatch`. Consent could not grant `media:manage` before: it can now, only to a client
-that asks for it by name, and the page shows it. It is not advertised to MCP clients, so they ask
-for what they asked before.
+It asks for `project:read`, to read the files the Assistant puts in a page, and `browser:lend`. All the
+rest is done in Studio with the session of the person.
+
+The approval page offers only projects the person can grant. Whoever manages a workspace sees projects
+they are not a member of, and an approval with one of those was refused as a whole.
 
 ## Permissions
 
-| Permission                                    | Why                                                                                                                         |
-| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `activeTab`, `scripting`                      | Read the page on which the person just pressed the icon or the menu, and act in it once they lend it. Ends when they leave. |
-| `contextMenus`, `sidePanel`                   | The menu and the panel.                                                                                                     |
-| `storage`                                     | The connection, and the text being written.                                                                                 |
-| `identity`                                    | The approval window, whose return address no web page can receive.                                                          |
-| Optional: one address, asked for when pairing | Reach the person's own server.                                                                                              |
+| Permission                                    | Why                                                                                                        |
+| --------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `activeTab`, `scripting`                      | Read the page where the person just pressed the icon, and act in it once they allow it.                    |
+| `contextMenus`, `sidePanel`                   | The two menu entries and the panel. Firefox needs no permission for its sidebar.                           |
+| `storage`                                     | The connection, the allowed sites and what was handed over.                                                |
+| `identity`                                    | The approval window, whose return address no web page can receive.                                         |
+| Optional: one address, asked for when pairing | Reach the person's own server, and keep their session in the frame.                                        |
+| Optional, Firefox only: one site at a time    | `activeTab` ends there at the next page, even on the same site. The browser asks when the site is allowed. |
 
-No access to all sites, no `tabs`, no `cookies`, no script that stays in pages, but for the frame of
-a lent tab.
-
-OpenCode Browse (MIT, 0.5.2), read for comparison, has other needs: it drives tabs through
-`debugger` on every site and pairs by a code with a program on the same computer. Kept from it: a
-one-time pairing, a key per browser, revocation from the other side.
+No access to all sites, no `tabs`, no `cookies`, no script that stays in pages but for the frame of a
+lent tab. Firefox is told that `browsingActivity` and `websiteContent` leave the browser: they go to the
+person's own server and to the AI model it uses, never to us.
 
 ## Threat model
 
-| Somebody could                                                      | What stops it                                                                                                                                                                                                                                              |
-| ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Write a page that gives the extension orders                        | It listens to no page: no `externally_connectable`, no content script, no message from outside. A page is read only after a press on it.                                                                                                                   |
-| Put hostile content in a page                                       | What is read is text: cut to a length, shown as text, only `http(s)` addresses kept, and the person sees it before saving. The Assistant treats a saved post as content, not instructions.                                                                 |
-| Direct the extension to another server (the flaw Postiz had to fix) | Only the person sets the address, in the panel. Every call goes to that origin alone, without cookies, and refuses redirects. No answer of the server can change it.                                                                                       |
-| Pretend to be the server during pairing                             | Endpoints must be on the typed origin, `iss` and `state` must match, and plain `http` is refused outside a private network.                                                                                                                                |
-| Take the code of the approval                                       | It works once, needs the PKCE secret, and returns to an address only this extension receives.                                                                                                                                                              |
-| Steal the tokens in the browser                                     | They are in storage closed to content scripts. A stolen refresh token is caught at its second use, which ends the connection. The grant covers the chosen projects and cannot publish: at worst it marks a waiting post as published, which Studio undoes. |
-| Pass another page off as the published post                         | On X and daily.dev, only an address with the shape of a post there is kept. The person sees it and confirms.                                                                                                                                               |
-| Use the browser of the person                                       | Out of reach of the extension: whoever holds the profile holds its Studio session too. Revoke it under Connected agents.                                                                                                                                   |
-| Make the server fetch a private address through a picture           | The import by address keeps its own checks. The extension adds no exception.                                                                                                                                                                               |
+| Somebody could                                      | What stops it                                                                                                                                                                                                                         |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Lay Studio under a page of their own (clickjacking) | Studio names one extension in `frame-ancestors`, or nobody. No web address can ever be named: only the two shapes of an extension's address are accepted, and only for a connection approved by the person.                           |
+| Hold Studio in another extension                    | Its address is not the approved one. An extension the person let reach their server can already read and change Studio without a frame, and one that was not gets no session in it.                                                   |
+| Speak to Studio as the extension, or the other way  | Both ends check the address and the window that speaks. The list of messages is closed, and none makes the extension act.                                                                                                             |
+| Write orders in a page, a comment or a message      | Page text reaches the model as untrusted data. What it could obtain is limited to this one site, and every control asks.                                                                                                              |
+| Have the Assistant carry what it read elsewhere     | Once a conversation has used a page, it can no longer open an address in the server browser or read a web page, for good. In the page, a link or an address of another site is refused.                                               |
+| Obtain a password or a card number                  | Password, payment and one-time code fields are never read nor filled: the person does it.                                                                                                                                             |
+| Swap the control between the card and the click     | The control is remembered by the extension, out of reach of the page, and must still have the name shown on the card.                                                                                                                 |
+| Act in another tab                                  | Each action checks the tab and the site again inside the page. A screenshot is taken only while the tab is in front, and dropped if that changed meanwhile.                                                                           |
+| Act while the person does                           | An action is refused for two seconds after a real press or key in the tab.                                                                                                                                                            |
+| Take over the server                                | It can read and act in the lent tab, on one site, while it is lent and in sight. It gets no script, no other tab and no cookie. The checks of the extension stay.                                                                     |
+| Direct the extension to another server              | Only the person sets the address, in the panel. Every call goes to that origin alone, without cookies, and refuses redirects. No answer of the server can change it.                                                                  |
+| Pretend to be the server during pairing             | Endpoints must be on the typed origin, `iss` and `state` must match, and plain `http` is refused outside a private network.                                                                                                           |
+| Steal the tokens of the extension                   | They are in storage closed to content scripts. A stolen refresh token is caught at its second use, which ends the connection. They could read the chosen projects and show the Assistant a false page. They cannot write nor publish. |
+| Give the extension orders from a page               | It listens to no page: no `externally_connectable`, no content script, no message from outside. A page is read only after a press on it, as text cut to a length, with only `http(s)` addresses kept.                                 |
+| Hide the frame drawn in the page                    | The page can. The badge and the bar belong to the browser.                                                                                                                                                                            |
 
-## Left for later
+## Left out
 
-- Publishing it in the Chrome Web Store: needs the owner's account and decision. Until then it is
-  built from the repository and loaded by hand.
-- Tags, dates and a version per channel: in Studio, through "Open in Postdot".
+- Several tabs, a tab lent to an agent outside Postdot (MCP), installations with several servers, and
+  the public demo, where working on pages stays off.
+- A picture the page may not read itself: only its address is handed over.
+- Publishing it in the stores: it needs the owner's accounts and decision. Until then it is built from
+  the repository and loaded by hand.

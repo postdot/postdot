@@ -26,6 +26,7 @@ import {
 } from '@/components/assistant-workspace-controls'
 import { DashboardHeader } from '@/components/dashboard-header'
 import { DashboardSidebar, workspaceSection } from '@/components/dashboard-sidebar'
+import { ExtensionHandover } from '@/components/extension-handover'
 import { PaneErrorBoundary } from '@/components/pane-error-boundary'
 import { PaneLoadingSurface } from '@/components/pane-loading-surface'
 import { RecoveryNotice } from '@/components/recovery-settings'
@@ -37,6 +38,7 @@ import {
 } from '@/lib/assistant-layout'
 import { clampBrowserWidth } from '@/lib/browser-panel'
 import { useDashboardGlobal, useIsLabsFeatureEnabled } from '@/lib/dashboard-context'
+import { isInExtensionPanel } from '@/lib/extension-panel'
 import { useLanguage } from '@/lib/i18n'
 import { isInstallationSettingsSection } from '@/lib/installation-settings'
 import { lazyPane } from '@/lib/lazy-pane'
@@ -341,6 +343,7 @@ export function DashboardShell({
                 {m.nav_skip_to_content_label()}
             </a>
             {workspace.enabled && <AssistantWorkspaceStatus />}
+            {isInExtensionPanel() && <ExtensionHandover />}
             <CadenceConfirmationDialog channels={channels} />
             <DashboardSidebar
                 activeSection={activeSection}
@@ -385,9 +388,11 @@ export function DashboardShell({
                     workspaceName={global.workspaceName}
                     workspaces={global.workspaces}
                 />
-                <div className="px-3 pb-2 md:hidden">
-                    <AssistantModeSwitch />
-                </div>
+                {isInExtensionPanel() ? null : (
+                    <div className="px-3 pb-2 md:hidden">
+                        <AssistantModeSwitch />
+                    </div>
+                )}
                 {workspace.phonePage && (
                     <div className="bg-surface-background px-3 pt-2">
                         <Button variant="ghost" size="sm" onClick={workspace.closeBeside}>
@@ -407,7 +412,10 @@ export function DashboardShell({
                             ? 'bg-surface-canvas '
                             : 'bg-surface-background ') +
                         (workspace.showConversation || boundedEffective
-                            ? 'h-[calc(100dvh-5.75rem)] min-h-0 flex-none overflow-clip md:h-[calc(100dvh-3.5rem)]'
+                            ? 'min-h-0 flex-none overflow-clip md:h-[calc(100dvh-3.5rem)] ' +
+                              (isInExtensionPanel()
+                                  ? 'h-[calc(100dvh-3rem)]'
+                                  : 'h-[calc(100dvh-6.125rem)]')
                             : 'flex-1')
                     }>
                     <div

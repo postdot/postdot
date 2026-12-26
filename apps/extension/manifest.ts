@@ -40,12 +40,14 @@ export function createManifest(
         default_locale: 'en',
         version,
         icons,
-        action: { default_title: '__MSG_menu_page__', default_icon: icons },
-        // Only the address of the person's own server is ever requested, when they pair.
+        action: { default_title: '__MSG_action__', default_icon: icons },
+        // One address at a time, during a press: the person's own server, then in Firefox each site
+        // where they let the Assistant work.
         optional_host_permissions: ['https://*/*', 'http://*/*'],
+        // The only frame is Studio, whose address is the person's own.
         content_security_policy: {
             extension_pages:
-                "script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'",
+                "script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src https: http:",
         },
     }
     const permissions = ['activeTab', 'contextMenus', 'identity', 'scripting', 'storage'] as const
@@ -64,8 +66,11 @@ export function createManifest(
                 gecko: {
                     id: 'extension@postdot.app',
                     strict_min_version: '140.0',
-                    // What the person keeps goes to their own server only, never to us.
-                    data_collection_permissions: { required: ['none'] },
+                    // Never to us: the page they open to the Assistant goes to their own server, and
+                    // from there to the AI model it uses.
+                    data_collection_permissions: {
+                        required: ['browsingActivity', 'websiteContent'],
+                    },
                 },
             },
         }

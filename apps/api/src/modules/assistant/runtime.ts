@@ -1787,12 +1787,15 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                 cursor = page.next
             }
         }
-        /** The project of this conversation, when the person may still reach it. */
+        /**
+         * The project of this conversation: null when it is about none, as a page can be anything,
+         * and undefined when the person may no longer reach it.
+         */
         async function lentTabProject(
             context: Pi['chord']['BACKGROUND_CONTEXT']
-        ): Promise<string | null> {
+        ): Promise<string | null | undefined> {
             const client = await createAssistantApi(userId)
-            if (!client || transcript === undefined) return null
+            if (!client || transcript === undefined) return undefined
             const projectId =
                 memoryContext.projectId ??
                 [...trustedWriteProjects(await storedUserTexts(transcript, context))][0]
@@ -1800,9 +1803,11 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             try {
                 return (await resolveAssistantToolProject(client.api, projectId, true)).id
             } catch {
-                return null
+                return undefined
             }
         }
+        const lentTabProjectLost =
+            'Not done: the person can no longer reach the project of this conversation.'
         const lentTabToolDefinitions = lentTabTools
             .filter(({ action }) => action !== 'screenshot' || seesImages)
             .map(({ name, action, description, properties, required }) =>
@@ -1823,8 +1828,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                         if (lentTabs === undefined || automationGuardRef.current !== null)
                             return toolText('Not done: only the person can use this tab.')
                         const projectId = await lentTabProject(context)
-                        if (projectId === null)
-                            return toolText('Not done: choose a project in Studio first.')
+                        if (projectId === undefined) return toolText(lentTabProjectLost)
                         const { media: reference, summary: _summary, ...fields } = args
                         let media: { projectId: string; assetId: string; fileName: string } | null =
                             null
@@ -2515,11 +2519,8 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                             action: 'block',
                             message: 'Not done: only the person can use this tab.',
                         }
-                    if (projectId === null)
-                        return {
-                            action: 'block',
-                            message: 'Not done: choose a project in Studio first.',
-                        }
+                    if (projectId === undefined)
+                        return { action: 'block', message: lentTabProjectLost }
                     try {
                         lentTabUsed = true
                         const seen = await lentTabs.run(
@@ -3135,11 +3136,14 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
         userId: string,
         projectId: string | undefined,
         messageId: string,
-        designId?: string
+        designId?: string,
+        inExtension = false
     ): Promise<string> {
-        if (projectId === undefined) return studioContextLine(now(), undefined, messageId)
+        const withoutProject = () =>
+            studioContextLine(now(), undefined, messageId, undefined, inExtension)
+        if (projectId === undefined) return withoutProject()
         const token = await options.credentials.stored(userId)
-        if (token === null) return studioContextLine(now(), undefined, messageId)
+        if (token === null) return withoutProject()
         const response = await options.dispatch(
             new Request(`${options.origin}/api/projects`, {
                 headers: { authorization: `Bearer ${token}`, accept: 'application/json' },
@@ -3149,7 +3153,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             projects?: { id: string; name: string; timeZone: string }[]
         } | null
         const project = body?.projects?.find(candidate => candidate.id === projectId)
-        return studioContextLine(now(), project, messageId, designId)
+        return studioContextLine(now(), project, messageId, designId, inExtension)
     }
 
     async function open(userId: string, id: string): Promise<OpenConversation> {
@@ -3511,7 +3515,8 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
         choiceEntryId?: string,
         background = false,
         automationGuard?: AutomationPolicyGuard,
-        designId?: string
+        designId?: string,
+        inExtension?: boolean
     ) {
         // Images load before the shared queue, in parallel and each with a timeout, so a slow
         // read never holds up other people's conversations.
@@ -3573,7 +3578,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             }
             // Names this message, so a memory proposal can cite it (ADR-106 §7).
             const messageId = randomUUID().replaceAll('-', '').slice(0, 10)
-            const line = await contextLine(userId, projectId, messageId, designId)
+            const line = await contextLine(userId, projectId, messageId, designId, inExtension)
             if (await isRunning(assistant, true))
                 throw new AssistantBusyError(
                     'This conversation is already answering. Wait for it to finish.'
@@ -3981,7 +3986,9 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             background = false,
             automationGuard?: AutomationPolicyGuard,
             /** The design the person has open beside the conversation. */
-            designId?: string
+            designId?: string,
+            /** Written in the panel of the browser extension, beside a page. */
+            inExtension?: boolean
         ) {
             const { submissionId } = await submitMessage(
                 userId,
@@ -3991,7 +3998,8 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                 choiceEntryId,
                 background,
                 automationGuard,
-                designId
+                designId,
+                inExtension
             )
             return { submissionId }
         },

@@ -53,7 +53,7 @@ const refusalWords: Readonly<Record<LentTabRefusal, string>> = {
 }
 
 const notLent =
-    'Not done: no tab is lent. The person can lend one from the Postdot browser extension: its icon, then “Lend this tab”.'
+    'Not done: no tab is lent. The person opens a page to you by pressing the Postdot icon of their browser on it, and allowing that site.'
 
 interface Pending {
     readonly order: LentTabOrder
@@ -256,7 +256,8 @@ export function createLentTabs(options: LentTabsOptions) {
             by: {
                 readonly userId: string
                 readonly conversationId: string
-                readonly projectId: string
+                /** What the conversation is about; null when it is about no project. */
+                readonly projectId: string | null
                 /** The site shown on the card the person approved. */
                 readonly expectedOrigin?: string
             },
@@ -268,7 +269,7 @@ export function createLentTabs(options: LentTabsOptions) {
             if (
                 projectIds !== null &&
                 [by.projectId, order.media?.projectId].some(
-                    id => id !== undefined && !projectIds.includes(id)
+                    id => id !== undefined && id !== null && !projectIds.includes(id)
                 )
             )
                 throw new LentTabError(

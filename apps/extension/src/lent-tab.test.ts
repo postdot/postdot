@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test } from 'bun:test'
 
 import { connectionKey, lentTabKey, type Connection } from './connection'
-import { followLentTab, takeBack, type LentTab } from './lent-tab'
+import { claimPress, followLentTab, pressedTabKey, takeBack, type LentTab } from './lent-tab'
 
 const origin = 'https://postdot.example.com'
 const realFetch = globalThis.fetch
@@ -127,6 +127,31 @@ beforeEach(() => {
 afterEach(() => {
     globalThis.fetch = realFetch
     Reflect.deleteProperty(globalThis, 'chrome')
+})
+
+test('one press is acted upon by a single panel', async () => {
+    const pressed = { id: 'press', tabId: 42, address: 'https://forum.example/', title: '' }
+    sessionStored[pressedTabKey(1)] = { ...pressed, fresh: true }
+    const claims = await Promise.all([claimPress(1, 'press'), claimPress(1, 'press')])
+    expect(claims.toSorted()).toEqual([false, true])
+    expect(await claimPress(1, 'older')).toBe(false)
+})
+
+test('a tab lent again at once keeps its frame', async () => {
+    const tab: LentTab = { id: 'one', tabId: 42, origin: 'https://forum.example', title: 'Forum' }
+    sessionStored[lentTabKey] = tab
+    nextHandler = async () => {
+        await Bun.sleep(5)
+        return Response.json({ order: null })
+    }
+    followLentTab()
+    await Bun.sleep(20)
+    await chrome.storage.session.set({ [lentTabKey]: { ...tab, id: 'two' } })
+    await Bun.sleep(40)
+    expect(badgeTexts.at(-1)).toEqual({ tabId: 42, text: 'ON' })
+    await takeBack('two')
+    await Bun.sleep(20)
+    expect(badgeTexts.at(-1)).toEqual({ tabId: 42, text: '' })
 })
 
 test('pressing Stop during an in-flight action stops navigation and cleans up immediately', async () => {

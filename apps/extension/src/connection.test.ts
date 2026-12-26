@@ -10,6 +10,7 @@ import {
     type ConnectionError,
     permissionFor,
     serverOrigin,
+    sitesKey,
     type Connection,
 } from './connection'
 
@@ -22,6 +23,7 @@ interface Call {
 }
 
 let calls: Call[]
+let removed: object[]
 let stored: Record<string, unknown>
 let sessionStored: Record<string, unknown>
 let answer: (url: string, init: RequestInit) => Response | Promise<Response>
@@ -29,6 +31,7 @@ let answer: (url: string, init: RequestInit) => Response | Promise<Response>
 /** The browser as far as a connection sees it: storage, locks and the approval window. */
 beforeEach(() => {
     calls = []
+    removed = []
     stored = {}
     sessionStored = {}
     globalThis.fetch = (async (url: string, init: RequestInit) => {
@@ -49,13 +52,19 @@ beforeEach(() => {
     Object.assign(globalThis, {
         chrome: {
             permissions: {
-                remove: async () => true,
+                getAll: async () => ({ origins: [`${origin}/*`, 'https://forum.example/*'] }),
+                remove: async (given: object) => {
+                    removed.push(given)
+                    return true
+                },
             },
             storage: {
                 local: {
                     get: async (key: string) => ({ [key]: stored[key] }),
                     set: async (values: object) => void Object.assign(stored, values),
-                    remove: async (key: string) => void delete stored[key],
+                    remove: async (keys: string | string[]) => {
+                        for (const key of [keys].flat()) delete stored[key]
+                    },
                 },
                 session: {
                     get: async (keys: string | null) =>
@@ -157,34 +166,30 @@ test('a revoked connection is forgotten, one whose server restarts is kept', asy
     expect(stored[connectionKey]).toBeDefined()
 
     stored[connectionKey] = connection(3_600_000)
-    sessionStored['handoff:1'] = { projectId: 'p', publicationId: 'q', started: true }
+    stored[sitesKey] = ['https://forum.example']
     sessionStored[lentTabKey] = {
         id: 'loan-1',
         tabId: 7,
         origin: 'https://forum.example',
         title: 'Forum',
     }
-    sessionStored['draft:1'] = { text: 'kept' }
     answer = url =>
         url.endsWith('/oauth/token')
             ? Response.json({ error: 'invalid_grant' }, { status: 400 })
             : new Response('', { status: 401 })
     expect(await problem(() => callAsPerson('/api/projects'))).toBe('session_ended')
     expect(stored[connectionKey]).toBeUndefined()
-    expect(sessionStored['handoff:1']).toBeUndefined()
+    expect(stored[sitesKey]).toBeUndefined()
     expect(sessionStored[lentTabKey]).toBeUndefined()
-    expect(sessionStored['draft:1']).toEqual({ text: 'kept' })
 })
 
-test('disconnecting clears active handoffs without touching drafts', async () => {
+test('disconnecting forgets everything and gives every site back to the browser', async () => {
     stored[connectionKey] = connection(3_600_000)
-    sessionStored['handoff:1'] = { projectId: 'p', publicationId: 'q', started: true }
-    sessionStored['handoff:2'] = { projectId: 'p', publicationId: 'r', started: false }
-    sessionStored['draft:1'] = { text: 'kept' }
+    stored[sitesKey] = ['https://forum.example']
+    sessionStored['handover:1'] = { id: 'h', to: 'post', text: 'Bread' }
     answer = () => new Response('', { status: 204 })
     await disconnect()
-    expect(stored[connectionKey]).toBeUndefined()
-    expect(sessionStored['handoff:1']).toBeUndefined()
-    expect(sessionStored['handoff:2']).toBeUndefined()
-    expect(sessionStored['draft:1']).toEqual({ text: 'kept' })
+    expect(stored).toEqual({})
+    expect(sessionStored).toEqual({})
+    expect(removed).toEqual([{ origins: [`${origin}/*`, 'https://forum.example/*'] }])
 })

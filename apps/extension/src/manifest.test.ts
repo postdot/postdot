@@ -19,7 +19,7 @@ test('asks for no more than SPEC-031 justifies', () => {
     expect(manifest.web_accessible_resources).toBeUndefined()
 })
 
-test('asks Firefox for the same, and tells it nothing is collected', () => {
+test('asks Firefox for the same, and tells it what goes to the server of the person', () => {
     const manifest = createManifest('1.0.0', 'firefox')
     expect(manifest.permissions?.toSorted()).toEqual([
         'activeTab',
@@ -30,7 +30,8 @@ test('asks Firefox for the same, and tells it nothing is collected', () => {
     ])
     expect(manifest.host_permissions).toBeUndefined()
     expect(manifest.browser_specific_settings.gecko.data_collection_permissions.required).toEqual([
-        'none',
+        'browsingActivity',
+        'websiteContent',
     ])
     // Firefox runs no service worker of an extension, and shows the panel in its sidebar.
     expect(manifest.background).toEqual({ scripts: ['worker.js'], type: 'module' })

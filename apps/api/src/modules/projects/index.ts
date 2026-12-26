@@ -137,6 +137,7 @@ import type { EmailSettingsService } from '../email/settings'
 import { registerEmailSettingsRoutes } from '../email/settings-routes'
 import { registerErrorReportingRoutes } from '../error-reporting/routes'
 import { registerExportRoutes } from '../exports/export-routes'
+import { registerExtensionRoutes, type ExtensionRoutesOptions } from '../extension/routes'
 import { registerFeedRoutes } from '../feeds/feed-routes'
 import { registerChannelGifRoutes } from '../gif/channel-routes'
 import { createGiphyClient } from '../gif/giphy'
@@ -405,6 +406,7 @@ export interface ProjectModuleOptions extends ProjectProviderOptions {
     readonly bestTime?: BestTimeStore
     /** The tabs people lend to the Assistant from their own browser (SPEC-031). */
     readonly lentTabs: LentTabs
+    readonly extension: ExtensionRoutesOptions
     readonly publicationFirstComments: PublicationFirstCommentService
     readonly publicationReplies: PublicationRepliesService
     readonly publicationRemoteEdit: PublicationRemoteEditService
@@ -933,8 +935,12 @@ export function createProjectModule(input: ProjectModuleOptions) {
         widenAuthenticatedElysia(pastPostsRoutes),
         options.lentTabs
     )
-    const searchRoutes = registerSearchRoutes(
+    const extensionRoutes = registerExtensionRoutes(
         widenAuthenticatedElysia(lentTabRoutes),
+        options.extension
+    )
+    const searchRoutes = registerSearchRoutes(
+        widenAuthenticatedElysia(extensionRoutes),
         options.manualStore,
         options.access,
         options.auth,

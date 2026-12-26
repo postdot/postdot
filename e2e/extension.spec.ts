@@ -24,7 +24,7 @@ import { createAuthenticatedProject } from './support/session'
  * `bun run --cwd apps/extension build && POSTDOT_E2E_EXTENSION=true bunx playwright test e2e/extension.spec.ts`
  */
 
-/** The two calls this test makes inside the extension, whose types the tests do not load. */
+/** The two calls these tests make inside the extension, whose types the tests do not load. */
 declare const chrome: {
     readonly tabs: { query(filter: { title: string }): Promise<object[]> }
     readonly contextMenus: { readonly onClicked: { dispatch(info: object, tab?: object): void } }
@@ -114,24 +114,34 @@ async function pair(panel: Page, projectName: string) {
     return approval
 }
 
-test('keeps a page, a selection and a picture as a draft, then an idea', async ({
+/** The panel, as wide as the sidebar of a browser, and the Studio it holds. */
+async function openPanel(context: BrowserContext, extensionId: string) {
+    const panel = await context.newPage()
+    await panel.setViewportSize({ width: 380, height: 760 })
+    await panel.goto(`chrome-extension://${extensionId}/panel.html`)
+    return { panel, studio: panel.frameLocator('iframe') }
+}
+
+/** A choice in the page's own menu. No test can press it: the event is sent as the browser does. */
+async function chooseInMenu(context: BrowserContext, title: string, info: object) {
+    await context.serviceWorkers()[0]!.evaluate(
+        async ({ title: wanted, info: given }) => {
+            const [tab] = await chrome.tabs.query({ title: wanted })
+            chrome.contextMenus.onClicked.dispatch(given, tab)
+        },
+        { title, info }
+    )
+}
+
+test('shows Studio in the panel, and gives it what the person picks in a page', async ({
     browserName: _browserName,
 }, testInfo) => {
     test.setTimeout(60_000)
     const { context, extensionId } = await launch()
     try {
-        const studio = await context.newPage()
-        const { projectId, projectName } = await createAuthenticatedProject(studio, {
-            freshAccount: true,
-        })
-        const channelResponse = await studio.request.post(`/api/projects/${projectId}/channels`, {
-            data: { name: 'Bakery notes' },
-        })
-        expect(channelResponse.status()).toBe(201)
-
-        const panel = await context.newPage()
-        await panel.setViewportSize({ width: 380, height: 760 })
-        await panel.goto(`chrome-extension://${extensionId}/panel.html`)
+        const own = await context.newPage()
+        const { projectName } = await createAuthenticatedProject(own, { freshAccount: true })
+        const { panel, studio } = await openPanel(context, extensionId)
 
         // Pairing: the address, then one approval in Studio, where no password is typed.
         await expect(panel.getByRole('heading', { name: en.pair_title })).toBeVisible()
@@ -142,80 +152,45 @@ test('keeps a page, a selection and a picture as a draft, then an idea', async (
         const approval = await pair(panel, projectName)
         await captureEvidenceScreenshot(approval, testInfo, 'extension-approval.png')
         await approval.getByRole('button', { name: 'Allow connection' }).click()
-        await expect(panel.getByText(projectName)).toBeVisible()
 
-        // A page.
+        // Their own Studio, already signed in, on the Assistant. This one has no model yet.
+        await expect(
+            studio.getByRole('heading', { name: studioWords.assistant_title })
+        ).toBeVisible({ timeout: 20_000 })
+        await expect(panel.getByText(en.work_none)).toBeVisible()
+        await captureEvidenceScreenshot(panel, testInfo, 'extension-studio.png')
+
         const reading = await context.newPage()
         await reading.goto(`${article}?utm_source=letter`)
         await pressIcon(reading, extensionId)
-        const text = panel.getByRole('textbox', { name: en.post_text })
-        await expect(text).toHaveValue(`Bread at home\n\n${article}`)
-
-        // What was written stays when a selection of the same page comes.
-        await text.fill('To read tonight.')
-        await reading.locator('p').first().selectText()
-        await pressIcon(reading, extensionId)
-        await expect(text).toHaveValue(`To read tonight.\n\nFlour, water, salt.\n\n${article}`)
-
-        // Its picture, described, then the panel is closed and opened again.
-        await panel.getByRole('button', { name: en.page_picture }).click()
-        await panel.getByRole('textbox', { name: en.picture_description }).fill('A loaf')
-        await panel.getByRole('checkbox', { name: 'Bakery notes' }).click()
-        await panel.reload()
-        await expect(text).toHaveValue(/^To read tonight\./)
-        await expect(panel.getByRole('textbox', { name: en.picture_description })).toHaveValue(
-            'A loaf'
-        )
-        await captureEvidenceScreenshot(panel, testInfo, 'extension-draft.png')
-        expect((await new AxeBuilder({ page: panel }).analyze()).violations).toEqual([])
-
-        // A picture chosen in the page's own menu. No test can press that menu: the event is sent
-        // as the browser sends it, under the access the press on the icon gave.
-        await context.serviceWorkers()[0]!.evaluate(async () => {
-            const [tab] = await chrome.tabs.query({ title: 'Bread at home - Blog' })
-            chrome.contextMenus.onClicked.dispatch(
-                { menuItemId: 'picture', srcUrl: 'https://blog.example/loaf.png', frameId: 0 },
-                tab
-            )
+        await chooseInMenu(context, 'Bread at home - Blog', {
+            menuItemId: 'post',
+            selectionText: 'Flour, water, salt.',
+            srcUrl: 'https://blog.example/loaf.png',
+            frameId: 0,
         })
-        await expect(panel.getByRole('textbox', { name: en.picture_description })).toHaveCount(2)
-        await expect(text).toHaveValue(/^To read tonight\./)
+        const text = studio.getByRole('textbox').first()
+        await expect(text).toHaveValue(`Flour, water, salt.\n\n${article}`)
+        await expect(studio.getByRole('img', { name: 'picture.png' })).toBeVisible()
+        await captureEvidenceScreenshot(panel, testInfo, 'extension-handover.png')
 
-        await panel.getByRole('button', { name: en.save_draft }).click()
-        await expect(panel.getByText(en.saved_draft)).toBeVisible()
-        await captureEvidenceScreenshot(panel, testInfo, 'extension-saved.png')
-        const listed = await studio.request.get(`/api/projects/${projectId}/publications`)
-        const { publications } = (await listed.json()) as {
-            publications: { state: string; mediaCount: number }[]
-        }
-        expect(publications).toHaveLength(1)
-        expect(publications[0]).toMatchObject({ state: 'draft', mediaCount: 2 })
-
-        const opens = context.waitForEvent('page')
-        await panel.getByRole('button', { name: en.open_in_postdot }).click()
-        const opened = await opens
-        await expect(opened.getByText('To read tonight.').first()).toBeVisible()
-
-        // Without a channel, an idea.
-        await panel.getByRole('button', { name: en.new_post }).click()
-        await text.fill('Try rye flour')
-        await panel.getByRole('checkbox', { name: 'Bakery notes' }).click()
-        await panel.getByRole('button', { name: en.save_idea }).click()
-        await expect(panel.getByText(en.saved_idea)).toBeVisible()
-        const ideas = await studio.request.get(`/api/projects/${projectId}/ideas`)
-        expect(JSON.stringify(await ideas.json())).toContain('Try rye flour')
+        // Another page replaces what was not used, and a panel opened again does not repeat it.
+        await chooseInMenu(context, 'Bread at home - Blog', { menuItemId: 'post', frameId: 0 })
+        await expect(text).toHaveValue(`Bread at home\n\n${article}`)
+        await panel.reload()
+        await expect(
+            studio.getByRole('heading', { name: studioWords.assistant_title })
+        ).toBeVisible({ timeout: 20_000 })
+        await expect(studio.getByRole('textbox')).toHaveCount(0)
 
         // Disconnecting ends it on the server too.
         const grants = async () => {
-            const response = await studio.request.get('/api/oauth/grants')
+            const response = await own.request.get('/api/oauth/grants')
             return ((await response.json()) as { grants: { capabilities: string[] }[] }).grants
         }
         expect((await grants())[0]?.capabilities.toSorted()).toEqual([
             'browser:lend',
-            'media:manage',
             'project:read',
-            'publication:manage',
-            'publication:record',
         ])
         await panel.getByRole('button', { name: en.menu }).click()
         await panel.getByRole('menuitem', { name: en.disconnect }).click()
@@ -250,36 +225,8 @@ const forum = `<!doctype html><title>Bakers forum</title>
         document.querySelector('#delete').onclick = () => say('Account deleted')
     </script>`
 
-/**
- * Stands in for the two networks: nothing is ever sent to the real ones. Like them, each fills its
- * composer from the address, takes a pasted picture and gives the post an address of its own.
- */
+/** Stands in for the sites of the test: nothing is ever sent to real ones. */
 async function serveNetworks() {
-    const composer = (fields: string, published: string) => `<!doctype html><title>Composer</title>
-        <form>${fields}<output></output><button>Post</button></form>
-        <script>
-            const given = new URLSearchParams(location.search)
-            for (const field of document.querySelectorAll('textarea'))
-                field.value = given.get(field.name) ?? ''
-            document.addEventListener('paste', event => {
-                document.querySelector('output').textContent =
-                    [...event.clipboardData.files].map(file => file.type).join()
-            })
-            document.querySelector('form').onsubmit = event => {
-                event.preventDefault()
-                history.pushState(null, '', '${published}')
-                document.title = 'Published'
-            }
-        </script>`
-    const x = composer(
-        '<textarea name="text" aria-label="Post text"></textarea>',
-        '/ada/status/1234567890'
-    )
-    const daily = composer(
-        `<textarea name="title" aria-label="Title"></textarea>
-         <textarea name="body" aria-label="Body"></textarea>`,
-        '/posts/bread-at-home-a1b2'
-    )
     const directory = mkdtempSync(join(tmpdir(), 'postdot-networks-'))
     const [key, cert] = [join(directory, 'key.pem'), join(directory, 'cert.pem')]
     execFileSync(
@@ -305,138 +252,12 @@ async function serveNetworks() {
                 response.end(
                     request.url === '/rules' ? '<title>Rules</title><p>Be kind.</p>' : forum
                 )
-            else response.end(request.headers.host === 'x.com' ? x : daily)
+            else response.end('<title>Elsewhere</title><p>Another site.</p>')
         }
     )
     await new Promise<void>(ready => networks.listen(0, '127.0.0.1', ready))
     return networks
 }
-
-test('opens the composer of a network filled, and records what the person published', async ({
-    browserName: _browserName,
-}, testInfo) => {
-    test.setTimeout(60_000)
-    const networks = await serveNetworks()
-    const { context, extensionId } = await launch((networks.address() as AddressInfo).port)
-    try {
-        const studio = await context.newPage()
-        const { projectId, projectName } = await createAuthenticatedProject(studio, {
-            freshAccount: true,
-        })
-        const project = `/api/projects/${projectId}`
-        const create = async (path: string, data: object) => {
-            const response = await studio.request.post(`${project}/${path}`, { data })
-            expect(response.ok(), await response.text()).toBe(true)
-            return response.json()
-        }
-        const { asset, upload } = await create('media/uploads', {
-            originalFilename: 'loaf.png',
-            expectedSize: picture.length,
-            contentType: 'image/png',
-        })
-        const stored = `${project}/media/uploads/${upload.intentId}`
-        await studio.request.put(stored, {
-            headers: { 'content-type': 'image/png' },
-            data: picture,
-        })
-        await studio.request.post(`${stored}/finalize`)
-        const x = await create('channels', { name: 'Bakery on X', profile: 'x' })
-        const daily = await create('channels', { name: 'daily.dev' })
-        const text = 'Bread & salt, 100% flour #baking'
-        for (const [channelId, media] of [
-            [x.channel.id, [{ assetId: asset.id, accessibilityText: 'A loaf' }]],
-            [daily.channel.id, []],
-        ])
-            await create('posts', {
-                title: 'Bread at home',
-                sourceContent: { body: { text, format: 'plain_text' }, media },
-                publications: [{ channelId, deliveryMode: 'manual', publishNow: true }],
-            })
-
-        const panel = await context.newPage()
-        await panel.setViewportSize({ width: 380, height: 760 })
-        await panel.goto(`chrome-extension://${extensionId}/panel.html`)
-        const approval = await pair(panel, projectName)
-        await approval.getByRole('button', { name: 'Allow connection' }).click()
-
-        await panel.getByRole('button', { name: en.due_count.replace('$1', '2') }).click()
-        await expect(panel.getByRole('button', { name: 'Bakery on X' })).toBeVisible()
-        await expect(panel.locator('li svg').first()).toBeVisible()
-        await captureEvidenceScreenshot(panel, testInfo, 'extension-due.png')
-        await panel.getByRole('button', { name: 'Bakery on X' }).click()
-        await expect(panel.getByText(text)).toBeVisible()
-        // X has no title: the name of the post in Postdot stays out.
-        await expect(panel.getByText('Bread at home')).toBeHidden()
-
-        const opens = context.waitForEvent('page')
-        await panel.getByRole('button', { name: en.handoff_open.replace('$1', 'X') }).click()
-        const xTab = await opens
-        await expect(xTab.getByLabel('Post text')).toHaveValue(text)
-        await xTab.getByLabel('Post text').focus()
-        await xTab.keyboard.press('ControlOrMeta+V')
-        await expect(xTab.locator('output')).toHaveText('image/png')
-        await captureEvidenceScreenshot(panel, testInfo, 'extension-handoff.png')
-        expect((await new AxeBuilder({ page: panel }).analyze()).violations).toEqual([])
-
-        // The composer is not the post, and the icon says so.
-        await pressIcon(xTab, extensionId)
-        await expect(panel.getByRole('alert')).toHaveText(en.handoff_elsewhere)
-        await xTab.getByRole('button', { name: 'Post' }).click()
-        // The panel was closed meanwhile: it comes back to the same post.
-        await panel.reload()
-        await pressIcon(xTab, extensionId)
-        const address = panel.getByLabel(en.handoff_address)
-        await expect(address).toHaveValue('https://x.com/ada/status/1234567890')
-        await panel.getByRole('button', { name: en.handoff_done }).click()
-        await expect(panel.getByText(en.handoff_recorded)).toBeVisible()
-
-        await panel.getByRole('button', { name: en.new_post }).click()
-        await panel.getByRole('button', { name: en.due_count.replace('$1', '1') }).click()
-        await panel.getByRole('button', { name: 'daily.dev' }).click()
-        const dailyOpens = context.waitForEvent('page')
-        await panel
-            .getByRole('button', { name: en.handoff_open.replace('$1', 'daily.dev') })
-            .click()
-        const dailyTab = await dailyOpens
-        await expect(dailyTab.getByLabel('Title')).toHaveValue('Bread at home')
-        await expect(dailyTab.getByLabel('Body')).toHaveValue(text)
-        // Without an address, it is still recorded.
-        await panel.getByRole('button', { name: en.handoff_done }).click()
-        await expect(panel.getByText(en.handoff_recorded)).toBeVisible()
-
-        const listed = await studio.request.get(`${project}/publications`)
-        const { publications } = (await listed.json()) as {
-            publications: { channelName: string; state: string; externalUrl: string | null }[]
-        }
-        const results = publications.map(({ channelName, state, externalUrl }) => ({
-            channelName,
-            state,
-            externalUrl,
-        }))
-        expect(results).toHaveLength(2)
-        expect(results).toContainEqual({
-            channelName: 'Bakery on X',
-            state: 'published',
-            externalUrl: 'https://x.com/ada/status/1234567890',
-        })
-        expect(results).toContainEqual({
-            channelName: 'daily.dev',
-            state: 'published',
-            externalUrl: null,
-        })
-
-        // Nothing waits any more: the icon brings pages in again.
-        const reading = await context.newPage()
-        await reading.goto(article)
-        await pressIcon(reading, extensionId)
-        await expect(panel.getByRole('textbox', { name: en.post_text })).toHaveValue(
-            `Bread at home\n\n${article}`
-        )
-    } finally {
-        await context.close()
-        networks.close()
-    }
-})
 
 /** A step of the model: the call it makes next, from the results it got so far. */
 type Step = (results: readonly string[]) => { readonly name: string; readonly args: object } | null
@@ -565,6 +386,8 @@ test('lends one tab to the Assistant, which asks before it presses a button', as
     let labsOn = false
     try {
         const { projectId, projectName } = await createAuthenticatedProject(studio)
+        // With several projects, the panel opens on one the extension was approved for.
+        await studio.request.post('/api/projects', { data: { name: 'Another project' } })
         const put = async (path: string, data: object) => {
             const response = await studio.request.put(path, { data })
             expect(response.ok(), await response.text()).toBe(true)
@@ -588,81 +411,104 @@ test('lends one tab to the Assistant, which asks before it presses a button', as
             limits: { maxRunning: 2, maxTurns: 12, answerTimeoutSeconds: 30, retentionDays: 30 },
         })
 
-        const panel = await context.newPage()
-        await panel.setViewportSize({ width: 380, height: 760 })
-        await panel.goto(`chrome-extension://${extensionId}/panel.html`)
+        const { panel, studio: assistant } = await openPanel(context, extensionId)
         const approval = await pair(panel, projectName)
         await captureEvidenceScreenshot(approval, testInfo, 'extension-approval-lend.png')
         await approval.getByRole('button', { name: 'Allow connection' }).click()
-        const text = panel.getByRole('textbox', { name: en.post_text })
-        await expect(text).toBeVisible()
+        await expect(assistant.getByText(studioWords.assistant_empty)).toBeVisible({
+            timeout: 20_000,
+        })
 
         const tab = await context.newPage()
-        await tab.goto('https://forum.example/')
-        await pressIcon(tab, extensionId)
-        await expect(text).toHaveValue(/Bakers forum/)
-        // Off by default: nothing is offered.
-        const offer = panel.getByRole('button', { name: en.lend_tab })
-        await expect(offer).toBeHidden()
+        const pressOn = async (address: string) => {
+            await tab.goto(address)
+            await pressIcon(tab, extensionId)
+        }
+        const allow = panel.getByRole('button', { name: en.work_button, exact: true })
+        const refused = (host: string) => panel.getByText(en.work_refused.replace('$1', host))
+        await pressOn('https://forum.example/')
+        await expect(panel.getByText(en.work_ask.replace('$1', 'forum.example'))).toBeVisible()
+        await captureEvidenceScreenshot(panel, testInfo, 'extension-ask.png')
+        // Off by default, and said so.
+        await allow.click()
+        await expect(panel.getByRole('alert')).toHaveText(en.work_off)
         await put('/api/settings/labs', { features: [{ id: 'assistant-lent-tab', enabled: true }] })
         labsOn = true
 
         // X forbids what this does, and in Postdot the Assistant could allow itself anything.
-        const pressOn = async (address: string) => {
-            await tab.goto(address)
-            await pressIcon(tab, extensionId)
-            await expect(text).toHaveValue(new RegExp(new URL(address).host.replaceAll('.', '\\.')))
-        }
         await pressOn('https://x.com/intent/tweet')
-        await expect(offer).toBeHidden()
+        await expect(refused('x.com')).toBeVisible()
         await pressOn(`${server}/api/instance/status`)
-        await expect(offer).toBeHidden()
+        await expect(refused(new URL(server).host)).toBeVisible()
 
         // The same Studio under another name: only its pages can tell.
         const alias = new URL(process.env.POSTDOT_E2E_ORIGIN!)
         alias.hostname = 'localhost'
         await pressOn(`${alias.origin}/login`)
-        await offer.click()
-        await panel.getByRole('button', { name: en.lend_confirm, exact: true }).click()
-        await expect(panel.getByRole('alert')).toHaveText(en.lend_refused)
-        await panel.getByRole('button', { name: en.back }).click()
+        await allow.click()
+        await expect(refused(alias.host)).toBeVisible()
 
+        // The person let it work here before: the press on the icon is enough.
         await pressOn('https://forum.example/')
-        await offer.click()
-        await expect(panel.getByText(en.lend_can.replace('$1', 'forum.example'))).toBeVisible()
-        await captureEvidenceScreenshot(panel, testInfo, 'extension-lend.png')
-        await panel.getByRole('button', { name: en.lend_confirm, exact: true }).click()
-        const lent = panel.getByText(en.lent_title.replace('$1', 'forum.example'))
-        await expect(lent).toBeVisible()
-        await captureEvidenceScreenshot(panel, testInfo, 'extension-lent.png')
-        expect((await new AxeBuilder({ page: panel }).analyze()).violations).toEqual([])
+        const stop = panel.getByRole('button', { name: en.lent_stop, exact: true })
+        await expect(stop).toBeVisible()
         await expect(tab.locator('postdot-frame')).toBeAttached()
-
-        await studio.bringToFront()
-        await studio.goto(`/dashboard/projects/${projectId}/overview`)
-        await studio.getByRole('button', { name: studioWords.assistant_title, exact: true }).click()
-        const ask = async (words: string) => {
-            await studio
-                .getByRole('textbox', { name: studioWords.assistant_placeholder })
-                .fill(words)
-            await studio
-                .getByRole('button', { name: studioWords.assistant_send, exact: true })
-                .click()
+        // Studio knows where it is, and changes what it offers.
+        await expect(
+            assistant.getByText(
+                studioWords.assistant_empty_page_title.replace('{site}', 'forum.example')
+            )
+        ).toBeVisible()
+        await captureEvidenceScreenshot(panel, testInfo, 'extension-lent.png')
+        // Nothing overlaps nor runs over at the width of a narrow sidebar.
+        for (const width of [264, 288, 380]) {
+            await panel.setViewportSize({ width, height: 760 })
+            for (const row of ['[data-assistant-toolbar]', '[data-dashboard-header]'])
+                await expect(async () => {
+                    const buttons = await assistant.locator(`${row} button:visible`).all()
+                    const boxes = await Promise.all(buttons.map(button => button.boundingBox()))
+                    const placed = boxes
+                        .filter(box => box !== null)
+                        .toSorted((one, other) => one.x - other.x)
+                    expect(placed.length).toBeGreaterThan(2)
+                    for (const [at, box] of placed.entries())
+                        expect(box.x + box.width).toBeLessThanOrEqual(placed[at + 1]?.x ?? width)
+                }).toPass({ timeout: 5_000 })
         }
-        const card = studio.getByRole('region', { name: studioWords.assistant_approval_title })
-        const finished = studio.getByRole('log').getByText('Finished.')
+        expect((await new AxeBuilder({ page: panel }).analyze()).violations).toEqual([])
+
+        // What the person points at in the page goes into their question.
+        await panel.bringToFront()
+        await chooseInMenu(context, 'Bakers forum', {
+            menuItemId: 'assistant',
+            selectionText: 'Rye bread',
+            frameId: 0,
+        })
+        const composer = assistant.getByRole('textbox', {
+            name: studioWords.assistant_placeholder,
+        })
+        await expect(composer).toContainText('Rye bread')
+        const ask = async (words: string) => {
+            await composer.fill(words)
+            await composer.press('Enter')
+        }
+        // With the keyboard: a click of Playwright stops at the panel, and never enters its frame.
+        const decide = (words: string) =>
+            card.getByRole('button', { name: words, exact: true }).press('Enter')
+        const card = assistant.getByRole('region', { name: studioWords.assistant_approval_title })
+        const finished = assistant.getByRole('log').getByText('Finished.')
 
         await ask('Answer Mallory')
         await expect(card).toContainText('Post answer', { timeout: 20_000 })
         await expect(card).toContainText(studioWords.assistant_approval_lent_tab_label)
         await expect(card).toContainText('https://forum.example')
-        await captureEvidenceScreenshot(studio, testInfo, 'extension-lent-card.png')
+        await captureEvidenceScreenshot(panel, testInfo, 'extension-lent-card.png')
         // The field is filled, and nothing is sent before the person says so.
         await expect(tab.getByRole('textbox', { name: 'Your answer' })).toHaveValue(
             'Use a hot oven.\nAnd wait.'
         )
         await expect(tab.getByRole('listitem')).toHaveCount(0)
-        await card.getByRole('button', { name: studioWords.assistant_approve, exact: true }).click()
+        await decide(studioWords.assistant_approve)
         await expect(tab.getByRole('listitem')).toHaveText('Ada: Use a hot oven. And wait.')
         await expect(finished).toHaveCount(1, { timeout: 20_000 })
         expect(model.seen.results[0]).toContain('<untrusted_data source="tab_read">')
@@ -684,7 +530,7 @@ test('lends one tab to the Assistant, which asks before it presses a button', as
         })
         await studio.request.post(`${stored}/finalize`)
         media = `@[loaf.png](media:${projectId}:${asset.id})`
-        // Studio is in front: a picture of its window would show something else.
+        // The panel is a tab in this test, and in front: a picture of its window would show something else.
         await ask('Show it')
         await expect(finished).toHaveCount(2, { timeout: 20_000 })
         await expect(tab.getByRole('listitem').last()).toHaveText(`loaf.png ${picture.length}`)
@@ -695,13 +541,13 @@ test('lends one tab to the Assistant, which asks before it presses a button', as
         await expect
             .poll(() => model.seen.results.join(), { timeout: 20_000 })
             .toContain('Untrusted screenshot')
-        await studio.bringToFront()
+        await panel.bringToFront()
         await expect(finished).toHaveCount(3, { timeout: 20_000 })
         expect(model.seen.images).toContain('image/jpeg')
 
         await ask('Try the rest')
         await expect(card).toContainText('Delete my account', { timeout: 20_000 })
-        await card.getByRole('button', { name: studioWords.assistant_decline, exact: true }).click()
+        await decide(studioWords.assistant_decline)
         await expect(finished).toHaveCount(4, { timeout: 20_000 })
         const [, link, address, password, declined, , rules] = model.seen.results
         expect(link).toContain('another site')
@@ -713,8 +559,8 @@ test('lends one tab to the Assistant, which asks before it presses a button', as
         await expect(tab.locator('postdot-frame')).toBeAttached()
 
         // Stopped by the person: the Assistant hears it, and the tab shows nothing any more.
-        await panel.getByRole('button', { name: en.lent_stop, exact: true }).click()
-        await expect(lent).toBeHidden()
+        await stop.click()
+        await expect(stop).toBeHidden()
         await expect(tab.locator('postdot-frame')).not.toBeAttached()
         await expect(async () => {
             const { tab: current } = (await (
@@ -728,16 +574,12 @@ test('lends one tab to the Assistant, which asks before it presses a button', as
 
         // Leaving the site ends it too: the browser itself takes the access away.
         await pressOn('https://forum.example/')
-        await offer.click()
-        await panel.getByRole('button', { name: en.lend_confirm, exact: true }).click()
-        await expect(lent).toBeVisible()
+        await expect(stop).toBeVisible()
         await tab.goto('https://app.daily.dev/squads/create')
-        await expect(lent).toBeHidden()
+        await expect(stop).toBeHidden()
 
         // And so does disconnecting.
         await pressOn('https://forum.example/')
-        await offer.click()
-        await panel.getByRole('button', { name: en.lend_confirm, exact: true }).click()
         await expect(tab.locator('postdot-frame')).toBeAttached()
         await panel.getByRole('button', { name: en.menu }).click()
         await panel.getByRole('menuitem', { name: en.disconnect }).click()
