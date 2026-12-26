@@ -1,4 +1,3 @@
-import { Alert, AlertAction, AlertDescription, AlertTitle } from '@postdot/ui/components/alert'
 import { Button } from '@postdot/ui/components/button'
 import { Field, FieldLabel } from '@postdot/ui/components/field'
 import { IconButton } from '@postdot/ui/components/icon-button'
@@ -44,6 +43,7 @@ import {
 import { MediaUploadRecoveryNotice } from '@/components/media-upload-recovery-notice'
 import { MediaWebcamDialog } from '@/components/media-webcam-dialog'
 import { ImageDesignsLibrary } from '@/components/media/image-designs-library'
+import { MediaErrorAlert } from '@/components/media/media-error-alert'
 import { MediaLibrarySkeleton } from '@/components/media/media-library-skeleton'
 import { GenerateAltTextButton } from '@/components/post-composer/generate-alt-text-button'
 import {
@@ -217,7 +217,9 @@ function MediaAttachmentPickerView({
     const [restorableAssetIds, setRestorableAssetIds] = useState<Set<string>>(() => new Set())
     const [loading, setLoading] = useState(true)
     const [loadingMore, setLoadingMore] = useState(false)
-    const [error, setError] = useState<string | null>(null)
+    const [actionError, setError] = useState<string | null>(null)
+    const [listError, setListError] = useState<string | null>(null)
+    const error = actionError ?? listError
     const describeError = (cause: unknown) => {
         onError?.(cause)
         return errorMessage(cause)
@@ -610,7 +612,7 @@ function MediaAttachmentPickerView({
         const timer = window.setTimeout(() => {
             setLoading(true)
             setLoadingMore(false)
-            setError(null)
+            setListError(null)
             setNextCursor(null)
             setTotalAssets(0)
 
@@ -645,7 +647,7 @@ function MediaAttachmentPickerView({
                 })
                 .catch(caughtError => {
                     if (active && requestId === listRequestId.current) {
-                        setError(describeError(caughtError))
+                        setListError(describeError(caughtError))
                     }
                 })
                 .finally(() => {
@@ -1536,7 +1538,7 @@ function MediaAttachmentPickerView({
         const requestId = listRequestId.current
         loadMoreInFlightRef.current = true
         setLoadingMore(true)
-        setError(null)
+        setListError(null)
         try {
             const response = await api.listMedia(projectId, {
                 view: mediaView,
@@ -1561,18 +1563,30 @@ function MediaAttachmentPickerView({
             setTrashCount(response.trashCount)
             setRetentionMs(response.retentionMs)
         } catch (caughtError) {
-            if (requestId === listRequestId.current) setError(describeError(caughtError))
+            if (requestId === listRequestId.current) setListError(describeError(caughtError))
         } finally {
             loadMoreInFlightRef.current = false
             if (requestId === listRequestId.current) setLoadingMore(false)
         }
     }
 
+    // A library reload cannot retry a rejected file. Failed uploads have their own per-file retry.
+    const errorActions =
+        actionError !== null
+            ? { onDismiss: () => setError(null) }
+            : {
+                  onRetry: () =>
+                      nextCursor === null
+                          ? setListRefreshKey(current => current + 1)
+                          : void loadMoreAssets(),
+              }
+
     loadMoreAssetsRef.current = loadMoreAssets
 
     useEffect(() => {
         if (
             !libraryControlsEnabled ||
+            listError !== null ||
             nextCursor === null ||
             loading ||
             loadingMore ||
@@ -1608,6 +1622,7 @@ function MediaAttachmentPickerView({
         libraryControlsEnabled,
         mediaView,
         libraryOpen,
+        listError,
         loading,
         loadingMore,
         nextCursor,
@@ -1911,7 +1926,7 @@ function MediaAttachmentPickerView({
                         onFamilyChange={setMediaFamilyFilter}
                         onInfo={openInformation}
                         onLoadMore={loadMoreAssets}
-                        onRetry={() => setListRefreshKey(current => current + 1)}
+                        {...errorActions}
                         onOpenAsset={asset => {
                             void openViewer(asset)
                         }}
@@ -2043,22 +2058,12 @@ function MediaAttachmentPickerView({
                             </div>
                         ) : null}
 
-                        {error !== null ? (
-                            <Alert variant="destructive" className="mt-4 rounded-md">
-                                <AlertTitle>{m.media_action_failed()}</AlertTitle>
-                                <AlertDescription>{error}</AlertDescription>
-                                <AlertAction>
-                                    <Button
-                                        type="button"
-                                        size="sm"
-                                        variant="outline"
-                                        disabled={interactionLocked}
-                                        onClick={() => setListRefreshKey(current => current + 1)}>
-                                        {m.common_retry()}
-                                    </Button>
-                                </AlertAction>
-                            </Alert>
-                        ) : null}
+                        <MediaErrorAlert
+                            error={error}
+                            className="mt-4 rounded-md"
+                            {...errorActions}
+                            disabled={interactionLocked}
+                        />
 
                         {loading && usableAssets.length === 0 && failedAssets.length === 0 ? (
                             <MediaLibrarySkeleton viewMode={compact ? 'compact' : 'list'} />
@@ -2182,7 +2187,7 @@ function MediaAttachmentPickerView({
                     onDateChange={setMediaDateFilter}
                     onFamilyChange={setMediaFamilyFilter}
                     onLoadMore={loadMoreAssets}
-                    onRetry={() => setListRefreshKey(current => current + 1)}
+                    {...errorActions}
                     onOpenChange={handleAttachmentLibraryOpenChange}
                     onSearchQueryChange={handleSearchQueryChange}
                     onSortChange={setMediaSort}
