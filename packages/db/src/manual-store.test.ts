@@ -904,7 +904,8 @@ describe('manual workflow store', () => {
         const now = 1_800_000_000_000
 
         try {
-            const store = createManualStore(database, { now: () => now })
+            const { counter, handle } = countingDatabaseHandle(database)
+            const store = createManualStore(handle, { now: () => now })
             const project = await store.createProject({
                 workspaceId: await seedTestWorkspace(database),
                 name: 'Publication Pagination Project',
@@ -945,10 +946,18 @@ describe('manual workflow store', () => {
                     },
                 ],
             })
+            counter.statements = 0
+            const single = await store.listPublicationSummaryPage(project.project.id, 'user-1', {
+                limit: 1,
+            })
+            expect(single?.publications).toHaveLength(1)
+            const singlePageReads = counter.statements
+            counter.statements = 0
             const firstPage = await store.listPublicationSummaryPage(project.project.id, 'user-1', {
                 limit: 100,
             })
             expect(firstPage?.publications).toHaveLength(100)
+            expect(counter.statements).toBe(singlePageReads)
             expect(firstPage?.nextCursor).not.toBeNull()
             expect(firstPage?.summary).toEqual({
                 total: 101,

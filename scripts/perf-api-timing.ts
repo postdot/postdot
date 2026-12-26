@@ -94,7 +94,8 @@ function stats(name: string, coldMs: number, runsMs: number[], bytes: number): C
         name,
         coldMs: Math.round(coldMs * 100) / 100,
         runsMs: runsMs.map(value => Math.round(value * 100) / 100),
-        medianMs: Math.round(at(0.5) * 100) / 100,
+        medianMs:
+            Math.round(((sorted[Math.floor((sorted.length - 1) / 2)]! + at(0.5)) / 2) * 100) / 100,
         p95Ms: Math.round(at(0.95) * 100) / 100,
         maxMs: Math.round(sorted.at(-1)! * 100) / 100,
         bytes,
@@ -111,6 +112,10 @@ async function main(): Promise<void> {
     const sqlitePath = flagValue(args, '--sqlite')
     const postgresUrl = flagValue(args, '--postgres-url')
     const runs = Number(flagValue(args, '--runs') ?? 20)
+    const concurrency = Number(flagValue(args, '--concurrency') ?? 1)
+    if (!Number.isSafeInteger(concurrency) || concurrency < 1 || runs % concurrency !== 0)
+        throw new Error('runs must be divisible by concurrency')
+    const only = flagValue(args, '--only')?.split(',')
     const label = flagValue(args, '--label') ?? 'run'
     const keep = args.includes('--keep')
     if ((sqlitePath === undefined) === (postgresUrl === undefined)) {
@@ -189,12 +194,15 @@ async function main(): Promise<void> {
         apiEnvironment.POSTDOT_DATABASE_URL = postgresUrl!
     }
 
-    const api = Bun.spawn(['bun', './apps/api/src/index.ts'], {
-        cwd: rootDirectory,
-        env: apiEnvironment,
-        stdout: 'ignore',
-        stderr: 'inherit',
-    })
+    const api = Bun.spawn(
+        ['bun', args.includes('--built') ? './apps/api/dist/index.js' : './apps/api/src/index.ts'],
+        {
+            cwd: rootDirectory,
+            env: apiEnvironment,
+            stdout: 'ignore',
+            stderr: 'inherit',
+        }
+    )
     const stop = async () => {
         api.kill('SIGTERM')
         await api.exited
@@ -293,6 +301,15 @@ async function main(): Promise<void> {
             call(path)
 
         const cases: Case[] = [
+            { name: 'projects', run: timed('/api/projects') },
+            { name: 'channels', run: timed(`/api/projects/${project}/channels`) },
+            { name: 'media', run: timed(`/api/projects/${project}/media?limit=50`) },
+            {
+                name: 'media.search',
+                run: timed(`/api/projects/${project}/media?limit=50&search=image`),
+            },
+            { name: 'activity', run: timed(`/api/projects/${project}/audit-events?limit=50`) },
+            { name: 'report', run: timed(`/api/projects/${project}/analytics/export.csv?days=30`) },
             {
                 name: 'queue.all.first-page',
                 run: timed(`/api/projects/${project}/publications?limit=50&sort=queue`),
@@ -446,16 +463,20 @@ async function main(): Promise<void> {
             .map(value => value.trim())
             .filter(value => value.length > 0)
         for (const testCase of cases) {
+            if (only && !only.includes(testCase.name)) continue
             if (exclude.some(prefix => testCase.name.startsWith(prefix))) continue
             // The first call of a case is its cold sample: cold prepared
             // statements and page cache for that statement shape.
             const cold = await testCase.run()
             const runsMs: number[] = []
             let bytes = cold.bytes
-            for (let i = 0; i < runs; i += 1) {
-                const outcome = await testCase.run()
-                runsMs.push(outcome.ms)
-                bytes = outcome.bytes
+            for (let i = 0; i < runs; i += concurrency) {
+                for (const outcome of await Promise.all(
+                    Array.from({ length: concurrency }, () => testCase.run())
+                )) {
+                    runsMs.push(outcome.ms)
+                    bytes = outcome.bytes
+                }
             }
             const summary = stats(testCase.name, cold.ms, runsMs, bytes)
             results.push(summary)
@@ -469,6 +490,7 @@ async function main(): Promise<void> {
             engine: sqlitePath !== undefined ? 'sqlite' : 'postgres',
             origin,
             runs,
+            concurrency,
             projectId: project,
             cases: results,
         }
