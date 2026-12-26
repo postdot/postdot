@@ -40,9 +40,11 @@ export function createConfiguredMediaStore(config: PostdotConfig['media']): Medi
 }
 
 /**
- * Checks that the configured S3 bucket is reachable and accepts the configured
- * credentials. Used at startup so a late S3 endpoint can be awaited while wrong
- * credentials, a missing bucket or a refused certificate fail immediately.
+ * Sends a read-only HEAD request (`stat`) for a probe key to check whether the
+ * S3 endpoint is reachable at startup. Uses the same object-read permission as
+ * `S3MediaStore` (no ListBucket permission, no write to the bucket). Any HTTP
+ * response from S3 (including NoSuchKey or AccessDenied) means the endpoint is
+ * reachable; only connection-level errors trigger the startup wait.
  */
 export async function probeConfiguredS3MediaStore(config: PostdotConfig['media']): Promise<void> {
     if (config.driver !== 's3') return
@@ -50,10 +52,9 @@ export async function probeConfiguredS3MediaStore(config: PostdotConfig['media']
         throw new Error('S3 media storage configuration is missing')
     }
     const client = createConfiguredS3Client(config.s3)
-    await client.list({
-        maxKeys: 1,
-        ...(config.s3.prefix === undefined ? {} : { prefix: config.s3.prefix }),
-    })
+    const prefix = config.s3.prefix?.replace(/^\/+|\/+$/g, '')
+    const key = prefix ? `${prefix}/.postdot-startup-probe` : '.postdot-startup-probe'
+    await client.file(key).stat()
 }
 
 export type MediaReconciliationRuntimeState =
