@@ -15,6 +15,7 @@ let stored: Record<string, unknown>
 let sessionStored: Record<string, unknown>
 let changeListeners: ChangeListener[]
 let tabUpdates: { tabId: number; url?: string }[]
+let permission: () => Promise<boolean>
 let badgeTexts: { tabId: number; text: string }[]
 let fetchCalls: { url: string; method: string }[]
 let nextHandler: (url: string, init: RequestInit) => Response | Promise<Response>
@@ -40,6 +41,7 @@ beforeEach(() => {
     sessionStored = {}
     changeListeners = []
     tabUpdates = []
+    permission = async () => true
     badgeTexts = []
     fetchCalls = []
     nextHandler = () => Response.json({ order: null, working: false })
@@ -65,7 +67,7 @@ beforeEach(() => {
     Object.assign(globalThis, {
         chrome: {
             permissions: {
-                contains: async () => true,
+                contains: () => permission(),
                 onAdded: { addListener: () => undefined },
                 onRemoved: { addListener: () => undefined },
             },
@@ -228,4 +230,87 @@ test('pressing Stop during an in-flight action stops navigation and cleans up im
     releaseAction([{ result: { open: 'https://forum.example/next' } }])
     await Bun.sleep(20)
     expect(tabUpdates).toEqual([])
+})
+
+/** Gives the worker one order, then nothing more. */
+function giveOnce(order: object) {
+    const reports: { refusal?: string; answer?: object }[] = []
+    let given = false
+    nextHandler = async (url, init) => {
+        if (!url.endsWith('/next')) return Response.json({ ended: true })
+        const { report } = JSON.parse(String(init.body)) as { report?: { refusal?: string } }
+        if (report !== undefined) reports.push(report)
+        if (given) {
+            await Bun.sleep(5)
+            return Response.json({ order: null, working: true })
+        }
+        given = true
+        return Response.json({ order: { id: 'ord', ...order }, working: true })
+    }
+    return reports
+}
+
+test('Stop also cancels an action that is waiting', async () => {
+    sessionStored[lentTabKey] = working
+    giveOnce({ action: 'open', url: 'https://forum.example/next' })
+    const asked = Promise.withResolvers<void>()
+    const answered = Promise.withResolvers<boolean>()
+    permission = () => {
+        asked.resolve()
+        return answered.promise
+    }
+    followBrowser()
+    await asked.promise
+    await stopWorking()
+    answered.resolve(true)
+    await Bun.sleep(30)
+    expect(tabUpdates).toEqual([])
+})
+
+test('Stop also cancels a gesture that is waiting', async () => {
+    const sent: string[] = []
+    const attached = Promise.withResolvers<void>()
+    const asked = Promise.withResolvers<void>()
+    Object.assign(globalThis.chrome, {
+        debugger: {
+            attach: () => {
+                asked.resolve()
+                return attached.promise
+            },
+            detach: async () => void sent.push('detach'),
+            sendCommand: async (_tab: object, method: string) => void sent.push(method),
+            onDetach: { addListener: () => undefined },
+        },
+    })
+    sessionStored[lentTabKey] = working
+    giveOnce({ action: 'click', ref: 'e1' })
+    const scripts: unknown[] = []
+    executeScriptHandler = async ({ args }) => {
+        if (args !== undefined) scripts.push(args[0])
+        return [{ result: true }]
+    }
+    followBrowser()
+    await asked.promise
+    await stopWorking()
+    attached.resolve()
+    await Bun.sleep(30)
+    expect(sent).toEqual(['detach'])
+    expect(scripts.filter(given => typeof given === 'object')).toEqual([])
+})
+
+test('an action applies only to the page it was decided for', async () => {
+    sessionStored[lentTabKey] = working
+    const scripts: unknown[] = []
+    executeScriptHandler = async ({ args }) => {
+        if (args !== undefined) scripts.push(args[0])
+        return [{ result: true }]
+    }
+    const decided = { tab: 42, url: 'https://forum.example/before', document: 'one' }
+    const reports = giveOnce({ action: 'type', ref: 'e1', text: 'Hello', page: decided })
+    followBrowser()
+    while (reports.length === 0) await Bun.sleep(5)
+    expect(reports).toEqual([{ orderId: 'ord', refusal: 'moved' }] as never)
+    expect(scripts.filter(given => typeof given === 'object')).toEqual([])
+    await stopWorking()
+    await Bun.sleep(20)
 })

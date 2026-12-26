@@ -101,6 +101,44 @@ describe('lent tab', () => {
         ).toContain('changed after the person approved')
     })
 
+    test('an action applies only to the page it was decided for', async () => {
+        const tabs = lentTabs()
+        const { id } = tabs.lend(ada, page)!
+        const at = (document: string) => ({ page: { tab: 7, document } })
+        const reading = tabs.run(by, { action: 'read' })
+        await answerOne(tabs, id, at('one'))
+        await reading
+
+        // Both were decided on the first page, and the first one leads to another.
+        const first = tabs.run(by, { action: 'click', ref: 'e1' })
+        const second = failure(tabs.run(by, { action: 'type', ref: 'e2', text: 'Hello' }))
+        const sent = await answerOne(tabs, id, at('two'))
+        expect(sent).toMatchObject({ page: { tab: 7, document: 'one', url: page.url } })
+        await first
+        expect(await second).toContain('the page changed since you decided this')
+
+        // Looking at the new page is how it goes on.
+        const again = tabs.run(by, { action: 'read' })
+        expect(await answerOne(tabs, id, at('two'))).not.toHaveProperty('page')
+        await again
+        const typed = tabs.run(by, { action: 'type', ref: 'e2', text: 'Hello' })
+        expect(await answerOne(tabs, id, at('two'))).toMatchObject({ page: { document: 'two' } })
+        await typed
+
+        // What was looked at before a card is held to that very page, and to its site.
+        const before = { tab: 7, document: 'one', url: page.url }
+        expect(
+            await failure(tabs.run({ ...by, expectedPage: before }, { action: 'click', ref: 'e1' }))
+        ).toContain('the page changed')
+        const leaving = tabs.run(by, { action: 'read' })
+        const queued = failure(
+            tabs.run({ ...by, expectedOrigin: 'https://forum.example' }, { action: 'read' })
+        )
+        await answerOne(tabs, id, { url: 'https://news.example/', ...at('three') })
+        await leaving
+        expect(await queued).toContain('changed after the person approved')
+    })
+
     test('gives the tab to one conversation at a time', async () => {
         const tabs = lentTabs()
         const { id } = tabs.lend(ada, page)!

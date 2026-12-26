@@ -356,6 +356,25 @@ export const lentTabActions = [
 
 export type LentTabAction = (typeof lentTabActions)[number]
 
+/**
+ * One page, as it was when something was decided about it: the tab, the address, and a name the
+ * extension gives to each document.
+ */
+export interface LentTabPage {
+    readonly tab: number
+    readonly url: string
+    readonly document: string
+}
+
+/** An address without its fragment, which moves inside one page. */
+const addressOf = (url: string) => url.split('#', 1)[0]
+export const isSameAddress = (one: string, other: string) => addressOf(one) === addressOf(other)
+export const isSamePage = (one: LentTabPage, other: LentTabPage | null) =>
+    other !== null &&
+    one.tab === other.tab &&
+    one.document === other.document &&
+    isSameAddress(one.url, other.url)
+
 /** What the server may ask of a lent tab. `probe` only looks at what an action would do. */
 export interface LentTabOrder {
     readonly id: string
@@ -375,6 +394,8 @@ export interface LentTabOrder {
         readonly assetId: string
         readonly fileName: string
     }
+    /** The page this was decided for: on any other, nothing is done. */
+    readonly page?: LentTabPage
     /** The person allowed it on a card. */
     readonly approved?: boolean
     /** The name of the control on that card: another name now means another control. */
@@ -394,6 +415,7 @@ export const lentTabRefusals = [
     'site_off',
     'payment',
     'no_page',
+    'moved',
     'failed',
 ] as const
 
@@ -413,6 +435,8 @@ export interface LentTabAnswer {
     readonly risk?: 'destructive' | 'payment'
     /** A probe of an address: the page itself has a link to it. */
     readonly linked?: boolean
+    /** The page that answered; its address is `url`. */
+    readonly page?: Omit<LentTabPage, 'url'>
     /** The tabs the Assistant may use, when there are several. */
     readonly tabs?: readonly {
         readonly tab: number

@@ -124,6 +124,11 @@ long silence a browser does come back alone, waiting longer each time, up to a m
 - An order reaches the tab only from a conversation of the person who lent it, one conversation at a
   time, and never about a project the extension was not approved for. Shared conversations, scheduled
   posts and automations never use it: nobody is watching, or others read along.
+- An action applies only to the page it was decided for: its tab, its address and its document. The server
+  looks when the action leaves the queue, the extension before it starts it, the page as it does it. The
+  Assistant is told that the page changed, and reads again.
+- Stop also cancels an action that is waiting. Stop and the start of every action go one after the other, so
+  nothing begins once it went through.
 - An order is delivered once. If its answer is lost, the Assistant is told that it may have happened.
 
 ### What it does alone, and what asks

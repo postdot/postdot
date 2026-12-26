@@ -43,6 +43,12 @@ const reportSchema = Type.Object({
             wouldSubmit: Type.Optional(Type.Boolean()),
             risk: Type.Optional(Type.Union([Type.Literal('destructive'), Type.Literal('payment')])),
             linked: Type.Optional(Type.Boolean()),
+            page: Type.Optional(
+                Type.Object({
+                    tab: Type.Integer(),
+                    document: Type.String({ maxLength: 64 }),
+                })
+            ),
             tabs: Type.Optional(
                 Type.Array(
                     Type.Object({

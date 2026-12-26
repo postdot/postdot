@@ -1,6 +1,8 @@
 import {
+    isSamePage,
     type LentTabAnswer,
     type LentTabOrder,
+    type LentTabPage,
     type LentTabRefusal,
 } from '@postdot/core/assistant-browser'
 
@@ -54,6 +56,7 @@ const refusalWords: Readonly<Record<LentTabRefusal, string>> = {
         'Not done: the person has not let you work on this site. The panel beside the page shows them how to allow it. Tell them in one sentence, and do not try another way.',
     payment:
         'Not done: paying is for the person. Leave everything ready and tell them which button is left.',
+    moved: 'Not done: the page changed since you decided this. Read it again, then decide again.',
     no_page: 'Not done: no page is open that you can use. Open one with tab_open.',
     private_field:
         'Not done: passwords, codes and payment details are for the person. Ask them to fill this field themselves.',
@@ -81,6 +84,8 @@ interface Loan {
     /** The site of the page in use; null when it is one nobody can act on. */
     origin: string | null
     title: string
+    /** The page of the last answer; null when the person went elsewhere since. */
+    page: LentTabPage | null
     /** The sites the person opened themselves: writing there is what they expect. */
     readonly opened: Set<string>
     /** Those the Assistant went to first. Looking at one afterwards does not make it the person's. */
@@ -107,6 +112,15 @@ export interface LentTabsOptions {
     readonly pickUpMs?: number
     readonly orderMs?: number
 }
+
+/** What looks at whatever page there is, or leaves it. */
+const looking: ReadonlySet<LentTabOrder['action']> = new Set([
+    'read',
+    'wait',
+    'screenshot',
+    'switch',
+    'open',
+])
 
 /** A browser that has not asked for so long is closed, asleep or away from the network. */
 const goneMs = 40_000
@@ -211,6 +225,7 @@ export function createLentTabs(options: LentTabsOptions) {
                 holder,
                 origin,
                 title: page.title,
+                page: null,
                 opened: new Set(origin === null ? [] : [origin]),
                 reached: new Set(),
                 lentAt: at,
@@ -237,6 +252,7 @@ export function createLentTabs(options: LentTabsOptions) {
             if (loan.conversationId !== null) return true
             loan.origin = lentOrigin(page.url)
             loan.title = page.title
+            loan.page = null
             if (loan.origin !== null && !loan.reached.has(loan.origin)) loan.opened.add(loan.origin)
             return true
         },
@@ -269,6 +285,8 @@ export function createLentTabs(options: LentTabsOptions) {
                     pending.settle(new LentTabError(refusalWords[refusal ?? 'failed']))
                 else {
                     loan.origin = lentOrigin(answer.url)
+                    loan.page =
+                        answer.page === undefined ? null : { ...answer.page, url: answer.url }
                     if (loan.origin !== null && !loan.opened.has(loan.origin))
                         loan.reached.add(loan.origin)
                     loan.title = answer.title
@@ -317,6 +335,8 @@ export function createLentTabs(options: LentTabsOptions) {
                 readonly projectId: string | null
                 /** The site shown on the card the person approved. */
                 readonly expectedOrigin?: string
+                /** The page this was decided for, when it was looked at before. */
+                readonly expectedPage?: LentTabPage
             },
             order: Omit<LentTabOrder, 'id'>
         ): Promise<LentTabAnswer & { readonly origin: string | null }> {
@@ -344,10 +364,23 @@ export function createLentTabs(options: LentTabsOptions) {
                 throw new LentTabError('Not done: another conversation is using the browser.')
             loan.conversationId = by.conversationId
             loan.usedAt = now()
+            // Reading is how the Assistant learns of a new page. The rest is about the one it knows.
+            const page =
+                by.expectedPage ??
+                (looking.has(order.action) || loan.page === null ? undefined : loan.page)
             // Orders of one answer go one after the other: there is a single page to act on.
             const turn = loan.last.then(() => {
                 if (loans.get(by.userId) !== loan) throw new LentTabError(notLent)
-                return send(loan, { ...order, id: crypto.randomUUID() })
+                // An order before this one may have led to another page.
+                if (by.expectedOrigin !== undefined && by.expectedOrigin !== loan.origin)
+                    throw new LentTabError(refusalWords.changed)
+                if (page !== undefined && !isSamePage(page, loan.page))
+                    throw new LentTabError(refusalWords.moved)
+                return send(loan, {
+                    ...order,
+                    id: crypto.randomUUID(),
+                    ...(page === undefined ? {} : { page }),
+                })
             })
             loan.last = turn.catch(() => undefined)
             return { ...(await turn), origin: loan.origin }

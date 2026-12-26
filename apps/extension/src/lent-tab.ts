@@ -1,4 +1,9 @@
-import type { LentTabAnswer, LentTabOrder, LentTabRefusal } from '@postdot/core/assistant-browser'
+import {
+    isSameAddress,
+    type LentTabAnswer,
+    type LentTabOrder,
+    type LentTabRefusal,
+} from '@postdot/core/assistant-browser'
 
 import {
     callAsPerson,
@@ -9,7 +14,7 @@ import {
     savedConnection,
     type Connection,
 } from './connection'
-import { holdTab, makeGesture, onTakenBack, releaseTab } from './gestures'
+import { holdTab, makeGesture, onTakenBack, releaseTab, type Begin } from './gestures'
 import type { PageOrder, PageOutcome } from './page/act'
 import { closedPage, savedSettings, type Closed } from './settings'
 import { say } from './words'
@@ -60,9 +65,29 @@ async function kept<Value>(key: string): Promise<Value | null> {
 }
 export const savedLentTab = () => kept<LentTab>(lentTabKey)
 
+/** Every change of the loan, "Stop" and the start of every effect go one after the other. */
+const inTurn = <Result>(work: () => Promise<Result>): Promise<Result> =>
+    navigator.locks.request('postdot-loan', work) as Promise<Result>
+
+class Stopped extends Error {}
+
+/**
+ * Starts effects for one loan only while it lives: once "Stop" went through, nothing begins any more,
+ * whatever was waiting for an answer of the browser. The turn is held to start it, not to finish it.
+ */
+function beginner(id: string, signal: AbortSignal): Begin {
+    return async effect => {
+        const { started } = await inTurn(async () => {
+            if (signal.aborted || (await savedLentTab())?.id !== id) throw new Stopped()
+            return { started: effect() }
+        })
+        return started
+    }
+}
+
 /** Changes the loan, unless it ended or was replaced meanwhile. */
 async function change(id: string, next: Partial<LentTab>): Promise<LentTab | null> {
-    return navigator.locks.request('postdot-loan', async () => {
+    return inTurn(async () => {
         const now = await savedLentTab()
         if (now?.id !== id) return null
         const changed = { ...now, ...next }
@@ -78,47 +103,64 @@ const send = (body: object, signal?: AbortSignal): RequestInit => ({
     ...(signal === undefined ? {} : { signal }),
 })
 
+const atOnce: Begin = effect => effect()
+
 /** Runs in the page, with the code already there or put there now. */
 async function inPage<Args extends unknown[], Result>(
     tabId: number,
     func: (...args: Args) => Result,
-    args: Args
+    args: Args,
+    begin: Begin = atOnce
 ): Promise<Awaited<Result> | undefined> {
     const target = { tabId }
-    const [ready] = await chrome.scripting.executeScript({
-        target,
-        func: () => globalThis.postdotTab !== undefined,
-    })
-    if (ready?.result !== true) await chrome.scripting.executeScript({ target, files: ['page.js'] })
-    const [done] = await chrome.scripting.executeScript({ target, func, args })
+    const [ready] = await begin(() =>
+        chrome.scripting.executeScript({
+            target,
+            func: () => globalThis.postdotTab !== undefined,
+        })
+    )
+    if (ready?.result !== true)
+        await begin(() => chrome.scripting.executeScript({ target, files: ['page.js'] }))
+    const [done] = await begin(() => chrome.scripting.executeScript({ target, func, args }))
     return done?.result as Awaited<Result> | undefined
 }
 
 /** Shows in the page itself where the Assistant is at work. */
-async function mark(tabId: number | null, working: boolean) {
+async function mark(tabId: number | null, working: boolean, begin: Begin = atOnce) {
     if (tabId === null) return
-    await chrome.action.setBadgeText({ tabId, text: working ? '•' : '' }).catch(() => undefined)
+    await begin(() =>
+        chrome.action.setBadgeText({ tabId, text: working ? '•' : '' }).catch(() => undefined)
+    )
     if (working)
         await chrome.action
             .setBadgeBackgroundColor({ tabId, color: '#16a34a' })
             .catch(() => undefined)
     await (
         working
-            ? inPage(tabId, words => globalThis.postdotFrame?.show(words), [say('lent_frame')])
+            ? inPage(
+                  tabId,
+                  words => globalThis.postdotFrame?.show(words),
+                  [say('lent_frame')],
+                  begin
+              )
             : inPage(tabId, () => globalThis.postdotFrame?.hide(), [])
     ).catch(() => undefined)
 }
 
 /** Ends the loan here at once. The worker sees it and tells the server. */
 export async function takeBack(id?: string): Promise<void> {
-    if (id !== undefined && (await savedLentTab())?.id !== id) return
-    await chrome.storage.session.remove(lentTabKey)
+    await inTurn(async () => {
+        if (id !== undefined && (await savedLentTab())?.id !== id) return
+        await chrome.storage.session.remove(lentTabKey)
+    })
 }
 
 /** Stops everything, until the person presses Resume. */
 export async function stopWorking(): Promise<void> {
-    await chrome.storage.session.set({ [pausedKey]: true })
-    await takeBack()
+    await inTurn(async () => {
+        await chrome.storage.session.set({ [pausedKey]: true })
+        await chrome.storage.session.remove(lentTabKey)
+    })
 }
 
 /** What a panel says on its line, when the person does something there. */
@@ -182,17 +224,17 @@ async function toBase64(bytes: Blob): Promise<string> {
 }
 
 /** What the tab shows, only while it is in front: the browser takes pictures of windows. */
-async function picture(tabId: number): Promise<string | null> {
+async function picture(tabId: number, begin: Begin): Promise<string | null> {
     const inFront = async () => {
         const { active, windowId } = await chrome.tabs.get(tabId)
         return active ? windowId : null
     }
     const windowId = await inFront()
     if (windowId === null) return null
-    const size = await inPage(tabId, () => [innerWidth, innerHeight] as const, [])
-    const taken = await chrome.tabs
-        .captureVisibleTab(windowId, { format: 'jpeg', quality: 80 })
-        .catch(() => null)
+    const size = await inPage(tabId, () => [innerWidth, innerHeight] as const, [], begin)
+    const taken = await begin(() =>
+        chrome.tabs.captureVisibleTab(windowId, { format: 'jpeg', quality: 80 }).catch(() => null)
+    )
     if (taken === null || (await inFront()) !== windowId || size === undefined) return null
     const bitmap = await createImageBitmap(await (await fetch(taken)).blob())
     // One pixel for one pixel of the page, so a place in the picture is a place in the page.
@@ -239,19 +281,34 @@ async function carryOut(
     // The last look before acting: "Stop" may have been pressed meanwhile.
     if (signal.aborted || loan?.id !== id) return { refusal: 'failed' }
     const { autonomy } = await savedSettings()
+    const begin = beginner(id, signal)
+    const { page } = order
 
     /** What a page answers, seen only where the Assistant may work. */
-    async function ask(tabId: number, what: Omit<PageOrder, 'origin' | 'autonomy'>) {
+    async function ask(
+        tabId: number,
+        what: Omit<PageOrder, 'origin' | 'autonomy'>
+    ): Promise<PageOutcome> {
         const { url } = await chrome.tabs.get(tabId)
         const closed = await closedPage(url, connection)
         if (closed !== null) return { refusal: refusalOf(closed) }
+        const bound = what.page
+        if (bound !== undefined && (bound.tab !== tabId || !isSameAddress(bound.url, url!)))
+            return { refusal: 'moved' } as const
         const given = { ...what, origin: new URL(url!).origin, autonomy }
         const outcome = await inPage(
             tabId,
             (asked: PageOrder) => globalThis.postdotTab!(asked) as Promise<PageOutcome>,
-            [given]
+            [given],
+            begin
         )
-        return outcome ?? ({ refusal: 'failed' } as const)
+        if (outcome === undefined) return { refusal: 'failed' } as const
+        if (!('answer' in outcome) || outcome.answer.page === undefined) return outcome
+        const { document } = outcome.answer.page
+        return {
+            ...outcome,
+            answer: { ...outcome.answer, page: { tab: tabId, document } },
+        }
     }
 
     /** Where things stand after an action. */
@@ -264,7 +321,7 @@ async function carryOut(
         if (current !== tabId) await pageSettles(current, signal)
         const { url, title } = await chrome.tabs.get(current)
         await change(id, { address: url ?? null, origin: new URL(url!).origin, title: title ?? '' })
-        await mark(current, true)
+        await mark(current, true, begin)
         const seen = await ask(current, { id: order.id, action: 'screenshot' })
         if ('refusal' in seen) return seen
         if (!('answer' in seen)) return { refusal: 'failed' }
@@ -295,23 +352,37 @@ async function carryOut(
         const { origin } = new URL(address)
         const here = loan!.tabId
         if (here !== null && loan!.origin === origin) {
-            await chrome.tabs.update(here, { url: address })
+            await begin(() => chrome.tabs.update(here, { url: address }))
             return after(here)
         }
+        const tab = await begin(() =>
+            chrome.tabs.create({ url: address, windowId: loan!.windowId })
+        )
         await mark(here, false)
-        const tab = await chrome.tabs.create({ url: address, windowId: loan!.windowId })
         const tabs = [...new Set([...loan!.tabs, tab.id!])].slice(-mostTabs)
         await change(id, { tabId: tab.id!, origin, address, tabs })
         return after(tab.id!)
     }
 
+    /** Whether the page this was decided for is still there. */
+    async function stillThere(tab: number | null): Promise<LentTabRefusal | null> {
+        if (page === undefined) return null
+        if (tab === null) return 'moved'
+        const seen = await ask(tab, { id: order.id, action: 'screenshot', page })
+        return 'refusal' in seen ? seen.refusal : null
+    }
+
     const { tabId } = loan
+    if (order.action === 'open' || order.action === 'switch') {
+        const refusal = await stillThere(tabId)
+        if (refusal !== null) return { refusal }
+    }
     if (order.action === 'open') return open(order.url ?? '')
     if (order.action === 'switch') {
         const wanted = loan.tabs[(order.tab ?? 0) - 1]
         if (wanted === undefined) return { refusal: 'not_found' }
+        await begin(() => chrome.tabs.update(wanted, { active: true }))
         await mark(tabId, false)
-        await chrome.tabs.update(wanted, { active: true })
         await change(id, { tabId: wanted })
         return after(wanted)
     }
@@ -323,17 +394,18 @@ async function carryOut(
     }
     if (tabId === null) return { refusal: 'no_page' }
     const presses = ['click', 'submit', 'press'].includes(order.action)
-    const native = presses && (await holdTab(tabId))
+    const native = presses && (await holdTab(tabId, begin))
     const outcome = await ask(tabId, { ...order, native, ...(file === undefined ? {} : { file }) })
     if (signal.aborted) return { refusal: 'failed' }
     if ('refusal' in outcome) return outcome
     if ('open' in outcome) return open(outcome.open)
     if ('gesture' in outcome) {
-        if ((await savedLentTab())?.id !== id) return { refusal: 'failed' }
-        await makeGesture(tabId, outcome.gesture)
+        const refusal = await stillThere(tabId)
+        if (refusal !== null) return { refusal }
+        await makeGesture(tabId, outcome.gesture, begin)
     }
     if (order.action === 'screenshot') {
-        const image = await picture(tabId)
+        const image = await picture(tabId, begin)
         return signal.aborted || image === null
             ? { refusal: 'not_in_front' }
             : { answer: { ...outcome.answer, image } }
@@ -407,7 +479,8 @@ async function serve(id: string, connection: Connection) {
             }
             if (order === null) continue
             const now = await savedLentTab()
-            if (now?.id === id && now.tabId !== marked) await mark(now.tabId, true)
+            if (now?.id === id && now.tabId !== marked)
+                await mark(now.tabId, true, beginner(id, over.signal)).catch(() => undefined)
             marked = now?.tabId ?? null
             try {
                 const outcome = await Promise.race([
@@ -526,10 +599,14 @@ async function followNow(): Promise<void> {
         return
     }
     await chrome.storage.session.remove([problemKey, elsewhereKey])
-    // "Stop", or the panel closed, while the server answered.
-    if ((await kept(pausedKey)) === true || panels.size === 0) return
-    await chrome.storage.session.set({ [lentTabKey]: { id: answer.id, ...seen } satisfies LentTab })
-    void serve(answer.id, connection)
+    const id = answer.id
+    const opened = await inTurn(async () => {
+        // "Stop", or the panel closed, while the server answered.
+        if ((await kept(pausedKey)) === true || panels.size === 0) return false
+        await chrome.storage.session.set({ [lentTabKey]: { id, ...seen } satisfies LentTab })
+        return true
+    })
+    if (opened) void serve(id, connection)
 }
 
 let following: Promise<void> = Promise.resolve()
@@ -597,7 +674,9 @@ export function followBrowser() {
         void savedLentTab().then(async loan => {
             // A new page has lost its frame.
             if (loan?.working && loan.tabId === tabId && status === 'complete')
-                await mark(tabId, true)
+                await mark(tabId, true, beginner(loan.id, new AbortController().signal)).catch(
+                    () => undefined
+                )
             follow()
         })
     })

@@ -844,6 +844,20 @@ test('knows which controls of a page need an approval', async ({ page }) => {
     expect(await enter('editor', 'ArrowDown')).toBe(false)
     expect(await enter('find')).toBe(false)
 
+    // An action for another document, or for this one before it moved on, does nothing.
+    const seen = (await act({ action: 'read' })).answer as unknown as {
+        url: string
+        page: { document: string }
+    }
+    const here = { tab: 0, url: seen.url, document: seen.page.document }
+    const typing = { action: 'type', ref: ref('quiet field'), text: 'x' }
+    expect(await act({ ...typing, page: here })).toHaveProperty('answer')
+    expect(await act({ ...typing, page: { ...here, document: 'another' } })).toEqual({
+        refusal: 'moved',
+    })
+    await page.evaluate(() => history.pushState(null, '', '/elsewhere'))
+    expect(await act({ ...typing, page: here })).toEqual({ refusal: 'moved' })
+
     // The person's own hand comes first.
     await page.mouse.click(5, 5)
     expect(await act({ action: 'click', ref: ref('quiet field') })).toEqual({

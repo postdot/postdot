@@ -33,7 +33,7 @@ import {
     type AssistantMemoryDecision,
     type AssistantMemorySnapshot,
 } from '@postdot/core'
-import { lentTabProfile } from '@postdot/core/assistant-browser'
+import { lentTabProfile, type LentTabPage } from '@postdot/core/assistant-browser'
 import { namesSite } from '@postdot/core/page-actions'
 import { asksToDestroy } from '@postdot/core/page-risk'
 // Type-only: erased at build time, so pi is not loaded until first use.
@@ -1767,6 +1767,8 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
         let lentTabToolsOffered = lentTabState !== null && lentTabState !== 'none'
         /** Calls the person asked for in their own words, which need no card but pass as allowed. */
         const lentTabAsked = new Set<string>()
+        /** The page each call was decided for, from the look at it to the action. */
+        const lentTabPages = new Map<string, LentTabPage>()
         let lentTabUsed = false
         async function readLentTab(): Promise<string | null> {
             if (lentTabs === undefined || !(await lentTabs.enabled())) return null
@@ -1864,12 +1866,19 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                         try {
                             // Before the order leaves: what the page says may come back at any time.
                             lentTabUsed = true
-                            const { image, ...page } = await lentTabs.run(
+                            const expectedPage = lentTabPages.get(execApi.callId)
+                            lentTabPages.delete(execApi.callId)
+                            const {
+                                image,
+                                page: _page,
+                                ...page
+                            } = await lentTabs.run(
                                 {
                                     userId,
                                     conversationId: id,
                                     projectId,
                                     ...(allowed?.origin ? { expectedOrigin: allowed.origin } : {}),
+                                    ...(expectedPage === undefined ? {} : { expectedPage }),
                                 },
                                 {
                                     ...fields,
@@ -2555,6 +2564,8 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                                 ...(typeof url === 'string' ? { url } : {}),
                             }
                         )
+                        if (seen.page !== undefined)
+                            lentTabPages.set(call.id, { ...seen.page, url: seen.url })
                         const card = { action: 'park' as const, ...readProbeTarget({ ...seen }) }
                         if (action === 'open') {
                             // An address made up from what a page said could carry it away.

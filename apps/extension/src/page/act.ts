@@ -339,6 +339,9 @@ function keyGesture({ key, control, alt, shift, meta }: Key): Gesture {
     }
 }
 
+/** Written here too: this file is put in pages alone, and shares no code with the others. */
+const withoutFragment = (url: string) => url.split('#', 1)[0]
+
 /** Studio, under whatever address: there the Assistant could allow itself what it asks. */
 const isStudio = () =>
     document.querySelector('head > meta[name="application-name"][content="Postdot Studio"]') !==
@@ -347,6 +350,10 @@ const isStudio = () =>
 export function createPageActions() {
     /** The controls of the last reading. The page cannot reach them, nor learn which are known. */
     let known = new Map<string, WeakRef<Element>>()
+    /** The name of this document. An order for the one before it does nothing here. */
+    const documentName = Array.from(crypto.getRandomValues(new Uint8Array(16)), byte =>
+        byte.toString(16).padStart(2, '0')
+    ).join('')
     let personAt = -Infinity
     /** Until when a real press is the one asked of the browser, not the person's. */
     let ownUntil = -Infinity
@@ -426,6 +433,8 @@ export function createPageActions() {
     const here = () => ({
         url: location.href.slice(0, 4_096),
         title: document.title.slice(0, 300),
+        // The worker knows the number of the tab.
+        page: { tab: 0, document: documentName },
     })
 
     function find({ ref, x, y }: PageOrder): Element {
@@ -660,6 +669,13 @@ export function createPageActions() {
     async function carryOut(order: PageOrder): Promise<PageOutcome> {
         if (isStudio()) throw new Refusal('site_off')
         if (location.origin !== order.origin) throw new Refusal('other_site')
+        const { page } = order
+        if (
+            page !== undefined &&
+            (page.document !== documentName ||
+                withoutFragment(page.url) !== withoutFragment(here().url))
+        )
+            throw new Refusal('moved')
         const acts = !['read', 'wait', 'probe', 'screenshot'].includes(order.action)
         if (acts && performance.now() - personAt < personMs) throw new Refusal('person_active')
         switch (order.action) {
