@@ -322,7 +322,7 @@ export function registerBackupRoutes<const Routes extends Record<string, unknown
                     operationId: 'createBackup',
                     summary: 'Back up the installation now',
                     description:
-                        'Starts a backup of the database and the media and answers at once. listBackups tells how far it is, then lists it. One at a time. Refused when it would leave less than a tenth of the disk free. API keys need instance:admin.',
+                        'Starts a backup of the database and the media and answers at once. listBackups tells how far it is, then lists it. One at a time. Refused when the disk does not have enough free space for the backup and the reserve. API keys need instance:admin.',
                     tags: ['Configuration'],
                 },
             },
