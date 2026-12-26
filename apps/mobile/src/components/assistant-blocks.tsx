@@ -60,6 +60,7 @@ export function AssistantBlocks({
     onOpenPost,
     onOpenPerformance,
     onUndoMemory,
+    onOpenDesign,
 }: {
     readonly blocks: readonly AssistantBlock[]
     readonly onChooseOption?: (option: string) => void
@@ -69,6 +70,8 @@ export function AssistantBlocks({
     readonly onOpenPerformance?: () => void
     /** Takes back what was just kept; false when that is no longer possible. */
     readonly onUndoMemory?: () => Promise<boolean>
+    /** Opens a design; null where it can only be looked at. */
+    readonly onOpenDesign?: ((designId: string) => void) | null
 }) {
     return (
         <>
@@ -81,6 +84,7 @@ export function AssistantBlocks({
                     onOpenPost={onOpenPost}
                     onOpenPerformance={onOpenPerformance}
                     onUndoMemory={onUndoMemory}
+                    onOpenDesign={onOpenDesign}
                 />
             ))}
         </>
@@ -94,6 +98,7 @@ function AssistantBlockView({
     onOpenPost,
     onOpenPerformance,
     onUndoMemory,
+    onOpenDesign,
 }: {
     readonly block: AssistantBlock
     readonly onChooseOption?: (option: string) => void
@@ -101,6 +106,8 @@ function AssistantBlockView({
     readonly onOpenPost?: (projectId: string, postId: string) => void
     readonly onOpenPerformance?: () => void
     readonly onUndoMemory?: () => Promise<boolean>
+    /** Opens a design; null where it can only be looked at. */
+    readonly onOpenDesign?: ((designId: string) => void) | null
 }) {
     switch (block.kind) {
         case 'choices':
@@ -123,7 +130,7 @@ function AssistantBlockView({
         case 'analytics-overview':
             return <AnalyticsOverviewBlock block={block} onOpenPerformance={onOpenPerformance} />
         case 'image-design':
-            return <ImageDesignBlock block={block} />
+            return <ImageDesignBlock block={block} onOpen={onOpenDesign} />
         case 'notification-inbox':
             return <NotificationInboxBlock block={block} />
     }
@@ -749,8 +756,10 @@ function PerformanceBlock({
 /** A design the assistant made or changed, as it is saved now. A press continues it. */
 function ImageDesignBlock({
     block,
+    onOpen = designId => void editImage({ kind: 'design', designId, asCopy: false }),
 }: {
     readonly block: Extract<AssistantBlock, { kind: 'image-design' }>
+    readonly onOpen?: ((designId: string) => void) | null
 }) {
     const { client, connection, theme, locale, projectId: current } = useApp()
     const { projectId, designId } = block
@@ -765,11 +774,9 @@ function ImageDesignBlock({
             accessibilityRole="button"
             accessibilityLabel={design.name}
             // The editor works in the project that is open.
-            disabled={projectId !== current}
+            disabled={onOpen === null || projectId !== current}
             style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
-            onPress={() => {
-                void editImage({ kind: 'design', designId, asCopy: false })
-            }}>
+            onPress={() => onOpen?.(designId)}>
             <BlockCard>
                 <Image
                     source={designPreviewSource(

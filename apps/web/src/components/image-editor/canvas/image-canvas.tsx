@@ -54,6 +54,8 @@ import {
     pickInside,
     wholeGroup,
     withGroups,
+    type Pen,
+    pathGestures,
 } from '@postdot/image-model'
 import { paintDocument, paintTransparency } from '@postdot/image-paint'
 import {
@@ -70,10 +72,8 @@ import * as m from '@/paraglide/messages.js'
 
 import { fitText, layerHeight, layoutText } from '../model/text-layout'
 import type { History } from '../model/use-history'
-import type { Pen } from '../model/use-pen'
 import type { LayerImages } from './layer-images'
 import { Loupe, type LoupeHandle } from './loupe'
-import { pathGestures } from './path-gestures'
 import { PathOverlay } from './path-overlay'
 import { useCanvasPainting, useCanvasSurface, type CanvasView } from './use-canvas-view'
 

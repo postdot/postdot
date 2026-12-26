@@ -1,46 +1,58 @@
+import { NO_GUIDES, snapBounds, type Bounds, type Guides, type Point } from './geometry'
+import type { HistoryStore } from './history'
 import {
-    atRightAngle,
-    cornerPoint,
     layerId,
     MAX_LAYERS,
     MAX_PATH_POINTS,
-    nearestOnPath,
-    NO_GUIDES,
-    pagePath,
     patchLayers,
-    pathOf,
-    pulledPoint,
-    reversedPath,
-    snapBounds,
-    withHandle,
-    withPagePath,
-    withPointAt,
-    type Bounds,
-    type Guides,
-    type HandleSide,
     type ImageDocument,
     type PathLayer,
     type PathPoint,
-    type Point,
-} from '@postdot/image-model'
-import type { PointerEvent } from 'react'
+} from './image-document'
+import {
+    atRightAngle,
+    cornerPoint,
+    nearestOnPath,
+    pagePath,
+    pathOf,
+    pulledPoint,
+    reversedPath,
+    withHandle,
+    withPagePath,
+    withPointAt,
+    type HandleSide,
+} from './path'
+import type { Pen } from './pen'
 
-import type { History } from '../model/use-history'
-import type { Pen } from '../model/use-pen'
-import type { Gesture } from './image-canvas'
-
-interface Keys {
+/** What a hand holds down while it points. A finger holds nothing. */
+export interface PathKeys {
     readonly shiftKey: boolean
     readonly altKey: boolean
     readonly ctrlKey: boolean
     readonly metaKey: boolean
 }
 
+/** A press of the mouse, a pen or a finger. */
+export interface PathPress extends PathKeys {
+    readonly pointerType: string
+}
+
+/** What goes on from a press until it is lifted, on the page. */
+export interface PathGesture {
+    cursor?: string
+    move: (to: Point, keys: PathKeys) => void
+    /** `moved` is false for a click. */
+    end: (moved: boolean) => void
+    cancel: () => void
+}
+
 export interface PathSurface {
-    readonly history: History<ImageDocument>
+    readonly history: HistoryStore<ImageDocument>
     readonly pen: Pen
     readonly selection: readonly string[]
+    /** The line of a new path. Its width suits the page when nobody chose one. */
     readonly stroke: string
+    readonly strokeWidth?: number
     /** Screen pixels in page pixels. */
     readonly px: (screenPixels: number) => number
     /** What points line up with: the page and every other layer. */
@@ -50,6 +62,18 @@ export interface PathSurface {
     readonly onSelect: (ids: string[]) => void
     /** The path is closed: there is nothing left to draw. */
     readonly onDone: () => void
+}
+
+/** How wide a new line is on a page of this width, until someone chooses. */
+export const penSize = (width: number) => Math.max(2, Math.round(width / 160))
+
+/** A finger, for the screens that have no other pointer. */
+export const FINGER: PathPress = {
+    pointerType: 'touch',
+    shiftKey: false,
+    altKey: false,
+    ctrlKey: false,
+    metaKey: false,
 }
 
 const away = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y)
@@ -96,6 +120,7 @@ export function pathGestures({
     pen,
     selection,
     stroke,
+    strokeWidth,
     px,
     around,
     onGuides,
@@ -108,7 +133,7 @@ export function pathGestures({
     /** Where a point goes: on what it lines up with, or at 45 degrees from another. */
     function settle(
         point: Point,
-        keys: Keys,
+        keys: PathKeys,
         line: Point | null,
         others: () => readonly Bounds[]
     ): Point {
@@ -139,7 +164,7 @@ export function pathGestures({
     const ending = { end: () => history.commit(), cancel: () => history.cancel() }
 
     /** Where the next point would go, and whether it would close the path. */
-    function aim(point: Point, keys: Keys, touch = false) {
+    function aim(point: Point, keys: PathKeys, touch = false) {
         const points = pen.draft ? pagePath(pen.draft) : []
         const [first, last] = [points[0], points.at(-1)]
         if (points.length > 1 && away(first!, point) <= reachOf(touch)) {
@@ -166,7 +191,7 @@ export function pathGestures({
     }
 
     /** The last point is pressed again: its line leaves straight, or as it is pulled. */
-    function leaveAgain(layer: PathLayer): Gesture {
+    function leaveAgain(layer: PathLayer): PathGesture {
         const points = pagePath(layer)
         const last = points.at(-1)!
         const pull = (out: Point | null) =>
@@ -183,7 +208,7 @@ export function pathGestures({
         }
     }
 
-    function draw(point: Point, event: PointerEvent): Gesture | null {
+    function draw(point: Point, event: PathPress): PathGesture | null {
         const touch = event.pointerType === 'touch'
         const before = history.read()
         const layer = pen.draft
@@ -211,7 +236,7 @@ export function pathGestures({
             const made = pathOf([added], false, {
                 id,
                 stroke,
-                strokeWidth: Math.max(2, Math.round(width / 160)),
+                strokeWidth: strokeWidth ?? penSize(width),
             })
             history.preview(() => ({ ...before, layers: [...before.layers, made] }))
         }
@@ -234,7 +259,7 @@ export function pathGestures({
         }
     }
 
-    function close(layer: PathLayer, points: readonly PathPoint[], pressed: Point): Gesture {
+    function close(layer: PathLayer, points: readonly PathPoint[], pressed: Point): PathGesture {
         const first = points[0]!
         const join = (start: PathPoint) =>
             show(withPagePath(layer, [start, ...points.slice(1)], true))
@@ -285,7 +310,7 @@ export function pathGestures({
         points: readonly PathPoint[],
         moving: readonly number[],
         held: number
-    ): Gesture['move'] {
+    ): PathGesture['move'] {
         const start = points[held]!
         const others = [
             ...around(history.read(), layer.id),
@@ -309,7 +334,7 @@ export function pathGestures({
         }
     }
 
-    function shape(point: Point, event: PointerEvent): Gesture | null {
+    function shape(point: Point, event: PathPress): PathGesture | null {
         const layer = pen.shaped
         if (layer === null) return null
         const points = pagePath(layer)
@@ -369,7 +394,7 @@ export function pathGestures({
     }
 
     /** Picks the points in an area. A press beside the path lets go of them, then of the path. */
-    function pickArea(points: readonly PathPoint[], start: Point, extend: boolean): Gesture {
+    function pickArea(points: readonly PathPoint[], start: Point, extend: boolean): PathGesture {
         const kept = extend ? pen.picked : []
         return {
             move: to => {

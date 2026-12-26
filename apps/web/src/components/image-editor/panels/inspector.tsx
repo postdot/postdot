@@ -30,6 +30,7 @@ import {
     toggleBold,
     patchLayers,
     recolored,
+    type Pen,
 } from '@postdot/image-model'
 import { Button } from '@postdot/ui/components/button'
 import { IconButton } from '@postdot/ui/components/icon-button'
@@ -64,7 +65,6 @@ import { boxOf } from '../canvas/image-canvas'
 import type { LayerImages } from '../canvas/layer-images'
 import { fitText, layerHeight, loadFont } from '../model/text-layout'
 import type { History } from '../model/use-history'
-import type { Pen } from '../model/use-pen'
 import { AdjustSection } from './adjust-section'
 import { ColorField } from './color-picker'
 import {

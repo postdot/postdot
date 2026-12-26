@@ -15,6 +15,9 @@ import {
     pieceAt,
     documentColors,
     drawingColor,
+    mergeDocuments,
+    patchLayers,
+    penSize,
     STROKE_COLOR,
     strokeSize,
     MAX_LAYERS,
@@ -35,7 +38,6 @@ import {
     type ImageLayer,
     type Layer,
     type ShapeKind,
-    type StrokeTool,
     type Size,
 } from '@postdot/image-model'
 import * as ImagePicker from 'expo-image-picker'
@@ -61,6 +63,7 @@ import { loadFacesOf, onFaces } from '../components/image-editor/fonts'
 import { useHistory } from '../components/image-editor/history'
 import { EditorImages, paletteOf } from '../components/image-editor/images'
 import { boxOf, fitText, layerHeight } from '../components/image-editor/measure'
+import { usePen } from '../components/image-editor/pen'
 import { renderFile, renderPreview, savesAsJpeg } from '../components/image-editor/save'
 import { Stage } from '../components/image-editor/stage'
 import {
@@ -73,14 +76,17 @@ import {
     FontTray,
     inkOf,
     LayersTray,
+    LineTray,
     OpacityTray,
     PageTray,
+    PointsTray,
     PositionTray,
     RadiusSlider,
     ShapeTray,
     TextColorTray,
     TextStyleTray,
     WordsTray,
+    type DrawTool,
     type StrokePart,
 } from '../components/image-editor/trays'
 import { fitView, type View as StageView } from '../components/image-editor/view'
@@ -98,17 +104,20 @@ import {
     type PickedMediaFile,
 } from '../lib/api'
 import { askBefore, askName } from '../lib/ask'
+import { readChatStatus } from '../lib/assistant-chat'
 import { saveDesignFile, type DesignFileKind } from '../lib/design-files'
 import { openDesign, saveDesign, type ImageDesign } from '../lib/image-designs'
-import type { EditingSource } from '../lib/image-editing'
+import type { DesignTalk, EditingSource, OpenDesign } from '../lib/image-editing'
 import type { LibraryAttachment } from '../lib/media-library'
-import { invalidateProjectQueries } from '../lib/query-cache'
+import { invalidateProjectQueries, queryKeys } from '../lib/query-cache'
 import { refusalWord } from '../lib/refusals'
 import { canShareOut, shareFile } from '../lib/share'
 import { useApp } from '../lib/state'
 import { studioKey, type StudioMessageKey } from '../lib/studio-messages'
 import { contentTextStyle } from '../lib/text-direction'
-import { fontFor, RADIUS } from '../lib/theme'
+import { circle, fontFor, RADIUS } from '../lib/theme'
+import { useCachedQuery } from '../lib/use-query'
+import { AssistantChatScreen } from './AssistantChatScreen'
 
 interface Opened {
     readonly document: ImageDocument
@@ -119,6 +128,8 @@ interface Opened {
     readonly name: string
     /** A design or an empty page is kept to go on; a picture is exported for whoever asked. */
     readonly keeps: boolean
+    /** The conversation it was opened from. */
+    readonly conversationId: string | null
 }
 
 /** The stored document of a picture made in the editor, or null for an ordinary one. */
@@ -160,7 +171,7 @@ export function ImageEditorScreen({
         const images = new EditorImages(assetId =>
             mediaContentSource(connection.serverUrl, connection.credentials, projectId, assetId)
         )
-        const none = { design: null, name: '', keeps: false }
+        const none = { design: null, name: '', keeps: false, conversationId: null }
         const open = async (): Promise<Opened> => {
             if (source.kind === 'blank') {
                 return {
@@ -185,6 +196,7 @@ export function ImageEditorScreen({
                     design: source.asCopy ? null : read.design,
                     name: read.design.name,
                     keeps: true,
+                    conversationId: source.conversationId ?? null,
                 }
             }
             if (source.kind === 'file') {
@@ -258,11 +270,16 @@ function HeaderButton({
     icon,
     label,
     disabled = false,
+    expanded,
+    busy = false,
     onPress,
 }: {
     readonly icon: IconName
     readonly label: string
     readonly disabled?: boolean
+    readonly expanded?: boolean
+    /** Something goes on behind it. */
+    readonly busy?: boolean
     readonly onPress: () => void
 }) {
     const { theme } = useApp()
@@ -270,18 +287,32 @@ function HeaderButton({
         <Pressable
             accessibilityRole="button"
             accessibilityLabel={label}
-            accessibilityState={{ disabled }}
+            accessibilityState={{ disabled, ...(expanded === undefined ? {} : { expanded }), busy }}
             disabled={disabled}
             onPress={onPress}
             style={({ pressed }) => ({
-                width: 48,
+                width: 44,
                 height: 48,
                 alignItems: 'center',
                 justifyContent: 'center',
                 borderRadius: RADIUS,
+                backgroundColor: expanded ? theme.selected : 'transparent',
                 opacity: disabled ? 0.3 : pressed ? 0.6 : 1,
             })}>
             <SolarIcon name={icon} color={theme.ink} size={22} />
+            {busy ? (
+                <View
+                    style={{
+                        position: 'absolute',
+                        top: 9,
+                        end: 8,
+                        width: 7,
+                        height: 7,
+                        borderRadius: circle(7),
+                        backgroundColor: theme.accent,
+                    }}
+                />
+            ) : null}
         </Pressable>
     )
 }
@@ -297,6 +328,8 @@ type Tray =
     | 'color'
     | 'shape'
     | 'shapes'
+    | 'line'
+    | 'points'
     | 'radius'
     | 'blur'
     | 'opacity'
@@ -306,6 +339,8 @@ type Tray =
     | 'layers'
 
 const NONE: readonly string[] = []
+/** Under this width a name is one letter and three dots: the menu has it. */
+const NAME_ROOM = 56
 
 function refitTexts(document: ImageDocument): ImageDocument {
     let changed = false
@@ -344,18 +379,39 @@ function Workspace({
     const [selectedId, setSelectedId] = useState<string | null>(null)
     // How many groups the selection is in: each second tap goes one deeper.
     const [depth, setDepth] = useState(0)
-    const [tray, setTray] = useState<Tray | null>(null)
+    const pen = usePen(history)
+    const [openTray, setTray] = useState<Tray | null>(null)
+    // Undoing can take away the path whose points are open.
+    const tray = openTray === 'points' && pen.shaped === null ? null : openTray
     const [cropping, setCropping] = useState<string | null>(null)
     const [stage, setStage] = useState<Size | null>(null)
     // Null shows the whole page, whatever room the trays leave.
     const [moved, setMoved] = useState<StageView | null>(null)
     const [saving, setSaving] = useState(false)
+    const [nameRoom, setNameRoom] = useState(true)
     const [design, setDesign] = useState(opened.design)
     const [name, setName] = useState(opened.name)
-    const [strokeTool, setStrokeTool] = useState<StrokeTool>('pencil')
+    const [strokeTool, setStrokeTool] = useState<DrawTool>('pencil')
     const [strokeColor, setStrokeColor] = useState<string | null>(null)
-    const [strokeSizes, setStrokeSizes] = useState<Partial<Record<StrokeTool, number>>>({})
+    const [strokeSizes, setStrokeSizes] = useState<Partial<Record<DrawTool, number>>>({})
     const [outdated, setOutdated] = useState(false)
+    /** The document as the server has it, in the revision of `design`. */
+    const onServer = useRef(opened.document)
+    const [talking, setTalking] = useState(false)
+    const [met, setMet] = useState(false)
+    const [talk, setTalk] = useState<DesignTalk>({
+        conversationId: opened.conversationId,
+        changes: '',
+        working: false,
+    })
+    // An API key has no conversations of its own.
+    const ownAccount = connection?.credentials.kind === 'cookie'
+    const chat = useCachedQuery(
+        ownAccount ? queryKeys.chatStatus() : null,
+        () => readChatStatus(connection!),
+        { ttlMs: 60_000 }
+    )
+    const canTalk = ownAccount && chat.data?.enabled === true
     const keeps = opened.keeps || design !== null
     const empty = design === null && document.layers.length === 0
     const starts = useDesigns(empty)
@@ -413,8 +469,10 @@ function Workspace({
         setTray(null)
     }
 
-    /** A text left empty is no text. */
+    /** Leaves what is typed, drawn or shaped as it is. A text left empty is no text. */
     function leaveWords() {
+        pen.finish()
+        pen.leave()
         if (tray !== 'words') return
         Keyboard.dismiss()
         const layer = history.read().layers.find(item => item.id === selectedId)
@@ -465,11 +523,41 @@ function Workspace({
     const { page } = document
     const shortSide = Math.min(page.width, page.height)
     const ink = inkOf(history)
-    const strokeLook = {
-        tool: strokeTool,
+    const drawLook = {
         color:
             strokeColor ?? (selected?.kind === 'drawing' ? drawingColor(selected) : STROKE_COLOR),
-        size: strokeSizes[strokeTool] ?? strokeSize(strokeTool, page),
+        size:
+            strokeSizes[strokeTool] ??
+            (strokeTool === 'pen' ? penSize(page.width) : strokeSize(strokeTool, page)),
+    }
+    // The path being drawn shows what is chosen, and takes what is chosen next.
+    const draft = strokeTool === 'pen' ? pen.draft : null
+    const shownLook = {
+        tool: strokeTool,
+        color: draft?.stroke ?? drawLook.color,
+        size: draft?.strokeWidth ?? drawLook.size,
+    }
+    const drawing = tray === 'draw' && !saving
+    const redraft = (look: { stroke: string } | { strokeWidth: number }) => {
+        if (draft !== null)
+            history.update(
+                now => patchLayers(now, [draft.id], () => look),
+                `pen ${Object.keys(look)[0]}`
+            )
+    }
+
+    function editPoints(id: string) {
+        leaveWords()
+        setDepth(0)
+        setSelectedId(id)
+        pen.shape(id)
+        setTray('points')
+    }
+
+    function goOnDrawing() {
+        setStrokePart(null)
+        setStrokeTool('pen')
+        show('draw')
     }
 
     function addText() {
@@ -615,7 +703,10 @@ function Workspace({
     }
 
     /** Keeps the design. Someone else's newer one is never written over. */
-    async function keep(called: string, asCopy = false): Promise<ImageDesign | null> {
+    async function keep(
+        called: string,
+        { asCopy = false, quiet = false, over = design } = {}
+    ): Promise<ImageDesign | null> {
         if (saving || client === null || projectId === null) return null
         leaveWords()
         setOutdated(false)
@@ -635,18 +726,24 @@ function Workspace({
                     document: JSON.stringify(stored),
                     preview: renderPreview(shown, images),
                 },
-                asCopy ? null : design
+                asCopy ? null : over
             )
             setDesign(saved)
             setName(saved.name)
+            onServer.current = shown
             history.markSaved(shown)
-            showToast(say('image_design_saved_message'))
+            if (!quiet) showToast(say('image_design_saved_message'))
             invalidateProjectQueries(projectId)
             return saved
         } catch (caught) {
-            if (caught instanceof MobileApiError && caught.code === 'image_design_changed')
+            if (caught instanceof MobileApiError && caught.code === 'image_design_changed') {
+                // The Assistant works on this page too: what it changed is no one else's.
+                const newer =
+                    talk.conversationId !== null && over === design ? await catchUp(true) : null
+                if (newer !== null && newer !== design)
+                    return await keep(called, { quiet, over: newer })
                 setOutdated(true)
-            else setFailed(true)
+            } else setFailed(true)
             return null
         } finally {
             setSaving(false)
@@ -703,10 +800,79 @@ function Workspace({
             setName(read.design.name)
             if (from.isTemplate) return
             setDesign(read.design)
+            onServer.current = history.read()
             history.markSaved(history.read())
         } catch {
             setFailed(true)
         }
+    }
+
+    /**
+     * Brings in what was saved meanwhile, beside what was changed here and is not saved yet.
+     * Null when it has to wait: a drag or a save ends before the page changes under it.
+     */
+    async function catchUp(whileSaving = false): Promise<ImageDesign | null> {
+        if (design === null || client === null || projectId === null) return design
+        try {
+            const read = await openDesign(client, projectId, design.id)
+            const theirs = parseDocument(JSON.parse(read.document))
+            if (theirs === null) throw new Error('The design could not be read')
+            await Promise.all([images.loadAll(theirs), loadFacesOf(theirs.layers)])
+            if (history.busy() || (savingNow.current && !whileSaving)) return null
+            if (read.design.revision === design.revision) return design
+            const untouched = history.read() === onServer.current
+            const merged = mergeDocuments(onServer.current, history.read(), theirs)
+            history.update(() => refitTexts(merged))
+            onServer.current = untouched ? history.read() : theirs
+            if (untouched) history.markSaved(history.read())
+            if (name === design.name) setName(read.design.name)
+            setDesign(read.design)
+            setOutdated(false)
+            return read.design
+        } catch {
+            setFailed(true)
+            return design
+        }
+    }
+    const savingNow = useRef(saving)
+    savingNow.current = saving
+    const latestCatchUp = useRef(catchUp)
+    latestCatchUp.current = catchUp
+    const seen = useRef(talk.changes)
+    useEffect(() => {
+        if (talk.changes === '' || talk.changes === seen.current) return
+        seen.current = talk.changes
+        let retry: ReturnType<typeof setTimeout> | undefined
+        let active = true
+        const attempt = async () => {
+            if ((await latestCatchUp.current()) === null && active)
+                retry = setTimeout(() => void attempt(), 300)
+        }
+        void attempt()
+        return () => {
+            active = false
+            clearTimeout(retry)
+        }
+    }, [talk.changes])
+
+    // A picture becomes a design called as its file.
+    const pictureName = (opened.fileName ?? '')
+        .replace(/\.[^.]+$/u, '')
+        .slice(0, imageDesignNameMaxLength)
+    const beside: OpenDesign = {
+        id: design?.id ?? null,
+        keep: async () =>
+            design !== null && !history.dirty
+                ? design.id
+                : ((await keep(name || pictureName, { quiet: true }))?.id ?? null),
+        onTalk: setTalk,
+    }
+
+    function toggleAssistant() {
+        Keyboard.dismiss()
+        if (tray !== null) show(null)
+        setTalking(tray !== null || !talking)
+        setMet(true)
     }
 
     function requestClose() {
@@ -729,6 +895,7 @@ function Workspace({
         const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
             if (cropping !== null) setCropping(null)
             else if (tray !== null) show(null)
+            else if (talking) toggleAssistant()
             else if (selectedId !== null) setSelectedId(null)
             else requestClose()
             return true
@@ -767,19 +934,29 @@ function Workspace({
                 />
             )
         }
+        if (tray === 'points') return <PointsTray pen={pen} onDone={() => show(null)} />
         if (tray === 'draw') {
             return (
                 <DrawTray
-                    look={strokeLook}
+                    look={shownLook}
                     used={used}
                     page={page}
                     part={strokePart}
                     nothingToErase={!document.layers.some(({ kind }) => kind === 'drawing')}
                     onPart={setStrokePart}
                     onDone={() => show(null)}
-                    onTool={setStrokeTool}
-                    onColor={setStrokeColor}
-                    onSize={size => setStrokeSizes(sizes => ({ ...sizes, [strokeTool]: size }))}
+                    onTool={next => {
+                        pen.finish()
+                        setStrokeTool(next)
+                    }}
+                    onColor={color => {
+                        setStrokeColor(color)
+                        redraft({ stroke: color })
+                    }}
+                    onSize={size => {
+                        setStrokeSizes(sizes => ({ ...sizes, [strokeTool]: size }))
+                        redraft({ strokeWidth: size })
+                    }}
                 />
             )
         }
@@ -816,6 +993,9 @@ function Workspace({
         }
         if ((selected.kind === 'shape' || selected.kind === 'path') && tray === 'shape') {
             return <ShapeTray {...shared} layer={selected} page={page} />
+        }
+        if (selected.kind === 'path' && tray === 'line') {
+            return <LineTray history={history} layer={selected} />
         }
         if (selected.kind === 'drawing' && tray === 'color') {
             return <DrawingColorTray {...shared} layer={selected} />
@@ -878,6 +1058,11 @@ function Workspace({
         setTray(null)
     })
 
+    const pointsOf = (layer: Layer) =>
+        layer.locked
+            ? []
+            : [button('penTool', say('image_path_points_label'), () => editPoints(layer.id))]
+
     /** The tools of what is selected: the usual ones in the bar, the others under "More". */
     function toolsOf(): readonly [bar: ReactNode[], more: ReactNode[]] {
         if (selected === null) {
@@ -914,10 +1099,27 @@ function Workspace({
                     ],
                 ]
             case 'shape':
-            case 'path':
                 return [
                     [tool('shape', 'palette', studioKey('image_color_label')), position, copy, bin],
-                    [effects, opacity],
+                    [effects, opacity, ...pointsOf(selected)],
+                ]
+            case 'path':
+                return [
+                    [
+                        tool('shape', 'palette', studioKey('image_color_label')),
+                        ...pointsOf(selected),
+                        position,
+                        bin,
+                    ],
+                    [
+                        ...(selected.closed || selected.locked
+                            ? []
+                            : [button('pencil', say('image_draw_label'), goOnDrawing)]),
+                        tool('line', 'line', studioKey('image_line_label')),
+                        effects,
+                        opacity,
+                        copy,
+                    ],
                 ]
             case 'drawing':
                 return [
@@ -939,8 +1141,9 @@ function Workspace({
         }
     }
     const [bar, moreTools] = toolsOf()
-    const TITLES: Record<Exclude<Tray, 'draw'>, StudioMessageKey> = {
+    const TITLES: Record<Exclude<Tray, 'draw' | 'points'>, StudioMessageKey> = {
         shapes: studioKey('common_add'),
+        line: studioKey('image_line_label'),
         more: studioKey('image_more_label'),
         filters: studioKey('image_filters_label'),
         adjust: studioKey('image_adjust_label'),
@@ -958,6 +1161,7 @@ function Workspace({
         layers: studioKey('image_layers_label'),
     }
     const content = tray === null ? null : trayContent()
+    const shownTalk = talking && canTalk && tray === null
 
     return (
         <View style={{ flex: 1, backgroundColor: theme.background, paddingTop: insets.top }}>
@@ -969,7 +1173,15 @@ function Workspace({
                         accessibilityLabel={`${say('image_design_name_label')}, ${name || say('image_design_untitled')}`}
                         disabled={saving}
                         onPress={() => askToKeep()}
-                        style={{ flex: 1, minHeight: 44, justifyContent: 'center' }}>
+                        onLayout={({ nativeEvent }) =>
+                            setNameRoom(nativeEvent.layout.width >= NAME_ROOM)
+                        }
+                        style={{
+                            flex: 1,
+                            minHeight: 44,
+                            justifyContent: 'center',
+                            opacity: nameRoom ? 1 : 0,
+                        }}>
                         <Text
                             numberOfLines={1}
                             style={{
@@ -996,6 +1208,15 @@ function Workspace({
                     disabled={!history.canRedo || saving}
                     onPress={history.redo}
                 />
+                {canTalk ? (
+                    <HeaderButton
+                        icon="bot"
+                        label={shownTalk ? say('assistant_collapse') : say('assistant_open')}
+                        expanded={shownTalk}
+                        busy={talk.working && !shownTalk}
+                        onPress={toggleAssistant}
+                    />
+                ) : null}
                 {keeps ? (
                     <Menu
                         label={say('image_more_label')}
@@ -1009,15 +1230,29 @@ function Workspace({
                         }}
                         groups={[
                             [
+                                opened.keeps
+                                    ? {
+                                          id: 'library',
+                                          icon: 'gallery' as const,
+                                          label:
+                                              exported === document
+                                                  ? say('image_in_library_label')
+                                                  : say('image_to_library_label'),
+                                          disabled: exported === document,
+                                          onPress: () => void save(),
+                                      }
+                                    : {
+                                          id: 'keep',
+                                          icon: 'folder' as const,
+                                          label: say('image_design_keep_label'),
+                                          disabled: !history.dirty,
+                                          onPress: () => void keep(name),
+                                      },
                                 {
-                                    id: 'library',
-                                    icon: 'gallery',
-                                    label:
-                                        exported === document
-                                            ? say('image_in_library_label')
-                                            : say('image_to_library_label'),
-                                    disabled: exported === document,
-                                    onPress: () => void save(),
+                                    id: 'name',
+                                    icon: 'pen',
+                                    label: say('image_design_name_label'),
+                                    onPress: () => askToKeep(),
                                 },
                                 ...(canShareOut()
                                     ? [
@@ -1036,14 +1271,17 @@ function Workspace({
                     </Menu>
                 ) : null}
                 <ActionButton
-                    label={keeps ? say('common_save') : say('image_export_label')}
+                    // Whoever opened a picture waits for one, also once it is kept as a design.
+                    label={opened.keeps ? say('common_save') : say('image_export_label')}
                     loading={saving}
                     disabled={
                         saving ||
-                        (keeps ? !history.dirty : !history.dirty && document.layers.length <= 1)
+                        (opened.keeps
+                            ? !history.dirty
+                            : document === opened.document && document.layers.length <= 1)
                     }
                     onPress={() => {
-                        if (!keeps) void save()
+                        if (!opened.keeps) void save()
                         // The first time, it is asked for a name.
                         else if (design === null && name === '') askToKeep()
                         else void keep(name)
@@ -1054,7 +1292,7 @@ function Workspace({
             </View>
             <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
                 <View
-                    style={{ flex: 1, overflow: 'hidden' }}
+                    style={{ flex: 4, overflow: 'hidden' }}
                     onLayout={({ nativeEvent }) => {
                         const { width, height } = nativeEvent.layout
                         setStage({ width, height })
@@ -1070,7 +1308,20 @@ function Workspace({
                             picked={saving ? NONE : picked}
                             picksOf={picksOf}
                             writing={tray === 'words'}
-                            stroke={tray === 'draw' && !saving ? strokeLook : null}
+                            stroke={
+                                drawing && strokeTool !== 'pen'
+                                    ? { tool: strokeTool, ...drawLook }
+                                    : null
+                            }
+                            pen={pen}
+                            penWork={
+                                tray === 'points'
+                                    ? { kind: 'shape' }
+                                    : drawing && strokeTool === 'pen'
+                                      ? { kind: 'draw', ...drawLook }
+                                      : null
+                            }
+                            onPathClosed={() => show(null)}
                             onDrawn={id => {
                                 setSelectedId(id)
                                 setStrokePart(null)
@@ -1091,6 +1342,7 @@ function Workspace({
                                 }
                                 if (layer.kind === 'text') show(tray === 'words' ? null : 'words')
                                 else if (layer.kind === 'image') setCropping(layer.id)
+                                else if (layer.kind === 'path') editPoints(layer.id)
                             }}
                         />
                     ) : null}
@@ -1127,7 +1379,7 @@ function Workspace({
                         <ActionButton
                             variant="secondary"
                             label={say('image_design_copy_label')}
-                            onPress={() => void keep(name, true)}
+                            onPress={() => void keep(name, { asCopy: true })}
                         />
                     </View>
                 ) : null}
@@ -1136,9 +1388,29 @@ function Workspace({
                         <ErrorBanner message={say('media_editor_failed')} />
                     </View>
                 ) : null}
+                {/* Hidden, it goes on: the answer under way, and the words not sent yet. */}
+                {met && canTalk ? (
+                    <View
+                        style={{
+                            flex: 5,
+                            paddingBottom: keyboardOpen ? 0 : insets.bottom,
+                            backgroundColor: theme.background,
+                            ...(shownTalk ? {} : { display: 'none' }),
+                        }}>
+                        <AssistantChatScreen
+                            onClose={toggleAssistant}
+                            initialConversationId={talk.conversationId}
+                            openDesign={beside}
+                        />
+                    </View>
+                ) : null}
                 <View
                     pointerEvents={saving ? 'none' : 'auto'}
-                    style={{ backgroundColor: theme.surface, opacity: saving ? 0.5 : 1 }}>
+                    style={{
+                        backgroundColor: theme.surface,
+                        opacity: saving ? 0.5 : 1,
+                        ...(shownTalk ? { display: 'none' } : {}),
+                    }}>
                     {content === null ? (
                         <View style={{ paddingTop: 4, paddingBottom: 4 + insets.bottom }}>
                             <ToolRow>
@@ -1156,7 +1428,7 @@ function Workspace({
                                 paddingBottom: 8 + (keyboardOpen ? 0 : insets.bottom),
                                 gap: 10,
                             }}>
-                            {tray === null || tray === 'draw' ? null : (
+                            {tray === null || tray === 'draw' || tray === 'points' ? null : (
                                 <TrayHeader title={say(TITLES[tray])} onDone={() => show(null)} />
                             )}
                             {content}

@@ -4,6 +4,7 @@ import {
     type PathCap,
     type PathJoin,
     type PathLayer,
+    type Pen,
 } from '@postdot/image-model'
 import { Button } from '@postdot/ui/components/button'
 import { IconButton } from '@postdot/ui/components/icon-button'
@@ -16,7 +17,6 @@ import { TrashBinMinimalisticIcon } from '@solar-icons/react/linear/trash-bin-mi
 import * as m from '@/paraglide/messages.js'
 
 import type { History } from '../model/use-history'
-import type { Pen } from '../model/use-pen'
 import { NumberField } from './number-field'
 import { keepFocus, row, Section, segment, segments } from './section'
 

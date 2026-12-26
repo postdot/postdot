@@ -5,6 +5,7 @@ import {
     boxCenter,
     boxContains,
     drawOn,
+    FINGER,
     followHand,
     fromLocal,
     hitHandle,
@@ -16,6 +17,7 @@ import {
     onPath,
     normalizeDegrees,
     patchLayers,
+    pathGestures,
     pointerAngleDeg,
     resizePlacedBox,
     rotatePlacedBox,
@@ -28,6 +30,8 @@ import {
     type Guides,
     type ImageDocument,
     type Layer,
+    type PathLayer,
+    type Pen,
     type PlacedBox,
     type Point,
     type ResizeHandle,
@@ -44,7 +48,7 @@ import { GestureDetector } from 'react-native-gesture-handler'
 import type { EditorHistory } from './history'
 import type { EditorImages } from './images'
 import { boxOf, fitText, layerHeight } from './measure'
-import { paintGuides, paintSelection, turnHandle } from './overlay'
+import { paintGuides, paintPoints, paintSelection, turnHandle } from './overlay'
 import { paintDocument, paintTransparency } from './paint'
 import { useTouches, type Drag, type Pinch } from './touches'
 import { pinchView, toPage, type View } from './view'
@@ -91,7 +95,10 @@ export function Stage({
     writing,
     accent,
     stroke,
+    pen,
+    penWork,
     onDrawn,
+    onPathClosed,
     onMoved,
     onSelect,
     picksOf,
@@ -111,8 +118,15 @@ export function Stage({
     readonly accent: string
     /** What the finger draws, or null when it holds things. */
     readonly stroke: Omit<Stroke, 'points'> | null
-    /** Each time a stroke ends, with the drawing it is in. */
+    readonly pen: Pen
+    /** Whether the finger draws a path, moves the points of one, or neither. */
+    readonly penWork:
+        | { readonly kind: 'draw'; readonly color: string; readonly size: number }
+        | { readonly kind: 'shape' }
+        | null
+    /** Each time a stroke ends, or a point is placed, with what it is in. */
     readonly onDrawn: (id: string) => void
+    readonly onPathClosed: () => void
     /** Something was moved, resized or turned by hand. */
     readonly onMoved: () => void
     readonly onSelect: (id: string | null) => void
@@ -125,10 +139,23 @@ export function Stage({
     const [guides, setGuides] = useState<Guides>(NO_GUIDES)
     const guided = useRef(false)
     const held =
-        stroke === null
+        stroke === null && penWork === null
             ? document.layers.filter(layer => picked.includes(layer.id) && !layer.hidden)
             : []
     const selected = held.length === 1 ? held[0]! : null
+    // Before the first point, an open path that is picked shows the ends it can go on from.
+    const open = document.layers.find(
+        (layer): layer is PathLayer =>
+            layer.kind === 'path' && picked.length === 1 && layer.id === picked[0] && !layer.closed
+    )
+    const pointed =
+        penWork === null
+            ? null
+            : penWork.kind === 'shape'
+              ? pen.shaped
+              : (pen.draft ?? open ?? null)
+    const pickedPoints =
+        penWork?.kind === 'shape' ? pen.picked : pen.draft ? [pen.draft.points.length - 1] : []
     const several =
         held.length > 1
             ? {
@@ -153,7 +180,9 @@ export function Stage({
                     paintDocument(canvas, document, images.get)
                     canvas.restore()
                     paintGuides(canvas, guides, document.page, view)
-                    if (selected !== null) {
+                    if (pointed !== null) {
+                        paintPoints(canvas, pointed, pickedPoints, view, accent)
+                    } else if (selected !== null) {
                         paintSelection(canvas, boxOf(selected), view, accent, {
                             handles: !selected.locked && !writing,
                             edges: edgesOf(selected),
@@ -178,6 +207,8 @@ export function Stage({
             guides,
             picked.join(),
             stroke === null,
+            pointed,
+            pickedPoints.join(),
             writing,
             accent,
             size,
@@ -394,22 +425,78 @@ export function Stage({
         }
     }
 
+    /** One finger beside everything moves the page. */
+    const panning = (at: Point, onTap: () => void): Drag => ({
+        move: to => onView({ ...view, x: view.x + to.x - at.x, y: view.y + to.y - at.y }),
+        end: moved => {
+            if (!moved) onTap()
+        },
+        cancel: () => undefined,
+    })
+
+    function pointing(work: NonNullable<typeof penWork>, at: Point): Drag {
+        const point = toPage(view, at)
+        let id = pen.draft?.id ?? null
+        const paths = pathGestures({
+            history,
+            pen,
+            selection: picked,
+            ...(work.kind === 'draw'
+                ? { stroke: work.color, strokeWidth: work.size }
+                : { stroke: accent }),
+            px,
+            around: (source, own) => othersOf(source, own === null ? [] : [own]),
+            onGuides: showGuides,
+            onMarquee: () => undefined,
+            onSelect: ids => (id = ids[0] ?? null),
+            onDone: onPathClosed,
+        })
+        if (work.kind === 'shape' && paths.find(point, true) === null)
+            return panning(at, () => paths.shape(point, FINGER)?.end(false))
+        const act = work.kind === 'draw' ? paths.draw(point, FINGER) : paths.shape(point, FINGER)
+        if (act === null) return panning(at, () => undefined)
+        tick()
+        return {
+            move: to => act.move(toPage(view, to), FINGER),
+            end: moved => {
+                showGuides(NO_GUIDES)
+                if (work.kind === 'draw' && id !== null) onDrawn(id)
+                act.end(moved)
+            },
+            cancel: () => {
+                showGuides(NO_GUIDES)
+                act.cancel()
+            },
+        }
+    }
+
     function drag(at: Point): Drag {
         const point = toPage(view, at)
+        if (penWork !== null) return pointing(penWork, at)
         if (stroke !== null) return drawing(stroke, point)
         if (selected !== null && !selected.locked) {
+            // The handles of a small object leave little room beside them: held without being
+            // pulled, one is a tap on the object like any other.
+            const orTap = (pull: Drag): Drag => ({
+                ...pull,
+                end: moved => {
+                    if (moved) return pull.end(true)
+                    pull.cancel()
+                    if (boxContains(boxOf(selected), point, px(14))) onOpen(selected)
+                },
+            })
             if (isOpen(selected)) {
                 const end = endsOf(selected).findIndex(
                     ({ x, y }) => Math.hypot(x - point.x, y - point.y) <= px(26)
                 )
-                if (end >= 0) return pulling(selected, end as 0 | 1)
+                if (end >= 0) return orTap(pulling(selected, end as 0 | 1))
             } else {
                 const box = boxOf(selected)
                 const handle = turnHandle(box, view)
                 if (Math.hypot(handle.x - at.x, handle.y - at.y) <= 24)
                     return turning(selected, point)
                 const hit = hitHandle(box, point, px(24), edgesOf(selected))
-                if (hit?.mode === 'resize') return stretching(selected, hit.handle)
+                if (hit?.mode === 'resize') return orTap(stretching(selected, hit.handle))
             }
             if (boxContains(boxOf(selected), point, px(isOpen(selected) ? 14 : 0))) {
                 return moving(selected, point, true)
@@ -434,13 +521,7 @@ export function Stage({
                 return moving(several.layers[0]!, point, true)
         }
         if (under !== undefined) return moving(under, point, picked.includes(under.id))
-        return {
-            move: to => onView({ ...view, x: view.x + to.x - at.x, y: view.y + to.y - at.y }),
-            end: moved => {
-                if (!moved) onSelect(null)
-            },
-            cancel: () => undefined,
-        }
+        return panning(at, () => onSelect(null))
     }
 
     function pinch(center: Point, fingers: readonly [Point, Point]): Pinch {
