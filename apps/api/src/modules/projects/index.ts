@@ -133,6 +133,7 @@ import type { ConnectionLinkService } from '../connect/service'
 import type { DiagnosticsChecksService } from '../diagnostics/checks'
 import type { DiagnosticsReportService } from '../diagnostics/report'
 import { registerDiagnosticsRoutes } from '../diagnostics/routes'
+import { registerExtensionRoutes, type ExtensionRoutesOptions } from '../extension/routes'
 import type { EmailSettingsService } from '../email/settings'
 import { registerEmailSettingsRoutes } from '../email/settings-routes'
 import { registerErrorReportingRoutes } from '../error-reporting/routes'
@@ -401,6 +402,7 @@ export interface ProjectModuleOptions extends ProjectProviderOptions {
     readonly bestTime?: BestTimeStore
     /** The tabs people lend to the Assistant from their own browser (SPEC-031). */
     readonly lentTabs: LentTabs
+    readonly extension: ExtensionRoutesOptions
     readonly publicationFirstComments: PublicationFirstCommentService
     readonly publicationReplies: PublicationRepliesService
     readonly publicationRemoteEdit: PublicationRemoteEditService
@@ -928,8 +930,12 @@ export function createProjectModule(input: ProjectModuleOptions) {
         widenAuthenticatedElysia(pastPostsRoutes),
         options.lentTabs
     )
-    const searchRoutes = registerSearchRoutes(
+    const extensionRoutes = registerExtensionRoutes(
         widenAuthenticatedElysia(lentTabRoutes),
+        options.extension
+    )
+    const searchRoutes = registerSearchRoutes(
+        widenAuthenticatedElysia(extensionRoutes),
         options.manualStore,
         options.access,
         options.auth,

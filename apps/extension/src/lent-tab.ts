@@ -10,7 +10,9 @@ import {
     callAsPerson,
     ConnectionError,
     lentTabKey,
+    permissionFor,
     savedConnection,
+    sitesKey,
     type Connection,
 } from './connection'
 import type { PageOrder, PageOutcome } from './page/act'
@@ -36,14 +38,11 @@ export interface PressedTab {
     readonly tabId: number
     readonly address: string
     readonly title: string
+    /** Not acted upon yet. A tab taken back is not lent again by itself. */
+    readonly fresh: boolean
 }
 
-export type LendingProblem =
-    | 'lend_refused'
-    | 'lend_press'
-    | 'lend_off'
-    | 'handoff_right'
-    | 'offline'
+export type LendingProblem = 'work_refused' | 'work_left' | 'work_off' | 'work_right' | 'offline'
 
 export class LendingError extends Error {
     constructor(readonly problem: LendingProblem) {
@@ -73,9 +72,26 @@ export function cannotLend(
     return [connection.origin, connection.studio].some(own => new URL(own).hostname === hostname)
 }
 
-/** Whether the server lets this browser lend a tab: its Labs switch, and what was approved. */
-export async function canLend(): Promise<boolean> {
-    return (await callAsPerson('/api/assistant/lent-tab')).ok
+const allowedSites = async () =>
+    (await chrome.storage.local.get<Record<string, string[]>>(sitesKey))[sitesKey] ?? []
+
+/** Whether the person let the Assistant work on this site before. */
+export async function isAllowedSite(address: string): Promise<boolean> {
+    const known = webAddress(address)
+    return known !== '' && (await allowedSites()).includes(new URL(known).origin)
+}
+
+/**
+ * Lets the Assistant work on a site from now on. To call in the press itself. Firefox ends the
+ * access of a press at the next page, so there the browser asks for the site, once. Whoever says no
+ * keeps the page they are on.
+ */
+export async function allowSite(address: string): Promise<void> {
+    const { origin } = new URL(address)
+    if ('sidebarAction' in chrome)
+        await chrome.permissions.request(permissionFor(origin)).catch(() => false)
+    const sites = await allowedSites()
+    if (!sites.includes(origin)) await chrome.storage.local.set({ [sitesKey]: [...sites, origin] })
 }
 
 const send = (body: object, signal?: AbortSignal): RequestInit => ({
@@ -116,10 +132,12 @@ async function mark(tab: LentTab, lent: boolean) {
 }
 
 /** Lends the tab the person pressed the icon on. */
-export async function lendTab(pressed: PressedTab): Promise<void> {
+export async function lendTab(
+    pressed: Pick<PressedTab, 'tabId' | 'address' | 'title'>
+): Promise<void> {
     const connection = await savedConnection()
     if (connection === null) throw new ConnectionError('session_ended')
-    if (cannotLend(pressed.address, connection)) throw new LendingError('lend_refused')
+    if (cannotLend(pressed.address, connection)) throw new LendingError('work_refused')
     const { origin } = new URL(pressed.address)
     // The browser ended its access if the tab went to another site since the press.
     const [seen] = await chrome.scripting
@@ -132,9 +150,9 @@ export async function lendTab(pressed: PressedTab): Promise<void> {
             }),
         })
         .catch(() => [])
-    if (seen?.result?.origin !== origin) throw new LendingError('lend_press')
+    if (seen?.result?.origin !== origin) throw new LendingError('work_left')
     // The same Studio under another address than the one this browser is connected to.
-    if (seen.result.name === 'Postdot Studio') throw new LendingError('lend_refused')
+    if (seen.result.name === 'Postdot Studio') throw new LendingError('work_refused')
     const response = await callAsPerson(
         '/api/assistant/lent-tab',
         send({ url: pressed.address, title: pressed.title.slice(0, 300) })
@@ -147,11 +165,11 @@ export async function lendTab(pressed: PressedTab): Promise<void> {
         const code = answer.error?.code
         throw new LendingError(
             code === 'labs_feature_disabled'
-                ? 'lend_off'
+                ? 'work_off'
                 : code === 'insufficient_api_key_permissions'
-                  ? 'handoff_right'
+                  ? 'work_right'
                   : code === 'site_refused'
-                    ? 'lend_refused'
+                    ? 'work_refused'
                     : 'offline'
         )
     }
@@ -219,8 +237,11 @@ async function picture(tab: LentTab): Promise<string | null> {
     const windowId = await inFront()
     if (windowId === null) return null
     const size = await inPage(tab.tabId, () => [innerWidth, innerHeight] as const, [])
-    const taken = await chrome.tabs.captureVisibleTab(windowId, { format: 'jpeg', quality: 80 })
-    if ((await inFront()) !== windowId || size === undefined) return null
+    // Firefox only allows it on the page where the icon was pressed.
+    const taken = await chrome.tabs
+        .captureVisibleTab(windowId, { format: 'jpeg', quality: 80 })
+        .catch(() => null)
+    if (taken === null || (await inFront()) !== windowId || size === undefined) return null
     const bitmap = await createImageBitmap(await (await fetch(taken)).blob())
     // One pixel for one pixel of the page, so a place in the picture is a place in the page.
     const canvas = new OffscreenCanvas(size[0], size[1])

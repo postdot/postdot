@@ -420,6 +420,39 @@ export function createPageActions() {
         if (target !== null) anchor!.setAttribute('target', target)
     }
 
+    /** All that a field holds. Firefox selects the whole page instead while its window is behind. */
+    function selectContent(element: Element) {
+        if (isTextField(element)) {
+            element.select()
+            return
+        }
+        const range = document.createRange()
+        range.selectNodeContents(element)
+        const selection = getSelection()
+        selection?.removeAllRanges()
+        selection?.addRange(range)
+        // Editors that keep a selection of their own hear of it before the text comes, not after.
+        document.dispatchEvent(new Event('selectionchange'))
+    }
+
+    /**
+     * Writes at the cursor the way the browser itself does, which pages and their frameworks follow
+     * as typing. Chromium gives an editor several lines as one, so there they are pasted instead.
+     */
+    function insert(element: Element, text: string): boolean {
+        if (text === '') return document.execCommand('delete')
+        if (text.includes('\n') && !isTextField(element)) {
+            const clipboardData = new DataTransfer()
+            clipboardData.setData('text/plain', text)
+            const init = { clipboardData, bubbles: true, cancelable: true, composed: true }
+            const paste = new ClipboardEvent('paste', init)
+            // Firefox leaves such an event empty, and needs none.
+            const carried = paste.clipboardData?.getData('text/plain') === text
+            if (carried && !element.dispatchEvent(paste)) return true
+        }
+        return document.execCommand('insertText', false, text)
+    }
+
     function write(order: PageOrder) {
         const element = order.ref === undefined ? focused() : find(order)
         const text = order.text ?? ''
@@ -440,10 +473,8 @@ export function createPageActions() {
         if (!isTextField(element) && !isEditable(element)) throw new Refusal('not_a_field')
         element.scrollIntoView({ block: 'center', behavior: 'instant' })
         element.focus()
-        if (order.ref !== undefined) document.execCommand('selectAll')
-        // The browser's own way to write: pages and their frameworks follow it as typing.
-        const command = text === '' ? 'delete' : 'insertText'
-        if (document.execCommand(command, false, text)) return
+        if (order.ref !== undefined) selectContent(element)
+        if (insert(element, text)) return
         // Some fields, such as a date, only take a value.
         if (!(element instanceof HTMLInputElement)) throw new Refusal('not_a_field')
         element.value = text
@@ -477,8 +508,10 @@ export function createPageActions() {
     /** What the browser would do after a real key. A key made by a script does nothing itself. */
     function follow({ key, control, meta }: Key, element: Element | null) {
         const writes = element !== null && (isTextField(element) || isEditable(element))
-        if ((control || meta) && key.toLowerCase() === 'a') document.execCommand('selectAll')
-        else if (control || meta) return
+        if ((control || meta) && key.toLowerCase() === 'a') {
+            if (writes) selectContent(element)
+            else document.execCommand('selectAll')
+        } else if (control || meta) return
         else if (key === 'Enter' && element !== null) {
             if (element instanceof HTMLTextAreaElement || isEditable(element))
                 document.execCommand('insertLineBreak')

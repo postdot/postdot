@@ -295,6 +295,10 @@ export function requiredApiKeyCapability(
         return null
     }
 
+    // The browser extension asks to show Studio in its panel (SPEC-031).
+    if (segments[1] === 'extension')
+        return segments[2] === 'studio-frame' && normalizedMethod === 'POST' ? 'browser:lend' : null
+
     if (segments[1] === 'assistant') {
         if (segments.length === 3 && segments[2] === 'search' && normalizedMethod === 'GET')
             return 'conversation:read'

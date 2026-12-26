@@ -26,6 +26,7 @@ import {
 } from '@/components/assistant-workspace-controls'
 import { DashboardHeader } from '@/components/dashboard-header'
 import { DashboardSidebar, workspaceSection } from '@/components/dashboard-sidebar'
+import { ExtensionHandover } from '@/components/extension-handover'
 import { PaneErrorBoundary } from '@/components/pane-error-boundary'
 import { PaneLoadingSurface } from '@/components/pane-loading-surface'
 import { RecoveryNotice } from '@/components/recovery-settings'
@@ -37,6 +38,7 @@ import {
 } from '@/lib/assistant-layout'
 import { clampBrowserWidth } from '@/lib/browser-panel'
 import { useDashboardGlobal, useIsLabsFeatureEnabled } from '@/lib/dashboard-context'
+import { inExtensionPanel } from '@/lib/extension-panel'
 import { useLanguage } from '@/lib/i18n'
 import { isInstallationSettingsSection } from '@/lib/installation-settings'
 import { lazyPane } from '@/lib/lazy-pane'
@@ -341,6 +343,7 @@ export function DashboardShell({
                 {m.nav_skip_to_content_label()}
             </a>
             {workspace.enabled && <AssistantWorkspaceStatus />}
+            {inExtensionPanel && <ExtensionHandover />}
             <CadenceConfirmationDialog channels={channels} />
             <DashboardSidebar
                 activeSection={activeSection}

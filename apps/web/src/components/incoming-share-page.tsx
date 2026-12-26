@@ -29,6 +29,7 @@ import { detectDefaultProjectTimeZone } from '@/lib/date-time'
 import { useLanguage } from '@/lib/i18n'
 import {
     discardIncomingShare,
+    onIncomingShare,
     readIncomingShare,
     seedComposer,
     sharedFileProblem,
@@ -51,11 +52,15 @@ export function IncomingSharePage({ missed }: { readonly missed: boolean }) {
     useEffect(() => {
         if (missed) return
         let live = true
-        void readIncomingShare().then(found => {
-            if (live) setShare(found)
-        })
+        const read = () =>
+            void readIncomingShare().then(found => {
+                if (live) setShare(found)
+            })
+        read()
+        const stop = onIncomingShare(read)
         return () => {
             live = false
+            stop()
         }
     }, [missed])
 
@@ -82,7 +87,7 @@ export function IncomingSharePage({ missed }: { readonly missed: boolean }) {
                     <Skeleton className="h-9 w-56" />
                 </SkeletonRegion>
             ) : (
-                <ShareForm share={share} />
+                <ShareForm key={share.sharedAt} share={share} />
             )}
         </PageFrame>
     )

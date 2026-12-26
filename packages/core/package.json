@@ -15,6 +15,7 @@
         "./assistant-gestures": "./src/assistant-gestures.ts",
         "./assistant-models": "./src/assistant-models.ts",
         "./assistant-settings-forms": "./src/assistant-settings-forms.ts",
+        "./extension-panel": "./src/extension-panel.ts",
         "./channel-rules": "./src/channel-rules/index.ts",
         "./csv-import": "./src/csv-import.ts",
         "./diagnostics-agent-prompt": "./src/diagnostics-agent-prompt.ts",

@@ -78,8 +78,16 @@ import {
 import { copyToClipboard } from '@/lib/clipboard'
 import { composerBridgeCandidateText } from '@/lib/composer-assistant-bridge'
 import { useDashboardGlobal, useIsLabsFeatureEnabled } from '@/lib/dashboard-context'
+import {
+    inExtensionPanel,
+    pictureName,
+    takeHandover,
+    usePanelHandover,
+    usePanelTab,
+} from '@/lib/extension-panel'
 import { formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
+import { withSharedText } from '@/lib/incoming-share'
 import * as m from '@/paraglide/messages.js'
 
 const actionLabels: Record<string, () => string> = {
@@ -136,15 +144,15 @@ const actionLabels: Record<string, () => string> = {
     list_review_links: m.assistant_action_list_review_links,
     create_review_link: m.assistant_action_create_review_link,
     revoke_review_link: m.assistant_action_revoke_review_link,
-    tab_read: m.assistant_approval_lent_tab_label,
-    tab_open: m.assistant_approval_lent_tab_label,
-    tab_upload: m.assistant_approval_lent_tab_label,
-    tab_wait: m.assistant_approval_lent_tab_label,
-    tab_screenshot: m.assistant_approval_lent_tab_label,
-    tab_type: m.assistant_action_browser_type,
-    tab_submit: m.assistant_action_browser_submit,
-    tab_click: m.assistant_action_browser_click,
-    tab_press: m.assistant_action_browser_press,
+    tab_read: m.assistant_action_tab_read_label,
+    tab_open: m.assistant_action_tab_open_label,
+    tab_upload: m.assistant_action_tab_write_label,
+    tab_wait: m.assistant_action_tab_read_label,
+    tab_screenshot: m.assistant_action_tab_read_label,
+    tab_type: m.assistant_action_tab_write_label,
+    tab_submit: m.assistant_action_tab_press_label,
+    tab_click: m.assistant_action_tab_press_label,
+    tab_press: m.assistant_action_tab_press_label,
     browser_submit: m.assistant_action_browser_submit,
     browser_click: m.assistant_action_browser_click,
     browser_press: m.assistant_action_browser_press,
@@ -327,6 +335,21 @@ export function AssistantConversation({
             setChangingModel(false)
         }
     }
+    const handover = usePanelHandover()
+    useEffect(() => {
+        if (handover?.to !== 'assistant' || !visible) return
+        takeHandover(handover)
+        const { picture, text } = handover
+        setDraft(withSharedText(draft, text))
+        // Once the words are in the editor, or they would replace the picture.
+        if (picture !== null && projectId !== null)
+            requestAnimationFrame(() =>
+                composerRef.current?.uploadFiles([
+                    new File([picture], pictureName(picture.type), { type: picture.type }),
+                ])
+            )
+        composerRef.current?.focus()
+    }, [handover, visible, draft, projectId, setDraft])
     const [sending, setSending] = useState(false)
     const [acceptedChoice, setAcceptedChoice] = useState<{
         conversationId: string
@@ -393,6 +416,7 @@ export function AssistantConversation({
                 ...(choice ? { choiceEntryId: choice.entryId } : {}),
                 ...(projectId === null ? {} : { projectId }),
                 ...(designId === undefined ? {} : { designId }),
+                ...(inExtensionPanel ? { inExtension: true } : {}),
             })
             if (response.ok) {
                 readingPosition.current = Infinity
@@ -1106,16 +1130,28 @@ function CopyAnswerButton({ text }: { readonly text: string }) {
 
 /** An empty conversation shows what can be asked. A press writes it; the person sends it. */
 function AssistantWelcome({ onSuggest }: { readonly onSuggest: (text: string) => void }) {
-    const suggestions = [
-        m.assistant_suggest_week_label(),
-        m.assistant_suggest_attention_label(),
-        m.assistant_suggest_best_label(),
-        m.assistant_suggest_draft_label(),
-    ]
+    const tab = usePanelTab()
+    const suggestions =
+        tab === null
+            ? [
+                  m.assistant_suggest_week_label(),
+                  m.assistant_suggest_attention_label(),
+                  m.assistant_suggest_best_label(),
+                  m.assistant_suggest_draft_label(),
+              ]
+            : [
+                  m.assistant_suggest_page_write_label(),
+                  m.assistant_suggest_page_reply_label(),
+                  m.assistant_suggest_page_draft_label(),
+              ]
     return (
         <div className="flex min-h-[min(60dvh,30rem)] flex-col items-center justify-center gap-6 text-center">
             <BotIcon aria-hidden="true" className="size-8 text-muted-foreground" />
-            <p className="font-heading text-xl font-semibold text-balance">{m.assistant_empty()}</p>
+            <p className="font-heading text-xl font-semibold text-balance">
+                {tab === null
+                    ? m.assistant_empty()
+                    : m.assistant_empty_page_title({ site: tab.host })}
+            </p>
             <ul
                 aria-label={m.assistant_suggestions_label()}
                 className="flex max-w-lg flex-wrap justify-center gap-2">

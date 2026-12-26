@@ -7,7 +7,11 @@ import {
     createNetworkControlledBinaryFetcher,
     createNetworkControlledFetcher,
 } from '@postdot/custom-http'
-import { createProjectArchiveStore, createResourceLifecycleStore } from '@postdot/db'
+import {
+    createOAuthStore,
+    createProjectArchiveStore,
+    createResourceLifecycleStore,
+} from '@postdot/db'
 import {
     createFeedStore,
     createNotificationEmailStore,
@@ -122,6 +126,7 @@ import { createSafeProblemRecorder } from './modules/diagnostics/problem-recorde
 import { createPostdotAuthEmailDelivery } from './modules/email/delivery'
 import { createEmailSettingsService } from './modules/email/settings'
 import { createProjectExportRuntime } from './modules/exports/export-runtime'
+import { createStudioFrames } from './modules/extension/studio-frame'
 import { createFeedFetcher, createFeedRuntime } from './modules/feeds/feed-runtime'
 import { createGifSettingsService } from './modules/gif'
 import { createGifDownloader, gifDownloadLimits } from './modules/gif/download'
@@ -1651,7 +1656,16 @@ export async function assembleProductionApp(
     }
     const app =
         config.environment === 'production' && config.web.enabled
-            ? baseApp.use(await createWebAssets(config.web.assetsDirectory, errorReporting))
+            ? baseApp.use(
+                  await createWebAssets(
+                      config.web.assetsDirectory,
+                      errorReporting,
+                      createStudioFrames({
+                          store: createOAuthStore(database),
+                          secret: config.auth.secret,
+                      })
+                  )
+              )
             : baseApp
     dependencies.stopServer = () => app.stop()
 

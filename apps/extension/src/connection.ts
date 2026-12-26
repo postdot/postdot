@@ -1,7 +1,6 @@
 import { normalizeServerUrl } from '@postdot/core/server-url'
 
 import { webAddress } from './capture'
-import { forgetHandoffs } from './handoff'
 
 /**
  * The connection to one Postdot: how it is approved, kept, renewed and ended (SPEC-031). Only the
@@ -46,9 +45,14 @@ export const addressKey = 'address'
 /** The tab lent to the Assistant (`lent-tab.ts`). It never outlives the connection. */
 export const lentTabKey = 'lent'
 
-/** Never `publication:dispatch`: what this extension holds cannot publish. */
-const scope =
-    'project:read publication:manage publication:record media:manage browser:lend offline_access'
+/**
+ * To read the files the Assistant puts in a page, and to lend it a tab. Everything else is done in
+ * Studio, with the session of the person: what this extension holds cannot write nor publish.
+ */
+const scope = 'project:read browser:lend offline_access'
+
+/** The sites where the person let the Assistant work. */
+export const sitesKey = 'sites'
 
 /** Reads an address typed by the person. */
 export function serverOrigin(typed: string): string {
@@ -244,9 +248,17 @@ export async function disconnect(): Promise<void> {
         form({ token: connection.refreshToken, client_id: connection.clientId })
     ).catch(() => undefined)
     await forgetRegistration(connection)
-    await chrome.storage.local.remove(connectionKey)
-    await forgetHandoffs().catch(() => undefined)
-    await chrome.permissions.remove(permissionFor(connection.origin)).catch(() => undefined)
+    await forgetConnection()
+    // The browser takes back every site too, the server's own included.
+    const { origins = [] } = await chrome.permissions.getAll().catch(() => ({ origins: [] }))
+    if (origins.length > 0) await chrome.permissions.remove({ origins }).catch(() => undefined)
+}
+
+/** Nothing of a connection outlives it: the tab, what was handed over, the sites allowed. */
+async function forgetConnection(): Promise<void> {
+    await chrome.storage.local.remove([connectionKey, sitesKey])
+    const kept = Object.keys(await chrome.storage.session.get(null))
+    if (kept.length > 0) await chrome.storage.session.remove(kept)
 }
 
 /**
@@ -274,9 +286,7 @@ async function liveConnection(refused?: string): Promise<Connection> {
             // Only a clear refusal ends the connection. A server that is starting does not.
             if (response.status !== 400 && response.status !== 401)
                 throw new ConnectionError('offline')
-            await chrome.storage.session.remove(lentTabKey).catch(() => undefined)
-            await chrome.storage.local.remove(connectionKey)
-            await forgetHandoffs().catch(() => undefined)
+            await forgetConnection()
             throw new ConnectionError('session_ended')
         }
         const renewed = { ...connection, ...tokens }

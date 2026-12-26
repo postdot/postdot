@@ -38,6 +38,7 @@ import {
     type BrowserPanelPreferences,
 } from '@/lib/browser-panel'
 import { useIsLabsFeatureEnabled } from '@/lib/dashboard-context'
+import { inExtensionPanel } from '@/lib/extension-panel'
 import type { ProjectRealtimeEventSourceLike } from '@/lib/project-realtime'
 import {
     listSharedConversations,
@@ -65,13 +66,17 @@ type AssistantAvailability =
 
 const workspaceRetryMs = [2_000, 5_000, 15_000, 30_000, 60_000] as const
 const workspaceWatchdogMs = 45_000
+const warmConversationMs = 30 * 60_000
 
 function useWorkspace(userId: string) {
     const router = useRouter()
     const client = useQueryClient()
     const historyKey = ['assistant-history', userId] as const
     const statusKey = ['assistant-status', userId] as const
-    const [mode, setMode] = useState<'studio' | 'assistant'>('studio')
+    const [mode, setMode] = useState<'studio' | 'assistant'>(
+        // In the extension, the Assistant is what the person came for.
+        inExtensionPanel ? 'assistant' : 'studio'
+    )
     const [paneOpen, setPaneOpen] = useState(false)
     const [lent, setLent] = useState(false)
     const lendConversation = useCallback(() => {
@@ -178,7 +183,10 @@ function useWorkspace(userId: string) {
     }, [])
     const browserClosedDuringTurn = useRef(false)
     const seenBrowserTools = useRef(new Set<string>())
-    const studio = useRef({ href: '', scroll: 0 })
+    const studio = useRef({
+        href: inExtensionPanel ? router.state.location.href : '',
+        scroll: 0,
+    })
     const besidePage = useRef({ href: '', scroll: 0 })
     const restoreScroll = useRef<number | null>(null)
     const readingPosition = useRef(Infinity)
@@ -212,6 +220,16 @@ function useWorkspace(userId: string) {
         enabled,
         queryFn: () => assistantRequest<{ conversations: AssistantHistoryRow[] }>('/conversations'),
     })
+    // In the extension, another page is another subject: only a conversation still warm goes on, for
+    // the person who closed the panel and opened it again.
+    const arrived = useRef(!inExtensionPanel)
+    useEffect(() => {
+        const [latest] = history.data?.conversations ?? []
+        if (arrived.current || history.data === undefined) return
+        arrived.current = true
+        if (latest !== undefined && Date.now() - latest.updatedAt > warmConversationMs)
+            setNewConversation(true)
+    }, [history.data])
     const searching = enabled && trimmedSearch !== '' && searchQuery === trimmedSearch
     const results = useQuery({
         queryKey: ['assistant-history-search', userId, searchQuery],
@@ -505,7 +523,7 @@ function useWorkspace(userId: string) {
         newConversation,
         conversationId,
     ])
-    const [visited, setVisited] = useState(false)
+    const [visited, setVisited] = useState(inExtensionPanel)
     const [pageVisible, setPageVisible] = useState(() => document.visibilityState === 'visible')
     useEffect(() => {
         let leaving: ReturnType<typeof setTimeout> | undefined

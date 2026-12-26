@@ -160,7 +160,11 @@ export function OAuthConsentPanel({
                 ])
                 if (cancelled) return
                 setDetail(loadedDetail)
-                setProjects(projectResponse.projects)
+                setProjects(
+                    projectResponse.projects.filter(({ id }) =>
+                        loadedDetail.grantableProjectIds.includes(id)
+                    )
+                )
                 setState('ready')
             } catch (caughtError) {
                 if (cancelled) return
@@ -225,7 +229,16 @@ export function OAuthConsentPanel({
                 setState('unavailable')
                 return
             }
-            setError(formatApiError(caughtError))
+            // Access was taken away while this page was open.
+            const refused =
+                caughtError instanceof ApiError && caughtError.code === 'invalid_project_access'
+                    ? projects.find(({ id }) => caughtError.blockers.includes(id))
+                    : undefined
+            setError(
+                refused === undefined
+                    ? formatApiError(caughtError)
+                    : m.oauth_consent_project_refused_error({ project: refused.name })
+            )
         } finally {
             setPending(false)
         }
