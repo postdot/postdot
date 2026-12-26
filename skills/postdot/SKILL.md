@@ -2,9 +2,9 @@
 name: postdot
 description: Use Postdot to inspect projects and channels, prepare publication drafts, media and designs (editable pictures), request review, schedule authorized publications and inspect their outcomes. For installing Postdot use postdot-self-host; for investigating failures use postdot-troubleshoot. This skill covers the HTTP API and points to MCP and CLI equivalents, including webhooks, channel rule upgrades, Diagnostics, assistant provider connections, dictation settings and platform application usage. Includes HTTP helpers; the CLI is distributed separately as @postdot/cli.
 metadata:
-  version: "0.1.1"
-  application-version: "0.13.0"
-  source-compatibility: "0.13.0"
+    version: '0.1.1'
+    application-version: '0.13.0'
+    source-compatibility: '0.13.0'
 ---
 
 # Use Postdot
@@ -35,7 +35,7 @@ Postdot development checkout and Bun are not required.
 
 Keys authenticate as their owner, within current project roles, project scope
 and action ceilings. `project:read` permits inspection; `publication:manage`
-permits drafts and review requests; `publication:approve` permits approving or
+permits drafts and review requests (`publication:draft`, from 0.14, drafts only); `publication:approve` permits approving or
 rejecting review requests; `publication:dispatch` permits executable
 scheduling/retry; `publication:delete` permits moving posts to the trash,
 restoring them and deleting them permanently; `publication:remove_remote`
