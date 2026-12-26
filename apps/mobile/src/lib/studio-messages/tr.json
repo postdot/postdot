@@ -546,7 +546,7 @@
     "assistant_settings_max_turns": "Yanıt başına adım",
     "assistant_settings_max_turns_hint": "Bir yanıtın durmadan önce Postdot’u kaç kez kullanabileceği.",
     "assistant_settings_meta_key_hint": "Kullandıkça öde anahtarı kullanın. Meta, Muse Code aboneliğinin anahtarını yalnızca Muse Code için ayırır.",
-    "assistant_settings_mistral_key_hint": "Mistral Pro, Max ve Team planları aylık bir API hakkı içerir; Postdot bu hakkı kullanır.",
+    "assistant_settings_mistral_key_hint": "Mistral Pro, Max ve Team planları aylık bir API hakkı içerir. Postdot bu hakkı kullanır.",
     "assistant_settings_model": "Model",
     "assistant_settings_model_hint_catalog": "Listeden seçin veya daha yeni bir modelin adını yazın.",
     "assistant_settings_provider": "Sağlayıcı",
