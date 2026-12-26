@@ -219,7 +219,10 @@ export async function waitForStartupReachability(
         }
         attempts += 1
         try {
-            await answerWithin(options.probe(), options.probeTimeoutMs ?? defaultStartupProbeTimeoutMs)
+            await answerWithin(
+                options.probe(),
+                options.probeTimeoutMs ?? defaultStartupProbeTimeoutMs
+            )
             return { status: 'reachable' }
         } catch (error) {
             if (options.signal?.aborted) {
