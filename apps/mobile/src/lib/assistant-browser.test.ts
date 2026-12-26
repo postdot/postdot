@@ -354,3 +354,38 @@ test('shows one picture a second where the live view cannot pass', async () => {
     socket().tell(page(HOME))
     expect(view.snapshot()).toMatchObject({ still: false, connected: true })
 })
+
+test('releases a still-mode lease and retakes over the live stream when it returns', async () => {
+    const { view, socket, asked, give } = await start({
+        answer: (path, { body }) =>
+            path === '/api/assistant/browser'
+                ? {
+                      image: 'anBlZw==',
+                      url: HOME,
+                      control: { state: 'taken', ownedByCaller: true },
+                      ...((body as Sent).action === 'take' ? { leaseToken: 'still' } : {}),
+                  }
+                : undefined,
+    })
+    socket().open()
+    socket().drop()
+    await new Promise(resolve => setTimeout(resolve, 1_050))
+    socket().drop()
+    await soon()
+    view.take()
+    await soon()
+    expect(view.snapshot()).toMatchObject({ still: true, owned: true })
+
+    // The live stream recovers while the server still holds this phone's still-mode lease.
+    view.setVisible(true)
+    socket().open()
+    socket().tell(page(HOME, taken))
+    await soon()
+    const releases = asked
+        .map(({ body }) => body as Sent)
+        .filter(body => body?.action === 'release')
+    expect(releases).toEqual([expect.objectContaining({ action: 'release', leaseToken: 'still' })])
+    expect(socket().of('take')).toHaveLength(1)
+    await give()
+    expect(view.snapshot()).toMatchObject({ still: false, owned: true })
+})

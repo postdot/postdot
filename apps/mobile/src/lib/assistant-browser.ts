@@ -480,22 +480,54 @@ export function createBrowserView({
                     message.state === 'busy' ? { queueBusy: true } : { queueCancelled: true }
                 )
             }
-            case 'state':
+            case 'state': {
                 // Only now is the line good: a server that answers may still not reach the page.
                 attempts = 0
+                let stillLease: string | null = null
                 if (now.still) {
                     clearInterval(stillPoll)
                     now = { ...now, still: false }
-                    if (token !== null) setToken(null)
+                    if (token !== null) {
+                        stillLease = token
+                        setToken(null)
+                    }
                 }
                 setLive(message as BrowserStreamState)
-                if (droppedInControlAt > 0) {
+                if (stillLease !== null) {
+                    void request(
+                        connection,
+                        '/api/assistant/browser',
+                        {
+                            method: 'POST',
+                            withOrigin: true,
+                            body: {
+                                projectId,
+                                profile: 'default',
+                                action: 'release',
+                                clientId,
+                                leaseToken: stillLease,
+                            },
+                        },
+                        STILL_MS
+                    )
+                        .then(() => {
+                            if (
+                                running &&
+                                !now.still &&
+                                !now.owned &&
+                                !isActing(now, assistantBusy)
+                            )
+                                void take()
+                        })
+                        .catch(() => undefined)
+                } else if (droppedInControlAt > 0) {
                     const free = now.live?.control?.state !== 'taken'
                     const recent = Date.now() - droppedInControlAt < RETAKE_MS
                     droppedInControlAt = 0
                     if (free && recent && !isActing(now, assistantBusy)) void take()
                 }
                 return settled()
+            }
             case 'control': {
                 const lease = words(message.leaseToken)
                 if (lease !== undefined) token = lease
