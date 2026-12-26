@@ -2486,7 +2486,7 @@ function CompactMediaPreview({
                     variant="ghost"
                     size="icon-xs"
                     disabled={disabled}
-                    className="absolute -top-1.5 -right-1.5 z-10 size-5 rounded-full bg-surface-overlay/95 text-foreground shadow-field hover:bg-surface-raised hover:text-destructive [&_svg]:size-3"
+                    className="absolute -top-1.5 -right-1.5 z-10 size-5 rounded-full bg-surface-overlay/95 text-foreground shadow-field hover:bg-surface-raised hover:text-destructive-foreground [&_svg]:size-3"
                     label={m.media_remove({ filename })}
                     onClick={() => onRemove(selection.assetId)}>
                     <CloseIcon aria-hidden="true" />

@@ -337,12 +337,14 @@ export function CustomHttpConnectionDialog({
                             {!profile.isPending &&
                             !profile.isError &&
                             authenticationKinds.length === 0 ? (
-                                <p role="alert" className="text-sm text-destructive">
+                                <p role="alert" className="text-sm text-destructive-foreground">
                                     {m.profile_definition_invalid()}
                                 </p>
                             ) : null}
                             {profile.isError ? (
-                                <div role="alert" className="grid gap-2 text-sm text-destructive">
+                                <div
+                                    role="alert"
+                                    className="grid gap-2 text-sm text-destructive-foreground">
                                     <p>{formatApiError(profile.error)}</p>
                                     <Button
                                         type="button"
@@ -354,7 +356,7 @@ export function CustomHttpConnectionDialog({
                                 </div>
                             ) : null}
                             {error ? (
-                                <p role="alert" className="text-sm text-destructive">
+                                <p role="alert" className="text-sm text-destructive-foreground">
                                     {error}
                                 </p>
                             ) : null}

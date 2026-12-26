@@ -663,7 +663,9 @@ export function AssistantModelPicker({
                                     </p>
                                 ) : null}
                                 {settings.isError ? (
-                                    <p role="alert" className="p-2 text-xs text-destructive">
+                                    <p
+                                        role="alert"
+                                        className="p-2 text-xs text-destructive-foreground">
                                         {m.assistant_manage_models_failed()}
                                     </p>
                                 ) : null}

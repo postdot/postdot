@@ -287,7 +287,7 @@ export function NotificationEventsGrid({
                 </>
             )}
             {error !== null ? (
-                <p role="alert" className="pb-3 text-sm text-destructive">
+                <p role="alert" className="pb-3 text-sm text-destructive-foreground">
                     {error}
                 </p>
             ) : null}

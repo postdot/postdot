@@ -793,7 +793,7 @@ export default function SharedAssistantPanel({
             </div>
             <div className="mx-auto w-full max-w-[46rem] px-4 pb-4 sm:px-6">
                 {error ? (
-                    <p role="alert" className="my-2 text-sm text-destructive">
+                    <p role="alert" className="my-2 text-sm text-destructive-foreground">
                         {error}
                     </p>
                 ) : null}
@@ -1065,7 +1065,7 @@ export default function SharedAssistantPanel({
                             />
                         ) : null}
                         {error ? (
-                            <p role="alert" className="text-sm text-destructive">
+                            <p role="alert" className="text-sm text-destructive-foreground">
                                 {error}
                             </p>
                         ) : null}

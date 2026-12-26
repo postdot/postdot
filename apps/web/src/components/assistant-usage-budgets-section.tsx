@@ -389,7 +389,7 @@ export function AssistantAutomationsPauseRow({
                 />
             </SettingsCard>
             {error ? (
-                <p className="mt-2 text-sm text-destructive" role="alert">
+                <p className="mt-2 text-sm text-destructive-foreground" role="alert">
                     {error}
                 </p>
             ) : null}

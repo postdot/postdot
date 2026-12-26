@@ -265,7 +265,7 @@ export function PublicationPlatformReview({
                     </div>
                 )}
                 {error ? (
-                    <p role="alert" className="text-sm text-destructive">
+                    <p role="alert" className="text-sm text-destructive-foreground">
                         {error}
                     </p>
                 ) : null}

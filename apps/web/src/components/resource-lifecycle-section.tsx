@@ -461,7 +461,7 @@ export function ResourceLifecycleSection({
                             <QueryErrorState onRetry={() => void impact.refetch()} />
                         ) : null}
                         {error && (
-                            <p role="alert" className="text-sm text-destructive">
+                            <p role="alert" className="text-sm text-destructive-foreground">
                                 {error}
                             </p>
                         )}

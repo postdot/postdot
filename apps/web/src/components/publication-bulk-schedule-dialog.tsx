@@ -117,7 +117,7 @@ export function PublicationBulkScheduleDialog({
                         popoverSide="top"
                     />
                     {scheduleError !== null ? (
-                        <p className="text-sm text-destructive" role="alert">
+                        <p className="text-sm text-destructive-foreground" role="alert">
                             {scheduleError}
                         </p>
                     ) : null}

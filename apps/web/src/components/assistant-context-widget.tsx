@@ -20,7 +20,7 @@ const RING_RADIUS = 7.5
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS
 
 function toneStrokeClass(tone: ContextUsageMetrics['tone']): string {
-    if (tone === 'critical') return 'text-destructive'
+    if (tone === 'critical') return 'text-destructive-foreground'
     if (tone === 'attention') return 'text-state-attention'
     return 'text-primary'
 }

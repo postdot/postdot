@@ -91,7 +91,7 @@ export function RecoverySettings() {
                 />
             </SettingsCard>
             {error && (
-                <p role="alert" className="text-sm text-destructive">
+                <p role="alert" className="text-sm text-destructive-foreground">
                     {m.recovery_resume_failed()}
                 </p>
             )}

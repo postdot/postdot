@@ -385,7 +385,7 @@ export function AssistantDictation({
                     size="icon"
                     variant="ghost"
                     label={m.assistant_dictation_stop()}
-                    className="rounded-md text-destructive hover:bg-destructive/10 hover:text-destructive"
+                    className="rounded-md text-destructive-foreground hover:bg-destructive/10 hover:text-destructive-foreground"
                     onClick={() => stop(true)}>
                     <StopIcon aria-hidden="true" />
                 </IconButton>
@@ -475,7 +475,7 @@ function DictationSetupDialog({
                 ) : settingsQuery.isError ? (
                     <>
                         <div className="space-y-3 py-2">
-                            <p role="alert" className="text-sm text-destructive">
+                            <p role="alert" className="text-sm text-destructive-foreground">
                                 {m.transcription_settings_load_failed()}
                             </p>
                         </div>
@@ -732,7 +732,7 @@ function DictationSetupAdminForm({
                     {m.transcription_settings_privacy()}
                 </p>
                 {error ? (
-                    <p role="alert" className="text-sm text-destructive">
+                    <p role="alert" className="text-sm text-destructive-foreground">
                         {error}
                     </p>
                 ) : null}

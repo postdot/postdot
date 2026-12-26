@@ -797,7 +797,7 @@ export function AssistantConversation({
                                 {state.failure === null || state.running ? null : (
                                     <div className="mt-3 flex flex-wrap items-center gap-3">
                                         <AssistantGesture gesture="failed" className="-me-0.5" />
-                                        <p className="text-sm text-destructive">
+                                        <p className="text-sm text-destructive-foreground">
                                             {assistantModelUnavailable(state.failure)
                                                 ? m.assistant_model_unavailable_error()
                                                 : m.assistant_failure()}
@@ -960,7 +960,9 @@ export function AssistantConversation({
                                     footer={composerToolbar}
                                 />
                                 {sendError || dictationError || mediaError ? (
-                                    <p role="alert" className="mt-2 px-1 text-sm text-destructive">
+                                    <p
+                                        role="alert"
+                                        className="mt-2 px-1 text-sm text-destructive-foreground">
                                         {mediaError ?? dictationError ?? sendError}
                                     </p>
                                 ) : null}
@@ -1047,7 +1049,7 @@ function EntryRow({
     }
     if (entry.role === 'tool')
         return entry.isError === true ? (
-            <motion.li layout className="text-xs text-destructive">
+            <motion.li layout className="text-xs text-destructive-foreground">
                 {m.assistant_action_failed({ action: entry.text.slice(0, 120) })}
             </motion.li>
         ) : null

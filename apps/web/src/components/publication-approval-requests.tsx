@@ -57,7 +57,7 @@ export function PublicationApprovalRequests({
 
     if (requestsQuery.isError) {
         return (
-            <p className="mt-4 text-sm text-destructive" role="alert">
+            <p className="mt-4 text-sm text-destructive-foreground" role="alert">
                 {m.approval_requests_load_failed()}
             </p>
         )
@@ -293,7 +293,9 @@ function PublicationApprovalRequestRow({
                     </div>
                 )}
                 {error ? (
-                    <p className="text-xs text-destructive page-sm:basis-full" role="alert">
+                    <p
+                        className="text-xs text-destructive-foreground page-sm:basis-full"
+                        role="alert">
                         {error === 'active_profile'
                             ? m.approval_requests_active_profile_mismatch()
                             : m.approval_requests_action_failed()}
@@ -326,7 +328,7 @@ function PublicationApprovalRequestRow({
                             timeZone={timeZone}
                         />
                         {scheduleError !== null ? (
-                            <p className="text-xs text-destructive" role="alert">
+                            <p className="text-xs text-destructive-foreground" role="alert">
                                 {scheduleError}
                             </p>
                         ) : null}

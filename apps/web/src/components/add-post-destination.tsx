@@ -202,7 +202,7 @@ function DestinationForm({
                 <p className="text-sm text-muted-foreground">{m.add_destination_repeat()}</p>
             ) : null}
             {error || query.isError || destinationQuery.isError ? (
-                <p role="alert" className="text-sm text-destructive">
+                <p role="alert" className="text-sm text-destructive-foreground">
                     {error ?? m.add_destination_failure()}
                 </p>
             ) : null}

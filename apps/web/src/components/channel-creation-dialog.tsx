@@ -492,7 +492,7 @@ export function ChannelCreationDialog({
                         ) : null}
 
                         {validationError ? (
-                            <p role="alert" className="text-sm text-destructive">
+                            <p role="alert" className="text-sm text-destructive-foreground">
                                 {validationError}
                             </p>
                         ) : null}

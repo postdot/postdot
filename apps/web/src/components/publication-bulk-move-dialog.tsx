@@ -154,7 +154,7 @@ export function PublicationBulkMoveDialog({
                         </Select>
                     </div>
                     {typeof error === 'string' ? (
-                        <p role="alert" className="text-sm text-destructive">
+                        <p role="alert" className="text-sm text-destructive-foreground">
                             {dateTimeLocalErrorMessage(error, { timeZone })}
                         </p>
                     ) : null}
@@ -181,7 +181,7 @@ export function PublicationBulkMoveDialog({
                         </ul>
                     ) : null}
                     {blocked.length > 0 || expired ? (
-                        <div role="alert" className="text-sm text-destructive">
+                        <div role="alert" className="text-sm text-destructive-foreground">
                             <p>{m.calendar_move_past()}</p>
                             {blocked.map(p => (
                                 <p key={p.id}>

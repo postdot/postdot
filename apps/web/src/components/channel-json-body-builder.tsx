@@ -250,7 +250,7 @@ export function ChannelJsonBodyBuilder({
                                 <p
                                     role="alert"
                                     id={`${fieldId}-error`}
-                                    className="text-xs text-destructive">
+                                    className="text-xs text-destructive-foreground">
                                     {m.request_body_invalid()}
                                 </p>
                             ) : null}
@@ -297,7 +297,7 @@ export function ChannelJsonBodyBuilder({
                     {m.common_add()}
                 </Button>
                 {creationError ? (
-                    <p role="alert" className="text-xs text-destructive">
+                    <p role="alert" className="text-xs text-destructive-foreground">
                         {m.request_body_name_invalid()}
                     </p>
                 ) : null}

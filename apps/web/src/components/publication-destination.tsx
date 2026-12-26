@@ -53,7 +53,7 @@ export function PublicationDestination({
     if (query.isError || mutation.isError)
         return (
             <div className="space-y-2" data-publication-destination>
-                <p role="alert" className="text-sm text-destructive">
+                <p role="alert" className="text-sm text-destructive-foreground">
                     {m.destination_refresh_failed()}
                 </p>
                 <Button

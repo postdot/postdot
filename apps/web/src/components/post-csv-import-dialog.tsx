@@ -587,7 +587,7 @@ export function PostCsvImportDialog({
                             </p>
                         ) : null}
                         {previewError !== null ? (
-                            <p className="text-sm text-destructive" role="alert">
+                            <p className="text-sm text-destructive-foreground" role="alert">
                                 {previewError}
                             </p>
                         ) : null}
@@ -634,7 +634,7 @@ export function PostCsvImportDialog({
                                                             {row.textPreview}
                                                         </span>
                                                         {row.error ? (
-                                                            <span className="mt-0.5 block text-xs text-destructive">
+                                                            <span className="mt-0.5 block text-xs text-destructive-foreground">
                                                                 {row.error}
                                                             </span>
                                                         ) : null}

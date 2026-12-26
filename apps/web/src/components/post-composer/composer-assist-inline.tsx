@@ -188,7 +188,7 @@ export function InlineComposerAssist({
                     }}
                 />
             ) : error !== null ? (
-                <p role="alert" className="mt-1 text-xs text-destructive">
+                <p role="alert" className="mt-1 text-xs text-destructive-foreground">
                     {error}
                 </p>
             ) : null}

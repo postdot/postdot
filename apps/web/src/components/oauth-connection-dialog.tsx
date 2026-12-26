@@ -91,7 +91,7 @@ export function OAuthConnectionDialog({
                         : m.provider_connect_title({ provider })}
                 </Button>
                 {error ? (
-                    <p role="alert" className="max-w-sm text-sm text-destructive">
+                    <p role="alert" className="max-w-sm text-sm text-destructive-foreground">
                         {error}
                     </p>
                 ) : null}
@@ -200,7 +200,7 @@ export function OAuthConnectionDialog({
                             }}
                         />
                         {error ? (
-                            <p role="alert" className="text-sm text-destructive">
+                            <p role="alert" className="text-sm text-destructive-foreground">
                                 {error}
                             </p>
                         ) : null}

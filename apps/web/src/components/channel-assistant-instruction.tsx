@@ -285,14 +285,14 @@ function InstructionForm({
                         {m.assistant_due_allowed_domains_hint()}
                     </p>
                     {domainError ? (
-                        <p role="alert" className="text-xs text-destructive">
+                        <p role="alert" className="text-xs text-destructive-foreground">
                             {domainError}
                         </p>
                     ) : null}
                 </div>
             ) : null}
             {error ? (
-                <p role="alert" className="text-sm text-destructive">
+                <p role="alert" className="text-sm text-destructive-foreground">
                     {error}
                 </p>
             ) : null}

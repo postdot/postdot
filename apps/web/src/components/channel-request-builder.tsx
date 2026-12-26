@@ -141,7 +141,9 @@ export function ChannelRequestBuilder({
                         }}
                     />
                     {errors[`segment-${segment.index}`] ? (
-                        <p id={`${id}-error-${segment.index}`} className="text-xs text-destructive">
+                        <p
+                            id={`${id}-error-${segment.index}`}
+                            className="text-xs text-destructive-foreground">
                             {errors[`segment-${segment.index}`]}
                         </p>
                     ) : null}
@@ -179,7 +181,7 @@ export function ChannelRequestBuilder({
                     <p
                         id={`${id}-statuses-error`}
                         role="alert"
-                        className="text-xs text-destructive">
+                        className="text-xs text-destructive-foreground">
                         {errors.statuses}
                     </p>
                 ) : null}
@@ -215,7 +217,7 @@ export function ChannelRequestBuilder({
                             <p
                                 id={`${id}-${key}-error`}
                                 role="alert"
-                                className="text-xs text-destructive">
+                                className="text-xs text-destructive-foreground">
                                 {errors[key]}
                             </p>
                         ) : null}
