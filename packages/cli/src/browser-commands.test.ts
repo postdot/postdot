@@ -261,35 +261,49 @@ test('browser tab close deletes one ordinal and browser back posts to its own ro
 })
 
 test('settings browser-access reads and writes the Project browser access value', async () => {
-    const read = await run(['settings', 'browser-access'], () =>
-        Response.json({
-            features: [],
-            browserReadiness: {
-                state: 'not_configured',
-                label: 'Browser not set up',
-                lastError: null,
-                setupUrl: 'https://postdot.app/docs/installation',
-            },
-            browserAccess: { access: 'editors', label: 'Editors and owners' },
-        })
+    const readOutput: string[] = []
+    const read = await run(
+        ['settings', 'browser-access', '--json'],
+        () =>
+            Response.json({
+                features: [{ key: 'example', enabled: false }],
+                browserReadiness: {
+                    state: 'not_configured',
+                    label: 'Browser not set up',
+                    lastError: null,
+                    setupUrl: 'https://postdot.app/docs/installation',
+                },
+                browserAccess: { access: 'editors', label: 'Editors and owners' },
+            }),
+        readOutput
     )
     expect(read).toEqual([{ route: 'GET /api/settings/labs', body: null }])
+    expect(JSON.parse(readOutput.join(''))).toEqual({
+        browserAccess: { access: 'editors', label: 'Editors and owners' },
+    })
 
-    const written = await run(['settings', 'browser-access', 'owners'], () =>
-        Response.json({
-            features: [],
-            browserReadiness: {
-                state: 'not_configured',
-                label: 'Browser not set up',
-                lastError: null,
-                setupUrl: 'https://postdot.app/docs/installation',
-            },
-            browserAccess: { access: 'owners', label: 'Owners only' },
-        })
+    const writeOutput: string[] = []
+    const written = await run(
+        ['settings', 'browser-access', 'owners', '--json'],
+        () =>
+            Response.json({
+                features: [{ key: 'example', enabled: false }],
+                browserReadiness: {
+                    state: 'not_configured',
+                    label: 'Browser not set up',
+                    lastError: null,
+                    setupUrl: 'https://postdot.app/docs/installation',
+                },
+                browserAccess: { access: 'owners', label: 'Owners only' },
+            }),
+        writeOutput
     )
     expect(written).toEqual([
         { route: 'PUT /api/settings/labs', body: { features: [], browserAccess: 'owners' } },
     ])
+    expect(JSON.parse(writeOutput.join(''))).toEqual({
+        browserAccess: { access: 'owners', label: 'Owners only' },
+    })
 })
 
 test('browser open, forward, reload and tab activate each post to their own route', async () => {
