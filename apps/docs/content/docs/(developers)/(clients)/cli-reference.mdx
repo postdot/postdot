@@ -333,6 +333,22 @@ postdot projects policy get --project "$PROJECT_ID" --json
 postdot projects policy set --project "$PROJECT_ID" --editors-remove-published on --confirm
 ```
 
+## Posts that are late
+
+A planned post still leaves up to 6 hours after its time. Later, for example after the
+server was off for a day, it stops with the state `failed` and waits for a person. Change
+the limit of a project in minutes, or publish however late it is:
+
+```sh
+postdot projects policy set --project "$PROJECT_ID" --late-limit 60 --confirm
+postdot projects policy set --project "$PROJECT_ID" --late-limit always --confirm
+```
+
+Publish a late post now with `publications retry`, give it a new time with
+`publications schedule`, or cancel it with `publications cancel`. A retry already under
+way is not cut. A repeating post goes on with its next date. In the API and MCP, the
+setting is `latePostLimitMinutes` in the project policy.
+
 ## Delete a published post on its platform
 
 ```sh
