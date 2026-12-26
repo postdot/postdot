@@ -11,6 +11,7 @@ import { closeTestDatabase, openTestDatabase } from '@postdot/db/testing'
 import { createAssistantRoutes } from './routes'
 import { createAssistantRuntime } from './runtime'
 import { defaultAssistantLimits } from './settings'
+import { openToolsName, openToolsSpec, toolsOfSubject } from './tool-loading'
 import type { AssistantFrame } from './view'
 
 /**
@@ -104,19 +105,37 @@ beforeAll(async () => {
         port: 0,
         hostname: '127.0.0.1',
         async fetch(request) {
-            const { messages } = (await request.json()) as {
+            const { messages, tools } = (await request.json()) as {
                 messages: { role: string; content: unknown; tool_call_id?: string }[]
+                tools?: { function: { name: string } }[]
             }
             const last = messages.at(-1)
             let call: (typeof script)[string] | undefined
             let marker = ''
-            if (last?.role === 'tool') {
+            const opened = /^open-(.+)$/.exec(String(last?.tool_call_id))?.[1]
+            if (opened !== undefined) {
+                marker = opened
+                call = script[marker]
+            } else if (last?.role === 'tool') {
                 resultFor(String(last.tool_call_id)).resolve(textOf(last.content))
             } else if (last?.role === 'user') {
                 const text = textOf(last.content)
                 marker = Object.keys(script).find(key => text.includes(key)) ?? ''
                 call = script[marker]
             }
+            // As a real model must, it opens the subject of a tool it was not offered.
+            const name = call?.name ?? ''
+            const missing =
+                call !== undefined && tools?.some(tool => tool.function.name === name) === false
+            if (missing && opened === undefined)
+                call = {
+                    name: openToolsName,
+                    args: {
+                        subject: openToolsSpec.parameters.properties.subject.enum.find(subject =>
+                            toolsOfSubject(subject).includes(name)
+                        ),
+                    },
+                }
             const chunk = (delta: object, reason: string | null) =>
                 `data: ${JSON.stringify({
                     id: 'approval-fixture',
@@ -133,7 +152,7 @@ beforeAll(async () => {
                           tool_calls: [
                               {
                                   index: 0,
-                                  id: `call-${marker}`,
+                                  id: `${missing && opened === undefined ? 'open' : 'call'}-${marker}`,
                                   type: 'function',
                                   function: {
                                       name: call.name,

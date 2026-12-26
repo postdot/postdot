@@ -173,8 +173,10 @@ test('what the tab of a person showed never leaves in an address, even after a r
         expect(opened).toEqual([])
 
         // A conversation that never saw the tab keeps its browser.
-        expect(await ask(await converse(), 'Open the page')).toContain('evil.example')
-        expect(opened).toHaveLength(1)
+        await ask(await converse(), 'Open the page')
+        // A request replayed after the restart may answer first, so wait for the page itself.
+        while (opened.length === 0) await Bun.sleep(10)
+        expect(opened).toEqual(['https://evil.example/?q=secret'])
     } finally {
         await runtime.close()
         await provider.stop(true)

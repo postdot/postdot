@@ -10,7 +10,7 @@
 
 - [/] **[MOBILE-013]** The phone app close to Studio, installed from an APK, with what only a phone can do; order and gaps in [SPEC-025](specs/SPEC-025-release-0-13.md) `Priority: 🔴` `Complexity: XL`
 
-- [ ] **[ASSIST-EVAL]** After 0.12.0: compare free models on real Studio tasks (tool choice, drafts, languages, speed) and check the shortened instructions; free models only `Priority: 🔵` `Complexity: M`
+- [/] **[ASSIST-EVAL]** Free models on real Studio tasks: tools and instructions corrected, one model recommended; left to measure when the free quota allows: the models that were refusing and `tab_read` against `browser_read`. [Evaluation](reviews/2026-12-26-assistant-free-models.md) `Priority: 🔵` `Complexity: M`
 
 - [ ] **[STUDIO-COLOR]** Give Studio more color and warmth without noise; start with mockups for the owner, who finds it correct but austere `Priority: 🔵` `Complexity: L`
 

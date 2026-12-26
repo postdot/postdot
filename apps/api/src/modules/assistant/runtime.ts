@@ -146,6 +146,8 @@ import {
     type AssistantProviderKind,
     type AssistantReasoningLevel,
 } from './settings'
+import { openToolsSpec, toolsOfSubject, waitingToolNames } from './tool-loading'
+import { withoutEmptyOptions } from './tool-support'
 import { checkAssistantBudget, recordAssistantTurnUsage, usageFromModelResponse } from './usage'
 import {
     assistantMessageMedia,
@@ -822,12 +824,11 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                 name: tool.name,
                 description: tool.description,
                 parameters: tool.parameters,
-                ...(tool.prepare === undefined
-                    ? {}
-                    : {
-                          prepareArguments: (args: unknown) =>
-                              tool.prepare!(args) as Record<string, unknown>,
-                      }),
+                ...(waitingToolNames.has(tool.name) ? { deferred: true as const } : {}),
+                prepareArguments: (args: unknown) => {
+                    const given = withoutEmptyOptions(args, tool.parameters)
+                    return (tool.prepare?.(given) ?? given) as Record<string, unknown>
+                },
                 async execute(
                     args: Record<string, unknown>,
                     execApi,
@@ -1742,6 +1743,22 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                   })
               )
             : []
+        const openTools = lib.durable.defineTool({
+            name: openToolsSpec.name,
+            description: openToolsSpec.description,
+            parameters: openToolsSpec.parameters,
+            async execute(args: Record<string, unknown>): Promise<ToolExecutionResult> {
+                return {
+                    output: [
+                        {
+                            type: 'text',
+                            text: `You now have ${toolsOfSubject(args.subject).join(', ')}.`,
+                        },
+                    ],
+                    control: { addTools: [...toolsOfSubject(args.subject)] },
+                }
+            },
+        })
         // The person's own tab. Nobody watches a scheduled run or an automation, so neither has it.
         const lentTabs = due ? undefined : options.lentTabs
         let lentTabState = await readLentTab()
@@ -2798,7 +2815,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
         const registry = lib.durable.createRegistry()
         const postdotExtension = lib.durable.defineExtension({
             name: 'postdot',
-            tools: postdotTools,
+            tools: [...postdotTools, openTools],
             // Order (ADR-106 §6): core rules, then administrator instructions (ADR-105 phase
             // 2), then memory with the all-projects preferences, then the project's
             // preferences, then project guidelines (AI-763) last.
@@ -2902,7 +2919,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             registry.install({
                 ...postdotExtension,
                 tools: [
-                    ...(due ? dueTools : postdotTools),
+                    ...(due ? dueTools : [...postdotTools, openTools]),
                     ...(browserToolsEnabled ? browserTools : []),
                     ...(lentTabToolsOffered ? lentTabToolDefinitions : []),
                     ...(due ? [] : memoryToolDefinitions).filter(

@@ -382,6 +382,10 @@ export function computeContextUsageMetrics(usage: AssistantUsage): ContextUsageM
     return { ratio: clamped, percent, tone }
 }
 
+/** The account has no requests left today, whichever of the provider's models is asked. */
+export const assistantDailyLimit = (failure: string) =>
+    /^model_error: 429\b.*(?:per[-_ ]day|daily)/isu.test(failure)
+
 /** The service refused for a reason that passes, or no longer has the model: say what to do. */
 export const assistantModelUnavailable = (failure: string) =>
     /^model_error: (?:404|408|429|5\d\d)\b/u.test(failure)

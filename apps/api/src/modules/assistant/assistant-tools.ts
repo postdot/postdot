@@ -7,6 +7,7 @@ import {
     parseAssistantLocalTime,
     parseAssistantPublishedUrl,
     parseAssistantReferences,
+    setTargetPrimaryText,
     signatureMaxLength,
     taxonomyLabelMaximumLength,
     type AssistantApprovalChannel,
@@ -14,6 +15,7 @@ import {
     type AssistantApprovalRecurrence,
     type AssistantApprovalSnapshot,
     type AssistantApprovalTarget,
+    type ChannelProfileDefinition,
     type PublicationRecurrence,
     type PublicationRecurrenceCadence,
 } from '@postdot/core'
@@ -197,18 +199,95 @@ async function listClients(api: AssistantApi, workspaceId: string): Promise<Orga
     return organizerRecords(body.clients, () => '')
 }
 
+/** An active channel by id or name; the refusal lists the names to choose from. */
+function findChannel(channels: readonly Channel[], wanted: string): Channel {
+    const name = wanted.trim().toLowerCase()
+    const match =
+        channels.find(channel => channel.id === wanted) ??
+        channels.find(channel => channel.name.toLowerCase() === name)
+    if (match === undefined || !match.active)
+        throw new AssistantToolError(
+            `No channel ${wanted}. Channels: ${channels.map(channel => channel.name).join(', ')}.`
+        )
+    return match
+}
+
 /** Maps channel names or ids to ids, refusing unknown, ambiguous or inactive channels. */
 function resolveChannelIds(channels: readonly Channel[], values: unknown): string[] {
-    return stringList(values, 'channels').map(wanted => {
-        const match =
-            channels.find(channel => channel.id === wanted) ??
-            channels.find(channel => channel.name.toLowerCase() === wanted.toLowerCase())
-        if (match === undefined || !match.active)
+    return stringList(values, 'channels').map(wanted => findChannel(channels, wanted).id)
+}
+
+/** The texts of the channels that have their own, by channel id. */
+function channelVersions(value: unknown, chosen: readonly Channel[]): ReadonlyMap<string, string> {
+    const versions = new Map<string, string>()
+    for (const item of records(value)) {
+        const name = requiredText(item.channel, 'a channel for each version')
+        const channel = chosen.find(
+            candidate =>
+                candidate.id === name || candidate.name.toLowerCase() === name.toLowerCase()
+        )
+        // `channels` stays the whole list: approvals and automation limits read it.
+        if (channel === undefined)
             throw new AssistantToolError(
-                `No channel ${wanted}. Channels: ${channels.map(channel => channel.name).join(', ')}.`
+                `versions names ${name}, which is not in channels. Add it to channels too.`
             )
-        return match.id
-    })
+        versions.set(channel.id, requiredText(item.text, `the text for ${name}`))
+    }
+    return versions
+}
+
+interface EditableVersion {
+    readonly revision: number
+    readonly content: Json
+    readonly profile: ChannelProfileDefinition
+}
+
+/** What an edit of one channel version starts from, read from its editor. */
+function editableVersion(editor: Json, channelName: string): EditableVersion {
+    const draft = isRecord(editor.draft) ? editor.draft : null
+    const profile = isRecord(editor.profile) ? editor.profile.profile : null
+    if (draft === null || typeof draft.revision !== 'number' || !isRecord(profile))
+        throw new AssistantToolError(`The text on ${channelName} cannot be edited here.`)
+    return {
+        revision: draft.revision,
+        content: isRecord(draft.content) ? draft.content : {},
+        profile: profile as unknown as ChannelProfileDefinition,
+    }
+}
+
+async function saveChannelVersions(
+    api: AssistantApi,
+    project: Project,
+    publications: readonly Json[],
+    channels: readonly Channel[],
+    versions: ReadonlyMap<string, string>
+): Promise<string[]> {
+    const notes: string[] = []
+    for (const publication of publications) {
+        const text = versions.get(String(publication.channelId))
+        if (text === undefined) continue
+        const id = String(publication.id)
+        const name = channels.find(item => item.id === publication.channelId)?.name ?? ''
+        try {
+            const version = editableVersion(await readPublicationEditor(api, project, id), name)
+            await okKeepingSavedText(
+                api,
+                'PATCH',
+                `/api/projects/${encode(project.id)}/publications/${encode(id)}/draft`,
+                {
+                    expectedRevision: version.revision,
+                    targetContent: setTargetPrimaryText(version.profile, version.content, text),
+                }
+            )
+            notes.push(`${name} has its own text.`)
+        } catch (error) {
+            if (!(error instanceof AssistantToolError)) throw error
+            notes.push(
+                `${name}: the draft exists with the shared text; its own text was not saved (${error.message}). Use edit_draft; do not create the post again.`
+            )
+        }
+    }
+    return notes
 }
 
 /**
@@ -304,12 +383,31 @@ function requireTime(value: unknown, project: Project, now: number): number {
         throw new AssistantToolError(
             `Write the time as YYYY-MM-DD HH:MM in ${project.timeZone}, such as ${formatAssistantLocalTime(now + 86_400_000, project.timeZone)}.`
         )
-    if (time <= now)
-        throw new AssistantToolError(
-            `${formatAssistantLocalTime(time, project.timeZone)} is already past in ${project.timeZone}.`
-        )
+    if (time <= now) throw new AssistantToolError(pastTimeMessage(time, project, now))
     return time
 }
+
+/** Models often keep the current year when a date passes New Year, so the refusal names it. */
+function pastTimeMessage(time: number, project: Project, now: number): string {
+    const written = formatAssistantLocalTime(time, project.timeZone)
+    const nextYear = `${Number(written.slice(0, 4)) + 1}${written.slice(4)}`
+    const later = parseAssistantLocalTime(nextYear, project.timeZone)
+    const hint =
+        later !== null && later > now && later - now < 180 * 86_400_000
+            ? ` If you meant ${nextYear}, call again with that time.`
+            : ''
+    return `${written} is already past: it is now ${formatAssistantLocalTime(now, project.timeZone)} in ${project.timeZone}.${hint}`
+}
+
+const minuteMs = 60_000
+
+/** The time of a schedule call. "now" is one to two minutes away, so that somebody can approve it. */
+function scheduleTime(value: unknown, project: Project, now: number): number {
+    if (isNow(value)) return Math.ceil(now / minuteMs) * minuteMs + minuteMs
+    return requireTime(value, project, now)
+}
+
+const isNow = (value: unknown) => typeof value === 'string' && value.trim().toLowerCase() === 'now'
 
 const stateWords: Record<string, string> = {
     draft: 'draft',
@@ -344,7 +442,7 @@ function publicationLines(body: Json, project: Project): PublicationLine[] {
                 (typeof publication.sourceExcerpt === 'string'
                     ? publication.sourceExcerpt.slice(0, 60)
                     : 'untitled')
-            const manual = publication.deliveryMode === 'manual' ? ', by hand' : ''
+            const delivery = publication.deliveryMode === 'manual' ? 'by hand' : 'automatic'
             const failure =
                 state === 'failed' && typeof publication.errorMessage === 'string'
                     ? ` (${publication.errorMessage.slice(0, 120)})`
@@ -352,7 +450,7 @@ function publicationLines(body: Json, project: Project): PublicationLine[] {
             return {
                 id: String(publication.id),
                 state,
-                line: `- ${String(publication.id)} | ${title} | ${String(publication.channelName ?? '')}${manual} | ${stateWords[state] ?? state}${failure} | ${time} | ${studioProjectPath(project.id)}/publications/${encode(String(publication.id))}`,
+                line: `- ${String(publication.id)} | ${title} | ${String(publication.channelName ?? '')} | ${delivery} | ${stateWords[state] ?? state}${failure} | ${time} | ${studioProjectPath(project.id)}/publications/${encode(String(publication.id))}`,
             }
         })
 }
@@ -724,7 +822,81 @@ const APPROVAL_CONFLICT_MESSAGE =
 const POST_APPROVAL_CONFLICT_MESSAGE = 'This post changed after approval. Review it and ask again.'
 const postParameter = {
     type: 'string',
-    description: 'The post id from read_reference, read_publication or create_draft.',
+    description: 'The post id, the id of one of its publications, or its exact title.',
+}
+
+/** The one post with this title, or null when no post or several carry it. */
+async function postByTitle(
+    api: AssistantApi,
+    project: Project,
+    title: string
+): Promise<string | null> {
+    const query = new URLSearchParams({ q: title, kind: 'content', projectId: project.id })
+    const found = await api.call('GET', `/api/search?${query}`)
+    const posts = records(isRecord(found.body) ? found.body.results : []).filter(
+        item =>
+            item.kind === 'post' && String(item.title).trim().toLowerCase() === title.toLowerCase()
+    )
+    return posts.length === 1 ? String(posts[0]!.id) : null
+}
+
+/**
+ * The post a call names. Lists give publication ids and people say titles, so both are accepted.
+ * `whole` is for actions that reach every channel: a publication id or a title may mean one channel
+ * only, so for a post on several the refusal gives both ways on.
+ */
+async function resolvePostId(
+    api: AssistantApi,
+    project: Project,
+    value: unknown,
+    whole?: { readonly oneChannel: string }
+): Promise<string> {
+    const wanted = requiredText(value, 'a post id')
+    const base = `/api/projects/${encode(project.id)}`
+    let postId: string | null = null
+    if (/^[A-Za-z0-9_-]{1,100}$/.test(wanted)) {
+        if ((await api.call('GET', `${base}/posts/${encode(wanted)}`)).status !== 404) return wanted
+        const response = await api.call('GET', `${base}/publications/${encode(wanted)}/editor`)
+        const editor = isRecord(response.body) ? response.body.editor : null
+        const publication = isRecord(editor) ? editor.publication : null
+        if (isRecord(publication) && typeof publication.postId === 'string')
+            postId = publication.postId
+    }
+    postId ??= await postByTitle(api, project, wanted)
+    if (postId === null)
+        throw new AssistantToolError(
+            `No single post ${wanted} in ${project.name}. Find its id with list_publications or search.`
+        )
+    if (whole !== undefined) {
+        const { targets } = await readPostSnapshotRecord(api, project, postId)
+        if (targets.length > 1)
+            throw new AssistantToolError(
+                `This post is on ${targets.map(target => target.channelName).join(', ')}. For one channel only, use ${whole.oneChannel}. For every channel, call again with post ${postId}.`
+            )
+    }
+    return postId
+}
+
+/**
+ * The publication an id names. Search answers with post ids, so a post id is accepted when the
+ * post has one publication; with several, the refusal lists them.
+ */
+async function resolvePublicationId(
+    api: AssistantApi,
+    project: Project,
+    value: unknown
+): Promise<string> {
+    const id = recordId(value, 'publication')
+    const base = `/api/projects/${encode(project.id)}`
+    if ((await api.call('GET', `${base}/publications/${encode(id)}/editor`)).status !== 404)
+        return id
+    const response = await api.call('GET', `${base}/posts/${encode(id)}?includePublications=true`)
+    if (response.status >= 400 || !isRecord(response.body)) return id
+    const publications = records(response.body.publications).filter(item => item.replaced !== true)
+    if (publications.length === 1) return String(publications[0]!.id)
+    throw new AssistantToolError(
+        `${id} is a post. Its publications: ${publications.map(item => `${String(item.channelName)} ${String(item.id)}`).join(', ') || 'none'}.`
+    )
 }
 
 interface PostPolicyPermissions {
@@ -974,6 +1146,159 @@ async function verifyPinnedTargets(
     }
 }
 
+interface DraftEdit {
+    readonly postId: string
+    readonly title: string | null
+    readonly sourceRevision: number
+    readonly source: Json
+    readonly text: string | undefined
+    readonly thread: readonly string[] | undefined
+    /** Whether the edit covers every channel, and so the shared text of the post too. */
+    readonly whole: boolean
+    readonly versions: readonly {
+        readonly target: AssistantApprovalTarget
+        readonly editor: Json
+        readonly edited: EditableVersion
+    }[]
+    /** Channels left as they are, because their publication already left or was cancelled. */
+    readonly untouched: readonly string[]
+}
+
+/** Reads what an edit_draft call would change, for its approval card and again to apply it. */
+async function readDraftEdit(
+    api: AssistantApi,
+    project: Project,
+    input: Record<string, unknown>
+): Promise<DraftEdit> {
+    const text = input.text === undefined ? undefined : requiredText(input.text, 'the new text')
+    const thread = input.thread === undefined ? undefined : threadMessages(input.thread)
+    if (text === undefined && thread === undefined)
+        throw new AssistantToolError('Provide the complete new text.')
+    const postId = await resolvePostId(api, project, input.post)
+    const current = await ok(
+        api,
+        'GET',
+        `/api/projects/${encode(project.id)}/posts/${encode(postId)}?includePublications=true`
+    )
+    const post = isRecord(current.post) ? current.post : null
+    const source = post && isRecord(post.sourceContent) ? post.sourceContent : null
+    if (post === null || source === null || typeof post.sourceRevision !== 'number')
+        throw new AssistantToolError(`No post ${postId} in ${project.name}.`)
+    const all = records(current.publications).filter(item => item.replaced !== true)
+    const wanted =
+        input.channels === undefined
+            ? undefined
+            : resolveChannelIds(await listChannels(api, project), input.channels)
+    const missing = wanted?.find(id => !all.some(item => item.channelId === id))
+    if (missing !== undefined)
+        throw new AssistantToolError(
+            `This post is not on that channel. Its channels: ${all.map(item => String(item.channelName)).join(', ')}.`
+        )
+    const chosen = all.filter(
+        item => wanted === undefined || wanted.includes(String(item.channelId))
+    )
+    const editable = chosen.filter(item => item.state === 'draft' || item.state === 'scheduled')
+    if (editable.length === 0)
+        throw new AssistantToolError(
+            `Only drafts and scheduled posts can be edited. This one is ${[...new Set(chosen.map(item => stateWords[String(item.state)] ?? String(item.state)))].join(', ') || 'on no channel'}.`
+        )
+    const versions: DraftEdit['versions'][number][] = []
+    for (const item of editable) {
+        const id = String(item.id)
+        const editor = await readPublicationEditor(api, project, id)
+        const target = approvalTargetFromEditor(editor, id)
+        const edited = editableVersion(editor, target.channelName)
+        if (thread !== undefined && thread.length > 0 && !profileSupportsThread(edited.profile))
+            throw new AssistantToolError(
+                `${target.channelName} has no threads. Name the channels that have them, or put everything in text.`
+            )
+        versions.push({ target, editor, edited })
+    }
+    return {
+        postId,
+        title: typeof post.title === 'string' ? post.title : null,
+        sourceRevision: post.sourceRevision,
+        source,
+        text,
+        thread,
+        whole: chosen.length === all.length,
+        versions,
+        untouched: chosen
+            .filter(item => !editable.includes(item))
+            .map(item => String(item.channelName)),
+    }
+}
+
+function threadMessages(value: unknown): readonly string[] {
+    return (Array.isArray(value) ? value : [])
+        .filter((item): item is string => typeof item === 'string' && item.trim() !== '')
+        .slice(0, MAX_THREAD_MESSAGES - 1)
+}
+
+/** Saves the new text on every version at once, then sends it on to the scheduled ones. */
+async function applyDraftEdit(
+    api: AssistantApi,
+    project: Project,
+    edit: DraftEdit
+): Promise<string> {
+    const base = `/api/projects/${encode(project.id)}`
+    const body = isRecord(edit.source.body) ? edit.source.body : { format: 'plain_text' }
+    const saved = await okKeepingSavedText(
+        api,
+        'PUT',
+        `${base}/posts/${encode(edit.postId)}/composition`,
+        {
+            expectedSourceRevision: edit.sourceRevision,
+            ...(edit.whole && edit.text !== undefined
+                ? { sourceContent: { ...edit.source, body: { ...body, text: edit.text } } }
+                : {}),
+            publications: edit.versions.map(({ target, edited }) => ({
+                publicationId: target.id,
+                expectedRevision: edited.revision,
+                targetContent: {
+                    ...(edit.text === undefined
+                        ? edited.content
+                        : setTargetPrimaryText(edited.profile, edited.content, edit.text)),
+                    ...(edit.thread === undefined
+                        ? {}
+                        : { thread: edit.thread.map(text => ({ text })) }),
+                },
+            })),
+        }
+    )
+    const editors = records(saved.publications)
+    const notes: string[] = []
+    for (const { target, editor } of edit.versions) {
+        const after = editors.find(
+            item => isRecord(item.publication) && item.publication.id === target.id
+        )
+        const draft = after && isRecord(after.draft) ? after.draft : {}
+        if (target.state !== 'scheduled') continue
+        // A scheduled publication sends the version it was given, not its draft.
+        const before = isRecord(editor.publication) ? editor.publication : {}
+        const sent = await api.call(
+            'POST',
+            `${base}/publications/${encode(target.id)}/draft/promote`,
+            {
+                expectedRevision: draft.revision,
+                scheduledAt: target.scheduledAt,
+                ...(before.planned === true ? { planned: true } : {}),
+            }
+        )
+        notes.push(
+            sent.status >= 400
+                ? `${target.channelName}: the new text is saved as a draft, but the scheduled post still has the old one (${errorMessage(sent.body, sent.status)}).`
+                : `${target.channelName} stays scheduled for ${target.scheduledAt === null ? 'the same time' : formatAssistantLocalTime(target.scheduledAt, project.timeZone)}, with the new text.`
+        )
+    }
+    if (edit.untouched.length > 0)
+        notes.push(`Left as they are, no longer drafts: ${edit.untouched.join(', ')}.`)
+    return [
+        `Text changed on ${edit.versions.map(({ target }) => target.channelName).join(', ')}. | ${studioProjectPath(project.id)}/posts/${encode(edit.postId)}`,
+        ...notes,
+    ].join('\n')
+}
+
 /**
  * Captures the server-side approval snapshot before parking a write tool call (ADR-105).
  * Pins the resolved project id, full target list with per-target revisions/states/times,
@@ -991,16 +1316,10 @@ export async function captureApprovalSnapshot(
     switch (name) {
         case 'create_draft': {
             const channels = await listChannels(api, project)
-            const chosen = stringList(input.channels, 'channels').map(wanted => {
-                const match =
-                    channels.find(channel => channel.id === wanted) ??
-                    channels.find(channel => channel.name.toLowerCase() === wanted.toLowerCase())
-                if (match === undefined || !match.active)
-                    throw new AssistantToolError(
-                        `No channel ${wanted}. Channels: ${channels.map(channel => channel.name).join(', ')}.`
-                    )
-                return match
-            })
+            const chosen = stringList(input.channels, 'channels').map(wanted =>
+                findChannel(channels, wanted)
+            )
+            const versions = channelVersions(input.versions, chosen)
             const media: AssistantApprovalMedia[] =
                 input.media === undefined
                     ? []
@@ -1025,10 +1344,31 @@ export async function captureApprovalSnapshot(
                 ...(media.length > 0 ? { media } : {}),
                 draftTitle,
                 draftExcerpt: text.slice(0, 200),
+                ...(versions.size === 0
+                    ? {}
+                    : {
+                          summaryLines: chosen.flatMap(channel => {
+                              const own = versions.get(channel.id)
+                              return own === undefined ? [] : [`${channel.name}: ${own}`]
+                          }),
+                      }),
+            }
+        }
+        case 'edit_draft': {
+            const edit = await readDraftEdit(api, project, input)
+            return {
+                project,
+                ...cross,
+                post: { id: edit.postId, title: edit.title, sourceRevision: edit.sourceRevision },
+                targets: edit.versions.map(version => version.target),
+                summaryLines: [
+                    ...(edit.text === undefined ? [] : [edit.text]),
+                    ...(edit.thread ?? []),
+                ],
             }
         }
         case 'attach_media': {
-            const postId = recordId(input.post, 'post')
+            const postId = await resolvePostId(api, project, input.post)
             const current = await ok(
                 api,
                 'GET',
@@ -1063,7 +1403,7 @@ export async function captureApprovalSnapshot(
                     )
                 ),
             ]
-            const scheduledAt = requireTime(input.time, project, api.now())
+            const scheduledAt = scheduleTime(input.time, project, api.now())
             const targets: AssistantApprovalTarget[] = []
             for (const id of ids) targets.push(await readPublicationTarget(api, project, id))
             return {
@@ -1101,7 +1441,9 @@ export async function captureApprovalSnapshot(
             }
         }
         case 'cancel_post': {
-            const postId = recordId(input.post, 'post')
+            const postId = await resolvePostId(api, project, input.post, {
+                oneChannel: 'cancel_publications',
+            })
             const record = await readPostSnapshotRecord(api, project, postId)
             if (record.targets.some(target => target.state === 'publishing'))
                 throw new AssistantToolError('A channel is being sent; try again in a moment.')
@@ -1119,7 +1461,7 @@ export async function captureApprovalSnapshot(
             }
         }
         case 'duplicate_post': {
-            const postId = recordId(input.post, 'post')
+            const postId = await resolvePostId(api, project, input.post)
             const record = await readPostSnapshotRecord(api, project, postId)
             if (record.activeChannels.length === 0)
                 throw new AssistantToolError('None of this post’s channels is active any more.')
@@ -1136,7 +1478,9 @@ export async function captureApprovalSnapshot(
             }
         }
         case 'delete_post': {
-            const postId = recordId(input.post, 'post')
+            const postId = await resolvePostId(api, project, input.post, {
+                oneChannel: 'delete_draft or cancel_publications',
+            })
             const record = await readPostSnapshotRecord(api, project, postId)
             const permissions = await readProjectPostPermissions(api, project)
             if (!permissions.canDeletePosts)
@@ -1872,7 +2216,7 @@ export const assistantTools: readonly AssistantToolSpec[] = [
             )
             if (lines.length === 0) return `No ${state === 'all' ? '' : `${state} `}publications.`
             return [
-                `Times in ${project.timeZone}. id | post | channel | state | time | Studio path`,
+                `Times in ${project.timeZone}. id | post | channel | delivery | state | time | Studio path`,
                 ...lines.map(line => line.line),
             ].join('\n')
         },
@@ -1885,7 +2229,7 @@ export const assistantTools: readonly AssistantToolSpec[] = [
             type: 'object',
             properties: {
                 project: projectParameter,
-                post: { type: 'string', minLength: 1, description: 'The post id.' },
+                post: postParameter,
                 publication: {
                     type: 'string',
                     description: 'Optional publication id: only comments on that channel version.',
@@ -1897,6 +2241,7 @@ export const assistantTools: readonly AssistantToolSpec[] = [
         approval: false,
         async run(input, api) {
             const project = await resolveProject(api, input.project)
+            const postId = await resolvePostId(api, project, input.post)
             const query =
                 typeof input.publication === 'string'
                     ? `?publicationId=${encode(input.publication)}`
@@ -1904,12 +2249,12 @@ export const assistantTools: readonly AssistantToolSpec[] = [
             const body = await ok(
                 api,
                 'GET',
-                `/api/projects/${encode(project.id)}/posts/${encode(String(input.post))}/comments${query}`
+                `/api/projects/${encode(project.id)}/posts/${encode(postId)}/comments${query}`
             )
             const comments = Array.isArray(body.comments) ? body.comments : []
             if (comments.length === 0) return 'No comments on this post.'
             return [
-                `Comments on post ${String(input.post)}:`,
+                `Comments on post ${postId}:`,
                 ...comments.map(comment =>
                     [
                         `${comment.authorName ?? 'Someone'}${comment.authorKind === 'external' ? ' (external)' : ''}${comment.resolvedAt !== null && comment.resolvedAt !== undefined ? ' (resolved)' : ''}:`,
@@ -1928,7 +2273,7 @@ export const assistantTools: readonly AssistantToolSpec[] = [
             type: 'object',
             properties: {
                 project: projectParameter,
-                post: { type: 'string', minLength: 1, description: 'The post id.' },
+                post: postParameter,
                 body: {
                     type: 'string',
                     minLength: 1,
@@ -1952,10 +2297,11 @@ export const assistantTools: readonly AssistantToolSpec[] = [
         write: true,
         async run(input, api) {
             const project = await resolveProject(api, input.project)
+            const postId = await resolvePostId(api, project, input.post)
             await ok(
                 api,
                 'POST',
-                `/api/projects/${encode(project.id)}/posts/${encode(String(input.post))}/comments`,
+                `/api/projects/${encode(project.id)}/posts/${encode(postId)}/comments`,
                 {
                     body: String(input.body),
                     publicationId: typeof input.publication === 'string' ? input.publication : null,
@@ -1964,7 +2310,7 @@ export const assistantTools: readonly AssistantToolSpec[] = [
                         : undefined,
                 }
             )
-            return `Comment added on post ${String(input.post)}. | ${studioProjectPath(project.id)}/posts/${encode(String(input.post))}`
+            return `Comment added on post ${postId}. | ${studioProjectPath(project.id)}/posts/${encode(postId)}`
         },
     },
     {
@@ -1975,7 +2321,7 @@ export const assistantTools: readonly AssistantToolSpec[] = [
             type: 'object',
             properties: {
                 project: projectParameter,
-                post: { type: 'string', minLength: 1, description: 'The post id.' },
+                post: postParameter,
                 assignee: {
                     type: ['string', 'null'],
                     description: 'Project member user id, or null to unassign.',
@@ -1988,16 +2334,17 @@ export const assistantTools: readonly AssistantToolSpec[] = [
         write: true,
         async run(input, api) {
             const project = await resolveProject(api, input.project)
+            const postId = await resolvePostId(api, project, input.post)
             const body = await ok(
                 api,
                 'PUT',
-                `/api/projects/${encode(project.id)}/posts/${encode(String(input.post))}/assignee`,
+                `/api/projects/${encode(project.id)}/posts/${encode(postId)}/assignee`,
                 { assigneeUserId: input.assignee === null ? null : String(input.assignee) }
             )
             const post = (body.post ?? {}) as { assigneeUserId?: unknown }
             return post.assigneeUserId === null || post.assigneeUserId === undefined
-                ? `Post ${String(input.post)} unassigned. | ${studioProjectPath(project.id)}/posts/${encode(String(input.post))}`
-                : `Post ${String(input.post)} assigned to ${String(post.assigneeUserId)}. | ${studioProjectPath(project.id)}/posts/${encode(String(input.post))}`
+                ? `Post ${postId} unassigned. | ${studioProjectPath(project.id)}/posts/${encode(postId)}`
+                : `Post ${postId} assigned to ${String(post.assigneeUserId)}. | ${studioProjectPath(project.id)}/posts/${encode(postId)}`
         },
     },
     {
@@ -2300,7 +2647,8 @@ export const assistantTools: readonly AssistantToolSpec[] = [
         approval: false,
         async run(input, api) {
             const project = await resolveProject(api, input.project)
-            const id = encode(publicationId(input))
+            const wanted = await resolvePublicationId(api, project, input.publication)
+            const id = encode(wanted)
             const body = await ok(
                 api,
                 'GET',
@@ -2909,7 +3257,7 @@ export const assistantTools: readonly AssistantToolSpec[] = [
     {
         name: 'create_draft',
         description:
-            'Create a post as unscheduled drafts on some channels. Nothing is published or scheduled. Use thread and firstComment for separate messages. Preserve intentional markers in single-post text. A quote from another account is a separate create_draft on that account’s channel.',
+            'Create a new post as unscheduled drafts on some channels. To change a post that exists, use edit_draft. Nothing is published or scheduled. Use thread and firstComment for separate messages. Preserve intentional markers in single-post text. A quote from another account is a separate create_draft on that account’s channel.',
         parameters: {
             type: 'object',
             properties: {
@@ -2945,7 +3293,23 @@ export const assistantTools: readonly AssistantToolSpec[] = [
                     type: 'array',
                     items: { type: 'string' },
                     minItems: 1,
-                    description: 'Channel names or ids from list_channels.',
+                    description:
+                        'Channel names or ids. When the person names the channels, use those names without calling list_channels first: a wrong name answers with the list.',
+                },
+                versions: {
+                    type: 'array',
+                    maxItems: 50,
+                    items: {
+                        type: 'object',
+                        properties: {
+                            channel: { type: 'string', description: 'A name from channels.' },
+                            text: { type: 'string', minLength: 1, maxLength: 20_000 },
+                        },
+                        required: ['channel', 'text'],
+                        additionalProperties: false,
+                    },
+                    description:
+                        'Only when channels need different texts: one entry per channel whose text differs from text. Never put two versions in text.',
                 },
                 media: {
                     ...mediaParameter,
@@ -2978,20 +3342,12 @@ export const assistantTools: readonly AssistantToolSpec[] = [
                           )
                       return match
                   })
-                : stringList(input.channels, 'channels').map(wanted => {
-                      const match =
-                          channels.find(channel => channel.id === wanted) ??
-                          channels.find(
-                              channel => channel.name.toLowerCase() === wanted.toLowerCase()
-                          )
-                      if (match === undefined || !match.active)
-                          throw new AssistantToolError(
-                              `No channel ${wanted}. Channels: ${channels.map(channel => channel.name).join(', ')}.`
-                          )
-                      return match
-                  })
+                : stringList(input.channels, 'channels').map(wanted =>
+                      findChannel(channels, wanted)
+                  )
             if (chosen.length === 0)
                 throw new AssistantToolError('Approval details are missing target channels.')
+            const versions = channelVersions(input.versions, chosen)
             const mediaIds = snapshot ? snapshot.media?.map(item => item.id) : input.media
             const media =
                 mediaIds === undefined || (Array.isArray(mediaIds) && mediaIds.length === 0)
@@ -3023,7 +3379,10 @@ export const assistantTools: readonly AssistantToolSpec[] = [
             const created = (Array.isArray(body.publications) ? body.publications : []).filter(
                 isRecord
             )
-            const notes = await addStructuredParts(api, project, created, chosen, input)
+            const notes = [
+                ...(await saveChannelVersions(api, project, created, chosen, versions)),
+                ...(await addStructuredParts(api, project, created, chosen, input)),
+            ]
             const publications = created.map(publication => {
                 const channel = chosen.find(item => item.id === publication.channelId)
                 return `- ${String(publication.id)} on ${channel?.name ?? ''} | ${studioProjectPath(project.id)}/publications/${encode(String(publication.id))}`
@@ -3042,6 +3401,60 @@ export const assistantTools: readonly AssistantToolSpec[] = [
         },
     },
     {
+        name: 'edit_draft',
+        description:
+            'Change the text of a post that exists, draft or scheduled: shorten, correct, rewrite, extend. Use it too when the person comments on a draft you just made, instead of creating another. Read the current text first unless it is in this conversation. The person approves the new text on a card.',
+        parameters: {
+            type: 'object',
+            properties: {
+                project: projectParameter,
+                post: postParameter,
+                text: {
+                    type: 'string',
+                    minLength: 1,
+                    maxLength: 20_000,
+                    description:
+                        'The complete new text, with the parts that stay the same. In a thread, its first message.',
+                },
+                thread: {
+                    type: 'array',
+                    items: { type: 'string', minLength: 1, maxLength: 20_000 },
+                    maxItems: MAX_THREAD_MESSAGES - 1,
+                    description:
+                        'All the messages after the first, when the thread changes. Omit it to keep them.',
+                },
+                channels: {
+                    type: 'array',
+                    items: { type: 'string' },
+                    minItems: 1,
+                    description: 'Only these channels, by name or id. Omit for the whole post.',
+                },
+            },
+            required: ['project', 'post'],
+            additionalProperties: false,
+        },
+        approval: true,
+        write: true,
+        async run(input, api, snapshot) {
+            const project = snapshot
+                ? await resolveProject(api, snapshot.project.id, true)
+                : await resolveProject(api, input.project)
+            const edit = await readDraftEdit(api, project, input)
+            if (snapshot) {
+                if (
+                    snapshot.post?.id !== edit.postId ||
+                    snapshot.post.sourceRevision !== edit.sourceRevision
+                )
+                    throw new AssistantToolError(POST_APPROVAL_CONFLICT_MESSAGE)
+                assertSameTargetSet(
+                    snapshot.targets,
+                    edit.versions.map(version => version.target)
+                )
+            }
+            return applyDraftEdit(api, project, edit)
+        },
+    },
+    {
         name: 'attach_media',
         description:
             'Add library media to the shared content of an existing post, after its current media. Channel versions keep their own content until the person applies the shared change on the post page. Nothing is scheduled or published. The person approves it first.',
@@ -3049,11 +3462,7 @@ export const assistantTools: readonly AssistantToolSpec[] = [
             type: 'object',
             properties: {
                 project: projectParameter,
-                post: {
-                    type: 'string',
-                    description:
-                        'The post id from read_reference, read_publication or create_draft.',
-                },
+                post: postParameter,
                 media: mediaParameter,
             },
             required: ['project', 'post', 'media'],
@@ -3065,8 +3474,8 @@ export const assistantTools: readonly AssistantToolSpec[] = [
             const project = snapshot
                 ? await resolveProject(api, snapshot.project.id, true)
                 : await resolveProject(api, input.project)
-            const postId = snapshot?.post ? snapshot.post.id : recordId(input.post, 'post')
-            if (snapshot && (!snapshot.post || snapshot.post.id !== recordId(input.post, 'post')))
+            const postId = await resolvePostId(api, project, input.post)
+            if (snapshot && snapshot.post?.id !== postId)
                 throw new AssistantToolError('Approval details do not match this post. Ask again.')
             const path = `/api/projects/${encode(project.id)}/posts/${encode(postId)}`
             const current = await ok(api, 'GET', path)
@@ -3098,13 +3507,16 @@ export const assistantTools: readonly AssistantToolSpec[] = [
     {
         name: 'schedule_publications',
         description:
-            'Schedule drafts or move scheduled publications to a new time. The person approves it first.',
+            'Schedule drafts, publish them now, or move scheduled publications to a new time. The person approves it first.',
         parameters: {
             type: 'object',
             properties: {
                 project: projectParameter,
                 publications: publicationsParameter,
-                time: timeParameter,
+                time: {
+                    ...timeParameter,
+                    description: `${timeParameter.description} Write now to publish at once.`,
+                },
                 exceedCadence: {
                     type: 'boolean',
                     description:
@@ -3129,14 +3541,14 @@ export const assistantTools: readonly AssistantToolSpec[] = [
                           )
                       ),
                   ]
+            const pinnedTime = snapshot?.scheduledAt
+            // Someone who approved "now" a few minutes later still means now.
             const time =
-                snapshot?.scheduledAt !== undefined
-                    ? snapshot.scheduledAt
-                    : requireTime(input.time, project, api.now())
+                pinnedTime !== undefined && !(isNow(input.time) && pinnedTime <= api.now())
+                    ? pinnedTime
+                    : scheduleTime(input.time, project, api.now())
             if (time <= api.now())
-                throw new AssistantToolError(
-                    `${formatAssistantLocalTime(time, project.timeZone)} is already past in ${project.timeZone}.`
-                )
+                throw new AssistantToolError(pastTimeMessage(time, project, api.now()))
             const states = snapshot
                 ? await (async () => {
                       await verifyPinnedTargets(api, project, snapshot.targets)
@@ -4018,7 +4430,7 @@ export const assistantTools: readonly AssistantToolSpec[] = [
             if (!(await marketingModeEnabled(api, project))) {
                 throw new AssistantToolError(marketingOffMessage(project))
             }
-            const postId = recordId(input.post, 'post')
+            const postId = await resolvePostId(api, project, input.post)
             const wanted = requiredText(input.campaign, 'a campaign')
             const current = await ok(
                 api,
@@ -4555,7 +4967,7 @@ export const assistantDisplayTools: readonly AssistantToolSpec<DisplayResult>[] 
     {
         name: 'show_choices',
         description:
-            'Ask a question with two to five short reply options in the person’s language.',
+            'Ask a question with two to five short reply options in the person’s language. Not to confirm an action: its own card does that.',
         approval: false,
         parameters: {
             type: 'object',

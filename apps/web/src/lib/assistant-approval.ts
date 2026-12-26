@@ -59,6 +59,14 @@ export function loadApprovalDetails(approval: ApprovalRequest): ApprovalDetails 
             canApprove = (snapshot.channels?.length ?? 0) > 0
             path = 'posts'
             break
+        case 'edit_draft':
+            canApprove =
+                snapshot.post !== undefined &&
+                recordId.test(snapshot.post.id) &&
+                targets.length > 0 &&
+                (snapshot.summaryLines?.length ?? 0) > 0
+            path = snapshot.post === undefined ? 'posts' : `posts/${snapshot.post.id}`
+            break
         case 'attach_media':
             canApprove =
                 snapshot.post !== undefined &&
