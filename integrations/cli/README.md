@@ -211,6 +211,10 @@ for scheduling and completion, `media:manage` for uploads/imports, and
 `access`, `api-keys`, `workspaces`, `settings`). Existing project roles, key
 project scope and server rules also apply.
 
+Make a key with `postdot api-keys create --autonomy drafts|asks|full`. `asks` is the
+default; add `--administration` only when the key should manage people, keys and settings.
+`postdot doctor` tells what the key itself may do.
+
 Run `postdot --help` or `postdot publications promote --help` for command-specific
 options. `posts compose` saves post text and channel drafts together, `posts cancel`
 cancels every scheduled channel of a post in one step, `posts duplicate` starts a

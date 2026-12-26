@@ -17,9 +17,9 @@ MCP clients and the Postdot CLI can sign in without a copied key:
 - MCP clients discover OAuth from the `/mcp` address. The CLI uses
   `postdot login` and opens your installation's `/oauth/device` page to approve
   its code.
-- In Studio, you choose which projects the client can access. It can read
-  projects and prepare drafts by default. Allow `publication:dispatch` if you
-  also want it to schedule or publish.
+- In Studio, you choose which projects the client can access. You also
+  choose how far it may go: drafts only, prepares and asks (the default), or
+  plans and publishes.
 - Access tokens last one hour. Refresh tokens rotate on every use, and
   presenting a retired refresh token revokes the connection.
 - Revoke a connection at any time under **Settings > API keys > Connected
@@ -103,8 +103,21 @@ in a shared prompt. You can change the limits or revoke the key from Studio.
 
 ### Choose action limits
 
-For a draft-only integration, select `project:read` and `publication:manage`.
-Leave `publication:dispatch` out to prevent scheduling and delivery actions.
+Choose a level, or select actions one by one:
+
+| Level in Studio         | `autonomy` | What the key does                                                           |
+| ----------------------- | ---------- | --------------------------------------------------------------------------- |
+| **Drafts only**         | `drafts`   | Reads, writes drafts and adds media. It cannot ask for approval             |
+| **Prepares and asks**   | `asks`     | Also submits drafts for approval, with a proposed time. This is the default |
+| **Plans and publishes** | `full`     | Everything below except administration                                      |
+
+**Administration** is a separate choice (`administration: true`) and starts off. It
+covers people, API keys, workspaces, installation settings and permanent deletion.
+
+In the API, send either `autonomy` and `administration`, or `actionAccess` with an
+exact list. A key created with none of them prepares and asks. Before 0.14 it
+received every right; keys that already exist do not change. `actionAccess: null`
+still gives every right. A refused request names the missing right.
 
 #### Projects
 
@@ -118,7 +131,8 @@ Leave `publication:dispatch` out to prevent scheduling and delivery actions.
 
 | Action                           | What the integration can request                                                          |
 | -------------------------------- | ----------------------------------------------------------------------------------------- |
-| `publication:manage`             | Create and edit drafts, and move eligible pending work                                    |
+| `publication:draft`              | Create and edit drafts. Included in `publication:manage`                                  |
+| `publication:manage`             | Create and edit drafts, ask for approval, and move eligible pending work                  |
 | `publication:dispatch`           | Schedule publications and request delivery actions                                        |
 | `publication:record`             | Mark a scheduled manual post as published, or undo it. Included in `publication:dispatch` |
 | `publication:approve`            | Approve or reject pending publication approval requests                                   |
@@ -347,9 +361,10 @@ the draft supersedes pending review, and an overdue proposal does not
 automatically publish.
 
 Reviewing an approval request (approving or rejecting it) requires a separate
-`publication:approve` capability on an API key (or a human session with project
-approval authority). Leaving `publication:approve` out of a draft-preparation key
-prevents that integration from approving its own proposals.
+`publication:approve` capability on an API key, or a person signed in with approval
+rights. A key never decides a request made by the person it acts for or by another of
+their keys. That person decides it signed in to Postdot, unless their own posts need
+somebody else's approval.
 
 Direct scheduling requires `publication:dispatch` and the existing revision/state
 checks. An HTTP success confirms the requested operation, not provider delivery.
