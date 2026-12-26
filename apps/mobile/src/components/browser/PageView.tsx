@@ -180,7 +180,11 @@ function AssistantHand({
     const scaleY = height / Math.max(1, page.height)
 
     useEffect(() => {
-        if (action === null) return
+        if (action === null) {
+            last.current = null
+            shown.set(0)
+            return
+        }
         const { event, at } = action
         if (event.point !== undefined) {
             const to = { x: event.point.x * scaleX, y: event.point.y * scaleY }

@@ -462,7 +462,8 @@ export function AssistantBrowserScreen({
                                 width={drawn.width}
                                 height={drawn.height}
                                 page={page}
-                                action={now.action}
+                                // In the person's hands, the page has no other pointer.
+                                action={now.owned ? null : now.action}
                                 label={say('assistant_browser_page')}
                                 address={url}
                                 onTap={y => {
