@@ -51,6 +51,7 @@ export const defaultStartupInitialDelayMs = 250
 export const defaultStartupMaximumDelayMs = 5_000
 export const defaultStartupMaxWaitMs = 30_000
 export const defaultStartupBackoffFactor = 2
+export const defaultStartupProbeTimeoutMs = 5_000
 
 export class StartupDependencyTimeoutError extends Error {
     readonly dependency: string
@@ -93,6 +94,8 @@ export type WaitForStartupDependencyResult<T> =
 
 export interface WaitForStartupReachabilityOptions extends StartupWaitTimingOptions {
     readonly probe: () => Promise<void>
+    /** One silent endpoint (packets dropped, no answer) must not hold the start. */
+    readonly probeTimeoutMs?: number
     /** Called once if the wait budget expires without reaching the endpoint. */
     readonly onTimeout?: (message: string, cause: unknown) => void
 }
@@ -216,7 +219,7 @@ export async function waitForStartupReachability(
         }
         attempts += 1
         try {
-            await options.probe()
+            await answerWithin(options.probe(), options.probeTimeoutMs ?? defaultStartupProbeTimeoutMs)
             return { status: 'reachable' }
         } catch (error) {
             if (options.signal?.aborted) {
@@ -247,6 +250,21 @@ export async function waitForStartupReachability(
             const delayMs = Math.min(plannedDelayMs, remainingMs)
             await sleep(delayMs, options.signal)
         }
+    }
+}
+
+async function answerWithin(answer: Promise<void>, timeoutMs: number): Promise<void> {
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const silence = new Promise<never>((_, reject) => {
+        timer = setTimeout(
+            () => reject(Object.assign(new Error('no answer'), { code: 'Timeout' })),
+            timeoutMs
+        )
+    })
+    try {
+        await Promise.race([answer, silence])
+    } finally {
+        clearTimeout(timer)
     }
 }
 

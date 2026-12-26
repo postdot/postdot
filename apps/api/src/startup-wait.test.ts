@@ -200,6 +200,23 @@ describe('startup reachability wait (S3)', () => {
         }
     })
 
+    it('does not hold the start when S3 accepts the connection and never answers', async () => {
+        const clock = fakeClock()
+        const timeouts: string[] = []
+        const result = await waitForStartupReachability({
+            name: 'S3 media storage',
+            probe: () => new Promise<void>(() => {}),
+            probeTimeoutMs: 1,
+            onWait: () => {},
+            onTimeout: message => timeouts.push(message),
+            now: clock.now,
+            sleep: clock.sleep,
+        })
+
+        expect(result).toEqual({ status: 'timed_out' })
+        expect(timeouts).toHaveLength(1)
+    })
+
     it('waits calmly when S3 refuses connections, then continues once S3 answers', async () => {
         const clock = fakeClock()
         const waited: string[] = []
