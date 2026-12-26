@@ -7,11 +7,7 @@ import {
     capabilitiesForPermissions,
     permissionsForCapabilities,
 } from '../projects/api-key-permissions'
-import {
-    assistantTools,
-    captureApprovalSnapshot,
-    type AssistantApi,
-} from './assistant-tools'
+import { assistantTools, captureApprovalSnapshot, type AssistantApi } from './assistant-tools'
 import { assistantApiKeyName } from './credentials'
 import { baseURL, createTestHarness, now } from './real-app-fixture'
 

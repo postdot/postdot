@@ -48,7 +48,7 @@ async function editorial() {
         const { body } = await api.call('GET', `${base}/publications/${id}/editor`)
         return (body as { editor: Editor }).editor
     }
-    return { run, approve, on }
+    return { run, approve, on, api, base }
 }
 
 describe('edit_draft', () => {
@@ -107,6 +107,24 @@ describe('edit_draft', () => {
         expect(after.selectedTarget?.content.body).toBe('New.')
     })
 
+    test('a planned post takes the new text and still waits for somebody to confirm it', async () => {
+        const { run, approve, on, api, base } = await editorial()
+        await run('create_draft', { text: 'Old.', channels: ['Blog'] })
+        const { id } = (await on('Blog')).publication
+        const planned = await api.call('POST', `${base}/publications/${id}/draft/promote`, {
+            expectedRevision: 1,
+            scheduledAt: now + 48 * hour,
+            planned: true,
+        })
+        expect(planned.status).toBe(200)
+
+        await approve('edit_draft', { post: id, text: 'New.' })
+
+        const after = await on('Blog')
+        expect(after.publication.state).toBe('planned')
+        expect(after.selectedTarget?.content.body).toBe('New.')
+    })
+
     test('keeps the rest of a thread when only its first message changes', async () => {
         const { run, approve, on } = await editorial()
         await run('create_draft', {
@@ -114,7 +132,11 @@ describe('edit_draft', () => {
             thread: ['Two.', 'Three.'],
             channels: ['Bluesky'],
         })
-        await approve('edit_draft', { post: (await on('Bluesky')).publication.id, text: 'First.' })
+        await approve('edit_draft', {
+            post: (await on('Bluesky')).publication.id,
+            text: 'First.',
+            thread: [],
+        })
 
         const { content } = (await on('Bluesky')).draft
         expect(content.text).toBe('First.')

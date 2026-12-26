@@ -1146,6 +1146,8 @@ async function verifyPinnedTargets(
     }
 }
 
+const editableStates: ReadonlySet<string> = new Set(['draft', 'planned', 'scheduled'])
+
 interface DraftEdit {
     readonly postId: string
     readonly title: string | null
@@ -1157,7 +1159,6 @@ interface DraftEdit {
     readonly whole: boolean
     readonly versions: readonly {
         readonly target: AssistantApprovalTarget
-        readonly editor: Json
         readonly edited: EditableVersion
     }[]
     /** Channels left as they are, because their publication already left or was cancelled. */
@@ -1171,7 +1172,9 @@ async function readDraftEdit(
     input: Record<string, unknown>
 ): Promise<DraftEdit> {
     const text = input.text === undefined ? undefined : requiredText(input.text, 'the new text')
-    const thread = input.thread === undefined ? undefined : threadMessages(input.thread)
+    // An empty list is a field a small model filled in, not a wish to delete the thread.
+    const given = threadMessages(input.thread)
+    const thread = given.length === 0 ? undefined : given
     if (text === undefined && thread === undefined)
         throw new AssistantToolError('Provide the complete new text.')
     const postId = await resolvePostId(api, project, input.post)
@@ -1197,7 +1200,7 @@ async function readDraftEdit(
     const chosen = all.filter(
         item => wanted === undefined || wanted.includes(String(item.channelId))
     )
-    const editable = chosen.filter(item => item.state === 'draft' || item.state === 'scheduled')
+    const editable = chosen.filter(item => editableStates.has(String(item.state)))
     if (editable.length === 0)
         throw new AssistantToolError(
             `Only drafts and scheduled posts can be edited. This one is ${[...new Set(chosen.map(item => stateWords[String(item.state)] ?? String(item.state)))].join(', ') || 'on no channel'}.`
@@ -1208,11 +1211,11 @@ async function readDraftEdit(
         const editor = await readPublicationEditor(api, project, id)
         const target = approvalTargetFromEditor(editor, id)
         const edited = editableVersion(editor, target.channelName)
-        if (thread !== undefined && thread.length > 0 && !profileSupportsThread(edited.profile))
+        if (thread !== undefined && !profileSupportsThread(edited.profile))
             throw new AssistantToolError(
                 `${target.channelName} has no threads. Name the channels that have them, or put everything in text.`
             )
-        versions.push({ target, editor, edited })
+        versions.push({ target, edited })
     }
     return {
         postId,
@@ -1268,27 +1271,26 @@ async function applyDraftEdit(
     )
     const editors = records(saved.publications)
     const notes: string[] = []
-    for (const { target, editor } of edit.versions) {
+    for (const { target } of edit.versions) {
         const after = editors.find(
             item => isRecord(item.publication) && item.publication.id === target.id
         )
         const draft = after && isRecord(after.draft) ? after.draft : {}
-        if (target.state !== 'scheduled') continue
-        // A scheduled publication sends the version it was given, not its draft.
-        const before = isRecord(editor.publication) ? editor.publication : {}
+        // A dated publication keeps the version it was given, not its draft.
+        if (target.state === 'draft') continue
         const sent = await api.call(
             'POST',
             `${base}/publications/${encode(target.id)}/draft/promote`,
             {
                 expectedRevision: draft.revision,
                 scheduledAt: target.scheduledAt,
-                ...(before.planned === true ? { planned: true } : {}),
+                ...(target.state === 'planned' ? { planned: true } : {}),
             }
         )
         notes.push(
             sent.status >= 400
-                ? `${target.channelName}: the new text is saved as a draft, but the scheduled post still has the old one (${errorMessage(sent.body, sent.status)}).`
-                : `${target.channelName} stays scheduled for ${target.scheduledAt === null ? 'the same time' : formatAssistantLocalTime(target.scheduledAt, project.timeZone)}, with the new text.`
+                ? `${target.channelName}: the new text is saved as a draft, but the ${target.state} post still has the old one (${errorMessage(sent.body, sent.status)}).`
+                : `${target.channelName} stays ${target.state} for ${target.scheduledAt === null ? 'the same time' : formatAssistantLocalTime(target.scheduledAt, project.timeZone)}, with the new text.`
         )
     }
     if (edit.untouched.length > 0)
