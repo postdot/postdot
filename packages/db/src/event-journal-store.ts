@@ -10,6 +10,7 @@ import {
     type DomainEvent,
 } from '@postdot/core'
 
+import { performerParameters, performerValues } from './acting-through'
 import { recordDatabaseCommitProject, type DatabaseHandle } from './client'
 import { auditEventSequenceHighWaterSql } from './sql/dialect'
 
@@ -110,6 +111,9 @@ export function createEventJournalStore(
             causationId: string | null,
             occurredAt: number,
             workspaceId: string | null,
+            viaKind: string | null,
+            viaName: string | null,
+            viaSubjectId: string | null,
         ]
     >(`
         insert into audit_events (
@@ -124,8 +128,10 @@ export function createEventJournalStore(
             correlation_id,
             causation_id,
             created_at,
-            workspace_id
-        ) values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)
+            workspace_id,
+            via_kind,
+            via_name
+        ) values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ${performerValues('?3', '?13', '?14', '?15')})
         returning sequence
     `)
     const readStatement = sql.statement<
@@ -236,7 +242,8 @@ export function createEventJournalStore(
                     event.correlationId,
                     event.causationId,
                     event.occurredAt,
-                    null
+                    null,
+                    ...performerParameters()
                 )
 
                 return { ...event, cursor: encodeCursor(requireAppended(result).sequence) }
@@ -264,7 +271,8 @@ export function createEventJournalStore(
                     event.correlationId,
                     event.causationId,
                     event.occurredAt,
-                    event.workspaceId
+                    event.workspaceId,
+                    ...performerParameters()
                 )
                 return { ...event, cursor: encodeCursor(requireAppended(result).sequence) }
             }

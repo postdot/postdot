@@ -1,10 +1,8 @@
 import { expect, test } from 'bun:test'
 
 import { createAccessStore } from '../access-store'
-import { createEventJournalStore } from '../event-journal-store'
-import { createManualStore } from '../manual-store'
 import { createNotificationStore } from '../notification-store'
-import { seedTestWorkspace } from '../testing'
+import { insertRow, seedTestProject } from '../testing'
 import { loadPortableMigrations, runPortableMigrations } from './migrator'
 import { testEngines } from './test-engines'
 
@@ -26,10 +24,7 @@ for (const engine of testEngines) {
                 migrations.filter(migration => migration.id <= 100)
             )
             const { sql } = database
-            const { project, actor } = await createManualStore(database, {
-                now: () => at,
-            }).createProject({
-                workspaceId: await seedTestWorkspace(database),
+            const { project, actor } = await seedTestProject(database, {
                 name: 'Field Notes',
                 subjectId: 'reader',
                 displayName: 'Reader',
@@ -49,17 +44,16 @@ for (const engine of testEngines) {
                 projectId: project.id,
                 userId: 'reader',
             })
-            const journal = createEventJournalStore(database)
             const append = (id: string, name: string, type: string, actorId: string) =>
-                journal.append({
+                insertRow(database, 'audit_events', {
                     id,
                     projectId: project.id,
                     actorId,
-                    name,
-                    version: 1,
-                    subject: { type, id: `${type}-${id}` },
-                    occurredAt: at,
-                    payload: { assigneeUserId: 'reader', postId: 'post' },
+                    action: name,
+                    entityType: type,
+                    entityId: `${type}-${id}`,
+                    metadataJson: JSON.stringify({ assigneeUserId: 'reader', postId: 'post' }),
+                    createdAt: at,
                 })
             const notifications = createNotificationStore(database, { now: () => at })
             await append('before', 'publication.execution.failed', 'publication', actor.id)

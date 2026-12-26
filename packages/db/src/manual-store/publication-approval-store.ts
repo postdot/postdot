@@ -2,6 +2,7 @@ import {
     DomainInvariantError,
     requireNonBlank,
     requireTimestamp,
+    readActedThrough,
     type PublicationApprovalRequest,
 } from '@postdot/core'
 import type { Publication } from '@postdot/core'
@@ -16,6 +17,7 @@ export interface DecidePublicationApprovalRequestInput {
     readonly publicationId: string
     readonly requestId: string
     readonly subjectId: string
+    readonly throughAgent: boolean
     readonly rejectionReason?: string | null
 }
 
@@ -33,6 +35,8 @@ export interface ApprovePublicationRequestInput {
     readonly publicationId: string
     readonly requestId: string
     readonly subjectId: string
+    /** The person did not sign in themselves: a key, a connected client or the Assistant decides. */
+    readonly throughAgent: boolean
     readonly scheduledAt?: number
     readonly publishNow?: boolean
 }
@@ -43,7 +47,9 @@ export interface PublicationApprovalRequestRow extends PublicationApprovalReques
  * A pending request as the caller may act on it. Approval requests form one
  * project-wide pool, but nobody decides their own: the person who submitted a
  * request sees it without a decision, and a member without approval rights
- * sees the pool as read-only work in flight.
+ * sees the pool as read-only work in flight. A request that somebody's agent made
+ * is theirs to decide once they sign in themselves, unless their own posts need
+ * somebody else's approval; no agent ever decides for the person it acts for.
  */
 export interface PendingPublicationApprovalRequest {
     readonly request: PublicationApprovalRequest
@@ -83,6 +89,8 @@ interface ApprovalRequestDbRow {
     readonly proposedScheduledAt: number
     readonly state: PublicationApprovalRequest['state']
     readonly requestedByActorId: string
+    readonly requestedViaKind: string | null
+    readonly requestedViaName: string | null
     readonly decidedByActorId: string | null
     readonly decidedAt: number | null
     readonly scheduledAt: number | null
@@ -101,6 +109,7 @@ function toApprovalRequest(row: ApprovalRequestDbRow): PublicationApprovalReques
         proposedScheduledAt: row.proposedScheduledAt,
         state: row.state,
         requestedByActorId: row.requestedByActorId,
+        requestedVia: readActedThrough(row.requestedViaKind, row.requestedViaName),
         decidedByActorId: row.decidedByActorId,
         decidedAt: row.decidedAt,
         scheduledAt: row.scheduledAt,
@@ -124,6 +133,8 @@ export function createPublicationApprovalStore(
                proposed_scheduled_at as proposedScheduledAt,
                state,
                requested_by_actor_id as requestedByActorId,
+               requested_via_kind as requestedViaKind,
+               requested_via_name as requestedViaName,
                decided_by_actor_id as decidedByActorId,
                decided_at as decidedAt,
                scheduled_at as scheduledAt,
@@ -181,31 +192,47 @@ export function createPublicationApprovalStore(
           and state = 'pending'
     `)
 
-    /**
-     * Refuses a decision the caller may not make: the request is their own, or
-     * their membership carries no approval rights. Owners always keep both.
-     */
+    /** Why the caller may not decide this request, or null when they may. */
+    function decisionRefusal(
+        throughAgent: boolean,
+        actor: ActorRow,
+        policy: ProjectMemberApprovalPolicy,
+        request: ApprovalRequestDbRow
+    ): DomainInvariantError | null {
+        if (request.requestedByActorId === actor.id) {
+            if (throughAgent)
+                return new DomainInvariantError(
+                    'self_approval_forbidden',
+                    'An agent cannot decide a request made by the person it acts for or by another of their agents. They decide it signed in to Postdot'
+                )
+            const askedByAgent =
+                readActedThrough(request.requestedViaKind, request.requestedViaName) !== null
+            if (!askedByAgent || policy.requiresApproval)
+                return new DomainInvariantError(
+                    'self_approval_forbidden',
+                    'The member who submitted an approval request cannot decide it'
+                )
+        }
+        return policy.canApprove
+            ? null
+            : new DomainInvariantError(
+                  'approval_not_allowed',
+                  'Your project membership does not include approval rights'
+              )
+    }
+
     async function refuseUnauthorizedDecision(
         input: {
             readonly projectId: string
             readonly subjectId: string
+            readonly throughAgent: boolean
         },
         actor: ActorRow,
         request: ApprovalRequestDbRow
     ): Promise<void> {
-        if (request.requestedByActorId === actor.id) {
-            throw new DomainInvariantError(
-                'self_approval_forbidden',
-                'The member who submitted an approval request cannot decide it'
-            )
-        }
         const policy = await options.loadApprovalPolicy(input.projectId, input.subjectId)
-        if (!policy.canApprove) {
-            throw new DomainInvariantError(
-                'approval_not_allowed',
-                'Your project membership does not include approval rights'
-            )
-        }
+        const refusal = decisionRefusal(input.throughAgent, actor, policy, request)
+        if (refusal !== null) throw refusal
     }
 
     const rejectRequestTransaction = defineTransaction(
@@ -315,7 +342,8 @@ export function createPublicationApprovalStore(
         },
         async listPendingPublicationApprovalRequests(
             projectId: string,
-            subjectId: string
+            subjectId: string,
+            caller: { readonly throughAgent: boolean }
         ): Promise<PendingPublicationApprovalRequest[] | null> {
             return database.sql.transaction(async () => {
                 const normalizedProjectId = requireNonBlank(projectId, 'projectId')
@@ -327,12 +355,11 @@ export function createPublicationApprovalStore(
                     normalizedSubjectId
                 )
                 return (await listPendingRequestsStatement.all(normalizedProjectId)).map(row => {
-                    const request = toApprovalRequest(row)
-                    const requestedByCaller = request.requestedByActorId === actor.id
                     return {
-                        request,
-                        requestedByCaller,
-                        canDecide: policy.canApprove && !requestedByCaller,
+                        request: toApprovalRequest(row),
+                        requestedByCaller: row.requestedByActorId === actor.id,
+                        canDecide:
+                            decisionRefusal(caller.throughAgent, actor, policy, row) === null,
                     }
                 })
             }, 'deferred')

@@ -59,6 +59,7 @@ export function createOAuthTokenAuthenticator(
                 projectIds: grant.projectIds,
                 ownerUserId: grant.userId,
                 displayName: `Connected agent: ${grant.clientName}`,
+                actsAs: 'agent',
                 permissions: permissionsForCapabilities(toCapabilityList(grant.capabilities)),
             } as AuthenticatedUserApiKey
         } catch {

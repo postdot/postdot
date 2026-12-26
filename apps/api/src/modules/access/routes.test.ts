@@ -695,36 +695,19 @@ describe('access HTTP routes', () => {
                     {
                         publicationId: publication.id,
                         state: 'pending',
-                        // The key acts for this person, so this is their own request.
+                        // The key acted for this person, who decides once they sign in.
                         requestedByCaller: true,
-                        canDecide: false,
+                        requestedVia: { kind: 'api_token' },
+                        canDecide: true,
                     },
                 ],
                 otherApproverCount: 0,
             })
 
-            // The author of the request is the person behind the key, so only a
-            // second member can decide it.
-            const reviewer = await addApprovalReviewer(
-                app,
-                project.id,
-                cookie,
-                'approval-reviewer@postdot.local'
-            )
-            expect(
-                (
-                    await jsonRequest(
-                        app,
-                        `/api/projects/${project.id}/publications/${publication.id}/approval-request/approve`,
-                        cookie,
-                        { method: 'POST', body: JSON.stringify({}) }
-                    )
-                ).status
-            ).toBe(403)
             const approved = await jsonRequest(
                 app,
                 `/api/projects/${project.id}/publications/${publication.id}/approval-request/approve`,
-                reviewer.cookie,
+                cookie,
                 { method: 'POST', body: JSON.stringify({}) }
             )
             expect(approved.status).toBe(200)

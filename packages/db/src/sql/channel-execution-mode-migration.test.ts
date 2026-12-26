@@ -4,7 +4,7 @@ import { describe, expect, test } from 'bun:test'
 import { createManualChannelProfile, type ChannelProfileDefinition } from '@postdot/core'
 
 import { createManualStore } from '../manual-store'
-import { seedTestWorkspace, seedWorkspaceChannel } from '../testing'
+import { seedTestProject, seedWorkspaceChannel } from '../testing'
 import { loadPortableMigrations, runPortableMigrations } from './migrator'
 import { testEngines } from './test-engines'
 
@@ -28,8 +28,7 @@ describe('channel execution mode migration (GH #146)', () => {
                 const database = opened.database
                 await runPortableMigrations(database, migrations.slice(0, index))
                 const store = createManualStore(database, { now: () => 1_800_000_000_000 })
-                const { project, actor } = await store.createProject({
-                    workspaceId: await seedTestWorkspace(database),
+                const { project, actor } = await seedTestProject(database, {
                     name: 'Before the column',
                     subjectId: 'operator',
                     displayName: 'Operator',

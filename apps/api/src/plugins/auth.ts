@@ -1,5 +1,6 @@
 import type { PostdotApiKeyRecord, PostdotAuth } from '@postdot/auth'
-import type { ResourceLifecycleStore } from '@postdot/db'
+import { actedThroughName, type ActedThrough } from '@postdot/core'
+import { setActingThrough, type ResourceLifecycleStore } from '@postdot/db'
 import { Elysia } from 'elysia'
 
 import type { ConnectionLinkService } from '../modules/connect/service'
@@ -16,6 +17,8 @@ interface UserApiKeyAuthentication {
     readonly projectIds: readonly string[] | null
     readonly ownerUserId: string
     readonly displayName: string
+    /** Whether an agent or a plain key acts for the owner, for the history. */
+    readonly actsAs?: ActedThrough['kind']
     readonly permissions: PostdotApiKeyPermissions
 }
 
@@ -280,6 +283,14 @@ export function createAuthenticatedElysia(
                                 },
                             })
                         if (await guardTrash(request)) return status(404, postInTrash)
+                        setActingThrough({
+                            kind: authentication.actsAs ?? 'api_token',
+                            name:
+                                actedThroughName(authentication.name) ??
+                                actedThroughName(authentication.displayName) ??
+                                'API key',
+                            subjectId: authentication.ownerUserId,
+                        })
                         return {
                             user: {
                                 id: authentication.ownerUserId,

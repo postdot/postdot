@@ -788,7 +788,8 @@ export function registerPublicationRoutes<const Routes extends Record<string, un
                 }
                 const pending = await manualStore.listPendingPublicationApprovalRequests(
                     params.projectId,
-                    user.id
+                    user.id,
+                    { throughAgent: authMethod !== 'session' }
                 )
                 if (pending === null) {
                     return status(404, {
@@ -1263,7 +1264,8 @@ export function registerPublicationRoutes<const Routes extends Record<string, un
                 }
                 const pending = await manualStore.listPendingPublicationApprovalRequests(
                     params.projectId,
-                    user.id
+                    user.id,
+                    { throughAgent: authMethod !== 'session' }
                 )
                 const entry = pending?.find(
                     item => item.request.publicationId === params.publicationId
@@ -1286,6 +1288,7 @@ export function registerPublicationRoutes<const Routes extends Record<string, un
                     publicationId: params.publicationId,
                     requestId: request.id,
                     subjectId: user.id,
+                    throughAgent: authMethod !== 'session',
                     scheduledAt: body.scheduledAt,
                     cadenceConfirmation: body.cadenceConfirmation,
                     publishNow: body.publishNow,
@@ -1339,7 +1342,8 @@ export function registerPublicationRoutes<const Routes extends Record<string, un
                 }
                 const pending = await manualStore.listPendingPublicationApprovalRequests(
                     params.projectId,
-                    user.id
+                    user.id,
+                    { throughAgent: authMethod !== 'session' }
                 )
                 const entry = pending?.find(
                     item => item.request.publicationId === params.publicationId
@@ -1355,6 +1359,7 @@ export function registerPublicationRoutes<const Routes extends Record<string, un
                     publicationId: params.publicationId,
                     requestId: request.id,
                     subjectId: user.id,
+                    throughAgent: authMethod !== 'session',
                     rejectionReason: body.rejectionReason,
                 })
                 if (rejected === null) {

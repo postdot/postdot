@@ -9,6 +9,7 @@ import {
     type ValidationIssue,
 } from '@postdot/core'
 
+import { createAuditEventWriter } from '../acting-through'
 import { defineTransaction, recordDatabaseCommitProject, type DatabaseHandle } from '../client'
 import type { CreatePostInput, CreatedPost, PublicationEditorState } from '../manual-store'
 import { publicationHasAttempt, readPublicationMovement } from '../publication-move-state'
@@ -177,27 +178,24 @@ export function createPublicationMoveStore(
             [publication.id, 'publication.moved'],
             [next.id, 'publication.created_by_move'],
         ] as const)
-            await sql
-                .statement(
-                    `insert into audit_events(id,project_id,actor_id,action,entity_type,entity_id,metadata_json,created_at) values (?,?,?,?,'publication',?,?,?)`
-                )
-                .run(
-                    options.createId(),
-                    input.projectId,
-                    actor.id,
-                    action,
-                    entityId,
-                    JSON.stringify({
-                        fromPublicationId: publication.id,
-                        toPublicationId: next.id,
-                        fromChannelId: publication.channelId,
-                        toChannelId: target.id,
-                        requestedScheduledAt,
-                        scheduledAt: next.scheduledAt,
-                        reviewState: next.reviewState,
-                    }),
-                    now
-                )
+            await createAuditEventWriter(sql).run(
+                options.createId(),
+                input.projectId,
+                actor.id,
+                action,
+                'publication',
+                entityId,
+                JSON.stringify({
+                    fromPublicationId: publication.id,
+                    toPublicationId: next.id,
+                    fromChannelId: publication.channelId,
+                    toChannelId: target.id,
+                    requestedScheduledAt,
+                    scheduledAt: next.scheduledAt,
+                    reviewState: next.reviewState,
+                }),
+                now
+            )
         recordDatabaseCommitProject(database, input.projectId)
         return (await options.getEditor(input.projectId, next.id, input.subjectId))!
     })

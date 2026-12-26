@@ -2,6 +2,7 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto'
 
 import { identityImageSources, requireNonBlank, type IdentityImageSource } from '@postdot/core'
 
+import { createAuditEventWriter } from './acting-through'
 import type { DatabaseHandle } from './client'
 import { defineTransaction, recordDatabaseCommitProject } from './client'
 import { nowMillisSql } from './sql/dialect'
@@ -1329,31 +1330,7 @@ export function createAccessStore(database: DatabaseHandle, options: AccessStore
           and revoked_at is null
           and decision is null
     `)
-    const insertAuditEventStatement = sql.statement<
-        void,
-        [
-            id: string,
-            projectId: string,
-            actorId: string,
-            action: string,
-            entityType: string,
-            entityId: string,
-            metadataJson: string | null,
-            createdAt: number,
-        ]
-    >(`
-        insert into audit_events (
-            id,
-            project_id,
-            actor_id,
-            action,
-            entity_type,
-            entity_id,
-            metadata_json,
-            created_at
-        )
-        values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
-    `)
+    const insertAuditEventStatement = createAuditEventWriter(sql)
     const loadUserNameStatement = sql.statement<{ readonly name: string }, [userId: string]>(
         'select name from "user" where id = ?1'
     )

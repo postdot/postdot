@@ -1,3 +1,4 @@
+export { runActingThrough, setActingThrough, withRequestAttribution } from './acting-through'
 export {
     acquirePostgresInstanceLock,
     closeDatabase,

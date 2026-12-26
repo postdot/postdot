@@ -73,6 +73,8 @@ export interface PostCommentRow {
     readonly authorUserId: string | null
     readonly reviewLinkId: string | null
     readonly authorName: string
+    readonly authorViaKind: string | null
+    readonly authorViaName: string | null
     readonly body: string
     readonly mentionUserIds: string
     readonly resolvedAt: number | null
@@ -285,4 +287,6 @@ export interface AuditEventRow {
     readonly entityId: string
     readonly metadataJson: string | null
     readonly createdAt: number
+    readonly viaKind: string | null
+    readonly viaName: string | null
 }

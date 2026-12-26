@@ -85,7 +85,7 @@ export function createAssistantCredentials(options: {
                     configId: postdotUserApiKeyConfigId,
                     name: assistantApiKeyName,
                     userId,
-                    metadata: metadataForProjectAccess(null),
+                    metadata: metadataForProjectAccess(null, { agent: 'postdot-assistant' }),
                     permissions: permissionsForCapabilities(capabilities),
                 },
             })

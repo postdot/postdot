@@ -13,6 +13,8 @@ export interface AuthenticatedUserApiKey {
     readonly projectIds: readonly string[] | null
     readonly ownerUserId: string
     readonly displayName: string
+    /** Whether an agent or a plain key acts for the owner, for the history. */
+    readonly actsAs: 'agent' | 'api_token'
     readonly permissions: Awaited<
         Awaited<ReturnType<PostdotAuth['api']['verifyApiKey']>>
     >['key'] extends infer Key
@@ -110,6 +112,7 @@ export function createUserApiKeyAuthenticator(
                         : (metadata.postdotProjectIds ?? []),
                 ownerUserId: verified.key.referenceId,
                 displayName: `API key: ${verified.key.name ?? verified.key.id}`,
+                actsAs: metadata.postdotAgent === undefined ? 'api_token' : 'agent',
                 permissions: verified.key.permissions,
             }
         } catch {

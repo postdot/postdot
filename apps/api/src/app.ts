@@ -46,7 +46,7 @@ import type {
     InstallationUsageTelemetryStore,
     NotificationEmailStore,
 } from '@postdot/db'
-import { createPersonalNotificationStore } from '@postdot/db'
+import { createPersonalNotificationStore, withRequestAttribution } from '@postdot/db'
 import {
     createManualStore,
     createAnalyticsStore,
@@ -926,6 +926,8 @@ function createDomainApp({
 
     const app = new Elysia({ name: 'postdot-api' })
         .use(createHttpTracingPlugin(telemetry?.tracing === true))
+        // Every history entry of one request can say which agent acted for the person.
+        .wrap(handle => request => withRequestAttribution(() => handle(request)))
         .use(createClientIpPolicy(trustedProxies))
         .use(createResponseCompression())
         .use(createHttpPolicy(async (request): Promise<Response> => app.handle(request)))

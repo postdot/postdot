@@ -7,6 +7,7 @@ import {
     type PostComment,
 } from '@postdot/core'
 
+import { actingThrough } from '../acting-through'
 import { defineTransaction, type DatabaseHandle } from '../client'
 import { toPostComment } from './mappers'
 import type { ReviewLinkCommentContext } from './publication-review-link-store'
@@ -130,7 +131,8 @@ export function createPostCommentStore(database: DatabaseHandle, options: PostCo
         `select "id", "project_id" as projectId, "post_id" as postId,
                 "publication_id" as publicationId, "author_actor_id" as authorActorId,
                 "author_user_id" as authorUserId, "review_link_id" as reviewLinkId,
-                "author_name" as authorName, "body", "mention_user_ids" as mentionUserIds,
+                "author_name" as authorName, "author_via_kind" as authorViaKind,
+                "author_via_name" as authorViaName, "body", "mention_user_ids" as mentionUserIds,
                 "resolved_at" as resolvedAt, "resolved_by_actor_id" as resolvedByActorId,
                 "created_at" as createdAt, "updated_at" as updatedAt
            from "post_comments" where "project_id" = ?1 and "id" = ?2`
@@ -142,7 +144,8 @@ export function createPostCommentStore(database: DatabaseHandle, options: PostCo
         `select "id", "project_id" as projectId, "post_id" as postId,
                 "publication_id" as publicationId, "author_actor_id" as authorActorId,
                 "author_user_id" as authorUserId, "review_link_id" as reviewLinkId,
-                "author_name" as authorName, "body", "mention_user_ids" as mentionUserIds,
+                "author_name" as authorName, "author_via_kind" as authorViaKind,
+                "author_via_name" as authorViaName, "body", "mention_user_ids" as mentionUserIds,
                 "resolved_at" as resolvedAt, "resolved_by_actor_id" as resolvedByActorId,
                 "created_at" as createdAt, "updated_at" as updatedAt
            from "post_comments" where "project_id" = ?1 and "post_id" = ?2
@@ -162,13 +165,16 @@ export function createPostCommentStore(database: DatabaseHandle, options: PostCo
             body: string,
             mentionUserIdsJson: string,
             createdAt: number,
+            authorViaKind: string | null,
+            authorViaName: string | null,
         ]
     >(
         `insert into "post_comments"
              ("id", "project_id", "post_id", "publication_id", "author_actor_id",
               "author_user_id", "review_link_id", "author_name", "body", "mention_user_ids",
-              "resolved_at", "resolved_by_actor_id", "created_at", "updated_at")
-         values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, null, null, ?11, ?11)`
+              "resolved_at", "resolved_by_actor_id", "created_at", "updated_at",
+              "author_via_kind", "author_via_name")
+         values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, null, null, ?11, ?11, ?12, ?13)`
     )
     const updateCommentStatement = sql.statement<
         { changes: number },
@@ -333,6 +339,7 @@ export function createPostCommentStore(database: DatabaseHandle, options: PostCo
                     authorUserId: author.userId,
                     reviewLinkId: author.reviewLinkId,
                     authorName: author.authorName,
+                    authorVia: author.userId === null ? null : actingThrough(author.userId),
                     body: input.body,
                     mentionUserIds: author.reviewLinkId === null ? input.mentionUserIds : [],
                 })
@@ -347,7 +354,9 @@ export function createPostCommentStore(database: DatabaseHandle, options: PostCo
                     comment.authorName,
                     comment.body,
                     JSON.stringify(comment.mentionUserIds),
-                    now
+                    now,
+                    comment.authorVia?.kind ?? null,
+                    comment.authorVia?.name ?? null
                 )
                 await audit('post_comment.created', comment, author.actorId, {
                     mentionUserIds: comment.mentionUserIds,

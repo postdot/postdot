@@ -10,6 +10,7 @@ import {
     createPublisherCredentialCipher,
     createPublisherCredentialStore,
     createPublisherStore,
+    runActingThrough,
 } from '@postdot/db'
 import { closeTestDatabase, openTestDatabase, type TestRow } from '@postdot/db/testing'
 import { seedTestWorkspace } from '@postdot/db/testing'
@@ -166,34 +167,44 @@ for (const entry of scenarios) {
                 ).toMatchObject({ kind: 'ready' })
                 references.push({ assetId: reservation.asset.id })
             }
-            const post = await store.createPost({
-                projectId: project.project.id,
-                subjectId: 'operator',
-                sourceContent: {
-                    body: { text: 'Hello Telegram', format: 'plain_text' },
-                    media: references,
-                },
-                publications: [
-                    {
-                        channelId: channel.id,
-                        deliveryMode: 'automatic',
-                        scheduledAt: now,
-                        targetContent: {
-                            text: 'Hello Telegram',
+            // Written and planned by an agent, which only Postdot's own history may name.
+            const post = await runActingThrough(
+                { kind: 'agent', name: 'Zebra agent', subjectId: 'operator' },
+                () =>
+                    store.createPost({
+                        projectId: project.project.id,
+                        subjectId: 'operator',
+                        sourceContent: {
+                            body: { text: 'Hello Telegram', format: 'plain_text' },
                             media: references,
-                            ...(poll
-                                ? {
-                                      poll: {
-                                          options: ['Updates', 'Tutorials'],
-                                          multiple: true,
-                                          openPeriod: 3600,
-                                      },
-                                  }
-                                : {}),
                         },
-                    },
-                ],
-            })
+                        publications: [
+                            {
+                                channelId: channel.id,
+                                deliveryMode: 'automatic',
+                                scheduledAt: now,
+                                targetContent: {
+                                    text: 'Hello Telegram',
+                                    media: references,
+                                    ...(poll
+                                        ? {
+                                              poll: {
+                                                  options: ['Updates', 'Tutorials'],
+                                                  multiple: true,
+                                                  openPeriod: 3600,
+                                              },
+                                          }
+                                        : {}),
+                                },
+                            },
+                        ],
+                    })
+            )
+            expect(
+                (await store.listAuditEvents(project.project.id, 'operator', 100))?.some(
+                    ({ via }) => via?.name === 'Zebra agent'
+                )
+            ).toBe(true)
             expect(post?.publications).toHaveLength(1)
             let calls = 0
             const requests: { url: string; body: RequestInit['body'] }[] = []
@@ -274,8 +285,18 @@ for (const entry of scenarios) {
                     }),
                 ]),
             })
+            const sent = async () =>
+                (
+                    await Promise.all(
+                        requests.map(
+                            async ({ url, body }) => url + (await new Response(body).text())
+                        )
+                    )
+                ).join('\n')
             try {
                 await worker.processDueEvents(now)
+                expect(await sent()).toContain('Hello Telegram')
+                expect(await sent()).not.toContain('Zebra')
                 if (scenario === 'retry') {
                     expect(
                         await database.sql

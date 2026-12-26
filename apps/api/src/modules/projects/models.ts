@@ -36,6 +36,7 @@ import {
     type ChannelProfileShippedPresetSummary,
 } from './channel-profile-presets'
 import {
+    actedThroughSchema,
     auditEventRowSchema,
     channelRowSchema,
     postRowSchema,
@@ -249,6 +250,7 @@ export const auditEventSchema = Type.Unsafe<AuditEvent>(
         'entityId',
         'metadataJson',
         'createdAt',
+        'via',
     ])
 )
 
@@ -258,6 +260,7 @@ export const postCommentSchema = Type.Object({
     postId: Type.String({ minLength: 1 }),
     publicationId: Type.Union([Type.String({ minLength: 1 }), Type.Null()]),
     authorName: Type.String(),
+    authorVia: actedThroughSchema,
     authorUserId: Type.Union([Type.String({ minLength: 1 }), Type.Null()]),
     authorKind: Type.Enum(['member', 'external']),
     body: Type.String(),
@@ -272,6 +275,7 @@ export const projectActivityEntrySchema = Type.Object({
     id: Type.String({ minLength: 1 }),
     actorId: Type.String({ minLength: 1 }),
     actorName: Type.String(),
+    via: actedThroughSchema,
     action: Type.String({ minLength: 1 }),
     entityType: Type.String({ minLength: 1 }),
     entityId: Type.String({ minLength: 1 }),
