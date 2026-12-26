@@ -5784,9 +5784,9 @@ const zh: Catalog = {
     feeds_items_empty: '此订阅源尚未带来任何内容。',
     feeds_item_open_page: '打开网页',
     totp_open_app: '打开身份验证器应用',
-    totp_no_app: '没有打开任何身份验证器应用。请改为将密钥复制到您的应用中。',
+    totp_no_app: '没有打开任何身份验证器应用。请改为将密钥复制到你的应用中。',
     totp_steps:
-        '使用下方按钮将 Postdot 添加到您的身份验证器应用，或将密钥复制到其中。然后输入应用显示的 6 位验证码。',
+        '使用下方按钮将 Postdot 添加到你的身份验证器应用，或将密钥复制到其中。然后输入应用显示的 6 位验证码。',
     workspace_channel_open_in: '在 {project} 中打开',
 }
 
@@ -7522,7 +7522,7 @@ const tr: Catalog = {
     trash_missing_capability:
         'API anahtarınız buna izin vermiyor. Studio’da Ayarlar altında gönderi silebilen bir anahtar oluşturun.',
     share_text_copied: 'Metin kopyalandı. Uygulama eklemezse yapıştırın.',
-    share_is_published: 'Yayımlandı mı?',
+    share_is_published: 'Yayınlandı mı?',
     ideas_deleted_message: 'Fikir silindi',
     ideas_empty_title: 'Henüz fikir yok',
     idea_kept_offline: 'Bu telefonda saklandı. Sunucu yanıt verince gönderilir.',
@@ -8353,7 +8353,7 @@ const vi: Catalog = {
     channel_disconnect_detail:
         'Postdot không thể đăng ở đây cho đến khi một tài khoản được kết nối lại. Kênh và các bài đăng vẫn được giữ.',
     feeds_items_title: 'Mục mới nhất',
-    feeds_items_empty: 'Chưa có gì đến từ feed này.',
+    feeds_items_empty: 'Chưa có gì đến từ nguồn cấp này.',
     feeds_item_open_page: 'Mở trang web',
     totp_open_app: 'Mở ứng dụng xác thực',
     totp_no_app: 'Không có ứng dụng xác thực nào mở ra. Hãy sao chép khóa vào ứng dụng của bạn.',
