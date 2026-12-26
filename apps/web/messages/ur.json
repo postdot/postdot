@@ -4407,6 +4407,8 @@
     "assistant_settings_api_key_saved": "محفوظ ہے، رکھنے کے لیے خالی چھوڑیں",
     "assistant_settings_api_key_hint": "خفیہ محفوظ ہوتی ہے اور دوبارہ کبھی نہیں دکھائی جاتی۔",
     "assistant_settings_api_key_hint_server": "صرف اس صورت جب آپ کا سرور مانگے۔",
+    "assistant_settings_mistral_key_hint": "Mistral کے Pro، Max اور Team پلان میں ماہانہ API کوٹا شامل ہے، اور Postdot وہی استعمال کرتا ہے۔",
+    "assistant_settings_meta_key_hint": "استعمال کے مطابق ادائیگی والی کلید لگائیں۔ Meta، Muse Code سبسکرپشن کی کلید صرف Muse Code کے لیے رکھتا ہے۔",
     "assistant_settings_api_key_remove": "محفوظ کلید ہٹائیں",
     "assistant_settings_context": "سیاق کا بجٹ (ٹوکنز)",
     "assistant_settings_context_hint": "لمبی گفتگوں کا خلاصہ کیا جاتا ہے تاکہ یہ حد برقرار رہے۔ 32,000 استعمال کرنے کے لیے خالی چھوڑیں۔",

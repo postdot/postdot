@@ -548,6 +548,8 @@
     "assistant_settings_max_running_hint": "If all slots are in use, try again in a moment. A conversation waiting for approval does not count.",
     "assistant_settings_max_turns": "Steps per answer",
     "assistant_settings_max_turns_hint": "How many times one answer may use Postdot before it stops.",
+    "assistant_settings_meta_key_hint": "Use a pay-as-you-go key. Meta reserves the key of a Muse Code subscription for Muse Code.",
+    "assistant_settings_mistral_key_hint": "Mistral Pro, Max and Team plans include a monthly API allowance, and Postdot uses that one.",
     "assistant_settings_model": "Model",
     "assistant_settings_model_hint_catalog": "Pick one from the list or type a newer model’s name.",
     "assistant_settings_provider": "Provider",

@@ -548,6 +548,8 @@
     "assistant_settings_max_running_hint": "すべて使用中の場合は、しばらくしてからもう一度お試しください。承認待ちの会話は数えません。",
     "assistant_settings_max_turns": "1回の回答のステップ数",
     "assistant_settings_max_turns_hint": "1回の回答がPostdotを使える回数の上限です。",
+    "assistant_settings_meta_key_hint": "従量課金のキーを使ってください。Muse Codeのサブスクリプションのキーは、Metaの規約によりMuse Code専用です。",
+    "assistant_settings_mistral_key_hint": "MistralのPro、Max、Teamプランには毎月のAPI利用枠があり、Postdotはその枠を使います。",
     "assistant_settings_model": "モデル",
     "assistant_settings_model_hint_catalog": "一覧から選ぶか、新しいモデル名を入力してください。",
     "assistant_settings_provider": "プロバイダー",

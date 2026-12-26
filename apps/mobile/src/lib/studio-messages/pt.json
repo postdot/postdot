@@ -553,6 +553,8 @@
     "assistant_settings_max_running_hint": "Se todos os espaços estiverem em uso, tente de novo em instantes. Conversa aguardando aprovação não conta.",
     "assistant_settings_max_turns": "Passos por resposta",
     "assistant_settings_max_turns_hint": "Quantas vezes uma resposta pode usar o Postdot antes de parar.",
+    "assistant_settings_meta_key_hint": "Use uma chave paga por uso. A Meta reserva a chave de uma assinatura do Muse Code para o Muse Code.",
+    "assistant_settings_mistral_key_hint": "Os planos Pro, Max e Team da Mistral incluem uma cota mensal de API, e é ela que o Postdot usa.",
     "assistant_settings_model": "Modelo",
     "assistant_settings_model_hint_catalog": "Escolha da lista ou digite o nome de um modelo mais novo.",
     "assistant_settings_provider": "Provedor",

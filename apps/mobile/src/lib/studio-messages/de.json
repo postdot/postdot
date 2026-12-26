@@ -548,6 +548,8 @@
     "assistant_settings_max_running_hint": "Versuchen Sie es erneut, wenn alle Plätze belegt sind. Gespräche, die auf eine Freigabe warten, zählen nicht mit.",
     "assistant_settings_max_turns": "Schritte pro Antwort",
     "assistant_settings_max_turns_hint": "Wie oft eine Antwort Postdot nutzen darf, bevor sie anhält.",
+    "assistant_settings_meta_key_hint": "Verwenden Sie einen nutzungsbasiert abgerechneten Schlüssel. Den Schlüssel eines Muse-Code-Abos behält Meta Muse Code vor.",
+    "assistant_settings_mistral_key_hint": "Die Mistral-Tarife Pro, Max und Team enthalten ein monatliches API-Kontingent, das Postdot nutzt.",
     "assistant_settings_model": "Modell",
     "assistant_settings_model_hint_catalog": "Wählen Sie aus der Liste oder geben Sie den Namen eines neueren Modells ein.",
     "assistant_settings_provider": "Anbieter",

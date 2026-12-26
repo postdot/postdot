@@ -158,6 +158,8 @@ const environmentDefinitions = {
         'openrouter',
         'opencode',
         'opencode-go',
+        'mistral',
+        'meta',
     ]),
     POSTDOT_ASSISTANT_BASE_URL: env.optionalString({ minLength: 1 }),
     POSTDOT_ASSISTANT_MODEL: env.optionalString({ minLength: 1 }),
@@ -392,6 +394,8 @@ export interface PostdotConfig {
                 | 'openrouter'
                 | 'opencode'
                 | 'opencode-go'
+                | 'mistral'
+                | 'meta'
             readonly baseUrl?: string
             readonly model: string
             readonly apiKey?: string

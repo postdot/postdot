@@ -4407,6 +4407,8 @@
     "assistant_settings_api_key_saved": "सहेजा गया, रखने के लिए खाली छोड़ें",
     "assistant_settings_api_key_hint": "एन्क्रिप्ट करके रखा जाता है और फिर नहीं दिखता।",
     "assistant_settings_api_key_hint_server": "केवल अगर आपका सर्वर माँगे।",
+    "assistant_settings_mistral_key_hint": "Mistral के Pro, Max और Team प्लान में हर महीने का API कोटा शामिल है, और Postdot वही इस्तेमाल करता है।",
+    "assistant_settings_meta_key_hint": "इस्तेमाल के हिसाब से भुगतान वाली कुंजी लगाएँ। Meta, Muse Code सदस्यता की कुंजी केवल Muse Code के लिए रखता है।",
     "assistant_settings_api_key_remove": "सहेजी कुंजी हटाएँ",
     "assistant_settings_context": "कॉन्टेक्स्ट बजट (टोकन)",
     "assistant_settings_context_hint": "लंबी बातचीत इसके भीतर रहने के लिए सारांशित होती है। 32,000 इस्तेमाल करने के लिए खाली छोड़ें।",

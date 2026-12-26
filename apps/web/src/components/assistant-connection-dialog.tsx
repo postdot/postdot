@@ -314,6 +314,13 @@ export function AssistantConnectionDialog({
                                             ? m.assistant_settings_api_key_hint_server()
                                             : m.assistant_settings_api_key_hint()}
                                     </FieldDescription>
+                                    {form.provider === 'mistral' || form.provider === 'meta' ? (
+                                        <FieldDescription>
+                                            {form.provider === 'mistral'
+                                                ? m.assistant_settings_mistral_key_hint()
+                                                : m.assistant_settings_meta_key_hint()}
+                                        </FieldDescription>
+                                    ) : null}
                                 </Field>
                                 {keyKept ? (
                                     <Button

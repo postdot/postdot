@@ -10,6 +10,8 @@ export type AssistantProviderKind =
     | 'openrouter'
     | 'opencode'
     | 'opencode-go'
+    | 'mistral'
+    | 'meta'
 
 export type AssistantReasoningLevel =
     | 'off'
@@ -136,6 +138,10 @@ export function assistantProviderDisplayName(
             return 'OpenCode Models (Zen)'
         case 'opencode-go':
             return 'OpenCode Go'
+        case 'mistral':
+            return 'Mistral'
+        case 'meta':
+            return 'Meta (Muse)'
         case 'openai-compatible':
             return compatibleLabel
     }

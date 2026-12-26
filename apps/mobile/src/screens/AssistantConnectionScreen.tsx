@@ -355,6 +355,11 @@ function ConnectionForm({
                         value={form.apiKey ?? ''}
                         onChangeText={typed => update({ apiKey: typed || undefined })}
                     />
+                    {form.provider === 'mistral'
+                        ? note(say('assistant_settings_mistral_key_hint'))
+                        : form.provider === 'meta'
+                          ? note(say('assistant_settings_meta_key_hint'))
+                          : null}
                     {keyKept && form.apiKey === undefined ? (
                         <ActionButton
                             variant="ghost"

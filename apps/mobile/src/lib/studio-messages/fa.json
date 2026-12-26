@@ -548,6 +548,8 @@
     "assistant_settings_max_running_hint": "اگر همه جایگاه‌ها پر باشند، لحظه‌ای بعد تلاش کنید. گفتگوی در انتظار تایید شمرده نمی‌شود.",
     "assistant_settings_max_turns": "گام‌ها در هر پاسخ",
     "assistant_settings_max_turns_hint": "چند بار یک پاسخ می‌تواند از Postdot استفاده کند پیش از توقف.",
+    "assistant_settings_meta_key_hint": "از کلید پرداخت به میزان مصرف استفاده کنید. Meta کلید اشتراک Muse Code را فقط برای Muse Code نگه می‌دارد.",
+    "assistant_settings_mistral_key_hint": "طرح‌های Pro، Max و Team در Mistral سهمیهٔ ماهانهٔ API دارند و Postdot از همان استفاده می‌کند.",
     "assistant_settings_model": "مدل",
     "assistant_settings_model_hint_catalog": "یکی را از فهرست انتخاب کنید یا نام مدل تازه‌تری را بنویسید.",
     "assistant_settings_provider": "سرویس‌دهنده",

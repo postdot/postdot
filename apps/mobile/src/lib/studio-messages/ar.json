@@ -568,6 +568,8 @@
     "assistant_settings_max_running_hint": "إذا كانت كل الأماكن مشغولة، حاول بعد قليل. لا تُحسب المحادثة المنتظرة للموافقة.",
     "assistant_settings_max_turns": "الخطوات لكل إجابة",
     "assistant_settings_max_turns_hint": "عدد مرات استخدام إجابة واحدة لـ Postdot قبل توقفها.",
+    "assistant_settings_meta_key_hint": "استخدم مفتاحًا بالدفع حسب الاستخدام. تخصّص Meta مفتاح اشتراك Muse Code لبرنامج Muse Code وحده.",
+    "assistant_settings_mistral_key_hint": "تتضمن خطط Mistral Pro وMax وTeam حصة API شهرية، وهي التي يستخدمها Postdot.",
     "assistant_settings_model": "النموذج",
     "assistant_settings_model_hint_catalog": "اختر واحدًا من القائمة أو اكتب اسم نموذج أحدث.",
     "assistant_settings_provider": "المزوّد",

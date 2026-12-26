@@ -558,6 +558,8 @@
     "assistant_settings_max_running_hint": "Если все места заняты, попробуйте через минуту. Разговор, ждущий подтверждения, не считается.",
     "assistant_settings_max_turns": "Шагов на ответ",
     "assistant_settings_max_turns_hint": "Сколько раз один ответ может обратиться к Postdot, прежде чем остановится.",
+    "assistant_settings_meta_key_hint": "Используйте ключ с оплатой по факту. Ключ подписки Muse Code Meta разрешает только для Muse Code.",
+    "assistant_settings_mistral_key_hint": "Тарифы Mistral Pro, Max и Team включают ежемесячный лимит API, и Postdot расходует именно его.",
     "assistant_settings_model": "Модель",
     "assistant_settings_model_hint_catalog": "Выберите из списка или впишите название более новой модели.",
     "assistant_settings_provider": "Провайдер",

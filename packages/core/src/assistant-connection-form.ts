@@ -10,6 +10,8 @@ export const assistantProviders: readonly AssistantProviderKind[] = [
     'openrouter',
     'opencode-go',
     'opencode',
+    'mistral',
+    'meta',
 ]
 
 /** Local servers people already run, so the address field is one click away. */

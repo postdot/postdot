@@ -4409,6 +4409,8 @@
     "assistant_settings_api_key_saved": "Gespeichert, leer lassen zum Beibehalten",
     "assistant_settings_api_key_hint": "Wird verschlüsselt gespeichert und nie wieder angezeigt.",
     "assistant_settings_api_key_hint_server": "Nur wenn Ihr Server einen verlangt.",
+    "assistant_settings_mistral_key_hint": "Die Mistral-Tarife Pro, Max und Team enthalten ein monatliches API-Kontingent, das Postdot nutzt.",
+    "assistant_settings_meta_key_hint": "Verwenden Sie einen nutzungsbasiert abgerechneten Schlüssel. Den Schlüssel eines Muse-Code-Abos behält Meta Muse Code vor.",
     "assistant_settings_api_key_remove": "Gespeicherten Schlüssel entfernen",
     "assistant_settings_context": "Kontextbudget (Tokens)",
     "assistant_settings_context_hint": "Lange Unterhaltungen werden zusammengefasst, um darunter zu bleiben. Leer lassen für 32.000.",

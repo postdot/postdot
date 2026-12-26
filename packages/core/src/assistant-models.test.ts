@@ -56,6 +56,8 @@ test('maps OpenRouter authors and falls back to the connection mark', () => {
     ).toBe('ollama')
     expect(modelMarkName({ ...router, provider: 'openai-compatible' }, 'local')).toBeUndefined()
     expect(modelMarkName({ ...router, provider: 'google' }, 'mistralai/model')).toBe('google')
+    expect(modelMarkName({ ...router, provider: 'mistral' }, 'zai-glm-5-4')).toBe('mistral')
+    expect(modelMarkName({ ...router, provider: 'meta' }, 'muse-spark-1.3')).toBe('meta')
     const openCode = { ...router, provider: 'opencode-go' as const }
     expect(modelMarkName(openCode, 'claude-haiku-5-5')).toBe('anthropic')
     expect(modelMarkName(openCode, 'kimi-k3')).toBe('opencode')

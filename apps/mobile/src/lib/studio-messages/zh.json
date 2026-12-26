@@ -548,6 +548,8 @@
     "assistant_settings_max_running_hint": "若所有名额都在使用中，请稍后再试。等待批准的对话不计入。",
     "assistant_settings_max_turns": "每次回答的步骤数",
     "assistant_settings_max_turns_hint": "一次回答可调用 Postdot 的次数，达到后停止。",
+    "assistant_settings_meta_key_hint": "请使用按量付费的密钥。Meta 规定 Muse Code 订阅的密钥只能用于 Muse Code。",
+    "assistant_settings_mistral_key_hint": "Mistral 的 Pro、Max 和 Team 套餐包含每月 API 额度，Postdot 使用的就是这份额度。",
     "assistant_settings_model": "模型",
     "assistant_settings_model_hint_catalog": "从列表中选择，或输入较新模型的名称。",
     "assistant_settings_provider": "服务商",

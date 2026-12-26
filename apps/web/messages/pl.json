@@ -4559,6 +4559,8 @@
     "assistant_settings_api_key_saved": "Zapisany. Pozostaw puste, aby zachować",
     "assistant_settings_api_key_hint": "Przechowywany zaszyfrowany i nigdy więcej niepokazywany.",
     "assistant_settings_api_key_hint_server": "Tylko jeśli Twój serwer tego wymaga.",
+    "assistant_settings_mistral_key_hint": "Plany Mistral Pro, Max i Team obejmują miesięczny limit API i to z niego korzysta Postdot.",
+    "assistant_settings_meta_key_hint": "Użyj klucza rozliczanego według zużycia. Klucz subskrypcji Muse Code Meta rezerwuje dla Muse Code.",
     "assistant_settings_api_key_remove": "Usuń zapisany klucz",
     "assistant_settings_context": "Budżet kontekstu (tokeny)",
     "assistant_settings_context_hint": "Długie rozmowy są streszczane, aby mieścić się w limicie. Pozostaw puste, aby użyć 32 000.",

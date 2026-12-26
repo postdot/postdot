@@ -29,6 +29,8 @@ export const assistantProviderKinds = [
     'openrouter',
     'opencode',
     'opencode-go',
+    'mistral',
+    'meta',
 ] as const
 export type AssistantProviderKind = (typeof assistantProviderKinds)[number]
 
@@ -82,6 +84,8 @@ export const assistantProviderKindSchema = Type.Union([
     Type.Literal('openrouter'),
     Type.Literal('opencode'),
     Type.Literal('opencode-go'),
+    Type.Literal('mistral'),
+    Type.Literal('meta'),
 ])
 
 export const assistantModelSchema = Type.Object({

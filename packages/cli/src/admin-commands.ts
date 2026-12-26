@@ -1558,6 +1558,8 @@ export function registerAdminCommands(program: Command) {
         'openrouter',
         'opencode',
         'opencode-go',
+        'mistral',
+        'meta',
     ] as const
     type AssistantProvider = (typeof providers)[number]
     const parseProvider = (value: string): AssistantProvider => {
