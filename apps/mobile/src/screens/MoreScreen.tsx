@@ -64,6 +64,7 @@ export function MoreScreen() {
                         {row('gallery', say('nav_media'), '/media', { destination: 'media' })}
                         {row('tag', say('project_tags_title'), '/tags')}
                         {row('user', say('access_members_title'), '/people')}
+                        {row('upload', say('csv_import_open'), '/import-posts')}
                         {row('clock', say('activity_feed_title'), '/activity')}
                         {row('trash', t('trash_title'), '/trash')}
                         {row('settings', say('nav_project_configuration'), '/project-settings')}

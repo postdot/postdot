@@ -1,0 +1,149 @@
+---
+title: Application mobile
+description: Installez Postdot sur un téléphone Android, connectez-vous à votre propre installation, et publiez, planifiez et répondez loin de votre bureau.
+---
+
+L’application Android assure le travail quotidien de Studio sur un téléphone : écrire et planifier
+des posts, publier à la main, approuver, répondre aux commentaires et créer des images. Elle ne
+communique qu’avec votre propre installation.
+
+<PhoneScreens
+    screens={[
+        {
+            name: 'home',
+            alt: 'Accueil : ce qui vous attend, les sept prochains jours et les prochains posts à partir',
+        },
+        { name: 'planning', alt: 'Planning : le mois et les posts du jour sélectionné' },
+        { name: 'compose', alt: 'Un nouveau post pour deux canaux, avec son texte et ses outils' },
+    ]}
+/>
+
+## L’installer
+
+L’application accompagne chaque version de Postdot à partir de la 0.13, sous la forme d’un fichier
+APK sur la [page des versions](https://github.com/postdot/postdot/releases). Elle n’est pas encore
+dans une boutique d’applications.
+
+<Steps>
+<Step>
+
+### Télécharger l’APK
+
+Sur votre téléphone, ouvrez la version qui correspond à votre installation et téléchargez
+`postdot-android-<version>.apk`.
+
+</Step>
+<Step>
+
+### Autoriser l’installation
+
+Android demande une fois si votre navigateur peut installer des applications. Autorisez-le, puis
+ouvrez le fichier.
+
+</Step>
+<Step>
+
+### Se connecter à votre Postdot
+
+Saisissez l’adresse de votre installation, par exemple `postdot.example.com`, et connectez-vous
+avec votre e-mail et votre mot de passe, ou avec une
+[clé API personnelle](/fr/docs/reference/authentication#use-an-api-key). Choisissez ensuite un
+projet. Si votre compte dispose de l’authentification à deux facteurs, l’application demande votre
+code après le mot de passe.
+
+Préférez votre mot de passe à une clé API : l’Assistant et l’aide à la rédaction ne fonctionnent
+pleinement qu’avec un compte connecté.
+
+</Step>
+</Steps>
+
+Pour mettre à jour, installez l’APK de la version suivante par-dessus l’application. Vous restez
+connecté, et les brouillons que vous n’avez pas envoyés restent sur le téléphone.
+
+Une adresse en `http://` ne fonctionne que sur votre propre réseau, et l’application vous indique
+que la connexion n’est pas chiffrée. Si votre serveur utilise une autorité de certification privée,
+ajoutez-la d’abord au téléphone.
+
+## Se repérer
+
+| Onglet        | À quoi il sert                                                                                               |
+| ------------- | ------------------------------------------------------------------------------------------------------------ |
+| **Accueil**   | Ce qui vous attend, les sept prochains jours, les commentaires auxquels répondre et les brouillons           |
+| **Planning**  | Le calendrier et la liste. Maintenez un post pour en choisir plusieurs et les déplacer, étiqueter ou annuler |
+| **Créer**     | Un nouveau post, pour un ou plusieurs canaux, avec son propre texte pour chacun si vous le souhaitez         |
+| **Réception** | Les commentaires sur vos posts, avec des réponses suggérées quand l’Assistant est configuré                  |
+| **Plus**      | Approbations, idées, performances, automatisations, canaux, médias, étiquettes, membres et paramètres        |
+
+## Ce qu’un téléphone fait mieux
+
+- **Publier à la main en deux gestes.** Ouvrez le post arrivé à échéance, choisissez **Partager** et
+  sélectionnez l’application du réseau : le texte et les images partent avec. Postdot vous demande
+  ensuite s’il est publié.
+- **Partager vers Postdot.** Depuis vos photos, un navigateur ou une note, partagez vers Postdot
+  pour commencer un post ou garder une idée.
+- **Des idées sans réseau.** Une idée écrite hors ligne reste sur le téléphone et part dès que votre
+  serveur répond. Les listes affichent ce qu’elles ont chargé en dernier et le précisent.
+- **Appareil photo.** Prenez une photo pour un post, puis recadrez-la, écrivez dessus ou ajoutez
+  votre logo dans [l’éditeur d’images](/fr/docs/image-editor). **Position** centre ce que vous avez
+  sélectionné, et **Plus** ajoute le résultat à la médiathèque ou le partage avec une autre
+  application.
+
+## Demander à l’Assistant
+
+L’Assistant s’ouvre prêt pour une question, dans le projet où vous vous trouvez. Ses conversations
+sont celles que vous avez dans Studio : commencez-en une à votre bureau et poursuivez-la sur le
+téléphone.
+
+- **Le menu** en haut rassemble vos conversations précédentes, avec une recherche. Maintenez-en une
+  pour la renommer, l’épingler ou la supprimer.
+- **Le nom du modèle** ouvre la liste des modèles configurés par votre administrateur.
+- **Plus** ajoute une photo, un fichier depuis **Médias** ou un canal à votre message.
+- **Le microphone** transcrit ce que vous dites lorsque la
+  [dictée](/fr/docs/assistant-setup) est configurée. Relisez le texte avant de l’envoyer.
+
+Une action qui demande votre approbation attend dans la conversation, comme dans Studio.
+
+Avec une clé API, l’application n’affiche que les conversations partagées dans le projet.
+
+L’application peut aussi vous alerter. Votre administrateur l’active avec un
+[relais de notifications push](/fr/docs/push-relay) ; vous choisissez les événements dans vos
+[réglages de notifications](/fr/docs/notifications).
+
+## Installer Studio comme une application
+
+Studio lui-même peut s’installer depuis Chrome ou Edge, sur ordinateur ou sur Android. Ouvrez
+**Réglages → Interface** et choisissez **Installer**, ou passez par le menu du navigateur. Le
+bouton n’apparaît que lorsque le navigateur propose l’installation, ce qui demande une adresse
+`https://`.
+
+Un Studio installé s’ouvre dans sa propre fenêtre et apparaît là où votre système partage des
+contenus. Partagez un lien, un texte, des images ou des vidéos vers **Postdot**, choisissez le
+projet quand vous en avez plusieurs, puis **Nouveau post** ou **Nouvelle idée**. Les fichiers sont
+ajoutés à la médiathèque du projet quand vous choisissez, et rien n’est publié. Un partage que vous
+n’utilisez pas reste sur l’appareil pendant un jour, afin que vous puissiez vous connecter d’abord.
+Safari et Firefox ne proposent pas les sites web comme destination de partage.
+
+## Ce qui reste dans Studio
+
+L’application contient aussi les paramètres de votre projet, de votre espace de travail et, pour les
+administrateurs, de l’installation. Quelques actions demandent encore Studio dans un navigateur :
+
+- **Votre compte :** créer le premier compte d’une installation, accepter une invitation,
+  réinitialiser un mot de passe oublié et ajouter une clé d’accès. L’application ne permet pas de se
+  connecter avec une clé d’accès ou l’authentification unique : utilisez plutôt une clé API.
+- **Espaces de travail et projets :** créer un espace de travail, et exporter ou importer l’archive
+  d’un projet.
+- **Performances :** le rapport détaillé, avec tous les relevés et la comparaison par étiquette.
+- **Assistant :** son propre navigateur, si votre administrateur l’a activé.
+- **Éditeur d’images :** saisir la position exacte d’un point d’un tracé, ou déplacer plusieurs
+  points à la fois.
+- **Installation :** les réglages des rapports d’erreur.
+
+Certains réseaux ouvrent aussi votre navigateur pendant la connexion d’un compte. Terminez-y la
+connexion, puis revenez dans l’application.
+
+## Se déconnecter ou perdre un téléphone
+
+**Plus**, puis **Paramètres**, vous déconnecte et oublie la connexion. Si un téléphone est perdu,
+ouvrez **Réglages → Personnel** dans Studio sur un autre appareil. Changez votre mot de passe, ce
+qui déconnecte tous les autres appareils, ou supprimez la clé API donnée au téléphone.

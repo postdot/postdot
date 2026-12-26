@@ -5,6 +5,7 @@ import {
     HorizontalDivider,
     Host,
     Icon,
+    RNHostView,
     Text,
 } from '@expo/ui/jetpack-compose'
 import { defaultMinSize, fillMaxSize, padding } from '@expo/ui/jetpack-compose/modifiers'
@@ -13,10 +14,15 @@ import { Fragment, useEffect, useState } from 'react'
 import { BackHandler, Pressable, View } from 'react-native'
 import { KeyboardController, useKeyboardState } from 'react-native-keyboard-controller'
 
+import { shortValue, submenuAt } from '../../lib/menu-path'
 import { useApp } from '../../lib/state'
-import { fontFor } from '../../lib/theme'
+import { fontFor, RADIUS } from '../../lib/theme'
+import { SolarIcon } from '../Icon'
 import { MENU_ICONS } from './menu-icons'
 import type { MenuItem, MenuProps } from './menu-types'
+import { CountBadge, MENU_MARK, MenuMark } from './MenuMark'
+
+const START: readonly string[] = []
 
 /** As long as Android takes to fold a menu. */
 const LEAVE_MS = 250
@@ -45,13 +51,15 @@ export function Menu({
     const [open, setOpen] = useState(false)
     const [mounted, setMounted] = useState(false)
     const [inset, setInset] = useState(0)
-    const [submenuId, setSubmenuId] = useState<string | null>(null)
+    // The submenus gone through, from the first.
+    const [path, setPath] = useState<readonly string[]>(START)
+    const goBack = () => setPath(before => before.slice(0, -1))
     // A menu that took the focus would put the keyboard away, and the page would move under it.
     const typing = useKeyboardState(state => state.isVisible)
     const [keepsKeyboard, setKeepsKeyboard] = useState(false)
     const closeMenu = () => {
         setOpen(false)
-        setSubmenuId(null)
+        setPath(START)
     }
     useEffect(() => {
         if (open || !mounted) return
@@ -59,14 +67,14 @@ export function Menu({
         return () => clearTimeout(timer)
     }, [open, mounted])
     useEffect(() => {
-        if (!open || (!keepsKeyboard && submenuId === null)) return
+        if (!open || (!keepsKeyboard && path.length === 0)) return
         const back = BackHandler.addEventListener('hardwareBackPress', () => {
-            if (submenuId !== null) setSubmenuId(null)
+            if (path.length > 0) goBack()
             else closeMenu()
             return true
         })
         return () => back.remove()
-    }, [open, keepsKeyboard, submenuId])
+    }, [open, keepsKeyboard, path])
 
     // The button moves down with the keyboard: a menu opened over it has lost its place.
     useEffect(() => {
@@ -74,11 +82,18 @@ export function Menu({
     }, [keepsKeyboard, typing])
 
     const shown = groups.filter(items => items.length > 0)
-    const submenu =
-        submenuId === null
-            ? undefined
-            : shown.flat().find(item => item.id === submenuId && (item.items?.length ?? 0) > 0)
+    const submenu = submenuAt(shown, path)
     const row = (item: MenuItem) => {
+        if (item.heading === true)
+            return (
+                <Text
+                    key={item.id}
+                    color={theme.muted}
+                    modifiers={[padding(12, 8, 12, 4)]}
+                    style={{ fontFamily: fontFor(500, locale), fontSize: 13 }}>
+                    {item.label}
+                </Text>
+            )
         const hasChildren = item.items !== undefined && item.items.length > 0
         const color =
             item.disabled === true
@@ -93,7 +108,7 @@ export function Menu({
                 modifiers={[defaultMinSize({ minWidth: 200, minHeight: 48 })]}
                 onClick={() => {
                     if (hasChildren) {
-                        setSubmenuId(item.id)
+                        setPath(before => [...before, item.id])
                         return
                     }
                     closeMenu()
@@ -104,12 +119,38 @@ export function Menu({
                         {item.label}
                     </Text>
                 </DropdownMenuItem.Text>
-                {item.icon === undefined ? null : (
+                {item.picture !== undefined ? (
+                    <DropdownMenuItem.LeadingIcon>
+                        <RNHostView matchContents>
+                            <View style={{ width: MENU_MARK, height: MENU_MARK }}>
+                                <MenuMark picture={item.picture} />
+                            </View>
+                        </RNHostView>
+                    </DropdownMenuItem.LeadingIcon>
+                ) : item.icon === undefined ? null : (
                     <DropdownMenuItem.LeadingIcon>
                         <Icon source={MENU_ICONS[item.icon]} size={20} tint={color} />
                     </DropdownMenuItem.LeadingIcon>
                 )}
-                {item.selected === true ? (
+                {item.count !== undefined && item.count > 0 ? (
+                    <DropdownMenuItem.TrailingIcon>
+                        <RNHostView matchContents>
+                            <View
+                                accessible
+                                style={{
+                                    flexDirection: 'row',
+                                    alignItems: 'center',
+                                    alignSelf: 'flex-start',
+                                    gap: 8,
+                                }}>
+                                <CountBadge count={item.count} />
+                                {item.selected === true ? (
+                                    <SolarIcon name="check" color={theme.ink} size={20} />
+                                ) : null}
+                            </View>
+                        </RNHostView>
+                    </DropdownMenuItem.TrailingIcon>
+                ) : item.selected === true ? (
                     <DropdownMenuItem.TrailingIcon>
                         <Icon source={MENU_ICONS.check} size={20} tint={theme.ink} />
                     </DropdownMenuItem.TrailingIcon>
@@ -119,7 +160,7 @@ export function Menu({
                             <Text
                                 color={theme.muted}
                                 style={{ fontFamily: fontFor(400, locale), fontSize: 13 }}>
-                                {item.value}
+                                {shortValue(item.value)}
                             </Text>
                         ) : (
                             <Icon
@@ -147,7 +188,7 @@ export function Menu({
                 onPress={() => {
                     void Haptics.selectionAsync().catch(() => undefined)
                     setKeepsKeyboard(typing && KeyboardController.isVisible())
-                    setSubmenuId(null)
+                    setPath(START)
                     setMounted(true)
                     setOpen(true)
                 }}
@@ -172,7 +213,7 @@ export function Menu({
                             onDismissRequest={closeMenu}
                             // On dark, what stands over a page is lighter than it: a shadow does not show.
                             color={dark ? theme.selected : theme.surface}
-                            cornerRadius={14}
+                            cornerRadius={RADIUS}
                             // Android leaves 16 points around a menu: a higher shadow is cut under it.
                             shadowElevation={4}
                             properties={{ focusable: !keepsKeyboard }}>
@@ -187,7 +228,7 @@ export function Menu({
                                             modifiers={[
                                                 defaultMinSize({ minWidth: 200, minHeight: 48 }),
                                             ]}
-                                            onClick={() => setSubmenuId(null)}>
+                                            onClick={goBack}>
                                             <DropdownMenuItem.LeadingIcon>
                                                 <Icon
                                                     source={

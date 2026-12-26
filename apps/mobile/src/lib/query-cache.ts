@@ -258,6 +258,10 @@ export const queryKeys = {
         scopeKey === ''
             ? queryKeys.publications(projectId)
             : `${queryKeys.publications(projectId)}:${scopeKey}`,
+    publicationPost: (projectId: string, publicationId: string) =>
+        `${queryKeys.project(projectId)}publication-post:${publicationId}`,
+    postHistory: (projectId: string, postId: string) =>
+        `${queryKeys.project(projectId)}post-history:${postId}`,
     postPublications: (projectId: string, postId: string) =>
         `${queryKeys.project(projectId)}post-publications:${postId}`,
     firstComment: (projectId: string, publicationId: string) =>
@@ -265,6 +269,7 @@ export const queryKeys = {
     home: (projectId: string) => `${queryKeys.project(projectId)}home`,
     channels: (projectId: string) => `${queryKeys.project(projectId)}channels`,
     networks: () => 'user:networks',
+    channelStarters: () => 'user:channel-starters',
     channelCare: (projectId: string) => `${queryKeys.channels(projectId)}:care`,
     channelRhythm: (projectId: string, channelId: string) =>
         `${queryKeys.channels(projectId)}:rhythm:${channelId}`,
@@ -274,6 +279,8 @@ export const queryKeys = {
     channelSetEditor: (projectId: string) => `${queryKeys.channelTools(projectId)}:editor`,
     channelInstruction: (projectId: string, channelId: string) =>
         `${queryKeys.channels(projectId)}:instruction:${channelId}`,
+    channelRules: (projectId: string, channelId: string) =>
+        `${queryKeys.channels(projectId)}:rules:${channelId}`,
     channelGifs: (projectId: string, channelIds: readonly string[]) =>
         `${queryKeys.channels(projectId)}:gifs:${channelIds.join(',')}`,
     composeCatalog: (projectId: string) => `${queryKeys.project(projectId)}compose-catalog`,
@@ -296,6 +303,8 @@ export const queryKeys = {
         days: number | string,
         channelId: string | null = null
     ) => `${queryKeys.project(projectId)}performance:${part}:${days}:${channelId ?? 'all'}`,
+    postResults: (projectId: string, publicationId: string) =>
+        `${queryKeys.project(projectId)}post-results:${publicationId}`,
     recentPublished: (projectId: string) => `${queryKeys.project(projectId)}recent-published`,
     campaigns: (projectId: string) => `${queryKeys.project(projectId)}campaigns`,
     postMarketing: (projectId: string, postId: string) =>
@@ -334,8 +343,12 @@ export const queryKeys = {
         `${queryKeys.automations(projectId)}:runs:${automationId}`,
     imageDesigns: (projectId: string) => `${queryKeys.project(projectId)}image-designs`,
     linksPage: (projectId: string) => `${queryKeys.project(projectId)}links-page`,
+    pastPosts: (projectId: string) => `${queryKeys.project(projectId)}past-posts`,
     projectSettings: (projectId: string) => `${queryKeys.project(projectId)}settings`,
     projectFeeds: (projectId: string) => `${queryKeys.project(projectId)}feeds`,
+    webhooks: (projectId: string) => `${queryKeys.project(projectId)}webhooks`,
+    webhookDeliveries: (projectId: string, webhookId: string) =>
+        `${queryKeys.webhooks(projectId)}:${webhookId}:deliveries`,
     feedItems: (projectId: string, feedId: string) =>
         `${queryKeys.projectFeeds(projectId)}:items:${feedId}`,
     videoRetention: (projectId: string) => `${queryKeys.project(projectId)}video-retention`,
@@ -343,7 +356,17 @@ export const queryKeys = {
     archives: () => 'user:archives',
     /** Everything read about workspaces: a change to one can show in another list. */
     workspaces: () => 'user:workspace',
+    installation: () => 'installation:general',
+    installationEmail: () => 'installation:email',
+    installationSignIn: () => 'installation:sign-in',
+    installationPeople: () => 'installation:people',
+    installationApplications: () => 'installation:applications',
+    installationProblems: () => 'installation:problems',
+    backups: () => 'installation:backups',
+    backupHistory: () => 'installation:backup-history',
     workspaceList: () => `${queryKeys.workspaces()}-list`,
+    workspaceResults: (workspaceId: string, days: string) =>
+        `${queryKeys.workspaces()}-results:${workspaceId}:${days}`,
     workspacePeople: (workspaceId: string) => `${queryKeys.workspaces()}-people:${workspaceId}`,
     workspaceChannels: (workspaceId: string) => `${queryKeys.workspaces()}-channels:${workspaceId}`,
     workspaceImpact: (workspaceId: string) => `${queryKeys.workspaces()}-impact:${workspaceId}`,

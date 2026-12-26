@@ -1,0 +1,144 @@
+---
+title: App mobile
+description: Installa Postdot su un telefono Android, accedi alla tua installazione e pubblica, pianifica e rispondi lontano dalla scrivania.
+---
+
+L'app Android fa sul telefono il lavoro quotidiano di Studio: scrivere e pianificare post,
+pubblicare a mano, approvare, rispondere ai commenti e creare immagini. Comunica solo con la tua
+installazione.
+
+<PhoneScreens
+    screens={[
+        {
+            name: 'home',
+            alt: 'Home: ciò che ti aspetta, i prossimi sette giorni e i post in uscita a breve',
+        },
+        { name: 'planning', alt: 'Pianificazione: il mese e i post del giorno selezionato' },
+        {
+            name: 'compose',
+            alt: 'Un nuovo post per due canali, con il suo testo e i suoi strumenti',
+        },
+    ]}
+/>
+
+## Installarla
+
+L'app accompagna ogni release di Postdot dalla 0.13 in poi, come file APK sulla
+[pagina delle release](https://github.com/postdot/postdot/releases). Non è ancora negli store.
+
+<Steps>
+<Step>
+
+### Scarica l'APK
+
+Sul telefono apri la release che corrisponde alla tua installazione e scarica
+`postdot-android-<version>.apk`.
+
+</Step>
+<Step>
+
+### Consenti l'installazione
+
+Android chiede una volta se il browser può installare app. Consentilo, poi apri il file.
+
+</Step>
+<Step>
+
+### Collegati al tuo Postdot
+
+Inserisci l'indirizzo della tua installazione, come `postdot.example.com`, e accedi con e-mail e
+password oppure con una [chiave API personale](/it/docs/reference/authentication#use-an-api-key).
+Poi scegli un progetto. Se il tuo account ha l'autenticazione a due fattori, l'app chiede il codice
+dopo la password.
+
+Preferisci la password a una chiave API: Assistente e l'aiuto alla scrittura funzionano del tutto
+solo con un account connesso.
+
+</Step>
+</Steps>
+
+Per aggiornare, installa l'APK della release successiva sopra l'app. Resti connesso e le bozze non
+inviate rimangono sul telefono.
+
+Un indirizzo con `http://` funziona solo sulla tua rete, e l'app ti avvisa che la connessione non è
+crittografata. Se il server usa un'autorità di certificazione privata, aggiungila prima al telefono.
+
+## Orientarti
+
+| Scheda             | A cosa serve                                                                                                   |
+| ------------------ | -------------------------------------------------------------------------------------------------------------- |
+| **Home**           | Ciò che ti aspetta, i prossimi sette giorni, i commenti a cui rispondere e le bozze                            |
+| **Pianificazione** | Il calendario e l'elenco. Tieni premuto un post per selezionarne più di uno e spostarli, taggarli o annullarli |
+| **Crea**           | Un nuovo post, per uno o più canali, con un testo dedicato per ciascuno quando vuoi                            |
+| **Posta**          | I commenti ai tuoi post, con risposte suggerite quando Assistente è configurato                                |
+| **Altro**          | Approvazioni, idee, prestazioni, automazioni, canali, media, tag, membri e impostazioni                        |
+
+## Cosa riesce meglio su un telefono
+
+- **Pubblica a mano in due gesti.** Apri il post in scadenza, scegli **Condividi** e tocca l'app
+  della rete: testo e immagini partono insieme. Postdot poi chiede se è stato pubblicato.
+- **Condividi in Postdot.** Dalle foto, dal browser o da una nota, condividi verso Postdot per
+  iniziare un post o salvare un'idea.
+- **Idee senza rete.** Un'idea scritta offline resta sul telefono e parte appena il server risponde.
+  Gli elenchi mostrano l'ultimo contenuto caricato e lo indicano.
+- **Fotocamera.** Scatta una foto per un post, poi ritagliala, scrivici sopra o aggiungi il logo
+  nell'[editor di immagini](/it/docs/image-editor). **Posizione** centra ciò che hai scelto, e
+  **Altro** aggiunge il risultato alla libreria media o lo condivide con un'altra app.
+
+## Chiedi all'Assistente
+
+L'Assistente si apre pronto per una domanda, nel progetto in cui ti trovi. Le sue conversazioni sono
+le stesse di Studio: iniziane una alla scrivania e continuala sul telefono.
+
+- **Il menu** in alto raccoglie le conversazioni precedenti, con ricerca. Tieni premuto su una per
+  rinominarla, fissarla o eliminarla.
+- **Il nome del modello** apre l'elenco dei modelli configurati dal tuo amministratore.
+- **Più** aggiunge al messaggio una foto, un file da **Media** o un canale.
+- **Il microfono** trascrive ciò che dici quando la [dettatura](/it/docs/assistant-setup) è
+  configurata. Rileggi prima di inviare.
+
+Un'azione che richiede la tua approvazione aspetta nella conversazione, come in Studio.
+
+Con una chiave API, l'app mostra solo le conversazioni condivise nel progetto.
+
+L'app può anche avvisarti. Il tuo amministratore attiva la funzione con un
+[relay push](/it/docs/push-relay); tu scegli gli eventi nelle
+[impostazioni delle notifiche](/it/docs/notifications).
+
+## Installa Studio come app
+
+Lo stesso Studio può essere installato da Chrome o Edge, su computer o su Android. Apri
+**Impostazioni → Interfaccia** e scegli **Installa**, oppure usa il menu del browser. Il pulsante
+compare solo quando il browser propone l'installazione, che richiede un indirizzo `https://`.
+
+Uno Studio installato si apre in una finestra propria e compare dove il sistema condivide contenuti.
+Condividi un link, un testo, immagini o video verso **Postdot**, scegli il progetto se ne hai più di
+uno, poi **Nuovo post** o **Nuova idea**. I file vengono aggiunti alla libreria media del progetto
+quando scegli, e nulla viene pubblicato. Una condivisione non usata resta sul dispositivo per un
+giorno, così puoi accedere prima. Safari e Firefox non offrono i siti web come destinazione di
+condivisione.
+
+## Cosa resta in Studio
+
+L’app contiene anche le impostazioni del progetto, dello spazio di lavoro e, per gli amministratori,
+dell’installazione. Alcune operazioni richiedono ancora Studio in un browser:
+
+- **Il tuo account:** creare il primo account di un’installazione, accettare un invito, reimpostare
+  una password dimenticata e aggiungere una passkey. L’app non permette di accedere con una passkey
+  o con il single sign-on: usa invece una chiave API.
+- **Spazi di lavoro e progetti:** creare uno spazio di lavoro, ed esportare o importare l’archivio
+  di un progetto.
+- **Prestazioni:** il report dettagliato, con tutte le rilevazioni e il confronto per tag.
+- **Assistente:** il suo browser, se l’amministratore lo ha attivato.
+- **Editor di immagini:** inserire la posizione esatta di un punto di un tracciato, o spostare più
+  punti insieme.
+- **Installazione:** le impostazioni della segnalazione degli errori.
+
+Alcune reti aprono anche il browser mentre colleghi un account. Completa lì il collegamento, poi
+torna all’app.
+
+## Esci o perdi un telefono
+
+**Altro**, poi **Impostazioni**, ti disconnette e dimentica la connessione. Se perdi un telefono,
+apri **Impostazioni → Personali** in Studio su un altro dispositivo. Cambia la password, che
+disconnette tutti gli altri dispositivi, oppure elimina la chiave API data al telefono.

@@ -27,6 +27,10 @@ Sie selbst posten. Postdot erinnert Sie, wenn ein Beitrag fällig ist. Kopieren 
 Nachricht aus der Vorschau in der Reihenfolge, veröffentlichen Sie sie auf der Plattform und
 markieren Sie sie mit ihrem Link als veröffentlicht.
 
+Sobald ein Kanal ein verbundenes Konto hat, veröffentlicht Postdot seine Beiträge von selbst, es sei
+denn, Sie wählen bei einem Beitrag etwas anderes. Das gilt gleichermaßen in Studio, in der mobilen
+App, für den Assistant sowie über die API, MCP und die CLI.
+
 **Andere (von Hand veröffentlichen)** bleibt für Orte verfügbar, die keine integrierte
 Plattform abdeckt. Um einem solchen Kanal später eine Plattform zu geben, öffnen Sie sein
 Menü in **Kanäle** und wählen Sie **Plattform wählen**. Der Kanal bleibt von Hand
@@ -38,6 +42,99 @@ API-Schlüssel, MCP-Clients und die CLI nutzen dieselben zwei Entscheidungen:
 `executionMode: "manual"` beim Erstellen eines Kanals (`postdot channels create
 --execution-mode manual`) und `profile` auf `POST …/profile/upgrade` (`postdot channels
 upgrade-profile --preset x`).
+
+## Ein Konto über einen Link verbinden [#connect-an-account-with-a-link]
+
+Einige Netzwerke bestätigen ein Konto auf ihrer eigenen Seite: Bluesky, Facebook, Instagram,
+LinkedIn, Mastodon, X und YouTube. Die Person, der das Konto gehört, muss sich dafür nicht bei
+Postdot anmelden. Ein Agent, ein Skript oder Sie selbst können einen Link anfordern und ihr senden:
+
+```sh
+postdot channels connect-link --project "$PROJECT_ID" --channel "$CHANNEL_ID"
+```
+
+Fügen Sie `--handle` für Bluesky und `--instance-url` für Mastodon hinzu. Das MCP-Tool heißt
+`create_channel_connection_link` und die API-Route lautet
+`POST /api/projects/{projectId}/channels/{channelId}/connection-links`. Ein API-Schlüssel benötigt
+`channel:manage`.
+
+Die Seite zeigt an, wer die Anfrage gestellt hat und für welchen Kanal und welches Projekt das Konto
+veröffentlichen wird. Die Person geht weiter zum Netzwerk, bestätigt die Verbindung und kann die
+Seite schließen. Lesen Sie den Link mit `postdot channels connect-link-status` oder
+`get_channel_connection_link`, um zu erfahren, wann sein Zustand `connected` ist.
+
+In der mobilen App fügt **Kanäle** einen Kanal hinzu und verbindet ihn: Ein Schlüssel wird dort
+eingegeben, und die Seite eines Netzwerks öffnet sich im Browser oder geht an den Kontoinhaber. Für
+einen eigenen Client listet `GET /api/channel-profile-presets` unter `connection` auf, was jedes
+Netzwerk braucht.
+
+Ein Link gilt 15 Minuten, verbindet ein Konto mit einem Kanal und gewährt keinen weiteren Zugriff.
+Senden Sie ihn privat: Wer ihn öffnet, kann sein eigenes Konto mit diesem Kanal verbinden. Er
+funktioniert nicht mehr, wenn der API-Schlüssel widerrufen wird, der ihn erstellt hat. Die
+Installation braucht weiterhin eine [Anwendung für das Netzwerk](/de/docs/provider-configuration), wo
+eine erforderlich ist.
+
+## Frühere Beiträge holen
+
+Ein Konto, das Sie heute verbinden, hat vielleicht schon jahrelang veröffentlicht. Postdot kann
+diese Beiträge in das Projekt holen, damit der Kalender eine Vergangenheit hat, die Suche sie findet
+und Leistung sowie beste Zeiten daraus lernen können. Nichts wird erneut veröffentlicht und niemand
+wird benachrichtigt.
+
+1. Öffnen Sie in **Kanäle** das Menü des Kanals und wählen Sie **Frühere Beiträge holen**. Postdot
+   bietet es außerdem einmal unter dem Kanal an, wenn Sie gerade ein Konto verbunden haben.
+2. Wählen Sie, wie weit zurückgegangen werden soll: drei Monate, ein Jahr oder alles bis zu 1.000
+   Beiträgen.
+3. Lassen Sie **Bilder kopieren** aktiviert, um bis zu vier Bilder pro Beitrag zu speichern,
+   verkleinert auf 2.048 Pixel. Videos bleiben im Netzwerk, mit ihrem Vorschaubild in Postdot.
+4. Wählen Sie **Beiträge holen**. Die Anzahl wächst, während der Server arbeitet, und Sie können das
+   Fenster schließen.
+
+Alle, die das Projekt öffnen können, können die geholten Beiträge lesen, einschließlich der
+Beiträge, die nur Ihre Follower sehen können. Diese erscheinen nie auf Ihrer
+[Link-Seite](/de/docs/links-page). Private Nachrichten werden nie gelesen.
+
+### Was hereinkommt und was draußen bleibt
+
+Ein Thread, den Sie geschrieben haben, wird zu einem Beitrag mit seinen Antworten. Ihre Antworten an
+andere, Reposts und Zitate ohne eigene Worte bleiben draußen. Wenn zwei Kanäle innerhalb von zwei
+Tagen denselben Text veröffentlicht haben, zeigt das Projekt einen Beitrag auf beiden Kanälen. Die
+Texte müssen übereinstimmen, sobald Webadressen, Hashtags am Ende, Leerzeichen und Großbuchstaben
+beiseitegelassen werden.
+
+Sie können den Vorgang jederzeit erneut starten: Postdot fügt nur Neues hinzu. Wenn Sie ihn stoppen
+oder das Netzwerk nicht antwortet, bleibt das bereits Eingetroffene erhalten und der nächste Lauf
+macht dort weiter.
+
+### Welche Netzwerke
+
+| Netzwerk                                                                                                            | Was zu wissen ist                                                                                                                                                                                                                |
+| ------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Bluesky, DEV.to, Facebook Pages, Ghost, Hashnode, Instagram, Lemmy, Mastodon, Misskey, Pixelfed, WordPress, YouTube | Bereit mit der Verbindung, die Sie bereits haben. Ein Lemmy-Kanal holt, was Sie in seiner Community gepostet haben.                                                                                                              |
+| Threads                                                                                                             | Ein Thread kommt nur mit seiner ersten Nachricht: Die anderen zu lesen erfordert eine Berechtigung, nach der Postdot nicht fragt.                                                                                                |
+| Reddit                                                                                                              | Funktioniert, wenn Ihr Token die Berechtigung `history` enthält. Holt, was Sie im Subreddit des Kanals gepostet haben.                                                                                                           |
+| X                                                                                                                   | X berechnet jeden Beitrag, den es sendet. Ein Administrator erlaubt zuerst kostenpflichtige Lesevorgänge in der X-Anwendung, dann geben Sie die maximale Anzahl zu lesender Beiträge ein. Postdot liest nie mehr als diese Zahl. |
+| LinkedIn, TikTok                                                                                                    | Nicht verfügbar: Sie bräuchten eine weitergehende Berechtigung als zum Veröffentlichen.                                                                                                                                          |
+| Discord, Matrix, Medium, Micropub, Nostr, Slack, Telegram und die anderen                                           | Nicht verfügbar: Sie liefern keine verlässliche Liste der Beiträge eines Kontos.                                                                                                                                                 |
+
+### Beiträge wieder entfernen
+
+Wählen Sie **Importierte Beiträge entfernen** im selben Menü. Postdot entfernt die importierten
+Beiträge, an denen seitdem niemand gearbeitet hat, und sagt Ihnen, wie viele es behält. Im Netzwerk
+wird nichts entfernt.
+
+Von der Kommandozeile, über einen Agenten oder Ihren eigenen Client:
+
+```sh
+postdot channels past-posts bring --project "$PROJECT_ID" --channel "$CHANNEL_ID" --range 1-year
+postdot channels past-posts get --project "$PROJECT_ID" --channel "$CHANNEL_ID"
+postdot channels past-posts stop --project "$PROJECT_ID" --channel "$CHANNEL_ID"
+postdot channels past-posts remove --project "$PROJECT_ID" --channel "$CHANNEL_ID" --confirm
+```
+
+Ein API-Schlüssel braucht `publication:manage`, um Beiträge zu holen, und
+`publication:permanently_delete`, um sie zu entfernen. Die MCP-Tools sind `list_past_posts`,
+`get_past_posts`, `bring_past_posts`, `stop_past_posts` und `remove_past_posts`.
 
 ## Dargestellte Voraussetzungen bearbeiten
 

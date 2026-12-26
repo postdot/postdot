@@ -10,6 +10,7 @@ import {
 import type { SqlValue } from './sql/port'
 
 type KeySelection = { readonly keyId: string; readonly keyDigest: string }
+export type StoredSecretKeySource = KeySource
 type KeySource = {
     readonly initialKeyId: string
     readonly keys: ReadonlyMap<string, Uint8Array>
@@ -168,6 +169,7 @@ export const storedSecretGroups: readonly StoredSecretGroup[] = [
     settings('transcription', 'transcription-configuration'),
     settings('web_search', 'web-search-configuration', 'web-search'),
     settings('gif', 'gif-configuration'),
+    settings('backup_bucket', 'backup-bucket-configuration', 'backup-bucket'),
     {
         table: 'assistant_provider_connections',
         domain: 'postdot.installation-assistant',
@@ -351,4 +353,102 @@ export async function rotateStoredSecrets(
         if (batches >= (options.maxBatches ?? Infinity)) break
     }
     return verifyStoredSecrets(database, target, source.additionalGroups)
+}
+
+/**
+ * What stays, unusable, when its secret cannot be read: the record is worth more than its
+ * secret, and a person gives the secret again. Every other record is only its secret and goes.
+ */
+const recordsThatOutliveTheirSecret: Readonly<Record<string, string>> = {
+    publisher_credentials: "state = 'reconnect_required'",
+    provider_application_configurations: "state = 'disabled'",
+    webhook_subscriptions: "state = 'paused'",
+    notification_destination_secrets: '',
+}
+
+/** Whether this server holds the key a database was encrypted with. */
+export function holdsStoredSecretKey(
+    source: Pick<KeySource, 'keys'>,
+    key: { readonly id: string; readonly fingerprint: string } | null
+): boolean {
+    if (key === null) return true
+    const held = source.keys.get(key.id)
+    return held !== undefined && keyDigest(held) === key.fingerprint
+}
+
+/**
+ * Makes a restored database usable by a server that has another encryption key. Posts and
+ * channels stay; the accounts ask to be connected again, instead of a server that refuses to
+ * start on secrets nobody can read. Does nothing when the key is known.
+ */
+export async function adoptRestoredSecrets(
+    database: DatabaseHandle,
+    source: KeySource
+): Promise<'kept' | 'lost'> {
+    const saved = await database.sql.statement<KeySelection>(selectionSql).get()
+    if (
+        saved === null ||
+        holdsStoredSecretKey(source, { id: saved.keyId, fingerprint: saved.keyDigest })
+    )
+        return 'kept'
+
+    const keyId = source.initialKeyId
+    const key = requireKey(source, keyId)
+    await database.sql.transaction(async () => {
+        for (const group of [...storedSecretGroups, ...(source.additionalGroups ?? [])]) {
+            const cipher = createSecretCipher({
+                keyId,
+                key,
+                readKeys: source.keys,
+                domain: group.domain,
+            })
+            const where = group.identity.map(name => `${name} = ?`).join(' and ')
+            const kept = recordsThatOutliveTheirSecret[group.table]
+            const rows = await database.sql
+                .statement<Row>(`select * from ${group.table} where ${group.key} is not null`)
+                .all()
+            for (const row of rows) {
+                const identity = group.identity.map(name => row[name]!)
+                const secrets = group.columns.map(field => readSecret(group, field, row))
+                const readable = await Promise.all(
+                    secrets.map(secret =>
+                        secret === null
+                            ? true
+                            : cipher.decrypt(secret.context, secret.envelope).then(
+                                  () => true,
+                                  () => false
+                              )
+                    )
+                )
+                if (readable.every(Boolean)) continue
+                if (kept === undefined) {
+                    await database.sql
+                        .statement(`delete from ${group.table} where ${where}`)
+                        .run(...identity)
+                    continue
+                }
+                // The schema wants a secret there: a random one, that opens nothing.
+                const names = [group.key]
+                const values: SqlValue[] = [keyId]
+                for (const [index, secret] of secrets.entries()) {
+                    if (secret === null) continue
+                    const field = group.columns[index]!
+                    const unusable = await cipher.encrypt(secret.context, crypto.randomUUID())
+                    names.push(field.nonce, field.ciphertext)
+                    values.push(unusable.nonce, unusable.ciphertext)
+                }
+                const sets = names.map(name => `${name} = ?`)
+                if (kept !== '') sets.push(kept)
+                await database.sql
+                    .statement(`update ${group.table} set ${sets.join(', ')} where ${where}`)
+                    .run(...values, ...identity)
+            }
+        }
+        await database.sql
+            .statement(
+                "update installation_secret_key set key_id = ?1, key_digest = ?2 where id = 'default'"
+            )
+            .run(keyId, keyDigest(key))
+    }, 'immediate')
+    return 'lost'
 }

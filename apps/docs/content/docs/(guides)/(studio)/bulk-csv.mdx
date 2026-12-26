@@ -14,6 +14,9 @@ once the project has a channel. Pick a file, match its columns, and choose defau
 channels for rows with no channel. Review the preview before you confirm. For files
 from another scheduler, see [Moving to Postdot](/docs/moving-to-postdot).
 
+In the phone app, open **More** and then **Import CSV**. The columns and the preview are
+on one page, and the preview follows every change.
+
 Use these headers to prepare a file for the canonical API or CLI import.
 
 | Header         | Value                                                                                  |
@@ -149,6 +152,15 @@ A spreadsheet evaluates a cell that starts with `=`, `+`, `-` or `@`, and some
 versions do the same after a leading tab or carriage return. Postdot writes such a
 value with a leading apostrophe. The cell then shows the original text, and a
 title like `=1+1` cannot run as a formula.
+
+## Export performance
+
+**Performance** has its own **Export CSV**, in Studio and in the phone app. The file has one
+row for each number your networks reported, for the period and the channel on screen. A
+number that was never collected has a row that says `not_collected` instead of a zero.
+
+The same file comes from `GET /api/projects/{projectId}/analytics/export.csv`,
+`postdot analytics export-csv` and the `export_project_performance_csv` MCP tool.
 
 ## Reuse an export
 

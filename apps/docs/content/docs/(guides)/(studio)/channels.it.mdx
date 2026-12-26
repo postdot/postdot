@@ -26,6 +26,10 @@ limiti, i messaggi del thread e l'anteprima della piattaforma mentre pubblichi t
 Postdot ti avvisa quando un post è dovuto. Copia ogni messaggio dall'anteprima in ordine,
 pubblicalo sulla piattaforma e segnalo come pubblicato con il suo link.
 
+Una volta che un canale ha un account collegato, Postdot pubblica i suoi post da solo, a meno che tu
+non scelga diversamente sul singolo post. Vale lo stesso in Studio, nell'app mobile, per
+l'Assistente e tramite API, MCP e CLI.
+
 **Altro (pubblica a mano)** resta disponibile per i luoghi che nessuna piattaforma
 integrata copre. Per dare una piattaforma a un tale canale in seguito, apri il suo menu in
 **Canali** e scegli **Scegli una piattaforma**. Il canale resta pubblicato a mano. Bozze e
@@ -35,6 +39,93 @@ nei limiti della piattaforma viene segnalato per la revisione invece di essere a
 Chiavi API, client MCP e CLI usano le stesse due scelte: `executionMode: "manual"`
 quando crei un canale (`postdot channels create --execution-mode manual`), e
 `profile` su `POST …/profile/upgrade` (`postdot channels upgrade-profile --preset x`).
+
+## Collega un account con un link [#connect-an-account-with-a-link]
+
+Alcune reti approvano un account sulla propria pagina: Bluesky, Facebook, Instagram, LinkedIn,
+Mastodon, X e YouTube. La persona proprietaria dell'account non ha bisogno di accedere a Postdot per
+farlo. Un agente, uno script o tu stesso potete chiedere un link e inviarglielo:
+
+```sh
+postdot channels connect-link --project "$PROJECT_ID" --channel "$CHANNEL_ID"
+```
+
+Aggiungi `--handle` per Bluesky e `--instance-url` per Mastodon. Lo strumento MCP è
+`create_channel_connection_link`, e la rotta API è
+`POST /api/projects/{projectId}/channels/{channelId}/connection-links`. Una chiave API richiede
+`channel:manage`.
+
+La pagina indica chi ha fatto la richiesta e per quale canale e progetto pubblicherà l'account. La
+persona prosegue sulla rete, approva e può chiudere la pagina. Leggi il link con
+`postdot channels connect-link-status` o `get_channel_connection_link` per sapere quando il suo
+stato è `connected`.
+
+Nell'app mobile, **Canali** aggiunge un canale e lo collega: una chiave si inserisce lì, mentre la
+pagina della rete si apre nel browser o viene inviata al proprietario dell'account. Per un tuo
+client, `GET /api/channel-profile-presets` elenca ciò che ogni rete richiede in `connection`.
+
+Un link dura 15 minuti, collega un account a un canale e non dà nessun altro accesso. Invialo in
+privato: chiunque lo apra può collegare il proprio account a quel canale. Smette di funzionare se la
+chiave API che lo ha creato viene revocata. L'installazione ha comunque bisogno di
+un'[applicazione per la rete](/it/docs/provider-configuration) dove richiesta.
+
+## Importa i post passati
+
+Un account che colleghi oggi potrebbe pubblicare da anni. Postdot può portare quei post nel
+progetto, così il calendario ha uno storico, la ricerca li trova e le prestazioni e gli orari
+migliori hanno dati da cui imparare. Nulla viene ripubblicato e nessuno riceve notifiche.
+
+1. In **Canali**, apri il menu del canale e scegli **Importa i post passati**. Postdot lo propone
+   anche una volta, sotto il canale, appena hai collegato un account.
+2. Scegli fino a dove tornare indietro: tre mesi, un anno o tutto fino a 1.000 post.
+3. Lascia attivo **Copia le immagini** per salvare fino a quattro immagini per post, ridotte a 2.048
+   pixel. I video restano sulla rete, con la loro copertina in Postdot.
+4. Scegli **Importa i post**. Il conteggio cresce mentre il server lavora e puoi chiudere la
+   finestra.
+
+Chiunque possa aprire il progetto può leggere i post importati, inclusi quelli visibili solo ai tuoi
+follower. Questi non compaiono mai sulla tua [pagina dei link](/it/docs/links-page). I messaggi
+privati non vengono mai letti.
+
+### Cosa entra e cosa resta fuori
+
+Un thread scritto da te diventa un unico post con le sue risposte. Le tue risposte ad altre persone,
+i repost e le citazioni senza parole tue restano fuori. Quando due canali hanno pubblicato lo stesso
+testo entro due giorni l'uno dall'altro, il progetto mostra un solo post su entrambi i canali. I
+testi devono coincidere una volta messi da parte gli indirizzi web, gli hashtag alla fine, gli spazi
+e le maiuscole.
+
+Puoi avviare di nuovo l'importazione in qualsiasi momento: Postdot aggiunge solo ciò che è nuovo. Se
+la fermi o la rete non risponde, ciò che è arrivato resta e il passaggio successivo riparte da lì.
+
+### Quali reti
+
+| Rete                                                                                                                | Cosa sapere                                                                                                                                                                                       |
+| ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Bluesky, DEV.to, Facebook Pages, Ghost, Hashnode, Instagram, Lemmy, Mastodon, Misskey, Pixelfed, WordPress, YouTube | Pronto con la connessione che hai già. Un canale Lemmy importa ciò che hai pubblicato nella sua community.                                                                                        |
+| Threads                                                                                                             | Un thread arriva solo con il primo messaggio: leggere gli altri richiede un permesso che Postdot non chiede.                                                                                      |
+| Reddit                                                                                                              | Funziona quando il token include il permesso `history`. Importa ciò che hai pubblicato nel subreddit del canale.                                                                                  |
+| X                                                                                                                   | X addebita ogni post inviato. Un amministratore abilita prima le letture a pagamento nell'applicazione X, poi tu inserisci il numero massimo di post da leggere. Postdot non ne legge mai di più. |
+| LinkedIn, TikTok                                                                                                    | Non disponibile: richiederebbero un'autorizzazione più ampia della sola pubblicazione.                                                                                                            |
+| Discord, Matrix, Medium, Micropub, Nostr, Slack, Telegram e le altre                                                | Non disponibile: non forniscono un elenco affidabile dei post di un account.                                                                                                                      |
+
+### Rimuoverli
+
+Scegli **Rimuovi i post importati** nello stesso menu. Postdot rimuove i post importati su cui
+nessuno ha lavorato da allora e ti dice quanti ne conserva. Nulla viene rimosso dalla rete.
+
+Da riga di comando, da un agente o dal tuo client:
+
+```sh
+postdot channels past-posts bring --project "$PROJECT_ID" --channel "$CHANNEL_ID" --range 1-year
+postdot channels past-posts get --project "$PROJECT_ID" --channel "$CHANNEL_ID"
+postdot channels past-posts stop --project "$PROJECT_ID" --channel "$CHANNEL_ID"
+postdot channels past-posts remove --project "$PROJECT_ID" --channel "$CHANNEL_ID" --confirm
+```
+
+Una chiave API richiede `publication:manage` per importare i post e `publication:permanently_delete`
+per rimuoverli. Gli strumenti MCP sono `list_past_posts`, `get_past_posts`, `bring_past_posts`,
+`stop_past_posts` e `remove_past_posts`.
 
 ## Modifica i requisiti rappresentati
 

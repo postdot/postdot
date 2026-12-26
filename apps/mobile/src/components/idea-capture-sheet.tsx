@@ -4,7 +4,7 @@ import { TextInput, View } from 'react-native'
 import { createIdea, isUnanswered } from '../lib/api'
 import { useApp } from '../lib/state'
 import { contentTextStyle } from '../lib/text-direction'
-import { fontFor, RADIUS_SM } from '../lib/theme'
+import { fontFor, RADIUS } from '../lib/theme'
 import { ActionButton } from './primitives/ActionButton'
 import { BottomSheet } from './primitives/BottomSheet'
 import { showToast } from './Toast'
@@ -72,7 +72,7 @@ export function IdeaCaptureSheet({
                         minHeight: 112,
                         maxHeight: 260,
                         padding: 14,
-                        borderRadius: RADIUS_SM,
+                        borderRadius: RADIUS,
                         borderCurve: 'continuous',
                         backgroundColor: theme.recessed,
                         color: theme.ink,

@@ -3,7 +3,10 @@
  * known stays the text it was.
  */
 export type Inline =
-    | { readonly kind: 'text' | 'strong' | 'emphasis' | 'code'; readonly text: string }
+    | {
+          readonly kind: 'text' | 'strong' | 'emphasis' | 'both' | 'code' | 'underline' | 'spoiler'
+          readonly text: string
+      }
     | { readonly kind: 'link'; readonly text: string; readonly href: string }
 
 export type MarkdownBlock =
@@ -20,7 +23,26 @@ export type MarkdownBlock =
     | { readonly kind: 'rule' }
 
 const INLINE =
-    /`([^`\n]+)`|\*\*([^\n]+?)\*\*|__([^\n]+?)__|\[([^\]\n]+)\]\(([^)\s]+)\)|(?<![\w*])\*([^*\s][^*\n]*?)\*(?!\w)|(?<!\w)_([^_\s][^_\n]*?)_(?!\w)/g
+    /`([^`\n]+)`|\*\*\*([^*\n]+?)\*\*\*|\*\*([^\n]+?)\*\*|__([^\n]+?)__|\[([^\]\n]+)\]\(([^)\s]+)\)|(?<![\w*])\*([^*\s][^*\n]*?)\*(?!\w)|(?<!\w)_([^_\s][^_\n]*?)_(?!\w)/g
+
+/** Discord underlines what Markdown makes bold, hides a spoiler, and has no named links. */
+const DISCORD =
+    /`([^`\n]+)`|\*\*\*([^*\n]+?)\*\*\*|\*\*([^\n]+?)\*\*|__([^\n]+?)__|\|\|([^\n]+?)\|\||(?<![\w*])\*([^*\s][^*\n]*?)\*(?!\w)|(?<!\w)_([^_\s][^_\n]*?)_(?!\w)/g
+
+/** A message for Discord: words in the lines they were written in, and nothing else. */
+export function readDiscord(text: string): Inline[] {
+    const parts: Inline[] = []
+    let end = 0
+    for (const match of text.matchAll(DISCORD)) {
+        if (match.index > end) parts.push({ kind: 'text', text: text.slice(end, match.index) })
+        end = match.index + match[0].length
+        const kinds = ['code', 'both', 'strong', 'underline', 'spoiler', 'emphasis', 'emphasis']
+        const at = match.slice(1).findIndex(found => found !== undefined)
+        parts.push({ kind: kinds[at] as 'code', text: match[at + 1]! })
+    }
+    if (end < text.length) parts.push({ kind: 'text', text: text.slice(end) })
+    return parts
+}
 
 export function readInline(text: string): Inline[] {
     const parts: Inline[] = []
@@ -28,8 +50,9 @@ export function readInline(text: string): Inline[] {
     for (const match of text.matchAll(INLINE)) {
         if (match.index > end) parts.push({ kind: 'text', text: text.slice(end, match.index) })
         end = match.index + match[0].length
-        const [, code, strong, strong2, label, href, soft, soft2] = match
+        const [, code, both, strong, strong2, label, href, soft, soft2] = match
         if (code !== undefined) parts.push({ kind: 'code', text: code })
+        else if (both !== undefined) parts.push({ kind: 'both', text: both })
         else if (label !== undefined) parts.push({ kind: 'link', text: label, href: href! })
         else if (strong !== undefined || strong2 !== undefined)
             parts.push({ kind: 'strong', text: (strong ?? strong2)! })

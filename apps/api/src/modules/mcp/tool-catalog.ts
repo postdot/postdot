@@ -132,6 +132,30 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
         guidance:
             'Sets how many days deleted posts stay in the trash before they are deleted forever, for every project. A shorter period applies at once to posts already in the trash.',
     },
+    {
+        operationId: 'listBackups',
+        guidance:
+            'Lists the backups of the installation with the schedule, what runs now and why the last one failed, if it did. Check it after create_backup until the activity ends. Restoring and downloading need a person in Studio.',
+    },
+    {
+        operationId: 'createBackup',
+        confirm: true,
+        guidance:
+            'Starts a backup of the database and the media. It continues in the background and takes room on the disk of the server.',
+    },
+    {
+        operationId: 'saveBackupSettings',
+        confirm: true,
+        guidance:
+            'Sets whether a backup is made every day, at which hour and in which time zone, and how many automatic backups are kept (7, 14 or 30). Send every field.',
+    },
+    {
+        operationId: 'deleteBackup',
+        confirm: true,
+        guidance:
+            'Deletes a backup for good, on the server and in the bucket. Name the file to the person and wait for their agreement first.',
+    },
+    { operationId: 'listBackupHistory' },
     { operationId: 'getMediaSettings' },
     {
         operationId: 'saveMediaSettings',
@@ -382,6 +406,25 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
             'Give the revision you last read and only what changes; links are replaced as a whole, so send all of them. enabled true publishes the page for everybody: ask first. Its latest posts come from channelIds, and only posts that are already public appear.',
     },
     { operationId: 'listLinksPageChannels' },
+    { operationId: 'listPastPosts' },
+    {
+        operationId: 'getPastPosts',
+        guidance:
+            'Tells whether what the account already published can be brought to Postdot, or why not, and follows an import. brought grows while state is queued or running.',
+    },
+    {
+        operationId: 'bringPastPosts',
+        confirm: true,
+        guidance:
+            'Reads past posts from the network into the project, where every member can read them. It publishes nothing and notifies nobody. When billed is true each post read costs money on the account of the installation: say so and agree on maximum first.',
+    },
+    { operationId: 'stopPastPosts' },
+    {
+        operationId: 'removePastPosts',
+        confirm: true,
+        guidance:
+            'Takes imported posts out of Postdot only; nothing is removed from the network. Tell the person removes and keeps from getPastPosts first.',
+    },
     // Agentic automations (issue 573 step 2): a trigger plus a mission the
     // Assistant runs unattended. allowedActions is the owner's setup grant;
     // publish runs directly only when the owner granted it on that record.
@@ -992,7 +1035,7 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
         operationId: 'savePostComposition',
         confirm: input =>
             publicationsOf(input).some(publication => publication.scheduledAt != null),
-        guidance: `Saves drafts without promotion. Pass confirm:true when rescheduling existing work. ${structuredText}`,
+        guidance: `Saves drafts without promotion: a scheduled post still publishes its former version until promote_publication_draft. Pass confirm:true when rescheduling existing work. ${structuredText}`,
     },
     { operationId: 'addPostDestinationDrafts', guidance: structuredText },
     { operationId: 'listPostPendingQuotes' },
@@ -1417,6 +1460,11 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
         operationId: 'listProjectTopPublications',
         guidance:
             'Ranked published posts of a period, by the same shared engagement signal the weekly digest uses. A post the providers did not measure is counted in unmeasured and never ranked as zero. Pass channelId or tagId to narrow, limit defaults to 8 and accepts at most 50.',
+    },
+    {
+        operationId: 'exportProjectPerformanceCsv',
+        guidance:
+            'Returns the collected engagement numbers as CSV text, not JSON: one row per metric of each published publication, never added up. A row with the availability not_collected has no value and is not a zero. Narrow with from and to (epoch milliseconds), channelId or tagIds. Hand the text to the person as a file; to answer a question about performance, prefer list_project_top_publications.',
     },
     {
         operationId: 'getChannelBestTimeMatrix',

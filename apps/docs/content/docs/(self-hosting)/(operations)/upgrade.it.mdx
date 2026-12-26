@@ -10,7 +10,10 @@ di versione immutabile. Salva l'immagine precedente e la configurazione di distr
 
 ## Prepara
 
-Crea e verifica un insieme di ripristino prima di cambiare l'immagine. Includi database e
+Con SQLite, seleziona **Esegui il backup ora** in **Impostazioni → Installazione → Backup** e
+scarica il file. Per la maggior parte delle installazioni basta questo.
+
+Per un insieme di ripristino completo, crealo e verificalo prima di cambiare l'immagine. Includi database e
 media, trascrizioni dell'Assistente se ti servono, configurazione di distribuzione e
 segreti richiesti. Segui [Backup e ripristino](/it/docs/operations) per i passaggi di
 cattura e ripristino.
@@ -54,7 +57,11 @@ ripristino.
 
 ## Rollback
 
-Ferma o riduci ogni server Postdot prima di ripristinare i dati. Segui la
+Con SQLite e un backup di Studio, imposta prima l'immagine precedente, poi
+[ripristina il file con il comando](/it/docs/operations#back-up-from-a-terminal). Un ripristino in
+Studio aggiornerebbe i dati alla release che stai lasciando.
+
+Altrimenti, ferma o riduci ogni server Postdot prima di ripristinare i dati. Segui la
 [procedura di ripristino](/it/docs/operations#verify-a-restore) con database e media
 pre-aggiornamento. Ripristina anche la copia della trascrizione dell'Assistente se l'hai
 backupata separatamente. Ripristina la configurazione di distribuzione e i segreti

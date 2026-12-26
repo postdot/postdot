@@ -1,0 +1,106 @@
+---
+title: Ứng dụng di động
+description: Cài đặt Postdot trên điện thoại Android, đăng nhập vào bản cài đặt của riêng bạn và đăng bài, lên kế hoạch, trả lời khi rời bàn làm việc.
+---
+
+Ứng dụng Android đảm nhận công việc hằng ngày của Studio trên điện thoại: viết và lên kế hoạch bài đăng, đăng thủ công, phê duyệt, trả lời bình luận và tạo hình ảnh. Ứng dụng chỉ trao đổi với bản cài đặt của riêng bạn.
+
+<PhoneScreens
+    screens={[
+        {
+            name: 'home',
+            alt: 'Trang chủ: những việc cần bạn, bảy ngày tới và các bài đăng sắp phát',
+        },
+        { name: 'planning', alt: 'Kế hoạch: lịch tháng và các bài đăng của ngày đã chọn' },
+        { name: 'compose', alt: 'Bài đăng mới cho hai kênh, kèm nội dung chữ và công cụ' },
+    ]}
+/>
+
+## Cài đặt
+
+Ứng dụng đi kèm mỗi bản phát hành Postdot từ bản 0.13 dưới dạng tệp APK trên [trang phát hành](https://github.com/postdot/postdot/releases). Ứng dụng hiện chưa có trên kho ứng dụng.
+
+<Steps>
+<Step>
+
+### Tải tệp APK
+
+Trên điện thoại, mở bản phát hành khớp với bản cài đặt của bạn và tải `postdot-android-<version>.apk`.
+
+</Step>
+<Step>
+
+### Cho phép cài đặt
+
+Android sẽ hỏi một lần xem trình duyệt có được phép cài ứng dụng không. Hãy cho phép rồi mở tệp.
+
+</Step>
+<Step>
+
+### Kết nối tới Postdot của bạn
+
+Nhập địa chỉ bản cài đặt, chẳng hạn `postdot.example.com`, rồi đăng nhập bằng email và mật khẩu, hoặc bằng [khóa API cá nhân](/vi/docs/reference/authentication#use-an-api-key). Sau đó chọn một dự án. Nếu tài khoản bật xác thực hai yếu tố, ứng dụng sẽ hỏi mã sau khi nhập mật khẩu.
+
+Nên dùng mật khẩu thay cho khóa API: Assistant và tính năng hỗ trợ viết chỉ hoạt động đầy đủ khi đăng nhập bằng tài khoản.
+
+</Step>
+</Steps>
+
+Để cập nhật, hãy cài tệp APK của bản phát hành tiếp theo đè lên ứng dụng. Bạn vẫn giữ trạng thái đăng nhập, và các bản nháp chưa gửi vẫn nằm trên điện thoại.
+
+Địa chỉ `http://` chỉ hoạt động trong mạng nội bộ của bạn, và ứng dụng sẽ báo rằng kết nối không được mã hóa. Nếu máy chủ dùng chứng chỉ từ tổ chức cấp phát riêng, hãy thêm chứng chỉ đó vào điện thoại trước.
+
+## Làm quen giao diện
+
+| Thẻ           | Công dụng                                                                                  |
+| ------------- | ------------------------------------------------------------------------------------------ |
+| **Trang chủ** | Những gì đang chờ bạn, bảy ngày tới, bình luận cần trả lời và bản nháp                     |
+| **Kế hoạch**  | Lịch và danh sách. Nhấn giữ một bài đăng để chọn nhiều bài rồi di chuyển, gắn thẻ hoặc hủy |
+| **Tạo**       | Bài đăng mới cho một hoặc nhiều kênh, có thể viết nội dung riêng cho từng kênh khi cần     |
+| **Hộp thư**   | Bình luận trên các bài đăng của bạn, kèm gợi ý trả lời khi đã thiết lập Assistant          |
+| **Thêm**      | Phê duyệt, ý tưởng, hiệu suất, tự động hóa, kênh, phương tiện, thẻ, thành viên và cài đặt  |
+
+## Những việc điện thoại làm tốt hơn
+
+- **Đăng thủ công trong hai thao tác.** Mở bài đăng đã đến hạn, chọn **Chia sẻ** rồi chọn ứng dụng của mạng xã hội: chữ và ảnh sẽ đi cùng nhau. Sau đó Postdot hỏi xem bài đã được đăng chưa.
+- **Chia sẻ vào Postdot.** Từ thư viện ảnh, trình duyệt hoặc ghi chú, chia sẻ sang Postdot để bắt đầu một bài đăng hoặc lưu một ý tưởng.
+- **Ghi ý tưởng không cần mạng.** Ý tưởng bạn viết khi ngoại tuyến ở lại trên điện thoại và sẽ gửi đi ngay khi máy chủ phản hồi. Các danh sách hiển thị dữ liệu tải gần nhất và ghi rõ điều đó.
+- **Máy ảnh.** Chụp ảnh cho bài đăng, sau đó cắt, viết chữ hoặc thêm logo trong [trình chỉnh sửa ảnh](/vi/docs/image-editor). **Vị trí** căn giữa mục bạn chọn, còn **Thêm** lưu kết quả vào thư viện phương tiện hoặc chia sẻ sang ứng dụng khác.
+
+## Hỏi Assistant
+
+Assistant mở sẵn sàng nhận câu hỏi trong dự án bạn đang làm việc. Các cuộc trò chuyện giống hệt trong Studio: bắt đầu trên bàn làm việc và tiếp tục trên điện thoại.
+
+- **Menu** phía trên lưu các cuộc trò chuyện trước đây kèm ô tìm kiếm. Nhấn giữ một cuộc trò chuyện để đổi tên, ghim hoặc xóa.
+- **Tên mô hình** mở danh sách các mô hình mà quản trị viên đã thiết lập.
+- **Dấu cộng** thêm ảnh, tệp từ **Phương tiện** hoặc một kênh vào tin nhắn.
+- **Micrô** chép lại lời bạn nói khi đã thiết lập [đọc chính tả](/vi/docs/assistant-setup). Hãy đọc lại trước khi gửi.
+
+Mọi hành động cần bạn phê duyệt sẽ chờ ngay trong cuộc trò chuyện, giống như trong Studio.
+
+Khi dùng khóa API, ứng dụng chỉ hiển thị các cuộc trò chuyện dùng chung trong dự án.
+
+Ứng dụng cũng có thể gửi thông báo cho bạn. Quản trị viên bật tính năng này bằng [bộ chuyển tiếp thông báo đẩy](/vi/docs/push-relay); bạn chọn các sự kiện trong [cài đặt thông báo](/vi/docs/notifications).
+
+## Cài đặt Studio như một ứng dụng
+
+Bản thân Studio cũng có thể được cài từ Chrome hoặc Edge trên máy tính hoặc Android. Mở **Cài đặt → Giao diện** và chọn **Cài đặt**, hoặc dùng menu của trình duyệt. Nút này chỉ hiện khi trình duyệt hỗ trợ cài đặt, đòi hỏi địa chỉ `https://`.
+
+Studio đã cài sẽ mở trong cửa sổ riêng và xuất hiện trong danh sách chia sẻ của hệ thống. Chia sẻ liên kết, văn bản, ảnh hoặc video tới **Postdot**, chọn dự án nếu có nhiều dự án, rồi chọn **Bài đăng mới** hoặc **Ý tưởng mới**. Tệp chỉ được thêm vào thư viện phương tiện của dự án khi bạn chọn, và không có gì bị đăng đi. Nội dung chia sẻ chưa dùng sẽ lưu trên thiết bị trong một ngày để bạn đăng nhập trước. Safari và Firefox không hỗ trợ trang web làm đích chia sẻ.
+
+## Những gì vẫn ở trong Studio
+
+Ứng dụng cũng có phần cài đặt của dự án, của không gian làm việc và, với quản trị viên, của bản cài đặt. Một vài việc vẫn cần Studio trong trình duyệt:
+
+- **Tài khoản của bạn:** tạo tài khoản đầu tiên của bản cài đặt, chấp nhận lời mời, đặt lại mật khẩu đã quên và thêm khóa truy cập. Ứng dụng không hỗ trợ đăng nhập bằng khóa truy cập hay đăng nhập một lần: hãy dùng khóa API.
+- **Không gian làm việc và dự án:** tạo không gian làm việc, xuất hoặc nhập bản lưu trữ dự án.
+- **Hiệu quả:** báo cáo chi tiết, với mọi số liệu đã ghi và phần so sánh theo thẻ.
+- **Trợ lý:** trình duyệt riêng của Trợ lý, nếu quản trị viên đã bật.
+- **Trình chỉnh sửa ảnh:** nhập vị trí chính xác của một điểm trên đường vẽ, hoặc di chuyển nhiều điểm cùng lúc.
+- **Bản cài đặt:** phần cài đặt báo cáo lỗi.
+
+Một số mạng cũng mở trình duyệt khi bạn kết nối tài khoản. Hãy hoàn tất ở đó rồi quay lại ứng dụng.
+
+## Đăng xuất hoặc mất điện thoại
+
+Chọn **Thêm**, rồi **Cài đặt** để đăng xuất và xóa kết nối. Nếu bị mất điện thoại, hãy mở **Cài đặt → Cá nhân** trong Studio trên một thiết bị khác. Đổi mật khẩu để đăng xuất khỏi mọi thiết bị khác, hoặc xóa khóa API đã cấp cho chiếc điện thoại đó.

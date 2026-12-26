@@ -1,19 +1,19 @@
 import type { Channel } from '@postdot/client'
-import { gifUploadSupported } from '@postdot/core'
+import { gifUploadSupported, pastPostsLimits, type PastPostsRange } from '@postdot/core'
 import { useRouter } from 'expo-router'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { FlatList, RefreshControl, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
 import { providerLabel } from '../components/brand/provider-brand-marks'
 import { ChannelLine } from '../components/channels/ChannelLine'
-import { ConnectPanel } from '../components/channels/ConnectPanel'
+import { ConnectAccount } from '../components/channels/ConnectAccount'
 import { PlatformPanel } from '../components/channels/PlatformPanel'
 import { RhythmPanel } from '../components/channels/RhythmPanel'
 import { SharingPanel } from '../components/channels/SharingPanel'
 import { ToolsSections } from '../components/channels/ToolsSections'
-import { BottomSheet } from '../components/primitives/BottomSheet'
 import type { MenuItem, MenuProps } from '../components/primitives/menu-types'
+import { SubPage } from '../components/primitives/SubPage'
 import { ScreenHeader } from '../components/ScreenHeader'
 import { showToast } from '../components/Toast'
 import { EmptyState, ErrorBanner, LoadingRow } from '../components/ui'
@@ -40,6 +40,20 @@ import {
     setGifUpload,
     type ChannelStanding,
 } from '../lib/channel-care'
+import { accountKind } from '../lib/channel-connect'
+import { formatLocaleNumber } from '../lib/dates'
+import { formatFileSize } from '../lib/media-library'
+import {
+    bringPastPosts,
+    getPastPosts,
+    listPastPosts,
+    pastPostsMaximum,
+    pastPostsProblem,
+    pastPostsRefusal,
+    pastPostsRunning,
+    removePastPosts,
+    stopPastPosts,
+} from '../lib/past-posts'
 import { invalidateProjectQueries, queryKeys } from '../lib/query-cache'
 import { useApp } from '../lib/state'
 import { useCachedQuery } from '../lib/use-query'
@@ -50,6 +64,7 @@ interface ListedChannel extends Channel {
     readonly canManage?: boolean
     readonly websiteUrl?: string | null
     readonly execution?: { readonly kind: string; readonly contractId?: string }
+    readonly profileUpgradeAvailable?: boolean
 }
 
 type PanelKind = 'connect' | 'rhythm' | 'platform' | 'sharing'
@@ -65,6 +80,8 @@ interface CaredChannel {
     /** An account is connected now. */
     readonly connected: boolean
     readonly standing: ChannelStanding | null
+    /** Connected in the last day to a network that lets its past posts be read. */
+    readonly justConnected: boolean
 }
 
 /**
@@ -72,7 +89,8 @@ interface CaredChannel {
  * often it posts.
  */
 export function ChannelsScreen({ onClose }: { readonly onClose: () => void }) {
-    const { say, t, theme, client, connection, projectId, projects, expireSession } = useApp()
+    const { say, t, theme, locale, client, connection, projectId, projects, expireSession } =
+        useApp()
     const router = useRouter()
     const [opened, setOpened] = useState<{
         readonly id: string
@@ -94,6 +112,20 @@ export function ChannelsScreen({ onClose }: { readonly onClose: () => void }) {
                     ? []
                     : listChannelHealth(client, workspaceId, signal).catch(() => []),
             ])
+            const recent = connections.filter(
+                item =>
+                    item.state === 'active' &&
+                    Date.now() - ((item as { createdAt?: number }).createdAt ?? 0) < 86_400_000
+            )
+            // The offer is a kindness: without an answer the list comes without it.
+            const offered = await Promise.all(
+                recent.map(async ({ channelId }) =>
+                    (await getPastPosts(client, projectId, channelId).catch(() => null))
+                        ?.available === true
+                        ? channelId
+                        : null
+                )
+            )
             return channels
                 .map(listed => {
                     const channel: ListedChannel = listed
@@ -101,6 +133,8 @@ export function ChannelsScreen({ onClose }: { readonly onClose: () => void }) {
                         channel,
                         revision: channel.revision ?? 1,
                         canEdit: membership?.role !== 'viewer',
+                        justConnected:
+                            membership?.role !== 'viewer' && offered.includes(channel.id),
                         canManage: membership?.role !== 'viewer' && channel.canManage !== false,
                         connected:
                             connections.find(({ channelId }) => channelId === channel.id)?.state ===
@@ -148,16 +182,52 @@ export function ChannelsScreen({ onClose }: { readonly onClose: () => void }) {
         () => readGifUploads(client!, projectId!, gifChannels)
     )
 
+    const past = useCachedQuery(
+        client === null || projectId === null ? null : queryKeys.pastPosts(projectId),
+        () => listPastPosts(client!, projectId!)
+    )
+    const [copyPictures, setCopyPictures] = useState(true)
+    const arriving = past.data?.filter(item => pastPostsRunning(item.import)) ?? []
+    const { refresh: refreshPast } = past
+    useEffect(() => {
+        if (arriving.length === 0) return
+        const timer = setInterval(() => void refreshPast(), 2_000)
+        return () => clearInterval(timer)
+    }, [arriving.length, refreshPast])
+    // An import tells nobody, so the lists are read again when one ends, and this page says it.
+    // One asked for here may end before it was ever seen running.
+    const awaited = useRef(new Set<string>())
+    useEffect(() => {
+        if (past.data === undefined || projectId === null) return
+        for (const { channelId, import: last } of past.data) {
+            if (pastPostsRunning(last)) {
+                awaited.current.add(channelId)
+                continue
+            }
+            if (!awaited.current.delete(channelId)) continue
+            invalidateProjectQueries(projectId)
+            if (last?.state === 'completed')
+                showToast(
+                    last.brought === 0
+                        ? say('past_posts_none_note')
+                        : `${say('past_posts_count_label')}: ${formatLocaleNumber(locale, last.brought)}`
+                )
+        }
+    }, [past.data, projectId, say, locale])
+
     useEffect(() => {
         if (isAuthenticationError(query.error)) void expireSession()
     }, [query.error, expireSession])
 
-    async function change(work: () => Promise<void>, done: string) {
-        if (projectId === null || busy) return
+    /** Without words when the row itself shows what it did. */
+    /** Tells whether it went through. */
+    async function change(work: () => Promise<void>, done: string | null): Promise<boolean> {
+        if (projectId === null || busy) return false
         setBusy(true)
         try {
             await work()
-            showToast(done)
+            if (done !== null) showToast(done)
+            return true
         } catch (caught) {
             if (isAuthenticationError(caught)) void expireSession()
             else
@@ -166,11 +236,203 @@ export function ChannelsScreen({ onClose }: { readonly onClose: () => void }) {
                         .map(key => say(key))
                         .join(' ')
                 )
+            return false
         } finally {
             // Refused because it changed elsewhere, the next try starts from what it is now.
             invalidateProjectQueries(projectId)
             setBusy(false)
         }
+    }
+
+    /** Says what will happen, or why it cannot, before anything is read from the network. */
+    async function askPastPosts(channel: ListedChannel, range: PastPostsRange) {
+        if (client === null || projectId === null || busy) return
+        const network = providerLabel(channel.profileId) ?? channel.name
+        const no = t('common_cancel')
+        const title = say('past_posts_title', { channel: channel.name })
+        setBusy(true)
+        const status = await getPastPosts(client, projectId, channel.id)
+            .catch((caught: unknown) => {
+                if (isAuthenticationError(caught)) void expireSession()
+                else showToast(t('api_request_failed'))
+                return null
+            })
+            .finally(() => setBusy(false))
+        if (status === null) return
+        if (!status.available) {
+            showToast(say(pastPostsRefusal(status.unavailable), { network }))
+            return
+        }
+        const bring = (maximum?: number) =>
+            void change(
+                () =>
+                    bringPastPosts(client, projectId, channel.id, {
+                        range,
+                        copyPictures,
+                        ...(maximum === undefined ? {} : { maximum }),
+                    }),
+                null
+            ).then(started => {
+                if (started) awaited.current.add(channel.id)
+                return refreshPast()
+            })
+        if (status.billed) {
+            const note = say('past_posts_maximum_note', { network })
+            askName(
+                {
+                    title: say('past_posts_maximum_label'),
+                    detail: note,
+                    value: '',
+                    maxLength: 5,
+                    keyboardType: 'number',
+                    validate: typed => (pastPostsMaximum(typed) === null ? note : null),
+                    yes: say('past_posts_start_label'),
+                    no,
+                },
+                typed => {
+                    const maximum = pastPostsMaximum(typed)
+                    if (maximum !== null) bring(maximum)
+                }
+            )
+            return
+        }
+        askBefore(
+            {
+                destructive: false,
+                title,
+                detail: [
+                    say('past_posts_description'),
+                    copyPictures
+                        ? `${say('past_posts_pictures_label')}\n${say('past_posts_pictures_note', {
+                              size: formatFileSize(status.limits.pictureBytes, locale),
+                              network,
+                          })}`
+                        : null,
+                    say('past_posts_audience_note'),
+                ]
+                    .filter(Boolean)
+                    .join('\n\n'),
+                yes: say('past_posts_start_label'),
+                no,
+            },
+            () => bring()
+        )
+    }
+
+    /** Two sentences side by side: what leaves Postdot, and that the network keeps it all. */
+    async function askRemoval(channel: ListedChannel) {
+        if (client === null || projectId === null || busy) return
+        setBusy(true)
+        const status = await getPastPosts(client, projectId, channel.id)
+            .catch(() => null)
+            .finally(() => setBusy(false))
+        if (status === null) return showToast(t('api_request_failed'))
+        const counted = (count: number, label: string) =>
+            `${formatLocaleNumber(locale, count)}  ${label}`
+        askBefore(
+            {
+                title: say('past_posts_remove_title', { channel: channel.name }),
+                detail: [
+                    say('past_posts_remove_network_message', {
+                        network: providerLabel(channel.profileId) ?? channel.name,
+                    }),
+                    [
+                        counted(status.removes, say('past_posts_remove_count_label')),
+                        ...(status.keeps === 0
+                            ? []
+                            : [counted(status.keeps, say('past_posts_remove_keeps_label'))]),
+                    ].join('\n'),
+                ].join('\n\n'),
+                yes: say('past_posts_remove_action'),
+                no: t('common_cancel'),
+            },
+            () =>
+                void change(
+                    () => removePastPosts(client, projectId, channel.id),
+                    say('past_posts_removed_label')
+                ).then(refreshPast)
+        )
+    }
+
+    function pastPostsMenu(channel: ListedChannel): MenuItem[] {
+        if (client === null || projectId === null || channel.executionMode === 'manual') return []
+        const known = past.data?.find(({ channelId }) => channelId === channel.id)
+        if (pastPostsRunning(known?.import))
+            return [
+                {
+                    id: 'past-posts',
+                    icon: 'history',
+                    label: say('past_posts_action'),
+                    items: [
+                        {
+                            id: 'past-posts-stop',
+                            icon: 'close',
+                            label: say('past_posts_stop_label'),
+                            onPress: () =>
+                                void change(
+                                    () => stopPastPosts(client, projectId, channel.id),
+                                    say('past_posts_stopped_note')
+                                ).then(refreshPast),
+                        },
+                    ],
+                },
+            ]
+        const range = (id: PastPostsRange, label: string): MenuItem => ({
+            id: `past-posts-${id}`,
+            label,
+            onPress: () => void askPastPosts(channel, id),
+        })
+        return [
+            {
+                id: 'past-posts',
+                icon: 'history',
+                label: say('past_posts_action'),
+                items: [
+                    range('3_months', say('past_posts_range_months_label')),
+                    range('1_year', say('past_posts_range_year_label')),
+                    range(
+                        'all',
+                        say('past_posts_range_all_label', {
+                            count: formatLocaleNumber(locale, pastPostsLimits.posts),
+                        })
+                    ),
+                    {
+                        id: 'past-posts-pictures',
+                        label: say('past_posts_pictures_label'),
+                        selected: copyPictures,
+                        onPress: () => setCopyPictures(value => !value),
+                    },
+                ],
+            },
+            ...((known?.imported ?? 0) > 0
+                ? [
+                      {
+                          id: 'past-posts-remove',
+                          icon: 'trash',
+                          label: say('past_posts_remove_action'),
+                          onPress: () => void askRemoval(channel),
+                      } satisfies MenuItem,
+                  ]
+                : []),
+        ]
+    }
+
+    /** What the row says: past posts arriving or stopped on the way, newer rules, an offer. */
+    function noteOf({ channel, justConnected, canManage }: CaredChannel): string {
+        const known = past.data?.find(({ channelId }) => channelId === channel.id)
+        if (known?.import && pastPostsRunning(known.import))
+            return say('past_posts_row_label', {
+                count: formatLocaleNumber(locale, known.import.brought),
+            })
+        if (known?.import?.state === 'failed')
+            return say(pastPostsProblem(known.import.problem), {
+                network: providerLabel(channel.profileId) ?? channel.name,
+            })
+        if (canManage && channel.state === 'active' && channel.profileUpgradeAvailable === true)
+            return say('channel_rules_update_available')
+        return justConnected && known === undefined && past.data !== undefined
+            ? say('past_posts_offer_note')
+            : ''
     }
 
     function menuOf(item: CaredChannel): MenuProps['groups'] {
@@ -250,6 +512,19 @@ export function ChannelsScreen({ onClose }: { readonly onClose: () => void }) {
             },
         ]
         if (canManage) {
+            settings.push({
+                id: 'rules',
+                icon: 'checklist',
+                label:
+                    channel.profileUpgradeAvailable === true
+                        ? say('channel_review_new_rules')
+                        : say('builder_configure_channel'),
+                onPress: () =>
+                    router.push({
+                        pathname: '/channel-rules',
+                        params: { channelId: channel.id },
+                    }),
+            })
             settings.push({
                 id: 'rename',
                 icon: 'pen',
@@ -350,6 +625,8 @@ export function ChannelsScreen({ onClose }: { readonly onClose: () => void }) {
                 onPress: open('sharing'),
             })
 
+        const history = canEdit ? pastPostsMenu(channel) : []
+
         const leave: MenuItem[] = []
         if (canManage && connected)
             leave.push({
@@ -392,7 +669,7 @@ export function ChannelsScreen({ onClose }: { readonly onClose: () => void }) {
                             )
                     ),
             })
-        return [use, settings, leave]
+        return [use, settings, history, leave]
     }
 
     return (
@@ -449,6 +726,7 @@ export function ChannelsScreen({ onClose }: { readonly onClose: () => void }) {
                         <ChannelLine
                             channel={item.channel}
                             standing={item.standing}
+                            note={noteOf(item)}
                             groups={menuOf(item)}
                             disabled={busy || identity.busy}
                         />
@@ -485,11 +763,11 @@ function ChannelPanel({
         sharing: say('channel_share_title', { channel: channel.name }),
     }
     return (
-        <BottomSheet visible onClose={onClose} title={titles[panel]}>
+        <SubPage visible onClose={onClose} title={titles[panel]}>
             {panel === 'connect' ? (
-                <ConnectPanel
+                <ConnectAccount
                     channelId={channel.id}
-                    network={channel.profileId}
+                    account={accountKind(channel)}
                     onConnected={() => {
                         onClose()
                         showToast(say('channel_connected'))
@@ -502,6 +780,6 @@ function ChannelPanel({
             ) : (
                 <SharingPanel channel={channel} canManage={canManage} onGone={onClose} />
             )}
-        </BottomSheet>
+        </SubPage>
     )
 }

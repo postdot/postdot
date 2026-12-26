@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Pressable, View } from 'react-native'
 
 import { useApp } from '../../lib/state'
+import { RADIUS } from '../../lib/theme'
 import type { PopoverProps } from './popover-types'
 
 const WIDTH = 280
@@ -36,7 +37,7 @@ export function Popover({ label, value, trigger, style, children }: PopoverProps
                             onDismissRequest={() => setOpen(false)}
                             // On dark, what stands over a page is lighter than it: a shadow does not show.
                             color={dark ? theme.selected : theme.surface}
-                            cornerRadius={14}
+                            cornerRadius={RADIUS}
                             shadowElevation={4}>
                             <DropdownMenu.Trigger>
                                 <Box modifiers={[fillMaxSize()]} />

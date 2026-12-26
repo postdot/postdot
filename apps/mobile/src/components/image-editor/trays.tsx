@@ -38,14 +38,16 @@ import {
     type Adjustments,
     type BlurLayer,
     type DrawingLayer,
-    type Stroke,
     type StrokeTool,
     type FontGroup,
     type ImageLayer,
     type Layer,
     type LayerPatch,
     type PagePreset,
+    type PathCap,
+    type PathJoin,
     type PathLayer,
+    type Pen,
     type ShapeLayer,
     type Size,
     type TextLayer,
@@ -61,11 +63,11 @@ import { formatLocaleNumber } from '../../lib/dates'
 import { useApp } from '../../lib/state'
 import { studioKey, type StudioMessageKey } from '../../lib/studio-messages'
 import { contentTextStyle } from '../../lib/text-direction'
-import { fontFor, RADIUS_SM } from '../../lib/theme'
+import { circle, fontFor, RADIUS } from '../../lib/theme'
 import { SolarIcon, type IconName } from '../Icon'
 import { CheckMark } from '../queue/CheckMark'
 import { ColorRow } from './color-row'
-import { Chip, ChipRow, DoneButton, Slider } from './controls'
+import { Chip, ChipRow, DoneButton, Slider, TrayHeader } from './controls'
 import { FacePreview } from './face-preview'
 import { FilterPreview } from './filter-preview'
 import { faceWeights } from './font-files'
@@ -182,7 +184,7 @@ export function FiltersTray({
                         style={{
                             padding: 2,
                             borderWidth: 2,
-                            borderRadius: RADIUS_SM + 2,
+                            borderRadius: RADIUS,
                             borderColor: name === chosen ? theme.accent : 'transparent',
                         }}>
                         <FilterPreview picture={picture} name={name} />
@@ -336,7 +338,7 @@ export function WordsTray({
                 maxHeight: 120,
                 paddingHorizontal: 14,
                 paddingVertical: 12,
-                borderRadius: RADIUS_SM,
+                borderRadius: RADIUS,
                 borderCurve: 'continuous',
                 backgroundColor: theme.recessed,
                 color: theme.ink,
@@ -600,7 +602,130 @@ export function ShapeTray({
     )
 }
 
-const STROKE_TOOLS: readonly [StrokeTool, IconName, StudioMessageKey][] = [
+const ENDS: readonly [PathCap, StudioMessageKey][] = [
+    ['round', studioKey('image_path_round_label')],
+    ['butt', studioKey('image_path_flat_label')],
+    ['square', studioKey('image_path_square_label')],
+]
+
+const TURNS: readonly [PathJoin, StudioMessageKey][] = [
+    ['round', studioKey('image_path_round_label')],
+    ['miter', studioKey('image_path_sharp_label')],
+]
+
+/** How the line of a path ends and turns. */
+export function LineTray({
+    history,
+    layer,
+}: {
+    readonly history: EditorHistory
+    readonly layer: PathLayer
+}) {
+    const { say } = useApp()
+    const change = useLayer(history, layer)
+    return (
+        <>
+            {layer.closed ? null : (
+                <>
+                    <Label>{say('image_path_ends_label')}</Label>
+                    <ChipRow>
+                        {ENDS.map(([cap, name]) => (
+                            <Chip
+                                key={cap}
+                                label={say(name)}
+                                selected={layer.cap === cap}
+                                onPress={() => change({ cap })}
+                            />
+                        ))}
+                    </ChipRow>
+                </>
+            )}
+            <Label>{say('image_path_corners_label')}</Label>
+            <ChipRow>
+                {TURNS.map(([join, name]) => (
+                    <Chip
+                        key={join}
+                        label={say(name)}
+                        selected={layer.join === join}
+                        onPress={() => change({ join })}
+                    />
+                ))}
+            </ChipRow>
+        </>
+    )
+}
+
+/** The points of the path that is open, also for who does not touch them one by one. */
+export function PointsTray({ pen, onDone }: { readonly pen: Pen; readonly onDone: () => void }) {
+    const { say, t, theme, rtl } = useApp()
+    const { picked, shaped } = pen
+    if (shaped === null) return null
+    const count = shaped.points.length
+    const index = picked.length === 1 ? picked[0]! : null
+    const smooth = pen.smooth()
+    const step = (by: 1 | -1) =>
+        pen.pick([index === null ? (by === 1 ? 0 : count - 1) : (index + by + count) % count])
+    const key = (icon: IconName, label: string, onPress: () => void) => (
+        <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={label}
+            onPress={onPress}
+            style={({ pressed }) => ({
+                width: 44,
+                height: 44,
+                alignItems: 'center',
+                justifyContent: 'center',
+                opacity: pressed ? 0.6 : 1,
+            })}>
+            <SolarIcon name={icon} color={theme.ink} size={20} />
+        </Pressable>
+    )
+    return (
+        <>
+            <TrayHeader
+                title={
+                    index === null
+                        ? say('image_path_points_label')
+                        : say('image_path_point_label', { number: index + 1, count })
+                }
+                onDone={onDone}>
+                {key(rtl ? 'chevronRight' : 'chevronLeft', say('image_path_previous_label'), () =>
+                    step(-1)
+                )}
+                {key(rtl ? 'chevronLeft' : 'chevronRight', say('image_path_next_label'), () =>
+                    step(1)
+                )}
+            </TrayHeader>
+            {/* One height with and without a picked point: the page stays under the finger. */}
+            <View style={{ minHeight: 44, justifyContent: 'center' }}>
+                {picked.length === 0 ? (
+                    <Label>{t('image_points_hint')}</Label>
+                ) : (
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                        <Chip
+                            label={say('image_path_corner_label')}
+                            selected={smooth === false}
+                            onPress={() => pen.join(picked, false)}
+                        />
+                        <Chip
+                            label={say('image_path_smooth_label')}
+                            selected={smooth === true}
+                            onPress={() => pen.join(picked, true)}
+                        />
+                        <View style={{ flex: 1 }} />
+                        {key('trash', say('common_delete'), pen.removePicked)}
+                    </View>
+                )}
+            </View>
+        </>
+    )
+}
+
+/** What a finger draws with: strokes, or the points of a path. */
+export type DrawTool = StrokeTool | 'pen'
+
+const DRAW_TOOLS: readonly [DrawTool, IconName, StudioMessageKey][] = [
+    ['pen', 'penTool', studioKey('image_pen_label')],
     ['pencil', 'pencil', studioKey('image_pencil_label')],
     ['brush', 'brush', studioKey('image_brush_label')],
     ['eraser', 'eraser', studioKey('image_eraser_label')],
@@ -624,18 +749,18 @@ export function DrawTray({
     onSize,
     onDone,
 }: {
-    readonly look: Omit<Stroke, 'points'>
+    readonly look: { readonly tool: DrawTool; readonly color: string; readonly size: number }
     readonly used: readonly string[]
     readonly page: Size
     readonly part: StrokePart | null
     readonly nothingToErase: boolean
     readonly onPart: (part: StrokePart | null) => void
-    readonly onTool: (tool: StrokeTool) => void
+    readonly onTool: (tool: DrawTool) => void
     readonly onColor: (color: string) => void
     readonly onSize: (size: number) => void
     readonly onDone: () => void
 }) {
-    const { say, theme, locale } = useApp()
+    const { say, t, theme, locale } = useApp()
     const nothing = () => undefined
     const largest = Math.max(40, Math.round(Math.max(page.width, page.height) / 8))
     const toggle = (next: StrokePart) => onPart(part === next ? null : next)
@@ -645,7 +770,7 @@ export function DrawTray({
         height: 44,
         alignItems: 'center' as const,
         justifyContent: 'center' as const,
-        borderRadius: RADIUS_SM,
+        borderRadius: RADIUS,
         backgroundColor: selected ? theme.selected : 'transparent',
     })
     return (
@@ -672,8 +797,9 @@ export function DrawTray({
                 />
             ) : null}
             {erasing && nothingToErase ? <Label>{say('image_eraser_hint')}</Label> : null}
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                {STROKE_TOOLS.map(([tool, icon, name]) => (
+            {look.tool === 'pen' && part === null ? <Label>{t('image_pen_hint')}</Label> : null}
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
+                {DRAW_TOOLS.map(([tool, icon, name]) => (
                     <Chip
                         key={tool}
                         icon={icon}
@@ -697,7 +823,7 @@ export function DrawTray({
                             style={{
                                 width: 24,
                                 height: 24,
-                                borderRadius: 12,
+                                borderRadius: circle(24),
                                 borderWidth: 2,
                                 borderColor: theme.muted,
                                 backgroundColor: look.color,
@@ -766,7 +892,7 @@ export function PositionTray({
                             height: 48,
                             alignItems: 'center',
                             justifyContent: 'center',
-                            borderRadius: RADIUS_SM,
+                            borderRadius: RADIUS,
                             backgroundColor: theme.recessed,
                             opacity: pressed ? 0.6 : 1,
                         })}>
@@ -1073,7 +1199,7 @@ export function LayersTray({
                                 flexDirection: 'row',
                                 alignItems: 'center',
                                 minHeight: 48,
-                                borderRadius: RADIUS_SM,
+                                borderRadius: RADIUS,
                                 backgroundColor: active ? theme.recessed : 'transparent',
                                 // What is in a group stands in from the edge, under its row.
                                 paddingStart: Math.min(row.path.length, 5) * 18,
@@ -1127,7 +1253,7 @@ export function LayersTray({
                                     <Image
                                         source={images.source(layer.assetId)}
                                         contentFit="cover"
-                                        style={{ width: 32, height: 32, borderRadius: 4 }}
+                                        style={{ width: 32, height: 32, borderRadius: RADIUS }}
                                     />
                                 ) : (
                                     <View style={{ width: 32, alignItems: 'center' }}>

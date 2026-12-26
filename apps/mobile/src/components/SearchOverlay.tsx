@@ -1,42 +1,75 @@
+import { Image } from 'expo-image'
 import { useRouter } from 'expo-router'
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { BackHandler, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { BackHandler, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
-import { isAuthenticationError, listPublicationsPage, searchPostdot } from '../lib/api'
+import {
+    channelImageSource,
+    isAuthenticationError,
+    listChannels,
+    listPublicationsPage,
+    mediaThumbnailSource,
+    readInstallationAccess,
+    searchPeople,
+    searchPostdot,
+} from '../lib/api'
+import { appearanceLabelKey, appearanceValues, languageOptions } from '../lib/pickers'
+import { queryKeys } from '../lib/query-cache'
 import {
     groupSearchResults,
     publicationForPost,
-    searchKindLabelKey,
     searchQueryReady,
     searchResultProjectId,
+    searchScopes,
     searchStateLabelKey,
     type SearchPublicationInfo,
+    type SearchPerson,
     type SearchPostGroup,
     type SearchResultItem,
+    type SearchScope,
 } from '../lib/search'
+import { findPlaces, type PlaceResult } from '../lib/settings-search'
 import { useApp } from '../lib/state'
+import { studioKey, studioMessage, type StudioMessageKey } from '../lib/studio-messages'
 import { contentTextStyle } from '../lib/text-direction'
-import { fontFor, RADIUS_SM } from '../lib/theme'
+import { fontFor, RADIUS } from '../lib/theme'
+import { useCachedQuery } from '../lib/use-query'
 import { ChannelAvatar } from './brand/ChannelAvatar'
+import { ProjectMark } from './brand/ProjectMark'
+import { ProviderLogo } from './brand/ProviderLogo'
 import { SolarIcon } from './Icon'
+import { GroupedSection } from './primitives/GroupedSection'
+import { MenuRow } from './primitives/MenuRow'
+import { SegmentedControl } from './primitives/SegmentedControl'
 import { EmptyState, ErrorBanner, LoadingRow } from './ui'
 
 const DEBOUNCE_MS = 250
+/** Among everything else, the first settings; their own kind lists them all. */
+const SETTINGS_IN_ALL = 4
+
+const scopeNames: Record<SearchScope, StudioMessageKey> = {
+    all: studioKey('search_scope_all'),
+    settings: studioKey('search_scope_settings'),
+    post: studioKey('search_posts'),
+    channel: studioKey('nav_channels'),
+    media: studioKey('nav_media'),
+    project: studioKey('search_projects'),
+    person: studioKey('access_workspace_title'),
+}
 
 /**
- * Content search across every project the caller can read, the phone face
- * of the Studio palette: posts, publications, channels, media and
- * projects. Publications group under their post (one row per post, with
- * its channel marks and state); a group opens its first publication in
- * the Queue sheet. Channels and projects open their Queue, media opens
- * the library.
+ * Studio's search on the phone: posts, channels, media, projects, people, and every page and
+ * setting. One kind at a time when asked. A setting with two or three values changes in the list.
  */
 export function SearchOverlay({ onClose }: { readonly onClose: () => void }) {
     const {
         t,
+        say,
         client,
+        connection,
+        projects,
         projectId,
         theme,
         locale,
@@ -44,11 +77,16 @@ export function SearchOverlay({ onClose }: { readonly onClose: () => void }) {
         setProjectId,
         openPublication,
         expireSession,
+        themePreference,
+        setThemePreference,
+        setLocale,
     } = useApp()
     const router = useRouter()
     const insets = useSafeAreaInsets()
     const [query, setQuery] = useState('')
     const [results, setResults] = useState<readonly SearchResultItem[] | null>(null)
+    const [people, setPeople] = useState<readonly SearchPerson[]>([])
+    const [scope, setScope] = useState<SearchScope>('all')
     const [failed, setFailed] = useState(false)
     const [attempt, setAttempt] = useState(0)
     const [opening, setOpening] = useState<string | null>(null)
@@ -57,7 +95,21 @@ export function SearchOverlay({ onClose }: { readonly onClose: () => void }) {
     >(new Map())
     const requestRef = useRef(0)
 
-    const ready = searchQueryReady(query)
+    // Settings are in the phone: one letter is enough, and their kind lists them before any.
+    const ready = scope === 'settings' || query.trim().length > 0
+    const asksServer = scope !== 'settings' && searchQueryReady(query)
+    const access = useCachedQuery(connection === null ? null : queryKeys.access(), signal =>
+        readInstallationAccess(connection!, signal)
+    )
+    const isAdministrator = access.data?.isAdmin === true
+    const places = useMemo(() => {
+        if (scope !== 'all' && scope !== 'settings') return []
+        if (scope === 'all' && query.trim().length === 0) return []
+        const found = findPlaces({ isAdministrator }, query, say, key =>
+            studioMessage('en', key, {}, String)
+        )
+        return scope === 'all' ? found.slice(0, SETTINGS_IN_ALL) : found
+    }, [scope, query, isAdministrator, say])
 
     useEffect(() => {
         const back = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -68,8 +120,9 @@ export function SearchOverlay({ onClose }: { readonly onClose: () => void }) {
     }, [onClose])
 
     useEffect(() => {
-        if (client === null || !ready) {
+        if (client === null || !asksServer) {
             setResults(null)
+            setPeople([])
             setFailed(false)
             return
         }
@@ -78,9 +131,14 @@ export function SearchOverlay({ onClose }: { readonly onClose: () => void }) {
         const timer = setTimeout(() => {
             void (async () => {
                 try {
-                    const found = await searchPostdot(client, query.trim())
+                    const [found, met] = await Promise.all([
+                        searchPostdot(client, query.trim()),
+                        // Not everybody may see who is there: the rest is found all the same.
+                        searchPeople(client, query.trim()).catch(() => []),
+                    ])
                     if (requestRef.current !== request) return
                     setResults(found)
+                    setPeople(met)
                     setFailed(false)
                 } catch (caught) {
                     if (requestRef.current !== request) return
@@ -93,7 +151,7 @@ export function SearchOverlay({ onClose }: { readonly onClose: () => void }) {
             })()
         }, DEBOUNCE_MS)
         return () => clearTimeout(timer)
-    }, [client, query, ready, attempt, expireSession])
+    }, [client, query, asksServer, attempt, expireSession])
 
     // The search response does not name the post a publication belongs to,
     // so grouping reads the queue page of each involved project once.
@@ -142,6 +200,24 @@ export function SearchOverlay({ onClose }: { readonly onClose: () => void }) {
         }
     }, [client, results, expireSession])
 
+    // A result names its channel; its picture comes with the channels of the project.
+    const [pictures, setPictures] = useState<ReadonlyMap<string, unknown>>(new Map())
+    useEffect(() => {
+        const ids = new Set(
+            (results ?? []).filter(({ kind }) => kind === 'channel').map(result => result.projectId)
+        )
+        if (client === null || ids.size === 0) return
+        let live = true
+        void Promise.all([...ids].map(id => listChannels(client, id).catch(() => []))).then(
+            found => {
+                if (live) setPictures(new Map(found.flat().map(channel => [channel.id, channel])))
+            }
+        )
+        return () => {
+            live = false
+        }
+    }, [client, results])
+
     const grouped = useMemo(
         () => groupSearchResults(results ?? [], publicationIndex),
         [results, publicationIndex]
@@ -157,9 +233,13 @@ export function SearchOverlay({ onClose }: { readonly onClose: () => void }) {
                 router.push('/media')
                 return
             }
+            if (result.kind === 'channel') {
+                if (targetProjectId !== projectId) await setProjectId(targetProjectId)
+                router.push('/channels')
+                return
+            }
             if (result.kind === 'publication') {
                 openPublication(targetProjectId, result.id)
-                router.dismissTo('/planning')
                 return
             }
             if (result.kind === 'post') {
@@ -171,9 +251,12 @@ export function SearchOverlay({ onClose }: { readonly onClose: () => void }) {
                 const publicationId = publicationForPost(page.publications, result.id)
                 if (publicationId !== null) {
                     openPublication(targetProjectId, publicationId)
-                    router.dismissTo('/planning')
                     return
                 }
+                // Not sent anywhere yet: an idea, or a draft without a channel.
+                if (targetProjectId !== projectId) await setProjectId(targetProjectId)
+                router.push({ pathname: '/compose', params: { postId: result.id } })
+                return
             }
             if (targetProjectId !== projectId) await setProjectId(targetProjectId)
             router.replace('/(tabs)')
@@ -196,7 +279,6 @@ export function SearchOverlay({ onClose }: { readonly onClose: () => void }) {
             setOpening(first.publicationId)
             try {
                 openPublication(group.projectId, first.publicationId)
-                router.dismissTo('/planning')
             } finally {
                 setOpening(null)
                 onClose()
@@ -218,85 +300,159 @@ export function SearchOverlay({ onClose }: { readonly onClose: () => void }) {
         router.replace('/(tabs)')
     }
 
-    function sectionHeader(label: string) {
+    function openPlace({ href }: PlaceResult) {
+        onClose()
+        router.push(href)
+    }
+
+    async function openPerson(person: SearchPerson) {
+        onClose()
+        if (person.scope === 'workspace') {
+            router.push({
+                pathname: '/workspace-people',
+                params: { workspaceId: person.scopeId },
+            })
+            return
+        }
+        if (person.scopeId !== projectId) await setProjectId(person.scopeId)
+        router.push('/people')
+    }
+
+    const place = (result: PlaceResult) => {
+        const icon = <SolarIcon name={result.icon} color={theme.muted} size={20} />
+        if (result.control === 'appearance')
+            return (
+                <View key={result.id} style={{ paddingBottom: 12 }}>
+                    <ResultRow
+                        icon={icon}
+                        title={result.title}
+                        detail={result.context ?? ''}
+                        onPress={() => openPlace(result)}
+                    />
+                    <View style={{ paddingHorizontal: 16 }}>
+                        <SegmentedControl
+                            label={result.title}
+                            value={themePreference}
+                            options={appearanceValues.map(value => ({
+                                value,
+                                label: t(appearanceLabelKey(value)),
+                            }))}
+                            onChange={setThemePreference}
+                        />
+                    </View>
+                </View>
+            )
+        if (result.control === 'language')
+            return (
+                <MenuRow
+                    key={result.id}
+                    icon={icon}
+                    label={result.title}
+                    value={languageOptions.find(({ value }) => value === locale)?.label ?? locale}
+                    groups={[
+                        languageOptions.map(option => ({
+                            id: option.value,
+                            label: option.label,
+                            selected: option.value === locale,
+                            onPress: () => setLocale(option.value),
+                        })),
+                    ]}
+                />
+            )
         return (
-            <Text
-                style={{
-                    color: theme.muted,
-                    fontFamily: fontFor(600, locale),
-                    fontSize: 13,
-                    paddingHorizontal: 16,
-                    paddingTop: 20,
-                    paddingBottom: 8,
-                }}>
-                {label}
-            </Text>
+            <ResultRow
+                key={result.id}
+                icon={icon}
+                title={result.title}
+                detail={result.context ?? ''}
+                onPress={() => openPlace(result)}
+            />
         )
     }
 
-    function resultRow(result: SearchResultItem) {
+    const channelMark = (result: SearchResultItem) => {
+        const channel = pictures.get(result.id) as
+            | { readonly profileId?: string; readonly imageUrl?: string | null }
+            | undefined
+        const image = channel?.imageUrl ?? null
         return (
-            <Pressable
-                key={`${result.kind}:${result.id}`}
-                accessibilityRole="button"
-                accessibilityLabel={result.title}
-                disabled={opening !== null}
-                onPress={() => void openResult(result)}
-                style={({ pressed }) => ({
-                    backgroundColor: theme.surface,
-                    borderBottomWidth: StyleSheet.hairlineWidth,
-                    borderBottomColor: theme.border,
-                    paddingHorizontal: 16,
-                    paddingVertical: 12,
-                    gap: 2,
-                    opacity: pressed || opening === result.id ? 0.6 : 1,
-                })}>
-                <Text
-                    numberOfLines={1}
-                    style={{
-                        color: theme.ink,
-                        fontFamily: fontFor(500, locale),
-                        fontSize: 15,
-                        ...contentTextStyle(result.title),
-                    }}>
-                    {result.title}
-                </Text>
-                {result.description.length > 0 ? (
-                    <Text
-                        numberOfLines={2}
-                        style={{
-                            color: theme.muted,
-                            fontFamily: fontFor(400, locale),
-                            fontSize: 13,
-                            ...contentTextStyle(result.description),
-                        }}>
-                        {result.description}
-                    </Text>
-                ) : null}
-                <View style={{ flexDirection: 'row', gap: 8 }}>
-                    <Text
-                        style={{
-                            color: theme.muted,
-                            fontFamily: fontFor(500, locale),
-                            fontSize: 12,
-                        }}>
-                        {t(searchKindLabelKey(result))}
-                    </Text>
-                    <Text
-                        numberOfLines={1}
-                        style={{
-                            flexShrink: 1,
-                            color: theme.muted,
-                            fontFamily: fontFor(400, locale),
-                            fontSize: 12,
-                            ...contentTextStyle(result.projectName),
-                        }}>
-                        {result.projectName}
-                    </Text>
-                </View>
-            </Pressable>
+            <ChannelAvatar
+                name={result.title}
+                {...(channel?.profileId === undefined ? {} : { profileId: channel.profileId })}
+                imageSource={
+                    image !== null && connection !== null
+                        ? channelImageSource(image, connection.serverUrl, connection.credentials)
+                        : null
+                }
+                size={32}
+                showBadge
+                backgroundColor={theme.recessed}
+                foregroundColor={theme.ink}
+            />
         )
     }
+
+    const mediaMark = (result: SearchResultItem) =>
+        connection !== null && /^(image|video)\//.test(result.contentType ?? '') ? (
+            <Image
+                source={mediaThumbnailSource(
+                    connection.serverUrl,
+                    connection.credentials,
+                    result.projectId,
+                    result.id
+                )}
+                contentFit="cover"
+                style={{ width: 32, height: 32, borderRadius: RADIUS }}
+            />
+        ) : (
+            <SolarIcon name="gallery" color={theme.muted} size={20} />
+        )
+
+    const wants = (kind: SearchScope) => scope === 'all' || scope === kind
+    const content = (kind: SearchScope, found: readonly SearchResultItem[]) =>
+        !wants(kind) || found.length === 0 ? null : (
+            <GroupedSection title={say(scopeNames[kind])}>
+                {found.map(result => (
+                    <ResultRow
+                        key={result.id}
+                        icon={
+                            kind === 'channel' ? (
+                                channelMark(result)
+                            ) : kind === 'media' ? (
+                                mediaMark(result)
+                            ) : (
+                                <ProjectMark
+                                    project={
+                                        projects.find(({ id }) => id === result.id) ?? {
+                                            id: result.id,
+                                            name: result.title,
+                                        }
+                                    }
+                                    server={connection}
+                                    size={32}
+                                />
+                            )
+                        }
+                        title={result.title}
+                        detail={kind === 'project' ? result.description : result.projectName}
+                        disabled={opening !== null}
+                        onPress={() => void openResult(result)}
+                    />
+                ))}
+            </GroupedSection>
+        )
+    const posts = wants('post') ? grouped.posts : []
+    const met = wants('person') ? people : []
+    const nothing =
+        places.length === 0 &&
+        posts.length === 0 &&
+        met.length === 0 &&
+        (['channel', 'media', 'project'] as const).every(
+            kind =>
+                !wants(kind) ||
+                grouped[kind === 'media' ? 'media' : kind === 'channel' ? 'channels' : 'projects']
+                    .length === 0
+        )
 
     return (
         <Animated.View
@@ -338,7 +494,7 @@ export function SearchOverlay({ onClose }: { readonly onClose: () => void }) {
                         height: 48,
                         alignItems: 'center',
                         justifyContent: 'center',
-                        borderRadius: RADIUS_SM,
+                        borderRadius: RADIUS,
                         opacity: pressed ? 0.6 : 1,
                     })}>
                     <SolarIcon
@@ -352,180 +508,261 @@ export function SearchOverlay({ onClose }: { readonly onClose: () => void }) {
                     accessibilityLabel={t('search_open')}
                     value={query}
                     onChangeText={setQuery}
-                    placeholder={t('search_placeholder')}
+                    placeholder={say('search_placeholder')}
                     placeholderTextColor={theme.muted}
                     autoFocus
                     autoCorrect={false}
                     style={{
                         flex: 1,
                         color: theme.ink,
-                        minHeight: 52,
+                        minHeight: 44,
+                        paddingHorizontal: 12,
+                        marginEnd: 4,
+                        borderRadius: RADIUS,
+                        borderWidth: 1,
+                        borderColor: theme.accent,
+                        backgroundColor: theme.surface,
                         fontFamily: fontFor(400, locale),
                         fontSize: 16,
-                        ...contentTextStyle(query.length > 0 ? query : t('search_placeholder')),
+                        ...contentTextStyle(query.length > 0 ? query : say('search_placeholder')),
                     }}
                 />
             </View>
 
-            {!ready ? null : failed ? (
-                <View style={{ paddingHorizontal: 16, paddingTop: 16 }}>
-                    <ErrorBanner
-                        message={t('search_load_failed')}
-                        onRetry={() => setAttempt(current => current + 1)}
-                    />
-                </View>
-            ) : results === null ? (
-                <View style={{ paddingHorizontal: 16, paddingTop: 24 }}>
-                    <LoadingRow label={t('common_loading')} />
-                </View>
-            ) : results.length === 0 ? (
-                <EmptyState
-                    icon="magnifier"
-                    title={t('search_empty_title')}
-                    description={t('search_empty_body')}
-                />
-            ) : (
+            <View style={{ backgroundColor: theme.background, paddingVertical: 8 }}>
+                <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    keyboardShouldPersistTaps="handled"
+                    accessibilityLabel={say('search_scopes')}
+                    accessibilityRole="radiogroup"
+                    contentContainerStyle={{ paddingHorizontal: 16, gap: 6 }}>
+                    {searchScopes.map(kind => {
+                        const chosen = kind === scope
+                        return (
+                            <Pressable
+                                key={kind}
+                                accessibilityRole="radio"
+                                accessibilityLabel={say(scopeNames[kind])}
+                                accessibilityState={{ checked: chosen }}
+                                onPress={() => setScope(kind)}
+                                hitSlop={{ top: 4, bottom: 4 }}
+                                style={{
+                                    minHeight: 36,
+                                    justifyContent: 'center',
+                                    paddingHorizontal: 12,
+                                    borderRadius: RADIUS,
+                                    backgroundColor: chosen ? theme.action : theme.recessed,
+                                }}>
+                                <Text
+                                    style={{
+                                        color: chosen ? theme.actionInk : theme.ink,
+                                        fontFamily: fontFor(500, locale),
+                                        fontSize: 14,
+                                    }}>
+                                    {say(scopeNames[kind])}
+                                </Text>
+                            </Pressable>
+                        )
+                    })}
+                </ScrollView>
+            </View>
+
+            {!ready ? null : (
                 <ScrollView
                     style={{ flex: 1 }}
-                    contentContainerStyle={{ paddingBottom: 32 }}
+                    contentContainerStyle={{ padding: 16, paddingBottom: 32, gap: 20 }}
                     keyboardShouldPersistTaps="handled">
-                    {grouped.posts.length > 0 ? (
+                    {places.length > 0 ? (
+                        <GroupedSection title={say('search_scope_settings')}>
+                            {places.map(place)}
+                        </GroupedSection>
+                    ) : null}
+                    {!asksServer ? null : failed ? (
+                        <ErrorBanner
+                            message={t('search_load_failed')}
+                            onRetry={() => setAttempt(current => current + 1)}
+                        />
+                    ) : results === null ? (
+                        <LoadingRow label={t('common_loading')} />
+                    ) : (
                         <>
-                            {sectionHeader(t('search_section_posts'))}
-                            <View
-                                style={{
-                                    backgroundColor: theme.surface,
-                                    borderTopWidth: StyleSheet.hairlineWidth,
-                                    borderTopColor: theme.border,
-                                }}>
-                                {grouped.posts.map(group => (
-                                    <Pressable
-                                        key={group.key}
-                                        accessibilityRole="button"
-                                        accessibilityLabel={group.title}
-                                        disabled={opening !== null}
-                                        onPress={() => void openGroup(group)}
-                                        style={({ pressed }) => ({
-                                            backgroundColor: theme.surface,
-                                            borderBottomWidth: StyleSheet.hairlineWidth,
-                                            borderBottomColor: theme.border,
-                                            paddingHorizontal: 16,
-                                            paddingVertical: 12,
-                                            gap: 4,
-                                            opacity:
-                                                pressed ||
-                                                opening === group.channels[0]?.publicationId
-                                                    ? 0.6
-                                                    : 1,
-                                        })}>
-                                        <Text
-                                            numberOfLines={1}
-                                            style={{
-                                                color: theme.ink,
-                                                fontFamily: fontFor(500, locale),
-                                                fontSize: 15,
-                                                ...contentTextStyle(group.title),
-                                            }}>
-                                            {group.title}
-                                        </Text>
-                                        {group.excerpt.length > 0 ? (
-                                            <Text
-                                                numberOfLines={2}
-                                                style={{
-                                                    color: theme.muted,
-                                                    fontFamily: fontFor(400, locale),
-                                                    fontSize: 13,
-                                                    ...contentTextStyle(group.excerpt),
-                                                }}>
-                                                {group.excerpt}
-                                            </Text>
-                                        ) : null}
-                                        <View
-                                            style={{
-                                                flexDirection: 'row',
-                                                alignItems: 'center',
-                                                gap: 8,
-                                                paddingTop: 2,
-                                            }}>
-                                            {group.channels.map(channel => (
+                            {posts.length === 0 ? null : (
+                                <GroupedSection title={t('search_section_posts')}>
+                                    {posts.map(group => (
+                                        <PostResult
+                                            key={group.key}
+                                            group={group}
+                                            disabled={opening !== null}
+                                            onPress={() => void openGroup(group)}
+                                        />
+                                    ))}
+                                </GroupedSection>
+                            )}
+                            {content('channel', grouped.channels)}
+                            {content('media', grouped.media)}
+                            {content('project', grouped.projects)}
+                            {met.length === 0 ? null : (
+                                <GroupedSection title={say(scopeNames.person)}>
+                                    {met.map(person => (
+                                        <ResultRow
+                                            key={`${person.scopeId} ${person.entry} ${person.id}`}
+                                            icon={
                                                 <ChannelAvatar
-                                                    key={channel.publicationId}
-                                                    name={channel.channelName}
-                                                    profileId={channel.channelProfileId}
-                                                    size={22}
-                                                    showBadge
+                                                    name={person.title}
+                                                    size={32}
                                                     backgroundColor={theme.recessed}
                                                     foregroundColor={theme.ink}
                                                 />
-                                            ))}
-                                            {group.state !== null ? (
-                                                <Text
-                                                    style={{
-                                                        color: theme.muted,
-                                                        fontFamily: fontFor(500, locale),
-                                                        fontSize: 12,
-                                                    }}>
-                                                    {t(searchStateLabelKey(group.state))}
-                                                </Text>
-                                            ) : null}
-                                            <Text
-                                                numberOfLines={1}
-                                                style={{
-                                                    flexShrink: 1,
-                                                    color: theme.muted,
-                                                    fontFamily: fontFor(400, locale),
-                                                    fontSize: 12,
-                                                    ...contentTextStyle(group.projectName),
-                                                }}>
-                                                {group.projectName}
-                                            </Text>
-                                        </View>
-                                    </Pressable>
-                                ))}
-                            </View>
+                                            }
+                                            title={person.title}
+                                            detail={`${say(person.scope === 'project' ? 'nav_project' : 'nav_workspace')}, ${person.scopeName}`}
+                                            onPress={() => void openPerson(person)}
+                                        />
+                                    ))}
+                                </GroupedSection>
+                            )}
                         </>
-                    ) : null}
-                    {grouped.channels.length > 0 ? (
-                        <>
-                            {sectionHeader(t('channels_label'))}
-                            <View
-                                style={{
-                                    backgroundColor: theme.surface,
-                                    borderTopWidth: StyleSheet.hairlineWidth,
-                                    borderTopColor: theme.border,
-                                }}>
-                                {grouped.channels.map(resultRow)}
-                            </View>
-                        </>
-                    ) : null}
-                    {grouped.media.length > 0 ? (
-                        <>
-                            {sectionHeader(t('media_label'))}
-                            <View
-                                style={{
-                                    backgroundColor: theme.surface,
-                                    borderTopWidth: StyleSheet.hairlineWidth,
-                                    borderTopColor: theme.border,
-                                }}>
-                                {grouped.media.map(resultRow)}
-                            </View>
-                        </>
-                    ) : null}
-                    {grouped.projects.length > 0 ? (
-                        <>
-                            {sectionHeader(t('project_label'))}
-                            <View
-                                style={{
-                                    backgroundColor: theme.surface,
-                                    borderTopWidth: StyleSheet.hairlineWidth,
-                                    borderTopColor: theme.border,
-                                }}>
-                                {grouped.projects.map(resultRow)}
-                            </View>
-                        </>
+                    )}
+                    {nothing &&
+                    (scope === 'settings' || (asksServer && results !== null && !failed)) ? (
+                        <EmptyState
+                            icon="magnifier"
+                            title={t('search_empty_title')}
+                            description={t('search_empty_body')}
+                        />
                     ) : null}
                 </ScrollView>
             )}
         </Animated.View>
+    )
+}
+
+function ResultRow({
+    icon,
+    title,
+    detail,
+    disabled = false,
+    onPress,
+}: {
+    readonly icon: ReactNode
+    readonly title: string
+    readonly detail: string
+    readonly disabled?: boolean
+    readonly onPress: () => void
+}) {
+    const { theme, locale } = useApp()
+    return (
+        <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={title}
+            disabled={disabled}
+            onPress={onPress}
+            style={({ pressed }) => ({
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 12,
+                minHeight: 52,
+                paddingHorizontal: 16,
+                paddingVertical: 8,
+                opacity: pressed ? 0.6 : 1,
+            })}>
+            <View style={{ minWidth: 24, alignItems: 'center' }}>{icon}</View>
+            <View style={{ flex: 1, gap: 1 }}>
+                <Text
+                    numberOfLines={1}
+                    style={{
+                        color: theme.ink,
+                        fontFamily: fontFor(500, locale),
+                        fontSize: 15,
+                        ...contentTextStyle(title),
+                    }}>
+                    {title}
+                </Text>
+                {detail.length === 0 ? null : (
+                    <Text
+                        numberOfLines={1}
+                        style={{
+                            color: theme.muted,
+                            fontFamily: fontFor(400, locale),
+                            fontSize: 13,
+                            ...contentTextStyle(detail),
+                        }}>
+                        {detail}
+                    </Text>
+                )}
+            </View>
+        </Pressable>
+    )
+}
+
+/** A post once, with the networks it goes to and where it is. */
+function PostResult({
+    group,
+    disabled,
+    onPress,
+}: {
+    readonly group: SearchPostGroup
+    readonly disabled: boolean
+    readonly onPress: () => void
+}) {
+    const { t, theme, locale } = useApp()
+    return (
+        <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={group.title}
+            disabled={disabled}
+            onPress={onPress}
+            style={({ pressed }) => ({
+                paddingHorizontal: 16,
+                paddingVertical: 12,
+                gap: 4,
+                opacity: pressed ? 0.6 : 1,
+            })}>
+            <Text
+                numberOfLines={1}
+                style={{
+                    color: theme.ink,
+                    fontFamily: fontFor(500, locale),
+                    fontSize: 15,
+                    ...contentTextStyle(group.title),
+                }}>
+                {group.title}
+            </Text>
+            {group.excerpt.length > 0 && group.excerpt !== group.title ? (
+                <Text
+                    numberOfLines={2}
+                    style={{
+                        color: theme.muted,
+                        fontFamily: fontFor(400, locale),
+                        fontSize: 13,
+                        ...contentTextStyle(group.excerpt),
+                    }}>
+                    {group.excerpt}
+                </Text>
+            ) : null}
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingTop: 2 }}>
+                {group.channels.map(channel => (
+                    <ProviderLogo
+                        key={channel.publicationId}
+                        profileId={channel.channelProfileId}
+                        size={14}
+                    />
+                ))}
+                <Text
+                    numberOfLines={1}
+                    style={{
+                        flexShrink: 1,
+                        color: theme.muted,
+                        fontFamily: fontFor(400, locale),
+                        fontSize: 13,
+                    }}>
+                    {[
+                        ...(group.state === null ? [] : [t(searchStateLabelKey(group.state))]),
+                        group.projectName,
+                    ].join(', ')}
+                </Text>
+            </View>
+        </Pressable>
     )
 }

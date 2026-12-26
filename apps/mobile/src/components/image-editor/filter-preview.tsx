@@ -3,6 +3,7 @@ import { FILTERS, type Filter } from '@postdot/image-model'
 import { Canvas, createPicture, Picture, Skia, type SkImage } from '@shopify/react-native-skia'
 import { useMemo } from 'react'
 
+import { RADIUS } from '../../lib/theme'
 import { picturePaint } from './paint'
 
 const SIDE = 64
@@ -34,7 +35,7 @@ export function FilterPreview({
         [picture, name]
     )
     return (
-        <Canvas style={{ width: SIDE, height: SIDE, borderRadius: 4, overflow: 'hidden' }}>
+        <Canvas style={{ width: SIDE, height: SIDE, borderRadius: RADIUS, overflow: 'hidden' }}>
             <Picture picture={drawn} />
         </Canvas>
     )

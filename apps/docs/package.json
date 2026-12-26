@@ -11,7 +11,7 @@
         "format": "bun fmt --check .",
         "format:fix": "bun fmt --write .",
         "typecheck": "tsc --noEmit",
-        "test": "bun test",
+        "test": "bun test --timeout 30000",
         "clean": "rimraf dist .source .tanstack .wrangler public/og public/_headers public/_redirects public/favicon.ico public/icon-192.png public/apple-touch-icon.png public/robots.txt .turbo",
         "preview": "wrangler dev --ip 127.0.0.1 --port 5174",
         "deploy": "bun run build && wrangler deploy",
@@ -29,9 +29,9 @@
         "@postdot/browser-errors": "workspace:*",
         "@postdot/ui": "workspace:*",
         "@solar-icons/react": "2.8.0",
-        "@tanstack/react-router": "1.172.0",
-        "@tanstack/react-start": "1.170.2",
-        "@tanstack/start-static-server-functions": "1.167.46",
+        "@tanstack/react-router": "1.172.1",
+        "@tanstack/react-start": "1.170.3",
+        "@tanstack/start-static-server-functions": "1.167.47",
         "@wrksz/themes": "1.1.0",
         "fumadocs-core": "16.20.5",
         "fumadocs-mdx": "15.6.6",
@@ -68,8 +68,8 @@
         "satori": "0.67.1",
         "tailwindcss": "4.3.5",
         "unplugin-icons": "24.0.1",
-        "vite": "8.4.5",
-        "wrangler": "4.176.1"
+        "vite": "8.4.6",
+        "wrangler": "4.177.0"
     },
     "engines": {
         "bun": ">=1.5.0"

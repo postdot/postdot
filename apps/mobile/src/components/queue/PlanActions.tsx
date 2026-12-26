@@ -28,16 +28,17 @@ import { invalidateProjectQueries, queryKeys } from '../../lib/query-cache'
 import type { QueuePublication } from '../../lib/queue'
 import { useApp } from '../../lib/state'
 import { contentTextStyle } from '../../lib/text-direction'
-import { fontFor, RADIUS_SM } from '../../lib/theme'
+import { fontFor, RADIUS } from '../../lib/theme'
 import { useCachedQuery } from '../../lib/use-query'
 import { SolarIcon, type IconName } from '../Icon'
 import { ActionButton } from '../primitives/ActionButton'
 import { BottomSheet } from '../primitives/BottomSheet'
 import { showToast } from '../Toast'
 import { CadenceConfirm, DateTimePickerFields, ErrorBanner, MutedText } from '../ui'
+import { ChannelChoices } from './ChannelChoices'
 import { CheckMark } from './CheckMark'
 
-type Panel = 'time' | 'tags' | 'refused'
+type Panel = 'time' | 'tags' | 'channels' | 'refused'
 
 interface Refused {
     readonly title: string
@@ -110,6 +111,8 @@ export function PlanActions({
         readonly shift?: Shift
         readonly addTagIds?: readonly string[]
         readonly removeTagIds?: readonly string[]
+        readonly addChannelIds?: readonly string[]
+        readonly removeChannelIds?: readonly string[]
     }) {
         if (client === null || projectId === null) return
         const result = await bulkEditPublications(client, projectId, { postIds, ...input })
@@ -234,7 +237,7 @@ export function PlanActions({
                 height: 48,
                 alignItems: 'center',
                 justifyContent: 'center',
-                borderRadius: RADIUS_SM,
+                borderRadius: RADIUS,
                 backgroundColor: pressed ? theme.recessed : 'transparent',
                 opacity: disabled ? 0.35 : 1,
             })}>
@@ -300,6 +303,9 @@ export function PlanActions({
                     open('time')
                 )}
                 {action('tag', say('queue_bulk_edit_tags_label'), none, () => open('tags'))}
+                {action('layers', say('queue_bulk_edit_channels_label'), none, () =>
+                    open('channels')
+                )}
                 {action('trash', say('queue_cancel'), waiting.length === 0, askToCancel)}
             </View>
 
@@ -326,7 +332,7 @@ export function PlanActions({
                                     minHeight: 44,
                                     justifyContent: 'center',
                                     paddingHorizontal: 14,
-                                    borderRadius: RADIUS_SM,
+                                    borderRadius: RADIUS,
                                     backgroundColor: theme.recessed,
                                     opacity: busy ? 0.45 : pressed ? 0.7 : 1,
                                 })}>
@@ -417,6 +423,21 @@ export function PlanActions({
                         )
                     })}
                 </View>
+            </BottomSheet>
+
+            <BottomSheet
+                visible={panel === 'channels'}
+                onClose={() => setPanel(null)}
+                canDismiss={() => !busy}
+                title={say('queue_bulk_edit_channels_label')}>
+                {error === null ? null : <ErrorBanner message={error} />}
+                {panel === 'channels' ? (
+                    <ChannelChoices
+                        postIds={postIds}
+                        busy={busy}
+                        onApply={input => void change(() => edit(input))}
+                    />
+                ) : null}
             </BottomSheet>
 
             <BottomSheet

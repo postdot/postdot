@@ -3,7 +3,7 @@ import { Text, TextInput, View } from 'react-native'
 
 import { useApp } from '../../lib/state'
 import { contentTextStyle } from '../../lib/text-direction'
-import { fontFor, RADIUS_SM } from '../../lib/theme'
+import { fontFor, RADIUS } from '../../lib/theme'
 
 /**
  * Native text field: recessed fill, hairline border that becomes the
@@ -101,16 +101,16 @@ export function TextField({
                     color: theme.ink,
                     borderWidth: 1,
                     borderColor,
-                    borderRadius: RADIUS_SM,
+                    borderRadius: RADIUS,
                     borderCurve: 'continuous',
-                    paddingHorizontal: 16,
+                    paddingHorizontal: 12,
                     ...(multiline
                         ? {
                               minHeight: 96,
                               paddingVertical: 12,
                               textAlignVertical: 'top' as const,
                           }
-                        : { minHeight: 52 }),
+                        : { minHeight: 44 }),
                     fontFamily: fontFor(400, locale),
                     fontSize: 16,
                     // Content direction follows the typed text (or its

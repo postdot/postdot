@@ -6,6 +6,7 @@ import { registerAnalyticsCommands } from './analytics-commands'
 import { registerAssistantConversationCommands } from './assistant-conversation-commands'
 import { registerAssistantMemoryCommands } from './assistant-memory-commands'
 import { registerAutomationCommands } from './automation-commands'
+import { registerBackupCommands } from './backup-commands'
 import { registerBrowserCommands } from './browser-commands'
 import { registerChannelOperations } from './channel-operations'
 import { registerCompletionCommands } from './completion'
@@ -23,6 +24,7 @@ import { registerMarketingCommands } from './marketing-commands'
 import { registerMediaCommands } from './media-commands'
 import { registerMediaOperations } from './media-operations'
 import { refreshProfileCredentialIfExpired } from './oauth-login'
+import { registerPastPostsCommands } from './past-posts-commands'
 import { registerPersonalNotificationCommands } from './personal-notification-commands'
 import { registerProjectChannelSetCommands } from './project-channel-set-commands'
 import { registerProjectGuidelineCommands } from './project-guideline-commands'
@@ -97,6 +99,7 @@ export function createProgram({
     registerBrowserCommands(program)
     registerAssistantConversationCommands(program)
     registerDiagnosticsCommands(program)
+    registerBackupCommands(program)
     registerProviderSetupCommands(program)
     registerDoctorCommands(program)
     registerProjectOperations(program)
@@ -105,6 +108,7 @@ export function createProgram({
     registerProjectChannelSetCommands(program)
     registerProjectSignatureCommands(program)
     registerLinksPageCommands(program)
+    registerPastPostsCommands(program)
     registerWorkspaceOperations(program)
     registerChannelOperations(program)
     registerPublicationOperations(program)

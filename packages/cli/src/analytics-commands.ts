@@ -1,7 +1,9 @@
+import { exportProjectPerformanceCsv } from '@postdot/client'
 import type { Command } from 'commander'
 
 import { connection, output, positiveInteger, projectConnection, result } from './context'
 import type { Options } from './context'
+import { writeCsvDownload } from './csv-download'
 import { nonnegativeInteger } from './input'
 
 /**
@@ -122,6 +124,43 @@ export function registerAnalyticsCommands(program: Command) {
                     ...rows,
                 ].join('\n'),
                 options
+            )
+        })
+
+    analytics
+        .command('export-csv')
+        .description('Export the collected engagement numbers, one CSV row per metric.')
+        .option('--project <id>', 'Project identifier (or profile default)')
+        .option(
+            '--from <epoch-ms>',
+            'Published at or after, epoch milliseconds',
+            nonnegativeInteger
+        )
+        .option('--to <epoch-ms>', 'Published at or before, epoch milliseconds', nonnegativeInteger)
+        .option('--channel <id>', 'Only publications on this channel')
+        .option('--tag <id...>', 'Only publications carrying every one of these tags')
+        .option('-o, --output <file>', 'Write the CSV to a file instead of stdout')
+        .addHelpText(
+            'after',
+            '\nExample:\n  postdot analytics export-csv --project proj-1 --output performance.csv\nA metric that was never collected has a row with the availability not_collected and no value. Timestamps are UTC.'
+        )
+        .action(async (_local, command: Command) => {
+            const options = command.optsWithGlobals<
+                Omit<AnalyticsOptions, 'tag'> & { tag?: string[]; output?: string }
+            >()
+            const { client, projectId } = projectConnection(options)
+            const download = await result(
+                exportProjectPerformanceCsv(client, projectId, {
+                    from: options.from,
+                    to: options.to,
+                    channelId: options.channel,
+                    tagIds: options.tag,
+                })
+            )
+            writeCsvDownload(
+                download,
+                options,
+                (target, bytes) => `Performance exported to ${target} (${bytes} bytes).`
             )
         })
 

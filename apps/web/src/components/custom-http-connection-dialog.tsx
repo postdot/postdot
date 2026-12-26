@@ -1,3 +1,4 @@
+import { customHttpAuthenticationKinds } from '@postdot/core/channel-rules'
 import { Button } from '@postdot/ui/components/button'
 import {
     Dialog,
@@ -21,7 +22,6 @@ import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 
 import { api, formatApiError, type Channel, type CustomHttpAuthentication } from '@/lib/api'
-import { customHttpAuthenticationKinds } from '@/lib/custom-http-authentication'
 import { useLanguage } from '@/lib/i18n'
 import { useConnectionAction } from '@/lib/use-connection-action'
 import * as m from '@/paraglide/messages.js'

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { RefreshControl, ScrollView } from 'react-native'
+import { RefreshControl } from 'react-native'
 
 import { SolarIcon } from '../components/Icon'
 import { AlertChannelSheet } from '../components/notifications/AlertChannelSheet'
@@ -9,6 +9,7 @@ import { BottomSheet } from '../components/primitives/BottomSheet'
 import { GroupedSection } from '../components/primitives/GroupedSection'
 import type { MenuItem } from '../components/primitives/menu-types'
 import { MenuRow } from '../components/primitives/MenuRow'
+import { PageScroll } from '../components/primitives/PageScroll'
 import { SettingsRow } from '../components/primitives/SettingsRow'
 import { SwitchRow } from '../components/primitives/SwitchRow'
 import { Block } from '../components/project/Block'
@@ -271,7 +272,7 @@ export function NotificationSettingsScreen({ onClose }: { readonly onClose: () =
                         </GroupedSection>
                     )
                     return (
-                        <ScrollView
+                        <PageScroll
                             contentContainerStyle={{ padding: 12, paddingBottom: 48, gap: 24 }}
                             refreshControl={
                                 <RefreshControl
@@ -379,7 +380,7 @@ export function NotificationSettingsScreen({ onClose }: { readonly onClose: () =
                             )}
                             <InAppBlock />
                             <ProjectAlertsBlock />
-                        </ScrollView>
+                        </PageScroll>
                     )
                 }}
             </Page>

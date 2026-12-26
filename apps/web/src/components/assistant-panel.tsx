@@ -38,6 +38,7 @@ import {
 import Markdown, { type AllowElement, type ExtraProps } from 'react-markdown'
 
 import {
+    AssistantAnswerActivity,
     AssistantLiveActivity,
     AssistantReasoningBlock,
     AssistantToolRow,
@@ -46,6 +47,7 @@ import { ApprovalCard } from '@/components/assistant-approval-card'
 import { AssistantBlockView, AssistantOpenButton } from '@/components/assistant-block'
 import { AssistantContextWidget } from '@/components/assistant-context-widget'
 import { AssistantDictation } from '@/components/assistant-dictation'
+import { AssistantGesture } from '@/components/assistant-gesture'
 import {
     AssistantMarkdownLink,
     assistantMarkdownOptions,
@@ -250,6 +252,8 @@ export function AssistantConversation({
         active,
         transcription,
     } = workspace
+    /** The person ended this answer: it is over, not done. */
+    const stopped = useRef(false)
     const [sendError, setSendError] = useState<string>()
     const [dictationError, setDictationError] = useState<string>()
     const [mediaError, setMediaError] = useState<string>()
@@ -363,6 +367,7 @@ export function AssistantConversation({
         setMediaError(undefined)
         sendingRef.current = true
         setSending(true)
+        stopped.current = false
         readingPosition.current = Infinity
         workspace.beginPendingSend(conversationId)
         try {
@@ -442,7 +447,9 @@ export function AssistantConversation({
     const showUsageWidget =
         state.usage !== undefined && (state.usage.total > 0 || state.usage.compactedAt !== null)
     // Separate docked Studio side panel from the Studio page by surface tone, never a structural border.
-    const paneSurfaceClass = workspace.assistant ? 'bg-surface-background' : 'bg-surface-canvas'
+    const paneSurfaceClass = workspace.assistant
+        ? 'bg-surface-background'
+        : 'bg-surface-canvas [--gesture-hole:var(--surface-canvas)]'
 
     const composerToolbar = (
         <div
@@ -507,7 +514,10 @@ export function AssistantConversation({
                             type="button"
                             size="icon"
                             label={m.assistant_stop()}
-                            onClick={() => void post(scoped('/api/assistant/stop'))}
+                            onClick={() => {
+                                stopped.current = true
+                                void post(scoped('/api/assistant/stop'))
+                            }}
                             className="rounded-md bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground">
                             <StopIcon aria-hidden="true" className="size-4" />
                         </IconButton>
@@ -669,6 +679,7 @@ export function AssistantConversation({
                                                     // Some model servers number their calls from
                                                     // zero in every answer.
                                                     key={`${call.id}:${index}`}
+                                                    name={call.name}
                                                     label={actionLabel(call.name)}
                                                     isReadTool={readTools.has(call.name)}
                                                     count={count}
@@ -737,6 +748,16 @@ export function AssistantConversation({
                                             <AssistantMarkdown text={state.partial} />
                                         </motion.li>
                                     )}
+                                    <AssistantAnswerActivity
+                                        conversationId={conversationId}
+                                        running={state.running}
+                                        answering={state.partial !== ''}
+                                        completed={
+                                            state.failure === null &&
+                                            state.approvals.length === 0 &&
+                                            !stopped.current
+                                        }
+                                    />
                                     {/* Said before the message leaves: it would act in this project. */}
                                     {projectChanges.next === undefined || state.running ? null : (
                                         <AssistantProjectChange projectId={projectChanges.next} />
@@ -775,6 +796,7 @@ export function AssistantConversation({
 
                                 {state.failure === null || state.running ? null : (
                                     <div className="mt-3 flex flex-wrap items-center gap-3">
+                                        <AssistantGesture gesture="failed" className="-me-0.5" />
                                         <p className="text-sm text-destructive">
                                             {assistantModelUnavailable(state.failure)
                                                 ? m.assistant_model_unavailable_error()

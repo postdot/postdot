@@ -28,6 +28,43 @@ export type {
 } from './sql/port'
 export { backupDatabase, backupWithMedia, restoreDatabase, restoreWithMedia } from './backup'
 export {
+    backupKeepCounts,
+    createInstallationBackupStore,
+    defaultBackupSettings,
+    type BackupKeepCount,
+    type InstallationBackupSettings,
+    type InstallationBackupStore,
+    type InstallationEvent,
+    type InstallationEventAction,
+    type InstallationEventActor,
+} from './installation-backup-store'
+export {
+    discardStagedRestore,
+    forgetPendingRestore,
+    readPendingRestore,
+    requestPendingRestore,
+    resumePendingRestore,
+    stageBackupRestore,
+    undoPendingRestore,
+    type PendingRestore,
+    type PendingRestoreStep,
+    type StagedRestore,
+} from './pending-restore'
+export {
+    BackupArchiveError,
+    createBackupArchive,
+    estimateBackupSize,
+    looksLikeBackupArchive,
+    prepareBackupRestore,
+    readBackupAbout,
+    restoreBackupArchive,
+    verifyBackupArchive,
+    type BackupAbout,
+    type BackupArchiveErrorCode,
+    type BackupOrigin,
+    type BackupProgress,
+} from './backup-archive'
+export {
     recoverAccountPasswordInDatabase,
     recoverLocalAccountPassword,
     resetAccountTwoFactorInDatabase,
@@ -91,6 +128,9 @@ export type {
     AnalyticsInsightsStore,
     AnalyticsInsightsStoreOptions,
     AnalyticsRange,
+    PerformancePublication,
+    PerformanceReading,
+    PerformanceReadingsInput,
     ProjectEngagementChannel,
     ProjectEngagementReading,
     ProjectEngagementInput,
@@ -186,12 +226,14 @@ export type {
     SecretKeyOptions,
 } from './encrypted-secret-crypto'
 export {
+    holdsStoredSecretKey,
     initializeStoredSecretKey,
     resolveStoredSecretKey,
     rotateStoredSecrets,
     storedSecretGroups,
     verifyStoredSecrets,
     type StoredSecretGroup,
+    type StoredSecretKeySource,
 } from './stored-secret-rotation'
 export {
     createProviderMediaDeliveryStore,
@@ -591,6 +633,7 @@ export {
     createInstallationTranscriptionSettingsStore,
     createInstallationWebSearchSettingsStore,
     createInstallationGifSettingsStore,
+    createInstallationBackupBucketStore,
     createInstallationEmailSettingsStore,
     createInstallationOidcSettingsStore,
 } from './installation-email-settings-store'
@@ -929,6 +972,7 @@ export * from './project-guideline-store'
 export * from './project-channel-set-store'
 export * from './image-design-store'
 export * from './links-page-store'
+export * from './past-posts-store'
 export * from './project-signature-store'
 export * from './post-pending-quote-store'
 export { createPublicationRemoteEditStore } from './publication-remote-edit-store'

@@ -19,7 +19,9 @@ import { SolarIcon } from '../components/Icon'
 import { DesignsLibrary } from '../components/image-editor/designs'
 import { ActionButton } from '../components/primitives/ActionButton'
 import { BottomSheet } from '../components/primitives/BottomSheet'
+import { ButtonGroup } from '../components/primitives/ButtonGroup'
 import { SearchField } from '../components/primitives/SearchField'
+import { SubPage } from '../components/primitives/SubPage'
 import { ScreenHeader } from '../components/ScreenHeader'
 import { showToast } from '../components/Toast'
 import { ErrorBanner, IconButton, LoadingRow, Segmented } from '../components/ui'
@@ -38,6 +40,7 @@ import {
 } from '../lib/api'
 import { askBefore, askName } from '../lib/ask'
 import { formatLocaleNumber } from '../lib/dates'
+import { openDesignFile, openingRefusal, pickDesignFile } from '../lib/design-files'
 import { isWebAddress } from '../lib/identity'
 import { editImage } from '../lib/image-editing'
 import { formatList } from '../lib/list-format'
@@ -61,7 +64,7 @@ import { refusalWord } from '../lib/refusals'
 import { canShareOut, seedComposer, shareOut } from '../lib/share'
 import { useApp } from '../lib/state'
 import { contentTextStyle } from '../lib/text-direction'
-import { fontFor, RADIUS_SM } from '../lib/theme'
+import { fontFor, RADIUS } from '../lib/theme'
 import { useCachedQuery } from '../lib/use-query'
 
 const PAGE_LIMIT = 60
@@ -250,7 +253,7 @@ function MediaCell({
             <View
                 style={{
                     flex: 1,
-                    borderRadius: RADIUS_SM,
+                    borderRadius: RADIUS,
                     borderCurve: 'continuous',
                     borderWidth: selected ? 2 : 1,
                     borderColor: selected ? theme.accent : theme.border,
@@ -281,7 +284,7 @@ function MediaCell({
                             gap: 4,
                             paddingHorizontal: 7,
                             paddingVertical: 3,
-                            borderRadius: 2,
+                            borderRadius: RADIUS,
                             backgroundColor: 'rgba(0, 0, 0, 0.65)',
                         }}>
                         <SolarIcon name="gallery" color="#ffffff" size={11} />
@@ -303,7 +306,7 @@ function MediaCell({
                             start: 6,
                             width: 22,
                             height: 22,
-                            borderRadius: RADIUS_SM,
+                            borderRadius: RADIUS,
                             backgroundColor: theme.action,
                             alignItems: 'center',
                             justifyContent: 'center',
@@ -456,6 +459,26 @@ export function MediaScreen({ onClose }: { readonly onClose: () => void }) {
             queryCache.invalidate(queryKeys.media(projectId))
         }
     }
+    const [opening, setOpening] = useState(false)
+    async function openFile() {
+        if (connection === null || projectId === null || opening) return
+        setProblem(null)
+        try {
+            const file = await pickDesignFile()
+            if (file === null) return
+            setOpening(true)
+            await openDesignFile(connection, projectId, file)
+            setPlace('designs')
+            showToast(say('image_design_opened_message'))
+            queryCache.invalidate(queryKeys.imageDesigns(projectId))
+            queryCache.invalidate(queryKeys.media(projectId))
+        } catch (caught) {
+            if (isAuthenticationError(caught)) void expireSession()
+            else setProblem({ text: say(openingRefusal(caught)), left: [] })
+        } finally {
+            setOpening(false)
+        }
+    }
     const askForUrl = () =>
         askName(
             {
@@ -600,6 +623,12 @@ export function MediaScreen({ onClose }: { readonly onClose: () => void }) {
                                 label: say('media_source_blank_image_label'),
                                 onPress: () => void editImage({ kind: 'blank' }),
                             },
+                            {
+                                id: 'design-file',
+                                icon: 'folder',
+                                label: say('image_design_open_label'),
+                                onPress: () => void openFile(),
+                            },
                         ],
                     ],
                 }}
@@ -623,6 +652,7 @@ export function MediaScreen({ onClose }: { readonly onClose: () => void }) {
                     />
                 )}
                 {importing ? <LoadingRow label={say('media_source_url_importing')} /> : null}
+                {opening ? <LoadingRow label={t('common_loading')} /> : null}
                 {problem === null ? null : (
                     <ErrorBanner
                         message={problem.text}
@@ -749,7 +779,6 @@ export function MediaScreen({ onClose }: { readonly onClose: () => void }) {
                             busy || chosen.length === 0 || !chosen.every(canAttachLibraryItem)
                         }
                         onPress={() => post(chosen)}
-                        style={{ minHeight: 44 }}
                     />
                 </View>
             )}
@@ -838,7 +867,7 @@ function MediaSheet({
     ].flatMap(fact => fact ?? [])
 
     return (
-        <BottomSheet visible onClose={onClose} title={item.fileName}>
+        <SubPage visible onClose={onClose} title={item.fileName}>
             <View style={{ gap: 14 }}>
                 {isLibraryImage(item) && connection !== null && projectId !== null ? (
                     <Image
@@ -866,7 +895,7 @@ function MediaSheet({
                                     ? 4 / 3
                                     : item.width / item.height,
                             alignSelf: 'center',
-                            borderRadius: RADIUS_SM,
+                            borderRadius: RADIUS,
                         }}
                     />
                 ) : item.family === 'video' &&
@@ -893,7 +922,7 @@ function MediaSheet({
                     <View
                         style={{
                             height: 160,
-                            borderRadius: RADIUS_SM,
+                            borderRadius: RADIUS,
                             backgroundColor: theme.recessed,
                             alignItems: 'center',
                             justifyContent: 'center',
@@ -931,7 +960,7 @@ function MediaSheet({
                     disabled={!ready || busy}
                     onPress={onPost}
                 />
-                <View style={{ flexDirection: 'row', gap: 8 }}>
+                <ButtonGroup>
                     {isLibraryImage(item) && ready ? (
                         <ActionButton
                             label={say('media_edit_image')}
@@ -954,7 +983,7 @@ function MediaSheet({
                             style={{ flex: 1 }}
                         />
                     ) : null}
-                </View>
+                </ButtonGroup>
                 <ActionButton
                     label={say('common_delete')}
                     icon="trash"
@@ -964,7 +993,7 @@ function MediaSheet({
                     onPress={onRemove}
                 />
             </View>
-        </BottomSheet>
+        </SubPage>
     )
 }
 

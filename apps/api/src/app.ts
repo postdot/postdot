@@ -31,6 +31,7 @@ import {
     createProjectChannelSetStore,
     createImageDesignStore,
     createLinksPageStore,
+    createPastPostsStore,
     createProjectSignatureStore,
     createResourceLifecycleStore,
     createSharedAssistantApprovalStore,
@@ -195,6 +196,7 @@ import { createAssistantVideoAccess } from './modules/assistant/video-tools'
 import type { WebPageFetcher } from './modules/assistant/web-fetch'
 import type { WebSearcher, WebSearchSettingsService } from './modules/assistant/web-search'
 import { createAssistantWebAccess, createWebUsage } from './modules/assistant/web-tools'
+import type { BackupRoutesOptions } from './modules/backups/routes'
 import { createConnectPageRoutes } from './modules/connect/routes'
 import { createConnectionLinkService } from './modules/connect/service'
 import type { DemoService } from './modules/demo/demo-service'
@@ -231,6 +233,11 @@ import {
     type ClientMetadataResolver,
 } from './modules/oauth/client-metadata-document'
 import { createOAuthRoutes } from './modules/oauth/routes'
+import {
+    createPastPostsService,
+    type PastPostsService,
+    type PastPostsServiceOptions,
+} from './modules/past-posts/service'
 import { createProjectModule, type ProjectModuleOptions } from './modules/projects'
 import { createProjectBrowserAccessGate } from './modules/projects/browser-access'
 import type { ProjectBrowserAccessGate } from './modules/projects/browser-access'
@@ -363,6 +370,10 @@ export interface PostdotAppOptions {
     }
     readonly media?: MediaAssetStore
     readonly mediaUrlImporter?: MediaUrlImporter
+    /** What brings past posts (SPEC-030): its pictures, its networks, and how to wake it. */
+    readonly pastPosts?: Partial<
+        Pick<PastPostsServiceOptions, 'enabled' | 'pictures' | 'readers' | 'wake'>
+    >
     /**
      * Official demo mode (Track B): present only when the deployment enables
      * `POSTDOT_DEMO_MODE`. Mounts the demo session routes and the
@@ -455,6 +466,8 @@ export interface PostdotAppOptions {
     readonly diagnosticsChecks?: DiagnosticsChecksService
     readonly diagnosticsReport?: DiagnosticsReportService
     readonly recovery?: RecoveryService
+    /** Backups made and restored from Studio (SPEC-029); absent in minimal test apps. */
+    readonly backups?: BackupRoutesOptions
     readonly emailSettings?: EmailSettingsService
     readonly oidcSettings?: OidcSettingsService
     readonly assistantSettings?: AssistantSettingsService
@@ -617,6 +630,7 @@ function createDomainApp({
     transcriptionSettings,
     webSearch,
     recovery,
+    backups,
     analytics,
     providerAnalytics,
     taxonomy,
@@ -683,6 +697,7 @@ function createDomainApp({
     channelSets,
     imageDesigns,
     linksPage,
+    pastPosts,
     linksPageRoutes,
     signatures,
     sharedAssistantWake,
@@ -695,6 +710,7 @@ function createDomainApp({
     channelSets: ProjectChannelSetService
     imageDesigns: ImageDesignService
     linksPage: LinksPageService
+    pastPosts: PastPostsService
     linksPageRoutes: ReturnType<typeof createLinksPageRoutes>
     signatures: ProjectSignatureService
     assistantMemory?: AssistantMemoryService
@@ -923,6 +939,22 @@ function createDomainApp({
                     { status: 503 }
                 )
         })
+        .onRequest(({ request }) => {
+            // The present state is being saved to be replaced: a change made now is lost.
+            if (
+                backups?.service.restoring() &&
+                !['GET', 'HEAD', 'OPTIONS'].includes(request.method)
+            )
+                return Response.json(
+                    {
+                        error: {
+                            code: 'restoring',
+                            message: 'Postdot is restoring a backup and will be back in a moment',
+                        },
+                    },
+                    { status: 503 }
+                )
+        })
         .onRequest(guardRequestBody)
         .onRequest(({ request }) => assistantRelay?.intercept(request))
         .get(
@@ -1096,6 +1128,7 @@ function createDomainApp({
                 channelSets,
                 imageDesigns,
                 linksPage,
+                pastPosts,
                 signatures,
                 auth,
                 emailAlerts,
@@ -1111,6 +1144,7 @@ function createDomainApp({
                 ...(assistantSearch === undefined ? {} : { assistantSearch }),
                 sharedAssistant,
                 recovery,
+                backups,
                 manualStore,
                 publisher,
                 identityImages: identityImageStore,
@@ -1333,6 +1367,7 @@ export function createApp({
     assistantUsageStore: assistantUsageStoreOption,
     automations,
     mediaUrlImporter,
+    pastPosts: pastPostsOptions,
     demo,
     mediaPublicDelivery,
     manualStore: manualStoreOptions,
@@ -1369,6 +1404,7 @@ export function createApp({
     emailSettings,
     oidcSettings,
     recovery,
+    backups,
     analytics,
     providerAnalytics,
     taxonomy,
@@ -1514,6 +1550,14 @@ export function createApp({
         access: assistantAccess,
         context: memoryStore,
         active: async projectId => (await lifecycle.projectState(projectId)) === 'active',
+    })
+    const pastPosts = createPastPostsService({
+        store: createPastPostsStore(database),
+        access: assistantAccess,
+        publisher,
+        active: async projectId => (await lifecycle.projectState(projectId)) === 'active',
+        ...(manualStoreOptions?.now === undefined ? {} : { now: manualStoreOptions.now }),
+        ...pastPostsOptions,
     })
     const signatures = createProjectSignatureService({
         store: createProjectSignatureStore(database),
@@ -1807,6 +1851,7 @@ export function createApp({
         channelSets,
         imageDesigns,
         linksPage,
+        pastPosts,
         linksPageRoutes,
         signatures,
         notifications,
@@ -1821,6 +1866,7 @@ export function createApp({
             : { transcriptionSettings: assistant.transcription }),
         ...(webSearchAdministration === undefined ? {} : { webSearch: webSearchAdministration }),
         recovery,
+        ...(backups === undefined ? {} : { backups }),
         analytics,
         providerAnalytics,
         taxonomy,

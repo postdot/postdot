@@ -7,7 +7,9 @@ description: Đọc ghi chú phát hành, sao lưu bản cài đặt, triển kh
 
 ## Chuẩn bị
 
-Hãy tạo và kiểm tra một bộ phục hồi trước khi đổi image. Bộ này gồm cơ sở dữ liệu và media, bản ghi Assistant nếu bạn cần, cấu hình triển khai và các bí mật bắt buộc. Làm theo [Sao lưu và phục hồi](/vi/docs/operations) để biết các bước thu thập và phục hồi.
+Với SQLite, hãy chọn **Sao lưu ngay** trong **Cài đặt → Bản cài đặt → Bản sao lưu** rồi tải tệp xuống. Với hầu hết các bản cài đặt, như vậy là đủ.
+
+Để có một bộ phục hồi đầy đủ, hãy tạo và kiểm tra trước khi đổi image. Bộ này gồm cơ sở dữ liệu và media, bản ghi Assistant nếu bạn cần, cấu hình triển khai và các bí mật bắt buộc. Làm theo [Sao lưu và phục hồi](/vi/docs/operations) để biết các bước thu thập và phục hồi.
 
 Postdot áp dụng di trú khi khởi động. Việc quay lại image cũ không đảo ngược một lần di trú và không khôi phục dữ liệu đã thay đổi. Ghi chú phát hành nêu những image cũ nào vẫn tương thích với lược đồ mới. Để quay lại hoàn toàn, hãy phục hồi bản sao lưu trước khi nâng cấp rồi mới khởi động image trước đó.
 
@@ -39,6 +41,8 @@ Chờ `GET /ready` trả về HTTP `200` với `"status":"ready"`. Kiểm tra t�
 
 ## Quay lại bản trước
 
-Dừng hoặc giảm số máy chủ Postdot trước khi phục hồi dữ liệu. Làm theo [quy trình phục hồi](/vi/docs/operations#verify-a-restore) với cơ sở dữ liệu và media trước khi nâng cấp. Cũng phục hồi bản sao bản ghi Assistant nếu bạn đã sao lưu riêng. Phục hồi cấu hình triển khai và bí mật tương ứng, rồi đặt lại tag hoặc digest của image trước đó. Khởi động Postdot và chờ `/ready` trước khi đưa công việc tới đó. Kiểm tra trạng thái phục hồi trước khi tiếp tục gửi bài.
+Với SQLite và một bản sao lưu từ Studio, hãy đặt lại image trước đó trước, rồi [phục hồi tệp bằng lệnh](/vi/docs/operations#back-up-from-a-terminal). Nếu phục hồi ngay trong Studio, dữ liệu sẽ bị cập nhật lên bản phát hành mà bạn đang rời bỏ.
+
+Trong các trường hợp khác, hãy dừng hoặc giảm số máy chủ Postdot trước khi phục hồi dữ liệu. Làm theo [quy trình phục hồi](/vi/docs/operations#verify-a-restore) với cơ sở dữ liệu và media trước khi nâng cấp. Cũng phục hồi bản sao bản ghi Assistant nếu bạn đã sao lưu riêng. Phục hồi cấu hình triển khai và bí mật tương ứng, rồi đặt lại tag hoặc digest của image trước đó. Khởi động Postdot và chờ `/ready` trước khi đưa công việc tới đó. Kiểm tra trạng thái phục hồi trước khi tiếp tục gửi bài.
 
 Với bản cài đặt Compose build từ mã nguồn, hãy đặt `POSTDOT_IMAGE=postdot:before-update` để dùng image đã lưu, hoặc build lại revision mã nguồn đã ghi.

@@ -1,3 +1,9 @@
+import {
+    editableProfile,
+    profileMetadataKeys,
+    sameProfile,
+    templatesFromPresets,
+} from '@postdot/core/channel-rules'
 import { Alert, AlertDescription, AlertTitle } from '@postdot/ui/components/alert'
 import { Button } from '@postdot/ui/components/button'
 import {
@@ -22,7 +28,6 @@ import {
     type Channel,
     type ChannelProfileAssessment,
 } from '@/lib/api'
-import { templatesFromPresets } from '@/lib/channel-profile-presets'
 import { useLanguage } from '@/lib/i18n'
 import { formatMessageNumber } from '@/lib/message-number'
 import { profileIssueMessage } from '@/lib/profile-validation-feedback'
@@ -127,8 +132,7 @@ export function ChannelProfileEditorDialog({
                             const text = profilePresentation(preset.profile).text
                             if (
                                 state.upgradeAvailable === true ||
-                                canonicalProfileValue(JSON.parse(text)) !==
-                                    canonicalProfileValue(JSON.parse(presentation.text))
+                                !sameProfile(JSON.parse(text), JSON.parse(presentation.text))
                             ) {
                                 setShippedTemplateText(text)
                             }
@@ -539,26 +543,6 @@ export function ChannelProfileEditorDialog({
     )
 }
 
-const profileMetadataKeys = ['id', 'origin', 'version', 'schemaHash', 'profileHash'] as const
-
 function profilePresentation(profile: object) {
-    const editable = Object.fromEntries(
-        Object.entries(profile).filter(([key]) => !profileMetadataKeys.some(field => field === key))
-    )
-    return { text: JSON.stringify(editable, null, 2) }
-}
-
-function canonicalProfileValue(value: unknown): string {
-    if (Array.isArray(value)) return '[' + value.map(canonicalProfileValue).join(',') + ']'
-    if (value !== null && typeof value === 'object') {
-        return (
-            '{' +
-            Object.entries(value)
-                .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
-                .map(([key, entry]) => JSON.stringify(key) + ':' + canonicalProfileValue(entry))
-                .join(',') +
-            '}'
-        )
-    }
-    return JSON.stringify(value)
+    return { text: JSON.stringify(editableProfile(profile), null, 2) }
 }

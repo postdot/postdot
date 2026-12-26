@@ -140,6 +140,17 @@ export function createPublicationRemoteRemovalStore(
           and posts.deleted_at is null
     `)
 
+    const importedReplies = async (projectId: string, publicationId: string) => {
+        const row = await sql
+            .statement<{ readonly json: string | null }, [string, string]>(
+                'select imported_messages_json as "json" from publications where project_id = ?1 and id = ?2'
+            )
+            .get(projectId, publicationId)
+        return (JSON.parse(row?.json ?? '[]') as { readonly externalId: string }[]).map(
+            message => message.externalId
+        )
+    }
+
     const loadProjectPolicyStatement = sql.statement<
         { readonly editorsRemovePublishedPosts: number; readonly lifecycleState: string | null },
         [projectId: string]
@@ -376,6 +387,9 @@ export function createPublicationRemoteRemovalStore(
                 }
             } else if (row.externalId && row.externalId.trim().length > 0) {
                 items.push({ externalId: row.externalId })
+                // An imported thread leaves the network whole, as one published from here.
+                for (const externalId of await importedReplies(projectId, publicationId))
+                    items.push({ externalId })
             }
 
             if (items.length === 0) {

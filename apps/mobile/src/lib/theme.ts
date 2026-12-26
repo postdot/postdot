@@ -1,8 +1,8 @@
 // Design tokens mirror DESIGN.md and packages/ui/src/styles/globals.css
 // (Studio): the same roles and the same values, one per line. Ink on
 // paper in light mode, paper on ink in dark mode. Primary action fills
-// stay neutral; blue is only for links and selection, and attention is a
-// warm orange. State colours stay whatever the contract wording below
+// stay neutral; blue is only for links and selection. What waits for a person
+// is written in ink, with apple green as its one bright mark. State colours stay whatever the contract wording below
 // gives them, never a decorative tint.
 import type { MobileLocale } from './i18n'
 
@@ -40,8 +40,17 @@ export interface MobileTheme {
     readonly accent: string
     /** Failed work and validation errors. */
     readonly danger: string
-    /** Work waiting on a person. */
+    /** Work waiting on a person: ink, never orange. */
     readonly attention: string
+    /** The one bright mark, sparingly: a dot, a counter, the badge of a post that waits. */
+    readonly highlight: string
+    /** Words on `highlight`, which is never the colour of a word itself. */
+    readonly highlightInk: string
+    /** The thin ring around a dot, which light surfaces need. */
+    readonly highlightRing: string
+    /** What the logo holds, and its quiet companion. */
+    readonly gestureAccent: string
+    readonly gestureSoft: string
     /** Work in flight. */
     readonly queued: string
     /** Delivered work. */
@@ -66,13 +75,18 @@ export const lightTheme: MobileTheme = {
     actionInk: '#ffffff',
     accent: '#2457d6',
     danger: '#c62828',
-    attention: '#b35c12',
+    attention: '#1c1c1c',
+    highlight: '#a6dc2f',
+    highlightInk: '#16210a',
+    highlightRing: '#1c1c1c',
+    gestureAccent: '#2457d6',
+    gestureSoft: '#9aa3b8',
     queued: '#2e6b7a',
     published: '#1e7d46',
     draft: '#6d6d64',
     plannedDay: '#e2e9fa',
     destinations: {
-        overview: '#c2570c',
+        overview: '#5b6785',
         planning: '#2457d6',
         ideas: '#a07400',
         inbox: '#c0316b',
@@ -95,13 +109,18 @@ export const darkTheme: MobileTheme = {
     actionInk: '#1c1c1c',
     accent: '#94b5ff',
     danger: '#f2857f',
-    attention: '#f0b26b',
+    attention: '#f4f4f4',
+    highlight: '#b7ea4e',
+    highlightInk: '#16210a',
+    highlightRing: '#171717',
+    gestureAccent: '#5b8bff',
+    gestureSoft: '#8b93a8',
     queued: '#8fd0dd',
     published: '#7fd6a4',
     draft: '#b8b8ae',
     plannedDay: '#343a47',
     destinations: {
-        overview: '#ff9f5a',
+        overview: '#a9b3c9',
         planning: '#94b5ff',
         ideas: '#f0c64a',
         inbox: '#ff8ab4',
@@ -113,17 +132,15 @@ export const darkTheme: MobileTheme = {
 }
 
 /**
- * Three steps, no exceptions. `RADIUS_SM` is the working radius for
- * anything that groups content inside a surface: avatars, thumbnails,
- * inputs, chips, segmented controls, icon buttons, counter badges and the
- * selected calendar day. `RADIUS_MD` is reserved for a primary action fill
- * and for a grouped settings container. `RADIUS_SHEET` belongs to the top
- * corners of the bottom sheet and nowhere else. Nothing in the app is a
- * capsule: a 999 px pill reads as generic mobile chrome, not as Postdot.
+ * The one corner of the app, and of Studio (`--radius` in packages/ui): buttons, fields, menus,
+ * pictures, blocks. What is round is round, through `circle`. `RADIUS_SHEET` is the top of the
+ * bottom sheet and nothing else. `radius.test.ts` holds every screen to it.
  */
-export const RADIUS_SM = 4
-export const RADIUS_MD = 6
+export const RADIUS = 3
 export const RADIUS_SHEET = 12
+
+/** The corner of a thing that is round, or of a bar with round ends, from its height. */
+export const circle = (size: number) => size / 2
 
 /** Weights the app uses; each ships as a static instance (see App.tsx). */
 export type FontWeight = 400 | 500 | 600 | 700

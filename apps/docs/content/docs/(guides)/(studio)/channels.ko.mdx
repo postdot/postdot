@@ -16,9 +16,70 @@ description: 채널 콘텐츠 규칙을 설정하고 변경이 보류 발행에 
 
 채널 발행 방식과 따를 플랫폼은 별도 선택입니다. 채널을 추가할 때 플랫폼을 선택한 뒤 **발행**을 선택하세요. **자동으로**는 계정을 연결해 Postdot이 대신 게시하고, **수동으로**는 플랫폼 제한, 스레드 메시지, 미리보기를 유지하면서 직접 게시합니다. Postdot은 게시물 시점이 되면 알려 줍니다. 미리보기에서 메시지마다 순서대로 복사해 플랫폼에 발행하고 링크와 함께 발행으로 표시하세요.
 
+채널에 계정이 연결되면 게시물에서 따로 바꾸지 않는 한 Postdot이 자동으로 게시물을 발행합니다. Studio, 모바일 앱, Assistant, API, MCP, CLI 모두에서 동일하게 동작합니다.
+
 **기타(수동으로 발행)**는 내장 플랫폼이 다루지 않는 곳에도 계속 사용할 수 있습니다. 그런 채널에 나중에 플랫폼을 주려면 **채널**에서 메뉴를 열고 **플랫폼 선택**을 선택하세요. 채널은 수동 발행으로 남습니다. 초안과 예약 게시물은 텍스트를 첫 메시지로 유지하며 플랫폼 제한에 더 이상 맞지 않는 게시물은 줄이지 않고 검토 대상으로 표시됩니다.
 
 API 키, MCP 클라이언트, CLI도 같은 두 선택을 사용합니다. 채널 생성 시 `executionMode: "manual"`(`postdot channels create --execution-mode manual`)과 `POST …/profile/upgrade`의 `profile`(`postdot channels upgrade-profile --preset x`)입니다.
+
+## 링크로 계정 연결하기 [#connect-an-account-with-a-link]
+
+Bluesky, Facebook, Instagram, LinkedIn, Mastodon, X, YouTube 같은 네트워크는 자체 페이지에서 계정을 승인합니다. 계정 소유자는 이를 위해 Postdot에 로그인할 필요가 없습니다. 에이전트, 스크립트 또는 사용자가 직접 링크를 요청해 전달할 수 있습니다.
+
+```sh
+postdot channels connect-link --project "$PROJECT_ID" --channel "$CHANNEL_ID"
+```
+
+Bluesky에는 `--handle`, Mastodon에는 `--instance-url`을 추가합니다. MCP 도구는 `create_channel_connection_link`이고, API 경로는 `POST /api/projects/{projectId}/channels/{channelId}/connection-links`입니다. API 키에는 `channel:manage` 권한이 필요합니다.
+
+열린 페이지에는 누가 요청했는지, 계정이 어느 채널과 프로젝트에 발행할지가 표시됩니다. 계정 소유자는 네트워크로 이동해 승인한 뒤 페이지를 닫으면 됩니다. `postdot channels connect-link-status` 또는 `get_channel_connection_link`로 링크 상태가 `connected`가 되었는지 확인하세요.
+
+모바일 앱에서는 **채널**에서 채널을 추가하고 연결합니다. 키는 그 자리에서 입력하고, 네트워크 페이지는 브라우저에서 열거나 계정 소유자에게 보냅니다. 직접 만든 클라이언트라면 `GET /api/channel-profile-presets`의 `connection`에서 각 네트워크에 필요한 항목을 확인할 수 있습니다.
+
+링크는 15분 동안 유효하며 한 계정을 한 채널에만 연결하고 다른 접근 권한은 주지 않습니다. 링크를 연 사람은 누구나 자기 계정을 그 채널에 연결할 수 있으므로 비공개로 전달하세요. 링크를 만든 API 키가 폐기되면 링크도 동작을 멈춥니다. 애플리케이션이 필요한 네트워크는 설치 환경에 [네트워크용 애플리케이션](/ko/docs/provider-configuration)이 여전히 필요합니다.
+
+## 지난 게시물 가져오기
+
+오늘 연결한 계정이라도 몇 년 동안 게시해 왔을 수 있습니다. Postdot은 그 게시물들을 프로젝트로 가져와 캘린더에 과거 기록을 남기고, 검색으로 찾을 수 있게 하며, 성과와 최적 시간 계산이 참고할 수 있게 합니다. 다시 발행되지 않으며 누구에게도 알림이 가지 않습니다.
+
+1. **채널**에서 채널 메뉴를 열고 **지난 게시물 가져오기**를 선택하세요. 계정을 방금 연결했을 때도 채널 아래에 한 번 제안됩니다.
+2. 얼마나 이전까지 가져올지 선택하세요. 3개월, 1년, 또는 최대 1,000개까지의 전체 중 고를 수 있습니다.
+3. **이미지 복사**를 켜 두면 게시물당 최대 4장의 이미지를 2,048픽셀로 줄여 저장합니다. 동영상은 네트워크에 남고 커버 이미지만 Postdot에 저장됩니다.
+4. **게시물 가져오기**를 선택하세요. 서버가 작업하는 동안 개수가 올라가며 창을 닫아도 됩니다.
+
+프로젝트를 열 수 있는 모든 사람은 팔로워에게만 공개된 게시물을 포함해 가져온 게시물을 읽을 수 있습니다. 팔로워 전용 게시물은 [링크 페이지](/ko/docs/links-page)에는 절대 나타나지 않습니다. 비공개 메시지는 절대 읽지 않습니다.
+
+### 가져오는 것과 제외되는 것
+
+직접 쓴 스레드는 답글까지 묶어 하나의 게시물로 들어옵니다. 다른 사람에게 남긴 답글, 리포스트, 자기 말 없이 인용만 한 게시물은 제외됩니다. 두 채널이 이틀 안에 같은 텍스트를 발행했다면 프로젝트에는 두 채널에 걸친 하나의 게시물로 표시됩니다. 웹 주소, 끝부분의 해시태그, 공백, 대소문자를 제외했을 때 텍스트가 일치해야 합니다.
+
+언제든 다시 실행할 수 있으며 Postdot은 새로 올라온 것만 추가합니다. 중간에 멈추거나 네트워크가 응답하지 않아도 이미 들어온 게시물은 유지되고 다음 실행이 거기서 이어집니다.
+
+### 지원 네트워크
+
+| 네트워크                                                                                                            | 알아 둘 점                                                                                                                                                                 |
+| ------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Bluesky, DEV.to, Facebook Pages, Ghost, Hashnode, Instagram, Lemmy, Mastodon, Misskey, Pixelfed, WordPress, YouTube | 이미 있는 연결로 바로 사용할 수 있습니다. Lemmy 채널은 해당 커뮤니티에 올린 게시물을 가져옵니다.                                                                           |
+| Threads                                                                                                             | 스레드는 첫 메시지만 들어옵니다. 나머지 메시지를 읽으려면 Postdot이 요청하지 않는 권한이 필요합니다.                                                                       |
+| Reddit                                                                                                              | 토큰에 `history` 권한이 포함되어 있으면 동작합니다. 채널의 서브레딧에 올린 게시물을 가져옵니다.                                                                            |
+| X                                                                                                                   | X는 전송하는 게시물마다 요금을 부과합니다. 관리자가 먼저 X 애플리케이션에서 유료 읽기를 허용한 뒤, 읽을 최대 게시물 수를 입력합니다. Postdot은 그 수를 넘겨 읽지 않습니다. |
+| LinkedIn, TikTok                                                                                                    | 사용할 수 없음: 발행보다 넓은 권한이 필요합니다.                                                                                                                           |
+| Discord, Matrix, Medium, Micropub, Nostr, Slack, Telegram 및 기타                                                   | 사용할 수 없음: 계정의 게시물 목록을 안정적으로 제공하지 않습니다.                                                                                                         |
+
+### 가져온 게시물 빼기
+
+같은 메뉴에서 **가져온 게시물 빼기**를 선택하세요. Postdot은 가져온 뒤 아무도 손대지 않은 게시물만 빼고 몇 개를 남겼는지 알려 줍니다. 네트워크에서는 아무것도 삭제되지 않습니다.
+
+명령줄, 에이전트 또는 자체 클라이언트에서는 다음 명령을 사용합니다.
+
+```sh
+postdot channels past-posts bring --project "$PROJECT_ID" --channel "$CHANNEL_ID" --range 1-year
+postdot channels past-posts get --project "$PROJECT_ID" --channel "$CHANNEL_ID"
+postdot channels past-posts stop --project "$PROJECT_ID" --channel "$CHANNEL_ID"
+postdot channels past-posts remove --project "$PROJECT_ID" --channel "$CHANNEL_ID" --confirm
+```
+
+API 키에는 게시물을 가져올 때 `publication:manage`, 뺄 때 `publication:permanently_delete` 권한이 필요합니다. MCP 도구는 `list_past_posts`, `get_past_posts`, `bring_past_posts`, `stop_past_posts`, `remove_past_posts`입니다.
 
 ## 표현된 요건 편집하기
 

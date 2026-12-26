@@ -1,3 +1,4 @@
+// cspell:ignore circlepath
 // cspell:ignore xmark archivebox paintpalette powerplug gearshape subactions
 import { MenuView, type MenuAction } from '@expo/ui/community/menu'
 import { View } from 'react-native'
@@ -10,12 +11,16 @@ const SYMBOLS = {
     bot: 'sparkles',
     camera: 'camera',
     check: 'checkmark',
+    checklist: 'checklist',
     chevronLeft: 'chevron.left',
     chevronRight: 'chevron.right',
     clock: 'clock',
     close: 'xmark',
     copy: 'doc.on.doc',
     cpu: 'cpu',
+    download: 'arrow.down.doc',
+    history: 'clock.arrow.circlepath',
+    key: 'key',
     folder: 'archivebox',
     palette: 'paintpalette',
     repeat: 'arrow.left.arrow.right',
@@ -24,6 +29,7 @@ const SYMBOLS = {
     layers: 'square.stack',
     lightbulb: 'lightbulb',
     link: 'link',
+    lock: 'lock',
     mention: 'at',
     pen: 'pencil',
     pin: 'pin',
@@ -35,23 +41,34 @@ const SYMBOLS = {
     upload: 'arrow.up.doc',
 } as const satisfies Record<MenuIcon, string>
 
+/** iOS draws its own pictures in a menu: the initial in a square stands in, where there is one. */
+function imageOf({ icon, picture }: MenuItem): Pick<MenuAction, 'image'> {
+    if (icon !== undefined) return { image: SYMBOLS[icon] }
+    const initial = picture?.of.name.trim()[0]?.toLowerCase() ?? ''
+    return /[a-z0-9]/.test(initial)
+        ? { image: `${initial}.square.fill` as MenuAction['image'] }
+        : {}
+}
+
 function toAction(item: MenuItem, locale: string): MenuAction {
     const title =
         item.value !== undefined && item.value.length > 0
             ? formatList(locale, [item.label, item.value])
-            : item.label
+            : (item.count ?? 0) > 0
+              ? `${item.label} (${item.count})`
+              : item.label
     if (item.items !== undefined && item.items.length > 0) {
         return {
             id: item.id,
             title,
-            ...(item.icon === undefined ? {} : { image: SYMBOLS[item.icon] }),
+            ...imageOf(item),
             subactions: item.items.map(child => toAction(child, locale)),
         }
     }
     return {
         id: item.id,
         title,
-        ...(item.icon === undefined ? {} : { image: SYMBOLS[item.icon] }),
+        ...imageOf(item),
         ...(item.selected === undefined
             ? {}
             : { state: item.selected ? ('on' as const) : ('off' as const) }),
@@ -81,9 +98,11 @@ export function Menu({ label, groups, disabled = false, style, children }: MenuP
                 .filter(group => group.length > 0)
                 .map((group, index) => ({
                     id: `group-${index}`,
-                    title: '',
+                    title: group[0]?.heading === true ? group[0].label : '',
                     displayInline: true,
-                    subactions: group.map(item => toAction(item, locale)),
+                    subactions: group
+                        .filter(item => item.heading !== true)
+                        .map(item => toAction(item, locale)),
                 }))}
             onPressAction={({ nativeEvent }) => leaves.get(nativeEvent.event)?.onPress?.()}>
             <View accessible accessibilityRole="button" accessibilityLabel={label} style={style}>

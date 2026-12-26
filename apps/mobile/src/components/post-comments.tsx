@@ -1,6 +1,6 @@
 import type { PostComment } from '@postdot/client'
-import { useCallback, useState } from 'react'
-import { Pressable, Text, TextInput, View } from 'react-native'
+import { useEffect, useState } from 'react'
+import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native'
 
 import {
     createPostComment,
@@ -11,75 +11,158 @@ import {
     setPostCommentResolved,
     updatePostComment,
 } from '../lib/api'
+import { askBefore } from '../lib/ask'
 import { formatScheduledDateTime } from '../lib/dates'
 import { queryKeys } from '../lib/query-cache'
 import { useApp } from '../lib/state'
 import { contentTextStyle } from '../lib/text-direction'
-import { fontFor } from '../lib/theme'
+import { fontFor, RADIUS } from '../lib/theme'
 import { useCachedQuery } from '../lib/use-query'
+import { ChannelAvatar } from './brand/ChannelAvatar'
+import { SolarIcon } from './Icon'
 import { ActionButton } from './primitives/ActionButton'
+import { Menu } from './primitives/Menu'
+import type { MenuItem } from './primitives/menu-types'
+
+/** Who is on the project, and whether this person may write in the thread. */
+function useThread(postId: string) {
+    const { client, projectId } = useApp()
+    const off = client === null || projectId === null
+    const comments = useCachedQuery(
+        off ? null : queryKeys.postComments(projectId, postId),
+        signal => listPostComments(client!, projectId!, postId, signal)
+    )
+    const membership = useCachedQuery(off ? null : queryKeys.projectMembership(projectId), signal =>
+        getProjectMembership(client!, projectId!, signal)
+    ).data
+    const members = useCachedQuery(off ? null : `project-members:${projectId}`, signal =>
+        listProjectMembers(client!, projectId!, signal)
+    ).data
+    return {
+        comments,
+        membership,
+        canWrite: membership?.role === 'owner' || membership?.role === 'editor',
+        // Alone on a project, the thread shows only once there is something to read,
+        // such as a comment of an outside reviewer.
+        shown: (members?.length ?? 0) > 1 || (comments.data?.length ?? 0) > 0,
+    }
+}
+
+/** Where a comment is written, always at hand under the post. */
+export function PostCommentField({
+    postId,
+    publicationId,
+    onUnsent,
+    onSent,
+}: {
+    readonly postId: string
+    readonly publicationId: string
+    readonly onUnsent: (unsent: boolean) => void
+    readonly onSent: () => void
+}) {
+    const { t, theme, client, projectId, locale } = useApp()
+    const { comments, canWrite, shown } = useThread(postId)
+    const [draft, setDraft] = useState('')
+    const [state, setState] = useState<'idle' | 'busy' | 'failed'>('idle')
+    const written = draft.trim() !== ''
+    useEffect(() => onUnsent(written), [written, onUnsent])
+    if (!canWrite || !shown) return null
+
+    async function send() {
+        if (client === null || projectId === null || !written || state === 'busy') return
+        setState('busy')
+        try {
+            await createPostComment(client, projectId, postId, publicationId, draft.trim())
+            setDraft('')
+            setState('idle')
+            await comments.refresh()
+            onSent()
+        } catch {
+            setState('failed')
+        }
+    }
+
+    return (
+        <View style={{ gap: 6 }}>
+            {state === 'failed' ? (
+                <Text
+                    accessibilityLiveRegion="polite"
+                    style={{ color: theme.danger, fontFamily: fontFor(400, locale), fontSize: 13 }}>
+                    {t('api_request_failed')}
+                </Text>
+            ) : null}
+            <View
+                style={{
+                    flexDirection: 'row',
+                    alignItems: 'flex-end',
+                    borderRadius: RADIUS,
+                    backgroundColor: theme.background,
+                }}>
+                <TextInput
+                    accessibilityLabel={t('post_comment_your_label')}
+                    value={draft}
+                    onChangeText={setDraft}
+                    editable={state !== 'busy'}
+                    multiline
+                    autoCapitalize="sentences"
+                    placeholder={t('post_comment_submit')}
+                    placeholderTextColor={theme.muted}
+                    style={{
+                        flex: 1,
+                        minHeight: 44,
+                        maxHeight: 132,
+                        paddingHorizontal: 12,
+                        paddingVertical: 11,
+                        color: theme.ink,
+                        fontFamily: fontFor(400, locale),
+                        fontSize: 15,
+                        ...contentTextStyle(written ? draft : t('post_comment_submit')),
+                    }}
+                />
+                <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={t('post_comment_submit')}
+                    accessibilityState={{ disabled: !written, busy: state === 'busy' }}
+                    disabled={!written || state === 'busy'}
+                    onPress={() => void send()}
+                    style={{
+                        width: 44,
+                        height: 44,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                    }}>
+                    {state === 'busy' ? (
+                        <ActivityIndicator color={theme.ink} size="small" />
+                    ) : (
+                        <SolarIcon
+                            name="arrowUp"
+                            color={written ? theme.ink : theme.muted}
+                            size={22}
+                        />
+                    )}
+                </Pressable>
+            </View>
+        </View>
+    )
+}
 
 /**
- * The team thread inside the publication sheet: the same conversation the
+ * The team thread on the page of a post: the same conversation the
  * Studio post page shows, scoped to this channel version for new comments.
  * Mentions stay a Studio affordance; the phone adds, edits, deletes and
  * resolves comments. Writes gate on the editor role the server enforces.
  */
-export function PostComments({
-    postId,
-    publicationId,
-}: {
-    readonly postId: string
-    readonly publicationId: string
-}) {
+export function PostComments({ postId }: { readonly postId: string }) {
     const { t, theme, client, projectId, locale, projectTimeZone } = useApp()
-    const [draft, setDraft] = useState('')
     const [editingId, setEditingId] = useState<string | null>(null)
     const [editDraft, setEditDraft] = useState('')
-    const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null)
     const [busy, setBusy] = useState(false)
     const [failed, setFailed] = useState(false)
 
-    const loadComments = useCallback(
-        async (signal: AbortSignal) => {
-            if (client === null || projectId === null) return []
-            return await listPostComments(client, projectId, postId, signal)
-        },
-        [client, projectId, postId]
-    )
-    const commentsQuery = useCachedQuery(
-        client === null || projectId === null ? null : queryKeys.postComments(projectId, postId),
-        loadComments
-    )
-    const loadMembership = useCallback(
-        async (signal: AbortSignal) => {
-            if (client === null || projectId === null) return null
-            return await getProjectMembership(client, projectId, signal)
-        },
-        [client, projectId]
-    )
-    const membershipQuery = useCachedQuery(
-        client === null || projectId === null ? null : queryKeys.projectMembership(projectId),
-        loadMembership
-    )
-    const membership = membershipQuery.data
+    const { comments: commentsQuery, membership, canWrite, shown } = useThread(postId)
     const currentUserId = membership?.userId
-    const canWrite = membership?.role === 'owner' || membership?.role === 'editor'
-    const loadMembers = useCallback(
-        async (signal: AbortSignal) => {
-            if (client === null || projectId === null) return []
-            return await listProjectMembers(client, projectId, signal)
-        },
-        [client, projectId]
-    )
-    const membersQuery = useCachedQuery(
-        client === null || projectId === null ? null : `project-members:${projectId}`,
-        loadMembers
-    )
     const comments = commentsQuery.data ?? []
-    // A solo project shows the thread only once there is something to read,
-    // such as an external reviewer's comment.
-    if ((membersQuery.data?.length ?? 0) <= 1 && comments.length === 0) return null
+    if (!shown) return null
 
     async function run(write: () => Promise<unknown>, after?: () => void) {
         if (client === null || projectId === null || busy) return
@@ -96,17 +179,8 @@ export function PostComments({
         }
     }
 
-    function submit() {
-        const body = draft.trim()
-        if (body === '' || client === null || projectId === null) return
-        void run(
-            () => createPostComment(client, projectId, postId, publicationId, body),
-            () => setDraft('')
-        )
-    }
-
     return (
-        <View style={{ marginTop: 20 }}>
+        <View>
             <Text
                 style={{
                     color: theme.ink,
@@ -134,7 +208,6 @@ export function PostComments({
                             editing={editingId === comment.id}
                             editDraft={editDraft}
                             onEditDraftChange={setEditDraft}
-                            confirmingDelete={confirmDeleteId === comment.id}
                             timeZone={projectTimeZone}
                             onStartEdit={() => {
                                 setEditingId(comment.id)
@@ -156,15 +229,25 @@ export function PostComments({
                                     () => setEditingId(null)
                                 )
                             }}
-                            onAskDelete={() => setConfirmDeleteId(comment.id)}
-                            onCancelDelete={() => setConfirmDeleteId(null)}
-                            onDelete={() => {
-                                if (client === null || projectId === null) return
-                                void run(
-                                    () => deletePostComment(client, projectId, postId, comment.id),
-                                    () => setConfirmDeleteId(null)
+                            onDelete={() =>
+                                askBefore(
+                                    {
+                                        title: t('post_comment_delete_action'),
+                                        detail: comment.body,
+                                        yes: t('post_comment_delete_action'),
+                                        no: t('common_cancel'),
+                                    },
+                                    () =>
+                                        void run(() =>
+                                            deletePostComment(
+                                                client!,
+                                                projectId!,
+                                                postId,
+                                                comment.id
+                                            )
+                                        )
                                 )
-                            }}
+                            }
                             onToggleResolved={() => {
                                 if (client === null || projectId === null) return
                                 void run(() =>
@@ -188,42 +271,6 @@ export function PostComments({
                     {t('api_request_failed')}
                 </Text>
             ) : null}
-            {canWrite ? (
-                <View style={{ marginTop: 14 }}>
-                    <Text style={{ color: theme.ink, fontSize: 14, fontWeight: '500' }}>
-                        {t('post_comment_your_label')}
-                    </Text>
-                    <TextInput
-                        value={draft}
-                        onChangeText={setDraft}
-                        multiline
-                        autoCapitalize="sentences"
-                        placeholderTextColor={theme.muted}
-                        style={{
-                            color: theme.ink,
-                            fontFamily: fontFor(400, locale),
-                            fontSize: 16,
-                            lineHeight: 22,
-                            borderWidth: 1,
-                            borderColor: theme.border,
-                            borderRadius: 10,
-                            padding: 10,
-                            minHeight: 72,
-                            textAlignVertical: 'top',
-                            marginTop: 6,
-                            ...contentTextStyle(draft),
-                        }}
-                    />
-                    <View style={{ marginTop: 8, alignSelf: 'flex-start' }}>
-                        <ActionButton
-                            label={t('post_comment_submit')}
-                            onPress={submit}
-                            disabled={draft.trim() === '' || busy}
-                            loading={busy}
-                        />
-                    </View>
-                </View>
-            ) : null}
         </View>
     )
 }
@@ -236,13 +283,10 @@ function CommentItem({
     editing,
     editDraft,
     onEditDraftChange,
-    confirmingDelete,
     timeZone,
     onStartEdit,
     onCancelEdit,
     onSaveEdit,
-    onAskDelete,
-    onCancelDelete,
     onDelete,
     onToggleResolved,
 }: {
@@ -253,138 +297,139 @@ function CommentItem({
     readonly editing: boolean
     readonly editDraft: string
     readonly onEditDraftChange: (value: string) => void
-    readonly confirmingDelete: boolean
     readonly timeZone: string
     readonly onStartEdit: () => void
     readonly onCancelEdit: () => void
     readonly onSaveEdit: () => void
-    readonly onAskDelete: () => void
-    readonly onCancelDelete: () => void
     readonly onDelete: () => void
     readonly onToggleResolved: () => void
 }) {
     const { t, theme, locale } = useApp()
     const resolved = comment.resolvedAt !== null
-    const controlStyle = {
-        color: theme.muted,
-        fontSize: 13,
-        textDecorationLine: 'underline' as const,
-    }
     const when = formatScheduledDateTime(locale, comment.createdAt, timeZone)
+    const quiet = { color: theme.muted, fontFamily: fontFor(400, locale), fontSize: 13 }
+    const changes: readonly MenuItem[] = [
+        {
+            id: 'resolve',
+            icon: resolved ? 'restart' : 'check',
+            label: resolved ? t('post_comment_reopen_action') : t('post_comment_resolve_action'),
+            onPress: onToggleResolved,
+        },
+        ...(own
+            ? [
+                  {
+                      id: 'edit',
+                      icon: 'pen' as const,
+                      label: t('post_comment_edit_action'),
+                      onPress: onStartEdit,
+                  },
+              ]
+            : []),
+    ]
     return (
-        <View>
-            <View
-                style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', gap: 6 }}>
+        <View style={{ flexDirection: 'row', gap: 12 }}>
+            <ChannelAvatar
+                name={comment.authorName}
+                size={32}
+                backgroundColor={theme.selected}
+                foregroundColor={theme.ink}
+            />
+            <View style={{ flex: 1, gap: 2 }}>
                 <Text
                     style={{
                         color: theme.ink,
                         fontFamily: fontFor(600, locale),
                         fontSize: 14,
+                        ...contentTextStyle(comment.authorName),
                     }}>
                     {comment.authorName}
                 </Text>
-                {comment.authorKind === 'external' ? (
-                    <Text style={{ color: theme.muted, fontSize: 12 }}>
-                        {t('post_comment_external_label')}
-                    </Text>
-                ) : null}
-                {resolved ? (
-                    <Text style={{ color: theme.muted, fontSize: 12 }}>
-                        {t('post_comment_resolved_label')}
-                    </Text>
-                ) : null}
-                <Text style={{ color: theme.muted, fontSize: 12 }}>{when}</Text>
-            </View>
-            {editing ? (
-                <View style={{ marginTop: 6 }}>
-                    <TextInput
-                        value={editDraft}
-                        onChangeText={onEditDraftChange}
-                        multiline
-                        autoCapitalize="sentences"
-                        style={{
-                            color: theme.ink,
-                            fontFamily: fontFor(400, locale),
-                            fontSize: 16,
-                            lineHeight: 22,
-                            borderWidth: 1,
-                            borderColor: theme.border,
-                            borderRadius: 10,
-                            padding: 10,
-                            minHeight: 64,
-                            textAlignVertical: 'top',
-                            ...contentTextStyle(editDraft),
-                        }}
-                    />
-                    <View style={{ flexDirection: 'row', gap: 14, marginTop: 6 }}>
-                        <Pressable onPress={onSaveEdit} disabled={busy || editDraft.trim() === ''}>
-                            <Text style={{ ...controlStyle, color: theme.ink }}>
-                                {t('post_comment_save_action')}
-                            </Text>
-                        </Pressable>
-                        <Pressable onPress={onCancelEdit}>
-                            <Text style={controlStyle}>{t('common_cancel')}</Text>
-                        </Pressable>
+                <Text style={quiet}>
+                    {[
+                        when,
+                        ...(comment.authorKind === 'external'
+                            ? [t('post_comment_external_label')]
+                            : []),
+                        ...(resolved ? [t('post_comment_resolved_label')] : []),
+                    ].join(', ')}
+                </Text>
+                {editing ? (
+                    <View style={{ gap: 8, marginTop: 6 }}>
+                        <TextInput
+                            accessibilityLabel={t('post_comment_your_label')}
+                            value={editDraft}
+                            onChangeText={onEditDraftChange}
+                            multiline
+                            autoFocus
+                            autoCapitalize="sentences"
+                            style={{
+                                color: theme.ink,
+                                fontFamily: fontFor(400, locale),
+                                fontSize: 16,
+                                lineHeight: 22,
+                                borderRadius: RADIUS,
+                                backgroundColor: theme.surface,
+                                padding: 12,
+                                minHeight: 64,
+                                textAlignVertical: 'top',
+                                ...contentTextStyle(editDraft),
+                            }}
+                        />
+                        <View style={{ flexDirection: 'row', gap: 8 }}>
+                            <ActionButton
+                                label={t('post_comment_save_action')}
+                                disabled={busy || editDraft.trim() === ''}
+                                onPress={onSaveEdit}
+                            />
+                            <ActionButton
+                                label={t('common_cancel')}
+                                variant="ghost"
+                                onPress={onCancelEdit}
+                            />
+                        </View>
                     </View>
-                </View>
-            ) : (
-                <>
+                ) : (
                     <Text
+                        selectable
                         style={{
                             color: resolved ? theme.muted : theme.ink,
+                            fontFamily: fontFor(400, locale),
                             fontSize: 15,
                             lineHeight: 21,
-                            marginTop: 3,
+                            marginTop: 2,
                             ...contentTextStyle(comment.body),
                         }}>
                         {comment.body}
                     </Text>
-                    {canWrite ? (
-                        confirmingDelete ? (
-                            <View style={{ flexDirection: 'row', gap: 14, marginTop: 6 }}>
-                                <Pressable onPress={onDelete} disabled={busy}>
-                                    <Text style={{ ...controlStyle, color: theme.danger }}>
-                                        {t('post_comment_delete_action')}
-                                    </Text>
-                                </Pressable>
-                                <Pressable onPress={onCancelDelete}>
-                                    <Text style={controlStyle}>{t('common_cancel')}</Text>
-                                </Pressable>
-                            </View>
-                        ) : (
-                            <View
-                                style={{
-                                    flexDirection: 'row',
-                                    flexWrap: 'wrap',
-                                    gap: 14,
-                                    marginTop: 6,
-                                }}>
-                                {own ? (
-                                    <>
-                                        <Pressable onPress={onStartEdit}>
-                                            <Text style={controlStyle}>
-                                                {t('post_comment_edit_action')}
-                                            </Text>
-                                        </Pressable>
-                                        <Pressable onPress={onAskDelete}>
-                                            <Text style={controlStyle}>
-                                                {t('post_comment_delete_action')}
-                                            </Text>
-                                        </Pressable>
-                                    </>
-                                ) : null}
-                                <Pressable onPress={onToggleResolved} disabled={busy}>
-                                    <Text style={controlStyle}>
-                                        {resolved
-                                            ? t('post_comment_reopen_action')
-                                            : t('post_comment_resolve_action')}
-                                    </Text>
-                                </Pressable>
-                            </View>
-                        )
-                    ) : null}
-                </>
-            )}
+                )}
+            </View>
+            {canWrite && !editing ? (
+                <Menu
+                    label={`${t('pub_more_actions')}: ${comment.authorName}`}
+                    disabled={busy}
+                    groups={[
+                        changes,
+                        own
+                            ? [
+                                  {
+                                      id: 'delete',
+                                      icon: 'trash',
+                                      destructive: true,
+                                      label: t('post_comment_delete_action'),
+                                      onPress: onDelete,
+                                  },
+                              ]
+                            : [],
+                    ]}
+                    style={{
+                        width: 44,
+                        height: 44,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                    }}>
+                    <SolarIcon name="dots" color={theme.muted} size={20} />
+                </Menu>
+            ) : null}
         </View>
     )
 }

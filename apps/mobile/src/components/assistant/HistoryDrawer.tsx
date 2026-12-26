@@ -28,7 +28,7 @@ import { queryCache, queryKeys } from '../../lib/query-cache'
 import { useApp } from '../../lib/state'
 import { studioKey, type StudioMessageKey } from '../../lib/studio-messages'
 import { contentTextStyle } from '../../lib/text-direction'
-import { fontFor, RADIUS_SM } from '../../lib/theme'
+import { circle, fontFor, RADIUS } from '../../lib/theme'
 import { SolarIcon, type IconName } from '../Icon'
 import { ActionButton } from '../primitives/ActionButton'
 import { Menu } from '../primitives/Menu'
@@ -60,6 +60,7 @@ export function HistoryDrawer({
     onClose,
     onSelect,
     onNew,
+    inside = false,
     children,
 }: {
     readonly visible: boolean
@@ -75,11 +76,14 @@ export function HistoryDrawer({
     readonly onClose: () => void
     readonly onSelect: (id: string | null, messageId?: string) => void
     readonly onNew: () => void
+    /** In a part of the screen, away from its edges. */
+    readonly inside?: boolean
     readonly children: ReactNode
 }) {
     const { say, t, theme, locale, rtl, connection } = useApp()
     const router = useRouter()
-    const insets = useSafeAreaInsets()
+    const edges = useSafeAreaInsets()
+    const insets = inside ? { top: 0, bottom: 0 } : edges
     const width = Math.min(360, useWindowDimensions().width * 0.86)
     const [search, setSearch] = useState('')
     const [found, setFound] = useState<readonly FoundConversation[] | null>(null)
@@ -173,7 +177,7 @@ export function HistoryDrawer({
                     style={{
                         minHeight: 46,
                         paddingHorizontal: 12,
-                        borderRadius: RADIUS_SM,
+                        borderRadius: RADIUS,
                         backgroundColor: theme.recessed,
                         color: theme.ink,
                         fontFamily: fontFor(400, locale),
@@ -188,7 +192,7 @@ export function HistoryDrawer({
                 style={{
                     flexDirection: 'row',
                     alignItems: 'center',
-                    borderRadius: RADIUS_SM,
+                    borderRadius: RADIUS,
                     backgroundColor: id === current ? theme.selected : 'transparent',
                 }}>
                 <Pressable
@@ -220,10 +224,12 @@ export function HistoryDrawer({
                             <View
                                 accessibilityLabel={t('assistant_approval_title')}
                                 style={{
-                                    width: 8,
-                                    height: 8,
-                                    borderRadius: 4,
-                                    backgroundColor: theme.attention,
+                                    width: 11,
+                                    height: 11,
+                                    borderRadius: circle(11),
+                                    borderWidth: 1.5,
+                                    borderColor: theme.highlightRing,
+                                    backgroundColor: theme.highlight,
                                 }}
                             />
                         ) : null}

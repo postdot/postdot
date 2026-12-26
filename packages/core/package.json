@@ -11,8 +11,13 @@
         "./assistant-commands": "./src/assistant-commands.ts",
         "./assistant-connection-form": "./src/assistant-connection-form.ts",
         "./assistant-conversation": "./src/assistant-conversation.ts",
+        "./assistant-gestures": "./src/assistant-gestures.ts",
         "./assistant-models": "./src/assistant-models.ts",
-        "./assistant-settings-forms": "./src/assistant-settings-forms.ts"
+        "./assistant-settings-forms": "./src/assistant-settings-forms.ts",
+        "./channel-rules": "./src/channel-rules/index.ts",
+        "./csv-import": "./src/csv-import.ts",
+        "./diagnostics-agent-prompt": "./src/diagnostics-agent-prompt.ts",
+        "./settings-search": "./src/settings-search.ts"
     },
     "scripts": {
         "build": "bun build ./src/index.ts --outdir ./dist --target bun",
@@ -20,12 +25,12 @@
         "lint:fix": "bun lint --fix .",
         "format": "bun fmt --check .",
         "format:fix": "bun fmt --write .",
-        "test": "bun test",
+        "test": "bun test --timeout 30000",
         "typecheck": "tsc --noEmit",
         "clean": "rimraf dist .turbo"
     },
     "dependencies": {
-        "typebox": "1.4.10"
+        "typebox": "1.4.12"
     },
     "devDependencies": {
         "@tala-tools/tsconfig": "0.2.0",

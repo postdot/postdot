@@ -488,6 +488,22 @@ export function requiredApiKeyCapability(
                 return 'instance:admin'
             return null
         }
+        // Keys list, make, schedule and delete backups. Whatever shows a backup or puts one
+        // in place asks a person for their password, so it fails closed here.
+        if (segments[2] === 'backups') {
+            if (segments.length === 3 && ['GET', 'PUT', 'POST'].includes(normalizedMethod))
+                return 'instance:admin'
+            if (segments.length === 4 && segments[3] === 'history' && normalizedMethod === 'GET')
+                return 'instance:admin'
+            if (
+                segments.length === 4 &&
+                // The bucket and a prepared restore are not backups, which end with .tar.
+                !['bucket', 'check'].includes(segments[3]!) &&
+                normalizedMethod === 'DELETE'
+            )
+                return 'instance:admin'
+            return null
+        }
         if (segments[2] === 'media') {
             if (segments.length === 3 && (normalizedMethod === 'GET' || normalizedMethod === 'PUT'))
                 return 'instance:admin'
@@ -758,6 +774,9 @@ export function requiredApiKeyCapability(
         return null
     }
 
+    if (resource === 'past-posts')
+        return detail.length === 0 && normalizedMethod === 'GET' ? 'project:read' : null
+
     if (resource === 'links-page') {
         if (detail.length === 0 && normalizedMethod === 'GET') return 'project:read'
         if (detail.length === 0 && normalizedMethod === 'PUT') return 'project:manage'
@@ -876,6 +895,15 @@ export function requiredApiKeyCapability(
         ) {
             return 'channel:manage'
         }
+
+        // An import writes posts, as a file of posts does; undoing it takes them away for good.
+        if (detail[1] === 'past-posts' && detail.length === 2) {
+            if (normalizedMethod === 'GET') return 'project:read'
+            if (normalizedMethod === 'POST') return 'publication:manage'
+            return normalizedMethod === 'DELETE' ? 'publication:permanently_delete' : null
+        }
+        if (detail.length === 3 && detail[1] === 'past-posts' && detail[2] === 'stop')
+            return normalizedMethod === 'POST' ? 'publication:manage' : null
 
         // Accepting the provider GIF terms is an installation administrator decision, so a
         // delegated key only ever reads the switch.
@@ -1242,6 +1270,8 @@ export function requiredApiKeyCapability(
     if (resource === 'analytics') {
         if (detail.length === 0 && normalizedMethod === 'GET') return 'project:read'
         if (detail.length === 1 && detail[0] === 'top-publications' && normalizedMethod === 'GET')
+            return 'project:read'
+        if (detail.length === 1 && detail[0] === 'export.csv' && normalizedMethod === 'GET')
             return 'project:read'
         if (detail.length === 1 && detail[0] === 'engagement' && normalizedMethod === 'GET')
             return 'project:read'

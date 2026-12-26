@@ -14,6 +14,7 @@ import { Checkbox } from '@postdot/ui/components/checkbox'
 import { Textarea } from '@postdot/ui/components/textarea'
 import { useState, type ReactNode } from 'react'
 
+import { AssistantGesture } from '@/components/assistant-gesture'
 import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
 import {
     assistantMemoryPreferencesPath,
@@ -106,7 +107,10 @@ export function MemoryApprovalCard({
                 aria-label={m.memory_card_forget_title()}
                 data-memory-card="forget"
                 className="mt-4 rounded-md bg-surface-raised p-3">
-                <h3 className="text-sm font-medium">{m.memory_card_forget_title()}</h3>
+                <div className="flex min-h-9 items-center gap-2.5 [--gesture-hole:var(--surface-raised)]">
+                    <AssistantGesture gesture="waiting" />
+                    <h3 className="text-sm font-medium">{m.memory_card_forget_title()}</h3>
+                </div>
                 <ul className="mt-2 space-y-1 text-sm">
                     {(snapshot.forget ?? []).map(entry => (
                         <li key={entry.id} className="break-words">
@@ -169,7 +173,10 @@ export function MemoryApprovalCard({
             aria-label={title}
             data-memory-card={guideline ? 'guideline' : 'remember'}
             className="mt-4 rounded-md bg-surface-raised p-3">
-            <h3 className="text-sm font-medium">{title}</h3>
+            <div className="flex min-h-9 items-center gap-2.5 [--gesture-hole:var(--surface-raised)]">
+                <AssistantGesture gesture="waiting" />
+                <h3 className="text-sm font-medium">{title}</h3>
+            </div>
             {snapshot.optIn === undefined ? null : (
                 <p className="mt-1 text-sm text-muted-foreground">
                     {m.memory_card_opt_in_explanation()}

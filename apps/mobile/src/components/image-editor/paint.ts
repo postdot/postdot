@@ -21,6 +21,7 @@ import {
     PATH_MITER,
     tracePath,
     type PathLayer,
+    type PathPoint,
     type BlurLayer,
     type CropState,
     type Frame,
@@ -192,15 +193,19 @@ function paintLayer(canvas: SkCanvas, layer: Exclude<Layer, BlurLayer>, imageFor
 
 const CAPS = { round: StrokeCap.Round, butt: StrokeCap.Butt, square: StrokeCap.Square }
 
-function paintPath(canvas: SkCanvas, layer: PathLayer): void {
+export function curveOf(points: readonly PathPoint[], closed: boolean) {
     const outline = Skia.PathBuilder.Make()
-    tracePath(boxPath(layer), layer.closed, {
+    tracePath(points, closed, {
         moveTo: (x, y) => void outline.moveTo(x, y),
         lineTo: (x, y) => void outline.lineTo(x, y),
         bezierCurveTo: (ax, ay, bx, by, x, y) => void outline.cubicTo(ax, ay, bx, by, x, y),
         closePath: () => void outline.close(),
     })
-    const path = outline.build()
+    return outline.build()
+}
+
+function paintPath(canvas: SkCanvas, layer: PathLayer): void {
+    const path = curveOf(boxPath(layer), layer.closed)
     if (layer.fill !== null) canvas.drawPath(path, fillPaint(layer.fill))
     if (layer.stroke === null || layer.strokeWidth <= 0) return
     const paint = strokePaint(layer.stroke, layer.strokeWidth)

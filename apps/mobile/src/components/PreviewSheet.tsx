@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { useApp } from '../lib/state'
 import { ChannelTabs } from './ChannelTabs'
 import { PostPreview, type PreviewChannel, type PreviewPicture } from './PostPreview'
-import { BottomSheet } from './primitives/BottomSheet'
+import { SubPage } from './primitives/SubPage'
 
 export interface PreviewedChannel extends PreviewChannel {
     readonly id: string
@@ -36,7 +36,7 @@ export function PreviewSheet({
     }, [visible, first])
     const channel = channels.find(({ id }) => id === chosen) ?? channels[0]
     return (
-        <BottomSheet visible={visible} onClose={onClose} title={say('publication_new_preview')}>
+        <SubPage visible={visible} onClose={onClose} title={say('publication_new_preview')}>
             {channels.length > 1 && channel !== undefined ? (
                 <ChannelTabs
                     tabs={channels.map(({ id, name, profileId }) => ({
@@ -58,6 +58,6 @@ export function PreviewSheet({
                     emojis={emojis}
                 />
             )}
-        </BottomSheet>
+        </SubPage>
     )
 }

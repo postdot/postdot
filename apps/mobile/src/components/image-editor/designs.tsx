@@ -5,6 +5,7 @@ import { FlatList, Pressable, RefreshControl, ScrollView, Text, View } from 'rea
 
 import { isAuthenticationError } from '../../lib/api'
 import { askBefore } from '../../lib/ask'
+import { saveDesignFile, type DesignFileKind } from '../../lib/design-files'
 import {
     deleteDesign,
     designPreviewSource,
@@ -13,9 +14,11 @@ import {
 } from '../../lib/image-designs'
 import { editImage } from '../../lib/image-editing'
 import { queryCache, queryKeys } from '../../lib/query-cache'
+import { refusalWord } from '../../lib/refusals'
+import { canShareOut } from '../../lib/share'
 import { useApp } from '../../lib/state'
 import { contentTextStyle } from '../../lib/text-direction'
-import { fontFor, RADIUS_SM } from '../../lib/theme'
+import { fontFor, RADIUS } from '../../lib/theme'
 import { useCachedQuery } from '../../lib/use-query'
 import { SolarIcon } from '../Icon'
 import { ActionButton } from '../primitives/ActionButton'
@@ -24,6 +27,8 @@ import type { MenuProps } from '../primitives/menu-types'
 import { SearchField } from '../primitives/SearchField'
 import { showToast } from '../Toast'
 import { EmptyState, ErrorBanner, LoadingRow } from '../ui'
+
+type Say = ReturnType<typeof useApp>['say']
 
 function useDesignsQuery(wanted = true) {
     const { client, projectId } = useApp()
@@ -35,6 +40,28 @@ function useDesignsQuery(wanted = true) {
 
 export const useDesigns = (wanted = true): readonly ImageDesign[] =>
     useDesignsQuery(wanted).data ?? []
+
+/** The files a design can leave as, for the menus that offer them. */
+export function designFileItems(
+    say: Say,
+    choose: (kind: DesignFileKind) => void
+): MenuProps['groups'][number] {
+    if (!canShareOut()) return []
+    return [
+        {
+            id: 'svg',
+            icon: 'download',
+            label: say('image_design_svg_label'),
+            onPress: () => choose('svg'),
+        },
+        {
+            id: 'postdot',
+            icon: 'download',
+            label: say('image_design_file_label'),
+            onPress: () => choose('postdot'),
+        },
+    ]
+}
 
 /** One design: its picture and its name. */
 function DesignTile({
@@ -70,7 +97,7 @@ function DesignTile({
                 style={{
                     width: '100%',
                     aspectRatio: 4 / 3,
-                    borderRadius: RADIUS_SM,
+                    borderRadius: RADIUS,
                     backgroundColor: theme.recessed,
                 }}
             />
@@ -162,7 +189,7 @@ export function DesignRow({
  * menu beside its name says what else it can do.
  */
 export function DesignsLibrary() {
-    const { say, t, theme, client, projectId, expireSession } = useApp()
+    const { say, t, theme, client, connection, projectId, expireSession } = useApp()
     const query = useDesignsQuery()
     const [search, setSearch] = useState('')
     const [busy, setBusy] = useState(false)
@@ -182,6 +209,19 @@ export function DesignsLibrary() {
         } finally {
             setBusy(false)
             queryCache.invalidate(queryKeys.imageDesigns(projectId))
+        }
+    }
+
+    async function saveToPhone(design: ImageDesign, kind: DesignFileKind) {
+        if (connection === null || busy) return
+        setBusy(true)
+        try {
+            if (await saveDesignFile(connection, design, kind)) showToast(say('editor_saved'))
+        } catch (caught) {
+            if (isAuthenticationError(caught)) void expireSession()
+            else showToast(say(refusalWord(caught)))
+        } finally {
+            setBusy(false)
         }
     }
 
@@ -278,6 +318,7 @@ export function DesignsLibrary() {
                                                 ),
                                         },
                                     ],
+                                    designFileItems(say, kind => void saveToPhone(design, kind)),
                                     [
                                         {
                                             id: 'delete',

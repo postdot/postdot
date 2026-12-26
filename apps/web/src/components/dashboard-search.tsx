@@ -1,3 +1,4 @@
+import { foldSearchText } from '@postdot/core/settings-search'
 import { Button } from '@postdot/ui/components/button'
 import {
     Command,
@@ -39,12 +40,7 @@ import { api, type ProjectMemberRole } from '@/lib/api'
 import { useDashboardGlobal } from '@/lib/dashboard-context'
 import { canUseFirstRunChecklist } from '@/lib/first-run-checklist'
 import { createPageShortcutGuard } from '@/lib/page-shortcut'
-import {
-    foldSearchText,
-    listSettingsPages,
-    searchSettings,
-    type SettingsViewer,
-} from '@/lib/settings-search'
+import { listSettingsPages, searchSettings, type SettingsViewer } from '@/lib/settings-search'
 import {
     getAppShortcuts,
     getShortcutCategoryTitle,

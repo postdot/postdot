@@ -236,7 +236,6 @@ function ring(x: number, y: number, rx: number, ry: number) {
 const photoSizes = {
     bay: [1800, 1200],
     boats: [900, 589],
-    lighthouse: [1920, 1080],
     'low-tide': [960, 640],
     wake: [720, 608],
 } as const
@@ -276,14 +275,14 @@ function featureDesigns(filters: Readonly<Record<string, object>>): Record<strin
     const word = (text: string, typeface: string, fontSize: number, more: object) =>
         add({ kind: 'text', text, typeface, fontSize, color: '#1f2a2e', ...more })
     const announcement = (width: number, height: number, size: number): DesignChange[] => [
-        { do: 'page', width, height, color: '#0d1f29' },
-        add(covering('lighthouse', { x: 0, y: 0, width, height }, { x: 0.53, y: 0.5 })),
-        word('Night\nwatch', 'lora', size, {
+        { do: 'page', width, height, color: '#3f4a4d' },
+        add(covering('bay', { x: 0, y: 0, width, height }, { x: 0.4, y: 0.5 })),
+        word('Open\nshore', 'lora', size, {
             color: '#ffffff',
             weight: 600,
             lineHeight: 1,
             x: size * 0.45,
-            y: height - size * 2.5,
+            y: size * 0.4,
         }),
     ]
     const strips = ['none', 'vivid', 'golden', 'faded', 'mono', 'noir']

@@ -3,8 +3,13 @@ import { useCallback, useEffect, useState } from 'react'
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
+import {
+    useScopeChoice,
+    useScopeName,
+    type OpenScope,
+} from '../components/assistant/use-scope-choice'
 import { SolarIcon } from '../components/Icon'
-import { ActionButton } from '../components/primitives/ActionButton'
+import { Menu } from '../components/primitives/Menu'
 import { EmptyState, ErrorBanner, LoadingRow } from '../components/ui'
 import {
     createSharedConversation,
@@ -16,11 +21,13 @@ import {
     type AssistantBlockKind,
     type SharedConversationListItem,
 } from '../lib/assistant'
+import { scopeBody } from '../lib/conversation-scope'
 import { formatDateTime } from '../lib/dates'
+import { formatList } from '../lib/list-format'
 import { queryCache, queryKeys } from '../lib/query-cache'
 import { useApp } from '../lib/state'
 import { contentTextStyle } from '../lib/text-direction'
-import { fontFor, RADIUS_SM } from '../lib/theme'
+import { fontFor, RADIUS } from '../lib/theme'
 import { useCachedQuery } from '../lib/use-query'
 
 /**
@@ -59,30 +66,41 @@ export function AssistantScreen({ onClose }: { readonly onClose: () => void }) {
     const block: AssistantBlockKind | null = createBlock ?? assistantBlockKind(conversations.error)
     const rows = conversations.data ?? null
 
-    const startConversation = useCallback(async () => {
-        if (client === null || projectId === null || creating) return
-        setCreating(true)
-        setCreateFailed(false)
-        setCreateBlock(null)
-        try {
-            const created = await createSharedConversation(client, {
-                title: t('assistant_new'),
-                projectId,
-            })
-            queryCache.invalidate(queryKeys.assistantConversations(projectId))
-            router.push(`/assistant/${encodeURIComponent(created.id)}`)
-        } catch (caught) {
-            if (isAuthenticationError(caught)) {
-                void expireSession()
-                return
+    const startConversation = useCallback(
+        async (scope: OpenScope) => {
+            if (client === null || projectId === null || creating) return
+            setCreating(true)
+            setCreateFailed(false)
+            setCreateBlock(null)
+            try {
+                const created = await createSharedConversation(client, {
+                    title: t('assistant_new'),
+                    scope: scopeBody(scope),
+                })
+                queryCache.invalidate(queryKeys.assistantConversations(projectId))
+                router.push(`/assistant/${encodeURIComponent(created.id)}`)
+            } catch (caught) {
+                if (isAuthenticationError(caught)) {
+                    void expireSession()
+                    return
+                }
+                const kind = assistantBlockKind(caught)
+                if (kind !== null) setCreateBlock(kind)
+                else setCreateFailed(true)
+            } finally {
+                setCreating(false)
             }
-            const kind = assistantBlockKind(caught)
-            if (kind !== null) setCreateBlock(kind)
-            else setCreateFailed(true)
-        } finally {
-            setCreating(false)
-        }
-    }, [client, projectId, creating, expireSession, router, t])
+        },
+        [client, projectId, creating, expireSession, router, t]
+    )
+
+    const nameOf = useScopeName()
+    const scopes = useScopeChoice({
+        projectId,
+        current: null,
+        submit: say('shared_start_shared'),
+        onChoose: scope => void startConversation(scope),
+    })
 
     function openConversation(item: SharedConversationListItem) {
         router.push(`/assistant/${encodeURIComponent(item.id)}`)
@@ -110,7 +128,7 @@ export function AssistantScreen({ onClose }: { readonly onClose: () => void }) {
                         height: 48,
                         alignItems: 'center',
                         justifyContent: 'center',
-                        borderRadius: RADIUS_SM,
+                        borderRadius: RADIUS,
                         opacity: pressed ? 0.6 : 1,
                     })}>
                     <SolarIcon
@@ -147,13 +165,33 @@ export function AssistantScreen({ onClose }: { readonly onClose: () => void }) {
             ) : (
                 <View style={{ flex: 1 }}>
                     <View style={{ paddingHorizontal: 16, paddingTop: 8 }}>
-                        <ActionButton
-                            label={creating ? t('common_loading') : t('assistant_new')}
-                            icon="plus"
-                            loading={creating}
-                            disabled={creating}
-                            onPress={() => void startConversation()}
-                        />
+                        <Menu
+                            label={t('assistant_new')}
+                            groups={[scopes.items]}
+                            disabled={creating || scopes.items.length === 0}
+                            style={{ alignSelf: 'stretch' }}>
+                            <View
+                                style={{
+                                    flexDirection: 'row',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    gap: 8,
+                                    minHeight: 48,
+                                    borderRadius: RADIUS,
+                                    backgroundColor: theme.action,
+                                    opacity: creating ? 0.6 : 1,
+                                }}>
+                                <SolarIcon name="plus" color={theme.actionInk} size={20} />
+                                <Text
+                                    style={{
+                                        color: theme.actionInk,
+                                        fontFamily: fontFor(600, locale),
+                                        fontSize: 15,
+                                    }}>
+                                    {creating ? t('common_loading') : t('assistant_new')}
+                                </Text>
+                            </View>
+                        </Menu>
                         {createFailed ? (
                             <View style={{ marginTop: 12 }}>
                                 <ErrorBanner message={t('pub_action_failed')} />
@@ -227,11 +265,14 @@ export function AssistantScreen({ onClose }: { readonly onClose: () => void }) {
                                                 fontFamily: fontFor(400, locale),
                                                 fontSize: 13,
                                             }}>
-                                            {formatDateTime(
-                                                locale,
-                                                item.lastActivityAt,
-                                                projectTimeZone
-                                            )}
+                                            {formatList(locale, [
+                                                nameOf(item.scope),
+                                                formatDateTime(
+                                                    locale,
+                                                    item.lastActivityAt,
+                                                    projectTimeZone
+                                                ),
+                                            ])}
                                         </Text>
                                     </Pressable>
                                 ))}
@@ -240,6 +281,7 @@ export function AssistantScreen({ onClose }: { readonly onClose: () => void }) {
                     )}
                 </View>
             )}
+            {scopes.sheet}
         </SafeAreaView>
     )
 }

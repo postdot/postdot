@@ -26,12 +26,13 @@ import { AssistantApproval } from '../components/assistant-approval'
 import { AssistantBlocks } from '../components/assistant-blocks'
 import { Composer } from '../components/assistant/Composer'
 import { CommandPanel, MentionPanel } from '../components/assistant/ComposerPanel'
+import { Gesture } from '../components/assistant/Gesture'
 import { HistoryDrawer } from '../components/assistant/HistoryDrawer'
 import { Markdown } from '../components/assistant/Markdown'
 import { MemoryApproval, memorySnapshot } from '../components/assistant/MemoryApproval'
 import { ModelMark } from '../components/assistant/ModelMark'
 import { ModelSheet, reasoningName } from '../components/assistant/ModelSheet'
-import { LiveStep, ReasoningStep, ToolStep } from '../components/assistant/Steps'
+import { AnswerStep, LiveStep, ReasoningStep, ToolStep } from '../components/assistant/Steps'
 import { UsageKey } from '../components/assistant/Usage'
 import { useDictation } from '../components/assistant/use-dictation'
 import { PostdotLogo } from '../components/brand/PostdotLogo'
@@ -65,6 +66,7 @@ import {
 } from '../lib/assistant-chat'
 import { answerComposer, takeAssistantPrompt } from '../lib/assistant-handoff'
 import { streamConversation } from '../lib/assistant-stream'
+import { editImage, type OpenDesign } from '../lib/image-editing'
 import { pickedMediaFile } from '../lib/media-attachments'
 import { chooseFromPhone, takeWithCamera, type PhoneMedia } from '../lib/phone-media'
 import { invalidateProjectQueries, queryCache, queryKeys } from '../lib/query-cache'
@@ -72,7 +74,7 @@ import { seedComposer } from '../lib/share'
 import { useApp } from '../lib/state'
 import { studioKey } from '../lib/studio-messages'
 import { contentTextStyle } from '../lib/text-direction'
-import { fontFor, RADIUS_SHEET, RADIUS_SM } from '../lib/theme'
+import { fontFor, RADIUS } from '../lib/theme'
 import { useCachedQuery } from '../lib/use-query'
 import { MediaLibraryPickerSheet } from './MediaScreen'
 
@@ -134,7 +136,7 @@ function Round({
                 height: 48,
                 alignItems: 'center',
                 justifyContent: 'center',
-                borderRadius: RADIUS_SM,
+                borderRadius: RADIUS,
                 opacity: pressed ? 0.6 : 1,
             })}>
             <SolarIcon name={icon} color={theme.ink} size={22} />
@@ -145,16 +147,18 @@ function Round({
 /**
  * The assistant, as the person has it in Studio: it opens ready to be written to, with the
  * earlier conversations in a drawer, the model on top and everything that goes in a message in
- * one place at the bottom.
+ * one place at the bottom. The image editor shows it beside a design, in a part of the screen.
  */
 export function AssistantChatScreen({
     onClose,
     initialConversationId = null,
     initialMessageId = null,
+    openDesign,
 }: {
     readonly onClose: () => void
     readonly initialConversationId?: string | null
     readonly initialMessageId?: string | null
+    readonly openDesign?: OpenDesign
 }) {
     const app = useApp()
     const { say, t, theme, locale, client, connection, projectId, projects, expireSession } = app
@@ -173,6 +177,8 @@ export function AssistantChatScreen({
     const [sending, setSending] = useState(false)
     const [asked, setAsked] = useState<{ readonly text: string; readonly at: number } | null>(null)
     const [stopping, setStopping] = useState(false)
+    /** The person ended this answer: it is over, not done. */
+    const stopped = useRef(false)
     const [problem, setProblem] = useState<string | null>(null)
     const [choice, setChoice] = useState<ModelChoice | null>(null)
     const [drawer, setDrawer] = useState(false)
@@ -186,6 +192,19 @@ export function AssistantChatScreen({
     const [target, setTarget] = useState<string | null>(initialMessageId)
     const list = useRef<FlatList<TranscriptRow>>(null)
     const atEnd = useRef(initialMessageId === null)
+    /** Only a finger leaves the end: an answer that grows or shrinks moves the list too. */
+    const dragged = useRef(false)
+    /**
+     * The new size is told before the native view has it: go to the end now, and once more when it
+     * is on screen. The native view is asked, because the list reckons with its footer of before.
+     */
+    const followEnd = () => {
+        const go = () => {
+            if (atEnd.current) list.current?.getScrollResponder()?.scrollToEnd({ animated: false })
+        }
+        go()
+        setTimeout(go, 60)
+    }
     const appliedInitial = useRef<string | null>(
         initialConversationId === null ? null : `${initialConversationId}:${initialMessageId ?? ''}`
     )
@@ -260,6 +279,21 @@ export function AssistantChatScreen({
                 : undefined
         )
     }, [entries, activity, reasoningPartial])
+    // It only grows during a conversation: another number says there may be something to read.
+    const designChanges =
+        openDesign?.id == null
+            ? ''
+            : `${conversationId}:${
+                  entries.filter(
+                      ({ block }) =>
+                          block?.kind === 'image-design' && block.designId === openDesign.id
+                  ).length
+              }`
+    const tellEditor = useRef(openDesign?.onTalk)
+    tellEditor.current = openDesign?.onTalk
+    useEffect(() => {
+        tellEditor.current?.({ conversationId, changes: designChanges, working })
+    }, [conversationId, designChanges, working])
     const moves = useMemo(() => assistantProjectChanges(entries, projectId), [entries, projectId])
     // Only the last question can still be answered, and what was answered shows it.
     const openChoice = [...entries]
@@ -348,17 +382,23 @@ export function AssistantChatScreen({
         const key = `${initialConversationId}:${initialMessageId ?? ''}`
         if (appliedInitial.current === key) return
         appliedInitial.current = key
+        // The editor only repeats the conversation that began here.
+        if (initialMessageId === null && initialConversationId === conversationId) return
         open(initialConversationId, initialMessageId ?? undefined)
-    }, [initialConversationId, initialMessageId, open])
+    }, [initialConversationId, initialMessageId, conversationId, open])
 
     async function send(text: string, choiceEntryId?: string) {
         if (connection === null || projectId === null || sending || state.running || gone) return
         if (text === '') return
         setProblem(null)
         setSending(true)
+        stopped.current = false
         setAsked({ text, at: Date.now() })
         atEnd.current = true
+        dragged.current = false
         try {
+            const designId = await openDesign?.keep()
+            if (designId === null) throw new Error('The open design could not be saved')
             let id = conversationId
             if (id === null) {
                 const created = await createConversation(connection, choice)
@@ -370,6 +410,7 @@ export function AssistantChatScreen({
                 text,
                 projectId,
                 ...(choiceEntryId === undefined ? {} : { choiceEntryId }),
+                ...(designId === undefined ? {} : { designId }),
             })
             if (choiceEntryId === undefined) {
                 setDraft('')
@@ -389,6 +430,7 @@ export function AssistantChatScreen({
     async function stop() {
         if (connection === null || conversationId === null || stopping) return
         setStopping(true)
+        stopped.current = true
         await stopAnswer(connection, conversationId).catch(fail)
         setStopping(false)
     }
@@ -534,10 +576,11 @@ export function AssistantChatScreen({
             onOpen={openDrawer}
             onClose={closeDrawer}
             onSelect={open}
-            onNew={() => open(null)}>
+            onNew={() => open(null)}
+            inside={openDesign !== undefined}>
             <SafeAreaView
                 style={{ flex: 1, backgroundColor: theme.background }}
-                edges={['top', 'bottom', 'left', 'right']}>
+                edges={openDesign ? [] : ['top', 'bottom', 'left', 'right']}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 4 }}>
                     <Round
                         icon="menu"
@@ -591,7 +634,10 @@ export function AssistantChatScreen({
                     <Round icon="close" label={t('common_close')} onPress={onClose} />
                 </View>
 
-                <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+                <KeyboardAvoidingView
+                    style={{ flex: 1 }}
+                    behavior="padding"
+                    enabled={openDesign === undefined}>
                     {!started ? (
                         <ScrollView
                             keyboardShouldPersistTaps="handled"
@@ -599,10 +645,10 @@ export function AssistantChatScreen({
                                 flexGrow: 1,
                                 justifyContent: 'center',
                                 alignItems: 'center',
-                                padding: 24,
-                                gap: 20,
+                                padding: openDesign ? 12 : 24,
+                                gap: openDesign ? 10 : 20,
                             }}>
-                            <PostdotLogo size={40} color={theme.ink} />
+                            <PostdotLogo size={openDesign ? 28 : 40} color={theme.ink} />
                             <Text
                                 accessibilityRole="header"
                                 style={{
@@ -610,10 +656,11 @@ export function AssistantChatScreen({
                                     textAlign: 'center',
                                     color: theme.ink,
                                     fontFamily: fontFor(600, locale),
-                                    fontSize: 22,
-                                    lineHeight: 30,
+                                    ...(openDesign
+                                        ? { fontSize: 17, lineHeight: 24 }
+                                        : { fontSize: 22, lineHeight: 30 }),
                                 }}>
-                                {say('assistant_empty')}
+                                {openDesign ? t('image_assistant_hint') : say('assistant_empty')}
                             </Text>
                             {status.data === undefined && status.error !== null ? (
                                 <ErrorBanner
@@ -655,15 +702,17 @@ export function AssistantChatScreen({
                             onScroll={({ nativeEvent }) => {
                                 const { contentOffset, contentSize, layoutMeasurement } =
                                     nativeEvent
-                                atEnd.current =
-                                    contentSize.height -
-                                        contentOffset.y -
-                                        layoutMeasurement.height <
-                                    120
+                                const left =
+                                    contentSize.height - contentOffset.y - layoutMeasurement.height
+                                if (left < 120) {
+                                    atEnd.current = true
+                                    dragged.current = false
+                                } else if (dragged.current) atEnd.current = false
                             }}
-                            onContentSizeChange={() => {
-                                if (atEnd.current) list.current?.scrollToEnd({ animated: false })
+                            onScrollBeginDrag={() => {
+                                dragged.current = true
                             }}
+                            onContentSizeChange={followEnd}
                             renderItem={({ item: row }) => {
                                 if ('kind' in row)
                                     return (
@@ -675,6 +724,12 @@ export function AssistantChatScreen({
                                     )
                                 if ('call' in row) return <ToolStep row={row} />
                                 const { entry } = row
+                                // The page beside the conversation shows it already.
+                                if (
+                                    entry.block?.kind === 'image-design' &&
+                                    entry.block.designId === openDesign?.id
+                                )
+                                    return null
                                 const moved = moves.before.get(entry.id)
                                 if (entry.role === 'user')
                                     return (
@@ -723,11 +778,23 @@ export function AssistantChatScreen({
                                                     router.push('/performance')
                                                 }
                                                 onUndoMemory={() => undo(entry.toolCallId)}
+                                                onOpenDesign={
+                                                    openDesign
+                                                        ? null
+                                                        : designId =>
+                                                              void editImage({
+                                                                  kind: 'design',
+                                                                  designId,
+                                                                  asCopy: false,
+                                                                  conversationId,
+                                                              })
+                                                }
                                             />
                                         ) : null}
                                         {entry.block || entry.text.trim() === '' ? null : (
                                             <AnswerActions
                                                 text={displayAssistantReferences(entry.text)}
+                                                forPost={openDesign === undefined}
                                             />
                                         )}
                                     </View>
@@ -740,6 +807,16 @@ export function AssistantChatScreen({
                                     {state.partial === '' ? null : (
                                         <Markdown text={state.partial} />
                                     )}
+                                    <AnswerStep
+                                        conversationId={conversationId}
+                                        running={state.running}
+                                        answering={state.partial !== ''}
+                                        completed={
+                                            state.failure === null &&
+                                            state.approvals.length === 0 &&
+                                            !stopped.current
+                                        }
+                                    />
                                     {/* Said before the message leaves: it would act in this project. */}
                                     {moves.next === undefined || working
                                         ? null
@@ -772,6 +849,9 @@ export function AssistantChatScreen({
                                     {state.failure !== null && !working ? (
                                         <View style={{ gap: 8 }}>
                                             <ErrorBanner
+                                                mark={
+                                                    <Gesture gesture="failed" on={theme.surface} />
+                                                }
                                                 message={
                                                     assistantModelUnavailable(state.failure)
                                                         ? say('assistant_model_unavailable_error')
@@ -793,7 +873,7 @@ export function AssistantChatScreen({
                         />
                     )}
 
-                    {!started && draft === '' && usable ? (
+                    {!started && draft === '' && usable && openDesign === undefined ? (
                         <ScrollView
                             horizontal
                             showsHorizontalScrollIndicator={false}
@@ -815,7 +895,7 @@ export function AssistantChatScreen({
                                         minHeight: 64,
                                         padding: 12,
                                         justifyContent: 'center',
-                                        borderRadius: RADIUS_SHEET,
+                                        borderRadius: RADIUS,
                                         borderCurve: 'continuous',
                                         backgroundColor: theme.recessed,
                                         opacity: pressed ? 0.7 : 1,
@@ -964,7 +1044,7 @@ export function AssistantChatScreen({
                                                 alignItems: 'center',
                                                 gap: 8,
                                                 paddingHorizontal: 10,
-                                                borderRadius: RADIUS_SM,
+                                                borderRadius: RADIUS,
                                                 backgroundColor: theme.recessed,
                                             }}>
                                             <SolarIcon
@@ -1041,7 +1121,7 @@ function Question({ text }: { readonly text: string }) {
                 maxWidth: '86%',
                 paddingHorizontal: 14,
                 paddingVertical: 10,
-                borderRadius: RADIUS_SHEET,
+                borderRadius: RADIUS,
                 borderCurve: 'continuous',
                 backgroundColor: theme.recessed,
             }}>
@@ -1061,7 +1141,14 @@ function Question({ text }: { readonly text: string }) {
 }
 
 /** Under an answer: take its words, or begin a post with them. */
-function AnswerActions({ text }: { readonly text: string }) {
+function AnswerActions({
+    text,
+    forPost,
+}: {
+    readonly text: string
+    /** Beside a design, a new post would leave it. */
+    readonly forPost: boolean
+}) {
     const { say, theme } = useApp()
     const router = useRouter()
     const key = (icon: IconName, label: string, onPress: () => void) => (
@@ -1085,15 +1172,17 @@ function AnswerActions({ text }: { readonly text: string }) {
             {key('copy', say('common_copy'), () => {
                 void Clipboard.setStringAsync(text).then(() => showToast(say('two_factor_copied')))
             })}
-            {key('pen', say('nav_new_publication'), () => {
-                // Asked from a composer: the answer goes back to that one.
-                if (answerComposer(text)) {
-                    router.back()
-                    return
-                }
-                seedComposer({ text, files: [] })
-                router.push({ pathname: '/compose', params: { shared: String(Date.now()) } })
-            })}
+            {!forPost
+                ? null
+                : key('pen', say('nav_new_publication'), () => {
+                      // Asked from a composer: the answer goes back to that one.
+                      if (answerComposer(text)) {
+                          router.back()
+                          return
+                      }
+                      seedComposer({ text, files: [] })
+                      router.push({ pathname: '/compose', params: { shared: String(Date.now()) } })
+                  })}
         </View>
     )
 }

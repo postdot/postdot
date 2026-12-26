@@ -2,7 +2,7 @@ import { View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { useApp } from '../../lib/state'
-import { RADIUS_SM } from '../../lib/theme'
+import { RADIUS } from '../../lib/theme'
 import { SolarIcon } from '../Icon'
 import { CreateMenu } from './CreateMenu'
 
@@ -18,7 +18,7 @@ export function CreateButton() {
                     height: 56,
                     alignItems: 'center',
                     justifyContent: 'center',
-                    borderRadius: RADIUS_SM,
+                    borderRadius: RADIUS,
                     borderCurve: 'continuous',
                     backgroundColor: theme.ink,
                 }}>

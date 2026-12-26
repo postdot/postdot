@@ -1,0 +1,88 @@
+---
+title: Página de links
+description: Dê aos seus perfis um único endereço que reúne seus links e mostra sempre seus posts mais recentes.
+---
+
+Instagram, TikTok e X deixam espaço para apenas um link no perfil. Uma página de links é para onde
+esse link pode levar: quem você é, os poucos endereços que importam e os posts que você acabou de
+publicar. O Postdot já conhece seus posts, então a página fica sempre atualizada sem ninguém precisar
+mantê-la.
+
+Cada projeto tem uma página. Ninguém consegue abri-la até que um proprietário do projeto a ative.
+
+## Criar a página
+
+1. Abra **Configurações do projeto** e depois **Página de links**.
+2. Confira o endereço. O Postdot sugere um a partir do nome do projeto, como
+   `postdot.example.com/l/field-notes`.
+3. Escreva um título e uma descrição curta. Sem título, a página mostra o nome do projeto. A imagem
+   dela é a do projeto.
+4. Escolha **Adicionar um link** para cada endereço que você quiser colocar. Um link abre uma página
+   web, um e-mail (`mailto:hello@example.com`) ou uma ligação (`tel:+33612345678`).
+5. Veja a prévia ao lado do formulário. Ela é a própria página, como os visitantes vão recebê-la.
+6. Ative **Página pública** e copie o endereço para os seus perfis.
+
+Arraste um link pela alça para movê-lo, ou selecione a alça e pressione as setas para cima e para
+baixo. O menu de um link também permite destacá-lo: ele passa a aparecer em cor cheia. Só é possível
+destacar um link por vez.
+
+## Escolher os posts
+
+A página mostra seus últimos 3, 6 ou 9 posts, ou nenhum. Um post que cita um endereço web leva a
+esse endereço, porque é isso que procura quem vem de um «link na bio». A pequena marca da rede leva
+ao próprio post. Um post publicado em vários canais aparece uma única vez.
+
+Escolha os canais a acompanhar em **Posts mais recentes**. Na primeira vez, seus canais públicos já
+vêm selecionados. Abra **Escolher posts** para ocultar um post ou manter um em primeiro lugar.
+
+<Callout title="Só o que já é público">
+    A página nunca mostra rascunhos, posts agendados, posts removidos da rede, posts só para
+    seguidores, não listados ou privados, nem posts sem endereço web. Canais lidos por um grupo
+    fechado, como Discord e Slack, não podem alimentar a página. Em um canal publicado manualmente,
+    informe o endereço do post ao marcá-lo como publicado.
+</Callout>
+
+Um post novo ou removido pode levar um minuto para aparecer.
+
+## Aparência
+
+A página segue a preferência clara ou escura de cada visitante, ou fica sempre clara ou escura.
+**Cor** usa sua cor de destaque como fundo. Todos os destaques mantêm o texto fácil de ler. Uma
+página escrita em árabe, persa, urdu ou hebraico corre da direita para a esquerda.
+
+A página não usa cookies nem scripts e não conta visitantes. Os mecanismos de busca são orientados a
+deixá-la de fora, a menos que você ative **Permitir mecanismos de busca**.
+
+## Mudar o endereço ou fechar a página
+
+Se você mudar o endereço, o antigo continua levando à sua página por 90 dias. Isso dá tempo de
+atualizar seus perfis.
+
+Desative **Página pública** para fechar a página. Quem visitar recebe na hora uma resposta de «não
+encontrado», e seus links continuam salvos.
+
+Para usar um domínio próprio, aponte-o para `/l/your-name` no proxy reverso na frente do Postdot.
+
+## Quem pode alterar
+
+| Papel        | Pode fazer                                                    |
+| ------------ | ------------------------------------------------------------- |
+| Visualizador | Ler as configurações da página                                |
+| Editor       | Alterar o texto, os links, os posts e a aparência             |
+| Proprietário | Tudo isso, ligar ou desligar a página e mudar o endereço dela |
+
+## No celular e na linha de comando
+
+No aplicativo móvel, abra **Configurações do projeto** e depois **Página de links**. Cada mudança é
+salva na hora, e o ícone de olho abre a página pública.
+
+Com a CLI, leia a página e envie sua revisão junto com o que mudar:
+
+```sh
+postdot projects links-page get
+postdot projects links-page save --revision 0 --name field-notes --content page.json
+postdot projects links-page save --revision 1 --enabled true
+```
+
+`postdot projects links-page preview --output page.html` grava a página em um arquivo sem salvar
+nada. A API e o MCP oferecem as mesmas ações; um agente pergunta antes de ativar a página.

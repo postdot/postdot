@@ -5,7 +5,7 @@ import { Pressable, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { useApp } from '../../lib/state'
-import { fontFor, RADIUS_SM, type Destination } from '../../lib/theme'
+import { type Destination, fontFor, RADIUS } from '../../lib/theme'
 import { BoldIcon, SolarIcon, type BoldIconName } from '../Icon'
 import { SearchOverlay } from '../SearchOverlay'
 import { CreateMenu } from './CreateMenu'
@@ -107,16 +107,16 @@ function NativeFeelingTabBar({ state, descriptors, emitter, navigateToTab }: Tab
                                         end: -14,
                                         minWidth: 18,
                                         height: 18,
-                                        borderRadius: RADIUS_SM,
+                                        borderRadius: RADIUS,
                                         alignItems: 'center',
                                         justifyContent: 'center',
                                         paddingHorizontal: 4,
-                                        backgroundColor: theme.attention,
+                                        backgroundColor: theme.highlight,
                                     }}>
                                     <Text
                                         style={{
-                                            color: theme.background,
-                                            fontFamily: fontFor(600, locale),
+                                            color: theme.highlightInk,
+                                            fontFamily: fontFor(700, locale),
                                             fontSize: 11,
                                             fontVariant: ['tabular-nums'],
                                         }}>
@@ -151,7 +151,7 @@ function NativeFeelingTabBar({ state, descriptors, emitter, navigateToTab }: Tab
                                           height: 40,
                                           alignItems: 'center',
                                           justifyContent: 'center',
-                                          borderRadius: RADIUS_SM,
+                                          borderRadius: RADIUS,
                                           borderCurve: 'continuous',
                                           backgroundColor: theme.ink,
                                       }}>

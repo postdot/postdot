@@ -388,7 +388,7 @@ export function NotificationInbox({ projectId, projects }: NotificationInboxProp
                     }>
                     <BellIcon aria-hidden="true" />
                     {unreadCount > 0 ? (
-                        <span className="absolute top-0.5 end-0.5 flex min-w-3.5 translate-x-1/4 -translate-y-1/4 items-center justify-center rounded-full bg-primary px-1 text-[0.6rem] leading-3.5 font-semibold text-primary-foreground tabular-nums rtl:-translate-x-1/4">
+                        <span className="absolute top-0.5 end-0.5 flex min-w-3.5 translate-x-1/4 -translate-y-1/4 items-center justify-center rounded-[4px] bg-highlight px-1 text-[0.6rem] leading-3.5 font-bold text-highlight-foreground ring-2 ring-surface-background tabular-nums rtl:-translate-x-1/4">
                             {unreadCount > 99 ? '99+' : unreadCount}
                         </span>
                     ) : null}
@@ -723,7 +723,15 @@ function NotificationItem({
                             </TooltipContent>
                         </Tooltip>
                     </div>
-                    {expanded && notification.body ? (
+                    {notification.kind === 'backup_failed' ? (
+                        // The page says why, in this language, and what to do about it.
+                        <Link
+                            className="mt-1 inline-block rounded-sm text-xs underline underline-offset-2 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            onClick={onClose}
+                            to="/dashboard/settings/backups">
+                            {m.installation_backups_title()}
+                        </Link>
+                    ) : expanded && notification.body ? (
                         <p className="mt-2 rounded-md bg-muted/40 px-2.5 py-2 text-xs leading-5 break-words text-foreground/90">
                             {notification.body}
                         </p>

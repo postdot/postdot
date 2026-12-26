@@ -140,11 +140,10 @@ export function AssistantHistory({ projectId }: { readonly projectId: string | n
 
     const pendingApproval = (
         <span
-            className="shrink-0 text-xs text-state-attention"
+            className="me-0.5 size-2 shrink-0 rounded-full bg-highlight ring-[1.5px] ring-highlight-ring"
             role="img"
-            aria-label={m.assistant_approval_title()}>
-            ●
-        </span>
+            aria-label={m.assistant_approval_title()}
+        />
     )
 
     return (

@@ -68,4 +68,7 @@ with tempfile.TemporaryDirectory(prefix="postdot-bootstrap-container-") as direc
         docker("exec", name, "bun", "-e", "const input = await Bun.file('/run/secrets/bootstrap.json').json(); const r = await fetch('http://localhost:3000/api/auth/sign-in/email', {method:'POST', headers:{'content-type':'application/json',origin:'http://localhost:3000'},body:JSON.stringify(input)}); if(!r.ok || (await r.json()).user.role !== 'admin') process.exit(1)")
     finally:
         docker("rm", "--force", name, success=False)
+        # The server keeps its backups in a private directory owned by its own user; open it so
+        # that the temporary directory can be removed.
+        docker("run", "--rm", "--user", "0", "--entrypoint", "chmod", *mounts, image["Id"], "-R", "a+rwX", "/data")
 print("Offline bootstrap, repeat/live refusal, administrator sign-in and CLI/API/image identity passed.")

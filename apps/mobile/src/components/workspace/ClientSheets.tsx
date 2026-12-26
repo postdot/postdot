@@ -7,7 +7,7 @@ import { formatList } from '../../lib/list-format'
 import { queryCache, queryKeys } from '../../lib/query-cache'
 import { useApp } from '../../lib/state'
 import { studioKey, type StudioMessageKey } from '../../lib/studio-messages'
-import { fontFor } from '../../lib/theme'
+import { fontFor, RADIUS } from '../../lib/theme'
 import { useCachedQuery } from '../../lib/use-query'
 import {
     clientHues,
@@ -60,7 +60,7 @@ export function ClientColorSheet({
                                 height: 56,
                                 alignItems: 'center',
                                 justifyContent: 'center',
-                                borderRadius: 8,
+                                borderRadius: RADIUS,
                                 borderWidth: 2,
                                 borderColor: chosen ? theme.accent : 'transparent',
                                 opacity: pressed ? 0.6 : 1,

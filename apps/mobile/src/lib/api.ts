@@ -21,6 +21,7 @@ import {
     type ProjectEngagement,
     type BestTimeResponse,
     type ProviderAnalyticsPage,
+    type WorkspaceAnalytics,
     type ProjectInboxComment,
     type ProjectInboxPage,
     type SendPublicationReplyBody,
@@ -37,6 +38,7 @@ import type {
     SharedMessage,
     SharedTurnStatus,
 } from './assistant'
+import type { SharedScopeBody } from './conversation-scope'
 import type { ProjectIdea } from './ideas'
 import {
     base64ToBytes,
@@ -47,7 +49,7 @@ import {
 } from './media-metadata'
 import { noteWrite } from './query-cache'
 import { reachability } from './reachability'
-import type { SearchResultItem } from './search'
+import type { SearchPerson, SearchResultItem } from './search'
 import type { ProjectPostPolicy, TrashedPost } from './trash'
 import type { ServerEmojiSet, SuggestedAccount } from './word-suggestions'
 
@@ -71,13 +73,22 @@ export class MobileApiError extends Error {
     readonly code: string
     /** What has to be settled first, when the server names it. */
     readonly blockers: readonly string[]
+    /** What the server's disk needed and has, when that is why it refused. */
+    readonly disk: { readonly neededBytes: number; readonly freeBytes: number } | null
 
-    constructor(status: number, code: string, message: string, blockers: readonly string[] = []) {
+    constructor(
+        status: number,
+        code: string,
+        message: string,
+        blockers: readonly string[] = [],
+        disk: MobileApiError['disk'] = null
+    ) {
         super(message)
         this.name = 'MobileApiError'
         this.status = status
         this.code = code
         this.blockers = blockers
+        this.disk = disk
     }
 }
 
@@ -407,7 +418,11 @@ export function parseApiError(status: number, value: unknown): MobileApiError {
     const blockers = Array.isArray(details?.blockers)
         ? details.blockers.filter((blocker): blocker is string => typeof blocker === 'string')
         : []
-    return new MobileApiError(status, code, message, blockers)
+    const disk =
+        typeof details?.neededBytes === 'number' && typeof details.freeBytes === 'number'
+            ? { neededBytes: details.neededBytes, freeBytes: details.freeBytes }
+            : null
+    return new MobileApiError(status, code, message, blockers, disk)
 }
 
 function parseCadenceWarnings(value: unknown): readonly CadenceWarning[] {
@@ -1346,14 +1361,30 @@ export async function setPublicationRecurrence(
     )
 }
 
-/** One provider's analytics observations for a publication (the assistant chart block). */
+/** Asks the network for the numbers of one published post, now. */
+export async function collectPostResults(
+    client: PostdotClient,
+    projectId: string,
+    provider: string,
+    body: { readonly channelId: string; readonly publicationId: string }
+): Promise<void> {
+    unwrap(
+        await client.api
+            .projects({ projectId })
+
+            .analytics.provider[provider].collect.post(body)
+    )
+}
+
+/** What was read of a published post, one line for each reading of each measure. */
 export async function listProviderAnalytics(
     client: PostdotClient,
     projectId: string,
     provider: string,
     options: {
         readonly postdotEntityId: string
-        readonly metricName: string
+        /** Every measure of the post without it. */
+        readonly metricName?: string
         readonly from?: number
         readonly to?: number
         readonly limit?: number
@@ -1367,7 +1398,7 @@ export async function listProviderAnalytics(
                     subjectType: 'content',
                     postdotEntityType: 'publication',
                     postdotEntityId: options.postdotEntityId,
-                    metricName: options.metricName,
+                    ...(options.metricName === undefined ? {} : { metricName: options.metricName }),
                     ...(options.from === undefined ? {} : { from: options.from }),
                     ...(options.to === undefined ? {} : { to: options.to }),
                     limit: options.limit ?? 100,
@@ -1401,6 +1432,30 @@ export async function listAllPublications(
         if (page.nextCursor === null) return publications
         cursor = page.nextCursor
     }
+}
+
+/** Every channel of these posts, whatever a list was narrowed to. */
+export async function listPublicationsOfPosts(
+    client: PostdotClient,
+    projectId: string,
+    postIds: readonly string[],
+    signal?: AbortSignal
+): Promise<readonly PublicationSummary[]> {
+    const found: PublicationSummary[] = []
+    // A few at a time: a long choice must not hold every connection of the phone.
+    for (let from = 0; from < postIds.length; from += 6) {
+        const pages = await Promise.all(
+            postIds.slice(from, from + 6).map(postId =>
+                listPublicationsPage(client, projectId, {
+                    postId,
+                    includeSummary: false,
+                    ...(signal === undefined ? {} : { signal }),
+                })
+            )
+        )
+        found.push(...pages.flatMap(({ publications }) => publications))
+    }
+    return found
 }
 
 export async function listPublications(
@@ -1571,17 +1626,18 @@ export async function listProjectSharedConversations(
 }
 
 /**
- * Start a shared conversation in one project on the installation default
- * model. A 503 here means no default is configured (assistantBlockKind).
+ * Start a shared conversation on the installation default model, for the
+ * readers its scope names. A 503 here means no default is configured (assistantBlockKind).
  */
 export async function createSharedConversation(
     client: PostdotClient,
-    input: { readonly title: string; readonly projectId: string }
+    input: { readonly title: string; readonly scope: SharedScopeBody }
 ): Promise<SharedConversation> {
+    const { scope } = input
     return unwrap(
         await client.api.assistant.shared.conversations.post({
             title: input.title,
-            projectId: input.projectId,
+            ...('projectIds' in scope ? { projectIds: [...scope.projectIds] } : scope),
         })
     ).conversation
 }
@@ -1591,14 +1647,23 @@ export async function getSharedConversation(
     client: PostdotClient,
     conversationId: string,
     signal?: AbortSignal
-): Promise<{ readonly conversation: SharedConversation; readonly status: SharedTurnStatus }> {
+): Promise<{
+    readonly conversation: SharedConversation
+    readonly status: SharedTurnStatus
+    /** Who took part, by name. */
+    readonly participants: readonly string[]
+}> {
     return withReadSignal(signal, async () => {
         const data = unwrap(
             await client.api.assistant.shared
                 .conversations({ conversationId })
                 .get(readOptions(signal))
         )
-        return { conversation: data.conversation, status: data.status }
+        return {
+            conversation: data.conversation,
+            status: data.status,
+            participants: data.participants.map(({ name }) => name),
+        }
     })
 }
 
@@ -1722,7 +1787,7 @@ export async function decideSharedApproval(
     )) as { readonly state: 'allowed' | 'declined' }
 }
 
-/** Rename, re-model or archive one shared conversation. */
+/** Rename one shared conversation, change its model, or narrow who reads it. */
 export async function updateSharedConversation(
     connection: SharedConnection,
     conversationId: string,
@@ -1732,7 +1797,12 @@ export async function updateSharedConversation(
         readonly connectionId?: string
         readonly model?: string
         readonly reasoningLevel?: string | null
-    }
+        readonly private?: true
+    } & Partial<{
+        readonly projectId: string
+        readonly channelId: string
+        readonly projectIds: readonly string[]
+    }>
 ): Promise<SharedConversation> {
     const result = (await sharedJson(connection, sharedConversationPath(conversationId), {
         method: 'PATCH',
@@ -1849,6 +1919,23 @@ export async function searchPostdot(
     )
 }
 
+/** People stay out of the other search: only a project or a workspace that shows them answers. */
+export async function searchPeople(
+    client: PostdotClient,
+    query: string,
+    signal?: AbortSignal
+): Promise<readonly SearchPerson[]> {
+    return withReadSignal(signal, async () => {
+        const { results } = unwrap(
+            await client.api.search.get({
+                query: { q: query, kind: 'person' },
+                ...readOptions(signal),
+            })
+        ) as { readonly results: readonly (SearchResultItem | SearchPerson)[] }
+        return results.filter(result => result.kind === 'person')
+    })
+}
+
 /** The last days of the project, or an exact window, of all its channels or one of them. */
 export interface PerformanceQuery {
     readonly days?: number
@@ -1890,6 +1977,22 @@ export async function getProjectEngagement(
         unwrap(
             await client.api.projects({ projectId }).analytics.engagement.get({
                 query: performanceQuery(options),
+                ...readOptions(options.signal),
+            })
+        )
+    )
+}
+
+/** How each project of a workspace did. */
+export async function getWorkspaceAnalytics(
+    client: PostdotClient,
+    workspaceId: string,
+    options: { readonly days: number; readonly signal?: AbortSignal }
+): Promise<WorkspaceAnalytics> {
+    return withReadSignal(options.signal, async () =>
+        unwrap(
+            await client.api.workspaces({ workspaceId }).analytics.get({
+                query: { days: options.days },
                 ...readOptions(options.signal),
             })
         )
@@ -2249,6 +2352,8 @@ export async function bulkEditPublications(
         readonly postIds: readonly string[]
         readonly addTagIds?: readonly string[]
         readonly removeTagIds?: readonly string[]
+        readonly addChannelIds?: readonly string[]
+        readonly removeChannelIds?: readonly string[]
         readonly shift?: { readonly amount: number; readonly unit: 'hours' | 'days' }
     }
 ): Promise<{

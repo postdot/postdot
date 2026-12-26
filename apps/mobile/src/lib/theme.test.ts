@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { darkTheme, fontFor, lightTheme, RADIUS_MD, RADIUS_SHEET, RADIUS_SM } from './theme'
+import { darkTheme, fontFor, lightTheme, RADIUS, RADIUS_SHEET } from './theme'
 
 describe('fontFor', () => {
     it('defaults to the regular instance', () => {
@@ -68,7 +68,7 @@ describe('palette', () => {
     it('gives each destination the colour the web app gives it', () => {
         const css = readFileSync(join(import.meta.dir, '../../../web/src/styles.css'), 'utf8')
         const hues = {
-            overview: 'orange',
+            overview: 'slate',
             planning: 'blue',
             ideas: 'amber',
             inbox: 'rose',
@@ -87,13 +87,53 @@ describe('palette', () => {
         }
     })
 
+    it('takes the bright mark and the colours of the logo from the web app', () => {
+        const css = readFileSync(
+            join(import.meta.dir, '../../../../packages/ui/src/styles/globals.css'),
+            'utf8'
+        )
+        const values = (name: string) =>
+            [...css.matchAll(new RegExp(`--${name}: (#[0-9a-f]{6})`, 'g'))].map(match => match[1])
+        const both = (name: 'highlight' | 'gestureAccent' | 'gestureSoft') => [
+            lightTheme[name],
+            darkTheme[name],
+        ]
+        expect(both('highlight')).toEqual(values('highlight'))
+        expect(both('gestureAccent')).toEqual(values('gesture-accent'))
+        expect(both('gestureSoft')).toEqual(values('gesture-soft'))
+    })
+
     it('keeps every token defined in both themes', () => {
         expect(Object.keys(darkTheme).sort()).toEqual(Object.keys(lightTheme).sort())
     })
 })
 
-describe('radius scale', () => {
-    it('keeps the three crisp steps the mobile surfaces use', () => {
-        expect([RADIUS_SM, RADIUS_MD, RADIUS_SHEET]).toEqual([4, 6, 12])
+describe('corners', () => {
+    it('has the one corner of Studio, and a larger one for the top of a sheet', async () => {
+        const studio = await Bun.file(
+            new URL('../../../../packages/ui/src/styles/globals.css', import.meta.url)
+        ).text()
+        expect(`${RADIUS}px`).toBe(/--radius: ([^;]+);/.exec(studio)![1]!)
+        expect(RADIUS_SHEET).toBeGreaterThan(RADIUS)
+    })
+
+    it('has no loose corner in a screen', async () => {
+        const allowed = /^(RADIUS|corner|useButtonCorner\(\)|0|radius|circle\(.+)$/
+        const loose: string[] = []
+        for await (const path of new Bun.Glob('**/*.tsx').scan(`${import.meta.dir}/..`)) {
+            // Posts are drawn as their network draws them.
+            if (path.endsWith('PostPreview.tsx')) continue
+            const source = await Bun.file(`${import.meta.dir}/../${path}`).text()
+            for (const [, value] of source.matchAll(
+                /\b(?:border\w*Radius|cornerRadius)(?:: |=\{)([^,\n]+?)(?=[,}\n]| \})/g
+            ))
+                for (const part of value!.replace(/^.* \? /, '').split(' : '))
+                    if (
+                        !allowed.test(part) &&
+                        !(part === 'RADIUS_SHEET' && path.endsWith('/BottomSheet.tsx'))
+                    )
+                        loose.push(`${path}: ${value}`)
+        }
+        expect(loose).toEqual([])
     })
 })

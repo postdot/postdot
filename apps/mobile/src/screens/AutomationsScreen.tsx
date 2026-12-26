@@ -6,8 +6,8 @@ import { PlanForm } from '../components/automations/PlanForm'
 import { SolarIcon } from '../components/Icon'
 import { Page } from '../components/PageState'
 import { ActionButton } from '../components/primitives/ActionButton'
-import { BottomSheet } from '../components/primitives/BottomSheet'
 import { SettingsRow } from '../components/primitives/SettingsRow'
+import { SubPage } from '../components/primitives/SubPage'
 import { showToast } from '../components/Toast'
 import { ConfirmSubject, EmptyState, ErrorBanner, LoadingRow, MutedText } from '../components/ui'
 import { isAuthenticationError, isTimeoutError, listChannels } from '../lib/api'
@@ -319,16 +319,12 @@ function AutomationSheet({
     )
 
     return (
-        <BottomSheet
+        <SubPage
             visible
             onClose={onClose}
             title={page === 'runs' ? say('automations_runs_title') : automation.name}
             canDismiss={() => busy !== 'change'}
-            onCloseRequest={() => {
-                if (page === 'main') return false
-                setPage('main')
-                return true
-            }}>
+            onBack={page === 'main' ? null : () => setPage('main')}>
             {error === null ? null : <ErrorBanner message={error} />}
             {page === 'delete' ? (
                 <View style={{ gap: 12 }}>
@@ -526,6 +522,6 @@ function AutomationSheet({
                     </View>
                 </View>
             )}
-        </BottomSheet>
+        </SubPage>
     )
 }

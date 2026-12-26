@@ -1,0 +1,148 @@
+---
+title: Aplicación móvil
+description: Instala Postdot en un teléfono Android, inicia sesión en tu propia instalación y publica, planifica y responde lejos de tu escritorio.
+---
+
+La aplicación de Android cubre el trabajo diario de Studio en el teléfono: escribir y planificar
+publicaciones, publicar a mano, aprobar, responder comentarios y crear imágenes. Solo se comunica
+con tu propia instalación.
+
+<PhoneScreens
+    screens={[
+        {
+            name: 'home',
+            alt: 'Inicio: lo que te espera, los próximos siete días y las publicaciones que salen a continuación',
+        },
+        { name: 'planning', alt: 'Planificación: el mes y las publicaciones del día seleccionado' },
+        {
+            name: 'compose',
+            alt: 'Una nueva publicación para dos canales, con su texto y sus herramientas',
+        },
+    ]}
+/>
+
+## Instalarla
+
+La aplicación llega con cada versión de Postdot a partir de la 0.13 como archivo APK en la
+[página de versiones](https://github.com/postdot/postdot/releases). Todavía no está en ninguna
+tienda de aplicaciones.
+
+<Steps>
+<Step>
+
+### Descargar el APK
+
+En tu teléfono, abre la versión que coincide con tu instalación y descarga
+`postdot-android-<version>.apk`.
+
+</Step>
+<Step>
+
+### Permitir la instalación
+
+Android pregunta una vez si tu navegador puede instalar aplicaciones. Permítelo y luego abre el
+archivo.
+
+</Step>
+<Step>
+
+### Conectarte a tu Postdot
+
+Introduce la dirección de tu instalación, como `postdot.example.com`, e inicia sesión con tu correo
+y contraseña o con una [clave de API personal](/es/docs/reference/authentication#use-an-api-key).
+Después elige un proyecto. Si tu cuenta tiene autenticación en dos factores, la aplicación te pide
+el código tras la contraseña.
+
+Prefiere tu contraseña a una clave de API: Assistant y la ayuda para redactar solo funcionan por
+completo con una cuenta con sesión iniciada.
+
+</Step>
+</Steps>
+
+Para actualizar, instala el APK de la versión siguiente encima de la aplicación. Mantienes la sesión
+iniciada y los borradores que no enviaste se quedan en el teléfono.
+
+Una dirección con `http://` solo funciona en tu propia red, y la aplicación te avisa de que la
+conexión no está cifrada. Si tu servidor usa una autoridad de certificación privada, añádela antes
+al teléfono.
+
+## Orientarte
+
+| Pestaña           | Para qué sirve                                                                                                     |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------ |
+| **Inicio**        | Lo que te espera, los próximos siete días, comentarios por responder y borradores                                  |
+| **Planificación** | El calendario y la lista. Mantén pulsada una publicación para elegir varias y moverlas, etiquetarlas o cancelarlas |
+| **Crear**         | Una nueva publicación para uno o varios canales, con texto propio para cada uno cuando quieras                     |
+| **Bandeja**       | Comentarios en tus publicaciones, con respuestas sugeridas cuando Assistant está configurado                       |
+| **Más**           | Aprobaciones, ideas, rendimiento, automatizaciones, canales, multimedia, etiquetas, miembros y configuración       |
+
+## Lo que un teléfono hace mejor
+
+- **Publicar a mano en dos gestos.** Abre la publicación que vence, elige **Compartir** y selecciona
+  la aplicación de la red: el texto y las imágenes van con ella. Después Postdot pregunta si ya está
+  publicada.
+- **Compartir hacia Postdot.** Desde tus fotos, un navegador o una nota, comparte con Postdot para
+  empezar una publicación o guardar una idea.
+- **Ideas sin red.** Una idea que escribes sin conexión se queda en el teléfono y sale en cuanto tu
+  servidor responde. Las listas muestran lo último que cargaron y lo indican.
+- **Cámara.** Haz una foto para una publicación y luego recórtala, escribe encima o añade tu logo en
+  el [editor de imágenes](/es/docs/image-editor). **Posición** centra lo que elegiste, y **Más**
+  añade el resultado a la biblioteca multimedia o lo comparte con otra aplicación.
+
+## Preguntar a Assistant
+
+Assistant se abre listo para una pregunta, en el proyecto en el que estás. Sus conversaciones son
+las mismas que tienes en Studio: empieza una en tu escritorio y síguela en el teléfono.
+
+- **El menú** de arriba guarda tus conversaciones anteriores, con búsqueda. Mantén pulsada una para
+  renombrarla, fijarla o eliminarla.
+- **El nombre del modelo** abre la lista de modelos que configuró tu administrador.
+- **Más** añade una foto, un archivo de **Multimedia** o un canal a tu mensaje.
+- **El micrófono** transcribe lo que dices cuando el [dictado](/es/docs/assistant-setup) está
+  configurado. Revísalo antes de enviarlo.
+
+Una acción que necesita tu aprobación espera en la conversación, igual que en Studio.
+
+Con una clave de API, la aplicación solo muestra las conversaciones compartidas en el proyecto.
+
+La aplicación también puede avisarte. Tu administrador activa esa función con un
+[relé de notificaciones push](/es/docs/push-relay); tú eliges los eventos en tus
+[ajustes de notificaciones](/es/docs/notifications).
+
+## Instalar Studio como aplicación
+
+El propio Studio se puede instalar desde Chrome o Edge, en un ordenador o en Android. Abre
+**Configuración → Interfaz** y elige **Instalar**, o usa el menú del navegador. El botón solo
+aparece cuando el navegador ofrece la instalación, lo que requiere una dirección `https://`.
+
+Un Studio instalado se abre en su propia ventana y aparece donde tu sistema comparte contenido.
+Comparte un enlace, texto, imágenes o vídeos con **Postdot**, elige el proyecto cuando tengas varios
+y luego **Nueva publicación** o **Nueva idea**. Los archivos se añaden a la biblioteca multimedia
+del proyecto cuando eliges, y nada se publica. Un elemento compartido que no uses permanece en el
+dispositivo durante un día, para que puedas iniciar sesión primero. Safari y Firefox no ofrecen los
+sitios web como destino al compartir.
+
+## Qué sigue en Studio
+
+La aplicación también incluye la configuración de tu proyecto, de tu espacio de trabajo y, para los
+administradores, de la instalación. Algunas cosas todavía requieren Studio en un navegador:
+
+- **Tu cuenta:** crear la primera cuenta de una instalación, aceptar una invitación, restablecer una
+  contraseña olvidada y añadir una llave de acceso. La aplicación no permite entrar con una llave de
+  acceso ni con el inicio de sesión único: usa una clave API en su lugar.
+- **Espacios de trabajo y proyectos:** crear un espacio de trabajo, y exportar o importar el archivo
+  de un proyecto.
+- **Rendimiento:** el informe detallado, con todas las mediciones y la comparación por etiqueta.
+- **Asistente:** su propio navegador, si tu administrador lo ha activado.
+- **Editor de imágenes:** escribir la posición exacta de un punto de un trazado, o mover varios
+  puntos a la vez.
+- **Instalación:** los ajustes de los informes de errores.
+
+Algunas redes también abren el navegador mientras conectas una cuenta. Termina allí y vuelve a la
+aplicación.
+
+## Cerrar sesión o perder un teléfono
+
+**Más** y luego **Configuración** cierra tu sesión y olvida la conexión. Si pierdes un teléfono, abre
+**Configuración → Personal** en Studio desde otro dispositivo. Cambia tu contraseña, lo que cierra
+sesión en todos los demás dispositivos, o elimina la clave de API que diste al teléfono.

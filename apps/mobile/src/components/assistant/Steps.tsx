@@ -3,15 +3,17 @@ import {
     type PanelState,
     type TranscriptRow,
 } from '@postdot/core/assistant-conversation'
-import { useEffect, useState } from 'react'
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native'
+import { gestureOfTool } from '@postdot/core/assistant-gestures'
+import { useEffect, useRef, useState } from 'react'
+import { Pressable, ScrollView, Text, View } from 'react-native'
 
 import { actionName, isReadAction } from '../../lib/assistant-actions'
 import { formatLocaleNumber } from '../../lib/dates'
 import { useApp } from '../../lib/state'
 import { contentTextStyle } from '../../lib/text-direction'
-import { fontFor, RADIUS_SM } from '../../lib/theme'
+import { fontFor, RADIUS } from '../../lib/theme'
 import { SolarIcon } from '../Icon'
+import { Gesture, GestureLine } from './Gesture'
 
 type ToolRow = Extract<TranscriptRow, { call: unknown }>
 
@@ -37,7 +39,10 @@ export function ReasoningStep({
     label,
     durationMs,
     truncated = false,
+    live = false,
 }: {
+    /** The thoughts are still coming. */
+    readonly live?: boolean
     readonly text?: string
     readonly label?: string
     readonly durationMs?: number
@@ -63,6 +68,11 @@ export function ReasoningStep({
                 hitSlop={8}
                 onPress={() => setOpen(now => !now)}
                 style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 28 }}>
+                {live ? (
+                    <View style={{ marginEnd: 6 }}>
+                        <Gesture gesture="thinking" />
+                    </View>
+                ) : null}
                 <Text
                     style={{ color: theme.muted, fontFamily: fontFor(400, locale), fontSize: 14 }}>
                     {title}
@@ -81,7 +91,7 @@ export function ReasoningStep({
                     nestedScrollEnabled
                     style={{
                         maxHeight: 256,
-                        borderRadius: RADIUS_SM,
+                        borderRadius: RADIUS,
                         backgroundColor: theme.recessed,
                     }}
                     contentContainerStyle={{ padding: 12 }}>
@@ -118,17 +128,20 @@ export function ToolStep({ row }: { readonly row: ToolRow }) {
           ? say('assistant_used', { action })
           : say('assistant_did', { action })
     const color = status === 'failed' ? theme.danger : theme.muted
+    if (running)
+        return (
+            <GestureLine
+                gesture={gestureOfTool(call.name, reads)}
+                label={count > 1 ? `${text} (${formatLocaleNumber(locale, count)}×)` : text}
+            />
+        )
     return (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            {running ? (
-                <ActivityIndicator size={14} color={theme.muted} />
-            ) : (
-                <SolarIcon
-                    name={status === 'failed' ? 'alert' : status === 'waiting' ? 'clock' : 'check'}
-                    color={color}
-                    size={15}
-                />
-            )}
+            <SolarIcon
+                name={status === 'failed' ? 'alert' : status === 'waiting' ? 'clock' : 'check'}
+                color={color}
+                size={15}
+            />
             <Text style={{ flex: 1, color, fontFamily: fontFor(400, locale), fontSize: 14 }}>
                 {text}
                 {count > 1 ? ` (${formatLocaleNumber(locale, count)}×)` : ''}
@@ -146,7 +159,7 @@ export function LiveStep({
     /** When a message left that the server has not answered yet, on this phone's clock. */
     readonly sentAt: number | null
 }) {
-    const { say, theme, locale } = useApp()
+    const { say } = useApp()
     const duration = useDuration()
     const phase = assistantLivePhase(state, sentAt !== null)
     const since =
@@ -175,6 +188,7 @@ export function LiveStep({
     if (phase === 'reasoning')
         return (
             <ReasoningStep
+                live
                 text={reasoningPartial}
                 label={
                     timed
@@ -184,15 +198,52 @@ export function LiveStep({
             />
         )
     return (
-        <View
-            accessibilityLiveRegion="polite"
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <ActivityIndicator size={14} color={theme.muted} />
-            <Text style={{ color: theme.muted, fontFamily: fontFor(400, locale), fontSize: 14 }}>
-                {timed
+        <GestureLine
+            gesture="thinking"
+            label={
+                timed
                     ? say('assistant_thinking_elapsed', { duration: duration(elapsed) })
-                    : say('assistant_thinking')}
-            </Text>
-        </View>
+                    : say('assistant_thinking')
+            }
+        />
     )
+}
+
+/** One turn of the smile, as long as its gesture. */
+const DONE_MS = 3_400
+
+/**
+ * Under the answer: the logo writes while the words arrive, then says that it is done and leaves.
+ * An answer that was stopped, failed or waits for a decision is not done.
+ */
+export function AnswerStep({
+    conversationId,
+    running,
+    answering,
+    completed,
+}: {
+    readonly conversationId: string | null
+    readonly running: boolean
+    readonly answering: boolean
+    /** Whether a run that is over went to its end. */
+    readonly completed: boolean
+}) {
+    const { say } = useApp()
+    const [done, setDone] = useState(false)
+    const last = useRef({ conversationId, running })
+    useEffect(() => {
+        const before = last.current
+        last.current = { conversationId, running }
+        const finished =
+            before.running && !running && before.conversationId === conversationId && completed
+        setDone(finished)
+        if (!finished) return
+        const timer = setTimeout(() => setDone(false), DONE_MS)
+        return () => clearTimeout(timer)
+        // `completed` is read when the run ends; a later change says nothing of that run.
+    }, [conversationId, running])
+    if (done) return <GestureLine gesture="done" label={say('common_done')} />
+    if (running && answering)
+        return <GestureLine gesture="writing" label={say('assistant_writing_label')} />
+    return null
 }

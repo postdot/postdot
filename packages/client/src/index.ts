@@ -601,6 +601,24 @@ export async function exportProjectPublicationsCsv(
     )
 }
 
+type PerformanceCsvExportRoute = ProjectRoute['analytics']['export.csv']
+
+/** The filters the performance CSV export accepts. */
+export type PerformanceCsvExportQuery = Readonly<
+    NonNullable<NonNullable<Parameters<PerformanceCsvExportRoute['get']>[0]>['query']>
+>
+
+/** Download the collected engagement numbers of one project, one row per metric. */
+export async function exportProjectPerformanceCsv(
+    client: PostdotClient,
+    projectId: string,
+    query: PerformanceCsvExportQuery = {}
+): Promise<CsvDownloadResponse> {
+    return await readCsvDownload(
+        client.api.projects({ projectId }).analytics['export.csv'].get({ query })
+    )
+}
+
 /**
  * Download the canonical Bulk CSV import template for one project.
  *

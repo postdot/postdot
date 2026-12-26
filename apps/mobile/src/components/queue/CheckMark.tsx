@@ -1,7 +1,7 @@
 import { View } from 'react-native'
 
 import { useApp } from '../../lib/state'
-import { RADIUS_SM } from '../../lib/theme'
+import { circle, RADIUS } from '../../lib/theme'
 import { SolarIcon } from '../Icon'
 
 /** The box of a choice: full, partly there, or empty. */
@@ -21,7 +21,7 @@ export function CheckMark({
                 height: 22,
                 alignItems: 'center',
                 justifyContent: 'center',
-                borderRadius: round ? 11 : RADIUS_SM,
+                borderRadius: round ? circle(22) : RADIUS,
                 borderWidth: state === 'none' ? 1.5 : 0,
                 borderColor: theme.muted,
                 backgroundColor: state === 'none' ? 'transparent' : theme.action,

@@ -25,6 +25,10 @@ conserve les limites de la plateforme, ses messages de fil et son aperçu pendan
 vous-même. Postdot vous rappelle quand un post est dû. Copiez chaque message depuis l’aperçu dans
 l’ordre, publiez-le sur la plateforme et marquez-le publié avec son lien.
 
+Une fois qu’un canal a un compte connecté, Postdot publie ses posts tout seul sauf si vous choisissez
+autrement sur un post. C’est pareil dans Studio, dans l’application mobile, pour l’Assistant et via
+l’API, MCP et le CLI.
+
 **Autre (publication à la main)** reste disponible pour les endroits qu’aucune plateforme intégrée
 ne couvre. Pour donner une plateforme plus tard à un tel canal, ouvrez son menu dans **Canaux** et
 choisissez **Choisir une plateforme**. Le canal reste publié à la main. Les brouillons et les posts
@@ -34,6 +38,97 @@ la plateforme est marqué à vérifier plutôt que raccourci.
 Les clés API, les clients MCP et le CLI utilisent les mêmes deux choix :
 `executionMode: "manual"` à la création d’un canal (`postdot channels create --execution-mode manual`), et
 `profile` sur `POST …/profile/upgrade` (`postdot channels upgrade-profile --preset x`).
+
+## Connecter un compte avec un lien [#connect-an-account-with-a-link]
+
+Certains réseaux approuvent un compte sur leur propre page : Bluesky, Facebook, Instagram, LinkedIn,
+Mastodon, X et YouTube. La personne qui possède le compte n’a pas besoin de se connecter à Postdot
+pour cela. Un agent, un script ou vous-même pouvez demander un lien et le lui envoyer :
+
+```sh
+postdot channels connect-link --project "$PROJECT_ID" --channel "$CHANNEL_ID"
+```
+
+Ajoutez `--handle` pour Bluesky et `--instance-url` pour Mastodon. L’outil MCP est
+`create_channel_connection_link`, et la route API est
+`POST /api/projects/{projectId}/channels/{channelId}/connection-links`. Une clé API a besoin de
+`channel:manage`.
+
+La page indique qui a fait la demande, ainsi que le canal et le projet pour lesquels le compte
+publiera. La personne continue vers le réseau, approuve, puis peut fermer la page. Lisez le lien
+avec `postdot channels connect-link-status` ou `get_channel_connection_link` pour savoir quand son
+état passe à `connected`.
+
+Dans l’application mobile, **Canaux** ajoute un canal et le connecte : une clé se saisit sur place,
+et la page d’un réseau s’ouvre dans le navigateur ou part vers le propriétaire du compte. Pour votre
+propre client, `GET /api/channel-profile-presets` liste ce que chaque réseau attend dans
+`connection`.
+
+Un lien dure 15 minutes, connecte un compte à un canal et ne donne aucun autre accès. Envoyez-le en
+privé : quiconque l’ouvre peut connecter son propre compte à ce canal. Il cesse de fonctionner si la
+clé API qui l’a créé est révoquée. L’installation a toujours besoin d’une
+[application pour le réseau](/fr/docs/provider-configuration) lorsqu’une application est requise.
+
+## Importer les anciens posts
+
+Un compte que vous connectez aujourd’hui publie peut-être depuis des années. Postdot peut importer
+ces posts dans le projet pour que le calendrier ait un passé, que la recherche les trouve et que les
+performances et meilleurs créneaux aient de quoi apprendre. Rien n’est republié et personne n’est
+notifié.
+
+1. Dans **Canaux**, ouvrez le menu du canal et choisissez **Importer les anciens posts**. Postdot le
+   propose aussi une fois, sous le canal, juste après la connexion d’un compte.
+2. Choisissez jusqu’où remonter : trois mois, un an, ou tout jusqu’à 1 000 posts.
+3. Laissez **Copier les images** activé pour enregistrer jusqu’à quatre images par post, réduites à
+   2 048 pixels. Les vidéos restent sur le réseau, avec leur couverture dans Postdot.
+4. Choisissez **Importer les posts**. Le compteur augmente pendant que le serveur travaille, et vous
+   pouvez fermer la fenêtre.
+
+Toute personne qui peut ouvrir le projet peut lire les posts importés, y compris ceux que seuls vos
+abonnés peuvent voir. Ceux-ci n’apparaissent jamais sur votre [page de liens](/fr/docs/links-page).
+Les messages privés ne sont jamais lus.
+
+### Ce qui arrive et ce qui reste dehors
+
+Un fil que vous avez écrit devient un seul post avec ses réponses. Vos réponses aux autres, les
+republications et les citations sans mots de votre part restent dehors. Quand deux canaux ont publié
+le même texte à moins de deux jours d’écart, le projet affiche un seul post sur les deux canaux. Les
+textes doivent correspondre une fois mis de côté les adresses web, les hashtags en fin de texte, les
+espaces et les majuscules.
+
+Vous pouvez relancer l’importation à tout moment : Postdot n’ajoute que ce qui est nouveau. Si vous
+l’arrêtez, ou si le réseau ne répond pas, ce qui est déjà arrivé reste et le passage suivant reprend
+à partir de là.
+
+### Quels réseaux
+
+| Réseau                                                                                                              | Ce qu’il faut savoir                                                                                                                                                                                    |
+| ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Bluesky, DEV.to, Facebook Pages, Ghost, Hashnode, Instagram, Lemmy, Mastodon, Misskey, Pixelfed, WordPress, YouTube | Prêt avec la connexion que vous avez déjà. Un canal Lemmy importe ce que vous avez publié dans sa communauté.                                                                                           |
+| Threads                                                                                                             | Un fil arrive avec son premier message seulement : lire les autres demande une autorisation que Postdot ne demande pas.                                                                                 |
+| Reddit                                                                                                              | Fonctionne quand votre jeton inclut l’autorisation `history`. Importe ce que vous avez publié dans le subreddit du canal.                                                                               |
+| X                                                                                                                   | X facture chaque post qu’il envoie. Un administrateur autorise d’abord les lectures facturées dans l’application X, puis vous indiquez le nombre maximal de posts à lire. Postdot n’en lit jamais plus. |
+| LinkedIn, TikTok                                                                                                    | Indisponible : cela demanderait une autorisation plus large que la publication.                                                                                                                         |
+| Discord, Matrix, Medium, Micropub, Nostr, Slack, Telegram et les autres                                             | Indisponible : ils ne fournissent pas de liste fiable des posts d’un compte.                                                                                                                            |
+
+### Les retirer
+
+Choisissez **Retirer les posts importés** dans le même menu. Postdot retire les posts importés sur
+lesquels personne n’a travaillé depuis et vous indique combien il en garde. Rien n’est supprimé sur
+le réseau.
+
+Depuis la ligne de commande, un agent ou votre propre client :
+
+```sh
+postdot channels past-posts bring --project "$PROJECT_ID" --channel "$CHANNEL_ID" --range 1-year
+postdot channels past-posts get --project "$PROJECT_ID" --channel "$CHANNEL_ID"
+postdot channels past-posts stop --project "$PROJECT_ID" --channel "$CHANNEL_ID"
+postdot channels past-posts remove --project "$PROJECT_ID" --channel "$CHANNEL_ID" --confirm
+```
+
+Une clé API a besoin de `publication:manage` pour importer des posts et de
+`publication:permanently_delete` pour les retirer. Les outils MCP sont `list_past_posts`,
+`get_past_posts`, `bring_past_posts`, `stop_past_posts` et `remove_past_posts`.
 
 ## Modifier les exigences représentées
 

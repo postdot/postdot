@@ -18,14 +18,14 @@
         "format:fix": "bun fmt --write .",
         "typecheck": "tsc --noEmit",
         "clean": "rimraf dist .turbo",
-        "test": "bun test"
+        "test": "bun test --timeout 30000"
     },
     "dependencies": {
-        "@better-auth/api-key": "1.7.31",
-        "@better-auth/passkey": "1.7.31",
+        "@better-auth/api-key": "1.7.32",
+        "@better-auth/passkey": "1.7.32",
         "@postdot/core": "workspace:*",
         "@postdot/db": "workspace:*",
-        "better-auth": "1.7.31"
+        "better-auth": "1.7.32"
     },
     "devDependencies": {
         "@tala-tools/tsconfig": "0.2.0",

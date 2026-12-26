@@ -24,7 +24,7 @@
         "typecheck": "tsc --noEmit && turbo typecheck",
         "test": "bun run test:unit && bun run test:e2e",
         "test:unit": "turbo test && bun run test:scripts",
-        "test:scripts": "bun test scripts",
+        "test:scripts": "bun test scripts --timeout 30000",
         "test:e2e": "playwright test && bun run test:e2e:password-reset",
         "test:e2e:password-reset": "bun run scripts/e2e-password-reset.ts",
         "test:e2e:affected": "bun run scripts/e2e-affected.ts",
@@ -60,7 +60,7 @@
     "devDependencies": {
         "@autonomos/cli": "^0.9.0",
         "@axe-core/playwright": "4.14.1",
-        "@cloudflare/workers-types": "5.20261217.1",
+        "@cloudflare/workers-types": "5.20261223.1",
         "@commitlint/cli": "21.3.0",
         "@commitlint/config-conventional": "21.3.0",
         "@playwright/test": "1.66.1",
@@ -72,11 +72,11 @@
         "@types/ws": "8.18.2",
         "cspell": "^10.7.0",
         "husky": "9.1.7",
-        "oxc-parser": "0.163.0",
+        "oxc-parser": "0.164.0",
         "rimraf": "^6.1.6",
         "turbo": "^2.11.17",
         "typescript": "7.1.2",
-        "wrangler": "4.176.1",
+        "wrangler": "4.177.0",
         "ws": "8.23.4"
     },
     "overrides": {

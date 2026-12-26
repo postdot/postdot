@@ -125,6 +125,8 @@ import { registerSharedAssistantDiscoveryRoutes } from '../assistant/shared-disc
 import { registerSharedAssistantRoutes } from '../assistant/shared-routes'
 import type { TranscriptionSettingsService } from '../assistant/transcription'
 import { registerAssistantUsageRoutes } from '../assistant/usage-routes'
+import { createIdentityConfirmation } from '../backups/confirmation'
+import { registerBackupRoutes, type BackupRoutesOptions } from '../backups/routes'
 import type { ConnectionLinkService } from '../connect/service'
 import type { DiagnosticsChecksService } from '../diagnostics/checks'
 import type { DiagnosticsReportService } from '../diagnostics/report'
@@ -148,6 +150,7 @@ import { createAgentTokenAuthenticator } from '../oauth/authentication'
 import type { ClientMetadataResolver } from '../oauth/client-metadata-document'
 import { registerOAuthClientRoutes } from '../oauth/client-routes'
 import { registerOAuthConsentRoutes } from '../oauth/consent-routes'
+import type { PastPostsService } from '../past-posts/service'
 import { registerProviderApplicationRoutes } from '../publishers/application-config-routes'
 import {
     createConnectionHealthRuntime,
@@ -198,6 +201,7 @@ import {
     type PersonalNotificationRoutesOptions,
 } from './notification-routes'
 import { registerOnboardingChecklistRoutes } from './onboarding-checklist-routes'
+import { registerPastPostsRoutes } from './past-posts-routes'
 import { registerPostCommentRoutes } from './post-comment-routes'
 import { registerPostIdeaRoutes } from './post-idea-routes'
 import { registerPostPendingQuoteRoutes } from './post-pending-quote-routes'
@@ -339,6 +343,7 @@ export interface ProjectModuleOptions extends ProjectProviderOptions {
     readonly diagnosticsChecks: DiagnosticsChecksService
     readonly diagnosticsReport: DiagnosticsReportService
     readonly recovery?: RecoveryService
+    readonly backups?: BackupRoutesOptions
     readonly emailSettings?: EmailSettingsService
     readonly oidcSettings?: OidcSettingsService
     readonly assistantSettings?: AssistantSettingsService
@@ -370,6 +375,7 @@ export interface ProjectModuleOptions extends ProjectProviderOptions {
     readonly channelSets: ProjectChannelSetService
     readonly imageDesigns: ImageDesignService
     readonly linksPage: LinksPageService
+    readonly pastPosts: PastPostsService
     readonly signatures: ProjectSignatureService
     readonly assistantMemory?: AssistantMemoryService
     readonly assistantSearch?: AssistantSearchStore
@@ -590,8 +596,14 @@ export function createProjectModule(input: ProjectModuleOptions) {
         options.access,
         options.recovery
     )
-    const emailSettingsRoutes = registerEmailSettingsRoutes(
+    const backupRoutes = registerBackupRoutes(
         widenAuthenticatedElysia(recoveryRoutes),
+        options.access,
+        createIdentityConfirmation(options.auth),
+        options.backups
+    )
+    const emailSettingsRoutes = registerEmailSettingsRoutes(
+        widenAuthenticatedElysia(backupRoutes),
         options.access,
         options.emailSettings
     )
@@ -904,8 +916,12 @@ export function createProjectModule(input: ProjectModuleOptions) {
         options.linksPage,
         options.reviewLinkOrigin === undefined ? {} : { publicOrigin: options.reviewLinkOrigin }
     )
-    const searchRoutes = registerSearchRoutes(
+    const pastPostsRoutes = registerPastPostsRoutes(
         widenAuthenticatedElysia(linksPageRoutes),
+        options.pastPosts
+    )
+    const searchRoutes = registerSearchRoutes(
+        widenAuthenticatedElysia(pastPostsRoutes),
         options.manualStore,
         options.access,
         options.auth,
@@ -1300,6 +1316,7 @@ export function createProjectModule(input: ProjectModuleOptions) {
     return Object.assign(
         preserveAuthenticatedRoutes<
             (typeof recoveryRoutes)['~Routes'] &
+                (typeof backupRoutes)['~Routes'] &
                 (typeof emailSettingsRoutes)['~Routes'] &
                 (typeof securitySettingsRoutesInner)['~Routes'] &
                 (typeof updateSettingsRoutes)['~Routes'] &
@@ -1339,6 +1356,7 @@ export function createProjectModule(input: ProjectModuleOptions) {
                 (typeof projectSignatureRoutes)['~Routes'] &
                 (typeof imageDesignRoutes)['~Routes'] &
                 (typeof linksPageRoutes)['~Routes'] &
+                (typeof pastPostsRoutes)['~Routes'] &
                 (typeof searchRoutes)['~Routes'] &
                 (typeof projectMemberRoutes)['~Routes'] &
                 (typeof projectAccessGrantRoutes)['~Routes'] &

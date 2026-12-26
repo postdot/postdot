@@ -32,21 +32,25 @@ export function neutralizeCsvFormula(value: string): string {
     return formulaTriggers.has(candidate) ? `'${value}` : value
 }
 
-/** Quote one RFC 4180 field after neutralizing a formula prefix. */
-export function serializeCsvField(value: string): string {
+/**
+ * Quote one RFC 4180 field after neutralizing a formula prefix. A number is not a text a
+ * person wrote: it stays a number, a negative one included.
+ */
+export function serializeCsvField(value: string | number): string {
+    if (typeof value === 'number') return String(value)
     const text = neutralizeCsvFormula(value)
     return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text
 }
 
 /** One RFC 4180 record, ending with CRLF. */
-export function serializeCsvRecord(values: readonly string[]): string {
+export function serializeCsvRecord(values: readonly (string | number)[]): string {
     return `${values.map(serializeCsvField).join(',')}\r\n`
 }
 
 /** A whole RFC 4180 document: the header record, then one record per row. */
 export function serializeCsvDocument(
     headers: readonly string[],
-    rows: readonly (readonly string[])[]
+    rows: readonly (readonly (string | number)[])[]
 ): string {
     return rows.reduce(
         (document, row) => document + serializeCsvRecord(row),

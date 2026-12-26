@@ -1,4 +1,4 @@
-import type { MenuItem } from '../components/primitives/menu-types'
+import { channelPicture, type MenuItem } from '../components/primitives/menu-types'
 import type { ListProjectInboxOptions } from './api'
 import type { InboxStatusFilter } from './inbox'
 import { MENU_FLAT_LIMIT, type NamedOption } from './queue-filters'
@@ -88,6 +88,7 @@ export function buildInboxChannelMenu(input: {
     const items: MenuItem[] = [
         {
             id: 'channel:all',
+            icon: 'layers' as const,
             label: say(studioKey('inbox_channel_all')),
             selected: channelId === null,
             onPress: () => onChange(null),
@@ -95,6 +96,7 @@ export function buildInboxChannelMenu(input: {
         ...channels.map(channel => ({
             id: `channel:${channel.id}`,
             label: channel.name,
+            picture: channelPicture(channel),
             selected: channelId === channel.id,
             onPress: () => onChange(channel.id),
         })),

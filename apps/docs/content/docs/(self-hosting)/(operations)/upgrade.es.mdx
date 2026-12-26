@@ -10,7 +10,10 @@ configuración del despliegue.
 
 ## Preparar
 
-Crea y verifica un conjunto de recuperación antes de cambiar la imagen. Incluye la base de datos y la
+Con SQLite, selecciona **Hacer una copia ahora** en **Configuración → Instalación → Copias de seguridad**
+y descarga el archivo. Eso basta para la mayoría de las instalaciones.
+
+Para un conjunto de recuperación completo, créalo y verifícalo antes de cambiar la imagen. Incluye la base de datos y la
 multimedia, las transcripciones de Assistant si las necesitas, la configuración del despliegue y los
 secretos necesarios. Sigue [Copias de seguridad y recuperación](/es/docs/operations) para ver los pasos de captura y restauración.
 
@@ -52,7 +55,11 @@ normal. Tras una restauración, comprueba también si la retención de recuperac
 
 ## Volver atrás
 
-Detén o reduce cada servidor Postdot antes de restaurar los datos. Sigue el [procedimiento de
+Con SQLite y una copia de seguridad de Studio, define primero la imagen anterior y luego
+[restaura el archivo con el comando](/es/docs/operations#back-up-from-a-terminal). Una restauración
+en Studio actualizaría los datos a la versión que estás dejando.
+
+De lo contrario, detén o reduce cada servidor Postdot antes de restaurar los datos. Sigue el [procedimiento de
 restauración](/es/docs/operations#verify-a-restore) con la base de datos y la multimedia previas a la actualización.
 Restaura también la copia de las transcripciones de Assistant si la hiciste por separado. Restaura la
 configuración del despliegue y los secretos correspondientes, y luego define la etiqueta o el resumen de la imagen anterior.

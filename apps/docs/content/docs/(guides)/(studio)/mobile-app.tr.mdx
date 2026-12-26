@@ -1,0 +1,145 @@
+---
+title: Mobil uygulama
+description: Postdot’u bir Android telefona yükleyin, kendi kurulumunuzda oturum açın ve masanızdan uzakta yayınlayın, planlayın ve yanıtlayın.
+---
+
+Android uygulaması Studio’nun günlük işlerini telefona taşır: gönderi yazmak ve planlamak, elle
+yayınlamak, onaylamak, yorumları yanıtlamak ve görseller oluşturmak. Yalnızca kendi kurulumunuzla
+konuşur.
+
+<PhoneScreens
+    screens={[
+        {
+            name: 'home',
+            alt: 'Ana sayfa: sizi bekleyenler, önümüzdeki yedi gün ve sıradaki gönderiler',
+        },
+        { name: 'planning', alt: 'Planlama: ay görünümü ve seçilen günün gönderileri' },
+        { name: 'compose', alt: 'İki kanal için yeni bir gönderi, metni ve araçlarıyla' },
+    ]}
+/>
+
+## Yükleme
+
+Uygulama 0.13 sürümünden itibaren her Postdot sürümüyle birlikte
+[sürümler sayfasında](https://github.com/postdot/postdot/releases) bir APK dosyası olarak gelir.
+Henüz bir uygulama mağazasında değildir.
+
+<Steps>
+<Step>
+
+### APK’yı indirin
+
+Telefonunuzda kurulumunuzla eşleşen sürümü açın ve `postdot-android-<version>.apk` dosyasını
+indirin.
+
+</Step>
+<Step>
+
+### Yüklemeye izin verin
+
+Android, tarayıcınızın uygulama yükleyip yükleyemeyeceğini bir kez sorar. İzin verin, sonra dosyayı
+açın.
+
+</Step>
+<Step>
+
+### Postdot kurulumunuza bağlanın
+
+Kurulumunuzun adresini (örneğin `postdot.example.com`) girin ve e-posta ile parolanızla ya da bir
+[kişisel API anahtarıyla](/tr/docs/reference/authentication#use-an-api-key) oturum açın. Ardından
+bir proje seçin. Hesabınızda iki faktörlü kimlik doğrulama varsa, uygulama paroladan sonra kodunuzu
+ister.
+
+API anahtarı yerine parolanızı tercih edin: Assistant ve yazma yardımı yalnızca oturum açılmış bir
+hesapla tam çalışır.
+
+</Step>
+</Steps>
+
+Güncellemek için bir sonraki sürümün APK dosyasını uygulamanın üzerine yükleyin. Oturumunuz açık
+kalır ve göndermediğiniz taslaklar telefonda durur.
+
+`http://` ile başlayan bir adres yalnızca kendi ağınızda çalışır ve uygulama bağlantının
+şifrelenmediğini bildirir. Sunucunuz özel bir sertifika yetkilisi kullanıyorsa, önce bunu telefona
+ekleyin.
+
+## Yolunuzu bulun
+
+| Sekme          | Ne işe yarar                                                                                              |
+| -------------- | --------------------------------------------------------------------------------------------------------- |
+| **Ana sayfa**  | Sizi bekleyenler, önümüzdeki yedi gün, yanıtlanacak yorumlar ve taslaklar                                 |
+| **Planlama**   | Takvim ve liste. Birden fazla seçip taşımak, etiketlemek veya iptal etmek için bir gönderiye basılı tutun |
+| **Oluştur**    | Bir veya daha fazla kanal için yeni gönderi, istediğinizde her biri için ayrı metinle                     |
+| **Gelen**      | Gönderilerinize gelen yorumlar; Assistant kuruluysa önerilen yanıtlarla birlikte                          |
+| **Daha fazla** | Onaylar, fikirler, performans, otomasyonlar, kanallar, medya, etiketler, üyeler ve ayarlar                |
+
+## Bir telefonun daha iyi yaptığı şeyler
+
+- **İki harekette elle yayınlayın.** Zamanı gelen gönderiyi açın, **Paylaş** seçeneğini seçin ve
+  ağın kendi uygulamasını seçin: metin ve görseller birlikte aktarılır. Postdot ardından yayınlanıp
+  yayınlanmadığını sorar.
+- **Postdot’a paylaşın.** Fotoğraflarınızdan, tarayıcıdan veya bir nottan Postdot’a paylaşarak yeni
+  bir gönderi başlatın ya da bir fikri saklayın.
+- **Ağ olmadan fikirler.** Çevrimdışı yazdığınız bir fikir telefonda kalır ve sunucunuz yanıt
+  verdiğinde gider. Listeler en son yüklediklerini gösterir ve bunu belirtir.
+- **Kamera.** Bir gönderi için fotoğraf çekin, ardından [görsel düzenleyicide](/tr/docs/image-editor)
+  kırpın, üzerine yazın veya logonuzu ekleyin. **Konum** seçtiğinizi ortalar; **Diğer** sonucu medya
+  kitaplığına ekler veya başka bir uygulamayla paylaşır.
+
+## Assistant’a sorun
+
+Assistant, bulunduğunuz projede bir soruya hazır açılır. Sohbetleri Studio’dakilerle aynıdır:
+masanızda bir sohbet başlatıp telefonda devam edebilirsiniz.
+
+- **Üstteki menü**, aramayla birlikte önceki sohbetlerinizi tutar. Yeniden adlandırmak, sabitlemek
+  veya silmek için birine basılı tutun.
+- **Model adı**, yöneticinizin kurduğu modellerin listesini açar.
+- **Artı**, iletinize bir fotoğraf, **Medya** içinden bir dosya veya bir kanal ekler.
+- **Mikrofon**, [dikte](/tr/docs/assistant-setup) kurulu olduğunda söylediklerinizi yazıya döker.
+  Göndermeden önce okuyun.
+
+Onayınızı gerektiren bir işlem, Studio’daki gibi sohbette bekler.
+
+API anahtarıyla uygulama yalnızca projede paylaşılan sohbetleri gösterir.
+
+Uygulama size bildirim de gönderebilir. Yöneticiniz bunu bir
+[push aktarıcı](/tr/docs/push-relay) ile açar; olayları [bildirim ayarlarınızda](/tr/docs/notifications)
+seçersiniz.
+
+## Studio’yu uygulama olarak yükleyin
+
+Studio’nun kendisi de bilgisayarda veya Android’de Chrome ya da Edge üzerinden yüklenebilir.
+**Ayarlar → Arayüz** bölümünü açıp **Yükle** seçeneğini seçin veya tarayıcının kendi menüsünü
+kullanın. Düğme yalnızca tarayıcı yüklemeyi sunduğunda görünür ve bu bir `https://` adresi
+gerektirir.
+
+Yüklü bir Studio kendi penceresinde açılır ve sisteminizin paylaşım hedeflerinde görünür. Bir
+bağlantıyı, metni, görselleri veya videoları **Postdot** uygulamasına paylaşın, birden fazla
+projeniz varsa projeyi seçin, sonra **Yeni gönderi** veya **Yeni fikir** seçeneğini seçin. Dosyalar
+seçtiğinizde projenin medya kitaplığına eklenir ve hiçbir şey yayınlanmaz. Kullanmadığınız bir
+paylaşım, önce oturum açabilmeniz için cihazda bir gün kalır. Safari ve Firefox web sitelerini
+paylaşım hedefi olarak sunmaz.
+
+## Studio’da kalanlar
+
+Uygulamada projenizin, çalışma alanınızın ve yöneticiler için kurulumun ayarları da bulunur. Birkaç
+iş için hâlâ tarayıcıda Studio gerekir:
+
+- **Hesabınız:** bir kurulumun ilk hesabını oluşturmak, bir daveti kabul etmek, unutulan parolayı
+  sıfırlamak ve geçiş anahtarı eklemek. Uygulamada geçiş anahtarıyla veya tek oturum açmayla giriş
+  yapılamaz: bunun yerine bir API anahtarı kullanın.
+- **Çalışma alanları ve projeler:** çalışma alanı oluşturmak ve proje arşivini dışa veya içe
+  aktarmak.
+- **Performans:** tüm ölçümleri ve etiketlere göre karşılaştırmayı içeren ayrıntılı rapor.
+- **Asistan:** yöneticiniz açtıysa kendi tarayıcısı.
+- **Görsel düzenleyici:** bir yol üzerindeki noktanın tam konumunu yazmak veya birkaç noktayı
+  birlikte taşımak.
+- **Kurulum:** hata raporlama ayarları.
+
+Bazı ağlar, hesap bağlarken tarayıcınızı da açar. İşlemi orada tamamlayıp uygulamaya dönün.
+
+## Oturumu kapatma veya telefon kaybetme
+
+**Daha fazla**, ardından **Ayarlar**, oturumunuzu kapatır ve bağlantıyı unutur. Bir telefon
+kaybolursa başka bir cihazda Studio’da **Ayarlar → Kişisel** bölümünü açın. Diğer tüm cihazlardan
+oturumu kapatan parolanızı değiştirin veya telefona verdiğiniz API anahtarını silin.

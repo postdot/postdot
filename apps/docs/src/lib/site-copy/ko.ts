@@ -243,10 +243,9 @@ const copy: SiteCopy = {
         ],
     },
     closing: {
-        heading: '내 서버에서 Postdot를 실행하세요.',
-        text: 'Docker 이미지 하나로 SQLite 또는 PostgreSQL을 사용하고 백업하는 볼륨에 미디어를 보관합니다. CLI, API, MCP는 에이전트를 위해 준비되어 있습니다.',
+        heading: ['내 글은', '내 서버에.'],
+        cta: 'Postdot 설치하기',
         agentLabel: '또는 에이전트에게 맡기세요',
-        copy: '복사',
         copied: '복사됨',
     },
 }

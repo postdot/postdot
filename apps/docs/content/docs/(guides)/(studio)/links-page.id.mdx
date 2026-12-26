@@ -1,0 +1,71 @@
+---
+title: Halaman tautan
+description: Beri profil Anda satu alamat yang memuat tautan Anda dan selalu menampilkan postingan terbaru.
+---
+
+Instagram, TikTok, dan X hanya memberi ruang untuk satu tautan di profil. Halaman tautan adalah tujuan tautan itu: siapa Anda, beberapa alamat penting, dan postingan yang baru saja Anda terbitkan. Postdot sudah mengetahui postingan Anda, sehingga halaman tetap mutakhir tanpa ada yang perlu merawatnya.
+
+Setiap proyek memiliki satu halaman. Tidak ada yang dapat membukanya sampai pemilik proyek mengaktifkannya.
+
+## Buat halaman
+
+1. Buka **Pengaturan proyek**, lalu **Halaman tautan**.
+2. Periksa alamatnya. Postdot menyarankan satu alamat dari nama proyek, seperti `postdot.example.com/l/field-notes`.
+3. Tulis judul dan deskripsi singkat. Tanpa judul, halaman menampilkan nama proyek. Gambarnya adalah gambar proyek.
+4. Pilih **Tambah tautan** untuk setiap alamat yang ingin Anda berikan. Tautan dapat membuka halaman web, email (`mailto:hello@example.com`), atau panggilan telepon (`tel:+33612345678`).
+5. Lihat pratinjau di samping formulir. Itulah halaman sebenarnya, persis seperti yang akan dilihat pengunjung.
+6. Nyalakan **Halaman publik**, lalu salin alamatnya ke profil Anda.
+
+Seret tautan lewat pegangannya untuk memindahkannya, atau pilih pegangan lalu tekan tombol panah atas dan bawah. Menu tautan juga memungkinkan Anda menyorotnya sehingga tampil dengan warna penuh. Hanya satu tautan yang dapat disorot pada satu waktu.
+
+## Pilih postingan
+
+Halaman menampilkan 3, 6, atau 9 postingan terakhir Anda, atau tidak sama sekali. Postingan yang menyebut alamat web akan mengarah ke alamat itu, karena itulah yang dicari orang yang datang dari "tautan di bio". Tanda kecil jejaring mengarah ke postingan itu sendiri. Postingan yang diterbitkan di beberapa kanal hanya muncul sekali.
+
+Pilih kanal yang diikuti di bawah **Postingan terbaru**. Pertama kali dibuka, kanal publik Anda sudah dipilih. Buka **Pilih postingan** untuk menyembunyikan postingan atau menahan satu di urutan pertama.
+
+<Callout title="Hanya yang sudah publik">
+    Halaman tidak pernah menampilkan draf, postingan terjadwal, postingan yang Anda hapus dari
+    jejaringnya, postingan khusus pengikut, tidak terdaftar, atau pribadi, maupun postingan tanpa
+    alamat web. Kanal yang dibaca oleh grup tertutup, seperti Discord dan Slack, tidak dapat mengisi
+    halaman. Untuk kanal yang diterbitkan secara manual, masukkan alamat postingan saat Anda
+    menandainya sebagai diterbitkan.
+</Callout>
+
+Postingan baru atau yang dihapus dapat memerlukan waktu satu menit untuk berubah.
+
+## Tampilan
+
+Halaman mengikuti pengaturan terang atau gelap masing-masing pengunjung, atau tetap terang maupun gelap. **Warna** memakai warna aksen Anda sebagai latar belakang. Setiap aksen menjaga teks tetap mudah dibaca. Halaman yang ditulis dalam bahasa Arab, Persia, Urdu, atau Ibrani mengalir dari kanan ke kiri.
+
+Halaman tidak memakai cookie maupun skrip, dan tidak menghitung pengunjungnya. Mesin pencari diminta tidak mengindeksnya kecuali Anda menyalakan **Izinkan mesin pencari**.
+
+## Ubah alamat atau tutup halaman
+
+Jika Anda mengubah alamat, alamat lama tetap mengarah ke halaman Anda selama 90 hari. Itu memberi Anda waktu untuk memperbarui profil.
+
+Matikan **Halaman publik** untuk menutup halaman. Pengunjung langsung mendapat jawaban "tidak ditemukan", sementara tautan Anda tetap tersimpan.
+
+Untuk menggunakan domain sendiri, arahkan ke `/l/your-name` lewat reverse proxy di depan Postdot.
+
+## Siapa yang bisa mengubahnya
+
+| Peran    | Dapat melakukan                                                      |
+| -------- | -------------------------------------------------------------------- |
+| Pengamat | Membaca pengaturan halaman                                           |
+| Editor   | Mengubah teks, tautan, postingan, dan tampilan                       |
+| Pemilik  | Semua ini, menyalakan atau mematikan halaman, dan mengubah alamatnya |
+
+## Di ponsel dan dari baris perintah
+
+Di aplikasi seluler, buka **Pengaturan proyek**, lalu **Halaman tautan**. Setiap perubahan langsung tersimpan, dan ikon mata membuka halaman publik.
+
+Dengan CLI, baca halaman lalu kirim revisinya bersama perubahan Anda:
+
+```sh
+postdot projects links-page get
+postdot projects links-page save --revision 0 --name field-notes --content page.json
+postdot projects links-page save --revision 1 --enabled true
+```
+
+`postdot projects links-page preview --output page.html` menulis halaman ke berkas tanpa menyimpan apa pun. API dan MCP menawarkan tindakan yang sama; agen akan bertanya sebelum menyalakan halaman.

@@ -8,6 +8,8 @@ const texts: AlternativesTexts = {
         manual: '手動配信先',
         people: 'ユーザーと権限',
         review: 'レビューと承認',
+        editor: '画像エディター',
+        apps: 'スマートフォンアプリ',
         networks: 'ネットワークと形式',
         languages: 'インターフェース言語',
         agents: 'エージェントとAPI',
@@ -24,6 +26,8 @@ const texts: AlternativesTexts = {
         manual: 'ご自身で配信する公開を準備、予約、記録します。',
         people: 'ワークスペースのオーナー、管理者、メンバーです。プロジェクトのオーナー、編集者、閲覧者です。グループと招待を備えます。',
         review: '権限を持つメンバーが判断するまで公開を保留する承認機能と、アカウントなしのクライアント向け期限付きレビューリンクです。',
+        editor: 'レイヤー、保存したデザイン、テンプレート、描画ツールを備えたエディター。API、CLI、MCPを通じてエージェントも利用できます。',
+        apps: '自分のインストールに接続するAndroidアプリ。リリースごとにAPKで提供され、アプリストアにはまだありません。',
         networks:
             'Bluesky、Mastodon、Xからブログ、フォーラム、フィード、チャットまで26の組み込みネットワークに加え、手動およびカスタムHTTP配信先に対応します。形式はプロバイダによって異なります。',
         languages:
@@ -34,7 +38,7 @@ const texts: AlternativesTexts = {
             'すべての公開の配信履歴、保存済みエンゲージメント、およびプラットフォームが共有する場合のコメント受信箱（Bluesky、Mastodon、X、LinkedIn、Facebook、Instagram、DEV.toなど）を備えます。',
         model: 'AGPL-3.0-onlyアプリであり、課金機能エディションやシートライセンスはありません。',
         hosting:
-            'アプリケーションサービスは1つです。SQLiteまたはPostgreSQLです。メディアはローカルまたはS3互換で、独立に選べます。',
+            'アプリケーションサービスは1つです。SQLiteまたはPostgreSQLです。メディアはローカルまたはS3互換で、独立に選べます。SQLiteの場合、バックアップの作成と復元はStudioで行えます。',
     },
     alternatives: {
         postiz: {
@@ -61,6 +65,10 @@ const texts: AlternativesTexts = {
                 review: [
                     'コメント付きの公開プレビューリンクです。予約は別の操作として残り、承認はブロック状態ではありません。',
                 ],
+                editor: [
+                    '内蔵デザインエディター。セルフホストの場合は独自のPolotnoキーが必要です。',
+                ],
+                apps: ['未確認です。'],
                 networks: [
                     'Google Business Profile、Twitch、Kick、Tumblr、VKを含む30以上の配信先を文書化しています。',
                 ],
@@ -110,6 +118,8 @@ const texts: AlternativesTexts = {
                     '承認フローはProに記載されています。',
                     'レビューコメントとアクティビティ履歴を備えた承認ワークフローです。',
                 ],
+                editor: ['未確認です。', '未確認です。'],
+                apps: ['未確認です。', '未確認です。'],
                 networks: [
                     'Facebookページ、X、Mastodon、Bluesky、Pixelfedです。',
                     'Instagram、LinkedIn、Threads、YouTube、TikTok、Pinterest、Google Business Profileを加えた12ネットワークです。',
@@ -160,6 +170,8 @@ const texts: AlternativesTexts = {
                 review: [
                     '承認済みの投稿だけが公開されます。このゲートは人や連携が作成した投稿に適用されます。',
                 ],
+                editor: ['Canvaのデザインを取り込めます。内蔵エディターの有無は未確認です。'],
+                apps: ['iOSとAndroidのネイティブアプリ。'],
                 networks: [
                     'YouTube、TikTok、Pinterest、Threads、Google Business Profileを含む11ネットワークを掲げています。',
                 ],

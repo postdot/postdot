@@ -127,7 +127,7 @@ it('serves multi-provider conversations, reasoning levels and requires a confirm
                 id: 'hosted',
                 provider: 'openai',
                 label: 'OpenAI',
-                models: [{ id: 'gpt-5', note: 'Reasoning' }, { id: 'fast' }],
+                models: [{ id: 'gpt-5.4', note: 'Reasoning' }, { id: 'fast' }],
                 apiKey: 'sk-never-exposed',
                 contextWindow: null,
             },
@@ -196,9 +196,9 @@ it('serves multi-provider conversations, reasoning levels and requires a confirm
                     label: 'OpenAI',
                     models: [
                         {
-                            id: 'gpt-5',
+                            id: 'gpt-5.4',
                             note: 'Reasoning',
-                            reasoningLevels: ['minimal', 'low', 'medium', 'high'],
+                            reasoningLevels: ['off', 'low', 'medium', 'high', 'xhigh'],
                         },
                         { id: 'fast' },
                     ],
@@ -244,7 +244,7 @@ it('serves multi-provider conversations, reasoning levels and requires a confirm
         // Switch to hosted connection + reasoning model + high reasoning level.
         const patched = await call('PATCH', path, {
             connectionId: 'hosted',
-            model: 'gpt-5',
+            model: 'gpt-5.4',
             reasoningLevel: 'high',
             title: 'Launch plan',
             pinned: true,
@@ -252,7 +252,7 @@ it('serves multi-provider conversations, reasoning levels and requires a confirm
         expect(patched.status).toBe(200)
         expect(await patched.json()).toMatchObject({
             connectionId: 'hosted',
-            model: 'gpt-5',
+            model: 'gpt-5.4',
             reasoningLevel: 'high',
             title: 'Launch plan',
             pinned: 1,

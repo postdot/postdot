@@ -11,7 +11,12 @@ import {
 import { decodeHexKey, type PostdotConfig } from './config'
 import { providerStoredSecretGroups } from './providers/registry'
 
-export function loadStoredSecretKeys(config: PostdotConfig['security']) {
+export function loadStoredSecretKeys(
+    config: Pick<
+        PostdotConfig['security'],
+        'publisherEncryptionKey' | 'publisherEncryptionKeyId' | 'secretKeyringFile'
+    >
+) {
     const initialKeyId = config.publisherEncryptionKeyId.trim()
     const keys = new Map([[initialKeyId, decodeHexKey(config.publisherEncryptionKey)]])
     if (config.secretKeyringFile !== undefined) {

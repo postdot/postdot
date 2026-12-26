@@ -159,3 +159,35 @@ test('publications export-csv reports a refused export', async () => {
         }
     })
 })
+
+test('analytics export-csv forwards the selection and writes the file', async () => {
+    await withProfile(async ({ directory, run }) => {
+        const { requests, fetcher } = serveCsv()
+        const write = spyOn(process.stdout, 'write').mockImplementation(() => true)
+        const target = join(directory, 'performance.csv')
+        try {
+            await run([
+                'analytics',
+                'export-csv',
+                '--channel',
+                'channel-1',
+                '--from',
+                '1000',
+                '--tag',
+                'news',
+                'sea',
+                '--output',
+                target,
+            ])
+            const url = new URL(requests[0]!)
+            expect(url.pathname).toBe('/api/projects/project/analytics/export.csv')
+            expect(url.searchParams.get('channelId')).toBe('channel-1')
+            expect(url.searchParams.get('from')).toBe('1000')
+            expect(url.searchParams.getAll('tagIds')).toEqual(['news', 'sea'])
+            expect(readFileSync(target, 'utf8')).toBe(csv)
+        } finally {
+            fetcher.mockRestore()
+            write.mockRestore()
+        }
+    })
+})

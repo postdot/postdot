@@ -361,3 +361,43 @@ test('a project-limited API key pools only its own projects in the workspace rol
         await closeTestDatabase(ctx.database)
     }
 })
+
+test('the performance export follows the selection and stays inside the project', async () => {
+    const ctx = await fixture()
+    try {
+        const now = Date.now()
+        const projectId = await ctx.createProject('Exported')
+        const alpha = await ctx.createChannel(projectId, 'Alpha')
+        const beta = await ctx.createChannel(projectId, 'Beta')
+        await ctx.seedMeasuredPost(projectId, alpha, now - 2 * day, 10)
+        await ctx.seedMeasuredPost(projectId, beta, now - 20 * day, 20)
+        const path = `/api/projects/${projectId}/analytics/export.csv`
+        const channelsIn = async (query: string) => {
+            const response = await ctx.request(path + query, { headers: ctx.ownerHeaders })
+            expect(response.status).toBe(200)
+            expect(response.headers.get('content-type')).toBe('text/csv; charset=utf-8')
+            expect(response.headers.get('content-disposition')).toMatch(
+                /^attachment; filename="postdot-performance-\d{4}-\d\d-\d\d\.csv"$/
+            )
+            const document = await response.text()
+            return ['Alpha', 'Beta'].filter(name => document.includes(`,${name},bluesky,`))
+        }
+        expect(await channelsIn('')).toEqual(['Alpha', 'Beta'])
+        expect(await channelsIn(`?channelId=${beta}`)).toEqual(['Beta'])
+        expect(await channelsIn(`?from=${now - 7 * day}&to=${now}`)).toEqual(['Alpha'])
+
+        const stranger = await ctx.request(path)
+        expect(stranger.status).toBe(401)
+        const elsewhere = await ctx.request('/api/projects/unknown/analytics/export.csv', {
+            headers: ctx.ownerHeaders,
+        })
+        expect(elsewhere.status).toBe(404)
+        const inverted = await ctx.request(`${path}?from=${now}&to=${now - day}`, {
+            headers: ctx.ownerHeaders,
+        })
+        expect(inverted.status).toBeGreaterThanOrEqual(400)
+        expect(inverted.status).toBeLessThan(500)
+    } finally {
+        await closeTestDatabase(ctx.database)
+    }
+})

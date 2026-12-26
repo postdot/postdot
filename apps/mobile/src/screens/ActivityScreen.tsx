@@ -4,14 +4,14 @@ import { Pressable, RefreshControl, ScrollView, SectionList, Text, View } from '
 import { Page } from '../components/PageState'
 import { EmptyState, ErrorBanner, LoadingRow } from '../components/ui'
 import { groupActivity, type ActivityEntry, type ActivityGroup } from '../lib/activity'
-import { formatDay, formatTimeOnly } from '../lib/dates'
+import { formatDay, formatLocaleNumber, formatTimeOnly } from '../lib/dates'
 import { formatList } from '../lib/list-format'
 import { listActivity, type ActivityKind } from '../lib/project-care'
 import { queryCache, queryKeys } from '../lib/query-cache'
 import { dayKey } from '../lib/queue'
 import { useApp } from '../lib/state'
 import { contentTextStyle } from '../lib/text-direction'
-import { fontFor, RADIUS_SM } from '../lib/theme'
+import { fontFor, RADIUS } from '../lib/theme'
 import { useCachedQuery } from '../lib/use-query'
 
 interface History {
@@ -100,7 +100,7 @@ export function ActivityScreen({ onClose }: { readonly onClose: () => void }) {
                                 minHeight: 44,
                                 justifyContent: 'center',
                                 paddingHorizontal: 14,
-                                borderRadius: RADIUS_SM,
+                                borderRadius: RADIUS,
                                 backgroundColor: kind === value ? theme.selected : 'transparent',
                                 opacity: pressed ? 0.7 : 1,
                             })}>
@@ -213,7 +213,7 @@ export function ActivityScreen({ onClose }: { readonly onClose: () => void }) {
                                         {item.actorName}
                                     </Text>
                                 )}
-                                {item.steps.map(({ name, channels }) => (
+                                {item.steps.map(({ name, channels, count }) => (
                                     <Text
                                         key={name}
                                         style={{
@@ -222,7 +222,12 @@ export function ActivityScreen({ onClose }: { readonly onClose: () => void }) {
                                             fontSize: 14,
                                             lineHeight: 20,
                                         }}>
-                                        {say(name)}
+                                        {say(name, {
+                                            count:
+                                                count === undefined
+                                                    ? ''
+                                                    : formatLocaleNumber(locale, count),
+                                        })}
                                         {channels.length === 0 ? null : (
                                             <Text style={{ color: theme.muted }}>
                                                 {`  ${formatList(locale, channels)}`}

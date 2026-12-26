@@ -3,7 +3,6 @@ import { describe, expect, it } from 'bun:test'
 import {
     groupSearchResults,
     publicationForPost,
-    searchKindLabelKey,
     searchQueryReady,
     searchResultProjectId,
     summarizeGroupState,
@@ -31,16 +30,6 @@ describe('searchQueryReady', () => {
         expect(searchQueryReady('  a ')).toBe(false)
         expect(searchQueryReady('ab')).toBe(true)
         expect(searchQueryReady(' launch ')).toBe(true)
-    })
-})
-
-describe('searchKindLabelKey', () => {
-    it('names every kind with an existing catalog label', () => {
-        expect(searchKindLabelKey(result('post'))).toBe('search_kind_post')
-        expect(searchKindLabelKey(result('channel'))).toBe('search_kind_channel')
-        expect(searchKindLabelKey(result('project'))).toBe('project_label')
-        expect(searchKindLabelKey(result('media'))).toBe('media_label')
-        expect(searchKindLabelKey(result('publication'))).toBe('inbox_publication')
     })
 })
 
@@ -145,7 +134,31 @@ describe('groupSearchResults', () => {
         )
         expect(grouped.posts).toHaveLength(1)
         expect(grouped.posts[0]?.excerpt).toBe('Late excerpt')
-        expect(grouped.posts[0]?.channels).toHaveLength(1)
+        // Both channels of the post, though only one was found.
+        expect(grouped.posts[0]?.channels).toHaveLength(2)
+    })
+})
+
+describe('a post found by its text', () => {
+    it('shows every channel it goes to, but not the cancelled ones', () => {
+        const at = (postId: string, state: string) => ({
+            postId,
+            state,
+            channelName: 'X',
+            channelProfileId: 'x',
+        })
+        const grouped = groupSearchResults(
+            [result('post', { id: 'post-1' })],
+            new Map([
+                ['pub-1', at('post-1', 'scheduled')],
+                ['pub-2', at('post-1', 'cancelled')],
+                ['pub-3', at('post-2', 'draft')],
+            ])
+        )
+        expect(grouped.posts[0]?.channels.map(({ publicationId }) => publicationId)).toEqual([
+            'pub-1',
+        ])
+        expect(grouped.posts[0]?.state).toBe('scheduled')
     })
 })
 

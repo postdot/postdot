@@ -540,6 +540,8 @@ export function createAnalyticsStore(
         where publications.project_id = ?1
           -- Posts in the trash leave the reports until restored (ADR-107).
           and posts.deleted_at is null
+          -- What Postdot delivered, so not the posts it only read (SPEC-030).
+          and publications.imported_at is null
         -- The current snapshot is aggregate-only; callers do not observe row order.
     `
     )

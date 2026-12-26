@@ -245,10 +245,9 @@ const copy: SiteCopy = {
         ],
     },
     closing: {
-        heading: 'Postdotを自分のサーバーで実行します。',
-        text: 'Dockerイメージ1つに、SQLiteまたはPostgreSQL、そしてバックアップするボリューム内のメディアが含まれます。CLI、API、MCPはエージェント向けに用意されています。',
+        heading: ['自分の投稿を、', '自分のサーバーで。'],
+        cta: 'Postdotをインストール',
         agentLabel: 'エージェントに任せることもできます',
-        copy: 'コピー',
         copied: 'コピーしました',
     },
 }

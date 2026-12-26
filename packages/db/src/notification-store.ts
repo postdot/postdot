@@ -2,6 +2,7 @@ import {
     createUserNotification,
     shortExcerpt,
     DomainInvariantError,
+    isPreferenceNotificationKind,
     notificationKinds,
     postAssignedUserId,
     postCommentMentionUserIds,
@@ -9,6 +10,7 @@ import {
     requireNonBlank,
     requireTimestamp,
     type NotificationKind,
+    type PreferenceNotificationKind,
     type UserNotification,
 } from '@postdot/core'
 
@@ -92,7 +94,7 @@ interface NotificationContextRow {
 }
 
 export interface NotificationPreference {
-    readonly kind: NotificationKind
+    readonly kind: PreferenceNotificationKind
     readonly inAppEnabled: boolean
 }
 
@@ -921,7 +923,7 @@ export function createNotificationStore(
             return database.sql.transaction(async () => {
                 const actor = await resolveHumanActor(input.projectId, input.subjectId)
                 if (actor === null) return null
-                if (!notificationKinds.includes(input.kind)) {
+                if (!isPreferenceNotificationKind(input.kind)) {
                     throw new DomainInvariantError('invalid_input', 'notification kind is invalid')
                 }
                 await upsertPreferenceStatement.run(
@@ -953,7 +955,7 @@ export function createNotificationStore(
             input: UpdateUserNotificationPreferenceInput
         ): Promise<NotificationPreference> {
             const userId = requireNonBlank(input.userId, 'userId')
-            if (!notificationKinds.includes(input.kind)) {
+            if (!isPreferenceNotificationKind(input.kind)) {
                 throw new DomainInvariantError('invalid_input', 'notification kind is invalid')
             }
             await upsertUserPreferenceStatement.run(

@@ -129,6 +129,7 @@ export function createProjectOverviewStore(database: DatabaseHandle): ProjectOve
                     `select project_id as "projectId", count(*) as count
                      from publications
                      where state = 'published' and published_at is not null
+                       and imported_at is null
                        and published_at >= ?1 and project_id in (${placeholders})
                      group by project_id`
                 )

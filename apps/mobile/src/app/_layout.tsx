@@ -34,18 +34,34 @@ function Splash() {
 }
 
 /**
- * A publication asked for by a link, a notification or the search opens in
- * the list of the Planning tab, so that tab comes forward first. The list
- * consumes the request once it is in.
+ * A post asked for by a link, a notification, the search or another page opens over what is there,
+ * once its project is the current one: the way back leads where it was asked.
  */
 function PublicationDeepLinkGate() {
-    const { pendingPublication } = useApp()
+    const { pendingPublication, clearPendingPublication, projectId, connection } = useApp()
     const pathname = usePathname()
     const router = useRouter()
     useEffect(() => {
-        if (pendingPublication === null) return
-        if (pathname !== '/planning' && pathname !== '/connect') router.dismissTo('/planning')
-    }, [pendingPublication, pathname, router])
+        if (pendingPublication === null || connection === null || pathname === '/connect') return
+        if (pendingPublication.projectId !== projectId) return
+        clearPendingPublication()
+        router.push({
+            pathname: '/publication',
+            params: { publicationId: pendingPublication.publicationId },
+        })
+    }, [pendingPublication, clearPendingPublication, projectId, connection, pathname, router])
+    return null
+}
+
+/** Every page over the tabs leaves with the session: none of them has anything left to show. */
+function SessionGate() {
+    const { ready, connection } = useApp()
+    const pathname = usePathname()
+    const router = useRouter()
+    const signedOut = ready && connection === null
+    useEffect(() => {
+        if (signedOut && pathname !== '/connect') router.dismissTo('/connect')
+    }, [signedOut, pathname, router])
     return null
 }
 
@@ -105,6 +121,7 @@ function RootLayout() {
                 <Stack.Screen name="channels" />
                 <Stack.Screen name="channel-new" />
                 <Stack.Screen name="channel-instruction" />
+                <Stack.Screen name="channel-rules" />
                 <Stack.Screen name="channel-set" />
                 <Stack.Screen name="notifications" />
                 <Stack.Screen name="activity" />
@@ -113,6 +130,17 @@ function RootLayout() {
                 <Stack.Screen name="project-settings" />
                 <Stack.Screen name="links-page" />
                 <Stack.Screen name="feed-items" />
+                <Stack.Screen name="webhook" />
+                <Stack.Screen name="installation" />
+                <Stack.Screen name="installation-email" />
+                <Stack.Screen name="installation-sign-in" />
+                <Stack.Screen name="installation-people" />
+                <Stack.Screen name="installation-applications" />
+                <Stack.Screen name="installation-application" />
+                <Stack.Screen name="installation-backups" />
+                <Stack.Screen name="diagnostics" />
+                <Stack.Screen name="import-posts" />
+                <Stack.Screen name="webhook-deliveries" />
                 <Stack.Screen name="people" />
                 <Stack.Screen name="workspace" />
                 <Stack.Screen name="workspace-people" />
@@ -120,6 +148,8 @@ function RootLayout() {
                 <Stack.Screen name="automations" />
                 <Stack.Screen name="performance" />
                 <Stack.Screen name="approvals" />
+                <Stack.Screen name="publication" />
+                <Stack.Screen name="sub-page" />
                 <Stack.Screen name="publication-edit" />
                 <Stack.Screen name="publication-review-links" />
                 {/* A drag on the page must never be taken for the way back. */}
@@ -129,6 +159,7 @@ function RootLayout() {
                 />
             </Stack>
             <PublicationDeepLinkGate />
+            <SessionGate />
             <IncomingShare />
             <AskHost />
             <ToastHost />

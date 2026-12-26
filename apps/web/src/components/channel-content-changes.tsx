@@ -1,17 +1,16 @@
-import { useMemo } from 'react'
-
 import {
     compareBuilderRules,
+    compareJsonBodyProperties,
+    compareMappedRequests,
+    compareQuery,
+    isJsonBodyCreated,
     type BuilderComparedRule,
     type BuilderRuleChange,
-} from '@/lib/channel-content-builder'
-import {
-    compareJsonBodyProperties,
-    isJsonBodyCreated,
     type JsonBodyLeaf,
-} from '@/lib/channel-json-body-builder'
-import { compareQuery } from '@/lib/channel-query-builder'
-import { compareMappedRequests, type MappedRequestChange } from '@/lib/channel-request-builder'
+    type MappedRequestChange,
+} from '@postdot/core/channel-rules'
+import { useMemo } from 'react'
+
 import { formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import { formatMessageNumber } from '@/lib/message-number'

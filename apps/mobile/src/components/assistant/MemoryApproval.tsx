@@ -17,10 +17,11 @@ import { formatDay } from '../../lib/dates'
 import { formatList } from '../../lib/list-format'
 import { useApp } from '../../lib/state'
 import { contentTextStyle } from '../../lib/text-direction'
-import { fontFor, RADIUS_MD, RADIUS_SM } from '../../lib/theme'
+import { fontFor, RADIUS } from '../../lib/theme'
 import { SolarIcon } from '../Icon'
 import { ActionButton } from '../primitives/ActionButton'
 import { SegmentedControl } from '../primitives/SegmentedControl'
+import { Gesture } from './Gesture'
 
 type Snapshot = AssistantMemorySnapshot | ProjectGuidelineSnapshot
 
@@ -98,14 +99,22 @@ export function MemoryApproval({
             style={{
                 gap: 10,
                 padding: 14,
-                borderRadius: RADIUS_MD,
+                borderRadius: RADIUS,
                 backgroundColor: theme.surface,
             }}>
-            <Text
-                accessibilityRole="header"
-                style={{ color: theme.ink, fontFamily: fontFor(600, locale), fontSize: 15 }}>
-                {title}
-            </Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 38 }}>
+                <Gesture gesture="waiting" on={theme.surface} />
+                <Text
+                    accessibilityRole="header"
+                    style={{
+                        flex: 1,
+                        color: theme.ink,
+                        fontFamily: fontFor(600, locale),
+                        fontSize: 15,
+                    }}>
+                    {title}
+                </Text>
+            </View>
             {memory?.optIn === undefined
                 ? null
                 : words(say('memory_card_opt_in_explanation'), true)}
@@ -142,7 +151,7 @@ export function MemoryApproval({
                         style={{
                             minHeight: 64,
                             padding: 12,
-                            borderRadius: RADIUS_SM,
+                            borderRadius: RADIUS,
                             backgroundColor: theme.recessed,
                             color: theme.ink,
                             fontFamily: fontFor(400, locale),

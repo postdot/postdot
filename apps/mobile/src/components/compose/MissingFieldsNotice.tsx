@@ -2,7 +2,7 @@ import { Pressable, Text, View } from 'react-native'
 
 import { useApp } from '../../lib/state'
 import { contentTextStyle } from '../../lib/text-direction'
-import { fontFor, RADIUS_SM } from '../../lib/theme'
+import { fontFor, RADIUS } from '../../lib/theme'
 import { SolarIcon } from '../Icon'
 
 export interface ComposeFieldJump {
@@ -43,7 +43,7 @@ export function MissingFieldsNotice({ items }: { readonly items: readonly Compos
                         gap: 8,
                         minHeight: 44,
                         paddingHorizontal: 4,
-                        borderRadius: RADIUS_SM,
+                        borderRadius: RADIUS,
                         opacity: pressed ? 0.65 : 1,
                     })}>
                     <SolarIcon name="alert" color={theme.danger} size={16} />

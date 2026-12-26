@@ -12,7 +12,8 @@ import { formatDateTime } from '../lib/dates'
 import { formatList } from '../lib/list-format'
 import { useApp } from '../lib/state'
 import { contentTextStyle } from '../lib/text-direction'
-import { fontFor, RADIUS_SM } from '../lib/theme'
+import { fontFor, RADIUS } from '../lib/theme'
+import { Gesture } from './assistant/Gesture'
 import { ActionButton } from './primitives/ActionButton'
 
 /**
@@ -63,9 +64,18 @@ export function AssistantApproval({
 
     return (
         <View style={[cardStyle(theme), { gap: 6 }]}>
-            <Text style={{ color: theme.ink, fontFamily: fontFor(500, locale), fontSize: 13 }}>
-                {label ?? t('assistant_approval_title')}
-            </Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 38 }}>
+                <Gesture gesture="waiting" on={theme.surface} />
+                <Text
+                    style={{
+                        flex: 1,
+                        color: theme.ink,
+                        fontFamily: fontFor(500, locale),
+                        fontSize: 14,
+                    }}>
+                    {label ?? t('assistant_approval_title')}
+                </Text>
+            </View>
             <Text
                 numberOfLines={2}
                 style={{
@@ -226,12 +236,10 @@ function FailureLine() {
     )
 }
 
-function cardStyle(theme: { surface: string; border: string }) {
+function cardStyle(theme: { surface: string }) {
     return {
         backgroundColor: theme.surface,
-        borderWidth: 1,
-        borderColor: theme.border,
-        borderRadius: RADIUS_SM,
+        borderRadius: RADIUS,
         padding: 12,
     } as const
 }

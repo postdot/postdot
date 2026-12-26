@@ -197,7 +197,7 @@ const demoPosts: readonly DemoPost[] = [
     },
     {
         title: 'Reader mail, February',
-        text: 'Your replies to the winter issue, with our answers. Thank you to everyone who wrote about the lighthouse piece.',
+        text: 'Your replies to the winter issue, with our answers. Thank you to everyone who wrote about the tide tables.',
         day: 7,
         hour: 10,
         channels: ['mastodon', 'bluesky'],
@@ -1002,6 +1002,7 @@ async function capture(page: Page, seeded: Seeded, view: View, theme: Theme): Pr
         await full('post-mobile')
     } else if (view === 'editor') {
         await openView(page, projectId, 'media')
+        await page.getByRole('tab', { name: 'Designs', exact: true }).click()
         await page.getByRole('button', { name: posterName, exact: true }).click()
         const layer = page.getByRole('button', { name: /Tide tables/ }).first()
         await layer.waitFor()
@@ -1011,6 +1012,7 @@ async function capture(page: Page, seeded: Seeded, view: View, theme: Theme): Pr
         await full('editor')
     } else if (view === 'designs') {
         await openView(page, projectId, 'media')
+        await page.getByRole('tab', { name: 'Designs', exact: true }).click()
         await page.locator('[data-image-designs] img').first().waitFor()
         await settle(page)
         await full('designs')

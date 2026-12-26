@@ -1,0 +1,95 @@
+---
+title: Linkseite
+description: Geben Sie Ihren Profilen eine einzige Adresse, die Ihre Links bündelt und immer Ihre neuesten Beiträge zeigt.
+---
+
+Instagram, TikTok und X lassen in einem Profil Platz für nur einen Link. Eine Linkseite ist der
+Ort, wohin dieser Link führen kann: wer Sie sind, die wenigen wichtigen Adressen und die Beiträge,
+die Sie gerade veröffentlicht haben. Postdot kennt Ihre Beiträge bereits, sodass die Seite aktuell
+bleibt und niemand sie pflegen muss.
+
+Jedes Projekt hat eine Seite. Niemand kann sie öffnen, bis ein Projektinhaber sie einschaltet.
+
+## Die Seite erstellen
+
+1. Öffnen Sie **Projekteinstellungen**, dann **Linkseite**.
+2. Prüfen Sie die Adresse. Postdot schlägt eine anhand des Projektnamens vor, zum Beispiel
+   `postdot.example.com/l/field-notes`.
+3. Schreiben Sie einen Titel und eine kurze Beschreibung. Ohne Titel zeigt die Seite den Namen des
+   Projekts. Ihr Bild ist das des Projekts.
+4. Wählen Sie **Link hinzufügen** für jede Adresse, die Sie angeben möchten. Ein Link öffnet eine
+   Webseite, eine E-Mail (`mailto:hello@example.com`) oder einen Anruf (`tel:+33612345678`).
+5. Sehen Sie sich die Vorschau neben dem Formular an. Es ist die Seite selbst, genau so, wie
+   Besucher sie erhalten.
+6. Schalten Sie **Öffentliche Seite** ein und kopieren Sie die Adresse in Ihre Profile.
+
+Ziehen Sie einen Link an seinem Griff, um ihn zu verschieben, oder wählen Sie den Griff aus und
+drücken Sie die Pfeiltasten nach oben und unten. Über das Menü eines Links können Sie ihn auch
+hervorheben: Er wird dann in voller Farbe dargestellt. Es kann jeweils nur ein Link hervorgehoben
+sein.
+
+## Die Beiträge auswählen
+
+Die Seite zeigt Ihre letzten 3, 6 oder 9 Beiträge, oder gar keine. Ein Beitrag, der eine Webadresse
+nennt, führt zu dieser Adresse, denn danach suchen Besucher, die über „Link in Bio“ kommen. Das
+kleine Zeichen des Netzwerks führt zum Beitrag selbst. Ein auf mehreren Kanälen veröffentlichter
+Beitrag erscheint einmal.
+
+Wählen Sie unter **Neueste Beiträge** die Kanäle aus, denen gefolgt werden soll. Beim ersten Mal
+sind Ihre öffentlichen Kanäle bereits ausgewählt. Öffnen Sie **Beiträge auswählen**, um einen
+Beitrag auszublenden oder einen ganz vorn zu behalten.
+
+<Callout title="Nur was bereits öffentlich ist">
+    Die Seite zeigt niemals einen Entwurf, einen geplanten Beitrag, einen vom Netzwerk entfernten
+    Beitrag, einen Beitrag nur für Follower, einen nicht gelisteten oder privaten Beitrag oder einen
+    Beitrag ohne Webadresse. Kanäle, die von einer geschlossenen Gruppe gelesen werden, wie Discord
+    und Slack, können die Seite nicht speisen. Geben Sie bei einem von Hand veröffentlichten Kanal
+    die Adresse des Beitrags ein, wenn Sie ihn als veröffentlicht markieren.
+</Callout>
+
+Ein neuer oder entfernter Beitrag kann eine Minute brauchen, bis er erscheint.
+
+## Darstellung
+
+Die Seite folgt der hellen oder dunklen Einstellung jedes Besuchers oder bleibt hell beziehungsweise
+dunkel. **Farbe** nutzt Ihren Akzent als Hintergrund. Jeder Akzent hält den Text gut lesbar. Eine
+auf Arabisch, Persisch, Urdu oder Hebräisch geschriebene Seite läuft von rechts nach links.
+
+Die Seite setzt keine Cookies und keine Skripte und zählt ihre Besucher nicht. Suchmaschinen werden
+gebeten, sie auszulassen, sofern Sie nicht **Suchmaschinen zulassen** einschalten.
+
+## Adresse ändern oder Seite schließen
+
+Wenn Sie die Adresse ändern, führt die bisherige noch 90 Tage lang zu Ihrer Seite. Das lässt Ihnen
+Zeit, Ihre Profile zu aktualisieren.
+
+Schalten Sie **Öffentliche Seite** aus, um die Seite zu schließen. Besucher erhalten sofort die
+Antwort „nicht gefunden“, und Ihre Links bleiben gespeichert.
+
+Um eine eigene Domain zu nutzen, leiten Sie sie mit dem Reverse-Proxy vor Postdot auf `/l/your-name`
+weiter.
+
+## Wer sie ändern darf
+
+| Rolle      | Darf                                                             |
+| ---------- | ---------------------------------------------------------------- |
+| Betrachter | Die Einstellungen der Seite lesen                                |
+| Editor     | Text, Links, Beiträge und Darstellung ändern                     |
+| Inhaber    | All das, die Seite ein- oder ausschalten und ihre Adresse ändern |
+
+## Auf dem Smartphone und per Kommandozeile
+
+Öffnen Sie in der mobilen App **Projekteinstellungen**, dann **Linkseite**. Jede Änderung wird
+sofort gespeichert, und das Auge öffnet die öffentliche Seite.
+
+Mit der CLI lesen Sie die Seite und senden dann ihre Revision zusammen mit Ihren Änderungen:
+
+```sh
+postdot projects links-page get
+postdot projects links-page save --revision 0 --name field-notes --content page.json
+postdot projects links-page save --revision 1 --enabled true
+```
+
+`postdot projects links-page preview --output page.html` schreibt die Seite in eine Datei, ohne
+etwas zu speichern. API und MCP bieten dieselben Aktionen; ein Agent fragt nach, bevor er die Seite
+einschaltet.

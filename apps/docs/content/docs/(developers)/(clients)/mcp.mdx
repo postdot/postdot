@@ -329,6 +329,9 @@ the template rows before `import_project_posts_csv`. `list_project_audit_events`
 read-only history, newest first, capped at 100 events per call; the same bound applies
 to a key limited to some projects, which reads the history of those projects only.
 
+`export_project_performance_csv` also returns a document: the collected engagement
+numbers, one row each.
+
 `compose_image_design` begins a picture from a list of layers and `change_image_design` changes
 one. `see_image_design` returns the picture itself, 512 pixels on its longest side unless the
 agent asks for more, so that a model that reads images can judge its work.

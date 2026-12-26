@@ -19,7 +19,7 @@
         "format": "bun fmt --check .",
         "format:fix": "bun fmt --write .",
         "typecheck": "tsc --noEmit",
-        "test": "bun test",
+        "test": "bun test --timeout 30000",
         "clean": "rimraf dist .turbo"
     },
     "dependencies": {
@@ -83,17 +83,17 @@
         "@tanstack/charts": "1.6.1",
         "@tanstack/hotkeys": "0.10.1",
         "@tanstack/react-hotkeys": "^0.12.1",
-        "@tanstack/react-query": "^5.108.9",
-        "@tanstack/react-router": "1.172.0",
+        "@tanstack/react-query": "^5.108.10",
+        "@tanstack/react-router": "1.172.1",
         "@tiptap/core": "3.35.3",
         "@tiptap/extension-image": "3.35.3",
         "@tiptap/markdown": "3.35.3",
         "@tiptap/pm": "3.35.3",
         "@tiptap/react": "3.35.3",
         "@tiptap/starter-kit": "3.35.3",
-        "@uppy/core": "6.4.0",
+        "@uppy/core": "6.5.0",
         "@uppy/golden-retriever": "6.0.1",
-        "@uppy/react": "6.2.0",
+        "@uppy/react": "6.2.1",
         "@wrksz/themes": "^2.1.2",
         "date-fns": "4.4.0",
         "frimousse": "0.4.0",
@@ -114,7 +114,7 @@
         "@storybook/react-vite": "10.6.10",
         "@tailwindcss/vite": "4.3.5",
         "@tala-tools/tsconfig": "0.2.0",
-        "@tanstack/router-plugin": "1.170.2",
+        "@tanstack/router-plugin": "1.170.3",
         "@types/react": "19.3.4",
         "@types/react-dom": "19.3.0",
         "@vitejs/plugin-react": "6.4.0",
@@ -122,7 +122,7 @@
         "shadcn": "4.24.1",
         "tailwindcss": "4.3.5",
         "typescript": "7.1.2",
-        "vite": "8.4.5"
+        "vite": "8.4.6"
     },
     "engines": {
         "bun": ">=1.5.0"

@@ -74,6 +74,7 @@ export function registerPublicationCommentsRoutes<const Routes extends Record<st
                   ...base,
                   provider: reader.id,
                   rootUri: source.rootUri,
+                  importedAt: editor.publication.importedAt ?? null,
                   ...('externalUrl' in source ? { externalUrl: source.externalUrl } : {}),
                   ...('accessStatus' in source ? { accessStatus: source.accessStatus } : {}),
                   refresh: source.refresh,
@@ -229,6 +230,12 @@ export function registerPublicationCommentsRoutes<const Routes extends Record<st
                     for (const comment of snapshot.comments) {
                         if (previousIds.has(comment.id)) continue
                         if (comment.availability !== 'available') continue
+                        // What was said before a past post was brought is not news (SPEC-030).
+                        if (
+                            input.importedAt !== null &&
+                            (comment.createdAt ?? 0) < input.importedAt
+                        )
+                            continue
                         const text = comment.text?.trim() ?? ''
                         if (text.length === 0) continue
                         try {

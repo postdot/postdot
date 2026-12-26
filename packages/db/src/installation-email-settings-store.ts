@@ -70,6 +70,17 @@ export function createInstallationGifSettingsStore(database: DatabaseHandle, cip
     })
 }
 
+/** Where copies of the backups are sent: the bucket, its folder and its keys (SPEC-029). */
+export function createInstallationBackupBucketStore(
+    database: DatabaseHandle,
+    cipher: SecretCipher
+) {
+    return createEncryptedSettingsStore(database, cipher, {
+        table: 'installation_backup_bucket_settings',
+        purpose: 'backup-bucket-configuration',
+    })
+}
+
 /** One encrypted JSON record per installation, read and replaced as a whole. */
 function createEncryptedSettingsStore(
     database: DatabaseHandle,
@@ -82,6 +93,7 @@ function createEncryptedSettingsStore(
             | 'installation_transcription_settings'
             | 'installation_web_search_settings'
             | 'installation_gif_settings'
+            | 'installation_backup_bucket_settings'
         readonly purpose: string
     }
 ) {

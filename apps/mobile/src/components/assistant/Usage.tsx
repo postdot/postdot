@@ -7,11 +7,11 @@ import Svg, { Circle } from 'react-native-svg'
 
 import { formatDateTime, formatLocaleNumber } from '../../lib/dates'
 import { useApp } from '../../lib/state'
-import { fontFor, RADIUS_SM } from '../../lib/theme'
+import { circle, fontFor, RADIUS } from '../../lib/theme'
 import { Popover } from '../primitives/Popover'
 
-const RADIUS = 7.5
-const AROUND = 2 * Math.PI * RADIUS
+const RING = 7.5
+const AROUND = 2 * Math.PI * RING
 
 /** How full the memory of the model is, as a ring; a press opens the counts. */
 export function UsageKey({ usage }: { readonly usage: AssistantUsage }) {
@@ -63,7 +63,7 @@ export function UsageKey({ usage }: { readonly usage: AssistantUsage }) {
                     <Circle
                         cx={10}
                         cy={10}
-                        r={RADIUS}
+                        r={RING}
                         fill="none"
                         stroke={theme.muted}
                         strokeWidth={2}
@@ -75,7 +75,7 @@ export function UsageKey({ usage }: { readonly usage: AssistantUsage }) {
                         <Circle
                             cx={10}
                             cy={10}
-                            r={RADIUS}
+                            r={RING}
                             fill="none"
                             stroke={color}
                             strokeWidth={2}
@@ -96,7 +96,7 @@ export function UsageKey({ usage }: { readonly usage: AssistantUsage }) {
                         accessibilityValue={{ min: 0, max: 100, now: percent }}
                         style={{
                             height: 6,
-                            borderRadius: 3,
+                            borderRadius: circle(6),
                             overflow: 'hidden',
                             backgroundColor: theme.recessed,
                         }}>
@@ -104,7 +104,7 @@ export function UsageKey({ usage }: { readonly usage: AssistantUsage }) {
                             style={{
                                 width: `${Math.max(ratio * 100, ratio > 0 ? 2 : 0)}%`,
                                 height: 6,
-                                borderRadius: 3,
+                                borderRadius: circle(6),
                                 backgroundColor: color,
                             }}
                         />
@@ -123,7 +123,7 @@ export function UsageKey({ usage }: { readonly usage: AssistantUsage }) {
                 style={{
                     gap: 10,
                     padding: 14,
-                    borderRadius: RADIUS_SM,
+                    borderRadius: RADIUS,
                     backgroundColor: theme.recessed,
                 }}>
                 {line(say('assistant_usage_input'), usage.input)}

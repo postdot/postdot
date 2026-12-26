@@ -29,6 +29,7 @@ import { PageFrame } from '@/components/page-frame'
 import { PerformanceSectionHeader } from '@/components/performance-section-header'
 import { QueryErrorState } from '@/components/query-error-state'
 import { api, formatApiError, type ProviderAnalyticsItem, type PublicationSummary } from '@/lib/api'
+import { downloadCsv, performanceCsvName } from '@/lib/csv-download'
 import { useProjectDashboard } from '@/lib/dashboard-context'
 import { getBrowserTimeZone } from '@/lib/date-time'
 import { formatDate as formatLocalizedDate, formatNumber } from '@/lib/format'
@@ -46,7 +47,6 @@ import {
     performanceTagSelectionKey,
     performanceTagSelectionLimit,
 } from '@/lib/publication-performance'
-import { readPerformanceCsv } from '@/lib/publication-performance-export'
 import type { DeliveryAnalyticsPeriod } from '@/lib/publication-performance-search'
 import * as m from '@/paraglide/messages.js'
 import { providerRegistry } from '@/providers/registry'
@@ -415,30 +415,14 @@ export function PublicationPerformancePage({
         const controller = new AbortController()
         exportAbort.current = controller
         setExportState('pending')
-        const exportedAt = Date.now()
         try {
-            const csv = await readPerformanceCsv(
-                {
-                    projectId: project.id,
-                    tagIds: selectedTagIds,
-                    channels,
-                    signal: controller.signal,
-                    exportedAt,
-                },
-                api
+            const csv = await api.exportProjectPerformanceCsv(
+                project.id,
+                { tagIds: [...selectedTagIds] },
+                controller.signal
             )
             if (controller.signal.aborted) return
-            const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
-            try {
-                const link = document.createElement('a')
-                link.href = url
-                link.download = `postdot-performance-${project.id}-${new Date(exportedAt).toISOString().slice(0, 10)}.csv`
-                document.body.append(link)
-                link.click()
-                link.remove()
-            } finally {
-                window.setTimeout(() => URL.revokeObjectURL(url), 1000)
-            }
+            downloadCsv(performanceCsvName(project.id, Date.now()), csv)
             setExportState('idle')
             toast.add({ title: m.performance_export_done(), type: 'success' })
         } catch {

@@ -2,6 +2,7 @@ import { gifProviders, type GifReference } from '@postdot/core'
 
 import type { PickedMediaFile } from './api'
 import { parsePlans, type ChannelPlans } from './channel-plans'
+import { noChannelMedia, type ChannelMedia } from './compose-channel-media'
 import { parseVersions, type ChannelVersions } from './compose-versions'
 import type { CivilDateTime } from './dates'
 import type { LibraryAttachment } from './media-library'
@@ -335,6 +336,7 @@ export interface ComposeSnapshot {
     readonly civil: CivilDateTime
     readonly plans: ChannelPlans
     readonly gifId: string | null
+    readonly channelMedia: ChannelMedia
 }
 
 export function composeSnapshot(input: {
@@ -350,6 +352,7 @@ export function composeSnapshot(input: {
     readonly civil: CivilDateTime
     readonly plans?: ChannelPlans
     readonly gif?: GifReference | null
+    readonly channelMedia?: ChannelMedia
 }): ComposeSnapshot {
     const mediaAltTexts: Record<string, string> = {}
     for (const file of input.media) {
@@ -374,6 +377,7 @@ export function composeSnapshot(input: {
         civil: input.civil,
         plans: input.plans ?? {},
         gifId: input.gif?.id ?? null,
+        channelMedia: input.channelMedia ?? noChannelMedia,
     }
 }
 
@@ -425,6 +429,8 @@ export function hasUnsavedComposeChanges(
     if (JSON.stringify(current.mediaAltTexts) !== JSON.stringify(initial.mediaAltTexts)) return true
     if (!sameStringSet(current.channelIds, initial.channelIds)) return true
     if (!sameByChannel(current.versions, initial.versions)) return true
+    if (!sameByChannel(current.channelMedia.own, initial.channelMedia.own)) return true
+    if (!sameStringSet(current.channelMedia.hidden, initial.channelMedia.hidden)) return true
     if (!sameStringSet(current.tagIds, initial.tagIds)) return true
     if (current.mode !== initial.mode) return true
     // The picked time only counts while scheduling: with "now" selected the

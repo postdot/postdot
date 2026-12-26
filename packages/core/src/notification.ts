@@ -13,7 +13,21 @@ export const notificationKinds = [
     'connection_needs_attention',
     'post_assigned',
 ] as const
-export type NotificationKind = (typeof notificationKinds)[number]
+/** About the installation, not a project: sent to its administrators, who cannot turn them off. */
+export const installationNotificationKinds = ['backup_failed'] as const
+export type InstallationNotificationKind = (typeof installationNotificationKinds)[number]
+export type PreferenceNotificationKind = (typeof notificationKinds)[number]
+export type NotificationKind = PreferenceNotificationKind | InstallationNotificationKind
+
+export function isPreferenceNotificationKind(value: string): value is PreferenceNotificationKind {
+    return notificationKinds.some(kind => kind === value)
+}
+
+function isNotificationKind(value: string): value is NotificationKind {
+    return [...notificationKinds, ...installationNotificationKinds].some(kind => kind === value)
+}
+
+export const BACKUP_FAILED_NOTIFICATION_TITLE = 'Backup failed'
 
 /**
  * A channel a person can choose for their own alerts. Channel ids are opaque
@@ -106,7 +120,7 @@ export interface ProjectNotificationTemplate {
 export function createProjectNotification(
     input: CreateProjectNotificationInput
 ): ProjectNotification {
-    if (!notificationKinds.includes(input.kind)) {
+    if (!isNotificationKind(input.kind)) {
         throw new DomainInvariantError('invalid_input', 'notification kind is invalid')
     }
     if (!notificationSeverities.includes(input.severity)) {
@@ -137,7 +151,7 @@ export function createProjectNotification(
 }
 
 export function createUserNotification(input: CreateUserNotificationInput): UserNotification {
-    if (!notificationKinds.includes(input.kind)) {
+    if (!isNotificationKind(input.kind)) {
         throw new DomainInvariantError('invalid_input', 'notification kind is invalid')
     }
     if (!notificationSeverities.includes(input.severity)) {

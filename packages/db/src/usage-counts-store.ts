@@ -57,7 +57,7 @@ export function createUsageCountsStore(
     `)
     const publicationsStatement = sql.statement<{ readonly n: number }, [number]>(`
         select count(*) as n from publications
-        where published_at is not null and published_at >= ?1
+        where published_at is not null and published_at >= ?1 and imported_at is null
     `)
     const channelProfilesStatement = sql.statement<{ readonly profileJson: string }, []>(`
         select versions.profile_json as "profileJson"

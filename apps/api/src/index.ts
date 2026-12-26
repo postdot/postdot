@@ -14,8 +14,11 @@ import {
     createPersonalNotificationStore,
     createPushDeviceStore,
     createWeeklyDigestStore,
+    createInstallationBackupBucketStore,
+    createInstallationBackupStore,
     createInstallationEmailSettingsStore,
     createBrowserTabStore,
+    createPastPostsStore,
     createProjectBrowserAccessStore,
     createProjectBrowserSessionsStore,
     createAgenticAutomationStore,
@@ -43,6 +46,9 @@ import {
     createManualStore,
     createSecretCipher,
     initializeStoredSecretKey,
+    readPendingRestore,
+    resumePendingRestore,
+    undoPendingRestore,
 } from '@postdot/db'
 import {
     createLocalCoordination,
@@ -83,6 +89,7 @@ import { initializeInstanceBootstrapGuard } from './bootstrap-token'
 import {
     createPostdotConfig,
     createPostdotMaintenanceConfig,
+    readMaintenanceSecurity,
     createPostdotTransferConfig,
     defaultMaxMediaObjectBytes,
     type PostdotConfig,
@@ -103,6 +110,13 @@ import { createTranscriptionSettingsService } from './modules/assistant/transcri
 import { createGoogleVideoAdapter } from './modules/assistant/video-tools'
 import { createWebPageFetcher } from './modules/assistant/web-fetch'
 import { createWebSearcher, createWebSearchSettingsService } from './modules/assistant/web-search'
+import {
+    backupJobCommand,
+    createChildBackupRunner,
+    runBackupJobCommand,
+} from './modules/backups/jobs'
+import { createBackupService } from './modules/backups/service'
+import { serveRestoreInProgress } from './modules/backups/waiting'
 import { createDemoService } from './modules/demo/demo-service'
 import { createSafeProblemRecorder } from './modules/diagnostics/problem-recorder'
 import { createPostdotAuthEmailDelivery } from './modules/email/delivery'
@@ -128,6 +142,8 @@ import { createNotificationEmailRuntime } from './modules/notifications/email-ru
 import { createPersonalNotificationRuntime } from './modules/notifications/personal-runtime'
 import { createPersonalNotificationSender } from './modules/notifications/personal-sender'
 import { createNotificationProjectionRuntime } from './modules/notifications/runtime'
+import { createPastPictureCopier } from './modules/past-posts/pictures'
+import { createPastPostsRuntime } from './modules/past-posts/runtime'
 import { createProjectBrowserAccessGate } from './modules/projects/browser-access'
 import { createBrowserSessionQueue } from './modules/projects/browser-queue'
 import { COMPOSER_MAX_RESPONSE_BYTES } from './modules/projects/channel-composer-routes'
@@ -275,9 +291,19 @@ async function startServer(config = createPostdotConfig(), options: ProductionMa
         shutdownRequested = true
         void handleShutdown('SIGTERM', 1)
     }
+    // A restore asked in Studio ends this process; its supervisor starts the one that does it.
+    const restart = (reason: string) => {
+        console.warn(`[postdot-restore] stopping this server: ${reason}`)
+        shutdownRequested = true
+        // The next start can tell that this process is gone, so a drain that hangs is cut short.
+        setTimeout(() => process.exit(1), restartDrainMs).unref()
+        void handleShutdown('SIGTERM', 1)
+    }
     const media = config.media.driver
     if (config.database.engine === 'sqlite') {
-        const lock = acquireRuntimeQuiescenceLock(config.database.fileName, 'server')
+        const { fileName } = config.database
+        const resumed = await finishPendingRestore(config, fileName)
+        const lock = resumed?.lock ?? acquireRuntimeQuiescenceLock(fileName, 'server')
         runtimeLock = lock
         try {
             await startServerWithRuntimeLock(
@@ -288,10 +314,17 @@ async function startServer(config = createPostdotConfig(), options: ProductionMa
                     coordination: createLocalCoordination(),
                     topology: { engine: 'sqlite', media, instances: 'single' },
                     lose,
+                    restart,
                 },
                 options
             )
         } catch (error) {
+            // A restored database this server cannot start on leaves its place to the present one.
+            if (readPendingRestore(fileName) !== null) {
+                console.error('[postdot-restore] the restored database did not start', error)
+                await dependencies.closeDatabase()
+                await undoPendingRestore(fileName, error, logRestoreStep)
+            }
             lock.release()
             throw error
         }
@@ -359,8 +392,35 @@ interface ServerTopology {
     readonly assistantCoordination?: PostgresCoordination
     readonly topology: Omit<InstanceTopology, 'role'>
     readonly lose: (what: string) => void
+    /** Ends this process so that the next one finishes a restore (SQLite). */
+    readonly restart?: (reason: string) => void
     /** Ends the topology lock or coordination after the database pool closes. */
     readonly closeTopology?: () => Promise<void>
+}
+
+const restartDrainMs = 30_000
+
+function logRestoreStep(step: string) {
+    console.info(`[postdot-restore] ${step}`)
+}
+
+/**
+ * Does what the last process was asked to do before it stopped, and answers whoever knocks
+ * meanwhile: copying media back can take minutes, and a silent port looks like a dead server.
+ */
+async function finishPendingRestore(config: PostdotConfig, databaseFilename: string) {
+    if (readPendingRestore(databaseFilename) === null) return null
+    const waiting = serveRestoreInProgress(config.server.port)
+    try {
+        return await resumePendingRestore({
+            databaseFilename,
+            mediaStore: createConfiguredMediaStore(config.media),
+            onStep: logRestoreStep,
+            onProgress: waiting.report,
+        })
+    } finally {
+        await waiting.stop()
+    }
 }
 
 async function openConfiguredDatabase(
@@ -394,6 +454,9 @@ interface AssembleProductionAppOptions {
  * build time and serves it at runtime, so both entrypoints freeze and run
  * identical routes.
  */
+/** Fifty articles in one answer, with their whole text. */
+const maxHistoryResponseBytes = 16 * 1024 * 1024
+
 export async function assembleProductionApp(
     config: PostdotConfig,
     database: DatabaseHandle,
@@ -701,6 +764,7 @@ export async function assembleProductionApp(
         rendererCommand === null ? undefined : createDesignRenderer({ command: rendererCommand })
     let analyticsCollectionRuntime: AnalyticsCollectionRuntime | undefined
     let projectExportRuntime: ReturnType<typeof createProjectExportRuntime> | undefined
+    let pastPostsRuntime: ReturnType<typeof createPastPostsRuntime> | undefined
     let mediaGenerationRuntime: ReturnType<typeof createMediaGenerationRuntime> | undefined
     let connectionHealthRuntime: ConnectionHealthRuntime | undefined
     let feedPollingRuntime: ReturnType<typeof createFeedRuntime> | undefined
@@ -1191,7 +1255,30 @@ export async function assembleProductionApp(
         },
     })
     metrics?.bindScheduler(worker.scheduler)
+    // Backups made from Studio (SPEC-029). PostgreSQL has its own tools, and Studio says so.
+    const backups = createBackupService({
+        databaseFilename: config.database.engine === 'sqlite' ? config.database.fileName : null,
+        mediaInBucket: config.media.driver === 's3',
+        store: createInstallationBackupStore(database),
+        bucketStore: createInstallationBackupBucketStore(
+            database,
+            createSecretCipher({ domain: 'postdot.installation-backup-bucket', ...secretKey })
+        ),
+        ...(config.media.driver === 's3' && config.media.s3 !== undefined
+            ? { mediaBucket: config.media.s3 }
+            : {}),
+        runJob: createChildBackupRunner(),
+        ...(server.restart === undefined ? {} : { stopServer: server.restart }),
+        automaticAllowed: () => !recovery.held() && !config.demo.enabled,
+        inUse: async () => (await access.listInstanceMemberships()).length > 0,
+        onNotified: userIds => realtime.publishUsers(userIds),
+        onError: error => {
+            console.error('[postdot-backup] backup failed', error)
+            problemRecorder.record({ source: 'storage', code: 'backup_failed', error })
+        },
+    })
     dependencies.stopWorker = async () => {
+        await backups.stop()
         await demoService?.stopReaper().catch(() => {})
         await assistantBrowser?.flushTabs?.().catch(() => {})
         await assistantDueRuntime.stop()
@@ -1202,6 +1289,7 @@ export async function assembleProductionApp(
         await analyticsCollectionRuntime?.stop()
         await mediaGenerationRuntime?.stop()
         await projectExportRuntime?.stop()
+        await pastPostsRuntime?.stop()
         await connectionHealthRuntime?.stop()
         await feedPollingRuntime?.stop()
         await emailRuntime?.stop()
@@ -1222,6 +1310,27 @@ export async function assembleProductionApp(
                 source: 'worker',
                 code: 'project_export_error',
                 error,
+            })
+        },
+    })
+    // Past posts are read by the leader, one page at a time (SPEC-030).
+    const pastPictures = createPastPictureCopier({ media, fetcher: mediaUrlFetcher })
+    pastPostsRuntime = createPastPostsRuntime({
+        store: createPastPostsStore(database),
+        access,
+        publisher,
+        pictures: pastPictures,
+        fetcher: createNetworkControlledFetcher({
+            privateDestinations: config.network.privateDestinations,
+            maxResponseBytes: maxHistoryResponseBytes,
+        }),
+        onError: (error, context) => {
+            console.error('[postdot-past-posts] import interrupted', error)
+            problemRecorder.record({
+                source: 'worker',
+                code: 'past_posts_error',
+                error,
+                ...(context.projectId === undefined ? {} : { projectId: context.projectId }),
             })
         },
     })
@@ -1298,6 +1407,11 @@ export async function assembleProductionApp(
         webhookPrivateDestinations: config.network.privateDestinations,
         publicationReplies,
         publicationFirstComments,
+        pastPosts: {
+            pictures: pastPictures,
+            wake: () => pastPostsRuntime?.wake(),
+            enabled: !config.demo.enabled,
+        },
         ghostFetcher: mastodonFetcher,
         hashnodeFetcher: mastodonFetcher,
         wordpressFetcher: mastodonFetcher,
@@ -1318,6 +1432,7 @@ export async function assembleProductionApp(
         mastodonCommentsReader: createMastodonThreadReader({ fetcher: mastodonFetcher }),
         mastodonAnalyticsReader: createMastodonAnalyticsReader({ fetcher: mastodonFetcher }),
         recovery,
+        backups: { service: backups, address: new URL(config.web.origin).host },
         auth,
         database,
         publisher,
@@ -1510,6 +1625,7 @@ export async function assembleProductionApp(
         personalRuntime,
         webhookRuntime,
         projectExportRuntime,
+        pastPostsRuntime,
         mediaGenerationRuntime,
         feedPollingRuntime,
         assistantDueRuntime,
@@ -1522,6 +1638,7 @@ export async function assembleProductionApp(
         oidcSettings,
         emailSettings,
         rebuildAuth: () => rebuildAuth(),
+        backups,
         getAnalyticsCollectionRuntime: () => analyticsCollectionRuntime,
         getConnectionHealthRuntime: () => connectionHealthRuntime,
         getAssistantLeadership: () => assistantLeadership,
@@ -1582,6 +1699,8 @@ async function startServerWithRuntimeLock(
         shutdownRequested,
         recovery,
     })
+    // Everything was read from the database: a restore that led here is over.
+    await assembled.backups.concludeRestore()
     runOptions.onAssembled?.(assembled.app)
     const { app } = assembled
     // Start runtimes together, then recheck shutdown after their async setup.
@@ -1597,6 +1716,10 @@ async function startServerWithRuntimeLock(
             ?.start()
             .catch(error => console.error('[postdot-export] runtime start failed', error))
         if (outboundEnabled)
+            void assembled.pastPostsRuntime
+                ?.start()
+                .catch(error => console.error('[postdot-past-posts] start failed', error))
+        if (outboundEnabled)
             void assembled.mediaGenerationRuntime
                 ?.start()
                 .catch(error =>
@@ -1610,6 +1733,9 @@ async function startServerWithRuntimeLock(
             .catch(error => console.error('[postdot-demo] reaper start failed', error))
         assembled.assistantDueRuntime.start()
         assembled.automationScheduler.start()
+        void assembled.backups
+            .start()
+            .catch(error => console.error('[postdot-backup] schedule start failed', error))
         await Promise.all([
             assembled.worker.start(),
             // A startup retry must not restart a scheduler that already started.
@@ -1869,14 +1995,33 @@ export async function runProductionMain(
         args[0] === 'backup' ||
         args[0] === 'restore' ||
         args[0] === 'recovery' ||
-        args[0] === 'media-previews'
+        args[0] === 'media-previews' ||
+        args[0] === backupJobCommand
     ) {
         const config = createPostdotMaintenanceConfig()
+        const secretKeys = () => {
+            const security = readMaintenanceSecurity()
+            return security === undefined ? undefined : loadStoredSecretKeys(security)
+        }
+        if (args[0] === backupJobCommand) {
+            await runBackupJobCommand({
+                databaseFilename: config.databaseFileName,
+                mediaStore: createConfiguredMediaStore(config.media),
+                mediaInBucket: config.media.driver === 's3',
+                migrationsDirectory: config.migrationsDirectory,
+                secretKeys,
+                postdotVersion: readReleaseInfo().version,
+            })
+            return
+        }
         await runMaintenanceCommand(args, {
             databaseFileName: config.databaseFileName,
-            ...(args.includes('--media') || args[0] === 'media-previews'
-                ? { mediaStore: createConfiguredMediaStore(config.media) }
-                : {}),
+            ...(args[0] === 'recovery'
+                ? {}
+                : { mediaStore: createConfiguredMediaStore(config.media) }),
+            mediaInBucket: config.media.driver === 's3',
+            migrationsDirectory: config.migrationsDirectory,
+            secretKeys,
         })
     } else {
         await startServer(undefined, options)

@@ -61,6 +61,10 @@ export interface MediaUrlImporterOptions {
     readonly fetcher: NetworkControlledBinaryFetcher
     readonly maxRedirects?: number
     readonly requestTimeoutMs?: number
+    /** Narrower than what the project accepts, when only some files are wanted. */
+    readonly contentTypes?: readonly string[]
+    /** Changes the file before it is kept, for example to reduce it. */
+    readonly prepare?: (bytes: Uint8Array, contentType: string) => Promise<Uint8Array>
 }
 
 export function createMediaUrlImporter(options: MediaUrlImporterOptions): MediaUrlImporter {
@@ -91,12 +95,15 @@ async function importMediaUrl(
         )
     }
 
+    const contentTypes = policy.allowedContentTypes.filter(
+        type => options.contentTypes?.includes(type) ?? true
+    )
     let currentUrl = normalizeMediaUrl(input.url)
     for (let redirectCount = 0; ; redirectCount += 1) {
         const response = await fetchMediaUrl(
             options.fetcher,
             currentUrl,
-            policy.allowedContentTypes,
+            contentTypes,
             requestTimeoutMs
         )
 
@@ -136,7 +143,7 @@ async function importMediaUrl(
                 'The media URL did not describe its file type'
             )
         }
-        if (!policy.allowedContentTypes.includes(contentType)) {
+        if (!contentTypes.includes(contentType)) {
             throw new MediaUrlImportError(
                 'media_url_unsupported_type',
                 415,
@@ -164,7 +171,8 @@ async function importMediaUrl(
             )
         }
 
-        return storeImportedBytes(options.media, input, currentUrl, contentType, response.body)
+        const bytes = (await options.prepare?.(response.body, contentType)) ?? response.body
+        return storeImportedBytes(options.media, input, currentUrl, contentType, bytes)
     }
 }
 

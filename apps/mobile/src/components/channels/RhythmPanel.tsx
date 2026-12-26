@@ -7,7 +7,7 @@ import { getRhythm, saveRhythm, withSlot, type PostingRhythm } from '../../lib/c
 import { formatTimeOnly, localeTag, weekdayLabels } from '../../lib/dates'
 import { queryCache, queryKeys } from '../../lib/query-cache'
 import { useApp } from '../../lib/state'
-import { fontFor, RADIUS_SM } from '../../lib/theme'
+import { fontFor, RADIUS } from '../../lib/theme'
 import { useCachedQuery } from '../../lib/use-query'
 import { SolarIcon } from '../Icon'
 import { ActionButton } from '../primitives/ActionButton'
@@ -138,7 +138,7 @@ export function RhythmPanel({
                     width: 72,
                     minHeight: 44,
                     textAlign: 'center',
-                    borderRadius: RADIUS_SM,
+                    borderRadius: RADIUS,
                     backgroundColor: theme.recessed,
                     color: theme.ink,
                     fontFamily: fontFor(600, locale),
@@ -251,7 +251,7 @@ export function RhythmPanel({
                                                     gap: 6,
                                                     minHeight: 40,
                                                     paddingHorizontal: 10,
-                                                    borderRadius: RADIUS_SM,
+                                                    borderRadius: RADIUS,
                                                     backgroundColor: theme.recessed,
                                                     opacity: pressed ? 0.7 : 1,
                                                 })}>

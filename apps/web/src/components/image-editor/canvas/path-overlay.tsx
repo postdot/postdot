@@ -2,13 +2,12 @@ import {
     cornerPoint,
     isSmooth,
     pagePath,
+    shownHandles,
     tracePath,
     type PathLayer,
     type PathPoint,
     type Point,
 } from '@postdot/image-model'
-
-import { shownHandles } from './path-gestures'
 
 const handle = 'fill-white stroke-primary dark:stroke-[#2457d6]'
 const held = 'fill-primary stroke-white dark:fill-[#2457d6]'

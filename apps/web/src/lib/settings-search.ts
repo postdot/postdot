@@ -1,3 +1,4 @@
+import { rankSearchMatch, searchWords } from '@postdot/core/settings-search'
 import { ArchiveIcon } from '@solar-icons/react/linear/archive'
 import { BellIcon } from '@solar-icons/react/linear/bell'
 import { BookIcon } from '@solar-icons/react/linear/book'
@@ -141,6 +142,18 @@ const installationSections: Record<string, readonly SectionDefinition[]> = {
     ],
     'settings-email': [
         { anchor: 'smtp-title', title: m.smtp_title, keywords: m.search_aliases_section_smtp },
+    ],
+    'settings-backups': [
+        {
+            anchor: 'backups-schedule',
+            title: m.backups_schedule_title,
+            keywords: m.search_aliases_installation_backups_description,
+        },
+        {
+            anchor: 'backups-bucket',
+            title: m.backups_bucket_title,
+            keywords: m.search_aliases_installation_backups_description,
+        },
     ],
     'settings-assistant': [
         {
@@ -534,38 +547,6 @@ function areaLabel(area: Area): string | null {
     }
 }
 
-/** Case- and accent-insensitive, so a query typed without accents finds accented words. */
-export function foldSearchText(text: string): string {
-    return text
-        .normalize('NFD')
-        .replace(/\p{Diacritic}/gu, '')
-        .toLocaleLowerCase()
-}
-
-function words(text: string): string[] {
-    return foldSearchText(text)
-        .split(/[^\p{L}\p{N}]+/u)
-        .filter(word => word.length > 0)
-}
-
-/**
- * Ranks a candidate, lower is better, or returns null when a query word is missing.
- * Every query word must start a word of the title or the keywords; a title match
- * outranks a synonym match.
- */
-function rank(query: readonly string[], title: string, keywords: string): number | null {
-    const titleWords = words(title)
-    const keywordWords = words(keywords)
-    let score = 0
-    for (const word of query) {
-        if (titleWords.some(candidate => candidate.startsWith(word))) continue
-        if (keywordWords.some(candidate => candidate.startsWith(word))) score += 2
-        else return null
-    }
-    if (foldSearchText(title).startsWith(query.join(' '))) score -= 1
-    return score
-}
-
 function hrefFor(page: PageDefinition, viewer: SettingsViewer, anchor?: string) {
     const path = page.path(viewer)
     return anchor === undefined ? path : `${path}#${anchor}`
@@ -602,20 +583,20 @@ export function searchSettings(
     query: string,
     { settingsOnly = false }: { readonly settingsOnly?: boolean } = {}
 ): SettingsSearchResult[] {
-    const needle = words(query)
+    const needle = searchWords(query)
     if (needle.length === 0) return []
     const matches: { result: SettingsSearchResult; score: number; order: number }[] = []
     let order = 0
     for (const page of pages) {
         if (!page.visible(viewer) || (settingsOnly && page.area === 'work')) continue
         const pageTitle = page.title()
-        const pageScore = rank(needle, pageTitle, page.keywords())
+        const pageScore = rankSearchMatch(needle, pageTitle, page.keywords())
         if (pageScore !== null)
             matches.push({ result: toPageResult(page, viewer), score: pageScore, order: order++ })
         for (const section of page.sections ?? []) {
             if (section.visible && !section.visible(viewer)) continue
             const title = section.title()
-            const score = rank(needle, title, `${section.keywords()} ${pageTitle}`)
+            const score = rankSearchMatch(needle, title, `${section.keywords()} ${pageTitle}`)
             if (score === null) continue
             const anchor =
                 typeof section.anchor === 'string' ? section.anchor : section.anchor(viewer)

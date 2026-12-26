@@ -2,7 +2,6 @@ Photographs under CC0 1.0 (public domain dedication): free to use, no credit req
 Resized and re-encoded for this site.
 
 bay: https://wordpress.org/photos/photo/262662f618/
-lighthouse: https://wordpress.org/photos/photo/950620d7f5/
 low-tide: https://stocksnap.io/photo/beach-sea-XS0KR4WDQ7
 heron: https://wordpress.org/photos/photo/93762a8e98/
 boats: https://www.rawpixel.com/image/4024711/port-stephens

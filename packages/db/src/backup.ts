@@ -6,6 +6,7 @@ import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 
 import type { MediaStore } from '@postdot/media'
 
+import type { BackupAbout } from './backup-archive'
 import { createRecoveryHold } from './recovery-hold'
 import { acquireRuntimeQuiescenceLock } from './runtime-quiescence'
 
@@ -34,8 +35,10 @@ export interface MediaRestoreOptions {
 }
 
 export interface MediaBackupManifest {
-    readonly version: 1 | 2
+    /** Version 3 is what a single-file archive holds (`backup-archive.ts`). */
+    readonly version: 1 | 2 | 3
     readonly createdAt: number
+    readonly about?: BackupAbout
     readonly database: {
         readonly filename: typeof MEDIA_BACKUP_DATABASE_FILENAME
         readonly size: number
@@ -58,6 +61,8 @@ export interface MediaBackupRepresentation {
     readonly sha256: string
     readonly databaseByteSize: number | null
     readonly databaseSha256: string | null
+    /** Version 3: the file was already gone from the storage when the backup was made. */
+    readonly missing?: true
 }
 
 export interface MediaBackupAvatar {
@@ -71,6 +76,7 @@ export interface MediaBackupAvatar {
     readonly sha256: string
     readonly databaseByteSize: number
     readonly databaseSha256: string
+    readonly missing?: true
 }
 
 export function backupDatabase(sourceFilename: string, destinationFilename: string) {
@@ -188,8 +194,8 @@ export async function backupWithMedia(options: MediaBackupOptions): Promise<Medi
         try {
             assertHealthy(snapshot, databasePath)
             assertPostdotDatabase(snapshot, databasePath)
-            representations = snapshotMediaRepresentations(snapshot, options.mediaStore)
-            avatars = snapshotAvatars(snapshot, options.mediaStore)
+            representations = snapshotMediaRepresentations(snapshot, options.mediaStore.storeId)
+            avatars = snapshotAvatars(snapshot, options.mediaStore.storeId)
         } finally {
             snapshot.close()
         }
@@ -308,25 +314,13 @@ async function restoreWithMediaWithoutRuntimeLock(
     try {
         assertHealthy(bundleDatabase, bundleDatabasePath)
         assertPostdotDatabase(bundleDatabase, bundleDatabasePath)
-        assertBackupDatabaseMediaMatches(bundleDatabase, manifest, options.mediaStore)
-        const expectedAvatars = snapshotAvatars(bundleDatabase, options.mediaStore)
-        const actualAvatars = manifest.avatars ?? []
-        if (
-            expectedAvatars.length !== actualAvatars.length ||
-            expectedAvatars.some(row => {
-                const item = actualAvatars.find(candidate => candidate.avatarId === row.avatarId)
-                return (
-                    !item ||
-                    Object.entries(row).some(([key, value]) => Reflect.get(item, key) !== value)
-                )
-            })
-        )
-            throw new Error('Avatar backup manifest does not match its database snapshot')
+        assertManifestMatchesDatabase(bundleDatabase, manifest, options.mediaStore.storeId)
     } finally {
         bundleDatabase.close()
     }
 
     for (const representation of [...manifest.representations, ...(manifest.avatars ?? [])]) {
+        if (representation.missing) continue
         const objectPath = safeBundlePath(sourcePath, representation.relativePath)
         await assertFileIntegrity(objectPath, representation.size, representation.sha256)
         if (representation.storeId !== options.mediaStore.storeId) {
@@ -367,6 +361,7 @@ async function restoreWithMediaWithoutRuntimeLock(
 
         for (const representation of [...manifest.representations, ...(manifest.avatars ?? [])]) {
             fence?.refresh(now())
+            if (representation.missing) continue
             const existing = await options.mediaStore.stat(representation.objectKey)
             if (existing !== null) continue
             const objectPath = safeBundlePath(sourcePath, representation.relativePath)
@@ -405,7 +400,7 @@ async function restoreWithMediaWithoutRuntimeLock(
 }
 
 /** Called only under the destination runtime lock, before opening a restore fence. */
-function prepareDatabaseReplacement(filename: string): void {
+export function prepareDatabaseReplacement(filename: string): void {
     if (!existsSync(filename)) {
         if (existsSync(`${filename}-wal`) || existsSync(`${filename}-shm`)) {
             throw new Error('Restore destination has SQLite sidecars without its database')
@@ -429,12 +424,12 @@ function prepareDatabaseReplacement(filename: string): void {
     }
 }
 
-interface MediaBackupFence {
+export interface MediaBackupFence {
     refresh(at: number): void
     release(): void
 }
 
-function acquireMediaBackupFence(
+export function acquireMediaBackupFence(
     databaseFilename: string,
     ownerId: string,
     at: number,
@@ -495,7 +490,7 @@ function isDatabaseMovedError(error: unknown): boolean {
     return 'code' in error && error.code === 'SQLITE_READONLY_DBMOVED'
 }
 
-function clearMediaBackupFenceFromSnapshot(filename: string): void {
+export function clearMediaBackupFenceFromSnapshot(filename: string): void {
     const database = new Database(filename)
     try {
         database.query('DELETE FROM media_backup_fences').run()
@@ -504,7 +499,7 @@ function clearMediaBackupFenceFromSnapshot(filename: string): void {
     }
 }
 
-function snapshotAvatars(database: Database, mediaStore: MediaStore): readonly MediaBackupAvatar[] {
+export function snapshotAvatars(database: Database, storeId: string): readonly MediaBackupAvatar[] {
     if (
         !database
             .query("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'user_avatars'")
@@ -521,8 +516,7 @@ function snapshotAvatars(database: Database, mediaStore: MediaStore): readonly M
         FROM user_avatars WHERE state IN ('ready', 'retired') ORDER BY id`)
         .all()
     return rows.map(row => {
-        if (row.storeId !== mediaStore.storeId)
-            throw new Error('Avatar backup store does not match')
+        if (row.storeId !== storeId) throw new Error('Avatar backup store does not match')
         return {
             ...row,
             relativePath: `avatars/${row.avatarId}.bin`,
@@ -532,9 +526,9 @@ function snapshotAvatars(database: Database, mediaStore: MediaStore): readonly M
     })
 }
 
-function snapshotMediaRepresentations(
+export function snapshotMediaRepresentations(
     database: Database,
-    mediaStore: MediaStore
+    storeId: string
 ): readonly MediaBackupRepresentation[] {
     const rows = database
         .query<
@@ -567,9 +561,9 @@ function snapshotMediaRepresentations(
         .all()
 
     return rows.map(row => {
-        if (row.storeId !== mediaStore.storeId) {
+        if (row.storeId !== storeId) {
             throw new Error(
-                `Media representation ${row.representationId} belongs to store ${row.storeId}, not ${mediaStore.storeId}`
+                `Media representation ${row.representationId} belongs to store ${row.storeId}, not ${storeId}`
             )
         }
         return {
@@ -589,63 +583,43 @@ function snapshotMediaRepresentations(
     })
 }
 
-function assertBackupDatabaseMediaMatches(
+/** Every file the database expects is in the manifest, and nothing else is. */
+export function assertManifestMatchesDatabase(
     database: Database,
     manifest: MediaBackupManifest,
-    mediaStore: MediaStore
+    storeId: string
 ): void {
-    const rows = database
-        .query<
-            {
-                projectId: string
-                assetId: string
-                representationId: string
-                kind: 'original' | 'derived'
-                state: 'stored' | 'inspecting' | 'ready' | 'deletion_requested'
-                storeId: string
-                objectKey: string
-                byteSize: number | null
-                sha256: string | null
-            },
-            []
-        >(
-            `SELECT project_id as projectId,
-                    asset_id as assetId,
-                    id as representationId,
-                    kind,
-                    state,
-                    store_id as storeId,
-                    object_key as objectKey,
-                    byte_size as byteSize,
-                    sha256
-             FROM media_representations
-             WHERE state IN ('stored', 'inspecting', 'ready', 'deletion_requested')
-             ORDER BY project_id, id`
-        )
-        .all()
-    if (rows.length !== manifest.representations.length) {
-        throw new Error('Media backup manifest does not match its database snapshot')
-    }
+    // With media in a bucket, the archive holds the database alone and says so.
+    if (manifest.about?.media === 'external') return
 
-    for (const row of rows) {
-        const item = manifest.representations.find(
-            candidate => candidate.representationId === row.representationId
+    const representations = new Map(
+        manifest.representations.map(item => [item.representationId, item])
+    )
+    const rows = snapshotMediaRepresentations(database, storeId)
+    if (
+        rows.length !== representations.size ||
+        rows.some(row => !describesSameFile(row, representations.get(row.representationId)))
+    )
+        throw new Error('Media backup manifest does not match its database snapshot')
+
+    const avatars = new Map((manifest.avatars ?? []).map(item => [item.avatarId, item]))
+    const avatarRows = snapshotAvatars(database, storeId)
+    if (
+        avatarRows.length !== avatars.size ||
+        avatarRows.some(row => !describesSameFile(row, avatars.get(row.avatarId)))
+    )
+        throw new Error('Avatar backup manifest does not match its database snapshot')
+}
+
+/** `size` and `sha256` describe the copied bytes, which are checked against the file itself. */
+function describesSameFile(expected: object, actual: object | undefined): boolean {
+    return (
+        actual !== undefined &&
+        Object.entries(expected).every(
+            ([key, value]) =>
+                key === 'size' || key === 'sha256' || Reflect.get(actual, key) === value
         )
-        if (
-            item === undefined ||
-            item.projectId !== row.projectId ||
-            item.assetId !== row.assetId ||
-            item.kind !== row.kind ||
-            item.state !== row.state ||
-            item.storeId !== row.storeId ||
-            item.objectKey !== row.objectKey ||
-            item.databaseByteSize !== row.byteSize ||
-            item.databaseSha256 !== row.sha256 ||
-            row.storeId !== mediaStore.storeId
-        ) {
-            throw new Error('Media backup manifest does not match its database snapshot')
-        }
-    }
+    )
 }
 
 async function readMediaBackupManifest(bundlePath: string): Promise<MediaBackupManifest> {
@@ -656,7 +630,11 @@ async function readMediaBackupManifest(bundlePath: string): Promise<MediaBackupM
     } catch {
         throw new Error(`Media backup manifest is not valid JSON: ${manifestPath}`)
     }
-    if (!isRecord(parsed) || (parsed.version !== 1 && parsed.version !== MEDIA_BACKUP_VERSION)) {
+    return validateMediaBackupManifest(parsed)
+}
+
+export function validateMediaBackupManifest(parsed: unknown): MediaBackupManifest {
+    if (!isRecord(parsed) || ![1, 2, 3].includes(Number(parsed.version))) {
         throw new Error('Unsupported media backup manifest version')
     }
     if (
@@ -704,7 +682,7 @@ async function readMediaBackupManifest(bundlePath: string): Promise<MediaBackupM
         representationIds.add(value.representationId)
         objectKeys.add(value.objectKey)
     }
-    if (parsed.version === 2 && !Array.isArray(parsed.avatars)) {
+    if (parsed.version !== 1 && !Array.isArray(parsed.avatars)) {
         throw new Error('Avatar backup manifest entry is invalid')
     }
     const avatars = parsed.avatars ?? []
@@ -725,8 +703,8 @@ async function readMediaBackupManifest(bundlePath: string): Promise<MediaBackupM
             value.relativePath !== `avatars/${value.avatarId}.bin` ||
             !isSafeNonNegativeInteger(value.size) ||
             !isSha256(value.sha256) ||
-            value.databaseByteSize !== value.size ||
-            value.databaseSha256 !== value.sha256 ||
+            (parsed.version !== 3 &&
+                (value.databaseByteSize !== value.size || value.databaseSha256 !== value.sha256)) ||
             avatarIds.has(value.avatarId) ||
             objectKeys.has(value.objectKey)
         ) {
@@ -768,7 +746,7 @@ async function hashFile(filename: string) {
     return hashStream(Bun.file(filename).stream())
 }
 
-async function hashStream(
+export async function hashStream(
     stream: ReadableStream<Uint8Array>
 ): Promise<{ readonly size: number; readonly sha256: string }> {
     const reader = stream.getReader()
@@ -824,7 +802,7 @@ function safeBundlePath(bundlePath: string, relativePath: string): string {
     return resolvedPath
 }
 
-function validateFenceLease(value: number | undefined): number {
+export function validateFenceLease(value: number | undefined): number {
     const leaseMs = value ?? DEFAULT_MEDIA_BACKUP_FENCE_LEASE_MS
     if (!Number.isSafeInteger(leaseMs) || leaseMs < 1_000) {
         throw new Error('Media backup fence lease must be at least one second')
@@ -861,20 +839,20 @@ async function removeIfPresentAsync(filename: string): Promise<void> {
     await rm(filename, { recursive: true, force: true })
 }
 
-function openReadOnlyDatabase(filename: string) {
+export function openReadOnlyDatabase(filename: string) {
     const database = new Database(filename, { readonly: true })
     database.run(`PRAGMA busy_timeout = ${SQLITE_BUSY_TIMEOUT_MILLISECONDS}`)
     return database
 }
 
-function assertHealthy(database: Database, filename: string) {
+export function assertHealthy(database: Database, filename: string) {
     const result = database.query<{ integrity_check: string }, []>('PRAGMA integrity_check').get()
     if (result?.integrity_check !== 'ok') {
         throw new Error(`SQLite integrity check failed for ${filename}`)
     }
 }
 
-function assertPostdotDatabase(database: Database, filename: string) {
+export function assertPostdotDatabase(database: Database, filename: string) {
     const migrationsTable = database
         .query<{ name: string }, []>(
             `SELECT name

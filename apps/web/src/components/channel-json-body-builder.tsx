@@ -1,3 +1,11 @@
+import {
+    canCreateJsonBody,
+    createJsonBody,
+    editJsonBodyProperty,
+    changeJsonBodyProperty,
+    projectJsonBody,
+    type JsonBodyLeaf,
+} from '@postdot/core/channel-rules'
 import { Button } from '@postdot/ui/components/button'
 import { Disclosure } from '@postdot/ui/components/disclosure'
 import { Field, FieldLabel } from '@postdot/ui/components/field'
@@ -12,14 +20,6 @@ import {
 import { Switch } from '@postdot/ui/components/switch'
 import { useEffect, useId, useState } from 'react'
 
-import {
-    canCreateJsonBody,
-    createJsonBody,
-    editJsonBodyProperty,
-    changeJsonBodyProperty,
-    projectJsonBody,
-    type JsonBodyLeaf,
-} from '@/lib/channel-json-body-builder'
 import { getTargetEditorFields } from '@/lib/target-editor'
 import * as m from '@/paraglide/messages.js'
 

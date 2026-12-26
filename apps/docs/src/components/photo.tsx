@@ -1,12 +1,4 @@
-export type PhotoName =
-    | 'bay'
-    | 'boats'
-    | 'heron'
-    | 'lighthouse'
-    | 'low-tide'
-    | 'marsh'
-    | 'sandpipers'
-    | 'wake'
+export type PhotoName = 'bay' | 'boats' | 'heron' | 'low-tide' | 'marsh' | 'sandpipers' | 'wake'
 
 /** A CC0 photograph of the site (`public/photos/SOURCES.txt`). Decorative: its scene is described. */
 export function Photo({

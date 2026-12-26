@@ -105,7 +105,7 @@ export function createDiagnosticsReportService(
                 .get(),
             options.database.sql
                 .statement<GroupedCountRow, []>(
-                    'select state, count(*) as total from publications group by state order by state asc'
+                    'select state, count(*) as total from publications where imported_at is null group by state order by state asc'
                 )
                 .all(),
             options.database.sql

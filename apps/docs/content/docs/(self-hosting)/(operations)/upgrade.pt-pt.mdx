@@ -10,7 +10,10 @@ Guarde a imagem e a configuração de implementação anteriores.
 
 ## Preparar
 
-Crie e verifique um conjunto de recuperação antes de mudar a imagem. Inclua a base de dados e os
+Com SQLite, selecione **Fazer cópia agora** em **Definições → Instalação → Cópias de segurança** e
+transfira o ficheiro. Isso basta para a maioria das instalações.
+
+Para um conjunto de recuperação completo, crie-o e verifique-o antes de mudar a imagem. Inclua a base de dados e os
 ficheiros, as transcrições do Assistant se precisar delas, a configuração de implementação e os
 segredos necessários. Siga [Cópias de segurança e recuperação](/pt-pt/docs/operations) para os
 passos de captura e restauro.
@@ -39,7 +42,7 @@ imagem e a revisão do código atuais antes de recompilar:
 ```sh
 git rev-parse HEAD
 docker image tag postdot:local postdot:before-update
-# Atualize o código para o commit pretendido e depois:
+# Update the source checkout to the intended commit, then:
 docker compose build
 docker compose up -d --wait
 ```
@@ -53,7 +56,11 @@ trabalho normal. Após um restauro, verifique também se a suspensão de recuper
 
 ## Reverter
 
-Pare ou reduza todos os servidores Postdot antes de restaurar dados. Siga o
+Com SQLite e uma cópia de segurança do Studio, defina primeiro a imagem anterior e depois
+[restaure o ficheiro com o comando](/pt-pt/docs/operations#back-up-from-a-terminal). Um restauro no
+Studio atualizaria os dados para o lançamento que está a deixar.
+
+Caso contrário, pare ou reduza todos os servidores Postdot antes de restaurar dados. Siga o
 [procedimento de restauro](/pt-pt/docs/operations#verify-a-restore) com a base de dados e os
 ficheiros anteriores à atualização. Restaure também a cópia das transcrições do Assistant se a
 guardou em separado. Restaure a configuração de implementação e os segredos correspondentes e

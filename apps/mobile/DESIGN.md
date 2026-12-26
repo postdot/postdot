@@ -9,7 +9,7 @@ decisions, not suggestions: change the code or change this file, never ignore th
 ## 1. Shell
 
 - Five tabs: Queue, Calendar, Inbox, Performance, Approvals. Approvals and Inbox carry a count
-  badge only above zero (attention fill, 4 px corner, `99+` cap) and tab switches never animate.
+  badge only above zero (apple green fill with dark ink, 4 px corner, `99+` cap) and tab switches never animate.
   Composing is an action, not a tab. Media is a stack screen from the top-bar gallery control and
   the Compose library picker, never a tab.
 - Top bar: the Postdot mark, then the project name (17 / 600), which opens the menu of projects. The
@@ -54,15 +54,17 @@ Agreed with the owner on 25 December 2026. Take the lightest that does the job:
   instead of varying a weight. Times, counters and day numbers use `tabular-nums`.
 - Light: page `#f4f4f4`, surface `#ffffff`, recessed `#ededed`, selected `#e4e4e4`, border
   `#e2e2e2`, ink `#1c1c1c`, muted `#666666`, action `#1c1c1c`, action ink `#ffffff`, accent
-  `#2457d6`, danger `#c62828`, attention `#b35c12`, queued `#2e6b7a`, published `#1e7d46`, draft
+  `#2457d6`, danger `#c62828`, attention `#1c1c1c`, highlight `#a6dc2f`, queued `#2e6b7a`, published `#1e7d46`, draft
   `#6d6d64`.
 - Dark: page `#171717`, surface `#202020`, recessed `#252525`, selected `#323232`, border
   `#2e2e2e`, ink `#f4f4f4`, muted `#aaaaaa`, action `#f4f4f4`, action ink `#1c1c1c`, accent
-  `#94b5ff`, danger `#f2857f`, attention `#f0b26b`, queued `#8fd0dd`, published `#7fd6a4`, draft
+  `#94b5ff`, danger `#f2857f`, attention `#f4f4f4`, highlight `#b7ea4e`, queued `#8fd0dd`, published `#7fd6a4`, draft
   `#b8b8ae`.
 - Primary action fills stay neutral: `action` with `actionInk`. Accent marks links, selected
   controls (rings, check marks, the selected day rule), today's number and the calendar empty-day
-  action. Danger, attention, queued, published and draft only colour the state they name.
+  action. Danger, queued, published and draft only colour the state they name; attention
+  is ink. `highlight` (dark ink on it) is the one bright mark, sparingly: the bell dot, a counter,
+  the badge of a post that waits; never a word, a button or a large area.
 - No decorative shadow. Hierarchy comes from surface value, `StyleSheet.hairlineWidth` borders and
   weight.
 

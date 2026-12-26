@@ -11,6 +11,8 @@ import { AssistantBlocks } from '../components/assistant-blocks'
 import { Composer } from '../components/assistant/Composer'
 import { Markdown } from '../components/assistant/Markdown'
 import { ModelSheet } from '../components/assistant/ModelSheet'
+import { useDictation } from '../components/assistant/use-dictation'
+import { useScopeChoice, useScopeName } from '../components/assistant/use-scope-choice'
 import { SolarIcon } from '../components/Icon'
 import { ActionButton } from '../components/primitives/ActionButton'
 import { Menu } from '../components/primitives/Menu'
@@ -49,16 +51,20 @@ import {
     type SharedMessage,
     type SharedPersonReference,
     type SharedTurnStatus,
+    type SharedConversationScope,
 } from '../lib/assistant'
 import { parseAssistantBlocks } from '../lib/assistant-blocks'
-import type { ModelChoice } from '../lib/assistant-chat'
+import { readChatStatus, type ModelChoice } from '../lib/assistant-chat'
 import { streamSharedEvents } from '../lib/assistant-stream'
+import { sameScope, scopeBody, scopeWords } from '../lib/conversation-scope'
 import { formatLocaleNumber } from '../lib/dates'
 import { replyRandomByte, replyRequestId } from '../lib/inbox'
+import { formatList } from '../lib/list-format'
 import { invalidateProjectQueries, queryCache, queryKeys } from '../lib/query-cache'
 import { useApp } from '../lib/state'
 import { contentTextStyle } from '../lib/text-direction'
-import { fontFor, RADIUS_SHEET, RADIUS_SM } from '../lib/theme'
+import { fontFor, RADIUS } from '../lib/theme'
+import { useCachedQuery } from '../lib/use-query'
 
 const POLL_MS = 2500
 const STREAM_RETRY_MS = 5000
@@ -84,6 +90,7 @@ export function ConversationScreen({
     const [conversation, setConversation] = useState<SharedConversation | null>(null)
     const [messages, setMessages] = useState<readonly SharedMessage[]>([])
     const [status, setStatus] = useState<SharedTurnStatus | null>(null)
+    const [participants, setParticipants] = useState<readonly string[]>([])
     const [loaded, setLoaded] = useState(false)
     const [loadFailed, setLoadFailed] = useState(false)
     const [block, setBlock] = useState<AssistantBlockKind | null>(null)
@@ -146,6 +153,7 @@ export function ConversationScreen({
                 listSharedMessages(activeClient, conversationId, 0),
             ])
             setConversation(detail.conversation)
+            setParticipants(detail.participants)
             setStatus(detail.status)
             messagesRef.current = history
             setMessages(history)
@@ -442,6 +450,83 @@ export function ConversationScreen({
         })
     }
 
+    // The key that ends a recording becomes the one that sends: a second tap on it would send
+    // words nobody has read yet.
+    const dictatedAt = useRef(0)
+    const chat = useCachedQuery(connection === null ? null : queryKeys.chatStatus(), () =>
+        readChatStatus(connection!)
+    )
+    const dictation = useDictation({
+        connection,
+        maxSeconds: chat.data?.transcription?.maxSeconds ?? 60,
+        onText: said => {
+            setDraft(current => (current.trim() === '' ? said : `${current.trimEnd()} ${said}`))
+            dictatedAt.current = Date.now()
+        },
+        onProblem: kind =>
+            showToast(
+                kind === 'refused'
+                    ? say('assistant_microphone_refused')
+                    : kind === 'silent'
+                      ? say('assistant_dictation_no_speech')
+                      : say('assistant_dictation_failed')
+            ),
+    })
+
+    async function changeScope(scope: SharedConversationScope) {
+        if (connection === null || conversation === null || manageBusy) return
+        setManageBusy(true)
+        try {
+            const next = await updateSharedConversation(connection, conversationId, {
+                revision: conversation.revision,
+                ...(scope.kind === 'private' ? { private: true } : scopeBody(scope)),
+            })
+            setConversation(next)
+            if (projectId !== null) {
+                queryCache.invalidate(queryKeys.assistantConversations(projectId))
+            }
+        } catch (caught) {
+            if (isAuthenticationError(caught)) {
+                void expireSession()
+                return
+            }
+            showToast(say('shared_action_failed'))
+            void loadAll()
+        } finally {
+            setManageBusy(false)
+        }
+    }
+    // Readers can be taken away and never given back, so the change is asked first.
+    const askScope = (scope: SharedConversationScope) => {
+        if (conversation === null || sameScope(conversation.scope, scope)) return
+        const words = scopeWords[scope.kind]
+        askBefore(
+            {
+                title: nameOf(scope),
+                detail: [
+                    say(words.readers),
+                    scope.kind === 'private'
+                        ? say('shared_private_stays_private')
+                        : say('shared_audience_intersection'),
+                ].join('\n\n'),
+                yes: t('common_save'),
+                no: t('common_cancel'),
+            },
+            () => void changeScope(scope)
+        )
+    }
+    const nameOf = useScopeName()
+    const current = conversation?.scope ?? null
+    const scopes = useScopeChoice({
+        projectId:
+            current === null || current.kind === 'private' || current.kind === 'cross_project'
+                ? projectId
+                : current.projectId,
+        current,
+        submit: t('common_save'),
+        onChoose: askScope,
+    })
+
     const title = conversation?.title ?? t('assistant_title')
     const showMenu = canManage || canDelete
     const menu: MenuProps['groups'] = [
@@ -469,6 +554,25 @@ export function ConversationScreen({
                       label: t('shared_change_model'),
                       onPress: openModelSheet,
                   },
+                  // A private conversation stays private: there is nothing to choose.
+                  ...(current === null || current.kind === 'private'
+                      ? []
+                      : [
+                            {
+                                id: 'scope',
+                                icon: 'key' as const,
+                                label: say('shared_scope_label'),
+                                items: [
+                                    ...scopes.items,
+                                    {
+                                        id: 'scope-private',
+                                        icon: 'lock' as const,
+                                        label: say('shared_scope_private'),
+                                        onPress: () => askScope({ kind: 'private' }),
+                                    },
+                                ],
+                            },
+                        ]),
                   {
                       id: 'archive',
                       icon: archived ? 'restart' : 'folder',
@@ -523,7 +627,7 @@ export function ConversationScreen({
                         height: 48,
                         alignItems: 'center',
                         justifyContent: 'center',
-                        borderRadius: RADIUS_SM,
+                        borderRadius: RADIUS,
                         opacity: pressed ? 0.6 : 1,
                     })}>
                     <SolarIcon
@@ -559,10 +663,26 @@ export function ConversationScreen({
                                     fontSize: 12,
                                     ...contentTextStyle(modelName ?? ''),
                                 }}>
-                                {modelName}
+                                {formatList(locale, [
+                                    ...(modelName === undefined ? [] : [modelName]),
+                                    nameOf(conversation.scope),
+                                ])}
                             </Text>
                         </Pressable>
                     ) : null}
+                    {participants.length === 0 ? null : (
+                        <Text
+                            numberOfLines={1}
+                            accessibilityLabel={`${say('shared_participants')}: ${formatList(locale, participants)}`}
+                            style={{
+                                color: theme.muted,
+                                fontFamily: fontFor(400, locale),
+                                fontSize: 12,
+                                ...contentTextStyle(participants[0]!),
+                            }}>
+                            {formatList(locale, participants)}
+                        </Text>
+                    )}
                 </View>
                 {showMenu ? (
                     <Menu
@@ -573,7 +693,7 @@ export function ConversationScreen({
                             height: 48,
                             alignItems: 'center',
                             justifyContent: 'center',
-                            borderRadius: RADIUS_SM,
+                            borderRadius: RADIUS,
                         }}>
                         <SolarIcon name="dots" color={theme.ink} size={22} />
                     </Menu>
@@ -657,7 +777,7 @@ export function ConversationScreen({
                                             fontSize: 16,
                                             lineHeight: 23,
                                             backgroundColor: theme.recessed,
-                                            borderRadius: RADIUS_SHEET,
+                                            borderRadius: RADIUS,
                                             paddingHorizontal: 14,
                                             paddingVertical: 10,
                                             overflow: 'hidden',
@@ -760,6 +880,7 @@ export function ConversationScreen({
                             sending={sending}
                             stopping={stopping}
                             canSend={draft.trim() !== ''}
+                            dictation={chat.data?.transcription === undefined ? null : dictation}
                             attachLabel={t('shared_mention_people')}
                             attach={[
                                 (people ?? []).map(person => ({
@@ -768,7 +889,9 @@ export function ConversationScreen({
                                     onPress: () => mention(person),
                                 })),
                             ]}
-                            onSend={() => void send()}
+                            onSend={() => {
+                                if (Date.now() - dictatedAt.current > 800) void send()
+                            }}
                             onStop={() => void stop()}
                         />
                     )}
@@ -792,6 +915,7 @@ export function ConversationScreen({
                 onChoose={next => void chooseModel({ ...next, reasoningLevel: null })}
                 onChooseReasoning={reasoningLevel => void chooseModel({ reasoningLevel })}
             />
+            {scopes.sheet}
         </SafeAreaView>
     )
 }

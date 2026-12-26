@@ -12,6 +12,8 @@ const texts: AlternativesTexts = {
         manual: 'Manuelle Ziele',
         people: 'Benutzer und Berechtigungen',
         review: 'Prüfung und Freigabe',
+        editor: 'Bildeditor',
+        apps: 'Telefon-App',
         networks: 'Netzwerke und Formate',
         languages: 'Oberflächensprachen',
         agents: 'Agenten und API',
@@ -27,6 +29,8 @@ const texts: AlternativesTexts = {
         manual: 'Bereiten, planen und erfassen Sie Veröffentlichungen, die Sie selbst zustellen.',
         people: 'Arbeitsbereich-Eigentümer, Admin oder Mitglied; Projekt-Eigentümer, Editor oder Viewer; Gruppen und Einladungen.',
         review: 'Freigabe, die eine Veröffentlichung zurückhält, bis ein berechtigtes Mitglied entscheidet, sowie ablaufende Prüflinks für Kunden ohne Konto.',
+        editor: 'Editor mit Ebenen, gespeicherten Designs, Vorlagen und Zeichenwerkzeugen, auch für Agenten über API, CLI und MCP.',
+        apps: 'Android-App, die sich mit deiner Installation verbindet, als APK bei jedem Release; noch nicht in den App-Stores.',
         networks:
             '26 integrierte Netzwerke, von Bluesky, Mastodon und X bis zu Blogs, Foren, Feeds und Chat, plus manuelle und eigene HTTP-Ziele; Formate variieren je nach Anbieter.',
         languages:
@@ -37,7 +41,7 @@ const texts: AlternativesTexts = {
             'Zustellungsverlauf für jede Veröffentlichung, gespeichertes Engagement und ein Kommentar-Posteingang, wo eine Plattform sie teilt, etwa Bluesky, Mastodon, X, LinkedIn, Facebook, Instagram und DEV.to.',
         model: 'AGPL-3.0-only-Anwendung, ohne kostenpflichtige Feature-Edition oder Pro-Sitz-Lizenz.',
         hosting:
-            'Ein Anwendungsdienst. SQLite oder PostgreSQL; lokale oder S3-kompatible Medien, unabhängig gewählt.',
+            'Ein Anwendungsdienst. SQLite oder PostgreSQL; lokale oder S3-kompatible Medien, unabhängig gewählt. Mit SQLite werden Backups in Studio erstellt und wiederhergestellt.',
     },
     alternatives: {
         postiz: {
@@ -64,6 +68,10 @@ const texts: AlternativesTexts = {
                 review: [
                     'Öffentliche Vorschau-Links mit Kommentaren. Die Planung bleibt eine separate Aktion; Freigabe ist kein blockierender Zustand.',
                 ],
+                editor: [
+                    'Integrierter Design-Editor; selbst gehostete Installationen brauchen einen eigenen Polotno-Schlüssel.',
+                ],
+                apps: ['Nicht bestätigt.'],
                 networks: [
                     'Dokumentiert mehr als 30 Ziele, darunter Google Business Profile, Twitch, Kick, Tumblr und VK.',
                 ],
@@ -113,6 +121,8 @@ const texts: AlternativesTexts = {
                     'Freigabe-Ablauf ist in Pro gelistet.',
                     'Freigabe-Abläufe mit Prüfkommentaren und Aktivitätsverlauf.',
                 ],
+                editor: ['Nicht bestätigt.', 'Nicht bestätigt.'],
+                apps: ['Nicht bestätigt.', 'Nicht bestätigt.'],
                 networks: [
                     'Facebook Pages, X, Mastodon, Bluesky und Pixelfed.',
                     'Zwölf Netzwerke, zusätzlich mit Instagram, LinkedIn, Threads, YouTube, TikTok, Pinterest und Google Business Profile.',
@@ -166,6 +176,10 @@ const texts: AlternativesTexts = {
                 review: [
                     'Nur genehmigte Beiträge werden veröffentlicht. Das Gate gilt für Beiträge von Personen oder Integrationen.',
                 ],
+                editor: [
+                    'Importiert Designs aus Canva; ein integrierter Editor ist nicht bestätigt.',
+                ],
+                apps: ['Native Apps für iOS und Android.'],
                 networks: [
                     'Wirbt mit 11 Netzwerken, darunter YouTube, TikTok, Pinterest, Threads und Google Business Profile.',
                 ],

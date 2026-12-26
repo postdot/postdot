@@ -5,13 +5,10 @@
 > **Complexity:** [S] Small (1h), [M] Medium (4h), [L] Large (1-2 days), [XL] Huge (Planning req.)
 > **Status:** [ ] Todo, [/] In Progress, [x] Done, [!] Blocked
 
+- [/] **[RELEASE-1006]** Publish Postdot 0.13.0 `Priority: 🔴` `Complexity: M`
+  [Worklog](worklogs/2026-12-26-RELEASE-1006.md)
+
 - [/] **[MOBILE-013]** The phone app close to Studio, installed from an APK, with what only a phone can do; order and gaps in [SPEC-025](specs/SPEC-025-release-0-13.md) `Priority: 🔴` `Complexity: XL`
-
-- [/] **[FIRST-013]** First contact: one-command install, #704, backup and restore from Studio ([SPEC-025](specs/SPEC-025-release-0-13.md)) `Priority: 🟠` `Complexity: L`
-
-- [ ] **[CAPTURE-013]** Installable Studio, share target, links page, past posts, undo of a cancellation, WebMCP trial ([SPEC-025](specs/SPEC-025-release-0-13.md)) `Priority: 🟠` `Complexity: XL`
-
-- [x] **[PERF-013]** Measure and lower the cost of the most expensive reads ([reads of 24 December](benchmarks/read-timing-2026-12-24.md)) `Priority: 🔵` `Complexity: M`
 
 - [ ] **[ASSIST-EVAL]** After 0.12.0: compare free models on real Studio tasks (tool choice, drafts, languages, speed) and check the shortened instructions; free models only `Priority: 🔵` `Complexity: M`
 

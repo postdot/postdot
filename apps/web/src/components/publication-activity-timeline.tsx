@@ -131,7 +131,7 @@ export function publicationActivityEntry(
         title =
             publicationActivityTitle(event) ??
             changedFieldsTitle(metadata, context) ??
-            activityTitle(event.action) ??
+            activityTitle(event.action, metadata) ??
             m.publication_activity_updated()
     }
 

@@ -40,15 +40,13 @@
     --border: #e2e2e2;
     --input: #dcdcdc;
     --ring: #2457d6;
-    --state-attention: #b35c12;
+    --state-attention: #1c1c1c;
     --state-queued: #2e6b7a;
     --state-draft: #6d6d64;
     --state-published: #1e7d46;
     --state-failed: #c62828;
-    /* The native three-step scale in src/lib/theme.ts: working corner,
-       primary action fill, sheet top. Nothing here is a capsule. */
-    --radius: 4px;
-    --radius-control: 6px;
+    /* Studio's one corner, and the top of a bottom sheet. */
+    --radius: 3px;
     --radius-sheet: 12px;
 }
 
@@ -81,7 +79,7 @@
     --border: #2e2e2e;
     --input: #2e2e2e;
     --ring: #94b5ff;
-    --state-attention: #f0b26b;
+    --state-attention: #f4f4f4;
     --state-queued: #8fd0dd;
     --state-draft: #b8b8ae;
     --state-published: #7fd6a4;
@@ -123,6 +121,6 @@
     --color-state-published: var(--state-published);
     --color-state-failed: var(--state-failed);
     --radius-sm: var(--radius);
-    --radius-md: var(--radius-control);
+    --radius-md: var(--radius);
     --radius-lg: var(--radius-sheet);
 }

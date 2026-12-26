@@ -220,6 +220,7 @@ export function createWeeklyDigestStore(
           and publications.state = 'published'
           and publications.published_at >= ?2
           and publications.published_at < ?3
+          and publications.imported_at is null
         group by channels.id, channels.name
         order by count desc, channels.name
     `
@@ -261,6 +262,7 @@ export function createWeeklyDigestStore(
           and publications.state = 'published'
           and publications.published_at >= ?2
           and publications.published_at < ?3
+          and publications.imported_at is null
         order by publications.published_at desc, publications.id
         limit 200
     `)

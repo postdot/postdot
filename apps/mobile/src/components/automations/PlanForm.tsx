@@ -14,7 +14,7 @@ import {
 import { weekdayLabels } from '../../lib/dates'
 import { useApp } from '../../lib/state'
 import { contentTextStyle } from '../../lib/text-direction'
-import { fontFor, RADIUS_SM } from '../../lib/theme'
+import { fontFor, RADIUS } from '../../lib/theme'
 import { ChoiceRow } from '../ChoiceRow'
 import { ActionButton } from '../primitives/ActionButton'
 import { TextField } from '../primitives/TextField'
@@ -104,7 +104,7 @@ export function PlanForm({
                     style={{
                         minHeight: 120,
                         padding: 14,
-                        borderRadius: RADIUS_SM,
+                        borderRadius: RADIUS,
                         backgroundColor: theme.recessed,
                         color: theme.ink,
                         fontFamily: fontFor(400, locale),
@@ -158,7 +158,7 @@ export function PlanForm({
                                             alignItems: 'center',
                                             justifyContent: 'center',
                                             paddingHorizontal: 10,
-                                            borderRadius: RADIUS_SM,
+                                            borderRadius: RADIUS,
                                             backgroundColor: chosen ? theme.action : theme.recessed,
                                             opacity: pressed ? 0.7 : 1,
                                         })}>

@@ -12,6 +12,8 @@ const texts: AlternativesTexts = {
         manual: 'Handmatige bestemmingen',
         people: 'Gebruikers en machtigingen',
         review: 'Beoordeling en goedkeuring',
+        editor: 'Afbeeldingseditor',
+        apps: 'Telefoon-app',
         networks: 'Netwerken en formaten',
         languages: 'Interfacetalen',
         agents: 'Agenten en API',
@@ -27,6 +29,8 @@ const texts: AlternativesTexts = {
         manual: 'Bereid publicaties die je zelf bezorgt voor, plan ze en registreer ze.',
         people: 'Eigenaar, beheerder of lid van de werkruimte; eigenaar, bewerker of kijker van het project; groepen en uitnodigingen.',
         review: 'Goedkeuring die een publicatie vasthoudt tot een bevoegd lid beslist, en verlopende beoordelingslinks voor klanten zonder account.',
+        editor: 'Editor met lagen, bewaarde ontwerpen, sjablonen en tekengereedschap, ook voor agents via API, CLI en MCP.',
+        apps: 'Android-app die verbinding maakt met je eigen installatie, als APK bij elke release; nog niet in de appwinkels.',
         networks:
             '26 ingebouwde netwerken, van Bluesky, Mastodon en X tot blogs, forums, feeds en chat, plus handmatige en eigen HTTP-bestemmingen; formaten verschillen per aanbieder.',
         languages:
@@ -37,7 +41,7 @@ const texts: AlternativesTexts = {
             'Bezorgingsgeschiedenis voor elke publicatie, opgeslagen betrokkenheid en een reactie-inbox waar een platform ze deelt, zoals Bluesky, Mastodon, X, LinkedIn, Facebook, Instagram en DEV.to.',
         model: 'AGPL-3.0-only-applicatie, zonder betaalde feature-editie of seatlicentie.',
         hosting:
-            'Eén applicatiedienst. SQLite of PostgreSQL; lokale of S3-compatibele media, onafhankelijk gekozen.',
+            'Eén applicatiedienst. SQLite of PostgreSQL; lokale of S3-compatibele media, onafhankelijk gekozen. Met SQLite maak en herstel je back-ups in Studio.',
     },
     alternatives: {
         postiz: {
@@ -64,6 +68,10 @@ const texts: AlternativesTexts = {
                 review: [
                     'Openbare previewlinks met reacties. Plannen blijft een aparte actie; goedkeuring is geen blokkerende status.',
                 ],
+                editor: [
+                    'Ingebouwde ontwerpeditor; zelfgehoste installaties hebben een eigen Polotno-sleutel nodig.',
+                ],
+                apps: ['Niet bevestigd.'],
                 networks: [
                     'Documenteert meer dan 30 bestemmingen, waaronder Google Business Profile, Twitch, Kick, Tumblr en VK.',
                 ],
@@ -113,6 +121,8 @@ const texts: AlternativesTexts = {
                     'Goedkeuringsflow staat in Pro vermeld.',
                     'Goedkeuringsflows met beoordelingsreacties en activiteitengeschiedenis.',
                 ],
+                editor: ['Niet bevestigd.', 'Niet bevestigd.'],
+                apps: ['Niet bevestigd.', 'Niet bevestigd.'],
                 networks: [
                     'Facebookpagina’s, X, Mastodon, Bluesky en Pixelfed.',
                     'Twaalf netwerken, met daarnaast Instagram, LinkedIn, Threads, YouTube, TikTok, Pinterest en Google Business Profile.',
@@ -161,6 +171,10 @@ const texts: AlternativesTexts = {
                 review: [
                     'Alleen goedgekeurde posts publiceren. De poort geldt voor posts die door mensen of integraties zijn gemaakt.',
                 ],
+                editor: [
+                    'Importeert ontwerpen uit Canva; een ingebouwde editor is niet bevestigd.',
+                ],
+                apps: ['Native apps voor iOS en Android.'],
                 networks: [
                     'Adverteert 11 netwerken, waaronder YouTube, TikTok, Pinterest, Threads en Google Business Profile.',
                 ],

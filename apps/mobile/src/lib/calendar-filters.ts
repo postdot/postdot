@@ -1,4 +1,4 @@
-import type { MenuItem } from '../components/primitives/menu-types'
+import { channelPicture, type MenuItem } from '../components/primitives/menu-types'
 import { formatList } from './list-format'
 import { needsAttention, type QueuePublication } from './queue'
 import { foldFilterKinds, type FilterKind, type QueueFilterCatalog } from './queue-filters'
@@ -56,6 +56,8 @@ export function applyCalendarFilters(
     const wanted: readonly string[] = states
     return items.filter(
         item =>
+            // What was canceled leaves the plan, as in Studio; the List keeps it under its own tab.
+            item.state !== 'cancelled' &&
             (channelIds.length === 0 || channelIds.includes(item.channelId)) &&
             (wanted.length === 0 || wanted.includes(calendarState(item, now))) &&
             (!assignedToMe || me === null || item.assigneeUserId === me)
@@ -128,14 +130,15 @@ export function calendarFilterMenu({
                       channels
                           .filter(({ id }) => filters.channelIds.includes(id))
                           .map(({ name }) => name),
-                      channels.map(({ id, name }) => ({
-                          id: `channel:${id}`,
-                          label: name,
-                          selected: filters.channelIds.includes(id),
+                      channels.map(channel => ({
+                          id: `channel:${channel.id}`,
+                          label: channel.name,
+                          picture: channelPicture(channel),
+                          selected: filters.channelIds.includes(channel.id),
                           onPress: () =>
                               onChange({
                                   ...filters,
-                                  channelIds: toggled(filters.channelIds, id),
+                                  channelIds: toggled(filters.channelIds, channel.id),
                               }),
                       }))
                   ),

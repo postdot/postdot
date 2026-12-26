@@ -1,7 +1,7 @@
 import { Pressable, Text, View } from 'react-native'
 
 import { useApp } from '../lib/state'
-import { fontFor, RADIUS_SM } from '../lib/theme'
+import { fontFor, RADIUS } from '../lib/theme'
 import { SolarIcon, type IconName } from './Icon'
 import { Menu } from './primitives/Menu'
 import type { MenuProps } from './primitives/menu-types'
@@ -49,7 +49,7 @@ export function ScreenHeader({
                     height: 48,
                     alignItems: 'center',
                     justifyContent: 'center',
-                    borderRadius: RADIUS_SM,
+                    borderRadius: RADIUS,
                     opacity: pressed ? 0.6 : 1,
                 })}>
                 <SolarIcon
@@ -60,12 +60,12 @@ export function ScreenHeader({
             </Pressable>
             <Text
                 accessibilityRole="header"
-                numberOfLines={1}
+                numberOfLines={2}
                 style={{
                     flex: 1,
                     color: theme.ink,
                     fontFamily: fontFor(600, locale),
-                    fontSize: 20,
+                    fontSize: title.length > 26 ? 17 : 20,
                 }}>
                 {title}
             </Text>
@@ -92,7 +92,7 @@ export function ScreenHeader({
                         height: 48,
                         alignItems: 'center',
                         justifyContent: 'center',
-                        borderRadius: RADIUS_SM,
+                        borderRadius: RADIUS,
                         opacity: pressed ? 0.6 : 1,
                     })}>
                     <SolarIcon name={action.icon} color={theme.ink} size={24} />

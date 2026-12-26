@@ -15,7 +15,7 @@ import { queryKeys } from '../lib/query-cache'
 import { useApp } from '../lib/state'
 import { studioKey, type StudioMessageKey } from '../lib/studio-messages'
 import { contentTextStyle } from '../lib/text-direction'
-import { fontFor, RADIUS_SM } from '../lib/theme'
+import { fontFor, RADIUS } from '../lib/theme'
 import { useCachedQuery } from '../lib/use-query'
 import { TextAction } from './compose/TextAction'
 import { ActionButton } from './primitives/ActionButton'
@@ -157,7 +157,7 @@ export function FirstCommentPanel({
                         style={{
                             minHeight: 88,
                             padding: 12,
-                            borderRadius: RADIUS_SM,
+                            borderRadius: RADIUS,
                             borderCurve: 'continuous',
                             backgroundColor: theme.recessed,
                             color: theme.ink,

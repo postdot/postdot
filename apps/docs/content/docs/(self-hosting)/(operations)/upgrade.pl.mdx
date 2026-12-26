@@ -10,7 +10,10 @@ tagu wersji. Zapisz poprzedni obraz i konfigurację wdrożenia.
 
 ## Przygotowanie
 
-Utwórz i zweryfikuj zestaw odzyskiwania przed zmianą obrazu. Uwzględnij bazę danych
+W przypadku SQLite wybierz **Utwórz kopię teraz** w **Ustawienia → Instalacja → Kopie zapasowe**
+i pobierz plik. W większości instalacji to wystarczy.
+
+Aby uzyskać pełny zestaw odzyskiwania, utwórz go i zweryfikuj przed zmianą obrazu. Uwzględnij bazę danych
 i media, transkrypcje Asystenta, jeśli ich potrzebujesz, konfigurację wdrożenia
 i wymagane sekrety. Kroki przechwytywania i przywracania opisuje
 [Kopie zapasowe i odtwarzanie](/pl/docs/operations).
@@ -54,7 +57,11 @@ aktywne jest wstrzymanie odzyskiwania.
 
 ## Wycofywanie
 
-Zatrzymaj albo zmniejsz skalę każdego serwera Postdot przed przywróceniem danych.
+W przypadku SQLite i kopii zapasowej ze Studio najpierw ustaw poprzedni obraz, a następnie
+[przywróć plik poleceniem](/pl/docs/operations#back-up-from-a-terminal). Przywrócenie w Studio
+zaktualizowałoby dane do wydania, z którego rezygnujesz.
+
+W przeciwnym razie zatrzymaj albo zmniejsz skalę każdego serwera Postdot przed przywróceniem danych.
 Postępuj zgodnie z [procedurą przywracania](/pl/docs/operations#verify-a-restore)
 z bazą danych i mediami sprzed aktualizacji. Przywróć także kopię transkrypcji
 Asystenta, jeśli wykonałeś ją osobno. Przywróć pasującą konfigurację wdrożenia
