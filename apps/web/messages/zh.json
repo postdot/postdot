@@ -5353,7 +5353,7 @@
     "browser_auto_open": "助手使用浏览器时自动打开",
     "browser_keyboard_hint": "聚焦页面即可输入或点击。Tab 键会离开页面，Escape 键交还控制权。",
     "browser_loading_page": "正在加载页面",
-    "browser_keyboard": "键盘",
+    "browser_keyboard_label": "键盘",
     "browser_state_starting": "正在启动浏览器",
     "browser_state_queued": "正在启动浏览器，排位 {position}",
     "browser_state_queue_cancelled": "浏览器启动已取消",

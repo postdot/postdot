@@ -840,7 +840,7 @@
     "browser_error_load": "Il browser non si è avviato.",
     "browser_error_take_failed": "Impossibile prendere il controllo. Riprova.",
     "browser_forward": "Avanti",
-    "browser_keyboard": "Tastiera",
+    "browser_keyboard_label": "Tastiera",
     "browser_labs_off": "Il browser dell’assistente è disattivato",
     "browser_new_tab": "Nuova scheda",
     "browser_open_last_page": "Apri l’ultima pagina dell’assistente",

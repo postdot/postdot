@@ -834,7 +834,7 @@
     "browser_error_load": "De browser kon niet starten.",
     "browser_error_take_failed": "Kon de bediening niet overnemen. Probeer opnieuw.",
     "browser_forward": "Vooruit",
-    "browser_keyboard": "Toetsenbord",
+    "browser_keyboard_label": "Toetsenbord",
     "browser_labs_off": "De Assistent-browser staat uit",
     "browser_new_tab": "Nieuw tabblad",
     "browser_open_last_page": "Laatste pagina van de Assistent openen",

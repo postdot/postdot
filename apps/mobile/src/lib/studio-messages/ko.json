@@ -834,7 +834,7 @@
     "browser_error_load": "브라우저를 시작하지 못했습니다.",
     "browser_error_take_failed": "제어권을 가져오지 못했습니다. 다시 시도하세요.",
     "browser_forward": "앞으로",
-    "browser_keyboard": "키보드",
+    "browser_keyboard_label": "키보드",
     "browser_labs_off": "어시스턴트 브라우저가 꺼져 있습니다",
     "browser_new_tab": "새 탭",
     "browser_open_last_page": "어시스턴트의 마지막 페이지 열기",

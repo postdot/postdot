@@ -834,7 +834,7 @@
     "browser_error_load": "The browser could not start.",
     "browser_error_take_failed": "Could not take control. Try again.",
     "browser_forward": "Forward",
-    "browser_keyboard": "Keyboard",
+    "browser_keyboard_label": "Keyboard",
     "browser_labs_off": "The Assistant browser is turned off",
     "browser_new_tab": "New tab",
     "browser_open_last_page": "Open the Assistant’s last page",

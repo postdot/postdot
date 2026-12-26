@@ -858,7 +858,7 @@
     "browser_error_load": "تعذّر بدء المتصفح.",
     "browser_error_take_failed": "تعذّر تولي التحكم. حاول مرة أخرى.",
     "browser_forward": "تقدّم",
-    "browser_keyboard": "لوحة المفاتيح",
+    "browser_keyboard_label": "لوحة المفاتيح",
     "browser_labs_off": "متصفح المساعد معطّل",
     "browser_new_tab": "تبويب جديد",
     "browser_open_last_page": "فتح آخر صفحة للمساعد",

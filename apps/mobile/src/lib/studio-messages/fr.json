@@ -840,7 +840,7 @@
     "browser_error_load": "Le navigateur n’a pas pu démarrer.",
     "browser_error_take_failed": "Impossible de prendre le contrôle. Réessayez.",
     "browser_forward": "Suivant",
-    "browser_keyboard": "Clavier",
+    "browser_keyboard_label": "Clavier",
     "browser_labs_off": "Le navigateur de l’assistant est désactivé",
     "browser_new_tab": "Nouvel onglet",
     "browser_open_last_page": "Ouvrir la dernière page de l’assistant",

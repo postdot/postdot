@@ -5450,7 +5450,7 @@
     "browser_auto_open": "Abrir o navegador quando o Assistente o utilizar",
     "browser_keyboard_hint": "Foque a página para escrever ou clicar. Tab sai da página. Escape devolve o controlo.",
     "browser_loading_page": "A carregar a página",
-    "browser_keyboard": "Teclado",
+    "browser_keyboard_label": "Teclado",
     "browser_state_starting": "A iniciar o navegador",
     "browser_state_queued": "A iniciar o navegador, posição {position}",
     "browser_state_queue_cancelled": "Início do navegador cancelado",

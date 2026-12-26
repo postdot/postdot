@@ -834,7 +834,7 @@
     "browser_error_load": "浏览器无法启动。",
     "browser_error_take_failed": "无法接管控制，请重试。",
     "browser_forward": "前进",
-    "browser_keyboard": "键盘",
+    "browser_keyboard_label": "键盘",
     "browser_labs_off": "助手浏览器已关闭",
     "browser_new_tab": "新建标签页",
     "browser_open_last_page": "打开助手上次访问的页面",

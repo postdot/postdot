@@ -834,7 +834,7 @@
     "browser_error_load": "مرورگر آغاز نشد.",
     "browser_error_take_failed": "گرفتن کنترل ممکن نشد. دوباره تلاش کنید.",
     "browser_forward": "جلو",
-    "browser_keyboard": "صفحه‌کلید",
+    "browser_keyboard_label": "صفحه‌کلید",
     "browser_labs_off": "مرورگر دستیار خاموش است",
     "browser_new_tab": "زبانه تازه",
     "browser_open_last_page": "گشودن آخرین صفحه دستیار",

@@ -834,7 +834,7 @@
     "browser_error_load": "Tarayıcı başlatılamadı.",
     "browser_error_take_failed": "Kontrol alınamadı. Tekrar deneyin.",
     "browser_forward": "İleri",
-    "browser_keyboard": "Klavye",
+    "browser_keyboard_label": "Klavye",
     "browser_labs_off": "Asistan tarayıcısı kapalı",
     "browser_new_tab": "Yeni sekme",
     "browser_open_last_page": "Asistanın son sayfasını aç",

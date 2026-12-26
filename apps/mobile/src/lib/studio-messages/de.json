@@ -834,7 +834,7 @@
     "browser_error_load": "Der Browser konnte nicht starten.",
     "browser_error_take_failed": "Steuerung konnte nicht übernommen werden. Versuchen Sie es erneut.",
     "browser_forward": "Vorwärts",
-    "browser_keyboard": "Tastatur",
+    "browser_keyboard_label": "Tastatur",
     "browser_labs_off": "Der Assistenten-Browser ist ausgeschaltet",
     "browser_new_tab": "Neuer Tab",
     "browser_open_last_page": "Letzte Seite des Assistenten öffnen",

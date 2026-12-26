@@ -5541,7 +5541,7 @@
     "browser_auto_open": "Открывать браузер, когда ассистент его использует",
     "browser_keyboard_hint": "Сфокусируйте страницу, чтобы вводить текст или кликать. Tab выходит из страницы. Escape возвращает управление.",
     "browser_loading_page": "Загрузка страницы",
-    "browser_keyboard": "Клавиатура",
+    "browser_keyboard_label": "Клавиатура",
     "browser_state_starting": "Запуск браузера",
     "browser_state_queued": "Запуск браузера, позиция {position}",
     "browser_state_queue_cancelled": "Запуск браузера отменён",

@@ -846,7 +846,7 @@
     "browser_error_load": "Przeglądarka nie mogła się uruchomić.",
     "browser_error_take_failed": "Nie można przejąć kontroli. Spróbuj ponownie.",
     "browser_forward": "Dalej",
-    "browser_keyboard": "Klawiatura",
+    "browser_keyboard_label": "Klawiatura",
     "browser_labs_off": "Przeglądarka Asystenta jest wyłączona",
     "browser_new_tab": "Nowa karta",
     "browser_open_last_page": "Otwórz ostatnią stronę Asystenta",

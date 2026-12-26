@@ -5359,7 +5359,7 @@
     "browser_auto_open": "Open the browser when the Assistant uses it",
     "browser_keyboard_hint": "Focus the page to type or click. Tab leaves the page. Escape returns control.",
     "browser_loading_page": "Loading the page",
-    "browser_keyboard": "Keyboard",
+    "browser_keyboard_label": "Keyboard",
     "browser_state_starting": "Starting the browser",
     "browser_state_queued": "Starting the browser, position {position}",
     "browser_state_queue_cancelled": "Browser start cancelled",

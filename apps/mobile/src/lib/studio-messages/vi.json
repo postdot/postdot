@@ -834,7 +834,7 @@
     "browser_error_load": "Trình duyệt không khởi động được.",
     "browser_error_take_failed": "Không nhận được quyền điều khiển. Thử lại.",
     "browser_forward": "Tiến tới",
-    "browser_keyboard": "Bàn phím",
+    "browser_keyboard_label": "Bàn phím",
     "browser_labs_off": "Trình duyệt của trợ lý đang tắt",
     "browser_new_tab": "Tab mới",
     "browser_open_last_page": "Mở trang cuối của trợ lý",

@@ -5361,7 +5361,7 @@
     "browser_auto_open": "Browser öffnen, wenn der Assistent ihn nutzt",
     "browser_keyboard_hint": "Klicken Sie auf die Seite, um zu tippen oder zu klicken. Mit Tab verlassen Sie die Seite. Mit Escape geben Sie die Steuerung zurück.",
     "browser_loading_page": "Seite wird geladen",
-    "browser_keyboard": "Tastatur",
+    "browser_keyboard_label": "Tastatur",
     "browser_state_starting": "Browser wird gestartet",
     "browser_state_queued": "Browser wird gestartet, Position {position}",
     "browser_state_queue_cancelled": "Browserstart abgebrochen",

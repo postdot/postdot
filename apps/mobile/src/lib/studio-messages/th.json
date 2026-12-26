@@ -834,7 +834,7 @@
     "browser_error_load": "เบราว์เซอร์เริ่มทำงานไม่ได้",
     "browser_error_take_failed": "เข้าควบคุมไม่ได้ ลองอีกครั้ง",
     "browser_forward": "ไปข้างหน้า",
-    "browser_keyboard": "แป้นพิมพ์",
+    "browser_keyboard_label": "แป้นพิมพ์",
     "browser_labs_off": "เบราว์เซอร์ของผู้ช่วยถูกปิด",
     "browser_new_tab": "แท็บใหม่",
     "browser_open_last_page": "เปิดหน้าสุดท้ายของผู้ช่วย",

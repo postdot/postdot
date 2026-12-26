@@ -481,7 +481,7 @@ export function AssistantBrowserScreen({
                     ref={keys}
                     view={view}
                     field={now.owned ? live?.typing : null}
-                    label={say('browser_keyboard')}
+                    label={say('browser_keyboard_label')}
                 />
             </View>
 
@@ -539,7 +539,7 @@ export function AssistantBrowserScreen({
                         />
                         <BarKey
                             icon="keyboard"
-                            label={say('browser_keyboard')}
+                            label={say('browser_keyboard_label')}
                             disabled={!now.owned}
                             onPress={() => keys.current?.toggle()}
                         />

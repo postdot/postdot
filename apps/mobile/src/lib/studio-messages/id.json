@@ -834,7 +834,7 @@
     "browser_error_load": "Peramban tidak dapat dimulai.",
     "browser_error_take_failed": "Tidak dapat mengambil kendali. Coba lagi.",
     "browser_forward": "Maju",
-    "browser_keyboard": "Papan ketik",
+    "browser_keyboard_label": "Papan ketik",
     "browser_labs_off": "Peramban Asisten dinonaktifkan",
     "browser_new_tab": "Tab baru",
     "browser_open_last_page": "Buka halaman terakhir Asisten",

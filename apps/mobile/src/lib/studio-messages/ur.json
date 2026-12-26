@@ -834,7 +834,7 @@
     "browser_error_load": "براؤزر شروع نہیں ہو سکا۔",
     "browser_error_take_failed": "کنٹرول نہیں لیا جا سکا۔ دوبارہ کوشش کریں۔",
     "browser_forward": "آگے",
-    "browser_keyboard": "کی بورڈ",
+    "browser_keyboard_label": "کی بورڈ",
     "browser_labs_off": "معاون کا براؤزر بند ہے",
     "browser_new_tab": "نیا ٹیب",
     "browser_open_last_page": "معاون کا آخری صفحہ کھولیں",

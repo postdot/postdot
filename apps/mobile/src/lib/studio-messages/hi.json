@@ -834,7 +834,7 @@
     "browser_error_load": "ब्राउज़र शुरू नहीं हो सका।",
     "browser_error_take_failed": "नियंत्रण नहीं लिया जा सका। फिर कोशिश करें।",
     "browser_forward": "आगे",
-    "browser_keyboard": "कीबोर्ड",
+    "browser_keyboard_label": "कीबोर्ड",
     "browser_labs_off": "सहायक का ब्राउज़र बंद है",
     "browser_new_tab": "नया टैब",
     "browser_open_last_page": "सहायक का अंतिम पेज खोलें",

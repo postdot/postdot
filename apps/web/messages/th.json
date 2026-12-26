@@ -5353,7 +5353,7 @@
     "browser_auto_open": "เปิดเบราว์เซอร์เมื่อผู้ช่วยใช้",
     "browser_keyboard_hint": "โฟกัสหน้าเพื่อพิมพ์หรือคลิก Tab ออกจากหน้า Escape คืนการควบคุม",
     "browser_loading_page": "กำลังโหลดหน้า",
-    "browser_keyboard": "แป้นพิมพ์",
+    "browser_keyboard_label": "แป้นพิมพ์",
     "browser_state_starting": "กำลังเริ่มเบราว์เซอร์",
     "browser_state_queued": "กำลังเริ่มเบราว์เซอร์ ตำแหน่ง {position}",
     "browser_state_queue_cancelled": "ยกเลิกการเริ่มเบราว์เซอร์แล้ว",

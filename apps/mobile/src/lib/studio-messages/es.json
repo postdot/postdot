@@ -840,7 +840,7 @@
     "browser_error_load": "El navegador no pudo iniciarse.",
     "browser_error_take_failed": "No se pudo tomar el control. Inténtalo de nuevo.",
     "browser_forward": "Adelante",
-    "browser_keyboard": "Teclado",
+    "browser_keyboard_label": "Teclado",
     "browser_labs_off": "El navegador del asistente está apagado",
     "browser_new_tab": "Pestaña nueva",
     "browser_open_last_page": "Abrir la última página del asistente",

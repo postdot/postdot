@@ -834,7 +834,7 @@
     "browser_error_load": "ブラウザを起動できませんでした。",
     "browser_error_take_failed": "操作を引き継げませんでした。もう一度お試しください。",
     "browser_forward": "進む",
-    "browser_keyboard": "キーボード",
+    "browser_keyboard_label": "キーボード",
     "browser_labs_off": "アシスタントのブラウザはオフです",
     "browser_new_tab": "新しいタブ",
     "browser_open_last_page": "アシスタントの最後のページを開く",

@@ -846,7 +846,7 @@
     "browser_error_load": "Браузер не запустился.",
     "browser_error_take_failed": "Не удалось взять управление. Попробуйте снова.",
     "browser_forward": "Вперёд",
-    "browser_keyboard": "Клавиатура",
+    "browser_keyboard_label": "Клавиатура",
     "browser_labs_off": "Браузер ассистента выключен",
     "browser_new_tab": "Новая вкладка",
     "browser_open_last_page": "Открыть последнюю страницу ассистента",

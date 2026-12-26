@@ -5359,7 +5359,7 @@
     "browser_auto_open": "گشودن مرورگر هرگاه دستیار از آن استفاده می‌کند",
     "browser_keyboard_hint": "برای تایپ یا کلیک، صفحه را در فوکوس بگیرید. Tab صفحه را ترک می‌کند. Escape کنترل را برمی‌گرداند.",
     "browser_loading_page": "در حال بارگذاری صفحه",
-    "browser_keyboard": "صفحه‌کلید",
+    "browser_keyboard_label": "صفحه‌کلید",
     "browser_state_starting": "در حال آغاز مرورگر",
     "browser_state_queued": "در حال آغاز مرورگر، جایگاه {position}",
     "browser_state_queue_cancelled": "آغاز مرورگر لغو شد",
