@@ -13,7 +13,10 @@ import { createAuthenticatedProject } from './support/session'
 // administration, a workspace invitation joins the selected group and unlocks its project
 // access, and deleting a group names the projects whose access ends.
 
-test('an installation admin can create, copy, revoke, and accept invitations', async ({ page }) => {
+test('an installation admin can create, copy, revoke, and accept invitations', async ({
+    browser,
+    page,
+}) => {
     test.setTimeout(120_000)
 
     const suffix = randomUUID().slice(0, 8)
@@ -80,10 +83,22 @@ test('an installation admin can create, copy, revoke, and accept invitations', a
     await expect(page.getByText(`Invitation for ${account.email}`, { exact: true })).toBeVisible()
     const selfLink = await readInvitationLink(page)
 
+    // On an Android phone the invitation can go on in the app, which lives nowhere else.
+    const inTheApp = { name: 'Continue in the app', exact: true }
+    const phone = await browser.newContext({
+        userAgent: 'Mozilla/5.0 (Linux; Android 16; Pixel 9) Chrome/140 Mobile Safari/537.36',
+    })
+    const onPhone = await phone.newPage()
+    await onPhone.goto(new URL(selfLink, page.url()).toString())
+    await expect(onPhone.getByRole('heading', { name: 'Join Postdot', exact: true })).toBeVisible()
+    await expect(onPhone.getByRole('button', inTheApp)).toBeVisible()
+    await phone.close()
+
     await page.goto(selfLink)
     await expect(
         page.getByRole('heading', { name: 'Accept invitation', exact: true })
     ).toBeVisible()
+    await expect(page.getByRole('button', inTheApp)).toHaveCount(0)
     await page.getByRole('button', { name: 'Accept invitation', exact: true }).click()
     await expect(page).toHaveURL(new RegExp(`/dashboard/projects/${account.projectId}/overview$`))
 })

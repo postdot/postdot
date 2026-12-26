@@ -859,7 +859,10 @@ export function ConnectScreen() {
                                 onPress={() => void signInThroughBrowser('sso')}
                             />
                         ) : null}
-                        {started === null && !makesFirst && method === 'email' && ways.passkeys ? (
+                        {started === null &&
+                        !makesAccount &&
+                        method === 'email' &&
+                        ways.passkeys ? (
                             <ActionButton
                                 variant="secondary"
                                 icon="fingerprint"
