@@ -6561,5 +6561,6 @@
     "project_policy_late_always_label": "Altijd publiceren",
     "post_late_label": "Te laat",
     "post_late_message": "De tijd was langer voorbij dan dit project toestaat. Publiceer het nu, kies een nieuwe tijd of annuleer het.",
-    "post_late_title": "Bericht niet gepubliceerd, te laat"
+    "post_late_title": "Bericht niet gepubliceerd, te laat",
+    "notifications_late_label": "Te laat: {channels}"
 }

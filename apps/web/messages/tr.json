@@ -6561,5 +6561,6 @@
     "project_policy_late_always_label": "Her zaman yayınla",
     "post_late_label": "Çok geç",
     "post_late_message": "Saati, bu projenin izin verdiğinden daha uzun süre önce geçmişti. Şimdi yayınlayın, yeni bir saat seçin veya iptal edin.",
-    "post_late_title": "Gönderi yayınlanmadı, çok geç"
+    "post_late_title": "Gönderi yayınlanmadı, çok geç",
+    "notifications_late_label": "Çok geç: {channels}"
 }

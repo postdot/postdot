@@ -6561,5 +6561,6 @@
     "project_policy_late_always_label": "همیشه منتشر شود",
     "post_late_label": "خیلی دیر",
     "post_late_message": "از زمانش بیش از حد مجاز این پروژه گذشته بود. اکنون منتشرش کنید، زمان تازه‌ای انتخاب کنید یا لغوش کنید.",
-    "post_late_title": "پست منتشر نشد، خیلی دیر"
+    "post_late_title": "پست منتشر نشد، خیلی دیر",
+    "notifications_late_label": "خیلی دیر: {channels}"
 }

@@ -6561,5 +6561,6 @@
     "project_policy_late_always_label": "हमेशा प्रकाशित करें",
     "post_late_label": "बहुत देर",
     "post_late_message": "इसका समय इस प्रोजेक्ट की सीमा से ज़्यादा पहले निकल चुका था। अभी प्रकाशित करें, नया समय चुनें या रद्द करें।",
-    "post_late_title": "पोस्ट प्रकाशित नहीं हुई, बहुत देर"
+    "post_late_title": "पोस्ट प्रकाशित नहीं हुई, बहुत देर",
+    "notifications_late_label": "बहुत देर: {channels}"
 }

@@ -94,7 +94,7 @@ export function PublicationLifecyclePanel({
     const message =
         publication.state === 'failed' && publication.errorMessage ? (
             <p
-                className="max-w-2xl break-words text-sm text-state-failed"
+                className={`max-w-2xl break-words text-sm ${isLatePost(publication) ? 'text-state-attention' : 'text-state-failed'}`}
                 data-publication-error="true">
                 {publicationErrorText(publication)}
             </p>

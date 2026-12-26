@@ -6561,5 +6561,6 @@
     "project_policy_late_always_label": "Luôn đăng",
     "post_late_label": "Quá trễ",
     "post_late_message": "Giờ đăng đã qua lâu hơn mức dự án cho phép. Hãy đăng ngay, chọn giờ mới hoặc hủy.",
-    "post_late_title": "Bài chưa được đăng, quá trễ"
+    "post_late_title": "Bài chưa được đăng, quá trễ",
+    "notifications_late_label": "Quá trễ: {channels}"
 }

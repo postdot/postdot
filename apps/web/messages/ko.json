@@ -6555,5 +6555,6 @@
     "project_policy_late_always_label": "항상 게시",
     "post_late_label": "너무 늦음",
     "post_late_message": "예정 시각이 이 프로젝트에서 허용하는 시간보다 더 지났습니다. 지금 게시하거나 새 시각을 고르거나 취소하세요.",
-    "post_late_title": "게시되지 않음, 너무 늦음"
+    "post_late_title": "게시되지 않음, 너무 늦음",
+    "notifications_late_label": "너무 늦음: {channels}"
 }

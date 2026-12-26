@@ -9,6 +9,20 @@ import { personalNotificationActionLabel, personalNotificationText } from './mes
  * language: it stores the reviewer and the verdict in the delivery context.
  */
 describe('client review copy', () => {
+    it('says that a late post waits, not that it failed', () => {
+        const alert = (late: boolean) =>
+            personalNotificationText({
+                locale: 'en',
+                kind: 'publication_failed',
+                postTitle: 'Harbour mornings',
+                channelName: 'Bluesky',
+                late,
+            })
+        expect(alert(true).title).toContain('too late')
+        expect(alert(true).body).toContain('Harbour mornings (Bluesky)')
+        expect(alert(false).title).toBe('Publication failed')
+    })
+
     it('writes an approval with the reviewer and the post', () => {
         expect(
             personalNotificationText({

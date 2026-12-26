@@ -308,6 +308,24 @@ export function createWorkflowStore(
         )
     `
 
+    // What the late limit watches: also work that nothing would pick, such as a post on a channel
+    // that lost its connection, so that no planned post stays in the past without a word.
+    const watchedForLatenessSql = `
+        jobs.state = 'pending'
+          and projects.late_post_limit_minutes is not null
+          and publications.state in ('scheduled', 'ready')
+          and publications.delivery_mode = 'automatic'
+          and publications.review_state = 'compatible'
+          and publications.recurrence_paused_at is null
+          and ${notInTrashSql}
+          and not exists (
+              select 1 from resource_lifecycles
+              where kind = 'project'
+                and resource_id = jobs.project_id
+                and state <> 'active'
+          )
+    `
+
     const nextEventStatement = sql.statement<{ eventAt: number | null }, []>(`
         select min(event_at) as eventAt
         from (
@@ -324,6 +342,16 @@ export function createWorkflowStore(
               and publications.review_state = 'compatible'
               and publications.confirmed_destination_revision = (select destination_revision from project_channel_contexts as channels where channels.project_id = publications.project_id and channels.id = publications.channel_id and channels.execution_mode = 'automatic')
               and publications.target_revision_id is not null
+
+            union all
+
+            select jobs.run_at + projects.late_post_limit_minutes * 60000 + 1 as event_at
+            from jobs
+            inner join projects on projects.id = jobs.project_id
+            inner join publications
+                on publications.project_id = jobs.project_id
+               and publications.id = jobs.publication_id
+            where ${watchedForLatenessSql}
 
             union all
 
@@ -502,20 +530,8 @@ export function createWorkflowStore(
         inner join publications
             on publications.project_id = jobs.project_id
            and publications.id = jobs.publication_id
-        where jobs.state = 'pending'
-          and projects.late_post_limit_minutes is not null
+        where ${watchedForLatenessSql}
           and jobs.run_at + projects.late_post_limit_minutes * 60000 < ?2
-          and publications.state in ('scheduled', 'ready')
-          and publications.delivery_mode = 'automatic'
-          and publications.review_state = 'compatible'
-          and publications.recurrence_paused_at is null
-          and ${notInTrashSql}
-          and not exists (
-              select 1 from resource_lifecycles
-              where kind = 'project'
-                and resource_id = jobs.project_id
-                and state <> 'active'
-          )
         order by jobs.run_at, jobs.id
     `)
     const stopLatePublicationStatement = sql.statement<

@@ -6953,5 +6953,6 @@
     "project_policy_late_always_label": "النشر دائمًا",
     "post_late_label": "فات الأوان",
     "post_late_message": "مضى على موعده وقت أطول مما يسمح به هذا المشروع. انشره الآن أو اختر موعدًا جديدًا أو ألغه.",
-    "post_late_title": "لم يُنشر المنشور، فات الأوان"
+    "post_late_title": "لم يُنشر المنشور، فات الأوان",
+    "notifications_late_label": "فات الأوان: {channels}"
 }

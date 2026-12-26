@@ -6555,5 +6555,6 @@
     "project_policy_late_always_label": "Selalu publikasikan",
     "post_late_label": "Terlambat",
     "post_late_message": "Waktunya sudah lewat lebih lama dari yang diizinkan proyek ini. Publikasikan sekarang, pilih waktu baru, atau batalkan.",
-    "post_late_title": "Postingan tidak terbit, terlambat"
+    "post_late_title": "Postingan tidak terbit, terlambat",
+    "notifications_late_label": "Terlambat: {channels}"
 }

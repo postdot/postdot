@@ -6561,5 +6561,6 @@
     "project_policy_late_always_label": "ہمیشہ شائع کریں",
     "post_late_label": "بہت دیر",
     "post_late_message": "اس کا وقت اس پروجیکٹ کی اجازت سے زیادہ پہلے گزر چکا تھا۔ اسے ابھی شائع کریں، نیا وقت چنیں یا منسوخ کریں۔",
-    "post_late_title": "پوسٹ شائع نہیں ہوئی، بہت دیر"
+    "post_late_title": "پوسٹ شائع نہیں ہوئی، بہت دیر",
+    "notifications_late_label": "بہت دیر{channels}: ناکام"
 }

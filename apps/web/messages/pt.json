@@ -6659,5 +6659,6 @@
     "project_policy_late_always_label": "Publicar sempre",
     "post_late_label": "Tarde demais",
     "post_late_message": "O horário passou há mais tempo do que este projeto permite. Publique agora, escolha outro horário ou cancele.",
-    "post_late_title": "Post não publicado, tarde demais"
+    "post_late_title": "Post não publicado, tarde demais",
+    "notifications_late_label": "Tarde demais: {channels}"
 }

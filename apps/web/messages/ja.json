@@ -6555,5 +6555,6 @@
     "project_policy_late_always_label": "常に公開",
     "post_late_label": "遅すぎます",
     "post_late_message": "予定時刻から、このプロジェクトで許可された時間を過ぎていました。今すぐ公開するか、新しい時刻を選ぶか、キャンセルしてください。",
-    "post_late_title": "投稿は公開されませんでした（遅延）"
+    "post_late_title": "投稿は公開されませんでした（遅延）",
+    "notifications_late_label": "遅すぎます: {channels}"
 }

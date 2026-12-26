@@ -110,6 +110,17 @@ describe('a post that is late', () => {
         }
     })
 
+    it('also says so for a post that could not leave for another reason', async () => {
+        const f = await setup()
+        // The channel publishes by hand now, so no worker picks this post any more.
+        await f.database.sql.statement("update channels set execution_mode = 'manual'").run()
+        const wake = f.planned + 6 * hour + 1
+        expect(await f.workflow.getNextEventAt()).toBe(wake)
+        expect(await f.claim('nobody', wake)).toBeNull()
+        expect(isLatePost(await f.read())).toBe(true)
+        expect(await f.workflow.getNextEventAt()).toBeNull()
+    })
+
     it('never cuts a retry under way, and stops one that a long outage interrupted', async () => {
         const f = await setup()
         await f.limit(15)

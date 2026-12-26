@@ -6757,5 +6757,6 @@
     "project_policy_late_always_label": "Zawsze publikuj",
     "post_late_label": "Za późno",
     "post_late_message": "Jego godzina minęła dawniej, niż pozwala ten projekt. Opublikuj go teraz, wybierz nową godzinę albo anuluj.",
-    "post_late_title": "Post nieopublikowany, za późno"
+    "post_late_title": "Post nieopublikowany, za późno",
+    "notifications_late_label": "Za późno: {channels}"
 }

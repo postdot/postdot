@@ -6563,5 +6563,6 @@
     "project_policy_late_always_label": "Immer veröffentlichen",
     "post_late_label": "Zu spät",
     "post_late_message": "Seine Zeit war länger vorbei, als dieses Projekt erlaubt. Veröffentlichen Sie ihn jetzt, wählen Sie eine neue Zeit oder brechen Sie ihn ab.",
-    "post_late_title": "Beitrag nicht veröffentlicht, zu spät"
+    "post_late_title": "Beitrag nicht veröffentlicht, zu spät",
+    "notifications_late_label": "Zu spät: {channels}"
 }

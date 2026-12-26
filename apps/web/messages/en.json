@@ -6561,5 +6561,6 @@
     "project_policy_late_always_label": "Always publish",
     "post_late_label": "Too late",
     "post_late_message": "Its time had passed by more than this project allows. Publish it now, choose a new time or cancel it.",
-    "post_late_title": "Post not published, too late"
+    "post_late_title": "Post not published, too late",
+    "notifications_late_label": "Too late: {channels}"
 }

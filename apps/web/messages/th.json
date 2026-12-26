@@ -6555,5 +6555,6 @@
     "project_policy_late_always_label": "เผยแพร่เสมอ",
     "post_late_label": "ช้าเกินไป",
     "post_late_message": "เลยเวลามานานกว่าที่โปรเจกต์นี้อนุญาต เผยแพร่ตอนนี้ เลือกเวลาใหม่ หรือยกเลิก",
-    "post_late_title": "ไม่ได้เผยแพร่โพสต์ ช้าเกินไป"
+    "post_late_title": "ไม่ได้เผยแพร่โพสต์ ช้าเกินไป",
+    "notifications_late_label": "ช้าเกินไป: {channels}"
 }

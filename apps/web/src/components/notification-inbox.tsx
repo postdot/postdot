@@ -44,6 +44,7 @@ import {
     notificationChannelSummary,
     notificationContent,
     notificationWebhookPausedCopy,
+    notificationOutcome,
     notificationOutcomeCopy,
     notificationPersonalCopy,
 } from '@/lib/notification-content'
@@ -744,7 +745,9 @@ function NotificationItem({
                                 variant="secondary"
                                 disabled={disabled}
                                 onClick={() => void onRetry()}>
-                                {m.common_retry()}
+                                {notificationOutcome(notification) === 'late'
+                                    ? m.composer_publish_now_label()
+                                    : m.common_retry()}
                             </Button>
                         </div>
                     ) : null}

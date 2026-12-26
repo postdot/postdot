@@ -130,6 +130,7 @@ export function notificationOutcome(notification: Pick<Notification, 'kind' | 't
     )
     if (template === templates[3]) return 'confirmedPublished'
     if (template === templates[4]) return 'confirmedFailed'
+    if (notification.title === LATE_POST_NOTIFICATION_TITLE) return 'late'
     if (
         notification.kind === 'publication_failed' ||
         notification.kind === 'webhook_paused' ||
@@ -191,6 +192,7 @@ export function notificationOutcomeCopy(
     const messages = {
         published: m.notifications_published_on,
         failed: m.notifications_failed_on,
+        late: m.notifications_late_label,
         ambiguous: m.notifications_ambiguous_on,
         confirmedPublished: m.notifications_confirmed_published_on,
         confirmedFailed: m.notifications_confirmed_failed_on,

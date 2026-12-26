@@ -6555,5 +6555,6 @@
     "project_policy_late_always_label": "始终发布",
     "post_late_label": "太迟了",
     "post_late_message": "预定时间已过去太久，超出此项目允许的范围。请立即发布、选择新时间或取消。",
-    "post_late_title": "帖子未发布，时间太迟"
+    "post_late_title": "帖子未发布，时间太迟",
+    "notifications_late_label": "太迟了: {channels}"
 }

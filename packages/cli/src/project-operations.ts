@@ -210,9 +210,9 @@ export function registerProjectOperations(program: Command) {
         command.option(
             '--late-limit <minutes|always>',
             'How many minutes after its time a post may still leave; later it waits for a person. always publishes it however late it is',
-            (value: string) => (value === 'always' ? null : positiveInteger(value))
+            (value: string) => (value === 'always' ? value : positiveInteger(value))
         )
-        runOperation<{ editorsRemovePublished?: 'on' | 'off'; lateLimit?: number | null }>(
+        runOperation<{ editorsRemovePublished?: 'on' | 'off'; lateLimit?: number | 'always' }>(
             command,
             'project',
             ({ client, projectId, options }) => {
@@ -231,7 +231,10 @@ export function registerProjectOperations(program: Command) {
                           }),
                     ...(options.lateLimit === undefined
                         ? {}
-                        : { latePostLimitMinutes: options.lateLimit }),
+                        : {
+                              latePostLimitMinutes:
+                                  options.lateLimit === 'always' ? null : options.lateLimit,
+                          }),
                 })
             }
         )
