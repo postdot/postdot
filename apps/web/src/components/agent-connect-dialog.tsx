@@ -39,6 +39,7 @@ import { getBrowserTimeZone } from '@/lib/date-time'
 import { buildDocsUrl, DOCS_PATHS } from '@/lib/docs-links'
 import { formatTime } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
+import { isRtlDocument } from '@/lib/locale-direction'
 import { formatMessageNumber } from '@/lib/message-number'
 import { createUserRealtimeClient } from '@/lib/project-realtime'
 import * as m from '@/paraglide/messages.js'
@@ -723,12 +724,13 @@ export function AgentConnectDialog({
         event.preventDefault()
         const currentIndex = agent === null ? -1 : agentIds.indexOf(agent)
         const last = agentIds.length - 1
+        const nextKey = isRtlDocument() ? 'ArrowLeft' : 'ArrowRight'
         const nextIndex =
             event.key === 'Home'
                 ? 0
                 : event.key === 'End'
                   ? last
-                  : event.key === 'ArrowRight' || event.key === 'ArrowDown'
+                  : event.key === nextKey || event.key === 'ArrowDown'
                     ? currentIndex === -1 || currentIndex === last
                         ? 0
                         : currentIndex + 1

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 
+import { isRtlDocument } from '@/lib/locale-direction'
 import { isEditableTarget } from '@/lib/page-shortcut'
 
 export const MEDIA_VIEWER_SHORTCUTS = {
@@ -34,8 +35,11 @@ export function useMediaViewerKeyboard(
 
             const currentActions = actionsRef.current
             const hasModifier = event.ctrlKey || event.altKey || event.metaKey
+            const rtl = isRtlDocument()
+            const previousKey = rtl ? MEDIA_VIEWER_SHORTCUTS.next : MEDIA_VIEWER_SHORTCUTS.previous
+            const nextKey = rtl ? MEDIA_VIEWER_SHORTCUTS.previous : MEDIA_VIEWER_SHORTCUTS.next
             if (
-                event.key === MEDIA_VIEWER_SHORTCUTS.previous &&
+                event.key === previousKey &&
                 !hasModifier &&
                 currentActions.onPrevious !== undefined
             ) {
@@ -43,7 +47,7 @@ export function useMediaViewerKeyboard(
                 event.stopPropagation()
                 currentActions.onPrevious()
             } else if (
-                event.key === MEDIA_VIEWER_SHORTCUTS.next &&
+                event.key === nextKey &&
                 !hasModifier &&
                 currentActions.onNext !== undefined
             ) {

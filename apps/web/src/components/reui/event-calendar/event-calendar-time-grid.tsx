@@ -53,6 +53,7 @@ import {
     getInitialTimeGridAnchor,
 } from '@/lib/event-calendar-time-anchor'
 import { createDateTimeFormatter, formatCivilCalendarDate, localizeDigits } from '@/lib/format'
+import { isRtlDocument } from '@/lib/locale-direction'
 
 // ADR-103 §7: a timeline's axis is linear, so every hour has the same height.
 const SLOT_HEIGHT = '3.5rem'
@@ -404,12 +405,13 @@ function EventCalendarTimeGrid<TData = unknown>({
             event.stopPropagation()
             const widths = widthsForInteraction(event.currentTarget)
             if (widths === null || columnIndex >= widths.length - 1) return
+            const growKey = isRtlDocument() ? 'ArrowLeft' : 'ArrowRight'
             const delta =
                 event.key === 'Home'
                     ? DAY_COLUMN_MIN_WIDTH - (widths[columnIndex] ?? DAY_COLUMN_MIN_WIDTH)
                     : event.key === 'End'
                       ? DAY_COLUMN_MAX_WIDTH - (widths[columnIndex] ?? DAY_COLUMN_MIN_WIDTH)
-                      : event.key === 'ArrowRight'
+                      : event.key === growKey
                         ? DAY_COLUMN_RESIZE_STEP
                         : -DAY_COLUMN_RESIZE_STEP
             persistColumnWidths(resizeColumn(widths, columnIndex, delta))

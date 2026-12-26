@@ -39,6 +39,7 @@ import { ResourceAvatar } from '@/components/identity-visuals'
 import { api, type ProjectMemberRole } from '@/lib/api'
 import { useDashboardGlobal } from '@/lib/dashboard-context'
 import { canUseFirstRunChecklist } from '@/lib/first-run-checklist'
+import { isRtlDocument } from '@/lib/locale-direction'
 import { createPageShortcutGuard } from '@/lib/page-shortcut'
 import { listSettingsPages, searchSettings, type SettingsViewer } from '@/lib/settings-search'
 import {
@@ -317,12 +318,13 @@ export function DashboardSearch({
         event.preventDefault()
         const index = searchScopes.indexOf(scope)
         const last = searchScopes.length - 1
+        const prevKey = isRtlDocument() ? 'ArrowRight' : 'ArrowLeft'
         const next =
             event.key === 'Home'
                 ? 0
                 : event.key === 'End'
                   ? last
-                  : event.key === 'ArrowLeft' || event.key === 'ArrowUp'
+                  : event.key === prevKey || event.key === 'ArrowUp'
                     ? index === 0
                         ? last
                         : index - 1
