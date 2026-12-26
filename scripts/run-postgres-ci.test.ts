@@ -38,11 +38,11 @@ describe('PostgreSQL CI runner planning', () => {
 
         const scheduledDb = tasks
             .filter(task => task.cwd === 'packages/db')
-            .flatMap(task => task.command.slice(2))
+            .flatMap(task => task.command.filter(part => part.includes('.test.')))
             .sort()
         const scheduledApi = tasks
             .filter(task => task.cwd === 'apps/api')
-            .flatMap(task => task.command.slice(2))
+            .flatMap(task => task.command.filter(part => part.includes('.test.')))
             .sort()
 
         expect(scheduledDb).toEqual(dbFiles)
