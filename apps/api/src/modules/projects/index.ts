@@ -176,7 +176,11 @@ import type { WebhookEventSender } from '../webhooks/runtime'
 import { registerProjectAccessGrantRoutes } from './access-grant-routes'
 import { registerAnalyticsInsightRoutes } from './analytics-insight-routes'
 import { registerAnalyticsRoutes } from './analytics-routes'
-import { canApiKeyAccessRequest, requiredApiKeyCapability } from './api-key-permissions'
+import {
+    canApiKeyAccessRequest,
+    explainApiKeyRefusal,
+    requiredApiKeyCapability,
+} from './api-key-permissions'
 import { registerAuditEventRoutes } from './audit-event-routes'
 import { registerBestTimeRoutes } from './best-time-routes'
 import type { ProjectBrowserAccessGate } from './browser-access'
@@ -518,6 +522,7 @@ export function createProjectModule(input: ProjectModuleOptions) {
             onFirstUse: options.onApiKeyFirstUse,
         }),
         authorizeUserApiKeyRequest: canApiKeyAccessRequest,
+        explainApiKeyRefusal,
         isInTrash: (projectId, requestPath, method) =>
             isTrashedPostRequest(options.manualStore, projectId, requestPath, method),
         // One shared decision for sessions and API keys: live project access

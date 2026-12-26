@@ -128,6 +128,11 @@ export type UserApiKey = NonNullable<
     Awaited<ReturnType<PostdotClient['api']['api-keys']['get']>>['data']
 >['keys'][number]
 export type UserApiKeyCapability = Extract<UserApiKey['actionAccess'], string[]>[number]
+/** A level of autonomy, with administration or not, or an exact list; neither gives `asks`. */
+export type UserApiKeyRights = Pick<
+    NonNullable<Parameters<PostdotClient['api']['api-keys']['post']>[0]>,
+    'autonomy' | 'administration' | 'actionAccess'
+>
 
 export type ProjectOverview = NonNullable<
     Awaited<ReturnType<PostdotClient['api']['project-overviews']['get']>>['data']

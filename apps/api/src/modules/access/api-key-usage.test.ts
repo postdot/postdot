@@ -301,7 +301,7 @@ describe('API key use and agent onboarding dismissal', () => {
 
             const createdResponse = await jsonRequest(app, '/api/api-keys', cookie, {
                 method: 'POST',
-                body: JSON.stringify({ projectIds: null }),
+                body: JSON.stringify({ actionAccess: null, projectIds: null }),
             })
             const { token } = (await createdResponse.json()) as { token: string }
             const keyAttempt = await app.handle(

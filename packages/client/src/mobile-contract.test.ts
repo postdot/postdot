@@ -258,6 +258,7 @@ describe('mobile client contract', () => {
             proposedScheduledAt: 200,
             state: 'pending',
             requestedByActorId: 'actor-1',
+            requestedVia: null,
             decidedByActorId: null,
             decidedAt: null,
             scheduledAt: null,

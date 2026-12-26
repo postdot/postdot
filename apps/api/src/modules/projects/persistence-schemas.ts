@@ -103,6 +103,21 @@ export const publicationRowSchema = Type.Object({
     updatedAt: safeInteger,
 })
 
+/** The agent, key or client that acted for a person, or null when it was their own hand. */
+export const actedThroughSchema = Type.Union(
+    [
+        Type.Object({
+            kind: Type.Enum(['agent', 'api_token']),
+            name: Type.String({ minLength: 1 }),
+        }),
+        Type.Null(),
+    ],
+    {
+        description:
+            'The agent, API key or connected client that acted for this person. The name is a label chosen by the person or the client. Null when the person acted themselves, and for entries older than 0.14.',
+    }
+)
+
 export const publicationApprovalRequestRowSchema = Type.Object({
     id: Type.String(),
     projectId: Type.String(),
@@ -112,6 +127,7 @@ export const publicationApprovalRequestRowSchema = Type.Object({
     proposedScheduledAt: safeInteger,
     state: Type.Enum(['pending', 'approved', 'rejected', 'superseded']),
     requestedByActorId: Type.String(),
+    requestedVia: actedThroughSchema,
     decidedByActorId: Type.Union([Type.String(), Type.Null()]),
     decidedAt: Type.Union([safeInteger, Type.Null()]),
     scheduledAt: Type.Union([safeInteger, Type.Null()]),
@@ -134,4 +150,6 @@ export const auditEventRowSchema = Type.Object({
     correlationId: Type.Union([Type.String(), Type.Null()]),
     causationId: Type.Union([Type.String(), Type.Null()]),
     createdAt: safeInteger,
+    actorName: Type.Union([Type.String(), Type.Null()]),
+    via: actedThroughSchema,
 })

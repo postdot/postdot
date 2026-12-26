@@ -1877,23 +1877,6 @@
             }
         }
     ],
-    "api_keys_capability_all_chip": "所有操作",
-    "api_keys_capability_limited_chip": [
-        {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural",
-                "local c = count: number numberingSystem=latn"
-            ],
-            "selectors": ["countPlural"],
-            "match": {
-                "countPlural=one": "1 项操作",
-                "countPlural=other": "{c} 项操作"
-            }
-        }
-    ],
-    "api_keys_action_access": "操作",
-    "api_keys_action_access_all": "我的账户可用的全部操作",
     "api_keys_action_access_selected": "仅所选操作",
     "api_keys_action_access_summary": "限于：{actions}",
     "api_keys_action_read_project": "读取项目数据",
@@ -1951,8 +1934,6 @@
     "oauth_consent_projects_help": "请至少选择一个项目。",
     "oauth_consent_project_refused_error": "你不是 {project} 的成员。请选择其他项目。",
     "oauth_consent_actions": "所选项目中的操作",
-    "oauth_consent_publish": "允许它替你发布",
-    "oauth_consent_publish_description": "默认关闭。此连接可读取你的项目、准备和编辑草稿；在你开启前，它不能发布、排期或调整已排期内容。",
     "oauth_consent_approve": "允许连接",
     "oauth_consent_deny": "拒绝",
     "oauth_consent_unavailable_title": "此请求已不可用",
@@ -1996,8 +1977,6 @@
     "agent_connect_description": "大约一分钟即可把助手连接到 Postdot。",
     "agent_connect_pick_agent": "选择智能体",
     "agent_connect_choose_first": "请先选择智能体再继续。",
-    "agent_connect_allow_publishing": "高级：允许它替你发布",
-    "agent_connect_allow_publishing_description": "默认关闭。此密钥可读取你的项目、准备和编辑草稿；在你开启前，它不能发布、排期或调整已排期内容。",
     "agent_connect_prompt_label": "粘贴到你的智能体中",
     "agent_connect_show_full_prompt": "显示完整提示词",
     "agent_connect_hide_full_prompt": "隐藏密钥",
@@ -5539,7 +5518,10 @@
                 "local c = count: number numberingSystem=latn"
             ],
             "selectors": ["countPlural"],
-            "match": { "countPlural=one": "1 个项目", "countPlural=other": "{c} 个项目" }
+            "match": {
+                "countPlural=one": "1 个项目",
+                "countPlural=other": "{c} 个项目"
+            }
         }
     ],
     "projects_home_summary_published_week": "本周已发布 {count} 条",
@@ -6563,5 +6545,18 @@
     "past_posts_remove_network_message": "不会从 {network} 删除任何内容。",
     "past_posts_removed_label": "已移除导入的帖子",
     "past_posts_imported_label": "已导入",
-    "activity_past_posts_imported_message": "已导入过往帖子：{count}"
+    "activity_past_posts_imported_message": "已导入过往帖子：{count}",
+    "agent_autonomy_label": "可以做到哪一步",
+    "agent_autonomy_drafts_label": "仅草稿",
+    "agent_autonomy_drafts_description": "撰写草稿，其余由你决定。",
+    "agent_autonomy_asks_label": "准备并询问",
+    "agent_autonomy_asks_description": "撰写草稿并请求审批。未经审批，不会安排任何内容。",
+    "agent_autonomy_full_label": "安排并发布",
+    "agent_autonomy_full_description": "无需询问，全程完成。",
+    "agent_autonomy_read_label": "只读",
+    "agent_administration_label": "管理",
+    "agent_administration_description": "成员、API 密钥、工作区、安装设置以及永久删除。",
+    "api_keys_action_write_drafts_label": "撰写草稿",
+    "activity_agent_for_person_label": "{agent}（代表{person}）",
+    "approval_requests_asked_by_label": "请求者：{name}"
 }

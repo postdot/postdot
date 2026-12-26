@@ -56,10 +56,11 @@ import type { ServerEmojiSet, SuggestedAccount } from './word-suggestions'
 /**
  * One pending approval request as the list endpoint sends it: the request
  * row plus who it belongs to. `requestedByCaller` marks the caller's own
- * request, which nobody may approve themselves; `canDecide` is the server's
- * answer to whether this caller may decide it at all.
+ * request or their agent's; `canDecide` is the server's answer to whether this
+ * caller may decide it at all.
  */
 export type PendingApprovalRequest = PublicationApprovalRequest & {
+    readonly requestedByName?: string
     readonly requestedByCaller?: boolean
     readonly canDecide?: boolean
 }

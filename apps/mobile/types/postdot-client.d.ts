@@ -120,6 +120,11 @@ export interface PublicationSummary {
     readonly clientReview: PublicationClientReview | null
 }
 
+export interface ActedThrough {
+    readonly kind: 'agent' | 'api_token'
+    readonly name: string
+}
+
 /** One comment in a post's team thread, mirroring the server response model. */
 export interface PostComment {
     readonly id: string
@@ -127,6 +132,8 @@ export interface PostComment {
     readonly postId: string
     readonly publicationId: string | null
     readonly authorName: string
+    /** Who acted for the author. Servers before 0.14 do not say. */
+    readonly authorVia?: ActedThrough | null
     readonly authorUserId: string | null
     readonly authorKind: 'member' | 'external'
     readonly body: string
@@ -299,6 +306,8 @@ export interface SavePostCompositionBody {
 
 export interface PublicationApprovalRequest {
     readonly id: string
+    /** Who asked for the requester. Servers before 0.14 do not say. */
+    readonly requestedVia?: ActedThrough | null
     readonly publicationId: string
     readonly proposedScheduledAt: number
 }

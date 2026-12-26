@@ -1921,24 +1921,6 @@
             }
         }
     ],
-    "api_keys_capability_all_chip": "Todas las acciones",
-    "api_keys_capability_limited_chip": [
-        {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural",
-                "local c = count: number numberingSystem=latn"
-            ],
-            "selectors": ["countPlural"],
-            "match": {
-                "countPlural=one": "1 acción",
-                "countPlural=many": "{c} acciones",
-                "countPlural=other": "{c} acciones"
-            }
-        }
-    ],
-    "api_keys_action_access": "Acciones",
-    "api_keys_action_access_all": "Todas las acciones disponibles para mi cuenta",
     "api_keys_action_access_selected": "Solo las acciones seleccionadas",
     "api_keys_action_access_summary": "Limitado a: {actions}",
     "api_keys_action_read_project": "Leer datos del proyecto",
@@ -1996,8 +1978,6 @@
     "oauth_consent_projects_help": "Selecciona al menos un proyecto.",
     "oauth_consent_project_refused_error": "No eres miembro de {project}. Elige otro proyecto.",
     "oauth_consent_actions": "Acciones en los proyectos seleccionados",
-    "oauth_consent_publish": "Permite que publique por ti",
-    "oauth_consent_publish_description": "Desactivado de forma predeterminada. Esta conexión puede leer tus proyectos y preparar y editar borradores. No puede publicar, programar ni mover trabajo programado hasta que lo actives.",
     "oauth_consent_approve": "Permitir conexión",
     "oauth_consent_deny": "Denegar",
     "oauth_consent_unavailable_title": "Esta solicitud ya no está disponible",
@@ -2041,8 +2021,6 @@
     "agent_connect_description": "Conecta un asistente a Postdot en aproximadamente un minuto.",
     "agent_connect_pick_agent": "Elige tu agente",
     "agent_connect_choose_first": "Elige primero un agente para continuar.",
-    "agent_connect_allow_publishing": "Avanzado: permitir que publique por ti",
-    "agent_connect_allow_publishing_description": "Desactivado de forma predeterminada. Esta clave puede leer tus proyectos y preparar y editar borradores, pero no puede publicar, programar ni mover trabajo programado hasta que lo actives.",
     "agent_connect_prompt_label": "Pega esto en tu agente",
     "agent_connect_show_full_prompt": "Mostrar texto completo",
     "agent_connect_hide_full_prompt": "Ocultar la clave",
@@ -6671,5 +6649,18 @@
     "past_posts_remove_network_message": "No se elimina nada de {network}.",
     "past_posts_removed_label": "Publicaciones importadas quitadas",
     "past_posts_imported_label": "Importada",
-    "activity_past_posts_imported_message": "Publicaciones anteriores traídas: {count}"
+    "activity_past_posts_imported_message": "Publicaciones anteriores traídas: {count}",
+    "agent_autonomy_label": "Hasta dónde puede llegar",
+    "agent_autonomy_drafts_label": "Solo borradores",
+    "agent_autonomy_drafts_description": "Escribe borradores. Lo demás depende de ti.",
+    "agent_autonomy_asks_label": "Prepara y pregunta",
+    "agent_autonomy_asks_description": "Escribe borradores y pide aprobación. Sin ella no se programa nada.",
+    "agent_autonomy_full_label": "Programa y publica",
+    "agent_autonomy_full_description": "Llega hasta el final sin preguntar.",
+    "agent_autonomy_read_label": "Solo lectura",
+    "agent_administration_label": "Administración",
+    "agent_administration_description": "Personas, claves de API, espacios de trabajo, ajustes de la instalación y eliminación definitiva.",
+    "api_keys_action_write_drafts_label": "Escribir borradores",
+    "activity_agent_for_person_label": "{agent}, para {person}",
+    "approval_requests_asked_by_label": "Solicitado por {name}"
 }

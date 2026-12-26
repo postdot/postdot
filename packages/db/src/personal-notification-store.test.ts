@@ -8,9 +8,11 @@ import {
 } from '@postdot/core'
 
 import { createAccessStore } from './access-store'
+import { runActingThrough } from './acting-through'
 import { createEventJournalStore } from './event-journal-store'
 import { createManualStore } from './manual-store'
 import { createNotificationDestinationSecretCipher } from './notification-destination-secret-crypto'
+import { createNotificationStore } from './notification-store'
 import { createPersonalNotificationStore } from './personal-notification-store'
 import { closeTestDatabase, openTestDatabase } from './testing'
 
@@ -232,6 +234,52 @@ describe('personal notification store', () => {
             expect(await store.listDeliveries('owner')).toEqual([])
             expect(await store.listDeliveries('viewer')).toEqual([])
             expect(await access.canAccessProject(project.id, 'editor', 'editor')).toBe(true)
+        } finally {
+            await closeTestDatabase(fixture.database)
+        }
+    })
+
+    it('tells a person what their own agent asked, when it is theirs to decide', async () => {
+        const fixture = await createFixture()
+        try {
+            const { store, project } = fixture
+            const inbox = createNotificationStore(fixture.database, { now: () => eventTime })
+            for (const userId of ['owner', 'editor']) {
+                await store.setChannelConfig(userId, 'telegram', {
+                    configuration: { chatId: `chat-${userId}` },
+                    secret: `token-${userId}`,
+                })
+                await store.setPreference(userId, 'approval_waiting', 'telegram', true)
+            }
+            // The editor's own posts wait for somebody else, whoever wrote them.
+            await fixture.database.sql
+                .statement(
+                    "update project_user_grants set requires_approval = 1 where user_id = 'editor'"
+                )
+                .run()
+            const editorActor = await reviewerActor(fixture, 'editor')
+            const asked = (id: string, subjectId: string, actorId: string) =>
+                runActingThrough({ kind: 'agent', name: 'Claude', subjectId }, () =>
+                    fixture.append(id, 'publication.approval_requested', actorId)
+                )
+            await asked('by-owner-agent', 'owner', fixture.actor.id)
+            await asked('by-editor-agent', 'editor', editorActor.id)
+
+            await store.project(project.id)
+            await inbox.project(project.id)
+            expect(await store.listDeliveries('owner')).toHaveLength(2)
+            expect(await store.listDeliveries('editor')).toHaveLength(1)
+            expect(
+                await fixture.database.sql
+                    .statement(
+                        `select recipient_user_id as who, count(*) as n from notifications
+                         group by recipient_user_id order by who`
+                    )
+                    .all()
+            ).toEqual([
+                { who: 'editor', n: 1 },
+                { who: 'owner', n: 2 },
+            ])
         } finally {
             await closeTestDatabase(fixture.database)
         }

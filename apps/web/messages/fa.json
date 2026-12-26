@@ -1878,23 +1878,6 @@
             }
         }
     ],
-    "api_keys_capability_all_chip": "همه کنش‌ها",
-    "api_keys_capability_limited_chip": [
-        {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural",
-                "local cE = count: number numberingSystem=arabext"
-            ],
-            "selectors": ["countPlural"],
-            "match": {
-                "countPlural=one": "{cE} کنش",
-                "countPlural=other": "{cE} کنش"
-            }
-        }
-    ],
-    "api_keys_action_access": "کنش‌ها",
-    "api_keys_action_access_all": "همه کنش‌های در دسترس حساب من",
     "api_keys_action_access_selected": "فقط کنش‌های انتخاب‌شده",
     "api_keys_action_access_summary": "محدود به: {actions}",
     "api_keys_action_read_project": "خواندن داده‌های پروژه",
@@ -1952,8 +1935,6 @@
     "oauth_consent_projects_help": "دست‌کم یک پروژه انتخاب کنید.",
     "oauth_consent_project_refused_error": "شما عضو {project} نیستید. پروژه دیگری انتخاب کنید.",
     "oauth_consent_actions": "کنش‌ها در پروژه‌های انتخاب‌شده",
-    "oauth_consent_publish": "اجازه انتشار به جای شما",
-    "oauth_consent_publish_description": "به‌طور پیش‌فرض خاموش. این اتصال می‌تواند پروژه‌های شما را بخواند و پیش‌نویس بسازد و ویرایش کند. تا این گزینه را روشن نکنید نمی‌تواند منتشر یا زمان‌بندی کند.",
     "oauth_consent_approve": "اجازه اتصال",
     "oauth_consent_deny": "رد",
     "oauth_consent_unavailable_title": "این درخواست دیگر در دسترس نیست",
@@ -1997,8 +1978,6 @@
     "agent_connect_description": "یک دستیار را در حدود یک دقیقه به Postdot متصل کنید.",
     "agent_connect_pick_agent": "عامل خود را انتخاب کنید",
     "agent_connect_choose_first": "برای ادامه یک عامل انتخاب کنید.",
-    "agent_connect_allow_publishing": "پیشرفته: اجازه انتشار به جای شما",
-    "agent_connect_allow_publishing_description": "به‌طور پیش‌فرض خاموش. این کلید پروژه‌ها را می‌خواند و پیش‌نویس می‌سازد و ویرایش می‌کند، اما تا روشن نکنید منتشر یا زمان‌بندی نمی‌کند.",
     "agent_connect_prompt_label": "این را در عامل خود جای‌گذاری کنید",
     "agent_connect_show_full_prompt": "نمایش درخواست کامل",
     "agent_connect_hide_full_prompt": "پنهان کردن کلید",
@@ -5545,7 +5524,10 @@
                 "local cE = count: number numberingSystem=arabext"
             ],
             "selectors": ["countPlural"],
-            "match": { "countPlural=one": "{cE} پروژه", "countPlural=other": "{cE} پروژه" }
+            "match": {
+                "countPlural=one": "{cE} پروژه",
+                "countPlural=other": "{cE} پروژه"
+            }
         }
     ],
     "projects_home_summary_published_week": "{count} انتشار این هفته",
@@ -6569,5 +6551,18 @@
     "past_posts_remove_network_message": "چیزی از {network} حذف نمی‌شود.",
     "past_posts_removed_label": "پست‌های واردشده برداشته شدند",
     "past_posts_imported_label": "واردشده",
-    "activity_past_posts_imported_message": "پست‌های گذشته آورده شد: {count}"
+    "activity_past_posts_imported_message": "پست‌های گذشته آورده شد: {count}",
+    "agent_autonomy_label": "تا کجا می‌تواند پیش برود",
+    "agent_autonomy_drafts_label": "فقط پیش‌نویس",
+    "agent_autonomy_drafts_description": "پیش‌نویس می‌نویسد. بقیه با شماست.",
+    "agent_autonomy_asks_label": "آماده می‌کند و می‌پرسد",
+    "agent_autonomy_asks_description": "پیش‌نویس می‌نویسد و تأیید می‌خواهد. بدون آن چیزی زمان‌بندی نمی‌شود.",
+    "agent_autonomy_full_label": "زمان‌بندی و منتشر می‌کند",
+    "agent_autonomy_full_description": "بدون پرسیدن تا آخر پیش می‌رود.",
+    "agent_autonomy_read_label": "فقط خواندن",
+    "agent_administration_label": "مدیریت",
+    "agent_administration_description": "افراد، کلیدهای API، فضاهای کاری، تنظیمات نصب و حذف همیشگی.",
+    "api_keys_action_write_drafts_label": "نوشتن پیش‌نویس",
+    "activity_agent_for_person_label": "{agent}، از طرف {person}",
+    "approval_requests_asked_by_label": "درخواست از {name}"
 }

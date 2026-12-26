@@ -2,8 +2,7 @@ import { describe, expect, test } from 'bun:test'
 
 import { createManualChannelProfile } from '@postdot/core'
 
-import { createManualStore } from '../manual-store'
-import { insertRow, seedTestWorkspace, seedWorkspaceChannel } from '../testing'
+import { insertRow, seedTestProject, seedWorkspaceChannel } from '../testing'
 import { loadPortableMigrations, runPortableMigrations } from './migrator'
 import { testEngines } from './test-engines'
 
@@ -36,9 +35,7 @@ describe('provider application read access migration (PROV-790)', () => {
                     createdByUserId: 'operator-user',
                     ...at,
                 })
-                const store = createManualStore(database, { now: () => at.createdAt })
-                const { project, actor } = await store.createProject({
-                    workspaceId: await seedTestWorkspace(database),
+                const { project, actor } = await seedTestProject(database, {
                     name: 'Before both columns',
                     subjectId: 'operator',
                     displayName: 'Operator',

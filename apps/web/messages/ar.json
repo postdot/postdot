@@ -2050,27 +2050,6 @@
             }
         }
     ],
-    "api_keys_capability_all_chip": "كل الإجراءات",
-    "api_keys_capability_limited_chip": [
-        {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural",
-                "local cA = count: number numberingSystem=arab"
-            ],
-            "selectors": ["countPlural"],
-            "match": {
-                "countPlural=zero": "{cA} إجراءات",
-                "countPlural=one": "إجراء واحد",
-                "countPlural=two": "{cA} إجراءان",
-                "countPlural=few": "{cA} إجراءات",
-                "countPlural=many": "{cA} إجراء",
-                "countPlural=other": "{cA} إجراء"
-            }
-        }
-    ],
-    "api_keys_action_access": "الإجراءات",
-    "api_keys_action_access_all": "كل الإجراءات المتاحة لحسابي",
     "api_keys_action_access_selected": "الإجراءات المحددة فقط",
     "api_keys_action_access_summary": "محدود بـ: {actions}",
     "api_keys_action_read_project": "قراءة بيانات المشروع",
@@ -2128,8 +2107,6 @@
     "oauth_consent_projects_help": "اختر مشروعًا واحدًا على الأقل.",
     "oauth_consent_project_refused_error": "لستَ عضوًا في {project}. اختر مشروعًا آخر.",
     "oauth_consent_actions": "الإجراءات في المشاريع المحددة",
-    "oauth_consent_publish": "السماح له بالنشر نيابة عنك",
-    "oauth_consent_publish_description": "معطّل افتراضيًا. يمكن لهذا الاتصال قراءة مشاريعك وإعداد المسودات وتحريرها. لا يمكنه النشر أو الجدولة حتى تفعّل هذا الخيار.",
     "oauth_consent_approve": "السماح بالاتصال",
     "oauth_consent_deny": "رفض",
     "oauth_consent_unavailable_title": "هذا الطلب لم يعد متاحًا",
@@ -2173,8 +2150,6 @@
     "agent_connect_description": "اربط مساعدًا بـ Postdot في نحو دقيقة.",
     "agent_connect_pick_agent": "اختر وكيلك",
     "agent_connect_choose_first": "اختر وكيلًا للمتابعة.",
-    "agent_connect_allow_publishing": "متقدم: السماح له بالنشر نيابة عنك",
-    "agent_connect_allow_publishing_description": "معطّل افتراضيًا. يقرأ هذا المفتاح مشاريعك ويعدّ المسودات ويحرّرها، لكنه لا ينشر أو يجدول قبل تفعيل هذا الخيار.",
     "agent_connect_prompt_label": "ألصق هذا في وكيلك",
     "agent_connect_show_full_prompt": "عرض الطلب الكامل",
     "agent_connect_hide_full_prompt": "إخفاء المفتاح",
@@ -6968,5 +6943,18 @@
     "past_posts_remove_network_message": "لا يُحذف شيء من {network}.",
     "past_posts_removed_label": "أُزيلت المنشورات المستوردة",
     "past_posts_imported_label": "مستورد",
-    "activity_past_posts_imported_message": "جُلبت منشورات سابقة: {count}"
+    "activity_past_posts_imported_message": "جُلبت منشورات سابقة: {count}",
+    "agent_autonomy_label": "إلى أي حد يمكنه المضي",
+    "agent_autonomy_drafts_label": "مسودات فقط",
+    "agent_autonomy_drafts_description": "يكتب المسودات، والباقي لك.",
+    "agent_autonomy_asks_label": "يُعدّ ويسأل",
+    "agent_autonomy_asks_description": "يكتب المسودات ويطلب الموافقة. لا يُجدول شيء من دونها.",
+    "agent_autonomy_full_label": "يجدول وينشر",
+    "agent_autonomy_full_description": "يُتم كل شيء دون أن يسأل.",
+    "agent_autonomy_read_label": "قراءة فقط",
+    "agent_administration_label": "الإدارة",
+    "agent_administration_description": "الأشخاص ومفاتيح API ومساحات العمل وإعدادات التثبيت والحذف النهائي.",
+    "api_keys_action_write_drafts_label": "كتابة المسودات",
+    "activity_agent_for_person_label": "{agent}، نيابة عن {person}",
+    "approval_requests_asked_by_label": "بطلب من {name}"
 }

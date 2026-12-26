@@ -1878,23 +1878,6 @@
             }
         }
     ],
-    "api_keys_capability_all_chip": "Tüm eylemler",
-    "api_keys_capability_limited_chip": [
-        {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural",
-                "local c = count: number numberingSystem=latn"
-            ],
-            "selectors": ["countPlural"],
-            "match": {
-                "countPlural=one": "1 eylem",
-                "countPlural=other": "{c} eylem"
-            }
-        }
-    ],
-    "api_keys_action_access": "Eylemler",
-    "api_keys_action_access_all": "Hesabıma açık tüm eylemler",
     "api_keys_action_access_selected": "Yalnızca seçili eylemler",
     "api_keys_action_access_summary": "Şununla sınırlı: {actions}",
     "api_keys_action_read_project": "Proje verilerini oku",
@@ -1952,8 +1935,6 @@
     "oauth_consent_projects_help": "En az bir proje seçin.",
     "oauth_consent_project_refused_error": "{project} projesinin üyesi değilsiniz. Başka bir proje seçin.",
     "oauth_consent_actions": "Seçili projelerdeki eylemler",
-    "oauth_consent_publish": "Sizin adınıza yayınlamasına izin ver",
-    "oauth_consent_publish_description": "Varsayılan kapalı. Projelerinizi okuyabilir, taslak hazırlayıp düzenleyebilir. Açana kadar yayınlayamaz, zamanlayamaz veya planlanmış işi taşıyamaz.",
     "oauth_consent_approve": "Bağlantıya izin ver",
     "oauth_consent_deny": "Reddet",
     "oauth_consent_unavailable_title": "Bu istek artık kullanılamıyor",
@@ -1997,8 +1978,6 @@
     "agent_connect_description": "Bir asistanı yaklaşık bir dakikada Postdot’a bağlayın.",
     "agent_connect_pick_agent": "Ajanınızı seçin",
     "agent_connect_choose_first": "Devam etmek için bir ajan seçin.",
-    "agent_connect_allow_publishing": "Gelişmiş: sizin adınıza yayınlamasına izin ver",
-    "agent_connect_allow_publishing_description": "Varsayılan kapalı. Bu anahtar projelerinizi okuyabilir, taslak hazırlayıp düzenleyebilir. Açana kadar yayınlayamaz, zamanlayamaz veya planlanmış işi taşıyamaz.",
     "agent_connect_prompt_label": "Bunu ajanınıza yapıştırın",
     "agent_connect_show_full_prompt": "Tam istemi göster",
     "agent_connect_hide_full_prompt": "Anahtarı gizle",
@@ -5545,7 +5524,10 @@
                 "local c = count: number numberingSystem=latn"
             ],
             "selectors": ["countPlural"],
-            "match": { "countPlural=one": "1 proje", "countPlural=other": "{c} proje" }
+            "match": {
+                "countPlural=one": "1 proje",
+                "countPlural=other": "{c} proje"
+            }
         }
     ],
     "projects_home_summary_published_week": "Bu hafta {count} yayınlandı",
@@ -6569,5 +6551,18 @@
     "past_posts_remove_network_message": "{network} üzerinden hiçbir şey silinmez.",
     "past_posts_removed_label": "İçe aktarılan gönderiler kaldırıldı",
     "past_posts_imported_label": "İçe aktarıldı",
-    "activity_past_posts_imported_message": "Geçmiş gönderiler getirildi: {count}"
+    "activity_past_posts_imported_message": "Geçmiş gönderiler getirildi: {count}",
+    "agent_autonomy_label": "Ne kadar ileri gidebilir",
+    "agent_autonomy_drafts_label": "Yalnızca taslaklar",
+    "agent_autonomy_drafts_description": "Taslak yazar. Gerisi size kalır.",
+    "agent_autonomy_asks_label": "Hazırlar ve sorar",
+    "agent_autonomy_asks_description": "Taslak yazar ve onay ister. Onay olmadan hiçbir şey planlanmaz.",
+    "agent_autonomy_full_label": "Planlar ve yayınlar",
+    "agent_autonomy_full_description": "Sormadan sonuna kadar gider.",
+    "agent_autonomy_read_label": "Salt okunur",
+    "agent_administration_label": "Yönetim",
+    "agent_administration_description": "Kişiler, API anahtarları, çalışma alanları, kurulum ayarları ve kalıcı silme.",
+    "api_keys_action_write_drafts_label": "Taslak yazma",
+    "activity_agent_for_person_label": "{agent}, {person} adına",
+    "approval_requests_asked_by_label": "İsteyen: {name}"
 }

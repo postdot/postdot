@@ -30,6 +30,8 @@ export const oauthConsentCapabilities: readonly PostdotApiKeyCapability[] = [
  */
 export const oauthGrantableCapabilities: readonly PostdotApiKeyCapability[] = [
     ...oauthConsentCapabilities,
+    // A person may hold a client to less than it asked for: drafts, without asking for approval.
+    'publication:draft',
     'media:manage',
     'publication:record',
     'browser:lend',

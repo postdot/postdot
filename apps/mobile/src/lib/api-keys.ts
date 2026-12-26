@@ -1,4 +1,9 @@
 import type { PostdotClient } from '@postdot/client'
+import {
+    capabilitiesForAutonomy,
+    summarizeAutonomy,
+    type AgentAutonomy,
+} from '@postdot/core/agent-autonomy'
 
 import { read, routesOf, settled, type Call } from './routes'
 import { studioKey, type StudioMessageKey } from './studio-messages'
@@ -11,6 +16,7 @@ export const projectActions: readonly (readonly [string, StudioMessageKey])[] = 
     ['project:manage', studioKey('lifecycle_api_manage')],
     ['project:access_manage', studioKey('api_keys_action_manage_project_access')],
     ['project:permanently_delete', studioKey('lifecycle_api_delete')],
+    ['publication:draft', studioKey('api_keys_action_write_drafts_label')],
     ['publication:manage', studioKey('api_keys_action_manage_publications')],
     ['publication:approve', studioKey('api_keys_action_approve_publications')],
     ['publication:dispatch', studioKey('api_keys_action_dispatch_publications')],
@@ -83,9 +89,53 @@ export const KEY_DAYS = [30, 90, 180, 365] as const
 export type KeyDays = (typeof KEY_DAYS)[number]
 const DAY_MS = 86_400_000
 
+/** The levels offered when a key is made, in Studio's words. */
+export const autonomyWords: Readonly<
+    Record<AgentAutonomy, { readonly label: StudioMessageKey; readonly note: StudioMessageKey }>
+> = {
+    drafts: {
+        label: studioKey('agent_autonomy_drafts_label'),
+        note: studioKey('agent_autonomy_drafts_description'),
+    },
+    asks: {
+        label: studioKey('agent_autonomy_asks_label'),
+        note: studioKey('agent_autonomy_asks_description'),
+    },
+    full: {
+        label: studioKey('agent_autonomy_full_label'),
+        note: studioKey('agent_autonomy_full_description'),
+    },
+}
+
+/** What a key amounts to: its level, then administration when it holds any. */
+export function rightsWords(actions: Reach): readonly StudioMessageKey[] {
+    const { administration, autonomy } = summarizeAutonomy(actions)
+    return [
+        autonomy === 'read'
+            ? studioKey('agent_autonomy_read_label')
+            : autonomy === 'other'
+              ? studioKey('api_keys_action_access_selected')
+              : autonomyWords[autonomy].label,
+        ...(administration ? [studioKey('agent_administration_label')] : []),
+    ]
+}
+
+export const actionsOfLevel = (autonomy: AgentAutonomy, administration: boolean): Reach =>
+    capabilitiesForAutonomy(autonomy, administration) ?? 'all'
+
 interface ScopeBody {
     readonly projectIds: readonly string[] | null
     readonly actionAccess: readonly string[] | null
+    readonly autonomy: AgentAutonomy
+    readonly administration: boolean
+}
+
+/** A level is sent as such, so that the server decides what it holds. */
+function rightsBody(actions: Reach): Partial<ScopeBody> {
+    const { administration, autonomy, standard } = summarizeAutonomy(actions)
+    return standard && autonomy !== 'read' && autonomy !== 'other'
+        ? { autonomy, administration }
+        : { actionAccess: listed(actions) }
 }
 
 interface Routes {
@@ -97,7 +147,7 @@ interface Routes {
         readonly get: Call<{ readonly keys: readonly ApiKey[] }>
         readonly post: Call<
             { readonly token: string },
-            ScopeBody & { readonly name?: string; readonly expiresAt: number }
+            Partial<ScopeBody> & { readonly name?: string; readonly expiresAt: number }
         >
     }
     readonly oauth: {
@@ -132,7 +182,7 @@ export async function createKey(
     const answer = await routes(client)['api-keys'].post({
         ...(name.trim() === '' ? {} : { name: name.trim() }),
         projectIds: listed(projects),
-        actionAccess: listed(actions),
+        ...rightsBody(actions),
         expiresAt: Date.now() + days * DAY_MS,
     })
     return read(answer).token
@@ -147,7 +197,7 @@ const same = (a: Reach, b: Reach) =>
 export function scopeChanges(key: ApiKey, { projects, actions }: KeyScope): Partial<ScopeBody> {
     return {
         ...(same(key.projectAccess, projects) ? {} : { projectIds: listed(projects) }),
-        ...(same(key.actionAccess, actions) ? {} : { actionAccess: listed(actions) }),
+        ...(same(key.actionAccess, actions) ? {} : rightsBody(actions)),
     }
 }
 

@@ -1878,23 +1878,6 @@
             }
         }
     ],
-    "api_keys_capability_all_chip": "सभी क्रियाएँ",
-    "api_keys_capability_limited_chip": [
-        {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural",
-                "local c = count: number numberingSystem=latn"
-            ],
-            "selectors": ["countPlural"],
-            "match": {
-                "countPlural=one": "{c} क्रिया",
-                "countPlural=other": "{c} क्रियाएँ"
-            }
-        }
-    ],
-    "api_keys_action_access": "क्रियाएँ",
-    "api_keys_action_access_all": "मेरे खाते को उपलब्ध सभी क्रियाएँ",
     "api_keys_action_access_selected": "सिर्फ़ चुनी गई क्रियाएँ",
     "api_keys_action_access_summary": "सीमित: {actions}",
     "api_keys_action_read_project": "प्रोजेक्ट डेटा पढ़ें",
@@ -1952,8 +1935,6 @@
     "oauth_consent_projects_help": "कम से कम एक प्रोजेक्ट चुनें।",
     "oauth_consent_project_refused_error": "आप {project} के सदस्य नहीं हैं। कोई दूसरा प्रोजेक्ट चुनें।",
     "oauth_consent_actions": "चुने गए प्रोजेक्ट की क्रियाएँ",
-    "oauth_consent_publish": "आपकी ओर से प्रकाशित करने दें",
-    "oauth_consent_publish_description": "डिफ़ॉल्ट रूप से बंद। यह कनेक्शन प्रोजेक्ट पढ़ और ड्राफ़्ट तैयार व संपादित कर सकता है। इसे चालू करने तक यह प्रकाशित, शेड्यूल या शेड्यूल किया काम नहीं खिसका सकता।",
     "oauth_consent_approve": "कनेक्शन की अनुमति दें",
     "oauth_consent_deny": "मना करें",
     "oauth_consent_unavailable_title": "यह अनुरोध अब उपलब्ध नहीं",
@@ -1997,8 +1978,6 @@
     "agent_connect_description": "किसी सहायक को लगभग एक मिनट में Postdot से जोड़ें।",
     "agent_connect_pick_agent": "अपना एजेंट चुनें",
     "agent_connect_choose_first": "जारी रखने के लिए कोई एजेंट चुनें।",
-    "agent_connect_allow_publishing": "उन्नत: आपकी ओर से प्रकाशित करने दें",
-    "agent_connect_allow_publishing_description": "डिफ़ॉल्ट रूप से बंद। यह कुंजी प्रोजेक्ट पढ़ और ड्राफ़्ट तैयार व संपादित कर सकती है, लेकिन इसे चालू करने तक प्रकाशित, शेड्यूल या शेड्यूल किया काम नहीं खिसका सकती।",
     "agent_connect_prompt_label": "इसे अपने एजेंट में पेस्ट करें",
     "agent_connect_show_full_prompt": "पूरा प्रॉम्प्ट दिखाएँ",
     "agent_connect_hide_full_prompt": "कुंजी छिपाएँ",
@@ -5545,7 +5524,10 @@
                 "local c = count: number numberingSystem=latn"
             ],
             "selectors": ["countPlural"],
-            "match": { "countPlural=one": "{c} प्रोजेक्ट", "countPlural=other": "{c} प्रोजेक्ट" }
+            "match": {
+                "countPlural=one": "{c} प्रोजेक्ट",
+                "countPlural=other": "{c} प्रोजेक्ट"
+            }
         }
     ],
     "projects_home_summary_published_week": "इस सप्ताह {count} प्रकाशित",
@@ -6569,5 +6551,18 @@
     "past_posts_remove_network_message": "{network} से कुछ भी नहीं हटता।",
     "past_posts_removed_label": "आयात की गई पोस्ट हटा दी गईं",
     "past_posts_imported_label": "आयातित",
-    "activity_past_posts_imported_message": "पुरानी पोस्ट लाई गईं: {count}"
+    "activity_past_posts_imported_message": "पुरानी पोस्ट लाई गईं: {count}",
+    "agent_autonomy_label": "यह कहाँ तक जा सकता है",
+    "agent_autonomy_drafts_label": "केवल ड्राफ़्ट",
+    "agent_autonomy_drafts_description": "ड्राफ़्ट लिखता है। बाकी आप पर है।",
+    "agent_autonomy_asks_label": "तैयार करता है और पूछता है",
+    "agent_autonomy_asks_description": "ड्राफ़्ट लिखता है और मंज़ूरी माँगता है। उसके बिना कुछ शेड्यूल नहीं होता।",
+    "agent_autonomy_full_label": "शेड्यूल और प्रकाशित करता है",
+    "agent_autonomy_full_description": "बिना पूछे सब कुछ करता है।",
+    "agent_autonomy_read_label": "केवल पढ़ना",
+    "agent_administration_label": "प्रशासन",
+    "agent_administration_description": "लोग, API कुंजियाँ, वर्कस्पेस, इंस्टॉलेशन सेटिंग और हमेशा के लिए हटाना।",
+    "api_keys_action_write_drafts_label": "ड्राफ़्ट लिखें",
+    "activity_agent_for_person_label": "{agent}, {person} के लिए",
+    "approval_requests_asked_by_label": "अनुरोधकर्ता: {name}"
 }

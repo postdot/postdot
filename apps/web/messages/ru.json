@@ -1964,25 +1964,6 @@
             }
         }
     ],
-    "api_keys_capability_all_chip": "Все действия",
-    "api_keys_capability_limited_chip": [
-        {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural",
-                "local c = count: number numberingSystem=latn"
-            ],
-            "selectors": ["countPlural"],
-            "match": {
-                "countPlural=one": "{c} действие",
-                "countPlural=few": "{c} действия",
-                "countPlural=many": "{c} действий",
-                "countPlural=other": "{c} действия"
-            }
-        }
-    ],
-    "api_keys_action_access": "Действия",
-    "api_keys_action_access_all": "Все действия, доступные моему аккаунту",
     "api_keys_action_access_selected": "Только выбранные действия",
     "api_keys_action_access_summary": "Ограничено: {actions}",
     "api_keys_action_read_project": "Читать данные проекта",
@@ -2040,8 +2021,6 @@
     "oauth_consent_projects_help": "Выберите хотя бы один проект.",
     "oauth_consent_project_refused_error": "Вы не участник проекта {project}. Выберите другой проект.",
     "oauth_consent_actions": "Действия в выбранных проектах",
-    "oauth_consent_publish": "Разрешить публикацию за вас",
-    "oauth_consent_publish_description": "Разрешает Postdot публиковать от имени этого аккаунта, пока согласие действует.",
     "oauth_consent_approve": "Разрешить подключение",
     "oauth_consent_deny": "Запретить",
     "oauth_consent_unavailable_title": "Этот запрос больше недоступен",
@@ -2085,8 +2064,6 @@
     "agent_connect_description": "Подключите ассистента к Postdot примерно за минуту.",
     "agent_connect_pick_agent": "Выберите агента",
     "agent_connect_choose_first": "Выберите агента, чтобы продолжить.",
-    "agent_connect_allow_publishing": "Дополнительно: разрешить публикацию за вас",
-    "agent_connect_allow_publishing_description": "Разрешает агенту публиковать от вашего имени.",
     "agent_connect_prompt_label": "Вставьте это в агента",
     "agent_connect_show_full_prompt": "Показать полный запрос",
     "agent_connect_hide_full_prompt": "Скрыть ключ",
@@ -6770,5 +6747,18 @@
     "past_posts_remove_network_message": "Из {network} ничего не удаляется.",
     "past_posts_removed_label": "Импортированные посты убраны",
     "past_posts_imported_label": "Импортирован",
-    "activity_past_posts_imported_message": "Загружены прошлые посты: {count}"
+    "activity_past_posts_imported_message": "Загружены прошлые посты: {count}",
+    "agent_autonomy_label": "Что ему разрешено",
+    "agent_autonomy_drafts_label": "Только черновики",
+    "agent_autonomy_drafts_description": "Пишет черновики. Остальное за вами.",
+    "agent_autonomy_asks_label": "Готовит и спрашивает",
+    "agent_autonomy_asks_description": "Пишет черновики и просит одобрения. Без него ничего не планируется.",
+    "agent_autonomy_full_label": "Планирует и публикует",
+    "agent_autonomy_full_description": "Делает всё сам, не спрашивая.",
+    "agent_autonomy_read_label": "Только чтение",
+    "agent_administration_label": "Администрирование",
+    "agent_administration_description": "Люди, ключи API, рабочие пространства, настройки установки и удаление навсегда.",
+    "api_keys_action_write_drafts_label": "Писать черновики",
+    "activity_agent_for_person_label": "{agent}, от имени: {person}",
+    "approval_requests_asked_by_label": "Запрос от: {name}"
 }

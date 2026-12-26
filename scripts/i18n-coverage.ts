@@ -41,6 +41,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
     [
         'fr',
         new Set([
+            'agent_administration_label', // French "Administration".
             'links_page_orange_label', // Orange is spelled the same in French.
             'assistant_suggestions_label', // The same word in this locale.
             'planning_title', // The same word in this locale.

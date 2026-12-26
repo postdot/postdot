@@ -1878,23 +1878,6 @@
             }
         }
     ],
-    "api_keys_capability_all_chip": "تمام اعمال",
-    "api_keys_capability_limited_chip": [
-        {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural",
-                "local c = count: number numberingSystem=latn"
-            ],
-            "selectors": ["countPlural"],
-            "match": {
-                "countPlural=one": "1 عمل",
-                "countPlural=other": "{c} اعمال"
-            }
-        }
-    ],
-    "api_keys_action_access": "اعمال",
-    "api_keys_action_access_all": "میرے اکاؤنٹ کے لیے دستیاب تمام اعمال",
     "api_keys_action_access_selected": "صرف منتخب اعمال",
     "api_keys_action_access_summary": "محدود بہ: {actions}",
     "api_keys_action_read_project": "منصوبے کا مواد پڑھیں",
@@ -1952,8 +1935,6 @@
     "oauth_consent_projects_help": "کم از کم ایک منصوبہ منتخب کریں۔",
     "oauth_consent_project_refused_error": "آپ {project} کے رکن نہیں ہیں۔ کوئی اور پروجیکٹ منتخب کریں۔",
     "oauth_consent_actions": "منتخب منصوبوں میں اعمال",
-    "oauth_consent_publish": "اسے آپ کی جانب سے اشاعت کی اجازت دیں",
-    "oauth_consent_publish_description": "طے شدہ طور پر بند۔ یہ کنکشن آپ کے منصوبے پڑھ سکتا ہے اور مسودے تیار و تبدیل کر سکتا ہے۔ اسے فعال کیے بغیر یہ اشاعت یا شیڈولنگ نہیں کر سکتا۔",
     "oauth_consent_approve": "کنکشن کی اجازت دیں",
     "oauth_consent_deny": "مسترد کریں",
     "oauth_consent_unavailable_title": "یہ درخواست اب دستیاب نہیں",
@@ -1997,8 +1978,6 @@
     "agent_connect_description": "کسی معاون کو تقریبا ایک منٹ میں Postdot سے منسلک کریں۔",
     "agent_connect_pick_agent": "اپنا ایجنٹ منتخب کریں",
     "agent_connect_choose_first": "جاری رکھنے کے لیے ایجنٹ منتخب کریں۔",
-    "agent_connect_allow_publishing": "اعلی درجہ: اسے آپ کی جانب سے اشاعت کی اجازت دیں",
-    "agent_connect_allow_publishing_description": "طے شدہ طور پر بند۔ یہ کلید آپ کے منصوبے پڑھتی ہے اور مسودے تیار و تبدیل کرتی ہے، مگر فعال کیے بغیر اشاعت یا شیڈولنگ نہیں کرتی۔",
     "agent_connect_prompt_label": "یہ اپنے ایجنٹ میں چسپاں کریں",
     "agent_connect_show_full_prompt": "مکمل درخواست دکھائیں",
     "agent_connect_hide_full_prompt": "کلید چھپائیں",
@@ -5545,7 +5524,10 @@
                 "local c = count: number numberingSystem=latn"
             ],
             "selectors": ["countPlural"],
-            "match": { "countPlural=one": "1 منصوبہ", "countPlural=other": "{c} منصوبے" }
+            "match": {
+                "countPlural=one": "1 منصوبہ",
+                "countPlural=other": "{c} منصوبے"
+            }
         }
     ],
     "projects_home_summary_published_week": "اس ہفتے {count} شائع شدہ",
@@ -6569,5 +6551,18 @@
     "past_posts_remove_network_message": "{network} سے کچھ نہیں ہٹایا جاتا۔",
     "past_posts_removed_label": "درآمد شدہ پوسٹیں ہٹا دی گئیں",
     "past_posts_imported_label": "درآمد شدہ",
-    "activity_past_posts_imported_message": "پرانی پوسٹیں لائی گئیں: {count}"
+    "activity_past_posts_imported_message": "پرانی پوسٹیں لائی گئیں: {count}",
+    "agent_autonomy_label": "یہ کہاں تک جا سکتا ہے",
+    "agent_autonomy_drafts_label": "صرف مسودے",
+    "agent_autonomy_drafts_description": "مسودے لکھتا ہے۔ باقی آپ پر ہے۔",
+    "agent_autonomy_asks_label": "تیار کرتا اور پوچھتا ہے",
+    "agent_autonomy_asks_description": "مسودے لکھتا اور منظوری مانگتا ہے۔ اس کے بغیر کچھ شیڈول نہیں ہوتا۔",
+    "agent_autonomy_full_label": "شیڈول اور شائع کرتا ہے",
+    "agent_autonomy_full_description": "پوچھے بغیر سب کچھ کرتا ہے۔",
+    "agent_autonomy_read_label": "صرف پڑھنا",
+    "agent_administration_label": "انتظام",
+    "agent_administration_description": "لوگ، API کلیدیں، ورک اسپیس، انسٹالیشن کی ترتیبات اور ہمیشہ کے لیے حذف۔",
+    "api_keys_action_write_drafts_label": "مسودے لکھیں",
+    "activity_agent_for_person_label": "{agent}، {person} کی طرف سے",
+    "approval_requests_asked_by_label": "درخواست از {name}"
 }

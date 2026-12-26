@@ -162,7 +162,11 @@ try {
     const client = createPostdotClient(server.url.href, { cookie })
     const { project } = await result(client.api.projects.post({ name: 'Distribution acceptance' }))
     const { token } = await result(
-        client.api['api-keys'].post({ name: 'Distribution', projectIds: [project.id] })
+        client.api['api-keys'].post({
+            name: 'Distribution',
+            projectIds: [project.id],
+            autonomy: 'full',
+        })
     )
     const file = join(directory, 'pixel.png')
     await Bun.write(

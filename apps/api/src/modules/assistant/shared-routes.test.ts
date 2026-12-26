@@ -429,6 +429,7 @@ it('bounds a user API key by its actions and lets a project key use its own rout
         const created = await call('/api/assistant/shared/conversations', {
             method: 'POST',
             body: JSON.stringify({
+                actionAccess: null,
                 title: 'Launch plan',
                 connectionId: 'connection',
                 model: 'model',

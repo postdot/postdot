@@ -1921,24 +1921,6 @@
             }
         }
     ],
-    "api_keys_capability_all_chip": "Todas as ações",
-    "api_keys_capability_limited_chip": [
-        {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural",
-                "local c = count: number numberingSystem=latn"
-            ],
-            "selectors": ["countPlural"],
-            "match": {
-                "countPlural=one": "1 ação",
-                "countPlural=many": "{c} ações",
-                "countPlural=other": "{c} ações"
-            }
-        }
-    ],
-    "api_keys_action_access": "Ações",
-    "api_keys_action_access_all": "Todas as ações disponíveis para a minha conta",
     "api_keys_action_access_selected": "Apenas as ações selecionadas",
     "api_keys_action_access_summary": "Limitado a: {actions}",
     "api_keys_action_read_project": "Ler os dados do projeto",
@@ -1996,8 +1978,6 @@
     "oauth_consent_projects_help": "Selecione pelo menos um projeto.",
     "oauth_consent_project_refused_error": "Não é membro de {project}. Escolha outro projeto.",
     "oauth_consent_actions": "Ações nos projetos selecionados",
-    "oauth_consent_publish": "Permitir que publique por si",
-    "oauth_consent_publish_description": "Desativado por predefinição. Esta ligação pode ler os seus projetos e preparar e editar rascunhos. Não pode publicar nem agendar enquanto não ativar esta opção.",
     "oauth_consent_approve": "Permitir ligação",
     "oauth_consent_deny": "Recusar",
     "oauth_consent_unavailable_title": "Este pedido já não está disponível",
@@ -2041,8 +2021,6 @@
     "agent_connect_description": "Ligue um assistente ao Postdot em cerca de um minuto.",
     "agent_connect_pick_agent": "Escolha o seu agente",
     "agent_connect_choose_first": "Escolha um agente para continuar.",
-    "agent_connect_allow_publishing": "Avançado: permitir que publique por si",
-    "agent_connect_allow_publishing_description": "Desativado por predefinição. Esta chave lê os seus projetos e prepara e edita rascunhos, mas não publica nem agenda enquanto não a ativar.",
     "agent_connect_prompt_label": "Cole isto no seu agente",
     "agent_connect_show_full_prompt": "Mostrar o pedido completo",
     "agent_connect_hide_full_prompt": "Ocultar a chave",
@@ -6671,5 +6649,18 @@
     "past_posts_remove_network_message": "Nada é removido do {network}.",
     "past_posts_removed_label": "Publicações importadas removidas",
     "past_posts_imported_label": "Importada",
-    "activity_past_posts_imported_message": "Publicações antigas trazidas: {count}"
+    "activity_past_posts_imported_message": "Publicações antigas trazidas: {count}",
+    "agent_autonomy_label": "Até onde pode ir",
+    "agent_autonomy_drafts_label": "Apenas rascunhos",
+    "agent_autonomy_drafts_description": "Escreve rascunhos. O resto fica consigo.",
+    "agent_autonomy_asks_label": "Prepara e pergunta",
+    "agent_autonomy_asks_description": "Escreve rascunhos e pede aprovação. Sem ela, nada é agendado.",
+    "agent_autonomy_full_label": "Agenda e publica",
+    "agent_autonomy_full_description": "Vai até ao fim sem perguntar.",
+    "agent_autonomy_read_label": "Apenas leitura",
+    "agent_administration_label": "Administração",
+    "agent_administration_description": "Pessoas, chaves de API, espaços de trabalho, definições da instalação e eliminação definitiva.",
+    "api_keys_action_write_drafts_label": "Escrever rascunhos",
+    "activity_agent_for_person_label": "{agent}, para {person}",
+    "approval_requests_asked_by_label": "Pedido por {name}"
 }

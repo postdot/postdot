@@ -1,6 +1,7 @@
 import { Option, type Command } from 'commander'
 
 import {
+    actedBy,
     CliError,
     output,
     positiveInteger,
@@ -746,7 +747,7 @@ export function registerProjectOperations(program: Command) {
             const lines = body.entries.map(entry =>
                 [
                     new Date(entry.createdAt).toISOString(),
-                    entry.actorName,
+                    actedBy(entry.actorName, entry.via),
                     entry.action,
                     entry.postTitle ?? entry.postId ?? '',
                     entry.channelName ?? '',
