@@ -4,6 +4,7 @@ import { Pressable, Text, type TextInput, View } from 'react-native'
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
+import { ForgottenPasswordSheet } from '../components/account/ForgottenPasswordSheet'
 import { PostdotLogo } from '../components/brand/PostdotLogo'
 import { SolarIcon } from '../components/Icon'
 import { AppearanceOptions, LanguageOptions, ProjectOptions } from '../components/pickers'
@@ -25,7 +26,14 @@ import {
     type CodeNeeded,
     type MobileCredentials,
 } from '../lib/api'
+import {
+    passwordOnly,
+    readSignInWays,
+    signInWithBrowser,
+    type BrowserWay,
+} from '../lib/browser-sign-in'
 import { connectStart } from '../lib/connection'
+import { phoneBrowser } from '../lib/phone-browser'
 import { peekPendingTarget } from '../lib/push'
 import { isPublicHttpServerUrl, normalizeServerUrl } from '../lib/server-url'
 import { useApp } from '../lib/state'
@@ -81,6 +89,40 @@ export function ConnectScreen() {
             live = false
         }
     }, [start])
+
+    const [ways, setWays] = useState(passwordOnly)
+    const [inBrowser, setInBrowser] = useState<BrowserWay | null>(null)
+    const [forgotten, setForgotten] = useState(false)
+    useEffect(() => {
+        setWays(passwordOnly)
+        if (serverUrl === null) return
+        let live = true
+        void readSignInWays(serverUrl).then(found => {
+            if (live) setWays(found)
+        })
+        return () => {
+            live = false
+        }
+    }, [serverUrl])
+
+    async function signInThroughBrowser(way: BrowserWay) {
+        if (serverUrl === null || ways.studioUrl === null || signingIn || inBrowser !== null) return
+        clearRefusal()
+        setInBrowser(way)
+        try {
+            const result = await signInWithBrowser(serverUrl, ways.studioUrl, way, phoneBrowser)
+            if (result !== null)
+                await finishSignIn({ kind: 'cookie', cookie: result.cookie }, result.email)
+        } catch (error) {
+            setAuthError(
+                error instanceof MobileApiError && error.code === 'APP_SIGN_IN_EXPIRED'
+                    ? say('app_sign_in_expired_message')
+                    : t(isTimeoutError(error) ? 'request_timeout' : 'sign_in_failed')
+            )
+        } finally {
+            setInBrowser(null)
+        }
+    }
 
     async function checkEnteredServer() {
         const normalized = normalizeServerUrl(serverInput)
@@ -524,6 +566,25 @@ export function ConnectScreen() {
                                     submit="go"
                                     onSubmit={signIn}
                                 />
+                                <Pressable
+                                    accessibilityRole="button"
+                                    onPress={() => setForgotten(true)}
+                                    hitSlop={8}
+                                    style={({ pressed }) => ({
+                                        alignSelf: 'flex-end',
+                                        minHeight: 32,
+                                        justifyContent: 'center',
+                                        opacity: pressed ? 0.6 : 1,
+                                    })}>
+                                    <Text
+                                        style={{
+                                            color: theme.accent,
+                                            fontFamily: fontFor(500, locale),
+                                            fontSize: 14,
+                                        }}>
+                                        {say('auth_forgot_password')}
+                                    </Text>
+                                </Pressable>
                             </View>
                         ) : (
                             <View style={{ gap: 16 }}>
@@ -577,9 +638,29 @@ export function ConnectScreen() {
                                     : say('two_factor_challenge_submit')
                             }
                             loading={signingIn}
-                            disabled={!filled}
+                            disabled={!filled || inBrowser !== null}
                             onPress={signIn}
                         />
+                        {started === null && method === 'email' && ways.provider !== null ? (
+                            <ActionButton
+                                variant="secondary"
+                                icon="login"
+                                label={say('sso_sign_in_with', { provider: ways.provider })}
+                                loading={inBrowser === 'sso'}
+                                disabled={signingIn || inBrowser !== null}
+                                onPress={() => void signInThroughBrowser('sso')}
+                            />
+                        ) : null}
+                        {started === null && method === 'email' && ways.passkeys ? (
+                            <ActionButton
+                                variant="secondary"
+                                icon="fingerprint"
+                                label={say('passkeys_sign_in')}
+                                loading={inBrowser === 'passkey'}
+                                disabled={signingIn || inBrowser !== null}
+                                onPress={() => void signInThroughBrowser('passkey')}
+                            />
+                        ) : null}
                         {isWebTarget ? (
                             <Text
                                 style={{
@@ -627,6 +708,14 @@ export function ConnectScreen() {
                 ) : null}
             </KeyboardAwareScrollView>
 
+            {forgotten && serverUrl !== null ? (
+                <ForgottenPasswordSheet
+                    serverUrl={serverUrl}
+                    studioUrl={ways.studioUrl ?? serverUrl}
+                    email={email}
+                    onClose={() => setForgotten(false)}
+                />
+            ) : null}
             <BottomSheet
                 visible={prefsOpen}
                 onClose={() => setPrefsOpen(false)}

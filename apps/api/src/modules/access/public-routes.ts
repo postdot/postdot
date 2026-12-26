@@ -45,6 +45,8 @@ const instanceSetupStatusSchema = Type.Object({
         Type.Object({ providerId: Type.String(), label: Type.String() }),
         Type.Null(),
     ]),
+    /** Where people open Studio, for an app that hands over to the browser. */
+    studioUrl: Type.Union([Type.String(), Type.Null()]),
 })
 const instanceBootstrapBody = Type.Object({
     name: Type.String({ minLength: 1, maxLength: 200 }),
@@ -116,6 +118,7 @@ export function createPublicInstanceRoutes(
         readonly demoMode?: boolean
         readonly now?: () => number
         readonly singleSignOnLabel?: () => string | undefined
+        readonly studioUrl?: string
     }
 ) {
     const now = options.now ?? Date.now
@@ -147,6 +150,7 @@ export function createPublicInstanceRoutes(
                     bootstrapMode: setupAvailable ? bootstrapModeConfig : ('claimed' as const),
                     singleSignOn:
                         label === undefined ? null : { providerId: postdotOidcProviderId, label },
+                    studioUrl: options.studioUrl ?? null,
                 }
             }
         )

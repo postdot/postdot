@@ -95,6 +95,7 @@ test.skipIf(serverUrl === undefined)(
                 demoMode: false,
                 bootstrapMode: 'open',
                 singleSignOn: null,
+                studioUrl: 'http://localhost:5173',
             })
             // The first account claims the instance through Better Auth on PostgreSQL.
             const signUp = await fetch(`${origin}/api/auth/sign-up/email`, {
@@ -113,6 +114,7 @@ test.skipIf(serverUrl === undefined)(
                 demoMode: false,
                 bootstrapMode: 'claimed',
                 singleSignOn: null,
+                studioUrl: 'http://localhost:5173',
             })
             expect(await database.unsafe('select role from "user"')).toEqual([{ role: 'admin' }])
         } finally {

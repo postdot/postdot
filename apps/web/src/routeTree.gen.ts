@@ -10,6 +10,8 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AppPasskeyRouteImport } from './routes/app-passkey'
+import { Route as AppSignInRouteImport } from './routes/app-sign-in'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as EditorLabRouteImport } from './routes/editor-lab'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
@@ -72,6 +74,16 @@ import { Route as DashboardProjectsProjectIdPublicationsNewRouteImport } from '.
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppPasskeyRoute = AppPasskeyRouteImport.update({
+  id: '/app-passkey',
+  path: '/app-passkey',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppSignInRoute = AppSignInRouteImport.update({
+  id: '/app-sign-in',
+  path: '/app-sign-in',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DashboardRoute = DashboardRouteImport.update({
@@ -406,6 +418,8 @@ const DashboardProjectsProjectIdPublicationsNewRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/app-passkey': typeof AppPasskeyRoute
+  '/app-sign-in': typeof AppSignInRoute
   '/dashboard': typeof DashboardRouteWithChildren
   '/editor-lab': typeof EditorLabRoute
   '/forgot-password': typeof ForgotPasswordRoute
@@ -467,6 +481,8 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/app-passkey': typeof AppPasskeyRoute
+  '/app-sign-in': typeof AppSignInRoute
   '/dashboard': typeof DashboardRouteWithChildren
   '/editor-lab': typeof EditorLabRoute
   '/forgot-password': typeof ForgotPasswordRoute
@@ -527,6 +543,8 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/app-passkey': typeof AppPasskeyRoute
+  '/app-sign-in': typeof AppSignInRoute
   '/dashboard': typeof DashboardRouteWithChildren
   '/editor-lab': typeof EditorLabRoute
   '/forgot-password': typeof ForgotPasswordRoute
@@ -590,6 +608,8 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/app-passkey'
+    | '/app-sign-in'
     | '/dashboard'
     | '/editor-lab'
     | '/forgot-password'
@@ -651,6 +671,8 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/app-passkey'
+    | '/app-sign-in'
     | '/dashboard'
     | '/editor-lab'
     | '/forgot-password'
@@ -710,6 +732,8 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/app-passkey'
+    | '/app-sign-in'
     | '/dashboard'
     | '/editor-lab'
     | '/forgot-password'
@@ -772,6 +796,8 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AppPasskeyRoute: typeof AppPasskeyRoute
+  AppSignInRoute: typeof AppSignInRoute
   DashboardRoute: typeof DashboardRouteWithChildren
   EditorLabRoute: typeof EditorLabRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
@@ -793,6 +819,20 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/app-passkey': {
+      id: '/app-passkey'
+      path: '/app-passkey'
+      fullPath: '/app-passkey'
+      preLoaderRoute: typeof AppPasskeyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/app-sign-in': {
+      id: '/app-sign-in'
+      path: '/app-sign-in'
+      fullPath: '/app-sign-in'
+      preLoaderRoute: typeof AppSignInRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/dashboard': {
@@ -1361,6 +1401,8 @@ const DashboardRouteWithChildren = DashboardRoute._addFileChildren(
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AppPasskeyRoute: AppPasskeyRoute,
+  AppSignInRoute: AppSignInRoute,
   DashboardRoute: DashboardRouteWithChildren,
   EditorLabRoute: EditorLabRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,

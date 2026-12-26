@@ -1,7 +1,7 @@
 # SPEC-015 Sign-in options for self-hosting
 
 Status: accepted (owner, 2026-11-19); steps 1 to 3 shipped in 0.1.0-alpha.10 (AUTH-700, AUTH-701, AUTH-702, DOCS-703); optional identity-provider-only mode and live provider trials remain open in ISSUE-219. Owner: Auth. Source: ISSUE-212.
-Tasks: AUTH-700 (two-factor), AUTH-701 (passkeys), AUTH-702 (OIDC), DOCS-703.
+Tasks: AUTH-700 (two-factor), AUTH-701 (passkeys), AUTH-702 (OIDC), DOCS-703. Section 4 (phone app) is part of MOBILE-013.
 
 ## Problem
 
@@ -63,6 +63,27 @@ Three steps, each shippable on its own, in this order.
   provider user is an explicit opt-in setting, off by default.
 - Optional: an "identity provider only" setting hides the password form for everyone except the
   offline recovery path, for teams that manage access only in their provider.
+
+### 4. The phone app (2026-12-26)
+
+- The app signs in with a passkey or the identity provider through the phone's browser. An app
+  may use a passkey itself only when the passkey's address vouches for that app: iOS reads the
+  addresses from a list fixed when the app is built, and Android asks each address for a public
+  Digital Asset Links file. Nobody can list the addresses people install Postdot on, and many are
+  private. A browser has neither limit, and the identity provider needs one anyway.
+- The app keeps a random secret and opens `{Studio}/app-sign-in` with its SHA-256 digest. After
+  signing in, the person presses a button that names the account. Studio then opens
+  `postdot://signed-in` with a code. `POST /api/auth/app-sign-in/finish` trades the code and the
+  secret for a session.
+- The code works once, for two minutes, and only with the secret (PKCE): another app that claims
+  the `postdot:` scheme gets nothing. A wrong secret burns the code. The button keeps a web page
+  from approving on its own. An administrator acting as somebody else cannot approve.
+- The phone gets its own session: signing out of the browser or of the app leaves the other.
+- Adding a passkey opens `{Studio}/app-passkey`, for the same reason and because the server takes
+  a new passkey only from somebody who signed in during the last day. The app lists, renames and
+  removes passkeys, and asks for the password reset email, without the browser.
+- `GET /api/instance/status` gives `studioUrl`. An app that does not find it, on an older server,
+  offers the password and the API key as before.
 
 ### What does not change
 

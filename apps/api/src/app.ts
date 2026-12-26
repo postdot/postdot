@@ -1084,6 +1084,7 @@ function createDomainApp({
                 demoMode: demo !== undefined,
                 now: manualStoreOptions?.now,
                 singleSignOnLabel: () => oidcSettings?.current()?.buttonLabel,
+                ...(accountOrigins?.[0] === undefined ? {} : { studioUrl: accountOrigins[0] }),
             })
         )
         .use(

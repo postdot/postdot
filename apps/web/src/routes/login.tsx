@@ -3,11 +3,12 @@ import { FingerprintIcon } from '@solar-icons/react/linear/fingerprint'
 import { LoginIcon } from '@solar-icons/react/linear/login'
 import { PlayIcon } from '@solar-icons/react/linear/play'
 import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router'
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 
 import { AuthForm, type AuthFormValues, type AuthMode } from '@/components/auth-form'
 import { AuthShell } from '@/components/auth-shell'
 import { ApiError, formatApiError } from '@/lib/api-error'
+import { signInWay, type SignInWay } from '@/lib/app-hand-off'
 import { authApi } from '@/lib/auth-api'
 import { useLanguage } from '@/lib/i18n'
 import { passkeySignInFailureMessage, passkeysSupported } from '@/lib/passkeys'
@@ -38,6 +39,7 @@ async function readSetupStatus() {
             demoMode: false,
             bootstrapMode: 'claimed' as const,
             singleSignOn: null,
+            studioUrl: null,
         }
     }
 }
@@ -50,11 +52,17 @@ export const Route = createFileRoute('/login')({
     },
     validateSearch: (
         search: Record<string, unknown>
-    ): { readonly continue?: string; readonly error?: string } => ({
+    ): {
+        readonly continue?: string
+        readonly error?: string
+        readonly with?: SignInWay
+    } => ({
         continue:
             typeof search.continue === 'string' ? safeDashboardPath(search.continue) : undefined,
         // Set by Better Auth when the identity provider sign-in did not finish.
         ...(typeof search.error === 'string' ? { error: search.error.slice(0, 80) } : {}),
+        // The phone app asks for the way the person chose there, so they do not choose it twice.
+        with: signInWay(search.with),
     }),
     component: LoginPage,
 })
@@ -115,11 +123,13 @@ function LoginPage() {
             const continuation = search.continue ?? '/dashboard'
             const { url } = await authApi.startSingleSignOn({
                 providerId,
-                callbackURL: continuation,
-                errorCallbackURL:
+                // Whole addresses: the provider comes back to the API, which may not serve Studio.
+                callbackURL: `${window.location.origin}${continuation}`,
+                errorCallbackURL: `${window.location.origin}/login${
                     search.continue === undefined
-                        ? '/login'
-                        : `/login?${new URLSearchParams({ continue: search.continue }).toString()}`,
+                        ? ''
+                        : `?${new URLSearchParams({ continue: search.continue }).toString()}`
+                }`,
             })
             window.location.assign(url)
         } catch (caughtError) {
@@ -155,6 +165,17 @@ function LoginPage() {
             setPending(false)
         }
     }
+
+    const startedWay = useRef(false)
+    useEffect(() => {
+        if (startedWay.current) return
+        startedWay.current = true
+        if (search.with === 'passkey' && passkeysSupported()) void handlePasskeySignIn()
+        else if (search.with === 'sso' && setupStatus.singleSignOn !== null)
+            void handleSingleSignOn(setupStatus.singleSignOn.providerId)
+        // Once, for the way the address asked for.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [])
 
     function handleSetup() {
         setError(null)
@@ -332,7 +353,9 @@ function safeDashboardPath(value: string) {
             path.startsWith('/dashboard/') ||
             path.startsWith('/invite') ||
             (path === '/oauth/consent' && url.searchParams.get('request_id') !== null) ||
-            path === '/oauth/device'
+            path === '/oauth/device' ||
+            path === '/app-sign-in' ||
+            path === '/app-passkey'
         ) {
             return value
         }

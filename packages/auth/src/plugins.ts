@@ -7,6 +7,7 @@ import { organization, type OrganizationOptions } from 'better-auth/plugins/orga
 import { twoFactor } from 'better-auth/plugins/two-factor'
 
 import { postdotOrganizationAccess, postdotOrganizationRoles } from './access-control'
+import { appSignIn } from './app-sign-in'
 
 export interface PostdotAuthPluginHooks {
     readonly afterOrganizationInvitationAccepted?: (input: {
@@ -123,6 +124,7 @@ export type PostdotAuthPlugins = [
     ReturnType<typeof apiKey>,
     ReturnType<typeof twoFactor>,
     ReturnType<typeof passkey>,
+    ReturnType<typeof appSignIn>,
 ]
 
 /** The one identity provider an installation can use for single sign-on. */
@@ -258,6 +260,7 @@ export function createPostdotAuthPlugins(
             // Keep the table's column readable: credential_id rather than credential_i_d.
             schema: { passkey: { fields: { credentialID: 'credentialId' } } },
         }),
+        appSignIn(),
         ...(oidc === undefined
             ? []
             : [

@@ -137,6 +137,14 @@ export const authApi = {
         )
     },
 
+    /** Lets the phone app that sent this challenge open a session of its own, once. */
+    approveAppSignIn(codeChallenge: string) {
+        return requestBoundary<{ readonly code: string }>(
+            '/api/auth/app-sign-in/approve',
+            jsonBody({ codeChallenge })
+        )
+    },
+
     verifyTwoFactorCode(code: string, options: { readonly trustDevice?: boolean } = {}) {
         return requestBoundary<Session>(
             '/api/auth/two-factor/verify-totp',

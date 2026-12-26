@@ -892,6 +892,7 @@ describe('access HTTP routes', () => {
                 demoMode: false,
                 bootstrapMode: 'open',
                 singleSignOn: null,
+                studioUrl: null,
             })
 
             await signUp(app, 'bootstrap@postdot.local')
@@ -903,6 +904,7 @@ describe('access HTTP routes', () => {
                 demoMode: false,
                 bootstrapMode: 'claimed',
                 singleSignOn: null,
+                studioUrl: null,
             })
 
             const response = await app.handle(new Request(`${baseURL}/openapi/json`))
@@ -995,6 +997,7 @@ describe('access HTTP routes', () => {
                 demoMode: false,
                 bootstrapMode: 'open',
                 singleSignOn: null,
+                studioUrl: null,
             })
         } finally {
             await closeTestDatabase(database)
@@ -1878,6 +1881,7 @@ describe('access HTTP routes', () => {
                 demoMode: false,
                 bootstrapMode: 'token_required',
                 singleSignOn: null,
+                studioUrl: null,
             })
 
             // Unauthenticated Better Auth public sign-up must fail closed in token_required mode.
@@ -2029,6 +2033,7 @@ describe('access HTTP routes', () => {
                 demoMode: false,
                 bootstrapMode: 'claimed',
                 singleSignOn: null,
+                studioUrl: null,
             })
 
             const replayBootstrap = await app.handle(

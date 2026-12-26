@@ -13,7 +13,7 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from '@postdot/ui/components/dropdown-menu'
-import { Field, FieldDescription, FieldError, FieldLabel } from '@postdot/ui/components/field'
+import { Field, FieldError, FieldLabel } from '@postdot/ui/components/field'
 import { IconButton } from '@postdot/ui/components/icon-button'
 import { Input } from '@postdot/ui/components/input'
 import { toast } from '@postdot/ui/components/toast'
@@ -22,12 +22,13 @@ import { MenuDotsIcon } from '@solar-icons/react/linear/menu-dots'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 
+import { PasskeyForm } from '@/components/passkey-form'
 import { ListErrorNote } from '@/components/query-error-state'
 import { SettingsRow } from '@/components/settings-layout'
 import { api, formatApiError, type PasskeySummary } from '@/lib/api'
 import { formatDate } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
-import { isPasskeyPromptDismissed, isPasskeyUnavailable, passkeysSupported } from '@/lib/passkeys'
+import { passkeysSupported } from '@/lib/passkeys'
 import * as m from '@/paraglide/messages.js'
 
 const passkeysQueryKey = ['account', 'passkeys'] as const
@@ -125,79 +126,39 @@ export function PasskeysSettingsRows() {
 
 function AddPasskeyDialog({ onAdded }: { readonly onAdded: () => Promise<void> }) {
     const [open, setOpen] = useState(false)
-    const [name, setName] = useState('')
     const [pending, setPending] = useState(false)
-    const [error, setError] = useState<string | null>(null)
-
-    function reset(next: boolean) {
-        if (pending) return
-        setOpen(next)
-        setName('')
-        setError(null)
-    }
-
-    async function submit(event: FormEvent<HTMLFormElement>) {
-        event.preventDefault()
-        if (name.trim() === '') {
-            setError(m.passkeys_name_required())
-            return
-        }
-        setPending(true)
-        setError(null)
-        try {
-            await api.addPasskey(name.trim())
-            await onAdded()
-            toast.add({ title: m.passkeys_added(), type: 'success' })
-            setPending(false)
-            reset(false)
-        } catch (caught) {
-            setError(
-                isPasskeyPromptDismissed(caught)
-                    ? m.passkeys_prompt_dismissed()
-                    : isPasskeyUnavailable(caught)
-                      ? m.passkeys_no_authenticator_message()
-                      : formatApiError(caught)
-            )
-            setPending(false)
-        }
-    }
 
     return (
         <>
-            <Button size="sm" variant="secondary" onClick={() => reset(true)}>
+            <Button size="sm" variant="secondary" onClick={() => setOpen(true)}>
                 {m.passkeys_add()}
             </Button>
-            <Dialog open={open} onOpenChange={reset}>
+            <Dialog open={open} onOpenChange={next => setOpen(next || pending)}>
                 <DialogContent>
                     <DialogHeader>
                         <DialogTitle>{m.passkeys_add_title()}</DialogTitle>
                         <DialogDescription>{m.passkeys_add_description()}</DialogDescription>
                     </DialogHeader>
-                    <form className="grid gap-4" noValidate onSubmit={event => void submit(event)}>
-                        <Field>
-                            <FieldLabel htmlFor="passkey-name">
-                                {m.passkeys_name_label()}
-                            </FieldLabel>
-                            <Input
-                                id="passkey-name"
-                                autoComplete="off"
-                                maxLength={60}
-                                placeholder={m.passkeys_name_placeholder()}
-                                value={name}
-                                onChange={event => setName(event.target.value)}
-                            />
-                            <FieldDescription>{m.passkeys_name_hint()}</FieldDescription>
-                            {error ? <FieldError>{error}</FieldError> : null}
-                        </Field>
-                        <DialogFooter>
-                            <Button type="button" variant="ghost" onClick={() => reset(false)}>
-                                {m.common_cancel()}
-                            </Button>
-                            <Button type="submit" disabled={pending}>
-                                {pending ? m.passkeys_waiting() : m.common_continue()}
-                            </Button>
-                        </DialogFooter>
-                    </form>
+                    <PasskeyForm
+                        onPending={setPending}
+                        onAdded={async () => {
+                            await onAdded()
+                            toast.add({ title: m.passkeys_added(), type: 'success' })
+                            setOpen(false)
+                        }}
+                        actions={submit => (
+                            <DialogFooter>
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    disabled={pending}
+                                    onClick={() => setOpen(false)}>
+                                    {m.common_cancel()}
+                                </Button>
+                                {submit}
+                            </DialogFooter>
+                        )}
+                    />
                 </DialogContent>
             </Dialog>
         </>
