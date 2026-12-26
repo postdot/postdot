@@ -7522,7 +7522,7 @@ const tr: Catalog = {
     trash_missing_capability:
         'API anahtarınız buna izin vermiyor. Studio’da Ayarlar altında gönderi silebilen bir anahtar oluşturun.',
     share_text_copied: 'Metin kopyalandı. Uygulama eklemezse yapıştırın.',
-    share_is_published: 'Yayımlandı mı?',
+    share_is_published: 'Yayınlandı mı?',
     ideas_deleted_message: 'Fikir silindi',
     ideas_empty_title: 'Henüz fikir yok',
     idea_kept_offline: 'Bu telefonda saklandı. Sunucu yanıt verince gönderilir.',
@@ -8353,7 +8353,7 @@ const vi: Catalog = {
     channel_disconnect_detail:
         'Postdot không thể đăng ở đây cho đến khi một tài khoản được kết nối lại. Kênh và các bài đăng vẫn được giữ.',
     feeds_items_title: 'Mục mới nhất',
-    feeds_items_empty: 'Chưa có gì đến từ feed này.',
+    feeds_items_empty: 'Chưa có gì đến từ nguồn cấp này.',
     feeds_item_open_page: 'Mở trang web',
     totp_open_app: 'Mở ứng dụng xác thực',
     totp_no_app: 'Không có ứng dụng xác thực nào mở ra. Hãy sao chép khóa vào ứng dụng của bạn.',
