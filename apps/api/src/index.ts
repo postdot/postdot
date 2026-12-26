@@ -132,6 +132,7 @@ import { createMediaPublicDelivery } from './modules/media/public-delivery'
 import {
     createConfiguredMediaStore,
     createMediaReconciliationRuntime,
+    probeConfiguredS3MediaStore,
 } from './modules/media/runtime'
 import { createMediaUrlImporter } from './modules/media/url-import'
 import { createPostdotMetrics } from './modules/metrics/metrics'
@@ -182,6 +183,7 @@ import {
     createShutdownHandler,
     type MutableShutdownDependencies,
 } from './shutdown'
+import { waitForStartupDependency } from './startup-wait'
 import { loadStoredSecretKeys, runStoredSecretCommand } from './stored-secret-maintenance'
 import { initializeTelemetry } from './telemetry'
 import { isTransferCommand, runTransferCommand } from './transfer'
@@ -270,6 +272,7 @@ async function startServer(config = createPostdotConfig(), options: ProductionMa
     // operator removes it.
     let runtimeLock: ReturnType<typeof acquireRuntimeQuiescenceLock> | undefined
     let shutdownRequested = false
+    const startupAbort = new AbortController()
     const dependencies = createShutdownDependencies(
         () => (runtimeLock === undefined ? true : runtimeLock.release()),
         exitCode => process.exit(exitCode)
@@ -277,6 +280,7 @@ async function startServer(config = createPostdotConfig(), options: ProductionMa
     const handleShutdown = createShutdownHandler(dependencies)
     const requestShutdown = (signal: NodeJS.Signals) => {
         shutdownRequested = true
+        startupAbort.abort()
         void handleShutdown(signal)
     }
     process.once('SIGINT', () => requestShutdown('SIGINT'))
@@ -300,8 +304,18 @@ async function startServer(config = createPostdotConfig(), options: ProductionMa
         void handleShutdown('SIGTERM', 1)
     }
     const media = config.media.driver
+    const waitForS3 = async () => {
+        if (media !== 's3') return
+        await waitForStartupDependency({
+            name: 'S3 media storage',
+            signal: startupAbort.signal,
+            attempt: () => probeConfiguredS3MediaStore(config.media),
+        })
+    }
     if (config.database.engine === 'sqlite') {
         const { fileName } = config.database
+        await waitForS3()
+        if (shutdownRequested) return
         const resumed = await finishPendingRestore(config, fileName)
         const lock = resumed?.lock ?? acquireRuntimeQuiescenceLock(fileName, 'server')
         runtimeLock = lock
@@ -332,9 +346,18 @@ async function startServer(config = createPostdotConfig(), options: ProductionMa
     }
     if (media === 'local') {
         // Local media keeps state on this server: one server per database.
-        const lock = await acquirePostgresInstanceLock(config.database.url, {
-            onLost: () => lose('The single-server lock'),
+        const lock = await waitForStartupDependency({
+            name: 'PostgreSQL',
+            signal: startupAbort.signal,
+            attempt: () =>
+                acquirePostgresInstanceLock(config.database.url, {
+                    onLost: () => lose('The single-server lock'),
+                }),
         })
+        if (shutdownRequested) {
+            await lock.close()
+            return
+        }
         try {
             await startServerWithRuntimeLock(
                 config,
@@ -355,10 +378,19 @@ async function startServer(config = createPostdotConfig(), options: ProductionMa
         return
     }
     // PostgreSQL and S3: several servers; one elected leader runs the runtimes.
-    const lock = await acquirePostgresInstanceLock(config.database.url, {
-        shared: true,
-        onLost: () => lose('The shared server lock'),
+    const lock = await waitForStartupDependency({
+        name: 'PostgreSQL',
+        signal: startupAbort.signal,
+        attempt: () =>
+            acquirePostgresInstanceLock(config.database.url, {
+                shared: true,
+                onLost: () => lose('The shared server lock'),
+            }),
     })
+    if (shutdownRequested) {
+        await lock.close()
+        return
+    }
     const coordination = createPostgresCoordination(config.database.url)
     const closeTopology = async () => {
         try {
@@ -368,6 +400,11 @@ async function startServer(config = createPostdotConfig(), options: ProductionMa
         }
     }
     try {
+        await waitForS3()
+        if (shutdownRequested) {
+            await closeTopology()
+            return
+        }
         await startServerWithRuntimeLock(
             config,
             dependencies,

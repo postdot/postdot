@@ -5,6 +5,17 @@ import type { PostdotConfig } from '../../config'
 
 const defaultMediaReconciliationIntervalMs = 60_000
 
+function createConfiguredS3Client(s3: NonNullable<PostdotConfig['media']['s3']>): Bun.S3Client {
+    return new Bun.S3Client({
+        bucket: s3.bucket,
+        accessKeyId: s3.accessKeyId,
+        secretAccessKey: s3.secretAccessKey,
+        ...(s3.region === undefined ? {} : { region: s3.region }),
+        ...(s3.endpoint === undefined ? {} : { endpoint: s3.endpoint }),
+        ...(s3.sessionToken === undefined ? {} : { sessionToken: s3.sessionToken }),
+    })
+}
+
 export function createConfiguredMediaStore(config: PostdotConfig['media']): MediaStore {
     if (config.driver === 'local') {
         return createLocalMediaStore({
@@ -18,20 +29,30 @@ export function createConfiguredMediaStore(config: PostdotConfig['media']): Medi
         throw new Error('S3 media storage configuration is missing')
     }
 
-    const client = new Bun.S3Client({
-        bucket: config.s3.bucket,
-        accessKeyId: config.s3.accessKeyId,
-        secretAccessKey: config.s3.secretAccessKey,
-        ...(config.s3.region === undefined ? {} : { region: config.s3.region }),
-        ...(config.s3.endpoint === undefined ? {} : { endpoint: config.s3.endpoint }),
-        ...(config.s3.sessionToken === undefined ? {} : { sessionToken: config.s3.sessionToken }),
-    })
+    const client = createConfiguredS3Client(config.s3)
 
     return createS3MediaStore({
         storeId: config.storeId,
         maxObjectBytes: config.maxObjectBytes,
         client,
         prefix: config.s3.prefix,
+    })
+}
+
+/**
+ * Checks that the configured S3 bucket is reachable and accepts the configured
+ * credentials. Used at startup so a late S3 endpoint can be awaited while wrong
+ * credentials, a missing bucket or a refused certificate fail immediately.
+ */
+export async function probeConfiguredS3MediaStore(config: PostdotConfig['media']): Promise<void> {
+    if (config.driver !== 's3') return
+    if (config.s3 === undefined) {
+        throw new Error('S3 media storage configuration is missing')
+    }
+    const client = createConfiguredS3Client(config.s3)
+    await client.list({
+        maxKeys: 1,
+        ...(config.s3.prefix === undefined ? {} : { prefix: config.s3.prefix }),
     })
 }
 
