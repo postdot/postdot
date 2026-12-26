@@ -67,6 +67,7 @@ function text(value: unknown, longest: number): string {
         .replace(/\n{3,}/g, '\n\n')
         .trim()
         .slice(0, longest)
+        .replace(/\p{Cs}$/u, '')
 }
 
 /** An `http(s)` address, or nothing: a page may put anything where an address is expected. */
