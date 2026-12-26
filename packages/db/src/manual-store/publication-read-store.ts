@@ -876,6 +876,12 @@ export function createPublicationReadStore(
     `)
     // Phase two: detail rows for the ids phase one selected, in no particular
     // order; the caller restores phase-one order from the id list.
+    // With IN (subquery), PostgreSQL can join all the project's drafts and
+    // revisions before testing page membership. An array gives its index
+    // scan the selected ids up front. SQLite already indexes the IN list.
+    const pageIds = `select page_ids.value from ${jsonEachTextFromSql(sql.dialect, '?2', 'page_ids')}`
+    const pageMembership =
+        sql.dialect === 'postgres' ? `= any(array(${pageIds}))` : `in (${pageIds})`
     const publicationPageDetailStatement = sql.statement<
         PublicationSummaryRow,
         [projectId: string, publicationIdsJson: string]
@@ -884,10 +890,7 @@ export function createPublicationReadStore(
         ${publicationDetailJoins}
         where publications.project_id = ?1
           and posts.deleted_at is null
-          and publications.id in (
-              select page_ids.value
-              from ${jsonEachTextFromSql(sql.dialect, '?2', 'page_ids')}
-          )
+          and publications.id ${pageMembership}
     `)
     const listPublicationSummaryCountsStatement = sql.statement<
         PublicationSummaryCountsRow,
