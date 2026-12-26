@@ -1,6 +1,7 @@
 // cspell:ignore chromiumapp allizom
 import { createHmac, timingSafeEqual } from 'node:crypto'
 
+import type { PostdotAuth } from '@postdot/auth'
 import type { OAuthStore } from '@postdot/db'
 
 import { readCookieValue } from '../oauth/crypto'
@@ -37,15 +38,26 @@ export function isApprovedExtension(origin: string, redirectUris: readonly strin
     )
 }
 
+/** Reads the session of Studio. A session that cannot be read refuses the frame. */
+export const studioPersonReader = (auth: PostdotAuth) => async (request: Request) =>
+    (await auth.api.getSession({ headers: request.headers }))?.user.id ?? null
+
 type Purpose = 'ticket' | 'cookie'
 
 export interface StudioFramesOptions {
     readonly store: Pick<OAuthStore, 'getGrant' | 'getClient'>
     readonly secret: string
+    /** Who is signed in to Studio in the browser that asks, or null. */
+    readonly personOf: (request: Request) => Promise<string | null>
     readonly now?: () => number
 }
 
-export function createStudioFrames({ store, secret, now = Date.now }: StudioFramesOptions) {
+export function createStudioFrames({
+    store,
+    secret,
+    personOf,
+    now = Date.now,
+}: StudioFramesOptions) {
     const signatureOf = (purpose: Purpose, payload: string) =>
         createHmac('sha256', secret).update(`studio-frame:${purpose}:${payload}`).digest()
 
@@ -56,8 +68,12 @@ export function createStudioFrames({ store, secret, now = Date.now }: StudioFram
         return `${payload}.${signatureOf(purpose, payload).toString('base64url')}`
     }
 
-    /** What was signed, while the connection it was signed for lives. */
-    async function read(purpose: Purpose, signed: string | null) {
+    /**
+     * What was signed, while the connection it was signed for lives, and never for somebody else: the
+     * extension one person approved does not hold the Studio of another. Nobody signed in yet is
+     * fine, since they may sign in there.
+     */
+    async function read(purpose: Purpose, signed: string | null, request: Request) {
         const [payload, signature, ...rest] = signed?.split('.') ?? []
         if (payload === undefined || signature === undefined || rest.length > 0) return null
         const given = Buffer.from(signature, 'base64url')
@@ -68,7 +84,9 @@ export function createStudioFrames({ store, secret, now = Date.now }: StudioFram
         ) as [string, string, number]
         if (expiresAt <= now()) return null
         const grant = await store.getGrant(grantId)
-        return grant === null || grant.revokedAt !== null
+        if (grant === null || grant.revokedAt !== null) return null
+        const person = await personOf(request)
+        return person !== null && person !== grant.userId
             ? null
             : { grantId, origin, projectId: grant.projectIds[0] }
     }
@@ -84,8 +102,8 @@ export function createStudioFrames({ store, secret, now = Date.now }: StudioFram
         },
 
         /** Trades a ticket for the value of the cookie. */
-        async open(ticket: string) {
-            const opened = await read('ticket', ticket)
+        async open(ticket: string, request: Request) {
+            const opened = await read('ticket', ticket, request)
             return opened === null
                 ? null
                 : {
@@ -100,7 +118,9 @@ export function createStudioFrames({ store, secret, now = Date.now }: StudioFram
         /** The extension that may hold the page this request asks for. */
         async originOf(request: Request): Promise<string | null> {
             const cookie = readCookieValue(request.headers.get('cookie'), studioFrameCookieName)
-            return cookie === null ? null : ((await read('cookie', cookie))?.origin ?? null)
+            return cookie === null
+                ? null
+                : ((await read('cookie', cookie, request))?.origin ?? null)
         },
     }
 }

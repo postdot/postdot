@@ -1625,10 +1625,25 @@ describe('the browser extension', () => {
             expect(cookie).toContain('HttpOnly; SameSite=Lax')
             expect(await holder(cookie.split(';')[0]!)).toEqual({ origin: extension })
             expect(await holder('')).toEqual({ origin: null })
+            const signUp = await fixture.app.handle(
+                new Request(`${baseURL}/api/auth/sign-up/email`, {
+                    method: 'POST',
+                    headers: { 'content-type': 'application/json', origin: baseURL },
+                    body: JSON.stringify({
+                        email: 'other@postdot.local',
+                        name: 'Somebody else',
+                        password: 'correct-horse-battery-staple',
+                    }),
+                })
+            )
+            const other = signUp.headers.get('set-cookie')?.split(';', 1)[0] ?? ''
+            const held = cookie.split(';')[0]!
+            expect(await holder(`${held}; ${fixture.cookie}`)).toEqual({ origin: extension })
+            expect(await holder(`${held}; ${other}`)).toEqual({ origin: null })
 
             // Another extension, a signed-in web page, and an agent that is no extension.
-            const other = `chrome-extension://${'b'.repeat(32)}`
-            expect((await ticketFor(other, { authorization })).status).toBe(403)
+            const stranger = `chrome-extension://${'b'.repeat(32)}`
+            expect((await ticketFor(stranger, { authorization })).status).toBe(403)
             expect((await ticketFor(extension, { cookie: fixture.cookie })).status).toBe(403)
             const agent = `Bearer ${await connect(redirectUri)}`
             expect((await ticketFor(extension, { authorization: agent })).status).toBe(403)

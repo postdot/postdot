@@ -20,13 +20,29 @@ const changed = () => listeners.forEach(listener => listener())
 
 let answer: (message: StudioMessage) => void = () => {}
 
-/** Starts listening, once, before Studio is drawn. */
-export async function followExtensionPanel(): Promise<void> {
-    if (!isInExtensionPanel()) return
-    const origin = await fetch('/api/extension/studio-frame')
+const holder = () =>
+    fetch('/api/extension/studio-frame')
         .then(response => response.json() as Promise<{ origin: string | null }>)
         .then(body => body.origin)
         .catch(() => null)
+
+let heldFor: string | undefined
+
+/**
+ * Whether this panel belongs to the person signed in. Somebody else may sign in inside it, and the
+ * page is not loaded again then: the server is asked once for each person.
+ */
+export async function panelIsFor(userId: string): Promise<boolean> {
+    if (!isInExtensionPanel() || heldFor === userId) return true
+    if ((await holder()) === null) return false
+    heldFor = userId
+    return true
+}
+
+/** Starts listening, once, before Studio is drawn. */
+export async function followExtensionPanel(): Promise<void> {
+    if (!isInExtensionPanel()) return
+    const origin = await holder()
     if (origin === null) return
     answer = message => window.parent.postMessage(message, origin)
     window.addEventListener('message', event => {

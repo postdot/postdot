@@ -57,6 +57,8 @@ a button of its own. One extension is let in, the one the person connected:
    sets a signed cookie and goes to Studio, on the last project of the person or one they approved.
 3. With that cookie, and as long as the connection lives, Studio answers
    `frame-ancestors <that address>`. Revoked or disconnected, it is refused again at the next page.
+   So is it when somebody else is signed in: the extension one person approved never holds the Studio of
+   another.
 
 The browser enforces the rest: it is not the cookie that lets a page in, it is the name of one
 extension in the header. An ordinary site that sends the person there changes nothing for itself.

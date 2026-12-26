@@ -51,8 +51,8 @@ export function registerExtensionRoutes<const Routes extends Record<string, unkn
                 query: Type.Object({ ticket: Type.String({ maxLength: 1_000 }) }),
                 detail,
             },
-            async ({ query, status }) => {
-                const opened = await frames.open(query.ticket)
+            async ({ query, request, status }) => {
+                const opened = await frames.open(query.ticket, request)
                 if (opened === null) return status(410, ended)
                 const start =
                     opened.projectId === undefined

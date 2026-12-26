@@ -126,7 +126,7 @@ import { createSafeProblemRecorder } from './modules/diagnostics/problem-recorde
 import { createPostdotAuthEmailDelivery } from './modules/email/delivery'
 import { createEmailSettingsService } from './modules/email/settings'
 import { createProjectExportRuntime } from './modules/exports/export-runtime'
-import { createStudioFrames } from './modules/extension/studio-frame'
+import { createStudioFrames, studioPersonReader } from './modules/extension/studio-frame'
 import { createFeedFetcher, createFeedRuntime } from './modules/feeds/feed-runtime'
 import { createGifSettingsService } from './modules/gif'
 import { createGifDownloader, gifDownloadLimits } from './modules/gif/download'
@@ -1663,6 +1663,7 @@ export async function assembleProductionApp(
                       createStudioFrames({
                           store: createOAuthStore(database),
                           secret: config.auth.secret,
+                          personOf: studioPersonReader(auth),
                       })
                   )
               )

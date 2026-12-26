@@ -40,6 +40,7 @@ import {
     resolveDashboardScopeToRemember,
 } from '@/lib/dashboard-scope'
 import { detectDefaultProjectTimeZone } from '@/lib/date-time'
+import { panelIsFor } from '@/lib/extension-panel'
 import { isChecklistVisible, onboardingChecklistQueryKey } from '@/lib/first-run-checklist'
 import { useLanguage } from '@/lib/i18n'
 import { sharePath } from '@/lib/incoming-share'
@@ -104,6 +105,11 @@ export const Route = createFileRoute('/dashboard')({
             sessionRead(authenticatedApi.getInstanceAccess()),
         ])
         if (session === null || instanceAccess === null) throw signInRedirect(location)
+        // Loaded again, the page is refused by its own headers, before anything of it is shown.
+        if (!(await panelIsFor(session.user.id))) {
+            window.location.reload()
+            await new Promise(() => {})
+        }
         // The API refuses Studio calls until a required two-factor setup is done, so the lists
         // below still wait for this answer; only the two reads above run together.
         if (instanceAccess.twoFactorSetupRequired) {

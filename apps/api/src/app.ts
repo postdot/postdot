@@ -213,7 +213,7 @@ import {
     type DiagnosticsReportService,
 } from './modules/diagnostics/report'
 import type { EmailSettingsService } from './modules/email/settings'
-import { createStudioFrames } from './modules/extension/studio-frame'
+import { createStudioFrames, studioPersonReader } from './modules/extension/studio-frame'
 import type { GifSearchClient } from './modules/gif/routes'
 import type { GifSettingsService } from './modules/gif/settings'
 import { createHealthRoutes, type HealthRoutesOptions } from './modules/health/routes'
@@ -1225,6 +1225,7 @@ function createDomainApp({
                     frames: createStudioFrames({
                         store: resolvedOAuth,
                         secret: oauthSecurity.cookieSecret,
+                        personOf: studioPersonReader(auth),
                     }),
                     ...(accountOrigins?.[0] === undefined ? {} : { studioUrl: accountOrigins[0] }),
                     secure: oauthSecurity.issuer?.startsWith('https:') === true,
