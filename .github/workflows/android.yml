@@ -30,6 +30,9 @@ on:
                 required: true
             ANDROID_KEYSTORE_PASSWORD:
                 required: true
+            # Without it the app still builds, but hears nothing while it is closed.
+            ANDROID_GOOGLE_SERVICES:
+                required: true
 
 permissions:
     contents: read
@@ -106,7 +109,7 @@ jobs:
                       -Pandroid.enableShrinkResourcesInReleaseBuilds=true
                   rm -f "$RUNNER_TEMP/postdot.keystore"
 
-            - name: Check the signature and the version
+            - name: Check the signature, the version and the notifications
               run: |
                   mkdir -p dist
                   apk="dist/postdot-android-${VERSION:-pr}.apk"
@@ -116,6 +119,9 @@ jobs:
                   "$tools/aapt2" dump badging "$apk" | head -1
                   if [ "$GITHUB_EVENT_NAME" != 'pull_request' ]; then
                       ! grep -q 'CN=Android Debug' signature.txt
+                      # 0.13.0 went out without its Firebase project, and nothing said so.
+                      "$tools/aapt2" dump resources "$apk" > resources.txt
+                      grep -q 'string/google_app_id' resources.txt
                   fi
                   (cd dist && sha256sum *.apk > "$(basename "$apk").sha256")
                   ls -lh dist
