@@ -106,7 +106,9 @@ function failureMessage(failure: string) {
     const specific = failureMessages[assistantFailureKind(failure)]
     if (specific) return specific()
     if (assistantDailyLimit(failure)) return m.assistant_daily_limit_error()
-    return assistantModelUnavailable(failure) ? m.assistant_model_unavailable_error() : m.assistant_failure()
+    return assistantModelUnavailable(failure)
+        ? m.assistant_model_unavailable_error()
+        : m.assistant_failure()
 }
 
 const actionLabels: Record<string, () => string> = {
