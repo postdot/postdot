@@ -205,6 +205,10 @@ async function setup(options: {
     }
 }
 
+// Two visitors are two full demo workspaces, seeded through the public API: about a
+// second here, several on a loaded runner.
+const twoVisitorsTimeoutMs = 20_000
+
 describe('demo configuration', () => {
     it('is inert by default and bounds the TTL', () => {
         expect(createPostdotConfig({ ...configEnv }).demo).toEqual({
@@ -288,85 +292,95 @@ describe('demo HTTP routes', () => {
         }
     })
 
-    it('keeps visitor workspaces isolated from each other', async () => {
-        const fixture = await setup({})
-        try {
-            const visitorA = await fixture.createDemoSession()
-            const visitorB = await fixture.createDemoSession()
-            expect(visitorA.body.workspace.id).not.toBe(visitorB.body.workspace.id)
+    it(
+        'keeps visitor workspaces isolated from each other',
+        async () => {
+            const fixture = await setup({})
+            try {
+                const visitorA = await fixture.createDemoSession()
+                const visitorB = await fixture.createDemoSession()
+                expect(visitorA.body.workspace.id).not.toBe(visitorB.body.workspace.id)
 
-            const projectsResponse = await fixture.request('/api/projects', {
-                cookie: visitorA.cookie,
-            })
-            const projectsBody = (await projectsResponse.json()) as {
-                projects: readonly { id: string }[]
+                const projectsResponse = await fixture.request('/api/projects', {
+                    cookie: visitorA.cookie,
+                })
+                const projectsBody = (await projectsResponse.json()) as {
+                    projects: readonly { id: string }[]
+                }
+                expect(projectsBody.projects.map(project => project.id)).not.toContain(
+                    visitorB.body.projectId
+                )
+
+                const foreignUpload = await fixture.request(
+                    `/api/projects/${visitorB.body.projectId}/media/uploads`,
+                    {
+                        cookie: visitorA.cookie,
+                        method: 'POST',
+                        body: {
+                            originalFilename: 'foreign.png',
+                            contentType: 'image/png',
+                            expectedSize: 4,
+                        },
+                    }
+                )
+                // Another visitor's project is invisible, not merely forbidden.
+                expect(foreignUpload.status).toBe(404)
+            } finally {
+                await fixture.cleanup()
             }
-            expect(projectsBody.projects.map(project => project.id)).not.toContain(
-                visitorB.body.projectId
-            )
+        },
+        twoVisitorsTimeoutMs
+    )
 
-            const foreignUpload = await fixture.request(
-                `/api/projects/${visitorB.body.projectId}/media/uploads`,
-                {
+    it(
+        'reset wipes and re-seeds only the caller workspace',
+        async () => {
+            const fixture = await setup({})
+            try {
+                const visitorA = await fixture.createDemoSession()
+                const visitorB = await fixture.createDemoSession()
+
+                const reset = await fixture.request('/api/demo/reset', {
                     cookie: visitorA.cookie,
                     method: 'POST',
-                    body: {
-                        originalFilename: 'foreign.png',
-                        contentType: 'image/png',
-                        expectedSize: 4,
-                    },
+                })
+                expect(reset.status).toBe(200)
+                const resetBody = (await reset.json()) as { projectId: string }
+                expect(resetBody.projectId).not.toBe(visitorA.body.projectId)
+
+                const projectsResponse = await fixture.request('/api/projects', {
+                    cookie: visitorA.cookie,
+                })
+                const projectsBody = (await projectsResponse.json()) as {
+                    projects: readonly { id: string }[]
                 }
-            )
-            // Another visitor's project is invisible, not merely forbidden.
-            expect(foreignUpload.status).toBe(404)
-        } finally {
-            await fixture.cleanup()
-        }
-    })
+                expect(projectsBody.projects.map(project => project.id)).toEqual([
+                    resetBody.projectId,
+                ])
 
-    it('reset wipes and re-seeds only the caller workspace', async () => {
-        const fixture = await setup({})
-        try {
-            const visitorA = await fixture.createDemoSession()
-            const visitorB = await fixture.createDemoSession()
+                const stale = await fixture.database.sql
+                    .statement<{ id: string }, [string]>('select id from projects where id = ?1')
+                    .get(visitorA.body.projectId)
+                expect(stale).toBeNull()
 
-            const reset = await fixture.request('/api/demo/reset', {
-                cookie: visitorA.cookie,
-                method: 'POST',
-            })
-            expect(reset.status).toBe(200)
-            const resetBody = (await reset.json()) as { projectId: string }
-            expect(resetBody.projectId).not.toBe(visitorA.body.projectId)
+                const visitorBProjects = await fixture.request('/api/projects', {
+                    cookie: visitorB.cookie,
+                })
+                const visitorBBody = (await visitorBProjects.json()) as {
+                    projects: readonly { id: string }[]
+                }
+                expect(visitorBBody.projects.map(project => project.id)).toContain(
+                    visitorB.body.projectId
+                )
 
-            const projectsResponse = await fixture.request('/api/projects', {
-                cookie: visitorA.cookie,
-            })
-            const projectsBody = (await projectsResponse.json()) as {
-                projects: readonly { id: string }[]
+                const anonymousReset = await fixture.request('/api/demo/reset', { method: 'POST' })
+                expect(anonymousReset.status).toBe(401)
+            } finally {
+                await fixture.cleanup()
             }
-            expect(projectsBody.projects.map(project => project.id)).toEqual([resetBody.projectId])
-
-            const stale = await fixture.database.sql
-                .statement<{ id: string }, [string]>('select id from projects where id = ?1')
-                .get(visitorA.body.projectId)
-            expect(stale).toBeNull()
-
-            const visitorBProjects = await fixture.request('/api/projects', {
-                cookie: visitorB.cookie,
-            })
-            const visitorBBody = (await visitorBProjects.json()) as {
-                projects: readonly { id: string }[]
-            }
-            expect(visitorBBody.projects.map(project => project.id)).toContain(
-                visitorB.body.projectId
-            )
-
-            const anonymousReset = await fixture.request('/api/demo/reset', { method: 'POST' })
-            expect(anonymousReset.status).toBe(401)
-        } finally {
-            await fixture.cleanup()
-        }
-    })
+        },
+        twoVisitorsTimeoutMs
+    )
 
     it('enforces the per-workspace media quota', async () => {
         const fixture = await setup({ maxWorkspaceMediaBytes: 10 })
