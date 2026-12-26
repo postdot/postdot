@@ -1,6 +1,14 @@
+import {
+    extractTargetMediaReferences,
+    readJsonPointer,
+    readPrimaryTargetText,
+    type ChannelProfileDefinition,
+} from '@postdot/core'
+
 import { callAsPerson, ConnectionError } from './connection'
 import type { Draft, DraftPicture } from './draft'
-import { keptPicture, pictureName } from './pictures'
+import type { HandoffContent, HandoffMessage } from './networks'
+import { keptPicture, largestPicture, pictureName } from './pictures'
 
 export interface Project {
     readonly id: string
@@ -11,6 +19,7 @@ export interface Channel {
     readonly id: string
     readonly name: string
     readonly profileId: string
+    readonly execution?: { readonly kind: string; readonly contractId?: string }
 }
 
 /** An answer of the server that is a refusal. */
@@ -101,7 +110,7 @@ async function sendPicture(projectId: string, picture: DraftPicture): Promise<st
 }
 
 export interface Saved {
-    readonly kind: 'draft' | 'idea'
+    readonly kind: 'draft' | 'idea' | 'published'
     /** Where Studio shows it. */
     readonly path: string
 }
@@ -148,4 +157,105 @@ export async function savePost(
         })
     )
     return { kind: 'draft', path: `/dashboard/projects/${projectId}/posts/${created.post.id}` }
+}
+
+/** A post that waits for a person to publish it, its time having come. */
+export interface DuePost {
+    readonly id: string
+    readonly postId: string
+    readonly channelId: string
+    readonly channelName: string
+    readonly postTitle: string | null
+    readonly targetContent: Readonly<Record<string, unknown>>
+}
+
+export async function listDuePosts(projectId: string): Promise<readonly DuePost[]> {
+    return (await read<{ publications: DuePost[] }>(`${inProject(projectId)}/publications/due`))
+        .publications
+}
+
+/** The first words of a post in the list, before its channel's rules are read. */
+export function contentExcerpt(content: DuePost['targetContent']): string {
+    const text = [content.headline, content.title, content.text, content.body].find(
+        value => typeof value === 'string' && value.trim() !== ''
+    )
+    return typeof text === 'string' ? text.trim().slice(0, 200) : ''
+}
+
+interface EditorAnswer {
+    readonly editor: {
+        readonly profile: { readonly profile: ChannelProfileDefinition }
+        readonly selectedTargetProfile?: { readonly profile: ChannelProfileDefinition } | null
+    }
+}
+
+const onPublication = (projectId: string, publicationId: string) =>
+    `${inProject(projectId)}/publications/${encodeURIComponent(publicationId)}`
+
+/** What the person has to publish, whatever the channel calls its fields. */
+export async function readDueContent(projectId: string, due: DuePost): Promise<HandoffContent> {
+    const { editor } = await read<EditorAnswer>(`${onPublication(projectId, due.id)}/editor`)
+    return contentOf((editor.selectedTargetProfile ?? editor.profile).profile, due)
+}
+
+export function contentOf(
+    profile: ChannelProfileDefinition,
+    due: Pick<DuePost, 'postTitle' | 'targetContent'>
+): HandoffContent {
+    const content = due.targetContent
+    const media = extractTargetMediaReferences(profile, content)
+    const message = (text: unknown, position: number | null): HandoffMessage => ({
+        text: typeof text === 'string' ? text.trim() : '',
+        media: media
+            .filter(({ threadPosition }) => threadPosition === position)
+            .map(({ assetId, accessibilityText }) => ({
+                assetId,
+                description: accessibilityText ?? '',
+            })),
+    })
+    const headline = profile.fieldBindings.find(({ semantic }) => semantic === 'headline')
+    const title = headline === undefined ? undefined : readJsonPointer(content, headline.path)
+    const titled = typeof title === 'string' && title.trim() !== ''
+    const thread = Array.isArray(content.thread) ? content.thread : []
+    return {
+        title: (titled ? title : (due.postTitle ?? '')).trim(),
+        titled,
+        messages: [
+            message(readPrimaryTargetText(profile, content), null),
+            ...thread.map((part: { text?: unknown } | null, index) => message(part?.text, index)),
+        ],
+    }
+}
+
+/** A file of the project: its type, and its bytes when `wanted` accepts them. */
+export async function readMedia(
+    projectId: string,
+    assetId: string,
+    wanted: 'pictures' | 'everything'
+): Promise<{ readonly type: string; readonly bytes: Blob | null }> {
+    const response = await callAsPerson(
+        `${inProject(projectId)}/media/${encodeURIComponent(assetId)}/content`
+    )
+    if (!response.ok) throw new ServerRefusal(response.status, '')
+    const type = response.headers.get('content-type')?.split(';')[0]?.trim() ?? ''
+    const small =
+        type.startsWith('image/') &&
+        Number(response.headers.get('content-length') ?? 0) <= largestPicture
+    if (wanted === 'pictures' && !small) {
+        await response.body?.cancel()
+        return { type, bytes: null }
+    }
+    return { type, bytes: await response.blob() }
+}
+
+/** Tells Postdot that the person published it. Nothing is sent to the network. */
+export async function recordPublished(
+    projectId: string,
+    publicationId: string,
+    externalUrl: string
+): Promise<void> {
+    await read(
+        `${onPublication(projectId, publicationId)}/publish`,
+        post(externalUrl === '' ? {} : { externalUrl })
+    )
 }

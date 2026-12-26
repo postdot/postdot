@@ -1900,6 +1900,7 @@
     "api_keys_action_manage_publications": "Siapkan dan kelola publikasi",
     "api_keys_action_approve_publications": "Setujui atau tolak publikasi",
     "api_keys_action_dispatch_publications": "Jadwalkan dan kendalikan publikasi",
+    "api_keys_action_record_publications": "Tandai postingan yang diterbitkan manual",
     "api_keys_action_share_channels": "Bagikan kanal ke proyek lain",
     "api_keys_action_manage_channels": "Kelola kanal dan aturan konten",
     "api_keys_action_manage_media": "Unggah, impor, dan kelola media",

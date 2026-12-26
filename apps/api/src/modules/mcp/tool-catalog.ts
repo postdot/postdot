@@ -1365,11 +1365,14 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
     {
         operationId: 'publishManualPublication',
         openWorld: true,
+        confirm: true,
         guidance:
             'Marks a scheduled manual publication as published by a human, before its time too.',
     },
     {
         operationId: 'undoManualPublication',
+        openWorld: true,
+        confirm: true,
         guidance:
             'Withdraws a mistaken "published" record on a manual publication; it becomes due by hand again. Nothing is deleted at the destination.',
     },

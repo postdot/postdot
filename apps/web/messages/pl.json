@@ -1989,6 +1989,7 @@
     "api_keys_action_manage_publications": "Przygotowywanie i zarządzanie publikacjami",
     "api_keys_action_approve_publications": "Zatwierdź lub odrzuć publikacje",
     "api_keys_action_dispatch_publications": "Planuj i kontroluj publikacje",
+    "api_keys_action_record_publications": "Oznaczaj posty opublikowane ręcznie",
     "api_keys_action_share_channels": "Udostępniaj kanały innym projektom",
     "api_keys_action_manage_channels": "Zarządzaj kanałami i profilami",
     "api_keys_action_manage_media": "Przesyłaj, importuj i zarządzaj mediami",

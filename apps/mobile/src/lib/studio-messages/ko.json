@@ -234,6 +234,7 @@
     "api_keys_action_read_memory": "어시스턴트 메모리 읽기",
     "api_keys_action_read_notifications_title": "알림 설정 읽기",
     "api_keys_action_read_project": "프로젝트 데이터 읽기",
+    "api_keys_action_record_publications": "직접 게시한 게시물 표시",
     "api_keys_action_refresh_analytics": "공급자 분석 새로 고침",
     "api_keys_action_remove_remote_publications": "플랫폼에서 게시된 게시물 삭제",
     "api_keys_action_share_channels": "다른 프로젝트와 채널 공유",

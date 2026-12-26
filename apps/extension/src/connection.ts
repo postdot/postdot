@@ -43,7 +43,7 @@ export const connectionKey = 'connection'
 export const addressKey = 'address'
 
 /** Never `publication:dispatch`: what this extension holds cannot publish. */
-const scope = 'project:read publication:manage media:manage offline_access'
+const scope = 'project:read publication:manage publication:record media:manage offline_access'
 
 /** Reads an address typed by the person. */
 export function serverOrigin(typed: string): string {

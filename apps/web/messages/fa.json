@@ -1901,6 +1901,7 @@
     "api_keys_action_manage_publications": "آماده‌سازی و مدیریت انتشارها",
     "api_keys_action_approve_publications": "تایید یا رد انتشارها",
     "api_keys_action_dispatch_publications": "زمان‌بندی و کنترل انتشارها",
+    "api_keys_action_record_publications": "علامت‌گذاری پست‌های منتشرشده به‌صورت دستی",
     "api_keys_action_share_channels": "اشتراک کانال‌ها با پروژه‌های دیگر",
     "api_keys_action_manage_channels": "مدیریت کانال‌ها و قواعد محتوا",
     "api_keys_action_manage_media": "بارگذاری، ورود و مدیریت رسانه",

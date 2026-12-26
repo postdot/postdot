@@ -1900,6 +1900,7 @@
     "api_keys_action_manage_publications": "เตรียมและจัดการการเผยแพร่",
     "api_keys_action_approve_publications": "อนุมัติหรือปฏิเสธการเผยแพร่",
     "api_keys_action_dispatch_publications": "ตั้งเวลาและควบคุมการนำส่ง",
+    "api_keys_action_record_publications": "ทำเครื่องหมายโพสต์ที่เผยแพร่ด้วยตนเอง",
     "api_keys_action_share_channels": "แชร์ช่องทางกับโปรเจกต์อื่น",
     "api_keys_action_manage_channels": "จัดการช่องทางและกฎเนื้อหา",
     "api_keys_action_manage_media": "อัปโหลด นำเข้า และจัดการสื่อ",

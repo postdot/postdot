@@ -1,4 +1,6 @@
 import { captureKey, pageCapture, readPage, webAddress, type Capture } from './capture'
+import { keepHandoff, savedHandoff, withPublishedPage } from './handoff'
+import { refusesScripts } from './networks'
 import { forgetPictures } from './pictures'
 import { say } from './words'
 
@@ -36,6 +38,11 @@ async function capturePage(tab: chrome.tabs.Tab, frameId = 0, selection?: string
     const id = crypto.randomUUID()
     const tabId = tab.id
     if (tabId === undefined) return
+    if (refusesScripts(tab.url)) {
+        const page = { title: tab.title, address: tab.url }
+        await leave(tab.windowId, pageCapture(page, { id, tabId, selection }))
+        return
+    }
     try {
         const [result] = await chrome.scripting.executeScript({
             target: { tabId, frameIds: [frameId] },
@@ -47,15 +54,28 @@ async function capturePage(tab: chrome.tabs.Tab, frameId = 0, selection?: string
     }
 }
 
+/** Once the composer was opened, the icon points at the published post. Else it brings the page in. */
+async function pressed(tab: chrome.tabs.Tab) {
+    const handoff = await savedHandoff(tab.windowId)
+    if (handoff?.started) {
+        await keepHandoff(tab.windowId, withPublishedPage(handoff, tab.url))
+        return
+    }
+    await keepHandoff(tab.windowId, null)
+    await capturePage(tab)
+}
+
 chrome.action.onClicked.addListener(tab => {
     // First, and without waiting: the browser opens the panel only during the press itself.
     void chrome.sidePanel.open({ windowId: tab.windowId })
-    void capturePage(tab)
+    void pressed(tab)
 })
 
 chrome.contextMenus.onClicked.addListener((info, tab) => {
     if (tab?.id === undefined) return
     void chrome.sidePanel.open({ windowId: tab.windowId })
+    // The menu says it adds to a post, so the post being written comes back.
+    void keepHandoff(tab.windowId, null)
     if (info.menuItemId !== 'picture') {
         void capturePage(tab, info.frameId, info.selectionText)
         return

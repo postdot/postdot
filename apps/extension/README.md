@@ -1,6 +1,8 @@
 # Postdot in the browser
 
-Keeps a page, a selection or a picture as a draft or an idea in your own Postdot. What it may do,
+Keeps a page, a selection or a picture as a draft or an idea in your own Postdot. For a post you
+publish by hand, it opens the network's composer already filled (X and daily.dev), then records that
+you published it. You always press the network's own button. What it may do,
 and why, is in [SPEC-031](../../.autonomos/specs/SPEC-031-browser-extension.md).
 
 It is not in the Chrome Web Store yet. To load it in Chrome, Edge, Brave or another Chromium:

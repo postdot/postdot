@@ -1788,6 +1788,7 @@
     "api_keys_action_manage_publications": "Preparar e gerenciar publicações",
     "api_keys_action_approve_publications": "Aprovar ou rejeitar publicações",
     "api_keys_action_dispatch_publications": "Agendar e controlar publicações",
+    "api_keys_action_record_publications": "Marcar posts publicados à mão",
     "api_keys_action_share_channels": "Compartilhar canais com outros projetos",
     "api_keys_action_manage_channels": "Gerenciar canais e regras",
     "api_keys_action_manage_media": "Enviar, importar e gerenciar mídia",

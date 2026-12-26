@@ -235,6 +235,7 @@
     "api_keys_action_read_memory": "Leggere la memoria del tuo assistente",
     "api_keys_action_read_notifications_title": "Leggere le tue impostazioni di notifica",
     "api_keys_action_read_project": "Leggere i dati del progetto",
+    "api_keys_action_record_publications": "Segnare i post pubblicati a mano",
     "api_keys_action_refresh_analytics": "Aggiornare le statistiche dei provider",
     "api_keys_action_remove_remote_publications": "Eliminare i post pubblicati sulle piattaforme",
     "api_keys_action_share_channels": "Condividere i canali con altri progetti",

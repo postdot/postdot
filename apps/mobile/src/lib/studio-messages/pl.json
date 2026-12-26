@@ -236,6 +236,7 @@
     "api_keys_action_read_memory": "Odczytaj swoją pamięć Asystenta",
     "api_keys_action_read_notifications_title": "Odczytaj swoje ustawienia powiadomień",
     "api_keys_action_read_project": "Przeczytaj dane projektu",
+    "api_keys_action_record_publications": "Oznaczaj posty opublikowane ręcznie",
     "api_keys_action_refresh_analytics": "Odśwież statystyki dostawców",
     "api_keys_action_remove_remote_publications": "Usuwaj opublikowane posty na platformach",
     "api_keys_action_share_channels": "Udostępniaj kanały innym projektom",

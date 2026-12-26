@@ -236,6 +236,7 @@
     "api_keys_action_read_memory": "Читать память вашего ассистента",
     "api_keys_action_read_notifications_title": "Читать ваши настройки уведомлений",
     "api_keys_action_read_project": "Читать данные проекта",
+    "api_keys_action_record_publications": "Отмечать посты, опубликованные вручную",
     "api_keys_action_refresh_analytics": "Обновлять аналитику провайдера",
     "api_keys_action_remove_remote_publications": "Удалять опубликованные посты на платформах",
     "api_keys_action_share_channels": "Делиться каналами с другими проектами",

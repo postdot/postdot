@@ -238,6 +238,7 @@
     "api_keys_action_read_memory": "قراءة ذاكرة المساعد الخاصة بك",
     "api_keys_action_read_notifications_title": "اقرأ إعدادات إشعاراتك",
     "api_keys_action_read_project": "قراءة بيانات المشروع",
+    "api_keys_action_record_publications": "تعليم المنشورات المنشورة يدويًا",
     "api_keys_action_refresh_analytics": "تحديث تحليلات المزوّد",
     "api_keys_action_remove_remote_publications": "حذف المنشورات المنشورة على المنصات",
     "api_keys_action_share_channels": "مشاركة القنوات مع مشاريع أخرى",

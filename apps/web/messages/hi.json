@@ -1901,6 +1901,7 @@
     "api_keys_action_manage_publications": "पब्लिकेशन तैयार करें और प्रबंधित करें",
     "api_keys_action_approve_publications": "पब्लिकेशन मंज़ूर या अस्वीकार करें",
     "api_keys_action_dispatch_publications": "पब्लिकेशन शेड्यूल करें और डिलीवरी नियंत्रित करें",
+    "api_keys_action_record_publications": "हाथ से प्रकाशित पोस्ट चिह्नित करें",
     "api_keys_action_share_channels": "चैनल दूसरे प्रोजेक्ट के साथ साझा करें",
     "api_keys_action_manage_channels": "चैनल और कंटेंट नियम प्रबंधित करें",
     "api_keys_action_manage_media": "मीडिया अपलोड, आयात और प्रबंधित करें",

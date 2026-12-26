@@ -234,6 +234,7 @@
     "api_keys_action_read_memory": "Baca memori Asisten Anda",
     "api_keys_action_read_notifications_title": "Baca pengaturan notifikasi Anda",
     "api_keys_action_read_project": "Baca data proyek",
+    "api_keys_action_record_publications": "Tandai postingan yang diterbitkan manual",
     "api_keys_action_refresh_analytics": "Muat ulang analitik penyedia",
     "api_keys_action_remove_remote_publications": "Hapus postingan terbit di platform",
     "api_keys_action_share_channels": "Bagikan kanal ke proyek lain",

@@ -1903,6 +1903,7 @@
     "api_keys_action_manage_publications": "Prepare and manage publications",
     "api_keys_action_approve_publications": "Approve or reject publications",
     "api_keys_action_dispatch_publications": "Schedule and control publications",
+    "api_keys_action_record_publications": "Mark posts published by hand",
     "api_keys_action_share_channels": "Share channels with other projects",
     "api_keys_action_manage_channels": "Manage channels and profiles",
     "api_keys_action_manage_media": "Upload, import, and manage media",

@@ -15,6 +15,7 @@ const projectCapabilities: readonly UserApiKeyCapability[] = [
     'publication:manage',
     'publication:approve',
     'publication:dispatch',
+    'publication:record',
     'publication:delete',
     'publication:permanently_delete',
     'publication:remove_remote',
@@ -68,6 +69,8 @@ export function capabilityLabel(capability: UserApiKeyCapability) {
             return m.api_keys_action_approve_publications()
         case 'publication:dispatch':
             return m.api_keys_action_dispatch_publications()
+        case 'publication:record':
+            return m.api_keys_action_record_publications()
         case 'publication:delete':
             return m.api_keys_action_delete_posts()
         case 'publication:permanently_delete':

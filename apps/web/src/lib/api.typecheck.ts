@@ -269,6 +269,7 @@ export type InferredUserApiKeyContracts = [
             | 'project:read'
             | 'publication:manage'
             | 'publication:dispatch'
+            | 'publication:record'
             | 'publication:delete'
             | 'publication:permanently_delete'
             | 'publication:remove_remote'

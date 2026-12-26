@@ -234,6 +234,7 @@
     "api_keys_action_read_memory": "अपनी सहायक स्मृति पढ़ें",
     "api_keys_action_read_notifications_title": "अपनी अधिसूचना सेटिंग्स पढ़ें",
     "api_keys_action_read_project": "प्रोजेक्ट डेटा पढ़ें",
+    "api_keys_action_record_publications": "हाथ से प्रकाशित पोस्ट चिह्नित करें",
     "api_keys_action_refresh_analytics": "प्रदाता विश्लेषण रीफ़्रेश करें",
     "api_keys_action_remove_remote_publications": "प्लैटफ़ॉर्म पर प्रकाशित पोस्ट हटाएँ",
     "api_keys_action_share_channels": "चैनल दूसरे प्रोजेक्ट के साथ साझा करें",

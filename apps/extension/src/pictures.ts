@@ -1,4 +1,5 @@
 import { webAddress } from './capture'
+import { refusesScripts } from './networks'
 
 /**
  * The pictures of the post being written. Their bytes wait in the extension's own cache, out of
@@ -68,7 +69,20 @@ export async function takePicture(input: {
     readonly frameId: number
     readonly source: string
 }): Promise<{ readonly bytes: Blob } | { readonly remote: string } | null> {
-    const fromPage = await chrome.scripting
+    const site = await chrome.tabs.get(input.tabId).catch(() => undefined)
+    const fromPage = refusesScripts(site?.url) ? null : await readFromPage(input)
+    if (fromPage !== null) return { bytes: fromPage }
+    const remote = webAddress(input.source)
+    return remote === '' ? null : { remote }
+}
+
+/** Its bytes, read with the person's session on that site. */
+function readFromPage(input: {
+    readonly tabId: number
+    readonly frameId: number
+    readonly source: string
+}): Promise<Blob | null> {
+    return chrome.scripting
         .executeScript({
             target: { tabId: input.tabId, frameIds: [input.frameId] },
             func: readPictureInPage,
@@ -76,9 +90,6 @@ export async function takePicture(input: {
         })
         .then(([result]) => pictureFromPage(result?.result))
         .catch(() => null)
-    if (fromPage !== null) return { bytes: fromPage }
-    const remote = webAddress(input.source)
-    return remote === '' ? null : { remote }
 }
 
 /** A file name the media library can show. */
