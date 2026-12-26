@@ -160,9 +160,7 @@ function ConnectionForm({
                   : '',
             model.trainsOnData ? say('assistant_model_trains_label') : '',
             model.limitedRegions ? say('assistant_model_regions_label') : '',
-        ]
-            .filter(fact => fact !== '')
-            .join(' · ')
+        ].filter(fact => fact !== '')
 
     async function run(kind: 'save' | 'test', work: () => Promise<void>) {
         setPending(kind)
@@ -390,7 +388,7 @@ function ConnectionForm({
                                                 ? say('assistant_catalog_added')
                                                 : say('assistant_catalog_add'),
                                             name,
-                                            ...(facts === '' ? [] : [facts]),
+                                            ...facts,
                                         ].join(', ')}
                                         disabled={
                                             added || form.models.length >= maxConnectionModels
@@ -428,15 +426,25 @@ function ConnectionForm({
                                                     {id}
                                                 </Text>
                                             )}
-                                            {facts === '' ? null : (
-                                                <Text
+                                            {facts.length === 0 ? null : (
+                                                <View
                                                     style={{
-                                                        color: theme.muted,
-                                                        fontFamily: fontFor(400, locale),
-                                                        fontSize: 13,
+                                                        flexDirection: 'row',
+                                                        flexWrap: 'wrap',
+                                                        columnGap: 12,
                                                     }}>
-                                                    {facts}
-                                                </Text>
+                                                    {facts.map(fact => (
+                                                        <Text
+                                                            key={fact}
+                                                            style={{
+                                                                color: theme.muted,
+                                                                fontFamily: fontFor(400, locale),
+                                                                fontSize: 13,
+                                                            }}>
+                                                            {fact}
+                                                        </Text>
+                                                    ))}
+                                                </View>
                                             )}
                                         </View>
                                         <SolarIcon

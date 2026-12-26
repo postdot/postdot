@@ -1,3 +1,4 @@
+import type * as PiAi from '@earendil-works/pi-ai'
 import type { Api, Model, Models, Provider } from '@earendil-works/pi-ai'
 
 import {
@@ -54,7 +55,7 @@ async function catalogProvider(kind: CatalogKind) {
     }
 }
 
-type Pi = typeof import('@earendil-works/pi-ai')
+type Pi = typeof PiAi
 
 function reasoningLevelsOf(ai: Pi, model: Model<Api>): readonly AssistantReasoningLevel[] {
     const supported = model.reasoning ? ai.getSupportedThinkingLevels(model) : []

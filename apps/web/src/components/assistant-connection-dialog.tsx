@@ -603,7 +603,11 @@ function CatalogFacts({ model }: { readonly model: AssistantCatalogEntry }) {
         model.limitedRegions ? m.assistant_model_regions_label() : null,
     ].filter(fact => fact !== null)
     return facts.length === 0 ? null : (
-        <span className="block text-muted-foreground">{facts.join(' · ')}</span>
+        <span className="flex flex-wrap gap-x-3 text-muted-foreground">
+            {facts.map(fact => (
+                <span key={fact}>{fact}</span>
+            ))}
+        </span>
     )
 }
 
