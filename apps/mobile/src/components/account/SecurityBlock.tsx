@@ -9,10 +9,11 @@ import { SolarIcon } from '../Icon'
 import { GroupedSection } from '../primitives/GroupedSection'
 import { MenuRow } from '../primitives/MenuRow'
 import { SettingsRow } from '../primitives/SettingsRow'
+import { PasskeyRows } from './PasskeyRows'
 import { PasswordSheet } from './PasswordSheet'
 import { BackupCodesSheet, TwoFactorOffSheet, TwoFactorSetupSheet } from './TwoFactorSheets'
 
-/** The password and the second step. Absent for somebody who signed in with an API key. */
+/** The password, the second step and the passkeys. Absent for somebody who signed in with an API key. */
 export function SecurityBlock() {
     const { say, theme, connection } = useApp()
     const [opened, setOpened] = useState<'password' | 'set-up' | 'codes' | 'off' | null>(null)
@@ -77,6 +78,7 @@ export function SecurityBlock() {
                         onPress={() => setOpened('set-up')}
                     />
                 )}
+                <PasskeyRows connection={connection!} />
             </GroupedSection>
             {opened === 'password' ? <PasswordSheet onClose={close} /> : null}
             {opened === 'set-up' ? (

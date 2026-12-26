@@ -1,6 +1,6 @@
-import { createHmac, randomUUID } from 'node:crypto'
+import { createHash, createHmac, randomBytes, randomUUID } from 'node:crypto'
 
-import { expect, type Page, test } from '@playwright/test'
+import { expect, type Page, request, test } from '@playwright/test'
 
 import en from '../apps/web/messages/en.json' with { type: 'json' }
 import { startFakeOidcProvider } from '../packages/auth/src/testing'
@@ -10,6 +10,55 @@ import { renderCatalogMessage } from './support/catalog'
 // when one method is missing (SPEC-015, AUTH-702): a passkey, an authenticator app with backup
 // codes, email recovery that the installation has not configured yet, and single sign-on an
 // administrator turns on in Studio while people are already signed in.
+
+/** A device of its own that confirms every passkey at once. */
+async function addVirtualAuthenticator(page: Page) {
+    const cdp = await page.context().newCDPSession(page)
+    await cdp.send('WebAuthn.enable')
+    await cdp.send('WebAuthn.addVirtualAuthenticator', {
+        options: {
+            protocol: 'ctap2',
+            transport: 'internal',
+            hasResidentKey: true,
+            hasUserVerification: true,
+            isUserVerified: true,
+            automaticPresenceSimulation: true,
+        },
+    })
+}
+
+/** What the phone app does around the browser: it keeps a secret, and trades a code for a session. */
+function phoneApp(origin: string) {
+    const secret = randomBytes(32).toString('base64url')
+    return {
+        challenge: createHash('sha256').update(secret).digest('base64url'),
+        finish: async (code: string) => {
+            const phone = await request.newContext({
+                baseURL: origin,
+                extraHTTPHeaders: { origin },
+                ignoreHTTPSErrors: true,
+            })
+            const answer = await phone.post('/api/auth/app-sign-in/finish', {
+                data: { code, codeVerifier: secret },
+            })
+            const session = await phone.get('/api/auth/get-session')
+            const user = ((await session.json()) as { user?: { email: string } } | null)?.user
+            await phone.dispose()
+            return { status: answer.status(), email: user?.email }
+        },
+    }
+}
+
+/** Presses the button that lets the app in, and gives the code the browser hands to the app. */
+async function letAppIn(page: Page): Promise<string> {
+    const approved = page.waitForResponse('**/api/auth/app-sign-in/approve')
+    await page.getByRole('button', { name: en.app_sign_in_approve_button, exact: true }).click()
+    const { code } = (await (await approved).json()) as { code: string }
+    await expect(
+        page.getByRole('button', { name: en.app_hand_off_open_button, exact: true })
+    ).toBeVisible()
+    return code
+}
 
 test('adds a passkey, signs in with it, then removes it', async ({
     page,
@@ -25,18 +74,7 @@ test('adds a passkey, signs in with it, then removes it', async ({
     const at = (path: string) => new URL(path, origin).href
     await page.addInitScript(() => localStorage.setItem('PARAGLIDE_LOCALE', 'en'))
 
-    const cdp = await page.context().newCDPSession(page)
-    await cdp.send('WebAuthn.enable')
-    await cdp.send('WebAuthn.addVirtualAuthenticator', {
-        options: {
-            protocol: 'ctap2',
-            transport: 'internal',
-            hasResidentKey: true,
-            hasUserVerification: true,
-            isUserVerified: true,
-            automaticPresenceSimulation: true,
-        },
-    })
+    await addVirtualAuthenticator(page)
 
     const email = `passkey-${randomUUID()}@example.test`
     expect(
@@ -72,6 +110,51 @@ test('adds a passkey, signs in with it, then removes it', async ({
     await page.getByRole('menuitem', { name: en.passkeys_remove, exact: true }).click()
     await dialog.getByRole('button', { name: en.passkeys_remove, exact: true }).click()
     await expect(security.locator('[data-passkey-row]')).toHaveCount(0)
+})
+
+test('gives the phone app a passkey, then signs the app in with it', async ({
+    page,
+    browserName,
+    baseURL,
+}) => {
+    test.skip(browserName !== 'chromium', 'The virtual authenticator is a Chromium feature.')
+    test.setTimeout(90_000)
+    const origin = new URL(baseURL!)
+    test.skip(origin.protocol !== 'http:', 'The TLS proxy run keeps its own certificate host.')
+    origin.hostname = 'localhost'
+    const at = (path: string) => new URL(path, origin).href
+    await page.addInitScript(() => localStorage.setItem('PARAGLIDE_LOCALE', 'en'))
+    await addVirtualAuthenticator(page)
+
+    const email = `phone-passkey-${randomUUID()}@example.test`
+    const password = 'phone-passkey-password'
+    expect(
+        (
+            await page.request.post(at('/api/auth/sign-up/email'), {
+                data: { name: 'Phone person', email, password },
+            })
+        ).status()
+    ).toBe(200)
+    await page.context().clearCookies()
+
+    // The app opens this page. The browser knows nobody yet, so signing in comes first.
+    await page.goto(at('/app-passkey?name=Pixel%209'))
+    await page.getByLabel(en.auth_email, { exact: true }).fill(email)
+    await page.getByLabel(en.auth_password, { exact: true }).fill(password)
+    await page.getByRole('button', { name: en.auth_sign_in_button, exact: true }).click()
+    await expect(page.getByLabel(en.passkeys_name_label, { exact: true })).toHaveValue('Pixel 9')
+    await expect(page.getByText(email)).toBeVisible()
+    await page.getByRole('button', { name: en.common_continue, exact: true }).click()
+    await expect(page.getByRole('heading', { name: en.passkeys_added })).toBeVisible()
+
+    // From a browser without a session, the way chosen in the app starts by itself.
+    await page.context().clearCookies()
+    const app = phoneApp(origin.origin)
+    await page.goto(at(`/app-sign-in?challenge=${app.challenge}&with=passkey`))
+    await expect(page.getByText(email)).toBeVisible()
+    const code = await letAppIn(page)
+    expect(await app.finish(code)).toEqual({ status: 200, email })
+    expect((await app.finish(code)).status).toBe(400)
 })
 
 // Folded from two-factor.spec.ts.
@@ -217,6 +300,7 @@ test('explains when email password recovery is not configured', async ({ page })
 test('configures single sign-on in Studio and signs in through the provider', async ({
     page,
     browser,
+    baseURL,
 }) => {
     test.setTimeout(90_000)
     const provider = await startFakeOidcProvider()
@@ -264,7 +348,15 @@ test('configures single sign-on in Studio and signs in through the provider', as
                     exact: true,
                 })
                 .click()
-            await expect(signIn).toHaveURL(/\/dashboard/u)
+            await expect(signIn).toHaveURL(url => url.pathname.startsWith('/dashboard'))
+            expect(new URL(signIn.url()).origin).toBe(new URL(baseURL!).origin)
+
+            // The phone app asks for the same provider: its browser goes there and back alone.
+            await visitor.clearCookies()
+            const app = phoneApp(new URL(baseURL!).origin)
+            await signIn.goto(`/app-sign-in?challenge=${app.challenge}&with=sso`)
+            await expect(signIn.getByText(email)).toBeVisible()
+            expect(await app.finish(await letAppIn(signIn))).toEqual({ status: 200, email })
         } finally {
             await visitor.close()
         }

@@ -697,6 +697,17 @@ export async function signInWithCode(
     return signedIn(answer, email)
 }
 
+/** The code Studio gave in the browser, with the secret that asked for it, opens a session. */
+export async function finishBrowserSignIn(
+    serverUrl: string,
+    code: string,
+    codeVerifier: string,
+    fetcher: Fetcher = fetch
+): Promise<EmailSignInResult> {
+    const body = { code, codeVerifier }
+    return signedIn(await postAuth(serverUrl, 'app-sign-in/finish', body, null, fetcher), '')
+}
+
 export async function signOut(
     serverUrl: string,
     credentials: MobileCredentials,

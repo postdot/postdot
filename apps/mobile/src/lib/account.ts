@@ -91,6 +91,40 @@ export async function sendEmailVerification(connection: Connection, email: strin
     await post(connection, 'send-verification-email', { email, callbackURL: connection.serverUrl })
 }
 
+export interface Passkey {
+    readonly id: string
+    readonly name?: string | null
+    readonly createdAt: string | number
+}
+
+export const listPasskeys = async (connection: Connection) =>
+    (await sharedJson(connection, '/api/auth/passkey/list-user-passkeys', {
+        method: 'GET',
+    })) as readonly Passkey[]
+
+export const renamePasskey = (connection: Connection, id: string, name: string) =>
+    post(connection, 'passkey/update-passkey', { id, name })
+
+export const removePasskey = (connection: Connection, id: string) =>
+    post(connection, 'passkey/delete-passkey', { id })
+
+/** The link of the email opens Studio, which asks for the new password. */
+export async function askPasswordReset(
+    serverUrl: string,
+    studioUrl: string,
+    email: string,
+    fetcher: typeof fetch = fetch
+): Promise<void> {
+    const body = { email, redirectTo: `${studioUrl}/reset-password` }
+    await postAuth(serverUrl, 'request-password-reset', body, null, fetcher)
+}
+
+export function resetProblem(error: unknown): StudioMessageKey {
+    return error instanceof MobileApiError && error.code === 'RESET_PASSWORD_DISABLED'
+        ? studioKey('auth_password_reset_unavailable')
+        : studioKey('api_action_unfinished')
+}
+
 /** The key inside an `otpauth:` address, for an app that takes it by hand. */
 export const setupKey = (address: string): string =>
     decodeURIComponent(/[?&]secret=([^&]+)/u.exec(address)?.[1] ?? '')
