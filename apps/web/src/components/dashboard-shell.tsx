@@ -388,9 +388,11 @@ export function DashboardShell({
                     workspaceName={global.workspaceName}
                     workspaces={global.workspaces}
                 />
-                <div className="px-3 pb-2 md:hidden">
-                    <AssistantModeSwitch />
-                </div>
+                {isInExtensionPanel() ? null : (
+                    <div className="px-3 pb-2 md:hidden">
+                        <AssistantModeSwitch />
+                    </div>
+                )}
                 {workspace.phonePage && (
                     <div className="bg-surface-background px-3 pt-2">
                         <Button variant="ghost" size="sm" onClick={workspace.closeBeside}>
@@ -410,7 +412,10 @@ export function DashboardShell({
                             ? 'bg-surface-canvas '
                             : 'bg-surface-background ') +
                         (workspace.showConversation || boundedEffective
-                            ? 'h-[calc(100dvh-6.125rem)] min-h-0 flex-none overflow-clip md:h-[calc(100dvh-3.5rem)]'
+                            ? 'min-h-0 flex-none overflow-clip md:h-[calc(100dvh-3.5rem)] ' +
+                              (isInExtensionPanel()
+                                  ? 'h-[calc(100dvh-3rem)]'
+                                  : 'h-[calc(100dvh-6.125rem)]')
                             : 'flex-1')
                     }>
                     <div

@@ -534,7 +534,7 @@ export function AssistantConversation({
                     </div>
                 ) : null}
                 {showUsageWidget && state.usage ? (
-                    <div className="flex shrink-0 items-center">
+                    <div className="flex shrink-0 items-center @max-[300px]/composer:hidden">
                         <AssistantContextWidget usage={state.usage} />
                     </div>
                 ) : null}

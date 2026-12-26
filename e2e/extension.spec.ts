@@ -460,6 +460,21 @@ test('lends one tab to the Assistant, which asks before it presses a button', as
             )
         ).toBeVisible()
         await captureEvidenceScreenshot(panel, testInfo, 'extension-lent.png')
+        // Nothing overlaps nor runs over at the width of a narrow sidebar.
+        for (const width of [264, 288, 380]) {
+            await panel.setViewportSize({ width, height: 760 })
+            for (const row of ['[data-assistant-toolbar]', '[data-dashboard-header]'])
+                await expect(async () => {
+                    const buttons = await assistant.locator(`${row} button:visible`).all()
+                    const boxes = await Promise.all(buttons.map(button => button.boundingBox()))
+                    const placed = boxes
+                        .filter(box => box !== null)
+                        .toSorted((one, other) => one.x - other.x)
+                    expect(placed.length).toBeGreaterThan(2)
+                    for (const [at, box] of placed.entries())
+                        expect(box.x + box.width).toBeLessThanOrEqual(placed[at + 1]?.x ?? width)
+                }).toPass({ timeout: 5_000 })
+        }
         expect((await new AxeBuilder({ page: panel }).analyze()).violations).toEqual([])
 
         // What the person points at in the page goes into their question.

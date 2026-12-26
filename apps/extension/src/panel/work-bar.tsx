@@ -117,7 +117,7 @@ export function WorkBar({
         </DropdownMenu>
     )
     const row = (content: ReactNode, below?: ReactNode) => (
-        <section role="status" className="shrink-0 bg-surface-inset px-3.5 py-2">
+        <section role="status" className="shrink-0 bg-surface-inset px-3 py-1">
             <div className="flex min-h-7 items-center gap-2 text-sm">
                 {content}
                 {menu}
@@ -134,12 +134,10 @@ export function WorkBar({
         return row(
             <>
                 {dot('bg-state-published')}
-                <span className="grid min-w-0 flex-1">
-                    <bdi className="truncate font-medium">{new URL(lent.origin).host}</bdi>
-                    {inFront ? (
-                        <span className="text-xs text-muted-foreground">{say('lent_frame')}</span>
-                    ) : null}
-                </span>
+                <bdi aria-hidden="true" className="min-w-0 flex-1 truncate font-medium">
+                    {new URL(lent.origin).host}
+                </bdi>
+                <span className="sr-only">{say('lent_title', new URL(lent.origin).host)}</span>
                 {inFront ? null : (
                     <Button
                         size="sm"

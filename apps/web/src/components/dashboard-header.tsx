@@ -10,6 +10,7 @@ import {
     DropdownMenuTrigger,
 } from '@postdot/ui/components/dropdown-menu'
 import { SidebarTrigger, useSidebar } from '@postdot/ui/components/sidebar'
+import { cn } from '@postdot/ui/lib/utils'
 import { BotIcon } from '@solar-icons/react/linear/bot'
 import { CheckIcon } from '@solar-icons/react/linear/check'
 import { ListIcon } from '@solar-icons/react/linear/list'
@@ -22,6 +23,7 @@ import { Link, useLocation, useNavigate } from '@tanstack/react-router'
 import type { FormEvent } from 'react'
 
 import { useAgentConnect } from '@/components/agent-connect'
+import { CompactAssistantModeSwitch } from '@/components/assistant-workspace-controls'
 import { DashboardProjectContext } from '@/components/dashboard-project-context'
 import { DashboardSearch } from '@/components/dashboard-search'
 import { DemoModeBanner } from '@/components/demo-mode-banner'
@@ -41,6 +43,7 @@ import type {
     Session,
     WorkspaceListItem,
 } from '@/lib/api'
+import { isInExtensionPanel } from '@/lib/extension-panel'
 import { canUseFirstRunChecklist } from '@/lib/first-run-checklist'
 import { useLanguage } from '@/lib/i18n'
 import { useTheme } from '@/lib/theme'
@@ -115,13 +118,17 @@ export function DashboardHeader({
     const canUseGuide = canUseFirstRunChecklist({ projectId, projectRole })
     const { theme: chosenTheme, setTheme } = useTheme()
     const { open, openMobile, isMobile } = useSidebar()
+    const compact = isMobile && isInExtensionPanel()
     const menuLabel = (isMobile ? openMobile : open) ? m.nav_hide_menu() : m.nav_show_menu()
     const selectedTheme = selectedThemeOption(chosenTheme)
     return (
         <header
             data-dashboard-header="true"
-            className="sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between gap-2 bg-surface-canvas px-4 ps-2 sm:gap-4 sm:px-6 sm:ps-2 lg:px-8 lg:ps-2">
-            <div className="flex min-w-0 flex-1 items-center gap-2">
+            className={cn(
+                'sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between gap-2 bg-surface-canvas px-4 ps-2 sm:gap-4 sm:px-6 sm:ps-2 lg:px-8 lg:ps-2',
+                compact && 'h-12 gap-1 px-2'
+            )}>
+            <div className={cn('flex min-w-0 flex-1 items-center gap-2', compact && 'gap-1')}>
                 <SidebarTrigger label={menuLabel} size="icon" />
                 <DashboardProjectContext
                     canCreateWorkspace={canCreateWorkspace}
@@ -145,6 +152,7 @@ export function DashboardHeader({
             </div>
 
             <div className="flex shrink-0 items-center gap-1">
+                {compact ? <CompactAssistantModeSwitch /> : null}
                 {/* A phone header drops the guide, whose card reopens from the account menu.
                     The update notice keeps its own phone form: its panel opens from the
                     header, not from the drawer, and it is an admin's only sight of a
@@ -159,17 +167,23 @@ export function DashboardHeader({
                 )}
                 <DemoModeBanner />
                 <UpdateNotice isInstanceAdmin={isInstanceAdmin} />
-                <DashboardSearch
-                    projectId={projectId}
-                    projectRole={projectRole}
-                    workspaceId={workspaceId}
-                />
+                {/* In the narrowest panels of the extension, the project and the Assistant come
+                    first: these two return as soon as there is room. */}
+                <div className={compact ? 'max-[399px]:hidden' : 'contents'}>
+                    <DashboardSearch
+                        projectId={projectId}
+                        projectRole={projectRole}
+                        workspaceId={workspaceId}
+                    />
+                </div>
                 {/* Notifications stay in the header at every width: their panel is dismissed
                     on arrival when it is opened from inside the modal drawer. */}
-                <NotificationInbox
-                    projectId={isUserPreferences ? null : projectId}
-                    projects={projects}
-                />
+                <div className={compact ? 'max-[339px]:hidden' : 'contents'}>
+                    <NotificationInbox
+                        projectId={isUserPreferences ? null : projectId}
+                        projects={projects}
+                    />
+                </div>
                 <DropdownMenu>
                     <DropdownMenuTrigger
                         render={

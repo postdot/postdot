@@ -31,6 +31,8 @@ client.
   site it asks once: "Let the Assistant work on forum.example?". On a site already allowed, the press on
   the icon is enough.
 - The tab gets a frame and the icon a badge while the Assistant may use it.
+- In the panel the header of Studio is a single row, with the choice between Studio and the Assistant in
+  it. Search and notifications appear when there is room; the menu of the bar opens the whole Studio.
 - Studio knows where it is: it opens on the Assistant and offers what can be done on that page. A
   conversation left for more than half an hour gives way to a new one, since another page is another
   subject.

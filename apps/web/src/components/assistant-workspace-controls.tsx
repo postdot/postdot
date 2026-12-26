@@ -19,6 +19,9 @@ import * as m from '@/paraglide/messages.js'
 const modeClass =
     'relative z-10 flex-1 text-muted-foreground transition-colors duration-(--duration-fast) hover:bg-transparent hover:text-foreground/80 aria-pressed:bg-transparent aria-pressed:text-foreground'
 
+const compactModeClass =
+    'relative text-muted-foreground hover:text-foreground aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-surface'
+
 export function AssistantModeSwitch() {
     const workspace = useAssistantWorkspace()
     const assistantSelected = workspace.assistant && !workspace.phonePage
@@ -58,6 +61,45 @@ export function AssistantModeSwitch() {
                     </span>
                 )}
             </Button>
+        </div>
+    )
+}
+
+/** The same choice in the header of a very narrow Studio, beside the project. */
+export function CompactAssistantModeSwitch() {
+    const workspace = useAssistantWorkspace()
+    const assistantSelected = workspace.assistant && !workspace.phonePage
+    const approvals = workspace.state.approvals.length
+    return (
+        <div className="flex shrink-0 rounded-md bg-muted p-0.5">
+            <IconButton
+                label={m.release_studio()}
+                aria-pressed={!assistantSelected}
+                className={compactModeClass}
+                variant="ghost"
+                size="icon-sm"
+                onClick={() => void workspace.showStudio()}>
+                <Widget2Icon aria-hidden="true" />
+            </IconButton>
+            <IconButton
+                label={
+                    approvals === 0
+                        ? m.assistant_title()
+                        : `${m.assistant_title()}. ${m.assistant_pending_approvals({ count: formatMessageNumber(approvals) })}`
+                }
+                aria-pressed={assistantSelected}
+                className={compactModeClass}
+                variant="ghost"
+                size="icon-sm"
+                onClick={workspace.showAssistant}>
+                <BotIcon aria-hidden="true" />
+                {approvals > 0 && (
+                    <span
+                        aria-hidden="true"
+                        className="absolute end-1 top-1 size-1.5 rounded-full bg-primary"
+                    />
+                )}
+            </IconButton>
         </div>
     )
 }
