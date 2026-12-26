@@ -7,4 +7,5 @@
   the migration, SQLite and PostgreSQL).
 - Tried on a disposable server whose `opencode.ai` was a script serving the real public lists: Studio
   form and picker, a conversation with a tool, API, CLI and MCP.
-- Not tried: the real service with a key, and the phone on an emulator.
+- Tried on the phone (emulator): the form with both entries, and the picker.
+- Not tried: the real service with a key.
