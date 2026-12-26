@@ -27,7 +27,7 @@ MCP clients and the Postdot CLI can sign in without a copied key:
 
 OAuth connections can receive `project:read` and `publication:manage`, with
 `publication:dispatch` as an optional extra. A client that asks for them by name
-can also receive `media:manage` and `publication:record`. They cannot manage keys, members,
+can also receive `media:manage`, `publication:record` and `browser:lend`. They cannot manage keys, members,
 or installation settings. API keys can use the broader capabilities listed
 below.
 
@@ -156,11 +156,12 @@ Leave `publication:dispatch` out to prevent scheduling and delivery actions.
 
 #### Browser
 
-| Action           | What the integration can request                          |
-| ---------------- | --------------------------------------------------------- |
-| `browser:read`   | Read browser status, queue state, and tab URLs and titles |
-| `browser:write`  | Start a session, navigate, and open, switch or close tabs |
-| `browser:manage` | Sign out of a browser session                             |
+| Action           | What the integration can request                                        |
+| ---------------- | ----------------------------------------------------------------------- |
+| `browser:read`   | Read browser status, queue state, and tab URLs and titles               |
+| `browser:write`  | Start a session, navigate, and open, switch or close tabs               |
+| `browser:manage` | Sign out of a browser session                                           |
+| `browser:lend`   | Lend the Assistant a tab of your own browser. For the browser extension |
 
 Browser capabilities also require the `assistant-browser` Labs feature.
 
