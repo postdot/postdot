@@ -12,6 +12,7 @@ node_modules/
 # Build and tooling output
 dist/
 dist-aot/
+dist-firefox/
 build/
 .turbo/
 .vite/
