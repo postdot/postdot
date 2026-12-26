@@ -170,7 +170,8 @@ const copy: SiteCopy = {
             description: 'Mang không gian làm việc theo bên mình.',
         },
         note: {
-            mobilePlanned: 'Ứng dụng di động đang được lên kế hoạch.',
+            mobileNote:
+                'Ứng dụng Android có sẵn dưới dạng APK trong mỗi bản phát hành trên GitHub. Chưa có trên các cửa hàng ứng dụng và chưa có ứng dụng cho iPhone.',
         },
     },
     capabilities: {

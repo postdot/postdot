@@ -170,7 +170,8 @@ const copy: SiteCopy = {
             description: 'فضای کاری‌تان را همراه ببرید.',
         },
         note: {
-            mobilePlanned: 'کارخواه تلفن همراه برنامه‌ریزی شده است.',
+            mobileNote:
+                'برنامهٔ Android با هر نسخه در GitHub به‌صورت فایل APK در دسترس است. هنوز در فروشگاه‌های برنامه نیست و برنامهٔ iPhone ندارد.',
         },
     },
     capabilities: {

@@ -173,7 +173,8 @@ const copy: SiteCopy = {
             description: 'Nehmen Sie Ihren Arbeitsbereich mit.',
         },
         note: {
-            mobilePlanned: 'Der mobile Client ist geplant.',
+            mobileNote:
+                'Android-App als APK bei jedem GitHub-Release verfügbar. Noch nicht in den App-Stores und keine iPhone-App.',
         },
     },
     capabilities: {

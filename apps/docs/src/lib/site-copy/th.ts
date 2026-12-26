@@ -167,7 +167,8 @@ const copy: SiteCopy = {
             description: 'พาพื้นที่ทำงานไปกับคุณ',
         },
         note: {
-            mobilePlanned: 'ไคลเอนต์บนมือถืออยู่ในแผน',
+            mobileNote:
+                'แอป Android พร้อมให้ดาวน์โหลดเป็นไฟล์ APK ในทุกรุ่นบน GitHub ยังไม่มีในแอปสโตร์ และยังไม่มีแอปสำหรับ iPhone',
         },
     },
     capabilities: {

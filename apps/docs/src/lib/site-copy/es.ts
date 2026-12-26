@@ -169,7 +169,8 @@ const copy: SiteCopy = {
             description: 'Lleva tu espacio de trabajo contigo.',
         },
         note: {
-            mobilePlanned: 'El cliente móvil está previsto.',
+            mobileNote:
+                'Aplicación Android disponible como APK en cada versión de GitHub. Aún no está en las tiendas de aplicaciones y no hay aplicación para iPhone.',
         },
     },
     capabilities: {
