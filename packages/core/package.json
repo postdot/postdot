@@ -8,6 +8,7 @@
     "sideEffects": false,
     "exports": {
         ".": "./src/index.ts",
+        "./assistant-browser": "./src/assistant-browser.ts",
         "./assistant-commands": "./src/assistant-commands.ts",
         "./assistant-connection-form": "./src/assistant-connection-form.ts",
         "./assistant-conversation": "./src/assistant-conversation.ts",
