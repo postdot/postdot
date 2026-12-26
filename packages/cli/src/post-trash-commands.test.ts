@@ -77,6 +77,19 @@ test('projects policy set lets editors remove published posts', async () => {
     expect(printed).toContain('"editorsCanRemovePublishedPosts": true')
 })
 
+test('projects policy set changes only how late a post may leave', async () => {
+    for (const [given, sent] of [
+        ['90', 90],
+        ['always', null],
+    ] as const)
+        await run(['projects', 'policy', 'set', '--late-limit', given, '--confirm'], (_, init) => {
+            expect(JSON.parse(String(init?.body))).toEqual({ latePostLimitMinutes: sent })
+            return Response.json({
+                policy: { editorsCanRemovePublishedPosts: false, latePostLimitMinutes: sent },
+            })
+        })
+})
+
 test('settings trash set changes the retention for every project', async () => {
     const printed = await run(
         ['settings', 'trash', 'set', '--post-retention-days', '14'],

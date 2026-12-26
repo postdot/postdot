@@ -11,6 +11,12 @@ export const catalogKo: LocaleText = {
         body: '{channel}의 {post}를 게시하지 못했습니다.',
         genericBody: '게시물을 게시하지 못했습니다.',
     },
+    publication_late: {
+        title: '게시되지 않음, 너무 늦음',
+        body: '{post} ({channel}): 예정 시각이 이 프로젝트에서 허용하는 시간보다 더 지났습니다. 지금 게시하거나 새 시각을 고르거나 취소하세요.',
+        genericBody:
+            '예정 시각이 이 프로젝트에서 허용하는 시간보다 더 지났습니다. 지금 게시하거나 새 시각을 고르거나 취소하세요.',
+    },
     manual_due: {
         title: '수동 게시 예정',
         body: '{channel}의 {post} 게시 시간이 되었습니다. 지금 직접 게시하세요.',

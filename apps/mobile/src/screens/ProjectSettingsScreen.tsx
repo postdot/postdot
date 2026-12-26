@@ -3,6 +3,7 @@ import {
     projectGuidelineTopics,
     type ProjectGuidelineTopic,
 } from '@postdot/core'
+import { latePostLimitOptions, latePostLimitText } from '@postdot/core/late-posts'
 import { useRouter } from 'expo-router'
 import { useMemo, useState } from 'react'
 import { Keyboard, Pressable, RefreshControl, Share, Text, View } from 'react-native'
@@ -14,6 +15,7 @@ import { Page } from '../components/PageState'
 import { ActionButton } from '../components/primitives/ActionButton'
 import { BottomSheet } from '../components/primitives/BottomSheet'
 import { GroupedSection } from '../components/primitives/GroupedSection'
+import { MenuRow } from '../components/primitives/MenuRow'
 import { PageScroll } from '../components/primitives/PageScroll'
 import { SettingsRow } from '../components/primitives/SettingsRow'
 import { TextField as LineField } from '../components/primitives/TextField'
@@ -35,6 +37,7 @@ import {
     deleteGuideline,
     readProjectSettings,
     saveGuideline,
+    setLateLimit,
     setRemovalAllowed,
     setTimeZone,
     turnOffShareLink,
@@ -92,6 +95,10 @@ type Opened =
 /** How the project is set: its clock, its rules, how it writes and who may look. */
 export function ProjectSettingsScreen({ onClose }: { readonly onClose: () => void }) {
     const app = useApp()
+    const limitText = (minutes: number | null) =>
+        minutes === null
+            ? say('project_policy_late_always_label')
+            : latePostLimitText(minutes, locale)
     const router = useRouter()
     const { say, theme, locale, client, projectId, projectTimeZone, expireSession } = app
     const [opened, setOpened] = useState<Opened | null>(null)
@@ -137,7 +144,7 @@ export function ProjectSettingsScreen({ onClose }: { readonly onClose: () => voi
     return (
         <>
             <Page title={say('nav_project_configuration')} onClose={onClose} query={query}>
-                {({ removal, guidelines, canGuide, links }) => (
+                {({ removal, lateLimit, guidelines, canGuide, links }) => (
                     <PageScroll
                         contentContainerStyle={{ padding: 12, paddingBottom: 48, gap: 24 }}
                         refreshControl={
@@ -203,6 +210,36 @@ export function ProjectSettingsScreen({ onClose }: { readonly onClose: () => voi
                                 </View>
                             </GroupedSection>
                         </Block>
+                        {lateLimit === undefined ? null : (
+                            <Block note={say('project_policy_late_description')}>
+                                <GroupedSection>
+                                    <MenuRow
+                                        icon={
+                                            <SolarIcon name="clock" color={theme.muted} size={22} />
+                                        }
+                                        label={say('project_policy_late_label')}
+                                        value={limitText(lateLimit)}
+                                        disabled={busy || !removal.canChange}
+                                        groups={[
+                                            latePostLimitOptions(lateLimit).map(minutes => ({
+                                                id: String(minutes),
+                                                label: limitText(minutes),
+                                                selected: minutes === lateLimit,
+                                                onPress: () =>
+                                                    void change(async () => {
+                                                        await setLateLimit(
+                                                            client,
+                                                            projectId,
+                                                            minutes
+                                                        )
+                                                        return null
+                                                    }),
+                                            })),
+                                        ]}
+                                    />
+                                </GroupedSection>
+                            </Block>
+                        )}
                         <Block note={say('links_page_description')}>
                             <GroupedSection>
                                 <SettingsRow

@@ -11,6 +11,12 @@ export const catalogJa: LocaleText = {
         body: '{channel}の{post}を公開できませんでした。',
         genericBody: '公開できませんでした。',
     },
+    publication_late: {
+        title: '投稿は公開されませんでした（遅延）',
+        body: '{post} ({channel}): 予定時刻から、このプロジェクトで許可された時間を過ぎていました。今すぐ公開するか、新しい時刻を選ぶか、キャンセルしてください。',
+        genericBody:
+            '予定時刻から、このプロジェクトで許可された時間を過ぎていました。今すぐ公開するか、新しい時刻を選ぶか、キャンセルしてください。',
+    },
     manual_due: {
         title: '手動公開の期限です',
         body: '{channel}の{post}が期限です。今すぐ手動で公開してください。',

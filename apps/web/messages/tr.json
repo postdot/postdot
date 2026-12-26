@@ -6564,5 +6564,12 @@
     "agent_administration_description": "Kişiler, API anahtarları, çalışma alanları, kurulum ayarları ve kalıcı silme.",
     "api_keys_action_write_drafts_label": "Taslak yazma",
     "activity_agent_for_person_label": "{agent}, {person} adına",
-    "approval_requests_asked_by_label": "İsteyen: {name}"
+    "approval_requests_asked_by_label": "İsteyen: {name}",
+    "project_policy_late_label": "Geciken gönderiler",
+    "project_policy_late_description": "Örneğin sunucu kapalıysa, bir gönderinin saatinden ne kadar sonra hâlâ çıkabileceği. Daha geç olursa sizi bekler.",
+    "project_policy_late_always_label": "Her zaman yayınla",
+    "post_late_label": "Çok geç",
+    "post_late_message": "Saati, bu projenin izin verdiğinden daha uzun süre önce geçmişti. Şimdi yayınlayın, yeni bir saat seçin veya iptal edin.",
+    "post_late_title": "Gönderi yayınlanmadı, çok geç",
+    "notifications_late_label": "Çok geç: {channels}"
 }

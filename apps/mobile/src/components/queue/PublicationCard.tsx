@@ -52,7 +52,7 @@ export const PublicationCard = memo(function PublicationCard({
     /** The channel's real profile image when the API gives one, else null for initials. */
     readonly channelImageSource?: ImageSource | null
 }) {
-    const { t, theme, locale, projectTimeZone, connection, projectId } = useApp()
+    const { say, t, theme, locale, projectTimeZone, connection, projectId } = useApp()
     const reducedMotion = useReducedMotion()
     const scale = useSharedValue(1)
     const cardRef = useRef<ComponentRef<typeof View> | null>(null)
@@ -62,6 +62,12 @@ export const PublicationCard = memo(function PublicationCard({
     const [failedThumbnailKey, setFailedThumbnailKey] = useState<string | null>(null)
 
     const attention = publicationAttention(item)
+    const attentionWord =
+        attention === null
+            ? null
+            : attention.late === true
+              ? say('post_late_label')
+              : t(attention.labelKey satisfies MessageKey)
     const { title, excerpt } = publicationCardText(item)
     const headline = title ?? excerpt
     const errorText =
@@ -102,7 +108,7 @@ export const PublicationCard = memo(function PublicationCard({
 
     const labelParts: string[] = [item.channelName]
     if (headline !== null) labelParts.push(headline)
-    if (attention !== null) labelParts.push(t(attention.labelKey satisfies MessageKey))
+    if (attention !== null) labelParts.push(attentionWord!)
     if (mediaCount > 0)
         labelParts.push(`${t('media_label')} ${formatLocaleNumber(locale, mediaCount)}`)
     if (timeText !== null) labelParts.push(timeText)
@@ -195,7 +201,7 @@ export const PublicationCard = memo(function PublicationCard({
                                     fontFamily: fontFor(600, locale),
                                     fontSize: 12,
                                 }}>
-                                {t(attention.labelKey)}
+                                {attentionWord}
                             </Text>
                         ) : null}
                         <View style={{ flex: 1 }} />

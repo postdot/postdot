@@ -6662,5 +6662,12 @@
     "agent_administration_description": "Persone, chiavi API, spazi di lavoro, impostazioni dell’installazione ed eliminazione definitiva.",
     "api_keys_action_write_drafts_label": "Scrivere bozze",
     "activity_agent_for_person_label": "{agent}, per {person}",
-    "approval_requests_asked_by_label": "Richiesto da {name}"
+    "approval_requests_asked_by_label": "Richiesto da {name}",
+    "project_policy_late_label": "Post in ritardo",
+    "project_policy_late_description": "Per quanto tempo dopo la sua ora un post può ancora uscire, ad esempio se il server era spento. Oltre, aspetta te.",
+    "project_policy_late_always_label": "Pubblica sempre",
+    "post_late_label": "Troppo tardi",
+    "post_late_message": "La sua ora era passata da più tempo di quanto il progetto consenta. Pubblicalo ora, scegli un altro orario o annullalo.",
+    "post_late_title": "Post non pubblicato, troppo tardi",
+    "notifications_late_label": "Troppo tardi: {channels}"
 }

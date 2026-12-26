@@ -6558,5 +6558,12 @@
     "agent_administration_description": "成员、API 密钥、工作区、安装设置以及永久删除。",
     "api_keys_action_write_drafts_label": "撰写草稿",
     "activity_agent_for_person_label": "{agent}（代表{person}）",
-    "approval_requests_asked_by_label": "请求者：{name}"
+    "approval_requests_asked_by_label": "请求者：{name}",
+    "project_policy_late_label": "延迟的帖子",
+    "project_policy_late_description": "帖子在预定时间之后多久仍可发布，例如服务器曾关闭时。超过这个时间，它会等你处理。",
+    "project_policy_late_always_label": "始终发布",
+    "post_late_label": "太迟了",
+    "post_late_message": "预定时间已过去太久，超出此项目允许的范围。请立即发布、选择新时间或取消。",
+    "post_late_title": "帖子未发布，时间太迟",
+    "notifications_late_label": "太迟了: {channels}"
 }

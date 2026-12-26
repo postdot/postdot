@@ -6760,5 +6760,12 @@
     "agent_administration_description": "Люди, ключи API, рабочие пространства, настройки установки и удаление навсегда.",
     "api_keys_action_write_drafts_label": "Писать черновики",
     "activity_agent_for_person_label": "{agent}, от имени: {person}",
-    "approval_requests_asked_by_label": "Запрос от: {name}"
+    "approval_requests_asked_by_label": "Запрос от: {name}",
+    "project_policy_late_label": "Опоздавшие посты",
+    "project_policy_late_description": "Сколько времени после назначенного часа пост ещё может выйти, например если сервер был выключен. Позже он ждёт вас.",
+    "project_policy_late_always_label": "Публиковать всегда",
+    "post_late_label": "Слишком поздно",
+    "post_late_message": "Его время прошло раньше, чем допускает проект. Опубликуйте сейчас, выберите новое время или отмените.",
+    "post_late_title": "Пост не опубликован, слишком поздно",
+    "notifications_late_label": "Слишком поздно: {channels}"
 }

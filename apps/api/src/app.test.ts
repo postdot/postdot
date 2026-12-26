@@ -6543,13 +6543,30 @@ describe('Postdot API', () => {
             })
             const policy = await jsonRequest(app, `/api/projects/${projectId}/policy`, cookie)
             expect(await policy.json()).toEqual({
-                policy: { editorsCanRemovePublishedPosts: false },
+                policy: { editorsCanRemovePublishedPosts: false, latePostLimitMinutes: 360 },
                 permissions: {
                     canDeletePosts: true,
                     canRemovePublishedPosts: true,
                     canPurgePosts: true,
                     canChangePolicy: true,
                 },
+            })
+            // What is left out stays as it is, and null always publishes.
+            for (const [latePostLimitMinutes, status] of [
+                [null, 200],
+                [2, 422],
+            ] as const)
+                expect(
+                    (
+                        await jsonRequest(app, `/api/projects/${projectId}/policy`, cookie, {
+                            method: 'PUT',
+                            body: JSON.stringify({ latePostLimitMinutes }),
+                        })
+                    ).status
+                ).toBe(status)
+            const changed = await jsonRequest(app, `/api/projects/${projectId}/policy`, cookie)
+            expect(await changed.json()).toMatchObject({
+                policy: { editorsCanRemovePublishedPosts: false, latePostLimitMinutes: null },
             })
             const restored = await jsonRequest(app, `${trashPath}/restore`, cookie, {
                 method: 'POST',

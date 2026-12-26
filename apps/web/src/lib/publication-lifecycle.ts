@@ -1,4 +1,14 @@
+import { isLatePost } from '@postdot/core'
+
 import type { Publication } from '@/lib/api'
+import * as m from '@/paraglide/messages.js'
+
+/** Why a publication stopped: Postdot's own reason in the reader's words, else what the platform said. */
+export function publicationErrorText(
+    publication: Pick<Publication, 'state' | 'errorMessage'>
+): string | null {
+    return isLatePost(publication) ? m.post_late_message() : publication.errorMessage
+}
 
 const editablePublicationStates = new Set<Publication['state']>([
     'draft',

@@ -52,6 +52,7 @@ const titles: Readonly<Record<string, () => string>> = {
     'publication.deleted': m.activity_draft_deleted_message,
     'publication.purged': m.activity_draft_deleted_message,
     'publication.due': m.activity_publication_due_message,
+    'publication.late': m.post_late_title,
     'publication.publish_undone': m.activity_publish_undone_message,
     'publication.recurrence_set': m.activity_recurrence_set_message,
     'publication.recurrence_spawned': m.activity_recurrence_spawned_message,

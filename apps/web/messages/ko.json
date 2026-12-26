@@ -6558,5 +6558,12 @@
     "agent_administration_description": "사용자, API 키, 작업 공간, 설치 설정, 영구 삭제.",
     "api_keys_action_write_drafts_label": "초안 작성",
     "activity_agent_for_person_label": "{agent}({person} 대신)",
-    "approval_requests_asked_by_label": "요청: {name}"
+    "approval_requests_asked_by_label": "요청: {name}",
+    "project_policy_late_label": "늦어진 게시물",
+    "project_policy_late_description": "서버가 꺼져 있던 경우처럼 예정 시각이 지난 뒤 얼마까지 게시할지 정합니다. 더 늦으면 결정을 기다립니다.",
+    "project_policy_late_always_label": "항상 게시",
+    "post_late_label": "너무 늦음",
+    "post_late_message": "예정 시각이 이 프로젝트에서 허용하는 시간보다 더 지났습니다. 지금 게시하거나 새 시각을 고르거나 취소하세요.",
+    "post_late_title": "게시되지 않음, 너무 늦음",
+    "notifications_late_label": "너무 늦음: {channels}"
 }

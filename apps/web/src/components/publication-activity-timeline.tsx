@@ -1,3 +1,4 @@
+import { latePostErrorMessage } from '@postdot/core'
 import { cn } from '@postdot/ui/lib/utils'
 import { useEffect, useState } from 'react'
 
@@ -299,7 +300,12 @@ function PublicationActivityDetails({
             ) : null}
             {errorMessage !== null ? (
                 <p className="mt-1 break-words text-xs text-state-failed" dir="auto">
-                    {m.publication_activity_error({ message: errorMessage })}
+                    {m.publication_activity_error({
+                        message:
+                            errorMessage === latePostErrorMessage
+                                ? m.post_late_message()
+                                : errorMessage,
+                    })}
                 </p>
             ) : null}
             {externalUrl !== null ? (
