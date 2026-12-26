@@ -98,6 +98,10 @@ describe('Mistral and Meta', () => {
                 limits: defaultAssistantLimits,
             })
             expect(result).toMatchObject({ ok: false, message: expect.stringContaining('402') })
+            if (!result.ok) {
+                expect(result.message).not.toContain('{')
+                expect(result.message).toMatch(/credit|payment|billing/i)
+            }
             expect(calls).toHaveLength(1)
             expect(calls[0]!.url).toStartWith(address)
             expect(calls[0]!.headers.get('authorization')).toBe('Bearer key-only-for-this-test')

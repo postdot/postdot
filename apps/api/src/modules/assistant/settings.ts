@@ -302,6 +302,7 @@ export class AssistantSettingsError extends Error {
             | 'invalid_base_url'
             | 'missing_api_key'
             | 'refused_model'
+            | 'unsupported_model'
             | 'connection_missing'
             | 'too_many_connections',
         message: string

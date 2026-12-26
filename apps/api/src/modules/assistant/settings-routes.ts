@@ -5,7 +5,8 @@ import { preserveAuthenticatedRoutes, widenAuthenticatedElysia } from '../../plu
 import { labsFeatureDisabledError } from '../labs/gate'
 import { errorResponse } from '../projects/models'
 import type { AuthenticatedElysia } from '../projects/types'
-import { listCatalogModels, refusedModel, testConnection } from './provider'
+import { isOpenCode, openCodeCatalog } from './opencode'
+import { listCatalogModels, testConnection } from './provider'
 import {
     AssistantSettingsError,
     assistantConnectionCreateInputSchema,
@@ -52,6 +53,7 @@ const invalidSettings = Type.Object({
             Type.Literal('assistant_invalid_base_url'),
             Type.Literal('assistant_missing_api_key'),
             Type.Literal('assistant_refused_model'),
+            Type.Literal('assistant_unsupported_model'),
             Type.Literal('assistant_too_many_connections'),
         ]),
         message: Type.String(),
@@ -190,15 +192,20 @@ function invalid(error: {
     }
 }
 
-/** Says it when the choice is made: OpenCode answers 403 to its free models in any other app. */
+/** Reject known exclusions while allowing models newer than the list. */
 async function requireOfferedModels(
     provider: AssistantProviderKind,
     ids: readonly string[]
 ): Promise<void> {
-    const refused = await refusedModel(
-        provider,
-        ids.map(id => id.trim())
-    )
+    if (!isOpenCode(provider)) return
+    const names = ids.map(id => id.trim())
+    const unsupported = await openCodeCatalog.unsupportedModel(provider, names)
+    if (unsupported !== undefined)
+        throw new AssistantSettingsError(
+            'unsupported_model',
+            `${unsupported} does not support chat with tools. Choose another model.`
+        )
+    const refused = await openCodeCatalog.refusedModel(provider, names)
     if (refused !== undefined)
         throw new AssistantSettingsError(
             'refused_model',

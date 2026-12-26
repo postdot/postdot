@@ -490,6 +490,26 @@ describe('assistant view', () => {
         ).toBeNull()
     })
 
+    test('keeps an incomplete answer and warns until the next question', () => {
+        const tracker = new AssistantFrameTracker(new Set())
+        const partial = {
+            id: 1,
+            kind: 'pi.assistant',
+            model: [
+                {
+                    role: 'assistant',
+                    content: [{ type: 'text', text: 'Half' }],
+                    stopReason: 'length',
+                },
+            ],
+        }
+        expect(tracker.next({ entries: [partial], docs: {} })).toMatchObject({
+            entries: [{ text: 'Half' }],
+            failure: 'model_length',
+        })
+        expect(tracker.next({ entries: [user], docs: {} })?.failure).toBeNull()
+    })
+
     test('stays answering between the final answer commit and the end of the run', () => {
         const tracker = new AssistantFrameTracker(new Set(), null, undefined, () => 500_000)
         const question = {
