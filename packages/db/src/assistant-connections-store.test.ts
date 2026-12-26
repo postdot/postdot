@@ -4,6 +4,8 @@ import { createAssistantConnectionsStore } from './assistant-connections-store'
 import { createAssistantConversationStore } from './assistant-conversation-store'
 import { createSecretCipher } from './encrypted-secret-crypto'
 import { createInstallationAssistantSettingsStore } from './installation-email-settings-store'
+import { loadPortableMigrations, runPortableMigrations } from './sql/migrator'
+import { testEngines } from './sql/test-engines'
 import { closeTestDatabase, openTestDatabase } from './testing'
 
 function testCipher() {
@@ -232,3 +234,38 @@ describe('assistant connections store', () => {
         }
     })
 })
+
+for (const engine of testEngines)
+    it(`new providers are allowed without losing a connection or its key on ${engine.name}`, async () => {
+        const before = loadPortableMigrations().findIndex(
+            migration => migration.name === 'assistant_providers'
+        )
+        const { database, close } = await engine.open()
+        try {
+            await runPortableMigrations(database, loadPortableMigrations().slice(0, before))
+            const store = createAssistantConnectionsStore(database, testCipher())
+            const connection = {
+                label: 'Team',
+                baseUrl: '',
+                enabled: true,
+                modelsJson: JSON.stringify([{ id: 'gpt-5' }]),
+                contextWindow: 64_000,
+            }
+            await store.upsertConnection({
+                ...connection,
+                id: 'kept',
+                provider: 'openai',
+                apiKey: 'sk-kept',
+            })
+            const kept = await store.readConnection('kept')
+            await runPortableMigrations(database)
+
+            expect(await store.readConnection('kept')).toEqual(kept)
+            expect(kept?.apiKey).toBe('sk-kept')
+            for (const provider of ['opencode', 'opencode-go', 'mistral', 'meta'])
+                await store.upsertConnection({ ...connection, id: provider, provider })
+            expect((await store.readConnection('opencode-go'))?.provider).toBe('opencode-go')
+        } finally {
+            await close()
+        }
+    }, 20_000)

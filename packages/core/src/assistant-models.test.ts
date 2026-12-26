@@ -1,4 +1,4 @@
-// cspell:ignore mistralai
+// cspell:ignore mistralai kimi
 import { expect, test } from 'bun:test'
 
 import {
@@ -36,6 +36,7 @@ test('shows the free badge only for OpenRouter IDs with the exact :free variant'
     expect(showsFreeBadge('local/model:free', 'openai-compatible')).toBe(false)
     expect(showsFreeBadge('openai/gpt-5:free', 'openai')).toBe(false)
     expect(showsFreeBadge(undefined, 'openrouter')).toBe(false)
+    expect(showsFreeBadge('beam-contributor', 'opencode-go', true)).toBe(true)
 })
 
 test('maps OpenRouter authors and falls back to the connection mark', () => {
@@ -55,6 +56,10 @@ test('maps OpenRouter authors and falls back to the connection mark', () => {
     ).toBe('ollama')
     expect(modelMarkName({ ...router, provider: 'openai-compatible' }, 'local')).toBeUndefined()
     expect(modelMarkName({ ...router, provider: 'google' }, 'mistralai/model')).toBe('google')
+    const openCode = { ...router, provider: 'opencode-go' as const }
+    expect(modelMarkName(openCode, 'claude-haiku-5-5')).toBe('anthropic')
+    expect(modelMarkName(openCode, 'kimi-k3')).toBe('opencode')
+    expect(modelMarkName(openCode, undefined)).toBe('opencode')
 })
 
 test('finds a model by its name, its note or its connection, in one connection or in all', () => {

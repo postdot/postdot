@@ -1550,7 +1550,15 @@ export function registerAdminCommands(program: Command) {
     const assistant = settings
         .command('assistant')
         .description('Inspect and configure the Studio assistant: model provider and limits.')
-    const providers = ['openai-compatible', 'openai', 'anthropic', 'google', 'openrouter'] as const
+    const providers = [
+        'openai-compatible',
+        'openai',
+        'anthropic',
+        'google',
+        'openrouter',
+        'opencode',
+        'opencode-go',
+    ] as const
     type AssistantProvider = (typeof providers)[number]
     const parseProvider = (value: string): AssistantProvider => {
         if (!(providers as readonly string[]).includes(value))
@@ -1930,9 +1938,20 @@ export function registerAdminCommands(program: Command) {
                     ? 'No catalog for this provider: type the model name your server lists.'
                     : body.models
                           .map(model =>
-                              model.reasoningLevels && model.reasoningLevels.length > 0
-                                  ? `${model.id}\t${model.contextWindow}\t${model.reasoningLevels.join(',')}`
-                                  : `${model.id}\t${model.contextWindow}`
+                              [
+                                  model.id,
+                                  model.contextWindow,
+                                  ...(model.reasoningLevels?.length
+                                      ? [model.reasoningLevels.join(',')]
+                                      : []),
+                                  ...(model.free
+                                      ? ['free']
+                                      : model.price
+                                        ? [`$${model.price.input}/$${model.price.output}`]
+                                        : []),
+                                  ...(model.trainsOnData ? ['may train on your data'] : []),
+                                  ...(model.limitedRegions ? ['not in every country'] : []),
+                              ].join('\t')
                           )
                           .join('\n'),
                 options

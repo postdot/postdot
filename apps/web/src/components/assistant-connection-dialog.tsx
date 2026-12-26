@@ -5,8 +5,10 @@ import {
     assistantLocalServers,
     assistantProviders,
     connectionModels,
+    hidesOwnFreeModels,
     maxConnectionModels,
     withCatalogModel,
+    type AssistantCatalogEntry,
     type AssistantConnectionForm,
 } from '@postdot/core/assistant-connection-form'
 import {
@@ -346,22 +348,25 @@ export function AssistantConnectionDialog({
                                             value={catalogSearch}
                                             onChange={event => setCatalogSearch(event.target.value)}
                                         />
-                                        <div className="max-h-36 space-y-1 overflow-y-auto">
+                                        <div className="max-h-56 space-y-1 overflow-y-auto">
                                             {filteredCatalog.map(model => {
                                                 const added = existingModelIds.has(model.id)
                                                 return (
                                                     <div
                                                         key={model.id}
                                                         className="flex items-center justify-between gap-2 rounded-md px-2 py-1 text-xs hover:bg-surface-hover">
-                                                        <span className="min-w-0 flex-1 truncate">
-                                                            <span className="font-medium text-foreground">
-                                                                {model.id}
-                                                            </span>
-                                                            {model.name !== model.id ? (
-                                                                <span className="ms-1.5 text-muted-foreground">
-                                                                    {model.name}
+                                                        <span className="min-w-0 flex-1">
+                                                            <span className="block truncate">
+                                                                <span className="font-medium text-foreground">
+                                                                    {model.id}
                                                                 </span>
-                                                            ) : null}
+                                                                {model.name !== model.id ? (
+                                                                    <span className="ms-1.5 text-muted-foreground">
+                                                                        {model.name}
+                                                                    </span>
+                                                                ) : null}
+                                                            </span>
+                                                            <CatalogFacts model={model} />
                                                         </span>
                                                         <Button
                                                             type="button"
@@ -384,6 +389,11 @@ export function AssistantConnectionDialog({
                                                 )
                                             })}
                                         </div>
+                                        {hidesOwnFreeModels(form.provider) ? (
+                                            <FieldDescription>
+                                                {m.assistant_settings_error_opencode_free()}
+                                            </FieldDescription>
+                                        ) : null}
                                     </div>
                                 ) : null}
 
@@ -578,6 +588,29 @@ export function AssistantConnectionDialog({
     )
 }
 
+/** What a model costs, in money or in data, when its service tells it. */
+function CatalogFacts({ model }: { readonly model: AssistantCatalogEntry }) {
+    const facts = [
+        model.free
+            ? m.assistant_model_free()
+            : model.price
+              ? m.assistant_model_price_label({
+                    input: `$${formatMessageNumber(model.price.input)}`,
+                    output: `$${formatMessageNumber(model.price.output)}`,
+                })
+              : null,
+        model.trainsOnData ? m.assistant_model_trains_label() : null,
+        model.limitedRegions ? m.assistant_model_regions_label() : null,
+    ].filter(fact => fact !== null)
+    return facts.length === 0 ? null : (
+        <span className="flex flex-wrap gap-x-3 text-muted-foreground">
+            {facts.map(fact => (
+                <span key={fact}>{fact}</span>
+            ))}
+        </span>
+    )
+}
+
 export function connectionFailure(caught: unknown): string {
     if (caught instanceof ApiError) {
         switch (caught.code) {
@@ -587,6 +620,8 @@ export function connectionFailure(caught: unknown): string {
                 return m.assistant_settings_error_base_url()
             case 'assistant_missing_api_key':
                 return m.assistant_settings_error_api_key()
+            case 'assistant_refused_model':
+                return m.assistant_settings_error_opencode_free()
             case 'assistant_too_many_connections':
                 return m.assistant_connection_error_too_many()
         }

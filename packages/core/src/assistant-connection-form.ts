@@ -8,6 +8,8 @@ export const assistantProviders: readonly AssistantProviderKind[] = [
     'anthropic',
     'google',
     'openrouter',
+    'opencode-go',
+    'opencode',
 ]
 
 /** Local servers people already run, so the address field is one click away. */
@@ -24,6 +26,21 @@ export interface AssistantConnectionModel {
     /** Only asked of a server of one's own: the others say it themselves. */
     readonly images?: boolean
 }
+
+/** A model the service offers, before it is added to the connection. */
+export interface AssistantCatalogEntry {
+    readonly id: string
+    readonly name: string
+    /** US dollars per million tokens, when the service tells it. */
+    readonly price?: { readonly input: number; readonly output: number }
+    readonly free?: boolean
+    readonly trainsOnData?: boolean
+    readonly limitedRegions?: boolean
+}
+
+/** Whether the list leaves out free models that only the service's own app may use. */
+export const hidesOwnFreeModels = (provider: AssistantProviderKind): boolean =>
+    provider === 'opencode'
 
 export interface AssistantConnectionRecord {
     readonly provider: AssistantProviderKind

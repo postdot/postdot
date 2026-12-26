@@ -1,5 +1,14 @@
+import type * as PiAi from '@earendil-works/pi-ai'
 import type { Api, Model, Models, Provider } from '@earendil-works/pi-ai'
 
+import {
+    isOpenCode,
+    openCodeCatalog,
+    openCodeProvider,
+    openCodeSession,
+    openCodeUserAgent,
+    withOpenCodeSession,
+} from './opencode'
 import { timeReasoning } from './reasoning-timer'
 import type {
     AssistantProviderConfig,
@@ -24,9 +33,16 @@ export interface AssistantCatalogModel {
     readonly reasoningLevels: readonly AssistantReasoningLevel[]
     /** The catalog lists image input for this model. */
     readonly images: boolean
+    /** Told by OpenCode only: dollars per million tokens, and what a model asks in return. */
+    readonly price?: { readonly input: number; readonly output: number }
+    readonly free?: boolean
+    readonly trainsOnData?: boolean
+    readonly limitedRegions?: boolean
 }
 
-async function catalogProvider(kind: Exclude<AssistantProviderKind, 'openai-compatible'>) {
+type CatalogKind = Exclude<AssistantProviderKind, 'openai-compatible' | 'opencode' | 'opencode-go'>
+
+async function catalogProvider(kind: CatalogKind) {
     switch (kind) {
         case 'openai':
             return (await import('@earendil-works/pi-ai/providers/openai')).openaiProvider()
@@ -39,14 +55,37 @@ async function catalogProvider(kind: Exclude<AssistantProviderKind, 'openai-comp
     }
 }
 
-const catalogCache = new Map<
-    Exclude<AssistantProviderKind, 'openai-compatible'>,
-    Promise<ReadonlyMap<string, AssistantCatalogModel>>
->()
+type Pi = typeof PiAi
+
+function reasoningLevelsOf(ai: Pi, model: Model<Api>): readonly AssistantReasoningLevel[] {
+    const supported = model.reasoning ? ai.getSupportedThinkingLevels(model) : []
+    return supported.length > 1 ? (supported as AssistantReasoningLevel[]) : []
+}
+
+function catalogModel(ai: Pi, model: Model<Api>): AssistantCatalogModel {
+    return {
+        id: model.id,
+        name: model.name,
+        contextWindow: model.contextWindow,
+        reasoningLevels: reasoningLevelsOf(ai, model),
+        images: model.input.includes('image'),
+    }
+}
+
+const catalogCache = new Map<CatalogKind, Promise<ReadonlyMap<string, AssistantCatalogModel>>>()
 
 async function catalogMap(
     kind: Exclude<AssistantProviderKind, 'openai-compatible'>
 ): Promise<ReadonlyMap<string, AssistantCatalogModel>> {
+    if (isOpenCode(kind)) {
+        const ai = await import('@earendil-works/pi-ai')
+        return new Map(
+            (await openCodeCatalog.models(kind)).map(({ model, ...told }) => [
+                model.id,
+                { ...catalogModel(ai, model), ...told },
+            ])
+        )
+    }
     let cached = catalogCache.get(kind)
     if (cached === undefined) {
         cached = (async () => {
@@ -55,18 +94,8 @@ async function catalogMap(
             const provider = await catalogProvider(kind)
             models.setProvider(provider)
             const map = new Map<string, AssistantCatalogModel>()
-            for (const model of models.getModels(provider.id)) {
-                const supported = model.reasoning ? ai.getSupportedThinkingLevels(model) : []
-                const reasoningLevels =
-                    supported.length > 1 ? (supported as AssistantReasoningLevel[]) : []
-                map.set(model.id, {
-                    id: model.id,
-                    name: model.name,
-                    contextWindow: model.contextWindow,
-                    reasoningLevels,
-                    images: model.input.includes('image'),
-                })
-            }
+            for (const model of models.getModels(provider.id))
+                map.set(model.id, catalogModel(ai, model))
             return map
         })()
         catalogCache.set(kind, cached)
@@ -99,6 +128,8 @@ export async function getModelReasoningLevels(
 export async function modelAcceptsImages(config: AssistantProviderConfig): Promise<boolean> {
     if (config.provider === 'openai-compatible')
         return config.models?.find(item => item.id === config.model)?.images === true
+    if (isOpenCode(config.provider))
+        return (await openCodeCatalog.model(config.provider, config.model)).input.includes('image')
     const catalog = await catalogMap(config.provider)
     return (catalog.get(config.model) ?? catalog.values().next().value)?.images ?? false
 }
@@ -113,12 +144,28 @@ export interface AssistantModelAccess {
     readonly reasoningLevels: readonly AssistantReasoningLevel[]
 }
 
+/** The first of these models that the service refuses to Postdot, whatever the key. */
+export async function refusedModel(
+    kind: AssistantProviderKind,
+    ids: readonly string[]
+): Promise<string | undefined> {
+    return isOpenCode(kind) ? openCodeCatalog.refusedModel(kind, ids) : undefined
+}
+
 export async function createModelAccess(
-    config: AssistantProviderConfig
+    config: AssistantProviderConfig,
+    /** The conversation this serves, for a service that asks for one session per conversation. */
+    conversationId?: string
 ): Promise<AssistantModelAccess> {
     const ai = await import('@earendil-works/pi-ai')
     const credentials = new ai.InMemoryCredentialStore()
-    const models = ai.createModels({ credentials, authContext: closedAuth, identity })
+    const models = ai.createModels({
+        credentials,
+        authContext: closedAuth,
+        identity: isOpenCode(config.provider)
+            ? { userAgent: { custom: openCodeUserAgent() }, attribution: null }
+            : identity,
+    })
     const streamSimple = models.streamSimple.bind(models)
     models.streamSimple = (model, context, options) =>
         timeReasoning(streamSimple(model, context, options))
@@ -169,13 +216,22 @@ export async function createModelAccess(
     }
 
     // The catalog providers differ only in their wire protocol, which the model carries.
-    const provider = (await catalogProvider(config.provider)) as unknown as Provider<Api>
+    const openCode = isOpenCode(config.provider)
+        ? {
+              provider: await openCodeProvider(config.provider),
+              model: await openCodeCatalog.model(config.provider, config.model),
+              session: openCodeSession(conversationId),
+          }
+        : undefined
+    const provider =
+        openCode?.provider ??
+        ((await catalogProvider(config.provider as CatalogKind)) as unknown as Provider<Api>)
     models.setProvider(provider)
     if (config.apiKey !== undefined) {
         const key = config.apiKey
         await credentials.modify(provider.id, async () => ({ type: 'api_key', key }))
     }
-    const known = models.getModel(provider.id, config.model)
+    const known = openCode?.model ?? models.getModel(provider.id, config.model)
     // A model newer than the bundled catalog: same wire protocol as the provider's first model.
     const template = known ?? models.getModels(provider.id)[0]
     if (template === undefined) throw new Error(`No model is known for ${config.provider}`)
@@ -188,9 +244,8 @@ export async function createModelAccess(
         contextWindow,
         maxTokens: Math.min(template.maxTokens, Math.floor(contextWindow / 4)),
     }
-    const supported = known?.reasoning ? ai.getSupportedThinkingLevels(known) : []
-    const reasoningLevels = supported.length > 1 ? (supported as AssistantReasoningLevel[]) : []
-    if (known === undefined || contextWindow !== known.contextWindow)
+    const reasoningLevels = known === undefined ? [] : reasoningLevelsOf(ai, known)
+    if (openCode !== undefined || known === undefined || contextWindow !== known.contextWindow)
         models.setProvider(
             ai.createProvider({
                 id: provider.id,
@@ -198,9 +253,18 @@ export async function createModelAccess(
                 auth: provider.auth,
                 models: [model],
                 api: {
-                    stream: (m, context, options) => provider.stream(m, context, options),
+                    stream: (m, context, options) =>
+                        provider.stream(
+                            m,
+                            context,
+                            openCode ? withOpenCodeSession(options, openCode.session) : options
+                        ),
                     streamSimple: (m, context, options) =>
-                        provider.streamSimple(m, context, options),
+                        provider.streamSimple(
+                            m,
+                            context,
+                            openCode ? withOpenCodeSession(options, openCode.session) : options
+                        ),
                 },
             })
         )
@@ -280,12 +344,13 @@ export async function testConnection(
 export async function nameConversation(
     config: AssistantProviderConfig,
     question: string,
-    answer: string
+    answer: string,
+    conversationId?: string
 ): Promise<string> {
     const { conversationTitle } = await import('./conversation-title')
     const fallback = conversationTitle(question)
     try {
-        const access = await createModelAccess(config)
+        const access = await createModelAccess(config, conversationId)
         const result = await access.models.completeSimple(
             access.model,
             {
