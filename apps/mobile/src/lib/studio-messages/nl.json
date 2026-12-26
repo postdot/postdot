@@ -548,6 +548,8 @@
     "assistant_settings_max_running_hint": "Zijn alle plaatsen in gebruik, probeer het zo opnieuw. Een gesprek dat wacht op goedkeuring telt niet mee.",
     "assistant_settings_max_turns": "Stappen per antwoord",
     "assistant_settings_max_turns_hint": "Hoe vaak één antwoord Postdot mag gebruiken voordat het stopt.",
+    "assistant_settings_meta_key_hint": "Gebruik een sleutel met betaling naar gebruik. Meta houdt de sleutel van een Muse Code-abonnement voor Muse Code.",
+    "assistant_settings_mistral_key_hint": "De abonnementen Pro, Max en Team van Mistral bevatten een maandelijks API-tegoed, en dat gebruikt Postdot.",
     "assistant_settings_model": "Model",
     "assistant_settings_model_hint_catalog": "Kies er één uit de lijst of typ de naam van een nieuwer model.",
     "assistant_settings_provider": "Aanbieder",

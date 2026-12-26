@@ -548,6 +548,8 @@
     "assistant_settings_max_running_hint": "اگر تمام جگہیں استعمال میں ہوں تو تھوڑی دیر بعد کوشش کریں۔ منظوری کے منتظر گفتگو شمار نہیں ہوتی۔",
     "assistant_settings_max_turns": "فی جواب مراحل",
     "assistant_settings_max_turns_hint": "ایک جواب رکنے سے پہلے کتنی بار Postdot استعمال کر سکتا ہے۔",
+    "assistant_settings_meta_key_hint": "استعمال کے مطابق ادائیگی والی کلید لگائیں۔ Meta، Muse Code سبسکرپشن کی کلید صرف Muse Code کے لیے رکھتا ہے۔",
+    "assistant_settings_mistral_key_hint": "Mistral کے Pro، Max اور Team پلان میں ماہانہ API کوٹا شامل ہے، اور Postdot وہی استعمال کرتا ہے۔",
     "assistant_settings_model": "ماڈل",
     "assistant_settings_model_hint_catalog": "فہرست سے ایک چنیں یا نئے ماڈل کا نام لکھیں۔",
     "assistant_settings_provider": "فراہم کنندہ",

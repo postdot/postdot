@@ -548,6 +548,8 @@
     "assistant_settings_max_running_hint": "หากที่เต็มทั้งหมด ลองอีกครั้งในอีกสักครู่ บทสนทนาที่รออนุมัติไม่นับ",
     "assistant_settings_max_turns": "ขั้นต่อคำตอบ",
     "assistant_settings_max_turns_hint": "หนึ่งคำตอบใช้ Postdot ได้กี่ครั้งก่อนหยุด",
+    "assistant_settings_meta_key_hint": "ใช้คีย์แบบจ่ายตามการใช้งาน Meta สงวนคีย์ของการสมัครสมาชิก Muse Code ไว้สำหรับ Muse Code เท่านั้น",
+    "assistant_settings_mistral_key_hint": "แพ็กเกจ Pro, Max และ Team ของ Mistral มีโควตา API รายเดือน และ Postdot ใช้โควตานั้น",
     "assistant_settings_model": "โมเดล",
     "assistant_settings_model_hint_catalog": "เลือกจากรายการหรือพิมพ์ชื่อโมเดลที่ใหม่กว่า",
     "assistant_settings_provider": "ผู้ให้บริการ",

@@ -4559,6 +4559,8 @@
     "assistant_settings_api_key_saved": "Сохранён, оставьте пустым, чтобы сохранить",
     "assistant_settings_api_key_hint": "Хранится в зашифрованном виде и больше не показывается.",
     "assistant_settings_api_key_hint_server": "Только если ваш сервер его требует.",
+    "assistant_settings_mistral_key_hint": "Тарифы Mistral Pro, Max и Team включают ежемесячный лимит API, и Postdot расходует именно его.",
+    "assistant_settings_meta_key_hint": "Используйте ключ с оплатой по факту. Ключ подписки Muse Code Meta разрешает только для Muse Code.",
     "assistant_settings_api_key_remove": "Удалить сохранённый ключ",
     "assistant_settings_context": "Бюджет контекста (токены)",
     "assistant_settings_context_hint": "Длинные разговоры сокращаются, чтобы уложиться в него. Оставьте пустым, чтобы использовать 32 000.",

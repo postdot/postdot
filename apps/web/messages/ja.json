@@ -4401,6 +4401,8 @@
     "assistant_settings_api_key_saved": "保存済みです。変更しない場合は空欄にしてください",
     "assistant_settings_api_key_hint": "暗号化して保存され、再表示はできません。",
     "assistant_settings_api_key_hint_server": "サーバーが要求する場合のみ入力します。",
+    "assistant_settings_mistral_key_hint": "MistralのPro、Max、Teamプランには毎月のAPI利用枠があり、Postdotはその枠を使います。",
+    "assistant_settings_meta_key_hint": "従量課金のキーを使ってください。Muse Codeのサブスクリプションのキーは、Metaの規約によりMuse Code専用です。",
     "assistant_settings_api_key_remove": "保存されたキーを削除",
     "assistant_settings_context": "コンテキスト上限（トークン）",
     "assistant_settings_context_hint": "長い会話は上限内に収まるよう要約されます。空欄の場合は32,000を使います。",

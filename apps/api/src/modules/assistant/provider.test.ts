@@ -1,9 +1,10 @@
-import { describe, expect, test } from 'bun:test'
+import { afterEach, describe, expect, test } from 'bun:test'
 
 import { createModels } from '@earendil-works/pi-ai'
 import { openrouterProvider } from '@earendil-works/pi-ai/providers/openrouter'
 
-import { listCatalogModels } from './provider'
+import { listCatalogModels, testConnection } from './provider'
+import { defaultAssistantLimits } from './settings'
 
 const closedAuth = { env: async () => undefined, fileExists: async () => false }
 
@@ -71,4 +72,35 @@ describe('OpenRouter :free model catalog contract', () => {
             expect(entry.contextWindow).toBeGreaterThan(0)
         }
     })
+})
+
+describe('Mistral and Meta', () => {
+    const realFetch = globalThis.fetch
+    afterEach(() => {
+        globalThis.fetch = realFetch
+    })
+
+    for (const [provider, model, address] of [
+        ['mistral', 'mistral-large-latest', 'https://api.mistral.ai/v1/'],
+        ['meta', 'muse-spark-1.3', 'https://api.meta.ai/v1/responses'],
+    ] as const)
+        test(`${provider}: the saved key goes to its API, under the name of Postdot`, async () => {
+            const calls: Request[] = []
+            globalThis.fetch = (async (input: string, init?: RequestInit) => {
+                calls.push(new Request(input, init))
+                return Response.json({ message: 'Payment required' }, { status: 402 })
+            }) as unknown as typeof fetch
+            const result = await testConnection({
+                provider,
+                model,
+                apiKey: 'key-only-for-this-test',
+                contextWindow: null,
+                limits: defaultAssistantLimits,
+            })
+            expect(result).toMatchObject({ ok: false, message: expect.stringContaining('402') })
+            expect(calls).toHaveLength(1)
+            expect(calls[0]!.url).toStartWith(address)
+            expect(calls[0]!.headers.get('authorization')).toBe('Bearer key-only-for-this-test')
+            expect(calls[0]!.headers.get('user-agent')).toBe('Postdot')
+        })
 })

@@ -558,6 +558,8 @@
     "assistant_settings_max_running_hint": "Jeśli wszystkie miejsca są zajęte, spróbuj ponownie za chwilę. Rozmowa oczekująca na zatwierdzenie się nie liczy.",
     "assistant_settings_max_turns": "Kroków na odpowiedź",
     "assistant_settings_max_turns_hint": "Ile razy jedna odpowiedź może użyć Postdot, zanim się zatrzyma.",
+    "assistant_settings_meta_key_hint": "Użyj klucza rozliczanego według zużycia. Klucz subskrypcji Muse Code Meta rezerwuje dla Muse Code.",
+    "assistant_settings_mistral_key_hint": "Plany Mistral Pro, Max i Team obejmują miesięczny limit API i to z niego korzysta Postdot.",
     "assistant_settings_model": "Model",
     "assistant_settings_model_hint_catalog": "Wybierz z listy albo wpisz nazwę nowszego modelu.",
     "assistant_settings_provider": "Dostawca",

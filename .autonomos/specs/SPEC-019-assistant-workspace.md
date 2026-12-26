@@ -128,7 +128,8 @@ from the conversation composer without changing installation settings.
 
 1. **`assistant_provider_connections`** stores one row per configured provider connection:
    `id` (text primary key), `provider` (`openai-compatible`, `openai`, `anthropic`, `google`,
-   `openrouter`, and since migration 0112 `opencode` and `opencode-go`), `label` (optional
+   `openrouter`, and since migration 0112 `opencode`,
+   `opencode-go`, `mistral` and `meta`), `label` (optional
    display name, up to 80 characters), `base_url` (for `openai-compatible` only), `enabled`
    (0 or 1), `models_json` (JSON array of up to 50 `{ id, note? }` entries with unique nonempty
    IDs per connection), `context_window` (nullable
@@ -165,6 +166,18 @@ console/harnesses, console/api). "Zen" is the former name of OpenCode Models.
   MCP server; for models, other applications are only told to use an API key.
 - **Open point:** the Go page describes the plan as made for "OpenCode and other coding agents that
   produce similar types of requests". The Assistant is an agent with tools, not a coding agent.
+
+### Mistral and Meta
+
+Read on 26 December 2026. Principle for every provider: offer only what its rules allow, and tell the
+person before they put their account at risk.
+
+- **Mistral** (docs.mistral.ai, billing and subscriptions): Pro, Max and Team include two monthly
+  allowances, one for Vibe and one for the API. Third-party tools count on the API one, so an API key
+  is the way. The Vibe sign-in is not reused.
+- **Meta** (Model API terms, 3.2): the key of a Muse Code subscription "is for use only with the coding
+  harness". Postdot offers the pay-as-you-go key only, says so under the key field, and never calls
+  the subscription sign-in that `pi-ai` also ships.
 
 ### Migration and rollback safety
 

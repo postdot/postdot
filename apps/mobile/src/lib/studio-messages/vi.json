@@ -548,6 +548,8 @@
     "assistant_settings_max_running_hint": "Nếu hết chỗ, thử lại sau một lát. Cuộc trò chuyện đang chờ duyệt không tính.",
     "assistant_settings_max_turns": "Số bước mỗi câu trả lời",
     "assistant_settings_max_turns_hint": "Một câu trả lời được dùng Postdot bao nhiêu lần trước khi dừng.",
+    "assistant_settings_meta_key_hint": "Hãy dùng khóa trả theo mức sử dụng. Meta chỉ cho dùng khóa của gói đăng ký Muse Code trong Muse Code.",
+    "assistant_settings_mistral_key_hint": "Các gói Mistral Pro, Max và Team có hạn mức API hằng tháng, và Postdot dùng hạn mức đó.",
     "assistant_settings_model": "Mô hình",
     "assistant_settings_model_hint_catalog": "Chọn từ danh sách hoặc gõ tên một mô hình mới hơn.",
     "assistant_settings_provider": "Nhà cung cấp",

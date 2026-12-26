@@ -52,6 +52,11 @@ async function catalogProvider(kind: CatalogKind) {
             return (await import('@earendil-works/pi-ai/providers/google')).googleProvider()
         case 'openrouter':
             return (await import('@earendil-works/pi-ai/providers/openrouter')).openrouterProvider()
+        case 'mistral':
+            return (await import('@earendil-works/pi-ai/providers/mistral')).mistralProvider()
+        // Meta's sign-in for a Muse Code subscription is never used: its key is for Muse Code only.
+        case 'meta':
+            return (await import('@earendil-works/pi-ai/providers/meta')).metaProvider()
     }
 }
 

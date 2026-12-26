@@ -4407,6 +4407,8 @@
     "assistant_settings_api_key_saved": "Đã lưu, để trống để giữ nguyên",
     "assistant_settings_api_key_hint": "Lưu mã hóa và không bao giờ hiện lại.",
     "assistant_settings_api_key_hint_server": "Chỉ khi máy chủ của bạn yêu cầu.",
+    "assistant_settings_mistral_key_hint": "Các gói Mistral Pro, Max và Team có hạn mức API hằng tháng, và Postdot dùng hạn mức đó.",
+    "assistant_settings_meta_key_hint": "Hãy dùng khóa trả theo mức sử dụng. Meta chỉ cho dùng khóa của gói đăng ký Muse Code trong Muse Code.",
     "assistant_settings_api_key_remove": "Gỡ khóa đã lưu",
     "assistant_settings_context": "Ngân sách ngữ cảnh (token)",
     "assistant_settings_context_hint": "Các cuộc trò chuyện dài được tóm tắt để nằm dưới mức này. Để trống để dùng 32.000.",
