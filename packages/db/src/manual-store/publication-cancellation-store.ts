@@ -180,7 +180,7 @@ export function createPublicationCancellationStore(
 
             const timestamp = requireTimestamp(options.now(), 'now')
             const actor = toActor(actorRow)
-            const restored: Publication[] = []
+            const candidates: { current: Publication; next: Publication }[] = []
 
             for (const publicationId of input.publicationIds) {
                 const row = await options.loadPublication(input.projectId, publicationId)
@@ -206,6 +206,11 @@ export function createPublicationCancellationStore(
                 if (Number(obstacles.detached) > 0)
                     refuseRestore(`The channel of publication ${current.id} is no longer active`)
 
+                candidates.push({ current, next })
+            }
+
+            // A missing id returns null and commits the transaction. Resolve every id first.
+            for (const { current, next } of candidates) {
                 const result = await restorePublicationStatement.run(
                     next.stateChangedByActorId,
                     next.updatedAt,
@@ -234,10 +239,9 @@ export function createPublicationCancellationStore(
                     }),
                     createdAt: timestamp,
                 })
-                restored.push(next)
             }
 
-            return restored
+            return candidates.map(({ next }) => next)
         }
     )
 
