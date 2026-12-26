@@ -420,7 +420,9 @@ export function AssistantChatScreen({
             if (id === null) {
                 const created = await createConversation(connection, choice)
                 id = created.id
-                queryCache.set(queryKeys.chats(), [created, ...(chats.data ?? [])])
+                // Before the list has arrived, one chat alone would pass for the whole list.
+                if (chats.data === undefined) queryCache.invalidate(queryKeys.chats())
+                else queryCache.set(queryKeys.chats(), [created, ...chats.data])
                 setConversationId(id)
             }
             await sendMessage(connection, id, {
