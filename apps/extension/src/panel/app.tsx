@@ -14,9 +14,11 @@ export function App({ windowId }: { readonly windowId: number }) {
     if (connection === undefined) return null
     return (
         <TooltipProvider>
-            <main className="flex h-svh flex-col bg-background text-foreground">
+            <div className="flex h-svh flex-col bg-background text-foreground">
                 {connection === null ? (
-                    <ConnectView ended={ended} onConnected={() => setEnded(false)} />
+                    <main>
+                        <ConnectView ended={ended} onConnected={() => setEnded(false)} />
+                    </main>
                 ) : (
                     <>
                         <WorkBar connection={connection} windowId={windowId} />
@@ -28,7 +30,7 @@ export function App({ windowId }: { readonly windowId: number }) {
                         />
                     </>
                 )}
-            </main>
+            </div>
         </TooltipProvider>
     )
 }

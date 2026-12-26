@@ -35,6 +35,8 @@ export interface LentTab {
 
 /** The page on which the person last pressed the icon or the menu: the one they may lend. */
 export interface PressedTab {
+    /** Names the press, which is acted upon once. */
+    readonly id: string
     readonly tabId: number
     readonly address: string
     readonly title: string
@@ -369,7 +371,8 @@ async function serve(tab: LentTab) {
     } finally {
         chrome.storage.onChanged.removeListener(watch)
         await takeBack(tab.id)
-        await mark(tab, false)
+        // The same tab may be lent again already: its frame is then that of the new loan.
+        if ((await savedLentTab())?.tabId !== tab.tabId) await mark(tab, false)
         if (serving === tab.id) serving = null
         await callAsPerson(`/api/assistant/lent-tab?id=${tab.id}`, { method: 'DELETE' }).catch(
             () => undefined

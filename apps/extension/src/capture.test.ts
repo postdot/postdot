@@ -1,19 +1,15 @@
 import { expect, test } from 'bun:test'
 
-import { pageCapture, webAddress } from './capture'
-import { emptyDraft, withCapture } from './draft'
+import { captureText, pageCapture, webAddress } from './capture'
 import { pictureFromPage } from './pictures'
 
-const from = { id: 'capture', tabId: 1 }
-const page = (raw: unknown, id = 'capture') => pageCapture(raw, { ...from, id })
+const page = (raw: unknown) => pageCapture(raw)
 const bread = { title: 'Bread at home', address: 'https://blog.example/bread' }
 
 test('nothing a page declares is trusted to have the right shape', () => {
-    for (const raw of [undefined, null, 'text', 7, [], { title: {}, address: 3, picture: [] }])
-        expect(page(raw)).toMatchObject({ title: '', address: '', selection: '', picture: '' })
-    expect(
-        page({ ...bread, picture: 'javascript:alert(1)', address: 'file:///etc/passwd' })
-    ).toMatchObject({ address: '', picture: '' })
+    for (const raw of [undefined, null, 'text', 7, [], { title: {}, address: 3 }])
+        expect(page(raw)).toEqual({ title: '', address: '', selection: '' })
+    expect(page({ ...bread, address: 'file:///etc/passwd' }).address).toBe('')
     expect(webAddress('data:text/html,<p>')).toBe('')
 })
 
@@ -39,14 +35,10 @@ test('the address shared is the clean one of the page being read', () => {
     expect(address(bread.address, 'https://blog.example/')).toBe(bread.address)
 })
 
-test('another page replaces an untouched one, and never what the person wrote', () => {
-    const first = withCapture(emptyDraft('one'), page(bread))
-    expect(first.text).toBe('Bread at home\n\nhttps://blog.example/bread')
-    const rye = page({ title: 'Rye', address: 'https://blog.example/rye' }, 'second')
-    expect(withCapture(first, rye).text).toBe('Rye\n\nhttps://blog.example/rye')
-    const written = withCapture({ ...first, text: 'To read.' }, rye)
-    expect(written.text).toBe('To read.\n\nRye\n\nhttps://blog.example/rye')
-    expect(withCapture(written, { ...rye, id: 'again' }).text).toBe(written.text)
+test('a selection says more than the title, and always comes with its address', () => {
+    expect(captureText(page(bread))).toBe('Bread at home\n\nhttps://blog.example/bread')
+    const selected = pageCapture(bread, 'Flour, water')
+    expect(captureText(selected)).toBe('Flour, water\n\nhttps://blog.example/bread')
 })
 
 test('only the bytes of a picture come back from a page', () => {

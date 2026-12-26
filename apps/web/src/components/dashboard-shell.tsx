@@ -410,7 +410,7 @@ export function DashboardShell({
                             ? 'bg-surface-canvas '
                             : 'bg-surface-background ') +
                         (workspace.showConversation || boundedEffective
-                            ? 'h-[calc(100dvh-5.75rem)] min-h-0 flex-none overflow-clip md:h-[calc(100dvh-3.5rem)]'
+                            ? 'h-[calc(100dvh-6.125rem)] min-h-0 flex-none overflow-clip md:h-[calc(100dvh-3.5rem)]'
                             : 'flex-1')
                     }>
                     <div

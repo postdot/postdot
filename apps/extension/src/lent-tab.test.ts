@@ -129,6 +129,23 @@ afterEach(() => {
     Reflect.deleteProperty(globalThis, 'chrome')
 })
 
+test('a tab lent again at once keeps its frame', async () => {
+    const tab: LentTab = { id: 'one', tabId: 42, origin: 'https://forum.example', title: 'Forum' }
+    sessionStored[lentTabKey] = tab
+    nextHandler = async () => {
+        await Bun.sleep(5)
+        return Response.json({ order: null })
+    }
+    followLentTab()
+    await Bun.sleep(20)
+    await chrome.storage.session.set({ [lentTabKey]: { ...tab, id: 'two' } })
+    await Bun.sleep(40)
+    expect(badgeTexts.at(-1)).toEqual({ tabId: 42, text: 'ON' })
+    await takeBack('two')
+    await Bun.sleep(20)
+    expect(badgeTexts.at(-1)).toEqual({ tabId: 42, text: '' })
+})
+
 test('pressing Stop during an in-flight action stops navigation and cleans up immediately', async () => {
     const tab: LentTab = {
         id: 'loan-stop-1',

@@ -1498,3 +1498,140 @@ describe('OAuth agent sign-in', () => {
         }
     })
 })
+
+describe('the browser extension', () => {
+    it('offers only the projects the person can grant, and names the one it refuses', async () => {
+        const fixture = await setup()
+        try {
+            const created = await fixture.json('/api/projects', { name: 'Seen from the workspace' })
+            const seen = ((await created.json()) as { project: { id: string } }).project.id
+            // They manage the workspace, so they still see it, without being a member.
+            await fixture.database.sql
+                .statement('delete from project_user_grants where project_id = ?1')
+                .run(seen)
+            const authorizeResponse = await authorize(
+                fixture.app,
+                await registerClient(fixture.app),
+                { scope: 'project:read' }
+            )
+            const requestId = new URL(
+                authorizeResponse.headers.get('location') ?? ''
+            ).searchParams.get('request_id')!
+            const binding = bindingCookieOf(authorizeResponse)
+            const read = async (path: string) =>
+                (
+                    await fixture.app.handle(
+                        new Request(`${baseURL}${path}`, {
+                            headers: { cookie: `${fixture.cookie}; ${binding}` },
+                        })
+                    )
+                ).json()
+            const { projects } = (await read('/api/projects')) as { projects: { id: string }[] }
+            expect(projects.map(({ id }) => id).toSorted()).toEqual(
+                [fixture.project, seen].toSorted()
+            )
+            expect(await read(`/api/oauth/authorize/${requestId}`)).toMatchObject({
+                grantableProjectIds: [fixture.project],
+            })
+            const refused = await approveConsent(
+                fixture,
+                requestId,
+                { projectIds: [fixture.project, seen], capabilities: ['project:read'] },
+                binding
+            )
+            expect(refused.status).toBe(400)
+            expect(await refused.json()).toMatchObject({
+                error: { code: 'invalid_project_access', blockers: [seen] },
+            })
+        } finally {
+            await closeTestDatabase(fixture.database)
+        }
+    })
+
+    it('shows Studio in its own panel, and in no other place', async () => {
+        const fixture = await setup()
+        try {
+            const id = 'a'.repeat(32)
+            const redirect = `https://${id}.chromiumapp.org/`
+            const connect = async (redirectTo: string) => {
+                const registered = await fixture.app.handle(
+                    new Request(`${baseURL}/oauth/register`, {
+                        method: 'POST',
+                        headers: { 'content-type': 'application/json' },
+                        body: JSON.stringify({
+                            client_name: 'Postdot extension',
+                            redirect_uris: [redirectTo],
+                            grant_types: ['authorization_code', 'refresh_token'],
+                            response_types: ['code'],
+                            token_endpoint_auth_method: 'none',
+                        }),
+                    })
+                )
+                const { client_id: clientId } = (await registered.json()) as { client_id: string }
+                const asked = await authorize(fixture.app, clientId, {
+                    scope: 'project:read browser:lend',
+                    redirect: redirectTo,
+                    resource: baseURL,
+                })
+                const approved = await approveConsent(
+                    fixture,
+                    new URL(asked.headers.get('location') ?? '').searchParams.get('request_id')!,
+                    {
+                        projectIds: [fixture.project],
+                        capabilities: ['project:read', 'browser:lend'],
+                    },
+                    bindingCookieOf(asked)
+                )
+                const { redirectTo: back } = (await approved.json()) as { redirectTo: string }
+                const issued = await tokenRequest(fixture.app, {
+                    grant_type: 'authorization_code',
+                    code: new URL(back).searchParams.get('code') ?? '',
+                    redirect_uri: redirectTo,
+                    code_verifier: verifier,
+                    client_id: clientId,
+                    resource: baseURL,
+                })
+                return ((await issued.json()) as { access_token: string }).access_token
+            }
+            const ticketFor = (origin: string, headers: Record<string, string>) =>
+                fixture.app.handle(
+                    new Request(`${baseURL}/api/extension/studio-frame`, {
+                        method: 'POST',
+                        headers: { 'content-type': 'application/json', ...headers },
+                        body: JSON.stringify({ origin }),
+                    })
+                )
+            const extension = `chrome-extension://${id}`
+            const authorization = `Bearer ${await connect(redirect)}`
+            const answer = await ticketFor(extension, { authorization })
+            expect(answer.status).toBe(201)
+            const { ticket } = (await answer.json()) as { ticket: string }
+            const opened = await fixture.app.handle(
+                new Request(`${baseURL}/api/extension/studio?ticket=${ticket}`)
+            )
+            expect(opened.status).toBe(303)
+            expect(opened.headers.get('location')).toBe('http://localhost:5173/dashboard')
+            const holder = async (cookie: string) =>
+                (
+                    await fixture.app.handle(
+                        new Request(`${baseURL}/api/extension/studio-frame`, {
+                            headers: { cookie },
+                        })
+                    )
+                ).json()
+            const cookie = opened.headers.get('set-cookie') ?? ''
+            expect(cookie).toContain('HttpOnly; SameSite=Lax')
+            expect(await holder(cookie.split(';')[0]!)).toEqual({ origin: extension })
+            expect(await holder('')).toEqual({ origin: null })
+
+            // Another extension, a signed-in web page, and an agent that is no extension.
+            const other = `chrome-extension://${'b'.repeat(32)}`
+            expect((await ticketFor(other, { authorization })).status).toBe(403)
+            expect((await ticketFor(extension, { cookie: fixture.cookie })).status).toBe(403)
+            const agent = `Bearer ${await connect(redirectUri)}`
+            expect((await ticketFor(extension, { authorization: agent })).status).toBe(403)
+        } finally {
+            await closeTestDatabase(fixture.database)
+        }
+    })
+})

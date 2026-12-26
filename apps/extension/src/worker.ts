@@ -33,6 +33,7 @@ chrome.runtime.onStartup.addListener(() => void forgetPictures())
 async function rememberPressed(tab: chrome.tabs.Tab) {
     if (tab.id === undefined) return
     const pressed: PressedTab = {
+        id: crypto.randomUUID(),
         tabId: tab.id,
         address: tab.url ?? '',
         title: tab.title ?? '',

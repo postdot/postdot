@@ -166,6 +166,7 @@ describe('user API-key capability policy', () => {
             'publication:record',
         ],
         ['GET', '/api/assistant/lent-tab', 'browser:lend'],
+        ['POST', '/api/extension/studio-frame', 'browser:lend'],
         ['POST', '/api/assistant/lent-tab/loan-1/next', 'browser:lend'],
         [
             'POST',
