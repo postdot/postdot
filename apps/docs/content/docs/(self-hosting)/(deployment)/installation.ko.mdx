@@ -206,6 +206,6 @@ Studio는 매일 백업을 만들고 **설정 → 설치 → 백업**에서 몇 
 - **Compose.** 새 `compose.yaml`을 다운로드하세요. 서비스는 이제 `postdot`이며 데이터 볼륨 이름은 `postdot-data`입니다. 이미 있는 볼륨을 유지하려면 `.env`에서 `POSTDOT_DATA_VOLUME`을 기존 이름으로 설정하세요. 예를 들어 Compose 프로젝트가 `postdot`이면 `POSTDOT_DATA_VOLUME=postdot_postbot-data`로 설정하세요. `docker volume ls`로 찾으세요. 이전 파일이 데이터를 담고 있을 때 새 파일을 빈 볼륨 대상으로 절대 시작하지 마세요.
 - **관측 가능성과 연동.** 메트릭 이름은 이제 `postbot_` 대신 `postdot_`로 시작합니다. 맞춤 HTTP 웹훅은 `x-postdot-*` 헤더와 `postdot_webhook` 계약 모드를 보냅니다. 이전 헤더를 검증하는 수신자를 업데이트하세요.
 - **API 키.** 이전에 발급한 키는 `postbot_pat_` 접두사를 유지하며 계속 작동합니다. 새 키는 `postdot_pat_`로 시작합니다.
-- **셸 스크립트.** CLI와 에이전트 스킬은 `POSTDOT_` 이름이 설정되지 않은 경우에도 `POSTBOT_URL`과 `POSTBOT_API_KEY`를 계속 읽습니다.
+- **셸 스크립트.** 에이전트 스킬은 `POSTDOT_` 이름이 설정되지 않은 경우에도 `POSTBOT_URL`과 `POSTBOT_API_KEY`를 계속 읽습니다. CLI는 `POSTDOT_URL`과 `POSTDOT_API_KEY`를 읽습니다.
 
 다른 릴리스와 마찬가지로 업데이트 전에 데이터베이스와 미디어를 백업하세요.

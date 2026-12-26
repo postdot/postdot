@@ -364,7 +364,8 @@ dati, chiave di crittografia, chiavi API e connessioni provider. Cambiano solo i
   contratto `postdot_webhook`; aggiorna i riceventi che verificano i vecchi header.
 - **Chiavi API.** Le chiavi emesse prima conservano il loro prefisso `postbot_pat_` e
   continuano a funzionare. Le nuove chiavi iniziano con `postdot_pat_`.
-- **Script shell.** La CLI e la skill agente leggono ancora `POSTBOT_URL` e
-  `POSTBOT_API_KEY` quando i nomi `POSTDOT_` non sono impostati.
+- **Script shell.** La skill agente legge ancora `POSTBOT_URL` e
+  `POSTBOT_API_KEY` quando i nomi `POSTDOT_` non sono impostati. La CLI legge
+  `POSTDOT_URL` e `POSTDOT_API_KEY`.
 
 Esegui il backup di database e media prima dell'aggiornamento, come per ogni release.

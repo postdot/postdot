@@ -355,7 +355,8 @@ cifra, as chaves de API e as ligações aos fornecedores. Só os nomes mudam:
   atualize os recetores que verificam os cabeçalhos antigos.
 - **Chaves de API.** As chaves emitidas antes mantêm o prefixo `postbot_pat_` e continuam a funcionar. As
   chaves novas começam por `postdot_pat_`.
-- **Scripts de shell.** A CLI e a competência de agente continuam a ler `POSTBOT_URL` e
-  `POSTBOT_API_KEY` quando os nomes `POSTDOT_` não estão definidos.
+- **Scripts de shell.** A competência de agente continua a ler `POSTBOT_URL` e
+  `POSTBOT_API_KEY` quando os nomes `POSTDOT_` não estão definidos. A CLI lê
+  `POSTDOT_URL` e `POSTDOT_API_KEY`.
 
 Faça cópia de segurança da base de dados e dos ficheiros antes de atualizar, como em qualquer lançamento.
