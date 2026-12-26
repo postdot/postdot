@@ -55,6 +55,8 @@ const scope = 'project:read browser:lend offline_access'
 export const settingsKey = 'settings'
 /** Set while the Assistant is stopped, until the person presses Resume. */
 export const pausedKey = 'paused'
+/** Set while the Assistant works in another browser of the person. */
+export const elsewhereKey = 'elsewhere'
 
 /** Reads an address typed by the person. */
 export function serverOrigin(typed: string): string {

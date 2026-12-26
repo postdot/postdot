@@ -25,6 +25,8 @@
     "working_on": "正在 $1 上工作",
     "paused": "已停止",
     "resume": "继续",
+    "elsewhere": "助手正在另一个浏览器中工作。",
+    "work_here": "移到这里",
     "work_none": "打开一个页面，或让助手打开。",
     "network_warning": "$1 禁止自动化操作，可能会封停你的账号。",
     "network_allow": "仍在 $1 上工作",

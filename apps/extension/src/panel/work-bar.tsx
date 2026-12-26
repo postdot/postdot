@@ -18,6 +18,7 @@ import type { ReactNode } from 'react'
 
 import {
     disconnect,
+    elsewhereKey,
     lentTabKey,
     pausedKey,
     permissionFor,
@@ -58,16 +59,20 @@ async function allowSite(front: FrontPage, settings: Settings) {
 export function WorkBar({
     connection,
     windowId,
+    onWorkHere,
 }: {
     readonly connection: Connection
     readonly windowId: number
+    /** Brings the Assistant from another browser to this one. */
+    readonly onWorkHere: () => void
 }) {
     const loan = useKept<LentTab>(lentTabKey)
     const front = useKept<FrontPage>(frontKey(windowId))
     const paused = useKept<boolean>(pausedKey)
+    const elsewhere = useKept<boolean>(elsewhereKey)
     const problem = useKept<LendingProblem>(problemKey)
     const stored = useKept<Settings>(settingsKey, 'local')
-    if ([loan, front, paused, problem, stored].includes(undefined)) return null
+    if ([loan, front, paused, elsewhere, problem, stored].includes(undefined)) return null
     const settings = { ...defaultSettings, ...stored }
 
     const dot = (color: string) => (
@@ -101,6 +106,15 @@ export function WorkBar({
                 {text(say('paused'))}
                 <Button size="sm" onClick={() => void resumeWorking()}>
                     {say('resume')}
+                </Button>
+            </>
+        )
+    if (elsewhere)
+        return bar(
+            <>
+                {text(say('elsewhere'))}
+                <Button size="sm" onClick={onWorkHere}>
+                    {say('work_here')}
                 </Button>
             </>
         )

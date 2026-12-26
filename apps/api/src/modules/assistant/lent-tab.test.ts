@@ -34,7 +34,7 @@ const failure = (work: Promise<unknown>) =>
 describe('lent tab', () => {
     test('carries an order to the extension and its answer back', async () => {
         const tabs = lentTabs()
-        const { id } = tabs.lend(ada, page)
+        const { id } = tabs.lend(ada, page)!
         const result = tabs.run(by, { action: 'read' })
         expect(await answerOne(tabs, id, { text: 'Rye' })).toMatchObject({ action: 'read' })
         expect(await result).toMatchObject({ text: 'Rye', origin: 'https://forum.example' })
@@ -42,7 +42,7 @@ describe('lent tab', () => {
 
     test('follows the person, but stays on its own page while it works', async () => {
         const tabs = lentTabs()
-        const { id } = tabs.lend(ada, { url: 'chrome://settings', title: '' })
+        const { id } = tabs.lend(ada, { url: 'chrome://settings', title: '' })!
         const origin = async () => (await tabs.current('ada'))?.origin
         // The browser is open to the Assistant, though no page of it can be used.
         expect(await origin()).toBeNull()
@@ -54,19 +54,19 @@ describe('lent tab', () => {
         const reading = tabs.run(by, { action: 'read' })
         await answerOne(tabs, id, news)
         await reading
-        await tabs.show(ada, id, page)
+        await tabs.show(ada, id, page)!
         expect(await origin()).toBe('https://news.example')
         const waiting = tabs.next(ada, id, undefined)
         tabs.release('ada', 'one')
         // The extension hears at once that it may follow again.
         expect(await waiting).toEqual({ order: null, working: false })
-        await tabs.show(ada, id, page)
+        await tabs.show(ada, id, page)!
         expect(await origin()).toBe('https://forum.example')
     })
 
     test('a site the Assistant reached never becomes one the person opened', async () => {
         const tabs = lentTabs()
-        const { id } = tabs.lend(ada, page)
+        const { id } = tabs.lend(ada, page)!
         expect(tabs.openedByPerson('ada', 'https://forum.example')).toBe(true)
         const evil = { url: 'https://evil.example/', title: 'Gift' }
         const opening = tabs.run(by, { action: 'open', url: evil.url })
@@ -80,7 +80,7 @@ describe('lent tab', () => {
 
     test('serves only its person, its connection, its projects and its site', async () => {
         const tabs = lentTabs()
-        const { id } = tabs.lend(ada, page)
+        const { id } = tabs.lend(ada, page)!
         expect(await failure(tabs.run({ ...by, userId: 'eve' }, { action: 'read' }))).toContain(
             'not open to you now'
         )
@@ -103,7 +103,7 @@ describe('lent tab', () => {
 
     test('gives the tab to one conversation at a time', async () => {
         const tabs = lentTabs()
-        const { id } = tabs.lend(ada, page)
+        const { id } = tabs.lend(ada, page)!
         const first = tabs.run(by, { action: 'read' })
         const other = { ...by, conversationId: 'two' }
         expect(await failure(tabs.run(other, { action: 'read' }))).toContain('another conversation')
@@ -117,17 +117,39 @@ describe('lent tab', () => {
 
     test('never delivers an order twice, and says when it may have been done', async () => {
         const tabs = lentTabs()
-        const { id } = tabs.lend(ada, page)
+        const { id } = tabs.lend(ada, page)!
         const lost = failure(tabs.run(by, { action: 'click', ref: 'e1' }))
         expect((await tabs.next(ada, id, undefined))?.order).toMatchObject({ action: 'click' })
         expect(await tabs.next(ada, id, undefined)).toEqual({ order: null, working: true })
         expect(await lost).toContain('It may have been done')
     })
 
+    test('two browsers of one person: the one they use keeps it, the other hears why', async () => {
+        const clock = { now: 1_000 }
+        const tabs = lentTabs(clock)
+        const phone = { ...ada, connectionId: 'other browser' }
+        const first = tabs.lend(ada, page)!
+        // By itself, the second takes nothing.
+        expect(tabs.lend(phone, page)).toBeNull()
+        const second = tabs.lend(phone, { ...page, claim: true })!
+        expect(await tabs.next(ada, first.id, undefined)).toBeNull()
+        expect(tabs.wentElsewhere(ada, first.id)).toBe(true)
+        expect(tabs.lend(ada, page)).toBeNull()
+        expect(await tabs.next(phone, second.id, undefined)).not.toBeNull()
+
+        // Brought back here by the person, the other one hears it in turn.
+        const back = tabs.lend(ada, { ...page, claim: true })!
+        expect(tabs.wentElsewhere(ada, back.id)).toBe(false)
+        expect(tabs.wentElsewhere(phone, second.id)).toBe(true)
+        // A browser closed for a while holds nothing back.
+        clock.now += 60_000
+        expect(tabs.lend(phone, page)).not.toBeNull()
+    })
+
     test('says when the browser does not answer', async () => {
         const clock = { now: 1_000 }
         const tabs = lentTabs(clock)
-        tabs.lend(ada, page)
+        tabs.lend(ada, page)!
         expect(await failure(tabs.run(by, { action: 'read' }))).toContain('does not answer')
         clock.now += 60_000
         expect(await tabs.current('ada')).toBeNull()
@@ -137,7 +159,7 @@ describe('lent tab', () => {
         const clock = { now: 1_000 }
         const on = { value: true }
         const tabs = lentTabs(clock, on)
-        const first = tabs.lend(ada, page)
+        const first = tabs.lend(ada, page)!
         const waiting = failure(tabs.run(by, { action: 'read' }))
         await tabs.next(ada, first.id, undefined)
         expect(tabs.end('ada', 'an older loan')).toBe(false)
@@ -145,11 +167,11 @@ describe('lent tab', () => {
         expect(await waiting).toContain('took their tab back')
         expect(await tabs.next(ada, first.id, undefined)).toBeNull()
 
-        const second = tabs.lend(ada, page)
+        const second = tabs.lend(ada, page)!
         clock.now += 31 * 60_000
         expect(await tabs.next(ada, second.id, undefined)).toBeNull()
 
-        const third = tabs.lend(ada, page)
+        const third = tabs.lend(ada, page)!
         on.value = false
         expect(await tabs.next(ada, third.id, undefined)).toBeNull()
     })

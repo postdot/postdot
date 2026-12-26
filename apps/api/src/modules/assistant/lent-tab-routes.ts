@@ -21,6 +21,9 @@ const disabled = labsFeatureDisabledError('assistant-lent-tab')
 const ended = {
     error: { code: 'lent_tab_ended', message: 'This tab is no longer lent' },
 } as const
+const elsewhere = {
+    error: { code: 'lent_tab_elsewhere', message: 'The Assistant works in another browser' },
+} as const
 const onlyExtension = {
     error: { code: 'forbidden', message: 'Only the browser extension can lend a tab' },
 } as const
@@ -66,6 +69,7 @@ const reportSchema = Type.Object({
 const pageSchema = Type.Object({
     url: Type.Union([Type.String({ maxLength: 4_096 }), Type.Null()]),
     title: Type.String({ maxLength: 300 }),
+    claim: Type.Optional(Type.Boolean()),
 })
 
 const tabSchema = Type.Object({
@@ -102,6 +106,7 @@ export function registerLentTabRoutes<const Routes extends Record<string, unknow
                 body: pageSchema,
                 response: {
                     201: Type.Object({ id: Type.String() }),
+                    409: errorResponse,
                     401: errorResponse,
                     403: labsForbidden,
                 },
@@ -119,7 +124,7 @@ export function registerLentTabRoutes<const Routes extends Record<string, unknow
                     },
                     body
                 )
-                return status(201, loan)
+                return loan === null ? status(409, elsewhere) : status(201, loan)
             }
         )
         .post(
@@ -143,7 +148,9 @@ export function registerLentTabRoutes<const Routes extends Record<string, unknow
                     params.id,
                     body
                 )
-                return shown ? { shown } : status(410, ended)
+                if (shown) return { shown }
+                const taken = lentTabs.wentElsewhere({ connectionId: apiKeyId }, params.id)
+                return status(410, taken ? elsewhere : ended)
             }
         )
         .post(
@@ -173,7 +180,15 @@ export function registerLentTabRoutes<const Routes extends Record<string, unknow
                     body.report,
                     request.signal
                 )
-                return next ?? status(410, ended)
+                return (
+                    next ??
+                    status(
+                        410,
+                        lentTabs.wentElsewhere({ connectionId: apiKeyId }, params.id)
+                            ? elsewhere
+                            : ended
+                    )
+                )
             }
         )
         .delete(

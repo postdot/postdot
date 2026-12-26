@@ -25,6 +25,8 @@
     "working_on": "Đang làm việc trên $1",
     "paused": "Đã dừng",
     "resume": "Tiếp tục",
+    "elsewhere": "Trợ lý đang làm việc trong trình duyệt khác.",
+    "work_here": "Đưa về đây",
     "work_none": "Mở một trang, hoặc nhờ Trợ lý mở.",
     "network_warning": "$1 cấm hành động tự động và có thể tạm khóa tài khoản của bạn.",
     "network_allow": "Vẫn làm việc trên $1",

@@ -25,6 +25,8 @@
     "working_on": "Working on $1",
     "paused": "Stopped",
     "resume": "Resume",
+    "elsewhere": "The Assistant works in another browser.",
+    "work_here": "Bring it here",
     "work_none": "Open a page, or ask the Assistant to open one.",
     "network_warning": "$1 forbids automated actions and may suspend your account.",
     "network_allow": "Work on $1 anyway",

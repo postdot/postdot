@@ -270,7 +270,12 @@ async function scriptedModel(scripts: Readonly<Record<string, readonly Step[]>>)
         const chunks: Buffer[] = []
         request.on('data', (chunk: Buffer) => chunks.push(chunk))
         request.on('end', () => {
-            const { messages, tools } = JSON.parse(Buffer.concat(chunks).toString()) as {
+            const {
+                messages,
+                tools,
+                model: named,
+            } = JSON.parse(Buffer.concat(chunks).toString()) as {
+                model: string
                 messages: { role: string; content: unknown }[]
                 tools?: object[]
             }
@@ -284,6 +289,11 @@ async function scriptedModel(scripts: Readonly<Record<string, readonly Step[]>>)
             )
             const asked = text(messages[last]?.content ?? '')
             const script = Object.entries(scripts).find(([words]) => asked.includes(words))?.[1]
+            if (named === 'spent' && tools !== undefined) {
+                response.writeHead(429, { 'content-type': 'application/json' })
+                response.end('{"error":{"message":"Limit reached: 50 requests per day"}}')
+                return
+            }
             const results = messages
                 .slice(last + 1)
                 .filter(({ role }) => role === 'tool')
@@ -345,7 +355,7 @@ function refOf(results: readonly string[], name: string): string {
 test('does what it was asked to the end, and never what a page asks', async ({
     browserName: _browserName,
 }, testInfo) => {
-    test.setTimeout(150_000)
+    test.setTimeout(300_000)
     const networks = await serveNetworks()
     const { context, extensionId } = await launch((networks.address() as AddressInfo).port)
     const read: Step = () => ({ name: 'tab_read', args: {} })
@@ -386,6 +396,7 @@ test('does what it was asked to the end, and never what a page asks', async ({
         'Go to news.example': [go('https://news.example/today'), read, type('Note', 'Hello')],
         'Write slowly': [read, type('Note', 'One')],
         'Post on X': [read, type('Note', 'Bread')],
+        'Look around': [read],
         'Wait for it': [() => ({ name: 'tab_wait', args: { text: 'never there' } })],
     })
     const studio = await context.newPage()
@@ -398,6 +409,19 @@ test('does what it was asked to the end, and never what a page asks', async ({
             const response = await studio.request.put(path, { data })
             expect(response.ok(), await response.text()).toBe(true)
         }
+        const spent = await studio.request.post('/api/settings/assistant/connections', {
+            data: {
+                provider: 'openai-compatible',
+                label: 'Free one',
+                baseUrl: model.url,
+                enabled: true,
+                models: [{ id: 'spent' }],
+                contextWindow: null,
+                defaultModel: 'spent',
+            },
+        })
+        expect(spent.ok(), await spent.text()).toBe(true)
+        const { connection: free } = (await spent.json()) as { connection: { id: string } }
         const created = await studio.request.post('/api/settings/assistant/connections', {
             data: {
                 provider: 'openai-compatible',
@@ -599,6 +623,25 @@ test('does what it was asked to the end, and never what a page asks', async ({
         await panel.getByRole('button', { name: en.resume }).click()
         await expect(panel.getByText('forum.example', { exact: true })).toBeVisible()
 
+        // A provider that has nothing left today: another one answers, in one press.
+        await assistant
+            .getByRole('button', { name: studioWords.assistant_new_conversation })
+            .press('Enter')
+        await expect(finished).toHaveCount(0)
+        const listed = await studio.request.post('/api/assistant/conversations', {
+            data: { connectionId: free.id, model: 'spent' },
+        })
+        expect(listed.ok(), await listed.text()).toBe(true)
+        await panel.reload()
+        await expect(composer).toBeVisible({ timeout: 20_000 })
+        await ask('Look around')
+        await expect(assistant.getByText(studioWords.assistant_daily_limit_error)).toBeVisible({
+            timeout: 40_000,
+        })
+        await captureEvidenceScreenshot(panel, testInfo, 'extension-other-model.png')
+        await assistant.getByRole('button', { name: 'scripted', exact: true }).press('Enter')
+        await expect(finished).toHaveCount(1, { timeout: 20_000 })
+
         await panel.getByRole('button', { name: en.menu }).click()
         await panel.getByRole('menuitem', { name: en.disconnect }).click()
         await expect(panel.getByRole('heading', { name: en.pair_title })).toBeVisible()
@@ -617,6 +660,72 @@ test('does what it was asked to the end, and never what a page asks', async ({
         await context.close()
         networks.close()
         model.close()
+    }
+})
+
+test('two browsers of one person do not take the Assistant from each other', async ({
+    browserName: _browserName,
+}, testInfo) => {
+    test.setTimeout(120_000)
+    const networks = await serveNetworks()
+    const port = (networks.address() as AddressInfo).port
+    const [first, second] = await Promise.all([launch(port), launch(port)])
+    const own = await first.context.newPage()
+    let labsOn = false
+    try {
+        const { projectName } = await createAuthenticatedProject(own)
+        const labs = (enabled: boolean) =>
+            own.request.put('/api/settings/labs', {
+                data: { features: [{ id: 'assistant-lent-tab', enabled }] },
+            })
+        await labs(true)
+        labsOn = true
+        await second.context.addCookies(await first.context.cookies())
+        /** Opens the panel of one browser beside its own page, as far as the bar. */
+        const open = async ({ context, extensionId }: typeof first, address: string) => {
+            const { panel } = await openPanel(context, extensionId)
+            const approval = await pair(panel, projectName)
+            await approval.getByRole('button', { name: 'Allow connection' }).click()
+            const page = await context.newPage()
+            await page.goto(address)
+            await expect(panel.getByText(new URL(address).host, { exact: true })).toBeVisible({
+                timeout: 20_000,
+            })
+            return { panel, page }
+        }
+        const loan = async () => {
+            const answer = await own.request.get('/api/assistant/lent-tab')
+            return ((await answer.json()) as { tab: { origin: string; lentAt: number } | null }).tab
+        }
+        const one = await open(first, 'https://forum.example/')
+        expect((await loan())?.origin).toBe('https://forum.example')
+
+        // The person goes on in their other browser: the first one says so, and leaves it alone.
+        const two = await open(second, 'https://news.example/')
+        await expect(one.panel.getByText(en.elsewhere)).toBeVisible({ timeout: 10_000 })
+        await captureEvidenceScreenshot(one.panel, testInfo, 'extension-elsewhere.png')
+        const held = await loan()
+        expect(held?.origin).toBe('https://news.example')
+        await one.page.reload()
+        await one.page.waitForTimeout(4_000)
+        expect(await loan()).toEqual(held)
+        await expect(two.panel.getByText('news.example', { exact: true })).toBeVisible()
+
+        // One press brings it back, and the second one stops asking in turn.
+        await one.panel.getByRole('button', { name: en.work_here }).click()
+        await expect(one.panel.getByText('forum.example', { exact: true })).toBeVisible()
+        await expect(two.panel.getByText(en.elsewhere)).toBeVisible({ timeout: 10_000 })
+        const back = await loan()
+        expect(back?.origin).toBe('https://forum.example')
+        await two.page.waitForTimeout(3_000)
+        expect(await loan()).toEqual(back)
+    } finally {
+        if (labsOn)
+            await own.request.put('/api/settings/labs', {
+                data: { features: [{ id: 'assistant-lent-tab', enabled: false }] },
+            })
+        await Promise.all([first.context.close(), second.context.close()])
+        networks.close()
     }
 })
 

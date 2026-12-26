@@ -25,6 +25,8 @@
     "working_on": "Trabalhando em $1",
     "paused": "Parado",
     "resume": "Retomar",
+    "elsewhere": "O Assistente está trabalhando em outro navegador.",
+    "work_here": "Trazer para cá",
     "work_none": "Abra uma página ou peça ao Assistente para abrir uma.",
     "network_warning": "$1 proíbe ações automatizadas e pode suspender sua conta.",
     "network_allow": "Trabalhar em $1 mesmo assim",

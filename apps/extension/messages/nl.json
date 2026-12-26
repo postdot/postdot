@@ -25,6 +25,8 @@
     "working_on": "Aan het werk op $1",
     "paused": "Gestopt",
     "resume": "Hervatten",
+    "elsewhere": "De Assistent werkt in een andere browser.",
+    "work_here": "Hierheen halen",
     "work_none": "Open een pagina of vraag de Assistent er een te openen.",
     "network_warning": "$1 verbiedt geautomatiseerde acties en kan je account opschorten.",
     "network_allow": "Toch werken op $1",

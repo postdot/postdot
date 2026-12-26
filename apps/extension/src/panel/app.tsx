@@ -12,7 +12,7 @@ export function App({ windowId }: { readonly windowId: number }) {
     // As it is now: another window, or the server, may end it.
     const connection = useKept<Connection>(connectionKey, 'local')
     const [ended, setEnded] = useState(false)
-    usePanelLine(windowId)
+    const workHere = usePanelLine(windowId)
     if (connection === undefined) return null
     return (
         <TooltipProvider>
@@ -23,7 +23,11 @@ export function App({ windowId }: { readonly windowId: number }) {
                     </main>
                 ) : (
                     <>
-                        <WorkBar connection={connection} windowId={windowId} />
+                        <WorkBar
+                            connection={connection}
+                            windowId={windowId}
+                            onWorkHere={workHere}
+                        />
                         <StudioFrame
                             key={connection.clientId}
                             connection={connection}

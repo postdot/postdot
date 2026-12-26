@@ -25,6 +25,8 @@
     "working_on": "$1 üzerinde çalışıyor",
     "paused": "Durduruldu",
     "resume": "Devam et",
+    "elsewhere": "Asistan başka bir tarayıcıda çalışıyor.",
+    "work_here": "Buraya getir",
     "work_none": "Bir sayfa açın veya Asistandan açmasını isteyin.",
     "network_warning": "$1 otomatik işlemleri yasaklar ve hesabınızı askıya alabilir.",
     "network_allow": "Yine de $1 üzerinde çalış",

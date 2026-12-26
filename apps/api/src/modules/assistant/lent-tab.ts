@@ -35,6 +35,8 @@ export interface LentPage {
     /** Null for a page of the browser itself, or one where the Assistant does not work. */
     readonly url: string | null
     readonly title: string
+    /** The person asked for it here: they opened the panel, or pressed a button of it. */
+    readonly claim?: boolean
 }
 
 export class LentTabError extends Error {}
@@ -128,8 +130,10 @@ export function createLentTabs(options: LentTabsOptions) {
     const pollMs = options.pollMs ?? 20_000
     const pickUpMs = options.pickUpMs ?? 8_000
     const orderMs = options.orderMs ?? 30_000
-    /** One tab for each person. */
+    /** One browser for each person. */
     const loans = new Map<string, Loan>()
+    /** The last loan of each connection that another browser took over. */
+    const takenOver = new Map<string, string>()
 
     function finish(loan: Loan) {
         if (loans.get(loan.holder.userId) === loan) loans.delete(loan.holder.userId)
@@ -194,6 +198,12 @@ export function createLentTabs(options: LentTabsOptions) {
         lend(holder: LentTabHolder, page: LentPage) {
             const origin = lentOrigin(page.url)
             const previous = loans.get(holder.userId)
+            if (previous !== undefined && previous.holder.connectionId !== holder.connectionId) {
+                // Without a gesture of the person, a browser never takes the place of another.
+                if (page.claim !== true && present(previous)) return null
+                takenOver.set(previous.holder.connectionId, previous.id)
+            }
+            takenOver.delete(holder.connectionId)
             if (previous !== undefined) finish(previous)
             const at = now()
             const loan: Loan = {
@@ -230,6 +240,10 @@ export function createLentTabs(options: LentTabsOptions) {
             if (loan.origin !== null && !loan.reached.has(loan.origin)) loan.opened.add(loan.origin)
             return true
         },
+
+        /** Whether this loan ended because the person went on in another of their browsers. */
+        wentElsewhere: (holder: Pick<LentTabHolder, 'connectionId'>, id: string): boolean =>
+            takenOver.get(holder.connectionId) === id,
 
         /** Whether the person opened this site themselves since the panel is open. */
         openedByPerson: (userId: string, origin: string): boolean =>

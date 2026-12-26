@@ -3,6 +3,7 @@ import type { LentTabAnswer, LentTabOrder, LentTabRefusal } from '@postdot/core/
 import {
     callAsPerson,
     ConnectionError,
+    elsewhereKey,
     lentTabKey,
     pausedKey,
     savedConnection,
@@ -120,7 +121,24 @@ export async function stopWorking(): Promise<void> {
     await takeBack()
 }
 
+/** What a panel says on its line, when the person does something there. */
+export type PanelWord = 'opened' | 'used' | 'here'
+
 export const resumeWorking = () => chrome.storage.session.remove(pausedKey)
+
+/** Why the server ended a loan. Another browser took over: this one stops asking. */
+async function heardEnd(response: Response): Promise<void> {
+    const answer = (await response.json().catch(() => ({}))) as { error?: { code?: string } }
+    if (answer.error?.code === 'lent_tab_elsewhere')
+        await chrome.storage.session.set({ [elsewhereKey]: true })
+}
+
+/** The person wants the Assistant in this browser: until then, it does not take it from another. */
+let claimed = false
+/** How many times in a row the server ended a loan, and when to try again. */
+let endings = 0
+let notBefore = 0
+const longestWaitMs = 60_000
 
 function pause(ms: number, signal?: AbortSignal): Promise<void> {
     if (signal?.aborted) return Promise.resolve()
@@ -362,7 +380,13 @@ async function serve(id: string, connection: Connection) {
                 await pause(Math.min(away, 5) * 1_000, over.signal)
                 continue
             }
-            if (!response.ok) break
+            if (!response.ok) {
+                await heardEnd(response)
+                endings += 1
+                notBefore = Date.now() + Math.min(500 * 2 ** endings, longestWaitMs)
+                break
+            }
+            endings = 0
             away = 0
             report = undefined
             const { order, working } = (await response.json()) as {
@@ -466,12 +490,26 @@ async function followNow(): Promise<void> {
         const same = loan.tabId === seen.tabId && loan.address === seen.address
         if (!same || loan.title !== seen.title || loan.windowId !== windowId) {
             const told = await callAsPerson(`/api/assistant/lent-tab/${loan.id}/page`, send(page))
-            if (told.status === 410) await takeBack(loan.id)
-            else await change(loan.id, seen)
+            if (told.status === 410) {
+                await heardEnd(told)
+                await takeBack(loan.id)
+            } else await change(loan.id, seen)
         }
         return void serve(loan.id, connection)
     }
-    const response = await callAsPerson('/api/assistant/lent-tab', send(page))
+    if ((await kept(elsewhereKey)) === true && !claimed) return
+    const rest = notBefore - Date.now()
+    if (rest > 0 && !claimed) {
+        setTimeout(follow, rest)
+        return
+    }
+    const claim = claimed
+    claimed = false
+    const response = await callAsPerson('/api/assistant/lent-tab', send({ ...page, claim }))
+    if (response.status === 409) {
+        await heardEnd(response)
+        return
+    }
     const answer = (await response.json().catch(() => ({}))) as {
         id?: string
         error?: { code?: string }
@@ -487,7 +525,7 @@ async function followNow(): Promise<void> {
         await chrome.storage.session.set({ [problemKey]: problem })
         return
     }
-    await chrome.storage.session.remove(problemKey)
+    await chrome.storage.session.remove([problemKey, elsewhereKey])
     // "Stop", or the panel closed, while the server answered.
     if ((await kept(pausedKey)) === true || panels.size === 0) return
     await chrome.storage.session.set({ [lentTabKey]: { id: answer.id, ...seen } satisfies LentTab })
@@ -516,7 +554,8 @@ export function followBrowser() {
         if (line.sender?.id !== chrome.runtime.id || !line.name.startsWith(panelLine)) return
         const windowId = Number(line.name.slice(panelLine.length))
         panels.set(line, windowId)
-        line.onMessage.addListener(() => {
+        line.onMessage.addListener((word: PanelWord) => {
+            if (word !== 'used') claimed = true
             // The person used this panel: its window is the one they mean.
             panels.delete(line)
             panels.set(line, windowId)
@@ -530,6 +569,8 @@ export function followBrowser() {
     })
     chrome.storage.onChanged.addListener((changes, area) => {
         const own = area === 'session' ? [pausedKey] : ['connection', 'settings']
+        // Resume is a wish to have it here.
+        if (area === 'session' && changes[pausedKey]?.oldValue === true) claimed = true
         if (own.some(key => key in changes)) follow()
     })
     chrome.permissions.onAdded.addListener(follow)

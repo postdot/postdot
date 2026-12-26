@@ -146,7 +146,7 @@ test('what the tab of a person showed never leaves in an address, even after a r
 
         const holder = { userId: 'ada', connectionId: 'laptop', projectIds: ['p1'] }
         const page = { url: 'https://forum.example/', title: 'Forum' }
-        const { id: loan } = lentTabs.lend(holder, page)
+        const { id: loan } = lentTabs.lend(holder, page)!
         const extension = (async () => {
             let next = await lentTabs.next(holder, loan, undefined)
             while (next !== null) {

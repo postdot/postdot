@@ -25,6 +25,8 @@
     "working_on": "Bekerja di $1",
     "paused": "Dihentikan",
     "resume": "Lanjutkan",
+    "elsewhere": "Asisten bekerja di peramban lain.",
+    "work_here": "Bawa ke sini",
     "work_none": "Buka halaman, atau minta Asisten membukanya.",
     "network_warning": "$1 melarang tindakan otomatis dan dapat menangguhkan akun Anda.",
     "network_allow": "Tetap bekerja di $1",
