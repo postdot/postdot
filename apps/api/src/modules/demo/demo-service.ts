@@ -401,15 +401,20 @@ export function createDemoService(options: DemoServiceOptions): DemoService {
         if (workspaceActor === null) return
 
         const timestamp = now()
-        for (const channel of input.channels) {
-            const credentialId = createId()
-            const publisherId = createId()
-            const connectionId = createId()
-            const envelope = await cipher.encrypt(
-                { recordId: credentialId, providerId: channel.key, field: 'access_token' },
-                'demo-simulated-token'
-            )
-            await database.sql.transaction(async () => {
+        const prepared = await Promise.all(
+            input.channels.map(async channel => {
+                const credentialId = createId()
+                const publisherId = createId()
+                const connectionId = createId()
+                const envelope = await cipher.encrypt(
+                    { recordId: credentialId, providerId: channel.key, field: 'access_token' },
+                    'demo-simulated-token'
+                )
+                return { channel, credentialId, publisherId, connectionId, envelope }
+            })
+        )
+        await database.sql.transaction(async () => {
+            for (const { channel, credentialId, publisherId, connectionId, envelope } of prepared) {
                 await database.sql
                     .statement(
                         `insert into publisher_credentials
@@ -453,17 +458,19 @@ export function createDemoService(options: DemoServiceOptions): DemoService {
                         workspaceActor.id,
                         timestamp
                     )
-            })
-        }
+            }
+        })
     }
 
     const createSession = async (): Promise<DemoSession> => {
         const id = createId()
         const email = `${demoWorkspaceSlugPrefix}${id}@demo.postdot.invalid`
-        const password = `${createId()}${createId()}`.replaceAll('-', '')
+        // Ephemeral demo visitors never sign in with a password; creating a
+        // user without a password and minting its session directly avoids two
+        // throwaway scrypt hashes on every demo visit.
         const created = await runWithAuthorizedMemberProvisioning(() =>
             auth.api.createUser({
-                body: { email, name: 'Demo visitor', role: 'user', password },
+                body: { email, name: 'Demo visitor', role: 'user' },
             })
         )
         const userId = created.user.id
@@ -495,22 +502,7 @@ export function createDemoService(options: DemoServiceOptions): DemoService {
                 ownerUserId: userId,
             })
 
-            const baseURL = auth.options.baseURL
-            const origin =
-                typeof baseURL === 'string' && baseURL.length > 0
-                    ? new URL(baseURL).origin
-                    : 'http://demo.postdot.invalid'
-            const signIn = await auth.handler(
-                new Request(`${origin}/api/auth/sign-in/email`, {
-                    method: 'POST',
-                    headers: { 'content-type': 'application/json', origin },
-                    body: JSON.stringify({ email, password }),
-                })
-            )
-            if (!signIn.ok) {
-                throw new Error(`Demo sign-in answered ${signIn.status}`)
-            }
-            const setCookies = signIn.headers.getSetCookie()
+            const setCookies = await serverActions.createUserSessionCookies({ userId })
             const cookie = setCookies.map(value => value.split(';')[0]).join('; ')
             const projectId = await seedFor(userId, cookie, workspace.id)
 
