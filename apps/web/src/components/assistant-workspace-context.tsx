@@ -38,7 +38,7 @@ import {
     type BrowserPanelPreferences,
 } from '@/lib/browser-panel'
 import { useIsLabsFeatureEnabled } from '@/lib/dashboard-context'
-import { inExtensionPanel } from '@/lib/extension-panel'
+import { isInExtensionPanel } from '@/lib/extension-panel'
 import type { ProjectRealtimeEventSourceLike } from '@/lib/project-realtime'
 import {
     listSharedConversations,
@@ -75,7 +75,7 @@ function useWorkspace(userId: string) {
     const statusKey = ['assistant-status', userId] as const
     const [mode, setMode] = useState<'studio' | 'assistant'>(
         // In the extension, the Assistant is what the person came for.
-        inExtensionPanel ? 'assistant' : 'studio'
+        isInExtensionPanel() ? 'assistant' : 'studio'
     )
     const [paneOpen, setPaneOpen] = useState(false)
     const [lent, setLent] = useState(false)
@@ -184,7 +184,7 @@ function useWorkspace(userId: string) {
     const browserClosedDuringTurn = useRef(false)
     const seenBrowserTools = useRef(new Set<string>())
     const studio = useRef({
-        href: inExtensionPanel ? router.state.location.href : '',
+        href: isInExtensionPanel() ? router.state.location.href : '',
         scroll: 0,
     })
     const besidePage = useRef({ href: '', scroll: 0 })
@@ -222,7 +222,7 @@ function useWorkspace(userId: string) {
     })
     // In the extension, another page is another subject: only a conversation still warm goes on, for
     // the person who closed the panel and opened it again.
-    const arrived = useRef(!inExtensionPanel)
+    const arrived = useRef(!isInExtensionPanel())
     useEffect(() => {
         const [latest] = history.data?.conversations ?? []
         if (arrived.current || history.data === undefined) return
@@ -523,7 +523,7 @@ function useWorkspace(userId: string) {
         newConversation,
         conversationId,
     ])
-    const [visited, setVisited] = useState(inExtensionPanel)
+    const [visited, setVisited] = useState(isInExtensionPanel())
     const [pageVisible, setPageVisible] = useState(() => document.visibilityState === 'visible')
     useEffect(() => {
         let leaving: ReturnType<typeof setTimeout> | undefined

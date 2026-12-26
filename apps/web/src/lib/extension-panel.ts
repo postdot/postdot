@@ -11,7 +11,7 @@ import { useSyncExternalStore } from 'react'
  * page, the one the person connected, so being held at all means being in it. What the extension
  * says is read only when it comes from that very address.
  */
-export const inExtensionPanel = typeof window !== 'undefined' && window.parent !== window
+export const isInExtensionPanel = () => window.parent !== window
 
 let tab: PanelTab | null = null
 let handover: PanelHandover | null = null
@@ -22,7 +22,7 @@ let answer: (message: StudioMessage) => void = () => {}
 
 /** Starts listening, once, before Studio is drawn. */
 export async function followExtensionPanel(): Promise<void> {
-    if (!inExtensionPanel) return
+    if (!isInExtensionPanel()) return
     const origin = await fetch('/api/extension/studio-frame')
         .then(response => response.json() as Promise<{ origin: string | null }>)
         .then(body => body.origin)

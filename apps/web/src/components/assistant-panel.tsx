@@ -79,7 +79,7 @@ import { copyToClipboard } from '@/lib/clipboard'
 import { composerBridgeCandidateText } from '@/lib/composer-assistant-bridge'
 import { useDashboardGlobal, useIsLabsFeatureEnabled } from '@/lib/dashboard-context'
 import {
-    inExtensionPanel,
+    isInExtensionPanel,
     pictureName,
     takeHandover,
     usePanelHandover,
@@ -416,7 +416,7 @@ export function AssistantConversation({
                 ...(choice ? { choiceEntryId: choice.entryId } : {}),
                 ...(projectId === null ? {} : { projectId }),
                 ...(designId === undefined ? {} : { designId }),
-                ...(inExtensionPanel ? { inExtension: true } : {}),
+                ...(isInExtensionPanel() ? { inExtension: true } : {}),
             })
             if (response.ok) {
                 readingPosition.current = Infinity

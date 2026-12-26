@@ -1,3 +1,4 @@
+// cspell:ignore chromiumapp allizom
 import { createHmac, timingSafeEqual } from 'node:crypto'
 
 import type { OAuthStore } from '@postdot/db'
