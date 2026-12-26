@@ -5519,7 +5519,20 @@
     "checklist_action_draft": "投稿を書く",
     "checklist_action_schedule": "予約",
     "checklist_action_connect": "接続",
-    "projects_home_summary_projects": "プロジェクト{count}件",
+    "projects_home_summary_projects": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "1件のプロジェクト",
+                "countPlural=other": "{c}件のプロジェクト"
+            }
+        }
+    ],
     "projects_home_summary_published_week": "今週の公開{count}件",
     "projects_home_summary_attention_clear": "確認が必要な項目はありません",
     "projects_home_summary_attention": "確認{count}件",

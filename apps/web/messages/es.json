@@ -5618,7 +5618,21 @@
     "checklist_action_draft": "Escribe una publicación",
     "checklist_action_schedule": "Programar",
     "checklist_action_connect": "Conectar",
-    "projects_home_summary_projects": "{count} proyectos",
+    "projects_home_summary_projects": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "1 proyecto",
+                "countPlural=many": "{c} proyectos",
+                "countPlural=other": "{c} proyectos"
+            }
+        }
+    ],
     "projects_home_summary_published_week": "{count} publicadas esta semana",
     "projects_home_summary_attention_clear": "nada necesita atención",
     "projects_home_summary_attention": "revisión necesaria en {count}",

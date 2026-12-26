@@ -49,6 +49,11 @@ export function errorFrom(status: number, value: unknown) {
         envelope?.value !== null && typeof envelope?.value === 'object'
             ? (envelope.value as Record<string, unknown>)
             : envelope
+    // Eden wraps a rejected browser fetch in a synthetic 503. A real HTTP
+    // response cannot carry a TypeError object in its JSON body.
+    if (status === 503 && payload instanceof TypeError) {
+        return new ApiError(status, 'network_error', '')
+    }
     const details =
         payload?.error !== null && typeof payload?.error === 'object'
             ? (payload.error as Record<string, unknown>)
@@ -176,6 +181,8 @@ function channelLifecycleBlockerLabel(blocker: string): string {
 
 function apiErrorMessage(code: string): string | null {
     switch (code) {
+        case 'network_error':
+            return m.api_request_failed()
         case 'destination_changed':
             return m.publication_remote_removal_destination_changed()
         case 'stale_impact':

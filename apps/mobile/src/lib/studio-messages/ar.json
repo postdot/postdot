@@ -2621,7 +2621,17 @@
     "projects_home_review_count": "{count} للمراجعة",
     "projects_home_summary_attention": "{count} تحتاج إلى نظرة",
     "projects_home_summary_attention_clear": "لا شيء يحتاج إلى انتباه",
-    "projects_home_summary_projects": "{count} مشاريع",
+    "projects_home_summary_projects": {
+        "by": "count",
+        "forms": {
+            "zero": "{count} مشاريع",
+            "one": "مشروع واحد",
+            "two": "مشروعان",
+            "few": "{count} مشاريع",
+            "many": "{count} مشروع",
+            "other": "{count} مشاريع"
+        }
+    },
     "projects_home_summary_published_week": "{count} منشورة هذا الأسبوع",
     "projects_home_uncertain_count": "{count} غير مؤكدة",
     "provider_apps_active": "نشط",

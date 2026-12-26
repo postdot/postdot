@@ -2461,7 +2461,13 @@
     "projects_home_review_count": "{count} te controleren",
     "projects_home_summary_attention": "{count} te bekijken",
     "projects_home_summary_attention_clear": "niets vereist aandacht",
-    "projects_home_summary_projects": "{count} projecten",
+    "projects_home_summary_projects": {
+        "by": "count",
+        "forms": {
+            "one": "1 project",
+            "other": "{count} projecten"
+        }
+    },
     "projects_home_summary_published_week": "{count} gepubliceerd deze week",
     "projects_home_uncertain_count": "{count} kon niet worden bevestigd",
     "provider_apps_active": "Actief",

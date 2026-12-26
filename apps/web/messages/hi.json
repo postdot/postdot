@@ -1844,7 +1844,7 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "1 प्रोजेक्ट",
+                "countPlural=one": "{c} प्रोजेक्ट",
                 "countPlural=other": "{c} प्रोजेक्ट"
             }
         }
@@ -1859,7 +1859,7 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "1 प्रोजेक्ट: {projects}",
+                "countPlural=one": "{c} प्रोजेक्ट: {projects}",
                 "countPlural=other": "{c} प्रोजेक्ट: {projects}"
             }
         }
@@ -1873,7 +1873,7 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "1 प्रोजेक्ट",
+                "countPlural=one": "{c} प्रोजेक्ट",
                 "countPlural=other": "{c} प्रोजेक्ट"
             }
         }
@@ -1888,7 +1888,7 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "1 क्रिया",
+                "countPlural=one": "{c} क्रिया",
                 "countPlural=other": "{c} क्रियाएँ"
             }
         }
@@ -2279,7 +2279,7 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "1 और",
+                "countPlural=one": "{c} और",
                 "countPlural=other": "{c} और"
             }
         }
@@ -3871,7 +3871,7 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "1 और",
+                "countPlural=one": "{c} और",
                 "countPlural=other": "{c} और"
             }
         }
@@ -5447,7 +5447,7 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "1 प्रोजेक्ट",
+                "countPlural=one": "{c} प्रोजेक्ट",
                 "countPlural=other": "{c} प्रोजेक्ट"
             }
         }
@@ -5475,7 +5475,7 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{m} में से 1 प्रोजेक्ट चुना",
+                "countPlural=one": "{m} में से {c} प्रोजेक्ट चुना",
                 "countPlural=other": "{m} में से {c} प्रोजेक्ट चुने"
             }
         }
@@ -5525,7 +5525,17 @@
     "checklist_action_draft": "पोस्ट लिखें",
     "checklist_action_schedule": "शेड्यूल करें",
     "checklist_action_connect": "कनेक्ट करें",
-    "projects_home_summary_projects": "{count} प्रोजेक्ट",
+    "projects_home_summary_projects": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": { "countPlural=one": "{c} प्रोजेक्ट", "countPlural=other": "{c} प्रोजेक्ट" }
+        }
+    ],
     "projects_home_summary_published_week": "इस सप्ताह {count} प्रकाशित",
     "projects_home_summary_attention_clear": "किसी पर ध्यान देने की ज़रूरत नहीं",
     "projects_home_summary_attention": "{count} देखने हैं",

@@ -2461,7 +2461,13 @@
     "projects_home_review_count": "要確認{count}件",
     "projects_home_summary_attention": "確認{count}件",
     "projects_home_summary_attention_clear": "確認が必要な項目はありません",
-    "projects_home_summary_projects": "プロジェクト{count}件",
+    "projects_home_summary_projects": {
+        "by": "count",
+        "forms": {
+            "one": "1件のプロジェクト",
+            "other": "{count}件のプロジェクト"
+        }
+    },
     "projects_home_summary_published_week": "今週の公開{count}件",
     "projects_home_uncertain_count": "未確認{count}件",
     "provider_apps_active": "有効",

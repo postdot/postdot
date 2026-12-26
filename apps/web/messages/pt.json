@@ -1727,7 +1727,7 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "1 projeto",
+                "countPlural=one": "{c} projeto",
                 "countPlural=many": "{c} projetos",
                 "countPlural=other": "{c} projetos"
             }
@@ -1743,7 +1743,7 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "1 projeto: {projects}",
+                "countPlural=one": "{c} projeto: {projects}",
                 "countPlural=many": "{c} projetos: {projects}",
                 "countPlural=other": "{c} projetos: {projects}"
             }
@@ -1758,7 +1758,7 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "1 projeto",
+                "countPlural=one": "{c} projeto",
                 "countPlural=many": "{c} projetos",
                 "countPlural=other": "{c} projetos"
             }
@@ -1774,7 +1774,7 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "1 ação",
+                "countPlural=one": "{c} ação",
                 "countPlural=many": "{c} ações",
                 "countPlural=other": "{c} ações"
             }
@@ -2168,7 +2168,7 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "+1 mais",
+                "countPlural=one": "+{c} mais",
                 "countPlural=many": "+{c} mais",
                 "countPlural=other": "+{c} mais"
             }
@@ -3741,7 +3741,7 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "mais 1",
+                "countPlural=one": "mais {c}",
                 "countPlural=many": "mais {c}",
                 "countPlural=other": "mais {c}"
             }
@@ -5303,7 +5303,7 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "1 projeto",
+                "countPlural=one": "{c} projeto",
                 "countPlural=many": "{c} projetos",
                 "countPlural=other": "{c} projetos"
             }
@@ -5332,7 +5332,7 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "1 de {m} projeto selecionado",
+                "countPlural=one": "{c} de {m} projeto selecionado",
                 "countPlural=many": "{c} de {m} projetos selecionados",
                 "countPlural=other": "{c} de {m} projetos selecionados"
             }
@@ -5383,7 +5383,21 @@
     "checklist_action_draft": "Escreva um post",
     "checklist_action_schedule": "Agendar",
     "checklist_action_connect": "Conectar",
-    "projects_home_summary_projects": "{count} projetos",
+    "projects_home_summary_projects": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} projeto",
+                "countPlural=many": "{c} projetos",
+                "countPlural=other": "{c} projetos"
+            }
+        }
+    ],
     "projects_home_summary_published_week": "{count} publicadas esta semana",
     "projects_home_summary_attention_clear": "nada precisa de atenção",
     "projects_home_summary_attention": "{count} para olhar",

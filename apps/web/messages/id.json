@@ -5519,7 +5519,17 @@
     "checklist_action_draft": "Tulis postingan",
     "checklist_action_schedule": "Jadwalkan",
     "checklist_action_connect": "Hubungkan",
-    "projects_home_summary_projects": "{count} proyek",
+    "projects_home_summary_projects": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": { "countPlural=one": "1 proyek", "countPlural=other": "{c} proyek" }
+        }
+    ],
     "projects_home_summary_published_week": "{count} terbit minggu ini",
     "projects_home_summary_attention_clear": "tidak ada yang perlu perhatian",
     "projects_home_summary_attention": "{count} perlu dilihat",

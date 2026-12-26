@@ -5897,7 +5897,24 @@
     "checklist_action_draft": "كتابة منشور",
     "checklist_action_schedule": "جدولة",
     "checklist_action_connect": "ربط",
-    "projects_home_summary_projects": "{count} مشاريع",
+    "projects_home_summary_projects": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cA = count: number numberingSystem=arab"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=zero": "{cA} مشاريع",
+                "countPlural=one": "مشروع واحد",
+                "countPlural=two": "مشروعان",
+                "countPlural=few": "{cA} مشاريع",
+                "countPlural=many": "{cA} مشروع",
+                "countPlural=other": "{cA} مشاريع"
+            }
+        }
+    ],
     "projects_home_summary_published_week": "{count} منشورة هذا الأسبوع",
     "projects_home_summary_attention_clear": "لا شيء يحتاج إلى انتباه",
     "projects_home_summary_attention": "{count} تحتاج إلى نظرة",

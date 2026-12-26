@@ -1,4 +1,5 @@
 import { sharedAssistantMaxProjects } from '@postdot/core'
+import { foldSearchText } from '@postdot/core/settings-search'
 import { Button } from '@postdot/ui/components/button'
 import { IconButton } from '@postdot/ui/components/icon-button'
 import { Popover, PopoverContent, PopoverTrigger } from '@postdot/ui/components/popover'
@@ -200,8 +201,8 @@ export function SharedScopePill({
                   })
     const TriggerIcon = scopes[scope.kind].Icon
 
-    const query = search.trim().toLowerCase()
-    const matches = (name: string) => query === '' || name.toLowerCase().includes(query)
+    const query = foldSearchText(search.trim())
+    const matches = (name: string) => query === '' || foldSearchText(name).includes(query)
     const visibleProjects = projects.filter(project => matches(project.name))
     const visibleChannels = stagedChannels.filter(channel => matches(channel.name))
 

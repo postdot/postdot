@@ -195,6 +195,19 @@ describe('QueryCache invalidation', () => {
         expect(cache.has(queryKeys.publications('p1'))).toBe(false)
     })
 
+    it('keeps a newly requested archive when an earlier read finishes late', async () => {
+        const cache = new QueryCache()
+        const key = queryKeys.projectArchive('p1')
+        const gate = deferred<string>()
+        const pending = settle(cache.load(key, () => gate.promise))
+        cache.set(key, 'new archive')
+        gate.resolve('previous archive')
+        const outcome = await pending
+        expect(cache.peek(key)).toBe('new archive')
+        expect(outcome.ok).toBe(false)
+        if (!outcome.ok) expect(outcome.error).toBeInstanceOf(QueryCanceledError)
+    })
+
     it('stores a composed value and tells its readers', () => {
         const cache = new QueryCache({ now: testClock().now, ttlMs: 60_000 })
         const seen: string[] = []

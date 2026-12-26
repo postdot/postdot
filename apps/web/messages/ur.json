@@ -5525,7 +5525,17 @@
     "checklist_action_draft": "پوسٹ لکھیں",
     "checklist_action_schedule": "شیڈول کریں",
     "checklist_action_connect": "منسلک کریں",
-    "projects_home_summary_projects": "{count} منصوبے",
+    "projects_home_summary_projects": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": { "countPlural=one": "1 منصوبہ", "countPlural=other": "{c} منصوبے" }
+        }
+    ],
     "projects_home_summary_published_week": "اس ہفتے {count} شائع شدہ",
     "projects_home_summary_attention_clear": "کسی چیز کو توجہ درکار نہیں",
     "projects_home_summary_attention": "{count} دیکھنے کے لیے",

@@ -252,7 +252,7 @@
     "api_keys_capability_limited_chip": {
         "by": "count",
         "forms": {
-            "one": "1 क्रिया",
+            "one": "{count} क्रिया",
             "other": "{count} क्रियाएँ"
         }
     },
@@ -281,7 +281,7 @@
     "api_keys_scope_selected_chip": {
         "by": "count",
         "forms": {
-            "one": "1 प्रोजेक्ट",
+            "one": "{count} प्रोजेक्ट",
             "other": "{count} प्रोजेक्ट"
         }
     },
@@ -2461,7 +2461,13 @@
     "projects_home_review_count": "{count} समीक्षा के लिए",
     "projects_home_summary_attention": "{count} देखने हैं",
     "projects_home_summary_attention_clear": "किसी पर ध्यान देने की ज़रूरत नहीं",
-    "projects_home_summary_projects": "{count} प्रोजेक्ट",
+    "projects_home_summary_projects": {
+        "by": "count",
+        "forms": {
+            "one": "{count} प्रोजेक्ट",
+            "other": "{count} प्रोजेक्ट"
+        }
+    },
     "projects_home_summary_published_week": "इस सप्ताह {count} प्रकाशित",
     "projects_home_uncertain_count": "{count} पुष्ट नहीं हो सके",
     "provider_apps_active": "सक्रिय",
@@ -3038,7 +3044,7 @@
     "shared_pill_project_count": {
         "by": "count",
         "forms": {
-            "one": "1 प्रोजेक्ट",
+            "one": "{count} प्रोजेक्ट",
             "other": "{count} प्रोजेक्ट"
         }
     },

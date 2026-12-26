@@ -2541,7 +2541,15 @@
     "projects_home_review_count": "{count} do przejrzenia",
     "projects_home_summary_attention": "{count} do sprawdzenia",
     "projects_home_summary_attention_clear": "nic nie wymaga uwagi",
-    "projects_home_summary_projects": "{count} projekty",
+    "projects_home_summary_projects": {
+        "by": "count",
+        "forms": {
+            "one": "1 projekt",
+            "few": "{count} projekty",
+            "many": "{count} projektów",
+            "other": "{count} projektu"
+        }
+    },
     "projects_home_summary_published_week": "Opublikowano {count} w tym tygodniu",
     "projects_home_uncertain_count": "{count} niepotwierdzonych",
     "provider_apps_active": "Aktywny",
