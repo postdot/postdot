@@ -338,7 +338,7 @@ export function resizeMessage(width: number, height: number, dpr: number, mobile
     }
 }
 
-/** The tab a person lends from their own browser (SPEC-031, step 3), in place of a session name. */
+/** The person's own browser (SPEC-031), in place of a session name. */
 export const lentTabProfile = '@lent-tab'
 
 export const lentTabActions = [
@@ -351,6 +351,7 @@ export const lentTabActions = [
     'upload',
     'wait',
     'screenshot',
+    'switch',
 ] as const
 
 export type LentTabAction = (typeof lentTabActions)[number]
@@ -360,13 +361,15 @@ export interface LentTabOrder {
     readonly id: string
     readonly action: LentTabAction | 'probe'
     /** The action a probe is about. */
-    readonly of?: 'click' | 'submit' | 'press'
+    readonly of?: 'click' | 'submit' | 'press' | 'open' | 'type' | 'upload'
     readonly ref?: string
     readonly x?: number
     readonly y?: number
     readonly text?: string
     readonly key?: string
     readonly url?: string
+    /** The number of a tab in the last answer. */
+    readonly tab?: number
     readonly media?: {
         readonly projectId: string
         readonly assetId: string
@@ -388,6 +391,9 @@ export const lentTabRefusals = [
     'private_field',
     'not_a_field',
     'not_in_front',
+    'site_off',
+    'payment',
+    'no_page',
     'failed',
 ] as const
 
@@ -403,14 +409,15 @@ export interface LentTabAnswer {
     readonly wouldSubmit?: boolean
     readonly targetLabel?: string
     readonly targetKind?: 'submit-button' | 'enter-in-form' | 'post-shortcut'
-}
-
-/** X and LinkedIn threaten the account of a person whose browser runs scripts in their pages. */
-export function refusesScripts(address: string | undefined): boolean {
-    if (address === undefined || !/^https?:\/\//i.test(address)) return false
-    try {
-        return /(?:^|\.)(?:x|twitter|linkedin)\.com\.?$/.test(new URL(address).hostname)
-    } catch {
-        return false
-    }
+    /** What the control does that cannot be undone, or that is for the person. */
+    readonly risk?: 'destructive' | 'payment'
+    /** A probe of an address: the page itself has a link to it. */
+    readonly linked?: boolean
+    /** The tabs the Assistant may use, when there are several. */
+    readonly tabs?: readonly {
+        readonly tab: number
+        readonly url: string
+        readonly title: string
+        readonly current: boolean
+    }[]
 }

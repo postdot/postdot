@@ -1641,7 +1641,7 @@
     "labs_feature_assistant_web_search_name": "Assistant web search",
     "labs_feature_image_generation_description": "Generate images into the media library. You approve each one. It spends provider credits.",
     "labs_feature_image_generation_title": "Assistant image generation",
-    "labs_feature_lent_tab_description": "With the browser extension, lend it a tab you are signed in to. It asks before any button. The AI model sees the page.",
+    "labs_feature_lent_tab_description": "With the browser extension, it works on your pages as you and does what you ask. The AI model sees them.",
     "labs_feature_lent_tab_title": "Assistant in your own tab",
     "labs_feature_page_tools_description": "Let an agent built into the browser search, open pages, fill a new post and save ideas (WebMCP). It cannot publish.",
     "labs_feature_page_tools_title": "Studio for your browser’s agent",

@@ -5107,7 +5107,7 @@
     "labs_feature_image_generation_title": "Geração de imagens pelo assistente",
     "labs_feature_image_generation_description": "Gere imagens na biblioteca de mídia. Você aprova cada uma e isso gasta créditos do provedor.",
     "labs_feature_lent_tab_title": "O Assistente na sua aba",
-    "labs_feature_lent_tab_description": "Com a extensão, empreste a ele uma aba com sua sessão. Ele pergunta antes de cada botão. O modelo de IA vê a página.",
+    "labs_feature_lent_tab_description": "Com a extensão, ele trabalha nas suas páginas em seu nome e faz o que você pede. O modelo de IA as vê.",
     "labs_feature_page_tools_title": "Studio para o agente do navegador",
     "labs_feature_page_tools_description": "Permite que um agente integrado ao navegador pesquise, abra páginas, prepare um post e salve ideias (WebMCP). Ele não pode publicar.",
     "labs_browser_connected": "Serviço de navegador conectado",

@@ -1,113 +1,73 @@
-import {
-    refusesScripts,
-    type LentTabAnswer,
-    type LentTabOrder,
-    type LentTabRefusal,
-} from '@postdot/core/assistant-browser'
+import type { LentTabAnswer, LentTabOrder, LentTabRefusal } from '@postdot/core/assistant-browser'
 
-import { webAddress } from './capture'
 import {
     callAsPerson,
     ConnectionError,
     lentTabKey,
-    permissionFor,
+    pausedKey,
     savedConnection,
-    sitesKey,
     type Connection,
 } from './connection'
+import { holdTab, makeGesture, onTakenBack, releaseTab } from './gestures'
 import type { PageOrder, PageOutcome } from './page/act'
+import { closedPage, savedSettings, type Closed } from './settings'
 import { say } from './words'
 
 /**
- * The tab lent to the Assistant (SPEC-031, step 3). The worker asks the server for the next order,
- * has it carried out in that tab, and answers with the following request.
+ * The browser of the person, open to their Assistant for as long as a panel is (SPEC-031). The worker
+ * follows the page in front, asks the server for the next order, has it carried out, and answers with
+ * the following request. While the Assistant works it keeps to its own tab, whatever the person looks
+ * at.
  *
- * The loan is kept in the memory of the browser. Taking it away from there is what ends it, from the
- * panel as from here.
+ * It is kept in the memory of the browser. Taking it away from there is what stops everything, from
+ * the panel as from here.
  */
 export interface LentTab {
     /** The name the server gave to this loan. */
     readonly id: string
-    readonly tabId: number
-    readonly origin: string
+    readonly windowId: number
+    /** The tab in use; null when none can be. */
+    readonly tabId: number | null
+    /** The site of its page; null when the Assistant does not work there. */
+    readonly origin: string | null
+    readonly address: string | null
     readonly title: string
+    /** The tabs of this piece of work, in the order in which the Assistant names them. */
+    readonly tabs: readonly number[]
+    readonly working: boolean
 }
 
-/** The page on which the person last pressed the icon or the menu: the one they may lend. */
-export interface PressedTab {
-    /** Names the press, which is acted upon once. */
-    readonly id: string
-    readonly tabId: number
+/** What a window shows, for its panel. */
+export interface FrontPage {
+    readonly host: string
     readonly address: string
-    readonly title: string
-    /** Not acted upon yet. A tab taken back is not lent again by itself. */
-    readonly fresh: boolean
+    readonly closed: Closed | null
 }
 
-export type LendingProblem = 'work_refused' | 'work_left' | 'work_off' | 'work_right' | 'offline'
+export type LendingProblem = 'work_off' | 'work_right' | 'offline'
 
-export class LendingError extends Error {
-    constructor(readonly problem: LendingProblem) {
-        super(problem)
-    }
-}
-
-export const pressedTabKey = (windowId: number) => `pressed:${windowId}`
+export const frontKey = (windowId: number) => `front:${windowId}`
+export const problemKey = 'problem'
+/** A panel says it is open by holding this line to the worker, named after its window. */
+export const panelLine = 'panel:'
 
 const largestFile = 10 * 1024 * 1024
+const mostTabs = 8
 
-/**
- * Whether this panel is the one to act on a press. A window may show several, and lending the tab
- * twice would leave the first loan, already ended on the server, in place of the second.
- */
-export async function claimPress(windowId: number, id: string): Promise<boolean> {
-    const key = pressedTabKey(windowId)
-    return navigator.locks.request('postdot-press', async () => {
-        const pressed = (await chrome.storage.session.get<Record<string, PressedTab>>(key))[key]
-        if (pressed?.id !== id || !pressed.fresh) return false
-        await chrome.storage.session.set({ [key]: { ...pressed, fresh: false } })
-        return true
+async function kept<Value>(key: string): Promise<Value | null> {
+    return (await chrome.storage.session.get<Record<string, Value>>(key))[key] ?? null
+}
+export const savedLentTab = () => kept<LentTab>(lentTabKey)
+
+/** Changes the loan, unless it ended or was replaced meanwhile. */
+async function change(id: string, next: Partial<LentTab>): Promise<LentTab | null> {
+    return navigator.locks.request('postdot-loan', async () => {
+        const now = await savedLentTab()
+        if (now?.id !== id) return null
+        const changed = { ...now, ...next }
+        await chrome.storage.session.set({ [lentTabKey]: changed })
+        return changed
     })
-}
-
-export async function savedLentTab(): Promise<LentTab | null> {
-    return (
-        (await chrome.storage.session.get<Record<string, LentTab>>(lentTabKey))[lentTabKey] ?? null
-    )
-}
-
-/** Why a page cannot be lent, whatever its owner wants. */
-export function cannotLend(
-    address: string,
-    connection: Pick<Connection, 'origin' | 'studio'>
-): boolean {
-    const known = webAddress(address)
-    if (known === '' || refusesScripts(known)) return true
-    // In the person's own Postdot, the Assistant could allow itself what it asks.
-    const { hostname } = new URL(known)
-    return [connection.origin, connection.studio].some(own => new URL(own).hostname === hostname)
-}
-
-const allowedSites = async () =>
-    (await chrome.storage.local.get<Record<string, string[]>>(sitesKey))[sitesKey] ?? []
-
-/** Whether the person let the Assistant work on this site before. */
-export async function isAllowedSite(address: string): Promise<boolean> {
-    const known = webAddress(address)
-    return known !== '' && (await allowedSites()).includes(new URL(known).origin)
-}
-
-/**
- * Lets the Assistant work on a site from now on. To call in the press itself. Firefox ends the
- * access of a press at the next page, so there the browser asks for the site, once. Whoever says no
- * keeps the page they are on.
- */
-export async function allowSite(address: string): Promise<void> {
-    const { origin } = new URL(address)
-    if ('sidebarAction' in chrome)
-        await chrome.permissions.request(permissionFor(origin)).catch(() => false)
-    const sites = await allowedSites()
-    if (!sites.includes(origin)) await chrome.storage.local.set({ [sitesKey]: [...sites, origin] })
 }
 
 const send = (body: object, signal?: AbortSignal): RequestInit => ({
@@ -133,66 +93,19 @@ async function inPage<Args extends unknown[], Result>(
     return done?.result as Awaited<Result> | undefined
 }
 
-async function mark(tab: LentTab, lent: boolean) {
-    const { tabId } = tab
-    await chrome.action.setBadgeText({ tabId, text: lent ? 'ON' : '' }).catch(() => undefined)
-    if (lent)
+/** Shows in the page itself where the Assistant is at work. */
+async function mark(tabId: number | null, working: boolean) {
+    if (tabId === null) return
+    await chrome.action.setBadgeText({ tabId, text: working ? '•' : '' }).catch(() => undefined)
+    if (working)
         await chrome.action
             .setBadgeBackgroundColor({ tabId, color: '#16a34a' })
             .catch(() => undefined)
     await (
-        lent
+        working
             ? inPage(tabId, words => globalThis.postdotFrame?.show(words), [say('lent_frame')])
             : inPage(tabId, () => globalThis.postdotFrame?.hide(), [])
     ).catch(() => undefined)
-}
-
-/** Lends the tab the person pressed the icon on. */
-export async function lendTab(
-    pressed: Pick<PressedTab, 'tabId' | 'address' | 'title'>
-): Promise<void> {
-    const connection = await savedConnection()
-    if (connection === null) throw new ConnectionError('session_ended')
-    if (cannotLend(pressed.address, connection)) throw new LendingError('work_refused')
-    const { origin } = new URL(pressed.address)
-    // The browser ended its access if the tab went to another site since the press.
-    const [seen] = await chrome.scripting
-        .executeScript({
-            target: { tabId: pressed.tabId },
-            func: () => ({
-                origin: location.origin,
-                name: document.querySelector<HTMLMetaElement>('meta[name="application-name"]')
-                    ?.content,
-            }),
-        })
-        .catch(() => [])
-    if (seen?.result?.origin !== origin) throw new LendingError('work_left')
-    // The same Studio under another address than the one this browser is connected to.
-    if (seen.result.name === 'Postdot Studio') throw new LendingError('work_refused')
-    const response = await callAsPerson(
-        '/api/assistant/lent-tab',
-        send({ url: pressed.address, title: pressed.title.slice(0, 300) })
-    )
-    const answer = (await response.json().catch(() => ({}))) as {
-        id?: string
-        error?: { code?: string }
-    }
-    if (!response.ok || answer.id === undefined) {
-        const code = answer.error?.code
-        throw new LendingError(
-            code === 'labs_feature_disabled'
-                ? 'work_off'
-                : code === 'insufficient_api_key_permissions'
-                  ? 'work_right'
-                  : code === 'site_refused'
-                    ? 'work_refused'
-                    : 'offline'
-        )
-    }
-    const { tabId, title } = pressed
-    await chrome.storage.session.set({
-        [lentTabKey]: { id: answer.id, tabId, origin, title } satisfies LentTab,
-    })
 }
 
 /** Ends the loan here at once. The worker sees it and tells the server. */
@@ -201,7 +114,13 @@ export async function takeBack(id?: string): Promise<void> {
     await chrome.storage.session.remove(lentTabKey)
 }
 
-const settled = (tab: chrome.tabs.Tab) => tab.status === 'complete'
+/** Stops everything, until the person presses Resume. */
+export async function stopWorking(): Promise<void> {
+    await chrome.storage.session.set({ [pausedKey]: true })
+    await takeBack()
+}
+
+export const resumeWorking = () => chrome.storage.session.remove(pausedKey)
 
 function pause(ms: number, signal?: AbortSignal): Promise<void> {
     if (signal?.aborted) return Promise.resolve()
@@ -232,8 +151,8 @@ function untilAborted(signal: AbortSignal): Promise<never> {
 async function pageSettles(tabId: number, signal?: AbortSignal) {
     const until = Date.now() + 10_000
     await pause(400, signal)
-    while (!signal?.aborted && Date.now() < until && !settled(await chrome.tabs.get(tabId)))
-        await pause(200, signal)
+    const settled = async () => (await chrome.tabs.get(tabId)).status === 'complete'
+    while (!signal?.aborted && Date.now() < until && !(await settled())) await pause(200, signal)
 }
 
 async function toBase64(bytes: Blob): Promise<string> {
@@ -244,16 +163,15 @@ async function toBase64(bytes: Blob): Promise<string> {
     return btoa(text)
 }
 
-/** What the lent tab shows, only while it is in front: the browser takes pictures of windows. */
-async function picture(tab: LentTab): Promise<string | null> {
+/** What the tab shows, only while it is in front: the browser takes pictures of windows. */
+async function picture(tabId: number): Promise<string | null> {
     const inFront = async () => {
-        const { active, windowId } = await chrome.tabs.get(tab.tabId)
+        const { active, windowId } = await chrome.tabs.get(tabId)
         return active ? windowId : null
     }
     const windowId = await inFront()
     if (windowId === null) return null
-    const size = await inPage(tab.tabId, () => [innerWidth, innerHeight] as const, [])
-    // Firefox only allows it on the page where the icon was pressed.
+    const size = await inPage(tabId, () => [innerWidth, innerHeight] as const, [])
     const taken = await chrome.tabs
         .captureVisibleTab(windowId, { format: 'jpeg', quality: 80 })
         .catch(() => null)
@@ -266,11 +184,8 @@ async function picture(tab: LentTab): Promise<string | null> {
     return toBase64(await canvas.convertToBlob({ type: 'image/jpeg', quality: 0.65 }))
 }
 
-interface Report {
-    readonly orderId: string
-    readonly answer?: LentTabAnswer
-    readonly refusal?: LentTabRefusal
-}
+type Outcome = { readonly answer: LentTabAnswer } | { readonly refusal: LentTabRefusal }
+type Report = { readonly orderId: string } & Outcome
 
 async function fileOf(
     { media }: LentTabOrder,
@@ -289,68 +204,151 @@ async function fileOf(
     return { name: fileName, type, base64: await toBase64(content) }
 }
 
+const refusalOf = (closed: Closed): LentTabRefusal =>
+    closed === 'nothing' ? 'no_page' : 'site_off'
+
+/** One order, from the last check to what the page shows afterwards. */
 async function carryOut(
-    tab: LentTab,
+    id: string,
+    connection: Connection,
     received: LentTabOrder,
     signal: AbortSignal
-): Promise<Omit<Report, 'orderId'>> {
+): Promise<Outcome> {
     const { media: _media, ...order } = received
     const file = await fileOf(received, signal)
     if (file === null) return { refusal: 'failed' }
+    const loan = await savedLentTab()
     // The last look before acting: "Stop" may have been pressed meanwhile.
-    if (signal.aborted || (await savedLentTab())?.id !== tab.id) return { refusal: 'failed' }
-    const act = (what: PageOrder) =>
-        inPage(tab.tabId, given => globalThis.postdotTab!(given), [what]) as Promise<
-            PageOutcome | undefined
-        >
-    const outcome = await act({
-        ...order,
-        origin: tab.origin,
-        ...(file === undefined ? {} : { file }),
-    })
-    if (signal.aborted || outcome === undefined) return { refusal: 'failed' }
+    if (signal.aborted || loan?.id !== id) return { refusal: 'failed' }
+    const { autonomy } = await savedSettings()
+
+    /** What a page answers, seen only where the Assistant may work. */
+    async function ask(tabId: number, what: Omit<PageOrder, 'origin' | 'autonomy'>) {
+        const { url } = await chrome.tabs.get(tabId)
+        const closed = await closedPage(url, connection)
+        if (closed !== null) return { refusal: refusalOf(closed) }
+        const given = { ...what, origin: new URL(url!).origin, autonomy }
+        const outcome = await inPage(
+            tabId,
+            (asked: PageOrder) => globalThis.postdotTab!(asked) as Promise<PageOutcome>,
+            [given]
+        )
+        return outcome ?? ({ refusal: 'failed' } as const)
+    }
+
+    /** Where things stand after an action. */
+    async function after(tabId: number): Promise<Outcome> {
+        await pageSettles(tabId, signal)
+        const now = await savedLentTab()
+        if (signal.aborted || now?.id !== id) return { refusal: 'failed' }
+        // A page may have opened another tab meanwhile, which is then the one in use.
+        const current = now.tabId ?? tabId
+        if (current !== tabId) await pageSettles(current, signal)
+        const { url, title } = await chrome.tabs.get(current)
+        await change(id, { address: url ?? null, origin: new URL(url!).origin, title: title ?? '' })
+        await mark(current, true)
+        const seen = await ask(current, { id: order.id, action: 'screenshot' })
+        if ('refusal' in seen) return seen
+        if (!('answer' in seen)) return { refusal: 'failed' }
+        return { answer: { ...seen.answer, ...(await named(now)) } }
+    }
+
+    async function named({ tabs }: LentTab) {
+        if (tabs.length < 2) return {}
+        const current = (await savedLentTab())?.tabId
+        const list = []
+        for (const [at, tabId] of tabs.entries()) {
+            const tab = await chrome.tabs.get(tabId).catch(() => null)
+            if (tab !== null)
+                list.push({
+                    tab: at + 1,
+                    url: (tab.url ?? '').slice(0, 4_096),
+                    title: (tab.title ?? '').slice(0, 300),
+                    current: tabId === current,
+                })
+        }
+        return { tabs: list }
+    }
+
+    /** Another site gets a tab of its own: the page of the person is not taken from them. */
+    async function open(address: string): Promise<Outcome> {
+        const closed = await closedPage(address, connection)
+        if (closed !== null) return { refusal: refusalOf(closed) }
+        const { origin } = new URL(address)
+        const here = loan!.tabId
+        if (here !== null && loan!.origin === origin) {
+            await chrome.tabs.update(here, { url: address })
+            return after(here)
+        }
+        await mark(here, false)
+        const tab = await chrome.tabs.create({ url: address, windowId: loan!.windowId })
+        const tabs = [...new Set([...loan!.tabs, tab.id!])].slice(-mostTabs)
+        await change(id, { tabId: tab.id!, origin, address, tabs })
+        return after(tab.id!)
+    }
+
+    const { tabId } = loan
+    if (order.action === 'open') return open(order.url ?? '')
+    if (order.action === 'switch') {
+        const wanted = loan.tabs[(order.tab ?? 0) - 1]
+        if (wanted === undefined) return { refusal: 'not_found' }
+        await mark(tabId, false)
+        await chrome.tabs.update(wanted, { active: true })
+        await change(id, { tabId: wanted })
+        return after(wanted)
+    }
+    if (order.action === 'probe' && order.of === 'open') {
+        const seen = tabId === null ? null : await ask(tabId, order)
+        if (seen !== null && 'answer' in seen) return seen
+        const page = { url: loan.address ?? 'about:blank', title: loan.title }
+        return { answer: { ...page, linked: false, wouldSubmit: autonomy === 'each' } }
+    }
+    if (tabId === null) return { refusal: 'no_page' }
+    const presses = ['click', 'submit', 'press'].includes(order.action)
+    const native = presses && (await holdTab(tabId))
+    const outcome = await ask(tabId, { ...order, native, ...(file === undefined ? {} : { file }) })
+    if (signal.aborted) return { refusal: 'failed' }
     if ('refusal' in outcome) return outcome
+    if ('open' in outcome) return open(outcome.open)
+    if ('gesture' in outcome) {
+        if ((await savedLentTab())?.id !== id) return { refusal: 'failed' }
+        await makeGesture(tabId, outcome.gesture)
+    }
     if (order.action === 'screenshot') {
-        const image = await picture(tab)
-        return signal.aborted || image === null || 'open' in outcome
+        const image = await picture(tabId)
+        return signal.aborted || image === null
             ? { refusal: 'not_in_front' }
             : { answer: { ...outcome.answer, image } }
     }
-    if ('open' in outcome) {
-        if (signal.aborted || (await savedLentTab())?.id !== tab.id) return { refusal: 'failed' }
-        await chrome.tabs.update(tab.tabId, { url: outcome.open })
-    } else if (['read', 'probe', 'wait'].includes(order.action)) return outcome
-    await pageSettles(tab.tabId, signal)
-    if (signal.aborted || (await savedLentTab())?.id !== tab.id) return { refusal: 'failed' }
-    // Where that led. It fails if the tab left the site, and the loan is over then.
-    const after = await act({ id: order.id, action: 'screenshot', origin: tab.origin })
-    return after === undefined || 'open' in after ? { refusal: 'failed' } : after
+    if (['read', 'probe', 'wait'].includes(order.action))
+        return { answer: { ...outcome.answer, ...(await named(loan)) } }
+    return after(tabId)
 }
 
 let serving: string | null = null
 
 /** Asks for orders until the loan ends, on one side or the other. */
-async function serve(tab: LentTab) {
-    if (serving === tab.id) return
-    serving = tab.id
+async function serve(id: string, connection: Connection) {
+    if (serving === id) return
+    serving = id
     const over = new AbortController()
     const watch = (changes: Record<string, chrome.storage.StorageChange>, area: string) => {
-        const change = area === 'session' ? changes[lentTabKey] : undefined
-        if (change !== undefined && (change.newValue as LentTab | undefined)?.id !== tab.id)
+        const changed = area === 'session' ? changes[lentTabKey] : undefined
+        if (changed !== undefined && (changed.newValue as LentTab | undefined)?.id !== id)
             over.abort()
     }
     chrome.storage.onChanged.addListener(watch)
-    await mark(tab, true)
     let report: Report | undefined
     let away = 0
+    let marked: number | null = null
     try {
         while (!over.signal.aborted) {
             // Also what tells the browser that this worker is still at work.
-            if ((await savedLentTab())?.id !== tab.id) break
+            if ((await savedLentTab())?.id !== id) break
             let response: Response
             try {
                 response = await callAsPerson(
-                    `/api/assistant/lent-tab/${tab.id}/next`,
+                    `/api/assistant/lent-tab/${id}/next`,
                     send(report === undefined ? {} : { report }, over.signal)
                 )
                 if (response.status >= 502 && response.status <= 504)
@@ -367,58 +365,204 @@ async function serve(tab: LentTab) {
             if (!response.ok) break
             away = 0
             report = undefined
-            const { order } = (await response.json()) as { order: LentTabOrder | null }
-            if (order === null || over.signal.aborted) continue
+            const { order, working } = (await response.json()) as {
+                order: LentTabOrder | null
+                working: boolean
+            }
+            if (over.signal.aborted) break
+            const loan = await savedLentTab()
+            if (loan?.id === id && loan.working !== working) {
+                await change(id, { working })
+                if (!working) {
+                    await releaseTab()
+                    await mark(loan.tabId, false)
+                    marked = null
+                    // It follows the person again, from the page they look at now.
+                    follow()
+                }
+            }
+            if (order === null) continue
+            const now = await savedLentTab()
+            if (now?.id === id && now.tabId !== marked) await mark(now.tabId, true)
+            marked = now?.tabId ?? null
             try {
                 const outcome = await Promise.race([
-                    carryOut(tab, order, over.signal),
+                    carryOut(id, connection, order, over.signal),
                     untilAborted(over.signal),
                 ])
                 report = { orderId: order.id, ...outcome }
             } catch {
                 if (over.signal.aborted) break
                 report = { orderId: order.id, refusal: 'failed' }
-                // No access any more: the tab is closed, or on another site.
-                if (!(await stillThere(tab))) break
             }
         }
     } finally {
         chrome.storage.onChanged.removeListener(watch)
-        await takeBack(tab.id)
-        // The same tab may be lent again already: its frame is then that of the new loan.
-        if ((await savedLentTab())?.tabId !== tab.tabId) await mark(tab, false)
-        if (serving === tab.id) serving = null
-        await callAsPerson(`/api/assistant/lent-tab?id=${tab.id}`, { method: 'DELETE' }).catch(
+        const last = await savedLentTab()
+        if (last?.id === id) await takeBack(id)
+        await releaseTab()
+        if (marked !== null && last?.tabId !== marked) await mark(marked, false)
+        else if (last?.id === id) await mark(last.tabId, false)
+        if (serving === id) serving = null
+        await callAsPerson(`/api/assistant/lent-tab?id=${id}`, { method: 'DELETE' }).catch(
             () => undefined
         )
+        // The server ended it, after a restart or a long silence: the panel is still open.
+        follow()
     }
 }
 
-async function stillThere(tab: LentTab): Promise<boolean> {
-    const [seen] = await chrome.scripting
-        .executeScript({ target: { tabId: tab.tabId }, func: () => location.origin })
-        .catch(() => [])
-    return seen?.result === tab.origin
+/** The windows whose panel is open, the last one used at the end. */
+const panels = new Map<chrome.runtime.Port, number>()
+
+async function lookInFront(windowId: number, connection: Connection) {
+    const [active] = await chrome.tabs.query({ active: true, windowId })
+    // The panel opened as a page of its own is not what the person means: the page before it is.
+    const own = active?.url?.startsWith(chrome.runtime.getURL('')) === true
+    const before = own ? await savedLentTab() : null
+    const tab =
+        before?.tabId == null ? active : await chrome.tabs.get(before.tabId).catch(() => active)
+    const address = tab?.url ?? ''
+    const closed = await closedPage(address, connection)
+    const front: FrontPage = {
+        host: closed === 'nothing' ? '' : new URL(address).host,
+        address,
+        closed,
+    }
+    const key = frontKey(windowId)
+    if (JSON.stringify(await kept(key)) !== JSON.stringify(front))
+        await chrome.storage.session.set({ [key]: front })
+    return { tab, closed, address }
 }
 
-/** Follows the loan for as long as the browser is open. */
-export function followLentTab() {
-    const resume = () => void savedLentTab().then(tab => (tab === null ? undefined : serve(tab)))
+/** Opens the browser to the Assistant, or moves it to the page the person looks at now. */
+async function followNow(): Promise<void> {
+    const connection = await savedConnection()
+    const open = [...new Set(panels.values())]
+    const loan = await savedLentTab()
+    if (connection === null || open.length === 0) {
+        // Work under way ends by itself: the person only closed the panel.
+        if (loan !== null && (connection === null || !loan.working)) await takeBack(loan.id)
+        return
+    }
+    const fronts = new Map<number, Awaited<ReturnType<typeof lookInFront>>>()
+    for (const windowId of open) fronts.set(windowId, await lookInFront(windowId, connection))
+    if ((await kept(pausedKey)) === true) return
+    if (loan?.working) return void serve(loan.id, connection)
+    const windowId = open.at(-1)!
+    const { tab, closed, address } = fronts.get(windowId)!
+    const usable = closed === null && tab?.id !== undefined
+    const seen = {
+        windowId,
+        tabId: usable ? tab.id! : null,
+        origin: usable ? new URL(address).origin : null,
+        address: usable ? address : null,
+        title: usable ? (tab.title ?? '').slice(0, 300) : '',
+        tabs: usable ? [tab.id!] : [],
+        working: false,
+    }
+    const page = { url: seen.address?.slice(0, 4_096) ?? null, title: seen.title }
+    if (loan !== null) {
+        const same = loan.tabId === seen.tabId && loan.address === seen.address
+        if (!same || loan.title !== seen.title || loan.windowId !== windowId) {
+            const told = await callAsPerson(`/api/assistant/lent-tab/${loan.id}/page`, send(page))
+            if (told.status === 410) await takeBack(loan.id)
+            else await change(loan.id, seen)
+        }
+        return void serve(loan.id, connection)
+    }
+    const response = await callAsPerson('/api/assistant/lent-tab', send(page))
+    const answer = (await response.json().catch(() => ({}))) as {
+        id?: string
+        error?: { code?: string }
+    }
+    if (!response.ok || answer.id === undefined) {
+        const code = answer.error?.code
+        const problem: LendingProblem =
+            code === 'labs_feature_disabled'
+                ? 'work_off'
+                : code === 'insufficient_api_key_permissions'
+                  ? 'work_right'
+                  : 'offline'
+        await chrome.storage.session.set({ [problemKey]: problem })
+        return
+    }
+    await chrome.storage.session.remove(problemKey)
+    // "Stop", or the panel closed, while the server answered.
+    if ((await kept(pausedKey)) === true || panels.size === 0) return
+    await chrome.storage.session.set({ [lentTabKey]: { id: answer.id, ...seen } satisfies LentTab })
+    void serve(answer.id, connection)
+}
+
+let following: Promise<void> = Promise.resolve()
+let asked = false
+
+/** Looks again soon, once however many things changed. */
+export function follow(): void {
+    if (asked) return
+    asked = true
+    following = following
+        .then(() => pause(80))
+        .then(() => {
+            asked = false
+            return followNow()
+        })
+        .catch(() => undefined)
+}
+
+/** Follows the person for as long as the browser is open. */
+export function followBrowser() {
+    chrome.runtime.onConnect.addListener(line => {
+        if (line.sender?.id !== chrome.runtime.id || !line.name.startsWith(panelLine)) return
+        const windowId = Number(line.name.slice(panelLine.length))
+        panels.set(line, windowId)
+        line.onMessage.addListener(() => {
+            // The person used this panel: its window is the one they mean.
+            panels.delete(line)
+            panels.set(line, windowId)
+            follow()
+        })
+        line.onDisconnect.addListener(() => {
+            panels.delete(line)
+            follow()
+        })
+        follow()
+    })
     chrome.storage.onChanged.addListener((changes, area) => {
-        if (area === 'session' && changes[lentTabKey]?.newValue !== undefined) resume()
+        const own = area === 'session' ? [pausedKey] : ['connection', 'settings']
+        if (own.some(key => key in changes)) follow()
     })
-    chrome.tabs.onRemoved.addListener(tabId => {
-        void savedLentTab().then(tab => (tab?.tabId === tabId ? takeBack(tab.id) : undefined))
-    })
-    chrome.tabs.onUpdated.addListener((tabId, { status }) => {
-        if (status !== 'complete') return
-        void savedLentTab().then(async tab => {
-            if (tab?.tabId !== tabId) return
-            // A new page of the same site needs its frame again. Another site ends the loan.
-            if (await stillThere(tab)) await mark(tab, true)
-            else await takeBack(tab.id)
+    chrome.permissions.onAdded.addListener(follow)
+    chrome.permissions.onRemoved.addListener(follow)
+    chrome.tabs.onActivated.addListener(follow)
+    chrome.tabs.onCreated.addListener(({ id: tabId, openerTabId }) => {
+        // What a page of the Assistant opens is part of its work.
+        void savedLentTab().then(async loan => {
+            if (!loan?.working || tabId === undefined || openerTabId !== loan.tabId) return
+            await change(loan.id, { tabId, tabs: [...loan.tabs, tabId].slice(-mostTabs) })
         })
     })
-    // This worker may be stopped and started again in the middle of a loan.
-    resume()
+    chrome.tabs.onRemoved.addListener(tabId => {
+        void savedLentTab().then(async loan => {
+            if (loan === null || !loan.tabs.includes(tabId)) return
+            const tabs = loan.tabs.filter(id => id !== tabId)
+            const next = loan.tabId === tabId ? (tabs.at(-1) ?? null) : loan.tabId
+            await change(loan.id, { tabs, tabId: next })
+            follow()
+        })
+    })
+    chrome.tabs.onUpdated.addListener((tabId, { status, url, title }) => {
+        if (status !== 'complete' && url === undefined && title === undefined) return
+        void savedLentTab().then(async loan => {
+            // A new page has lost its frame.
+            if (loan?.working && loan.tabId === tabId && status === 'complete')
+                await mark(tabId, true)
+            follow()
+        })
+    })
+    onTakenBack(() => void stopWorking())
+    // This worker may be stopped and started again in the middle of a piece of work.
+    void Promise.all([savedLentTab(), savedConnection()]).then(([loan, connection]) => {
+        if (loan !== null && connection !== null) void serve(loan.id, connection)
+    })
 }

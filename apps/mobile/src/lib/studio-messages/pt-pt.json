@@ -1653,7 +1653,7 @@
     "labs_feature_assistant_web_search_name": "Pesquisa na Web do Assistente",
     "labs_feature_image_generation_description": "Gere imagens na biblioteca multimédia. Aprova cada imagem e isto gasta créditos do fornecedor.",
     "labs_feature_image_generation_title": "Geração de imagens pelo assistente",
-    "labs_feature_lent_tab_description": "Com a extensão, empreste-lhe um separador com a sua sessão. Pergunta antes de cada botão. O modelo de IA vê a página.",
+    "labs_feature_lent_tab_description": "Com a extensão, trabalha nas suas páginas em seu nome e faz o que pede. O modelo de IA vê-as.",
     "labs_feature_lent_tab_title": "O Assistente no seu separador",
     "labs_feature_page_tools_description": "Permite que um agente integrado no navegador pesquise, abra páginas, prepare uma publicação e guarde ideias (WebMCP). Não pode publicar.",
     "labs_feature_page_tools_title": "Studio para o agente do navegador",

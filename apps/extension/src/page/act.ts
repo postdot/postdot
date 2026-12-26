@@ -1,4 +1,8 @@
 import type { LentTabAnswer, LentTabOrder, LentTabRefusal } from '@postdot/core/assistant-browser'
+import type { PageAutonomy } from '@postdot/core/page-actions'
+import { pageRisk } from '@postdot/core/page-risk'
+
+import type { Gesture } from '../gestures'
 
 /**
  * What the Assistant can do in a lent tab (SPEC-031, step 3). It runs in the page but in a world of
@@ -13,10 +17,15 @@ export type PageOutcome =
     | { readonly refusal: LentTabRefusal }
     /** The address to open next, by the browser itself. */
     | { readonly open: string }
+    /** Checked and ready: the browser makes the gesture. */
+    | { readonly gesture: Gesture; readonly answer: LentTabAnswer }
 
 /** An order as the page gets it: a file comes with its content. */
 export type PageOrder = Omit<LentTabOrder, 'media'> & {
     readonly origin: string
+    readonly autonomy: PageAutonomy
+    /** The browser itself makes the clicks and the keys. */
+    readonly native?: boolean
     readonly file?: { readonly name: string; readonly type: string; readonly base64: string }
 }
 
@@ -162,12 +171,33 @@ export function nameOf(element: Element): string {
     )
 }
 
-type Effect = Pick<LentTabAnswer, 'targetLabel' | 'targetKind'> & { readonly wouldSubmit: boolean }
+type Effect = Pick<LentTabAnswer, 'targetLabel' | 'targetKind' | 'risk'> & {
+    readonly wouldSubmit: boolean
+}
 
 const asks = (element: Element, targetKind: LentTabAnswer['targetKind']): Effect => {
     const targetLabel = nameOf(element)
-    return { wouldSubmit: true, targetKind, ...(targetLabel === '' ? {} : { targetLabel }) }
+    const risk = riskOf(element, targetLabel)
+    return {
+        wouldSubmit: true,
+        targetKind,
+        ...(targetLabel === '' ? {} : { targetLabel }),
+        ...(risk === null ? {} : { risk }),
+    }
 }
+
+/** What cannot be undone, or pays: the control says so, or the page around it takes a card. */
+function riskOf(element: Element, name: string) {
+    const form = closest(element, 'form')
+    const pays = form?.querySelector('[autocomplete^="cc-"], [autocomplete*=" cc-"]') != null
+    if (pays) return 'payment'
+    // A question such as "Delete this post?" has a button that only says "Yes".
+    const dialog = closest(element, '[role=alertdialog], [role=dialog], dialog')
+    const title = dialog?.querySelector('h1, h2, h3, [role=heading]')
+    const told = [name, element.getAttribute('data-method') ?? '', title?.textContent ?? '']
+    return told.map(pageRisk).find(risk => risk !== null) ?? null
+}
+
 const quiet: Effect = { wouldSubmit: false }
 
 /** The site a link opens, or nothing when it runs a script of the page. */
@@ -272,6 +302,43 @@ export function keyEffect(typed: string, element: Element | null): Effect {
         : asks(element, 'post-shortcut')
 }
 
+const keyCodes: Readonly<Record<string, number>> = {
+    Enter: 13,
+    Escape: 27,
+    Tab: 9,
+    ' ': 32,
+    Backspace: 8,
+    Delete: 46,
+    PageUp: 33,
+    PageDown: 34,
+    End: 35,
+    Home: 36,
+    ArrowLeft: 37,
+    ArrowUp: 38,
+    ArrowRight: 39,
+    ArrowDown: 40,
+}
+
+/** A key as the browser presses it. */
+function keyGesture({ key, control, alt, shift, meta }: Key): Gesture {
+    const letter = /^[a-z0-9]$/i.test(key)
+    const text = key === 'Enter' ? '\r' : key.length === 1 && !control && !alt && !meta ? key : ''
+    return {
+        kind: 'key',
+        key,
+        code: /^[a-z]$/i.test(key)
+            ? `Key${key.toUpperCase()}`
+            : /^\d$/.test(key)
+              ? `Digit${key}`
+              : key === ' '
+                ? 'Space'
+                : key,
+        keyCode: keyCodes[key] ?? (letter ? key.toUpperCase().charCodeAt(0) : 0),
+        text,
+        modifiers: (alt ? 1 : 0) + (control ? 2 : 0) + (meta ? 4 : 0) + (shift ? 8 : 0),
+    }
+}
+
 /** Studio, under whatever address: there the Assistant could allow itself what it asks. */
 const isStudio = () =>
     document.querySelector('head > meta[name="application-name"][content="Postdot Studio"]') !==
@@ -281,11 +348,13 @@ export function createPageActions() {
     /** The controls of the last reading. The page cannot reach them, nor learn which are known. */
     let known = new Map<string, WeakRef<Element>>()
     let personAt = -Infinity
+    /** Until when a real press is the one asked of the browser, not the person's. */
+    let ownUntil = -Infinity
     for (const kind of ['pointerdown', 'keydown'] as const)
         window.addEventListener(
             kind,
             event => {
-                if (event.isTrusted) personAt = performance.now()
+                if (event.isTrusted && performance.now() > ownUntil) personAt = performance.now()
             },
             { capture: true, passive: true }
         )
@@ -380,21 +449,44 @@ export function createPageActions() {
         return element
     }
 
+    /** Whether this needs the person, under the level they chose. */
+    function needsCard({ autonomy }: PageOrder, effect: Effect): boolean {
+        if (effect.risk !== undefined || autonomy === 'each') return true
+        return autonomy === 'sending' && effect.wouldSubmit
+    }
+
     function permit(order: PageOrder, effect: Effect) {
-        if (!effect.wouldSubmit) return
+        if (effect.risk === 'payment') throw new Refusal('payment')
+        if (!needsCard(order, effect)) return
         if (order.approved !== true) throw new Refusal('needs_approval')
         if (order.expectedLabel !== undefined && order.expectedLabel !== effect.targetLabel)
             throw new Refusal('changed')
     }
 
-    /** Presses an element as a mouse would, as far as a script can. */
-    function press(element: Element) {
+    /** A link to another site: the browser opens it beside, after its own checks. */
+    function leads(element: Element): string | null {
         const link = linkOf(element)
-        if (link !== null && link.origin !== location.origin) throw new Refusal('other_site')
+        return link === null || link.origin === location.origin ? null : link.href
+    }
+
+    /** Where to press an element, when nothing covers it. */
+    function placeOf(element: Element): Gesture | null {
+        const box = element.getBoundingClientRect()
+        const [x, y] = [box.x + box.width / 2, box.y + box.height / 2]
+        const top = at(x, y)
+        const reached = top !== null && (element.contains(top) || top.contains(element))
+        return reached ? { kind: 'click', x, y } : null
+    }
+
+    /** Presses an element as a mouse would, as far as a script can. */
+    function press(element: Element, native = false): Gesture | null {
         if (isPrivate(element)) throw new Refusal('private_field')
         if (inputType(element) === 'file') throw new Refusal('not_a_field')
         if (element.matches(':disabled, [aria-disabled=true]')) throw new Refusal('not_found')
         element.scrollIntoView({ block: 'center', behavior: 'instant' })
+        const gesture = native ? placeOf(element) : null
+        if (gesture !== null) return gesture
+        const link = linkOf(element)
         const box = element.getBoundingClientRect()
         const mouse = {
             bubbles: true,
@@ -412,12 +504,13 @@ export function createPageActions() {
         ;((editor ?? field) as HTMLElement | null)?.focus?.()
         element.dispatchEvent(new PointerEvent('pointerup', { ...mouse, isPrimary: true }))
         element.dispatchEvent(new MouseEvent('mouseup', mouse))
-        // A new tab would not be lent, so the link opens here.
+        // One tab for one site: the link opens here.
         const anchor = link === null ? null : closest(element, 'a[href], area[href]')
         const target = anchor?.getAttribute('target') ?? null
         if (target !== null) anchor!.removeAttribute('target')
         element.dispatchEvent(new MouseEvent('click', mouse))
         if (target !== null) anchor!.setAttribute('target', target)
+        return null
     }
 
     /** All that a field holds. Firefox selects the whole page instead while its window is behind. */
@@ -483,8 +576,9 @@ export function createPageActions() {
         element.dispatchEvent(new Event('change', { bubbles: true, composed: true }))
     }
 
-    function type(order: PageOrder) {
+    function type(order: PageOrder): Gesture | null {
         const held = readKey(order.key ?? '')
+        if (order.native === true) return keyGesture(held)
         const element = focused()
         const target = element ?? document.body
         const init = {
@@ -503,6 +597,7 @@ export function createPageActions() {
         const goesOn = target.dispatchEvent(new KeyboardEvent('keydown', init))
         if (goesOn) follow(held, element)
         target.dispatchEvent(new KeyboardEvent('keyup', init))
+        return null
     }
 
     /** What the browser would do after a real key. A key made by a script does nothing itself. */
@@ -555,40 +650,54 @@ export function createPageActions() {
         }
     }
 
+    /** The answer of a press: done by this script, or left to the browser. */
+    function made(gesture: Gesture | null): PageOutcome {
+        if (gesture === null) return { answer: here() }
+        ownUntil = performance.now() + 1_000
+        return { gesture, answer: here() }
+    }
+
     async function carryOut(order: PageOrder): Promise<PageOutcome> {
-        if (location.origin !== order.origin || isStudio()) throw new Refusal('other_site')
+        if (isStudio()) throw new Refusal('site_off')
+        if (location.origin !== order.origin) throw new Refusal('other_site')
         const acts = !['read', 'wait', 'probe', 'screenshot'].includes(order.action)
         if (acts && performance.now() - personAt < personMs) throw new Refusal('person_active')
         switch (order.action) {
             case 'read':
                 return { answer: read() }
             case 'probe': {
+                if (order.of === 'open') {
+                    const wanted = new URL(order.url ?? '', location.href).href
+                    const linked = [...document.links].some(({ href }) => href === wanted)
+                    return {
+                        answer: { ...here(), linked, wouldSubmit: order.autonomy === 'each' },
+                    }
+                }
                 const effect =
                     order.of === 'press'
                         ? keyEffect(order.key ?? '', focused())
-                        : clickEffect(find(order))
-                return { answer: { ...here(), ...effect } }
-            }
-            case 'open': {
-                const address = new URL(order.url ?? '', location.href)
-                if (address.origin !== order.origin) throw new Refusal('other_site')
-                return { open: address.href }
+                        : order.of === 'type' || order.of === 'upload'
+                          ? quiet
+                          : clickEffect(find(order))
+                return { answer: { ...here(), ...effect, wouldSubmit: needsCard(order, effect) } }
             }
             case 'click':
             case 'submit': {
                 const element = find(order)
                 permit(order, clickEffect(element))
-                press(element)
-                break
+                const elsewhere = leads(element)
+                if (elsewhere !== null) return { open: elsewhere }
+                return made(press(element, order.native))
             }
             case 'press':
                 permit(order, keyEffect(order.key ?? '', focused()))
-                type(order)
-                break
+                return made(type(order))
             case 'type':
+                permit(order, quiet)
                 write(order)
                 break
             case 'upload':
+                permit(order, quiet)
                 attach(order)
                 break
             case 'wait':

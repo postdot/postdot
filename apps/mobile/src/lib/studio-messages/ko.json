@@ -1641,7 +1641,7 @@
     "labs_feature_assistant_web_search_name": "어시스턴트 웹 검색",
     "labs_feature_image_generation_description": "미디어 라이브러리에 이미지를 생성합니다. 각 이미지는 승인이 필요하며 제공업체 크레딧을 사용합니다.",
     "labs_feature_image_generation_title": "어시스턴트 이미지 생성",
-    "labs_feature_lent_tab_description": "확장 프로그램으로 로그인된 탭을 빌려줍니다. 버튼을 누르기 전에 확인합니다. AI 모델이 페이지 내용을 봅니다.",
+    "labs_feature_lent_tab_description": "확장 프로그램으로 사용자를 대신해 페이지에서 요청한 일을 합니다. AI 모델이 페이지를 봅니다.",
     "labs_feature_lent_tab_title": "내 탭에서 쓰는 어시스턴트",
     "labs_feature_page_tools_description": "브라우저에 내장된 에이전트가 검색, 페이지 열기, 새 게시물 작성 준비, 아이디어 저장을 할 수 있습니다(WebMCP). 게시는 할 수 없습니다.",
     "labs_feature_page_tools_title": "브라우저 에이전트용 Studio",

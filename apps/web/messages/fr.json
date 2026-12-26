@@ -5342,7 +5342,7 @@
     "labs_feature_image_generation_title": "Génération d’images par l’assistant",
     "labs_feature_image_generation_description": "Générez des images dans la médiathèque. Vous approuvez chacune, ce qui utilise les crédits du fournisseur.",
     "labs_feature_lent_tab_title": "L’assistant dans votre onglet",
-    "labs_feature_lent_tab_description": "Avec l’extension, prêtez-lui un onglet où vous êtes connecté. Il demande avant tout bouton. Le modèle d’IA voit la page.",
+    "labs_feature_lent_tab_description": "Avec l’extension, il travaille dans vos pages en votre nom et fait ce que vous demandez. Le modèle d’IA les voit.",
     "labs_feature_page_tools_title": "Studio pour l’agent du navigateur",
     "labs_feature_page_tools_description": "Laisser un agent intégré au navigateur chercher, ouvrir des pages, préparer un post et noter des idées (WebMCP). Il ne peut pas publier.",
     "labs_browser_connected": "Service de navigation connecté",

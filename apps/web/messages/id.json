@@ -5246,7 +5246,7 @@
     "labs_feature_image_generation_title": "Pembuatan gambar oleh asisten",
     "labs_feature_image_generation_description": "Buat gambar di pustaka media. Anda menyetujui setiap gambar dan ini menghabiskan kredit penyedia.",
     "labs_feature_lent_tab_title": "Asisten di tab Anda sendiri",
-    "labs_feature_lent_tab_description": "Dengan ekstensi, pinjamkan tab tempat Anda sudah masuk. Asisten bertanya sebelum menekan tombol. Model AI melihat halaman.",
+    "labs_feature_lent_tab_description": "Dengan ekstensi, ia bekerja di halaman Anda atas nama Anda sesuai permintaan. Model AI melihatnya.",
     "labs_feature_page_tools_title": "Studio untuk agen peramban",
     "labs_feature_page_tools_description": "Izinkan agen bawaan peramban mencari, membuka halaman, menyiapkan postingan, dan menyimpan ide (WebMCP). Agen tidak dapat menerbitkan.",
     "labs_browser_connected": "Layanan peramban terhubung",

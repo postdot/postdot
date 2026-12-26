@@ -51,8 +51,10 @@ export const lentTabKey = 'lent'
  */
 const scope = 'project:read browser:lend offline_access'
 
-/** The sites where the person let the Assistant work. */
-export const sitesKey = 'sites'
+/** What the person decided about the Assistant (`settings.ts`). */
+export const settingsKey = 'settings'
+/** Set while the Assistant is stopped, until the person presses Resume. */
+export const pausedKey = 'paused'
 
 /** Reads an address typed by the person. */
 export function serverOrigin(typed: string): string {
@@ -256,7 +258,7 @@ export async function disconnect(): Promise<void> {
 
 /** Nothing of a connection outlives it: the tab, what was handed over, the sites allowed. */
 async function forgetConnection(): Promise<void> {
-    await chrome.storage.local.remove([connectionKey, sitesKey])
+    await chrome.storage.local.remove([connectionKey, settingsKey])
     const kept = Object.keys(await chrome.storage.session.get(null))
     if (kept.length > 0) await chrome.storage.session.remove(kept)
 }

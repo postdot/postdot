@@ -2,7 +2,13 @@ import { readStudioMessage, type PanelMessage } from '@postdot/core/extension-pa
 import { Button } from '@postdot/ui/components/button'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 
-import { callAsPerson, ConnectionError, lentTabKey, type Connection } from '../connection'
+import {
+    callAsPerson,
+    ConnectionError,
+    lentTabKey,
+    pausedKey,
+    type Connection,
+} from '../connection'
 import { forgetHandover, handoverKey, savedHandover } from '../handover'
 import type { LentTab } from '../lent-tab'
 import { say } from '../words'
@@ -86,7 +92,13 @@ export function StudioFrame({
         return () => clearTimeout(timer)
     }, [address, ready])
 
-    const host = lent ? new URL(lent.origin).host : null
+    const host = lent?.origin ? new URL(lent.origin).host : null
+    const paused = useKept<boolean>(pausedKey)
+    useEffect(() => {
+        if (paused !== true) return
+        const message: PanelMessage = { type: 'postdot:stop' }
+        frame.current?.contentWindow?.postMessage(message, connection.studio)
+    }, [paused, connection.studio])
     useEffect(() => {
         const tell = (message: PanelMessage) =>
             frame.current?.contentWindow?.postMessage(message, connection.studio)

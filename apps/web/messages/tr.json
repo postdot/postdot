@@ -5252,7 +5252,7 @@
     "labs_feature_image_generation_title": "Asistan görsel üretimi",
     "labs_feature_image_generation_description": "Medya kitaplığında görseller oluşturun. Her birini siz onaylarsınız ve sağlayıcı kredisi harcar.",
     "labs_feature_lent_tab_title": "Kendi sekmenizde Asistan",
-    "labs_feature_lent_tab_description": "Uzantıyla, oturum açtığınız bir sekmeyi ödünç verin. Her düğmeden önce sorar. Yapay zekâ modeli sayfayı görür.",
+    "labs_feature_lent_tab_description": "Uzantıyla sayfalarınızda sizin adınıza çalışır ve istediğinizi yapar. Yapay zekâ modeli bunları görür.",
     "labs_feature_page_tools_title": "Tarayıcı aracısı için Studio",
     "labs_feature_page_tools_description": "Tarayıcıya yerleşik bir aracı arama yapabilir, sayfa açabilir, gönderi hazırlayabilir ve fikir kaydedebilir (WebMCP). Yayınlayamaz.",
     "labs_browser_connected": "Tarayıcı hizmeti bağlı",

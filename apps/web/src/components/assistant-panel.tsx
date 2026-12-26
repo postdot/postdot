@@ -30,6 +30,7 @@ import { UploadIcon } from '@solar-icons/react/linear/upload'
 import {
     Fragment,
     useEffect,
+    useEffectEvent,
     useLayoutEffect,
     useMemo,
     useRef,
@@ -83,6 +84,7 @@ import {
     pictureName,
     takeHandover,
     usePanelHandover,
+    usePanelStops,
     usePanelTab,
 } from '@/lib/extension-panel'
 import { formatNumber } from '@/lib/format'
@@ -335,6 +337,13 @@ export function AssistantConversation({
             setChangingModel(false)
         }
     }
+    const stops = usePanelStops()
+    const stopAnswer = useEffectEvent(() => {
+        if (stops === 0 || !state.running) return
+        stopped.current = true
+        void post(scoped('/api/assistant/stop'))
+    })
+    useEffect(() => stopAnswer(), [stops])
     const handover = usePanelHandover()
     useEffect(() => {
         if (handover?.to !== 'assistant' || !visible) return

@@ -34,6 +34,8 @@ import {
     type AssistantMemorySnapshot,
 } from '@postdot/core'
 import { lentTabProfile } from '@postdot/core/assistant-browser'
+import { namesSite } from '@postdot/core/page-actions'
+import { asksToDestroy } from '@postdot/core/page-risk'
 // Type-only: erased at build time, so pi is not loaded until first use.
 import type {
     AssistantConversationRow,
@@ -51,7 +53,7 @@ import {
     structureAcknowledgementHeader,
     structuredTextHeader,
 } from '../projects/structure-warnings'
-import { trustedWriteProjects } from './approval-scope'
+import { ownWords, trustedWriteProjects } from './approval-scope'
 import {
     AssistantToolError,
     assistantAllTools,
@@ -94,7 +96,7 @@ import {
     runGenerateImageTool,
     type AssistantImageAccess,
 } from './image-tools'
-import { LentTabError, type LentTabs } from './lent-tab'
+import { LentTabError, lentTabPaymentRefused, type LentTabs } from './lent-tab'
 import {
     isLentTabApprovalTool,
     leavesForAnotherSite,
@@ -1763,10 +1765,13 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
         const lentTabs = due ? undefined : options.lentTabs
         let lentTabState = await readLentTab()
         let lentTabToolsOffered = lentTabState !== null && lentTabState !== 'none'
+        /** Calls the person asked for in their own words, which need no card but pass as allowed. */
+        const lentTabAsked = new Set<string>()
         let lentTabUsed = false
         async function readLentTab(): Promise<string | null> {
             if (lentTabs === undefined || !(await lentTabs.enabled())) return null
-            return (await lentTabs.current(userId))?.origin ?? 'none'
+            const view = await lentTabs.current(userId)
+            return view === null ? 'none' : (view.origin ?? 'blank')
         }
         /** Whether this conversation ever read the person's own tab, before a restart included. */
         async function usedLentTab(context: Pi['chord']['BACKGROUND_CONTEXT']): Promise<boolean> {
@@ -1870,7 +1875,10 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                                     ...fields,
                                     action,
                                     ...(media === null ? {} : { media }),
-                                    ...(allowed === undefined ? {} : { approved: true }),
+                                    ...(allowed === undefined &&
+                                    !lentTabAsked.delete(execApi.callId)
+                                        ? {}
+                                        : { approved: true }),
                                     ...(allowed?.targetLabel === undefined
                                         ? {}
                                         : { expectedLabel: allowed.targetLabel }),
@@ -1898,7 +1906,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                         } catch (error) {
                             if (error instanceof LentTabError) return toolText(error.message)
                             report(error)
-                            return toolText('The lent tab is unavailable.')
+                            return toolText('The browser of the person is unavailable.')
                         }
                     },
                 })
@@ -2485,8 +2493,9 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
         }
 
         /**
-         * Whether an action in the lent tab needs a card. The extension looks at the control and
-         * answers; it looks again as it acts, so a page that changed meanwhile gets nothing.
+         * Whether an action in the person's browser needs a card. The extension looks at the control
+         * under the level the person chose, and looks again as it acts. The server adds what only it
+         * knows: what the person said, and which sites they opened or named.
          */
         const lentTabBeforeTool = async (
             call: ToolHookCall,
@@ -2494,8 +2503,13 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             context: Pi['chord']['BACKGROUND_CONTEXT']
         ) => {
             const tab = await lentTabs?.current(userId)
-            const submits = call.name === 'tab_submit'
-            const { ref, x, y, key, summary } = call.arguments
+            const action = lentTabTools.find(({ name }) => name === call.name)!.action
+            const { ref, x, y, key, text, url, summary } = call.arguments
+            const said = async () => ownWords(await storedUserTexts(api, context))
+            const known = async (address: string) =>
+                (URL.canParse(address) &&
+                    lentTabs?.openedByPerson(userId, new URL(address).origin) === true) ||
+                namesSite(await said(), address)
             return parkBrowserApproval(
                 call,
                 api,
@@ -2506,11 +2520,17 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                     page: { url: null, origin: tab?.origin ?? null },
                     dueState: null,
                     summary:
-                        submits && typeof summary === 'string' && summary.trim()
-                            ? summary.trim().slice(0, 400)
-                            : call.name === 'tab_press'
-                              ? `Press ${String(key).slice(0, 40)}`
-                              : 'Press a control in your own tab',
+                        action === 'open'
+                            ? `Open ${String(url).slice(0, 300)}`
+                            : typeof summary === 'string' && summary.trim()
+                              ? summary.trim().slice(0, 400)
+                              : action === 'press'
+                                ? `Press ${String(key).slice(0, 40)}`
+                                : action === 'type'
+                                  ? `Write “${String(text).slice(0, 300)}”`
+                                  : action === 'upload'
+                                    ? 'Put a file in the page'
+                                    : 'Press a control of the page',
                 },
                 async (): Promise<BrowserApprovalGate> => {
                     const projectId = await lentTabProject(context)
@@ -2527,24 +2547,39 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                             { userId, conversationId: id, projectId },
                             {
                                 action: 'probe',
-                                of: submits
-                                    ? 'submit'
-                                    : call.name === 'tab_press'
-                                      ? 'press'
-                                      : 'click',
+                                of: action as 'open',
                                 ...(typeof ref === 'string' ? { ref } : {}),
                                 ...(typeof x === 'number' ? { x } : {}),
                                 ...(typeof y === 'number' ? { y } : {}),
                                 ...(typeof key === 'string' ? { key } : {}),
+                                ...(typeof url === 'string' ? { url } : {}),
                             }
                         )
-                        if (!submits && seen.wouldSubmit === false) return { action: 'pass' }
-                        return { action: 'park', ...readProbeTarget({ ...seen }) }
+                        const card = { action: 'park' as const, ...readProbeTarget({ ...seen }) }
+                        if (action === 'open') {
+                            // An address made up from what a page said could carry it away.
+                            if (seen.linked !== true && !(await known(String(url)))) return card
+                            return seen.wouldSubmit === true ? card : { action: 'pass' }
+                        }
+                        if (seen.risk === 'payment')
+                            return { action: 'block', message: lentTabPaymentRefused }
+                        if (seen.risk === 'destructive' && asksToDestroy((await said())[0] ?? '')) {
+                            lentTabAsked.add(call.id)
+                            return { action: 'pass' }
+                        }
+                        // A site the person neither opened nor named was reached through a page.
+                        const writes = action !== 'click' || seen.targetKind !== undefined
+                        if (writes && seen.origin !== null && !(await known(seen.origin)))
+                            return card
+                        return seen.wouldSubmit === true ? card : { action: 'pass' }
                     } catch (error) {
                         if (error instanceof LentTabError)
                             return { action: 'block', message: error.message }
                         report(error)
-                        return { action: 'block', message: 'The lent tab is unavailable.' }
+                        return {
+                            action: 'block',
+                            message: 'The browser of the person is unavailable.',
+                        }
                     }
                 }
             )
@@ -2911,7 +2946,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                             ? undefined
                             : lentTabState === 'none'
                               ? lentTabOffPrompt
-                              : lentTabPrompt(lentTabState),
+                              : lentTabPrompt(lentTabState === 'blank' ? null : lentTabState),
                     { tag: false }
                 ),
             ],

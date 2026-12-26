@@ -1689,7 +1689,7 @@
     "labs_feature_assistant_web_search_name": "بحث المساعد على الويب",
     "labs_feature_image_generation_description": "أنشئ صورًا في مكتبة الوسائط. توافق على كل صورة، ويستهلك ذلك رصيد المزوّد.",
     "labs_feature_image_generation_title": "توليد الصور بالمساعد",
-    "labs_feature_lent_tab_description": "أعِره عبر الإضافة علامة تبويب سجّلت الدخول فيها. يسأل قبل الضغط على أي زر. يرى نموذج الذكاء الاصطناعي الصفحة.",
+    "labs_feature_lent_tab_description": "مع الإضافة، يعمل في صفحاتك نيابةً عنك وينفذ ما تطلبه. ويراها نموذج الذكاء الاصطناعي.",
     "labs_feature_lent_tab_title": "المساعد في علامة تبويبك",
     "labs_feature_page_tools_description": "اسمح لوكيل مدمج في المتصفح بالبحث وفتح الصفحات وتجهيز منشور وحفظ الأفكار (WebMCP). لا يمكنه النشر.",
     "labs_feature_page_tools_title": "Studio لوكيل المتصفح",
