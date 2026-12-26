@@ -169,12 +169,37 @@ export async function takeBack(id?: string): Promise<void> {
 
 const settled = (tab: chrome.tabs.Tab) => tab.status === 'complete'
 
+function pause(ms: number, signal?: AbortSignal): Promise<void> {
+    if (signal?.aborted) return Promise.resolve()
+    return new Promise(resolve => {
+        const done = () => {
+            clearTimeout(timer)
+            signal?.removeEventListener('abort', done)
+            resolve()
+        }
+        const timer = setTimeout(done, ms)
+        signal?.addEventListener('abort', done, { once: true })
+    })
+}
+
+function untilAborted(signal: AbortSignal): Promise<never> {
+    return new Promise((_resolve, reject) => {
+        if (signal.aborted) {
+            reject(new DOMException('Aborted', 'AbortError'))
+            return
+        }
+        signal.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')), {
+            once: true,
+        })
+    })
+}
+
 /** Waits for the page an action may have opened. */
-async function pageSettles(tabId: number) {
+async function pageSettles(tabId: number, signal?: AbortSignal) {
     const until = Date.now() + 10_000
-    await new Promise(resolve => setTimeout(resolve, 400))
-    while (Date.now() < until && !settled(await chrome.tabs.get(tabId)))
-        await new Promise(resolve => setTimeout(resolve, 200))
+    await pause(400, signal)
+    while (!signal?.aborted && Date.now() < until && !settled(await chrome.tabs.get(tabId)))
+        await pause(200, signal)
 }
 
 async function toBase64(bytes: Blob): Promise<string> {
@@ -210,11 +235,15 @@ interface Report {
     readonly refusal?: LentTabRefusal
 }
 
-async function fileOf({ media }: LentTabOrder): Promise<PageOrder['file'] | null> {
+async function fileOf(
+    { media }: LentTabOrder,
+    signal?: AbortSignal
+): Promise<PageOrder['file'] | null> {
     if (media === undefined) return undefined
     const { projectId, assetId, fileName } = media
     const response = await callAsPerson(
-        `/api/projects/${encodeURIComponent(projectId)}/media/${encodeURIComponent(assetId)}/content`
+        `/api/projects/${encodeURIComponent(projectId)}/media/${encodeURIComponent(assetId)}/content`,
+        signal === undefined ? {} : { signal }
     )
     if (!response.ok || Number(response.headers.get('content-length')) > largestFile) return null
     const content = await response.blob()
@@ -223,12 +252,16 @@ async function fileOf({ media }: LentTabOrder): Promise<PageOrder['file'] | null
     return { name: fileName, type, base64: await toBase64(content) }
 }
 
-async function carryOut(tab: LentTab, received: LentTabOrder): Promise<Omit<Report, 'orderId'>> {
+async function carryOut(
+    tab: LentTab,
+    received: LentTabOrder,
+    signal: AbortSignal
+): Promise<Omit<Report, 'orderId'>> {
     const { media: _media, ...order } = received
-    const file = await fileOf(received)
+    const file = await fileOf(received, signal)
     if (file === null) return { refusal: 'failed' }
     // The last look before acting: "Stop" may have been pressed meanwhile.
-    if ((await savedLentTab())?.id !== tab.id) return { refusal: 'failed' }
+    if (signal.aborted || (await savedLentTab())?.id !== tab.id) return { refusal: 'failed' }
     const act = (what: PageOrder) =>
         inPage(tab.tabId, given => globalThis.postdotTab!(given), [what]) as Promise<
             PageOutcome | undefined
@@ -238,17 +271,20 @@ async function carryOut(tab: LentTab, received: LentTabOrder): Promise<Omit<Repo
         origin: tab.origin,
         ...(file === undefined ? {} : { file }),
     })
-    if (outcome === undefined) return { refusal: 'failed' }
+    if (signal.aborted || outcome === undefined) return { refusal: 'failed' }
     if ('refusal' in outcome) return outcome
     if (order.action === 'screenshot') {
         const image = await picture(tab)
-        return image === null || 'open' in outcome
+        return signal.aborted || image === null || 'open' in outcome
             ? { refusal: 'not_in_front' }
             : { answer: { ...outcome.answer, image } }
     }
-    if ('open' in outcome) await chrome.tabs.update(tab.tabId, { url: outcome.open })
-    else if (['read', 'probe', 'wait'].includes(order.action)) return outcome
-    await pageSettles(tab.tabId)
+    if ('open' in outcome) {
+        if (signal.aborted || (await savedLentTab())?.id !== tab.id) return { refusal: 'failed' }
+        await chrome.tabs.update(tab.tabId, { url: outcome.open })
+    } else if (['read', 'probe', 'wait'].includes(order.action)) return outcome
+    await pageSettles(tab.tabId, signal)
+    if (signal.aborted || (await savedLentTab())?.id !== tab.id) return { refusal: 'failed' }
     // Where that led. It fails if the tab left the site, and the loan is over then.
     const after = await act({ id: order.id, action: 'screenshot', origin: tab.origin })
     return after === undefined || 'open' in after ? { refusal: 'failed' } : after
@@ -288,7 +324,7 @@ async function serve(tab: LentTab) {
                 // The server restarts, or the network is away for a moment.
                 away += 1
                 if (away > 20) break
-                await new Promise(resolve => setTimeout(resolve, Math.min(away, 5) * 1_000))
+                await pause(Math.min(away, 5) * 1_000, over.signal)
                 continue
             }
             if (!response.ok) break
@@ -297,8 +333,13 @@ async function serve(tab: LentTab) {
             const { order } = (await response.json()) as { order: LentTabOrder | null }
             if (order === null || over.signal.aborted) continue
             try {
-                report = { orderId: order.id, ...(await carryOut(tab, order)) }
+                const outcome = await Promise.race([
+                    carryOut(tab, order, over.signal),
+                    untilAborted(over.signal),
+                ])
+                report = { orderId: order.id, ...outcome }
             } catch {
+                if (over.signal.aborted) break
                 report = { orderId: order.id, refusal: 'failed' }
                 // No access any more: the tab is closed, or on another site.
                 if (!(await stillThere(tab))) break
