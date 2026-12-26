@@ -364,6 +364,21 @@ export function createBrowserView({
         stillQueue = stillQueue.then(() => still(action, input)).catch(() => undefined)
     }
 
+    /** A drag is many small steps, and each command takes a while: those that wait go as one. */
+    let stillScroll = 0
+    function scrollStill(delta: number) {
+        const waiting = stillScroll !== 0
+        stillScroll += delta
+        if (waiting) return
+        stillQueue = stillQueue
+            .then(() => {
+                const whole = stillScroll
+                stillScroll = 0
+                return whole === 0 ? undefined : still('scroll', { delta: whole })
+            })
+            .catch(() => undefined)
+    }
+
     function beginStill() {
         set({ still: true })
         const look = () => void still('screenshot').catch(() => undefined)
@@ -821,7 +836,7 @@ export function createBrowserView({
             const deltaY = far(dy * height)
             if (deltaX === 0 && deltaY === 0) return
             void forInput(() => {
-                if (now.still) return stillInput('scroll', { delta: deltaY })
+                if (now.still) return scrollStill(deltaY)
                 const point = mapFractionToViewport(fx, fy, { width, height })
                 send({ type: 'wheel', ...point, deltaX, deltaY })
             })
