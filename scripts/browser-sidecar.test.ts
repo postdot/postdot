@@ -2528,6 +2528,7 @@ describe('postdot-browser lifetime bounds', () => {
     function memoryBoundProfiles(readings: number[]) {
         let nowMs = 1_000_000
         const closed: string[] = []
+        const restored: string[] = []
         const profiles = createProfiles({
             now: () => nowMs,
             memoryRatio: async () => readings.shift() ?? 0,
@@ -2537,10 +2538,18 @@ describe('postdot-browser lifetime bounds', () => {
                 close: async ({ save }: { save: boolean }) => {
                     closed.push(`${id[0]}:${save}`)
                 },
+                pageTracker: {
+                    snapshotPages: async () => ({ tabs: [], activeIndex: -1 }),
+                    restorePages: async () => {
+                        restored.push(id[0] ?? '')
+                    },
+                },
             }),
         } as never)
         return {
             closed,
+            restored,
+            signOut: (letter: string) => profiles.delete(letter.repeat(64)),
             advance: (ms: number) => {
                 nowMs += ms
             },
@@ -2556,6 +2565,20 @@ describe('postdot-browser lifetime bounds', () => {
         pool.advance(60_000)
         expect(await pool.open('b')).toBe('b')
         expect(pool.closed).toEqual(['a:true'])
+        // Whoever was using it finds the same tabs when they come back.
+        await pool.open('a')
+        expect(pool.restored).toEqual(['a'])
+        await pool.stop()
+    })
+
+    test('signing out forgets the tabs of a browser closed for lack of memory', async () => {
+        const pool = memoryBoundProfiles([0.9, 0.5])
+        await pool.open('a')
+        pool.advance(60_000)
+        await pool.open('b')
+        await pool.signOut('a')
+        await pool.open('a')
+        expect(pool.restored).toEqual([])
         await pool.stop()
     })
 

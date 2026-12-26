@@ -1235,9 +1235,12 @@ export function createBrowserServer({
                             // is a 400 for this command, never a
                             // whole-browser outage.
                             const rawUrl = typeof input?.url === 'string' ? input.url.trim() : ''
-                            let switched = rawUrl
-                                ? ((await profile.pageTracker?.showByUrl?.(rawUrl)) ?? null)
-                                : null
+                            const showTab = async address =>
+                                (await profile.pageTracker?.showByUrl?.(
+                                    address,
+                                    boundedTimeout(context.remainingMs, 15_000)
+                                )) ?? null
+                            let switched = rawUrl ? await showTab(rawUrl) : null
                             let url = rawUrl
                             if (!switched) {
                                 try {
@@ -1251,7 +1254,7 @@ export function createBrowserServer({
                                     )
                                 }
                                 if (url !== rawUrl) {
-                                    switched = (await profile.pageTracker?.showByUrl?.(url)) ?? null
+                                    switched = await showTab(url)
                                 }
                             }
                             const stateNow = control.describe(id, {

@@ -34,6 +34,8 @@ export const defaultTabSleepMs = 5 * 60_000
 const tightTabSleepMs = 15_000
 const tightIdleMs = 60_000
 const defaultMaxSlots = 6
+/** Closed browsers whose tabs are remembered for their next opening. */
+const maxPendingRestores = 32
 const defaultMaxSlotsPerUser = 2
 const defaultMaxQueueDepth = 16
 const defaultMaxTotalQueued = 32
@@ -1579,22 +1581,33 @@ export function createProfiles(options = {}) {
         }
     }
 
-    // Saves, closes, and reopens one profile with its tabs restored.
-    // The snapshot is recorded before closing and applied on reopen;
-    // if the reopen cannot happen now, the next open applies it.
+    // Saves and closes one profile and remembers its tabs: the next open
+    // gives them back and the next command reports `restarted`.
+    async function putAway(id, profile) {
+        let snapshot = { tabs: [], activeIndex: -1 }
+        try {
+            snapshot = (await profile.pageTracker?.snapshotPages?.()) ?? snapshot
+        } catch {}
+        pendingRestores.delete(id)
+        pendingRestores.set(id, snapshot)
+        for (const oldest of pendingRestores.keys()) {
+            if (pendingRestores.size <= maxPendingRestores) break
+            pendingRestores.delete(oldest)
+            restartedPending.delete(oldest)
+        }
+        await emitRestart(id, 'closing', profile)
+        await close(id, { save: true, restart: true })
+        restartedPending.add(id)
+    }
+
+    // Saves, closes, and reopens one profile with its tabs restored. If the
+    // reopen cannot happen now, the next open applies the snapshot.
     async function restartProfile(id) {
         const current = active.get(id)
         if (!current || !current.isAlive()) return false
         const key = keys.get(id)
         if (!key) return false
-        let snapshot = { tabs: [], activeIndex: -1 }
-        try {
-            snapshot = (await current.pageTracker?.snapshotPages?.()) ?? snapshot
-        } catch {}
-        pendingRestores.set(id, snapshot)
-        await emitRestart(id, 'closing', current)
-        await close(id, { save: true, restart: true })
-        restartedPending.add(id)
+        await putAway(id, current)
         let reopened
         try {
             reopened = await openFresh(id, key)
@@ -1627,7 +1640,10 @@ export function createProfiles(options = {}) {
         await Promise.all(
             resting.map(([id, profile]) =>
                 now() - (profile.lastUsed ?? 0) >= tightIdleMs
-                    ? enqueue(id, () => close(id, { save: true })).catch(() => {
+                    ? enqueue(id, () => {
+                          const current = active.get(id)
+                          return current && putAway(id, current)
+                      }).catch(() => {
                           logError('browser.profile.save_failed', { session: sessionRef(id) })
                       })
                     : sleepTabs(id, 0)
@@ -1679,7 +1695,8 @@ export function createProfiles(options = {}) {
                         return
                     }
                     if (protectedNow(id) || now() - (current.lastUsed ?? 0) < idleLimitMs) return
-                    await close(id, { save: true })
+                    if (now() - (current.lastUsed ?? 0) < idleMs) await putAway(id, current)
+                    else await close(id, { save: true })
                 }).catch(() => {
                     logError('browser.profile.save_failed', { session: sessionRef(id) })
                 })
@@ -1919,6 +1936,9 @@ export function createProfiles(options = {}) {
             if (stopping) throw new Error('Browser worker is stopping')
             await enqueue(id, async () => {
                 await close(id, { save: false }).catch(() => {})
+                // Signing out forgets the tabs of a browser put away, too.
+                pendingRestores.delete(id)
+                restartedPending.delete(id)
                 await rm(`${profilesDir}/${id}.aes`, { force: true }).catch(() => {})
             })
         },
