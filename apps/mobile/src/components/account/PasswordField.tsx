@@ -1,23 +1,41 @@
 import { useState, type ComponentProps } from 'react'
-import { Pressable, View } from 'react-native'
+import { Pressable, Text, View } from 'react-native'
 
 import { useApp } from '../../lib/state'
-import { RADIUS } from '../../lib/theme'
+import { fontFor, RADIUS } from '../../lib/theme'
 import { SolarIcon } from '../Icon'
 import { TextField } from '../primitives/TextField'
 
-/** A password, hidden until the person asks to read what they typed. */
-export function PasswordField(
-    props: Pick<
-        ComponentProps<typeof TextField>,
-        'label' | 'value' | 'onChangeText' | 'editable' | 'submit' | 'onSubmit' | 'inputRef'
-    >
-) {
-    const { say, theme } = useApp()
+/** A password or a secret, hidden until the person asks to read what they typed. */
+export function PasswordField({
+    hint,
+    error,
+    ...props
+}: Pick<
+    ComponentProps<typeof TextField>,
+    | 'label'
+    | 'value'
+    | 'onChangeText'
+    | 'editable'
+    | 'submit'
+    | 'onSubmit'
+    | 'inputRef'
+    | 'autoComplete'
+    | 'hint'
+    | 'error'
+>) {
+    const { say, theme, locale } = useApp()
     const [shown, setShown] = useState(false)
-    return (
+    const note = error ?? hint
+    const field = (
         <View>
-            <TextField {...props} secureTextEntry={!shown} autoComplete="password" ltr />
+            <TextField
+                autoComplete="password"
+                {...props}
+                invalid={error !== undefined}
+                secureTextEntry={!shown}
+                ltr
+            />
             <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={`${shown ? say('auth_hide_password') : say('auth_show_password')}: ${props.label}`}
@@ -38,6 +56,22 @@ export function PasswordField(
                 })}>
                 <SolarIcon name={shown ? 'eyeOff' : 'eye'} color={theme.muted} size={20} />
             </Pressable>
+        </View>
+    )
+    if (note === undefined) return field
+    // Under the field and not in it: the eye stands on the last line of the field.
+    return (
+        <View style={{ gap: 8 }}>
+            {field}
+            <Text
+                {...(error === undefined ? {} : { accessibilityLiveRegion: 'polite' })}
+                style={{
+                    color: error === undefined ? theme.muted : theme.danger,
+                    fontFamily: fontFor(400, locale),
+                    fontSize: 13,
+                }}>
+                {note}
+            </Text>
         </View>
     )
 }

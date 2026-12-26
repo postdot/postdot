@@ -1,6 +1,8 @@
 import type { Channel, PostdotClient } from '@postdot/client'
+import type { CustomHttpAuthentication } from '@postdot/core'
 
 import { parseApiError, unwrap } from './api'
+import { rulesRefusal, type Rules } from './channel-rules'
 import { studioKey, type StudioMessageKey } from './studio-messages'
 
 export interface ConnectionField {
@@ -58,13 +60,17 @@ interface ConnectRoutes {
             readonly publisher: Readonly<
                 Record<
                     string,
-                    { readonly connect: { post(body: Values): Promise<Answer<unknown>> } }
+                    {
+                        readonly connect: {
+                            post(body: Values | HttpConnection): Promise<Answer<unknown>>
+                        }
+                    }
                 >
             >
         }) & {
             post(body: {
                 readonly name: string
-                readonly profile: string
+                readonly profile: string | Rules
                 readonly executionMode?: 'manual'
             }): Promise<Answer<{ readonly channel: Channel }>>
         }
@@ -72,6 +78,19 @@ interface ConnectRoutes {
 }
 
 export type Values = Readonly<Record<string, string | number | readonly string[]>>
+
+/** An endpoint of somebody's own that takes the posts of a channel. */
+export interface HttpConnection {
+    readonly endpointUrl: string
+    readonly authentication: CustomHttpAuthentication
+    readonly externalAccountName: string | null
+    readonly secret: string
+}
+
+/** What the server says of a channel and the shared client type leaves out. */
+type AddedChannel = Channel & {
+    readonly execution?: { readonly kind: string; readonly contractId?: string }
+}
 
 const routes = (client: PostdotClient) => client.api as unknown as ConnectRoutes
 
@@ -84,17 +103,98 @@ export async function listNetworks(client: PostdotClient): Promise<readonly Netw
 export async function addChannel(
     client: PostdotClient,
     projectId: string,
-    channel: { readonly name: string; readonly network: string; readonly byHand: boolean }
-): Promise<Channel> {
-    return unwrap(
-        await routes(client)
-            .projects({ projectId })
-            .channels.post({
-                name: channel.name,
-                profile: channel.network,
-                ...(channel.byHand ? { executionMode: 'manual' as const } : {}),
-            })
-    ).channel
+    channel: {
+        readonly name: string
+        /** A network of the server, or rules of its own. */
+        readonly profile: string | Rules
+        readonly byHand: boolean
+    }
+): Promise<AddedChannel> {
+    const answer = await routes(client)
+        .projects({ projectId })
+        .channels.post({
+            name: channel.name,
+            profile: channel.profile,
+            ...(channel.byHand ? { executionMode: 'manual' as const } : {}),
+        })
+    if (answer.error !== null)
+        throw (
+            rulesRefusal(answer.status, answer.error) ?? parseApiError(answer.status, answer.error)
+        )
+    return {
+        ...unwrap(answer).channel,
+        // Said of a listed channel, and not of one that was just made.
+        ...(typeof channel.profile === 'string'
+            ? {}
+            : { execution: channel.profile.execution as NonNullable<AddedChannel['execution']> }),
+        ...(channel.byHand ? { executionMode: 'manual' as const } : {}),
+    }
+}
+
+/** What an account of this channel is on. Rules of its own may still be those of a network. */
+export type AccountKind =
+    | { readonly kind: 'http' }
+    | { readonly kind: 'network'; readonly network: string }
+
+/** Null for a channel published by hand: it has no account. */
+export function accountKind({
+    executionMode,
+    execution,
+    profileId,
+}: Pick<AddedChannel, 'executionMode' | 'execution' | 'profileId'>): AccountKind | null {
+    if (executionMode === 'manual' || execution?.kind === 'manual') return null
+    return execution?.kind === 'declarative_http'
+        ? { kind: 'http' }
+        : { kind: 'network', network: execution?.contractId ?? profileId }
+}
+
+export async function connectHttp(
+    client: PostdotClient,
+    projectId: string,
+    channelId: string,
+    connection: HttpConnection
+): Promise<void> {
+    const { publisher } = routes(client).projects({ projectId }).channels({ channelId })
+    const answer = await publisher['custom-http']!.connect.post(connection)
+    if (answer.error !== null) throw parseApiError(answer.status, answer.error)
+}
+
+export type HttpAuthenticationKind = CustomHttpAuthentication['kind']
+
+export interface TypedHttpConnection {
+    readonly endpointUrl: string
+    readonly kind: HttpAuthenticationKind
+    readonly headerName: string
+    readonly externalAccountName: string
+    readonly secret: string
+}
+
+const shortestSecret = 32
+
+/** What is missing from a connection to an endpoint, by field, or the connection itself. */
+export function httpConnection(
+    typed: TypedHttpConnection
+):
+    | { readonly connection: HttpConnection }
+    | { readonly missing: Partial<Record<'endpointUrl' | 'headerName' | 'secret', true>> } {
+    const endpointUrl = typed.endpointUrl.trim()
+    const headerName = typed.headerName.trim()
+    const missing = {
+        ...(endpointUrl === '' ? { endpointUrl: true as const } : {}),
+        ...(typed.kind === 'header' && headerName === '' ? { headerName: true as const } : {}),
+        // Kept as it is: a space may belong to it.
+        ...(typed.secret.length < shortestSecret ? { secret: true as const } : {}),
+    }
+    if (Object.keys(missing).length > 0) return { missing }
+    return {
+        connection: {
+            endpointUrl,
+            authentication:
+                typed.kind === 'header' ? { kind: 'header', headerName } : { kind: typed.kind },
+            externalAccountName: typed.externalAccountName.trim() || null,
+            secret: typed.secret,
+        },
+    }
 }
 
 export async function connectWithToken(

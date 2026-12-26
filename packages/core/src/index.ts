@@ -1,3 +1,4 @@
+export * from './channel-names'
 export * from './channel-profile'
 export * from './channel-profile-validation'
 export * from './channel-transport'

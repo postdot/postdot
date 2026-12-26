@@ -19,6 +19,7 @@ import {
 } from '@postdot/core/channel-rules'
 
 import { listPublicationsPage, MobileApiError, parseApiError } from './api'
+import { refusalWord } from './refusals'
 import { read, routesOf, type Answer, type Call } from './routes'
 import { studioKey, type StudioMessageKey, type StudioMessageParams } from './studio-messages'
 
@@ -381,6 +382,12 @@ export function refusedLines({ codes, count }: RulesRefusedError, say: Say): rea
             : []),
     ]
 }
+
+/** Why rules were not kept, whether the server refused them or something else happened. */
+export const rulesFailure = (error: unknown, say: Say): string =>
+    error instanceof RulesRefusedError
+        ? [say('profile_definition_invalid'), ...refusedLines(error, say)].join('\n')
+        : say(refusalWord(error))
 
 export interface RuleLine {
     readonly key: string

@@ -7,7 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 
 import { providerLabel } from '../components/brand/provider-brand-marks'
 import { ChannelLine } from '../components/channels/ChannelLine'
-import { ConnectPanel } from '../components/channels/ConnectPanel'
+import { ConnectAccount } from '../components/channels/ConnectAccount'
 import { PlatformPanel } from '../components/channels/PlatformPanel'
 import { RhythmPanel } from '../components/channels/RhythmPanel'
 import { SharingPanel } from '../components/channels/SharingPanel'
@@ -40,6 +40,7 @@ import {
     setGifUpload,
     type ChannelStanding,
 } from '../lib/channel-care'
+import { accountKind } from '../lib/channel-connect'
 import { formatLocaleNumber } from '../lib/dates'
 import { formatFileSize } from '../lib/media-library'
 import {
@@ -764,9 +765,9 @@ function ChannelPanel({
     return (
         <SubPage visible onClose={onClose} title={titles[panel]}>
             {panel === 'connect' ? (
-                <ConnectPanel
+                <ConnectAccount
                     channelId={channel.id}
-                    network={channel.profileId}
+                    account={accountKind(channel)}
                     onConnected={() => {
                         onClose()
                         showToast(say('channel_connected'))
