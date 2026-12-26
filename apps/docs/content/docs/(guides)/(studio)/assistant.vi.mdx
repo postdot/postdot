@@ -42,6 +42,7 @@ Assistant đọc được xuyên các dự án. Những thay đổi ngoài dự 
 | Đọc văn bản bản đăng và các bản kênh                    | Hủy một bản đăng đã lên lịch hoặc thử lại bản đã thất bại |
 | Tạo bản nháp chưa lên lịch trên những kênh được nêu tên | Đánh dấu một bản đăng thủ công là đã đăng                 |
 | Gắn media vào một bản nháp mới                          | Xóa một bản nháp hoặc gắn media vào bài đăng sẵn có       |
+| Viết văn bản riêng cho từng kênh của bản nháp           | Thay đổi văn bản của bản nháp hoặc bài đăng đã lên lịch   |
 
 Thẻ phê duyệt nêu tên dự án và hiển thị các bài đăng, kênh bị ảnh hưởng. Hãy kiểm tra thời gian đã lên lịch, media hoặc URL đã đăng, rồi chọn **Phê duyệt** hoặc **Từ chối**. Một thay đổi ở bài đăng, bản đăng hoặc kênh giữa lúc yêu cầu và lúc phê duyệt sẽ dừng thao tác và đề nghị duyệt lại. Thẻ vẫn còn cho đến khi có quyết định, kể cả khi dịch vụ khởi động lại.
 
@@ -60,6 +61,7 @@ Chọn **Cuộc trò chuyện mới** ở thanh bên của Assistant. Model đ�
 Có thể tìm các cuộc trò chuyện từ CLI bằng `postdot assistant search "spring newsletter"`, qua [API tìm kiếm của Assistant](/vi/docs/reference/assistant/searchAssistantConversations), hoặc bằng công cụ MCP `search_assistant_conversations`.
 
 Chọn một model bên cạnh ô soạn. Nếu đã kết nối nhiều nhà cung cấp, hãy lọc theo nhà cung cấp hoặc tìm theo tên model. Khi có, hãy chọn mức suy luận. Lựa chọn được lưu theo từng cuộc trò chuyện; cuộc trò chuyện mới dùng mặc định của bản cài đặt. Nếu về sau một nhà cung cấp hoặc model bị tắt, hãy chọn model khác còn khả dụng hoặc **Tiếp tục với [model]** để chuyển sang mặc định. Các mã model OpenRouter kết thúc bằng `:free` có nhãn **Miễn phí**. Trong trình chọn, quản trị viên của bản cài đặt có thể chọn **Quản lý model** hoặc **Thêm kết nối**, hoặc [kết nối nhà cung cấp và model trong Cài đặt](/vi/docs/assistant-setup#set-it-up).
+Mô hình miễn phí có giới hạn hằng ngày do nhà cung cấp đặt, và một câu hỏi dùng nhiều yêu cầu.
 
 Mở **Mức dùng token** ở đầu cuộc trò chuyện để xem token đầu vào, đầu ra và tổng số mà model báo cáo. Nếu biết giới hạn ngữ cảnh, bảng hiển thị câu trả lời cuối đã dùng bao nhiêu và lần gần nhất Postdot tóm tắt các tin nhắn cũ. Bản ghi vẫn giữ nguyên các tin nhắn gốc.
 
