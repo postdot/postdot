@@ -118,7 +118,7 @@ jobs:
                   "$tools/apksigner" verify --print-certs "$apk" | tee signature.txt
                   "$tools/aapt2" dump badging "$apk" | head -1
                   if [ "$GITHUB_EVENT_NAME" != 'pull_request' ]; then
-                      ! grep -q 'CN=Android Debug' signature.txt
+                      if grep -q 'CN=Android Debug' signature.txt; then exit 1; fi
                       # 0.13.0 went out without its Firebase project, and nothing said so.
                       "$tools/aapt2" dump resources "$apk" > resources.txt
                       grep -q 'string/google_app_id' resources.txt
