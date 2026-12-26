@@ -441,7 +441,7 @@ function PostsBlock({ view, busy, onSave }: BlockProps) {
     const disabled = busy || !view.canEdit
     const keep = (patch: Partial<LinksPageContent>) => void onSave({ content: patch })
     const countName = (count: number) =>
-        count === 0 ? say('image_filter_none') : formatLocaleNumber(locale, count)
+        count === 0 ? say('common_none') : formatLocaleNumber(locale, count)
     const channels = view.channels.filter(
         ({ id, problem }) => problem !== 'archived' || content.channelIds.includes(id)
     )

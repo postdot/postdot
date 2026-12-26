@@ -88,6 +88,7 @@
     "common_archived": "В архиве",
     "common_manual": "Вручную",
     "common_automatic": "Автоматически",
+    "common_none": "Нет",
     "date_time_picker_date": "Дата",
     "date_time_picker_time_zone": "Часовой пояс: {timeZone}",
     "date_time_picker_time": "Время",

@@ -90,6 +90,7 @@
     "common_archived": "مؤرشف",
     "common_manual": "يدوي",
     "common_automatic": "تلقائي",
+    "common_none": "لا يوجد",
     "date_time_picker_date": "التاريخ",
     "date_time_picker_time_zone": "المنطقة الزمنية: {timeZone}",
     "date_time_picker_time": "الوقت",

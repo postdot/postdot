@@ -19,7 +19,7 @@
     "project": "Proyecto",
     "no_project": "Este navegador no tiene acceso a ningún proyecto. Desconéctalo, vuelve a conectarlo y elige uno.",
     "post_text": "Texto de la publicación",
-    "post_placeholder": "Escribe aquí o pulsa el icono de Postdot en una página para traerla.",
+    "post_placeholder": "Escribe aquí o pulsa el icono de Postdot en una página para añadirla.",
     "channels": "Canales",
     "channels_idea": "Sin canal, se guarda como idea.",
     "channels_none": "Este proyecto aún no tiene canales. La publicación se guarda como idea.",

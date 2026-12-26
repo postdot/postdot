@@ -86,6 +86,7 @@
     "common_archived": "アーカイブ済み",
     "common_manual": "手動",
     "common_automatic": "自動",
+    "common_none": "なし",
     "date_time_picker_date": "日付",
     "date_time_picker_time_zone": "タイムゾーン：{timeZone}",
     "date_time_picker_time": "時刻",

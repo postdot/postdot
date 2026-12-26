@@ -86,6 +86,7 @@
     "common_archived": "เก็บถาวรแล้ว",
     "common_manual": "ด้วยตัวเอง",
     "common_automatic": "อัตโนมัติ",
+    "common_none": "ไม่มี",
     "date_time_picker_date": "วันที่",
     "date_time_picker_time_zone": "เขตเวลา: {timeZone}",
     "date_time_picker_time": "เวลา",

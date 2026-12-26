@@ -86,6 +86,7 @@
     "common_archived": "보관됨",
     "common_manual": "수동",
     "common_automatic": "자동",
+    "common_none": "없음",
     "date_time_picker_date": "날짜",
     "date_time_picker_time_zone": "시간대: {timeZone}",
     "date_time_picker_time": "시간",

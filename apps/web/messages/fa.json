@@ -86,6 +86,7 @@
     "common_archived": "بایگانی‌شده",
     "common_manual": "دستی",
     "common_automatic": "خودکار",
+    "common_none": "هیچ",
     "date_time_picker_date": "تاریخ",
     "date_time_picker_time_zone": "منطقه زمانی: {timeZone}",
     "date_time_picker_time": "زمان",

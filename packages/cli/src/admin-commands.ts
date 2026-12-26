@@ -1381,7 +1381,11 @@ export function registerAdminCommands(program: Command) {
             const route = connection(options).api.settings.labs
             if (level === undefined) {
                 const body = await result(route.get())
-                output(body, `Project browser access: ${body.browserAccess.label}.`, options)
+                output(
+                    { browserAccess: body.browserAccess },
+                    `Project browser access: ${body.browserAccess.label}.`,
+                    options
+                )
                 return
             }
             const normalized = level.trim().toLowerCase()
@@ -1399,7 +1403,11 @@ export function registerAdminCommands(program: Command) {
                 )
             }
             const body = await result(route.put({ features: [], browserAccess: access }))
-            output(body, `Project browser access: ${body.browserAccess.label}.`, options)
+            output(
+                { browserAccess: body.browserAccess },
+                `Project browser access: ${body.browserAccess.label}.`,
+                options
+            )
         })
 
     const singleSignOn = settings

@@ -86,6 +86,7 @@
     "common_archived": "Gearchiveerd",
     "common_manual": "Handmatig",
     "common_automatic": "Automatisch",
+    "common_none": "Geen",
     "date_time_picker_date": "Datum",
     "date_time_picker_time_zone": "Tijdzone: {timeZone}",
     "date_time_picker_time": "Tijd",

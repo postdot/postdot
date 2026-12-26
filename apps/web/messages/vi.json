@@ -86,6 +86,7 @@
     "common_archived": "Đã lưu trữ",
     "common_manual": "Thủ công",
     "common_automatic": "Tự động",
+    "common_none": "Không có",
     "date_time_picker_date": "Ngày",
     "date_time_picker_time_zone": "Múi giờ: {timeZone}",
     "date_time_picker_time": "Giờ",

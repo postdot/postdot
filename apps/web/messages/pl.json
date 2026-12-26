@@ -88,6 +88,7 @@
     "common_archived": "Zarchiwizowane",
     "common_manual": "Ręczny",
     "common_automatic": "Automatyczny",
+    "common_none": "Brak",
     "date_time_picker_date": "Data",
     "date_time_picker_time_zone": "Strefa czasowa: {timeZone}",
     "date_time_picker_time": "Czas",
