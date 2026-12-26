@@ -600,7 +600,7 @@ function typeOf(look: Look, text: string) {
     const weight = look.get('font-weight')?.trim() ?? '400'
     const typeface =
         known?.id ??
-        (/\p{Script=Arabic}/u.test(text)
+        (/[\u0600-\u06ff]/u.test(text)
             ? 'arabic'
             : /mono|courier|consol/u.test(family)
               ? 'mono'
