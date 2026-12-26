@@ -3,13 +3,12 @@ import { IconButton } from '@postdot/ui/components/icon-button'
 import { AltArrowLeftIcon } from '@solar-icons/react/linear/alt-arrow-left'
 import { useEffect, useState } from 'react'
 
-import type { Connection } from '../connection'
+import { lentTabKey, type Connection } from '../connection'
 import {
     canLend,
     cannotLend,
     LendingError,
     lendTab,
-    lentTabKey,
     pressedTabKey,
     takeBack,
     type LendingProblem,

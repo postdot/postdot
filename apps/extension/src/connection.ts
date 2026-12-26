@@ -42,6 +42,9 @@ export const connectionKey = 'connection'
 /** The last address used, so connecting again does not ask for it. */
 export const addressKey = 'address'
 
+/** The tab lent to the Assistant (`lent-tab.ts`). It never outlives the connection. */
+export const lentTabKey = 'lent'
+
 /** Never `publication:dispatch`: what this extension holds cannot publish. */
 const scope =
     'project:read publication:manage publication:record media:manage browser:lend offline_access'
@@ -232,6 +235,8 @@ export async function savedConnection(): Promise<Connection | null> {
 export async function disconnect(): Promise<void> {
     const connection = await savedConnection()
     if (connection === null) return
+    // First: an order may be on its way.
+    await chrome.storage.session.remove(lentTabKey)
     await callServer(
         connection.origin,
         '/oauth/revoke',

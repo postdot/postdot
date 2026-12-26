@@ -6,7 +6,13 @@ import {
 } from '@postdot/core/assistant-browser'
 
 import { webAddress } from './capture'
-import { callAsPerson, ConnectionError, savedConnection, type Connection } from './connection'
+import {
+    callAsPerson,
+    ConnectionError,
+    lentTabKey,
+    savedConnection,
+    type Connection,
+} from './connection'
 import type { PageOrder, PageOutcome } from './page/act'
 import { say } from './words'
 
@@ -45,7 +51,6 @@ export class LendingError extends Error {
     }
 }
 
-export const lentTabKey = 'lent'
 export const pressedTabKey = (windowId: number) => `pressed:${windowId}`
 
 const largestFile = 10 * 1024 * 1024

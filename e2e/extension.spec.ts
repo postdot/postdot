@@ -733,6 +733,16 @@ test('lends one tab to the Assistant, which asks before it presses a button', as
         await expect(lent).toBeVisible()
         await tab.goto('https://app.daily.dev/squads/create')
         await expect(lent).toBeHidden()
+
+        // And so does disconnecting.
+        await pressOn('https://forum.example/')
+        await offer.click()
+        await panel.getByRole('button', { name: en.lend_confirm, exact: true }).click()
+        await expect(tab.locator('postdot-frame')).toBeAttached()
+        await panel.getByRole('button', { name: en.menu }).click()
+        await panel.getByRole('menuitem', { name: en.disconnect }).click()
+        await expect(tab.locator('postdot-frame')).not.toBeAttached()
+        await expect(panel.getByRole('heading', { name: en.pair_title })).toBeVisible()
     } finally {
         if (labsOn)
             await studio.request.put('/api/settings/labs', {
