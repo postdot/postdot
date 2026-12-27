@@ -115,7 +115,13 @@ function SelectLabel({ className, ...props }: SelectPrimitive.GroupLabel.Props) 
     )
 }
 
-function SelectItem({ className, children, ...props }: SelectPrimitive.Item.Props) {
+function SelectItem({
+    className,
+    children,
+    // Off where the chosen item is filled instead.
+    indicator = true,
+    ...props
+}: SelectPrimitive.Item.Props & { indicator?: boolean }) {
     return (
         <SelectPrimitive.Item
             data-slot="select-item"
@@ -127,12 +133,14 @@ function SelectItem({ className, children, ...props }: SelectPrimitive.Item.Prop
             <SelectPrimitive.ItemText className="flex min-w-0 flex-1 gap-2 break-words whitespace-normal">
                 {children}
             </SelectPrimitive.ItemText>
-            <SelectPrimitive.ItemIndicator
-                render={
-                    <span className="pointer-events-none absolute end-2 flex size-4 items-center justify-center" />
-                }>
-                <CheckIcon aria-hidden="true" className="pointer-events-none" />
-            </SelectPrimitive.ItemIndicator>
+            {indicator ? (
+                <SelectPrimitive.ItemIndicator
+                    render={
+                        <span className="pointer-events-none absolute end-2 flex size-4 items-center justify-center" />
+                    }>
+                    <CheckIcon aria-hidden="true" className="pointer-events-none" />
+                </SelectPrimitive.ItemIndicator>
+            ) : null}
         </SelectPrimitive.Item>
     )
 }

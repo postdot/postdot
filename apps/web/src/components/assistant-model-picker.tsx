@@ -27,9 +27,16 @@ import {
 } from '@postdot/core/assistant-models'
 import { Button } from '@postdot/ui/components/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@postdot/ui/components/popover'
+import {
+    Select,
+    SelectContent,
+    SelectGroup,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@postdot/ui/components/select'
 import { cn } from '@postdot/ui/lib/utils'
 import { AltArrowDownIcon } from '@solar-icons/react/linear/alt-arrow-down'
-import { CheckIcon } from '@solar-icons/react/linear/check'
 import { CpuIcon } from '@solar-icons/react/linear/cpu'
 import { MagnifierIcon } from '@solar-icons/react/linear/magnifier'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -129,6 +136,29 @@ function FreeBadge({ className }: { readonly className?: string }) {
     )
 }
 
+function ReasoningBars({
+    levels,
+    level,
+}: {
+    readonly levels: readonly AssistantReasoningLevel[]
+    readonly level: AssistantReasoningLevel | null
+}) {
+    if (level === null || level === 'off') return null
+    const steps = levels.filter(item => item !== 'off')
+    const filled = steps.indexOf(level) + 1
+    return (
+        <span aria-hidden="true" className="inline-flex items-end gap-px">
+            {steps.map((step, bar) => (
+                <span
+                    key={step}
+                    className={cn('w-0.5 rounded-full bg-current', bar >= filled && 'opacity-25')}
+                    style={{ height: `${4 + (8 * bar) / Math.max(1, steps.length - 1)}px` }}
+                />
+            ))}
+        </span>
+    )
+}
+
 function reasoningDescription(level: AssistantReasoningLevel | null): string {
     const descriptions = {
         off: m.assistant_reasoning_help_off,
@@ -167,7 +197,7 @@ export function AssistantModelPicker({
     const queryClient = useQueryClient()
     const { invalidateStatus } = useAssistantWorkspace()
     const listboxId = useId()
-    const reasoningHintId = useId()
+    const reasoningId = useId()
     const [managing, setManaging] = useState(false)
     const [editing, setEditing] = useState<AssistantConnection | null>()
     const settings = useQuery({
@@ -264,8 +294,8 @@ export function AssistantModelPicker({
     }, [highlightedIndex, flatOptions])
 
     function selectOption(option: FlattenedOption) {
+        // It stays open: how much the model thinks is chosen next.
         onSelectModel({ connectionId: option.connectionId, model: option.model.id })
-        setOpen(false)
     }
 
     function handleSearchKeyDown(event: KeyboardEvent<HTMLInputElement>) {
@@ -315,7 +345,6 @@ export function AssistantModelPicker({
     const activeOption = flatOptions[highlightedIndex]
     const activeOptionId = activeOption ? `${listboxId}-${highlightedIndex}` : undefined
     const reasoningLevels = currentModel?.reasoningLevels ?? []
-    const activeLevels = reasoningLevels.filter(level => level !== 'off')
     const triggerModelLabel =
         currentModel && currentConnection
             ? modelLabel(currentModel, currentConnection.provider)
@@ -547,9 +576,13 @@ export function AssistantModelPicker({
                                                     }
                                                     className={cn(
                                                         'flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-start text-sm transition-colors',
-                                                        isHighlighted
-                                                            ? 'bg-surface-hover text-foreground'
-                                                            : 'text-foreground'
+                                                        isSelected
+                                                            ? 'bg-primary text-primary-foreground [&_.text-muted-foreground]:text-current'
+                                                            : 'text-foreground',
+                                                        isHighlighted &&
+                                                            (isSelected
+                                                                ? 'ring-2 ring-ring ring-inset'
+                                                                : 'bg-surface-hover')
                                                     )}>
                                                     <ModelMark
                                                         connection={group.connection}
@@ -580,12 +613,6 @@ export function AssistantModelPicker({
                                                     ) ? (
                                                         <FreeBadge />
                                                     ) : null}
-                                                    {isSelected ? (
-                                                        <CheckIcon
-                                                            aria-hidden="true"
-                                                            className="size-4 shrink-0 text-primary"
-                                                        />
-                                                    ) : null}
                                                 </button>
                                             )
                                         })}
@@ -597,63 +624,60 @@ export function AssistantModelPicker({
                 </div>
 
                 {reasoningLevels.length > 0 ? (
-                    <div className="border-t border-border bg-surface-raised px-3 py-2">
-                        <p className="text-xs font-medium text-muted-foreground">
+                    <div className="flex items-center justify-between gap-3 border-t border-border bg-surface-raised px-3 py-1.5">
+                        <span id={reasoningId} className="text-xs font-medium">
                             {m.assistant_reasoning_level()}
-                        </p>
-                        <div
-                            role="group"
-                            aria-label={m.assistant_reasoning_level()}
-                            aria-describedby={reasoningHintId}
-                            className="mt-1.5 flex flex-wrap gap-1 rounded-md bg-surface-inset p-1">
-                            {([null, ...reasoningLevels] as const).map(level => {
-                                const pressed = reasoningLevel === level
-                                const filledBars =
-                                    level === null || level === 'off'
-                                        ? 0
-                                        : activeLevels.indexOf(level) + 1
-                                return (
-                                    <button
-                                        key={level ?? 'default'}
-                                        type="button"
-                                        aria-pressed={pressed}
-                                        disabled={disabled}
-                                        onClick={() => onSelectReasoning(level)}
-                                        className={cn(
-                                            'rounded-md border px-2 py-1 text-xs transition-colors',
-                                            pressed
-                                                ? 'border-border bg-surface-selected font-medium text-foreground'
-                                                : 'border-transparent text-muted-foreground hover:bg-surface-hover hover:text-foreground'
-                                        )}>
-                                        {level !== null ? (
-                                            <span
-                                                aria-hidden="true"
-                                                className="me-1 inline-flex items-end gap-px align-middle">
-                                                {activeLevels.map((barLevel, bar) => (
-                                                    <span
-                                                        key={barLevel}
-                                                        className={cn(
-                                                            'w-0.5 rounded-full bg-current',
-                                                            bar >= filledBars && 'opacity-25'
-                                                        )}
-                                                        style={{
-                                                            height: `${4 + (8 * bar) / Math.max(1, activeLevels.length - 1)}px`,
-                                                        }}
-                                                    />
-                                                ))}
+                        </span>
+                        <Select
+                            value={reasoningLevel ?? 'default'}
+                            disabled={disabled}
+                            onValueChange={next => {
+                                const level = reasoningLevels.find(item => item === next)
+                                onSelectReasoning(level ?? null)
+                            }}>
+                            <SelectTrigger
+                                size="sm"
+                                aria-labelledby={reasoningId}
+                                className="w-auto border-transparent bg-transparent px-2 text-xs shadow-none hover:bg-surface-hover">
+                                <SelectValue>
+                                    <span className="flex items-center gap-2">
+                                        <ReasoningBars
+                                            levels={reasoningLevels}
+                                            level={reasoningLevel}
+                                        />
+                                        {reasoningLabel(reasoningLevel)}
+                                    </span>
+                                </SelectValue>
+                            </SelectTrigger>
+                            <SelectContent side="top" align="end" className="max-w-72">
+                                <SelectGroup>
+                                    {([null, ...reasoningLevels] as const).map(level => (
+                                        <SelectItem
+                                            key={level ?? 'default'}
+                                            value={level ?? 'default'}
+                                            label={reasoningLabel(level)}
+                                            indicator={false}
+                                            aria-label={reasoningLabel(level)}
+                                            className="px-2 py-1.5 data-selected:bg-primary data-selected:text-primary-foreground data-selected:focus:ring-2 data-selected:focus:ring-ring data-selected:focus:ring-inset data-selected:focus:**:text-primary-foreground">
+                                            <span className="flex w-4 shrink-0 items-center justify-center">
+                                                <ReasoningBars
+                                                    levels={reasoningLevels}
+                                                    level={level}
+                                                />
                                             </span>
-                                        ) : null}
-                                        {reasoningLabel(level)}
-                                    </button>
-                                )
-                            })}
-                        </div>
-                        <p
-                            id={reasoningHintId}
-                            className="mt-1.5 text-xs text-muted-foreground"
-                            aria-live="polite">
-                            {reasoningDescription(reasoningLevel)}
-                        </p>
+                                            <span className="min-w-0">
+                                                <span className="block text-xs font-medium">
+                                                    {reasoningLabel(level)}
+                                                </span>
+                                                <span className="block text-xs opacity-75">
+                                                    {reasoningDescription(level)}
+                                                </span>
+                                            </span>
+                                        </SelectItem>
+                                    ))}
+                                </SelectGroup>
+                            </SelectContent>
+                        </Select>
                     </div>
                 ) : null}
                 {isInstanceAdmin ? (

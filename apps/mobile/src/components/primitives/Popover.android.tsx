@@ -10,7 +10,7 @@ import type { PopoverProps } from './popover-types'
 import { useKeptKeyboard } from './use-kept-keyboard'
 
 /** Clear of what holds the button. */
-const GAP = 14
+const GAP = 20
 
 /** A few facts beside the button that shows them, where a sheet would cover the page. */
 export function Popover({ label, value, trigger, style, children }: PopoverProps) {
