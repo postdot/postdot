@@ -1,13 +1,21 @@
-import type { ChannelProfileDefinition, ChannelProfileValidationAdapter } from '@postdot/core'
+import {
+    withMediaRules,
+    type ChannelProfileDefinition,
+    type ChannelProfileValidationAdapter,
+} from '@postdot/core'
 
 import {
+    INSTAGRAM_EARLIER_MAX_IMAGES,
     INSTAGRAM_MAX_ACCESSIBILITY_TEXT_LENGTH,
     INSTAGRAM_MAX_CAPTION_LENGTH,
     INSTAGRAM_MAX_IMAGE_BYTES,
+    INSTAGRAM_MAX_IMAGES,
 } from './publisher'
 
 export const INSTAGRAM_IMAGE_EXECUTION_REVISION = 'image-v1'
-export const INSTAGRAM_EXECUTION_REVISION = 'carousel-v2'
+export const INSTAGRAM_CAROUSEL_EXECUTION_REVISION = 'carousel-v2'
+/** Carousels of twenty, and the "AI info" label. */
+export const INSTAGRAM_EXECUTION_REVISION = 'carousel-v3'
 export const INSTAGRAM_CAPABILITIES_REVISION = 'instagram-carousel-v2'
 
 /** One JPEG with an optional caption and optional accessibility text. */
@@ -88,7 +96,7 @@ const imageSchema = instagramImageChannelProfile.contentSchema as Readonly<
 > & { readonly properties: Readonly<Record<string, Readonly<Record<string, unknown>>>> }
 
 /** Ordered JPEG carousels use one caption and the same image envelope. */
-export const instagramChannelProfile: ChannelProfileDefinition = {
+export const instagramCarouselChannelProfile: ChannelProfileDefinition = {
     ...instagramImageChannelProfile,
     version: 2,
     profileHash: 'sha256:postdot-instagram-carousel-v2',
@@ -99,7 +107,7 @@ export const instagramChannelProfile: ChannelProfileDefinition = {
             ...imageSchema.properties,
             media: {
                 ...imageSchema.properties.media,
-                maxItems: 10,
+                maxItems: INSTAGRAM_EARLIER_MAX_IMAGES,
             },
         },
     },
@@ -108,15 +116,23 @@ export const instagramChannelProfile: ChannelProfileDefinition = {
         revision: INSTAGRAM_CAPABILITIES_REVISION,
         mediaFields: instagramImageChannelProfile.capabilities.mediaFields.map(field => ({
             ...field,
-            maxItems: 10,
+            maxItems: INSTAGRAM_EARLIER_MAX_IMAGES,
         })),
     },
     execution: {
         kind: 'built_in',
         contractId: 'instagram',
-        revision: INSTAGRAM_EXECUTION_REVISION,
+        revision: INSTAGRAM_CAROUSEL_EXECUTION_REVISION,
     },
 }
+
+/** Twenty items in a carousel, and the label Instagram shows on AI-made content. */
+export const instagramChannelProfile = withMediaRules(instagramCarouselChannelProfile, {
+    name: 'gallery',
+    revision: INSTAGRAM_EXECUTION_REVISION,
+    maxItems: INSTAGRAM_MAX_IMAGES,
+    properties: { isAiGenerated: { type: 'boolean' } },
+})
 
 export const instagramChannelProfileValidationAdapter: ChannelProfileValidationAdapter = {
     contractId: 'instagram',
@@ -124,9 +140,11 @@ export const instagramChannelProfileValidationAdapter: ChannelProfileValidationA
         if (
             profile.execution.kind !== 'built_in' ||
             profile.execution.contractId !== 'instagram' ||
-            ![INSTAGRAM_EXECUTION_REVISION, INSTAGRAM_IMAGE_EXECUTION_REVISION].includes(
-                profile.execution.revision
-            )
+            ![
+                INSTAGRAM_EXECUTION_REVISION,
+                INSTAGRAM_CAROUSEL_EXECUTION_REVISION,
+                INSTAGRAM_IMAGE_EXECUTION_REVISION,
+            ].includes(profile.execution.revision)
         )
             return []
         // Structural errors belong to the schema validator.

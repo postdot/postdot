@@ -1,3 +1,4 @@
+import { mediaLimitOf } from '@postdot/core'
 import { Button } from '@postdot/ui/components/button'
 import { AddIcon } from '@solar-icons/react/linear/add'
 
@@ -54,7 +55,7 @@ export function ComposerThreadContinuation({
             />
             {Array.isArray(messages) && messages.length > 0 ? (
                 <TargetFieldControl
-                    context={{ projectId, channelId }}
+                    context={{ projectId, channelId, mediaLimit: mediaLimitOf(profile) }}
                     field={thread}
                     fieldId={`composer-thread-${channelId}`}
                     value={messages}

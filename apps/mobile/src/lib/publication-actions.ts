@@ -81,6 +81,8 @@ export interface PublicationActionsInput {
     readonly connectionNeedsRepair?: boolean
     /** Somebody asked for this post to be approved, and nobody has answered yet. */
     readonly awaitingApproval?: boolean
+    /** The published text was changed on the network since. */
+    readonly alreadyEdited?: boolean
     readonly now?: number
 }
 
@@ -195,7 +197,11 @@ export function publicationSheetActions(input: PublicationActionsInput): Publica
         liveOnPlatform &&
         publication.externalId !== null &&
         publication.externalId.length > 0 &&
-        providerAllowsRemoteEdit(traits, input.content)
+        providerAllowsRemoteEdit(traits, input.content, {
+            publishedAt: publication.publishedAt,
+            alreadyEdited: input.alreadyEdited === true,
+            now,
+        })
 
     const canRemotePin =
         canWrite &&

@@ -20,6 +20,8 @@ export interface ProviderRemoteCapabilities {
     readonly supportsRemoteRemoval?: boolean
     readonly unpublishesOnRemoteRemoval?: boolean
     readonly threadReceiptNeedsCid?: boolean
+    /** The network accepts one edit, for this long after publishing. */
+    readonly editOnceWithinMs?: number
     readonly pollDisablesRemoteEdit?: boolean
     readonly requiresInstagramBasicScope?: boolean
     readonly removalWindowMs?: number
@@ -33,6 +35,8 @@ export const providerRemoteCapabilities: Readonly<Record<string, ProviderRemoteC
         composerMentions: true,
         supportsRemoteRemoval: true,
         supportsRemotePin: true,
+        supportsRemoteEdit: true,
+        editOnceWithinMs: 5 * 60 * 1000,
         threadReceiptNeedsCid: true,
     },
     devto: {
@@ -179,11 +183,20 @@ export function profileRemoteTraits(
 /** True when a published post's content can be edited on its platform right now. */
 export function providerAllowsRemoteEdit(
     traits: ProfileExecutionTraits,
-    content: Readonly<Record<string, unknown>> | null | undefined
+    content: Readonly<Record<string, unknown>> | null | undefined,
+    past: {
+        readonly publishedAt: number | null
+        readonly alreadyEdited: boolean
+        readonly now?: number
+    }
 ): boolean {
     const provider = traits.provider
     if (provider === null || provider.supportsRemoteEdit !== true) return false
     if (provider.pollDisablesRemoteEdit === true && content?.poll != null) return false
+    if (provider.editOnceWithinMs !== undefined) {
+        const closesAt = (past.publishedAt ?? 0) + provider.editOnceWithinMs
+        if (past.alreadyEdited || (past.now ?? Date.now()) >= closesAt) return false
+    }
     return true
 }
 

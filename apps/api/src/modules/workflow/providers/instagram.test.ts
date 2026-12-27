@@ -22,6 +22,7 @@ import { seedTestWorkspace, workspaceOf } from '@postdot/db/testing'
 import {
     createInstagramOAuth,
     createInstagramPublisher,
+    instagramCarouselChannelProfile,
     instagramChannelProfile,
     INSTAGRAM_PUBLISH_PERMISSIONS,
     type InstagramFetcher,
@@ -1146,6 +1147,34 @@ for (const expiresAt of [null, now + 60_000]) {
         }
     })
 }
+
+test('publishes a carousel of twenty with its label, and holds an earlier channel to ten', async () => {
+    let sequence = 0
+    const item = await fixture({
+        imageCount: 20,
+        replies: ({ url, init }) => {
+            if (init?.method === 'GET') return Response.json({ status_code: 'FINISHED' })
+            if (url.pathname.endsWith('/media_publish')) return Response.json({ id: mediaId })
+            return Response.json({ id: String(17900000000000000n + BigInt(++sequence)) })
+        },
+    })
+    try {
+        const target = { ...item.target, content: { ...item.target.content, isAiGenerated: true } }
+        const earlier = await createInstagramProviderAdapter({ revision: 'carousel-v2' }).execute({
+            target: { ...target, profile: instagramCarouselChannelProfile },
+        } as never)
+        expect(earlier).toMatchObject({ type: 'permanent_failure' })
+        expect(item.requests).toHaveLength(0)
+
+        expect(await item.execute({ target })).toMatchObject({ type: 'published' })
+        const labels = item.requests
+            .filter(request => request.url.pathname.endsWith('/media'))
+            .map(request => body(request).get('is_ai_generated'))
+        expect(labels).toEqual([...Array.from({ length: 20 }, () => null), 'true'])
+    } finally {
+        await item.cleanup()
+    }
+})
 
 test('resumes an ordered Instagram carousel without recreating children or its parent', async () => {
     let sequence = 0

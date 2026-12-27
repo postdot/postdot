@@ -405,6 +405,8 @@ export function createXPublisher(options: XPublisherOptions = {}): XPublisher {
                 body.media = {
                     media_ids: [...input.mediaIds],
                 }
+                // The label speaks of the media, so a message without any does not carry it.
+                if (input.madeWithAi === true) body.made_with_ai = true
             }
 
             const result = await request(

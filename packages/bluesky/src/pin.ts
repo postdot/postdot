@@ -1,20 +1,13 @@
 import { pinFailure, readPinResponse, type PinFetcher, type PinRequest } from '@postdot/core'
 
+import { hasBlueskyUpdateScope } from './edit-rules'
 import { parseBlueskyPostUri } from './removal'
 
 const profile = 'app.bsky.actor.profile'
 export const BLUESKY_PIN_SCOPE = `repo:${profile}?action=update`
 
 export function hasBlueskyPinScope(scopes: readonly string[]) {
-    return scopes.some(scope => {
-        if (scope === `repo:${profile}` || scope === 'repo:*' || scope === 'transition:generic')
-            return true
-        const [resource, query] = scope.split('?')
-        return (
-            (resource === `repo:${profile}` || resource === 'repo:*') &&
-            new URLSearchParams(query).getAll('action').includes('update')
-        )
-    })
+    return hasBlueskyUpdateScope(scopes, profile)
 }
 
 export function blueskyPin(did: string, postUri: string) {

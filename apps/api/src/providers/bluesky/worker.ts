@@ -1,6 +1,7 @@
 import { Agent, type BlobRef } from '@atproto/api'
 import {
     BLUESKY_EXECUTION_CONTRACT_REVISION,
+    BLUESKY_THREAD_REVISIONS,
     type BLUESKY_VIDEO_EXECUTION_CONTRACT_REVISION,
     BLUESKY_MAX_THUMBNAIL_BYTES,
     readBlueskyExternal,
@@ -30,7 +31,7 @@ import type {
     ProviderMediaDeliveryPort,
 } from '../../modules/workflow/providers/registry'
 import { restoreCredentialBlueskySession } from './credential-session'
-import { quotePolicy, quoteRevision } from './quote'
+import { quotePolicy } from './quote'
 import { publishBlueskyVideo } from './video'
 
 export interface BlueskyOAuthConfiguration {
@@ -200,7 +201,7 @@ async function executeBlueskyPublication(input: {
             publisher: input.createPublisher({
                 includeCid:
                     target.profile.execution.kind === 'built_in' &&
-                    ['post-v4', quoteRevision].includes(target.profile.execution.revision),
+                    BLUESKY_THREAD_REVISIONS.includes(target.profile.execution.revision),
                 agent,
                 annotateText: input.revision === BLUESKY_EXECUTION_CONTRACT_REVISION,
             }),
@@ -218,7 +219,7 @@ async function executeBlueskyPublication(input: {
     const publisherWithCheckpoints = input.createPublisher({
         includeCid:
             target.profile.execution.kind === 'built_in' &&
-            ['post-v4', quoteRevision].includes(target.profile.execution.revision),
+            BLUESKY_THREAD_REVISIONS.includes(target.profile.execution.revision),
         annotateText: input.revision === BLUESKY_EXECUTION_CONTRACT_REVISION,
         agent: new Agent({
             did: restored.session.did,
@@ -280,6 +281,8 @@ async function executeBlueskyPublication(input: {
             contentType: media.target.contentType as 'image/jpeg' | 'image/png',
             size: media.target.byteSize,
             accessibilityText: media.target.accessibilityText ?? '',
+            width: media.target.width,
+            height: media.target.height,
             ...(media.remoteBlob === undefined
                 ? { stream: media.stream }
                 : { remoteBlob: media.remoteBlob }),

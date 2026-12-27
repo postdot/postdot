@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 
 import { instagramChannelProfile } from '@postdot/instagram'
 import { linkedinChannelProfile } from '@postdot/linkedin'
-import { xChannelProfile } from '@postdot/x'
+import { xChannelProfile, xGalleryChannelProfile } from '@postdot/x'
 import { renderToStaticMarkup } from 'react-dom/server'
 
 import { PublicationDraftPreview } from '@/components/publication-draft-preview'
@@ -176,7 +176,7 @@ describe('preview fidelity', () => {
         expect(visibleText(html)).toContain('Short post')
     })
 
-    test('X names the images past its four-image limit', () => {
+    test('X names the images past the limit of the rules this channel has', () => {
         const media = Array.from({ length: 6 }, (_, index) => ({ assetId: `asset-${index}` }))
         const html = renderFidelity({
             contractId: 'x',
@@ -185,6 +185,14 @@ describe('preview fidelity', () => {
             media,
         })
         expect(visibleText(html)).toContain('2 images past the 4-image limit')
+
+        const updated = renderFidelity({
+            contractId: 'x',
+            profile: xGalleryChannelProfile,
+            text: 'Twenty is the limit',
+            media: Array.from({ length: 21 }, (_, index) => ({ assetId: `asset-${index}` })),
+        })
+        expect(visibleText(updated)).toContain('past the 20-image limit')
     })
 
     test('LinkedIn folds where its feed folds, not where its limit refuses', () => {

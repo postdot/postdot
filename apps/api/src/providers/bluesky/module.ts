@@ -1,4 +1,8 @@
-import { isBlueskyThreadReceipt } from '@postdot/bluesky'
+import {
+    BLUESKY_THREAD_REVISIONS,
+    blueskyGalleryChannelProfile,
+    isBlueskyThreadReceipt,
+} from '@postdot/bluesky'
 
 import { withThreadExecution } from '../../modules/workflow/providers/thread'
 import type { ProviderWorkerContext } from '../worker-context'
@@ -7,21 +11,21 @@ import { blueskyCommentPolicy } from './comment-policy'
 import { blueskyComposerReads } from './composer'
 import { blueskyConnectionHealthPolicy } from './connection-health'
 import { blueskyPublisherConnectionPolicy } from './connection-policy'
-import { quotePolicy, quoteProfile, quoteRevision } from './quote'
+import { quotePolicy } from './quote'
 import { createBlueskyProviderAdapter } from './worker'
 export const blueskyModule = {
     id: 'bluesky',
     health: blueskyConnectionHealthPolicy,
     thread: { validateReceipt: isBlueskyThreadReceipt },
     connection: blueskyPublisherConnectionPolicy,
-    profile: quoteProfile,
+    profile: blueskyGalleryChannelProfile,
     quote: quotePolicy,
     application: blueskyApplicationPolicy,
     comments: blueskyCommentPolicy,
     composer: blueskyComposerReads,
 } as const
 export const createBlueskyAdapters = ({ publisher }: ProviderWorkerContext) => [
-    ...(['post-v4', quoteRevision] as const).map(revision =>
+    ...BLUESKY_THREAD_REVISIONS.map(revision =>
         withThreadExecution(
             createBlueskyProviderAdapter({
                 oauth: publisher.bluesky,

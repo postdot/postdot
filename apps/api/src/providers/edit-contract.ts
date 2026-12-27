@@ -21,7 +21,7 @@ export interface EditDescription {
     readonly fields: readonly (keyof RemoteEditContent)[]
     readonly content: RemoteEditContent
     readonly maxTextLength?: number
-    readonly notice?: 'poll_votes' | 'caption'
+    readonly notice?: 'poll_votes' | 'caption' | 'one_edit'
 }
 
 export type EditFailure = Extract<RemoteEditOutcome, { code: string }>
@@ -29,6 +29,8 @@ export type EditFailure = Extract<RemoteEditOutcome, { code: string }>
 export interface ProviderEdit {
     readonly id: string
     readonly supportsRemoteEdit: true
+    /** A platform that accepts a single edit, for a while after publishing. */
+    readonly once?: { readonly withinMs: number; readonly closed: string }
     readonly describe: (source: ProviderEditSource) => EditDescription | { error: string }
     readonly prepareToken?: (
         target: EditTarget,
@@ -44,7 +46,12 @@ export interface ProviderEdit {
     readonly readCurrent?: (
         target: EditTarget,
         token: string,
-        fetcher: (input: string, init?: RequestInit) => Promise<Response>
+        fetcher: (input: string, init?: RequestInit) => Promise<Response>,
+        context: {
+            /** Speaks to the public network, without the account's credential. */
+            readonly network: (input: string, init?: RequestInit) => Promise<Response>
+            readonly now: () => number
+        }
     ) => Promise<unknown>
     readonly prepareRequest: (
         target: EditTarget,

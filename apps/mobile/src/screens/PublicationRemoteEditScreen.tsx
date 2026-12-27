@@ -258,7 +258,7 @@ function RemoteEditForm({
                         {say('publication_edit_thread_first')}
                     </Text>
                 ) : null}
-                {details.notice === 'poll_votes' ? (
+                {details.notice === 'poll_votes' || details.notice === 'one_edit' ? (
                     <Text
                         style={{
                             color: theme.muted,
@@ -266,7 +266,9 @@ function RemoteEditForm({
                             fontSize: 13,
                             lineHeight: 19,
                         }}>
-                        {say('publication_edit_poll_votes')}
+                        {details.notice === 'one_edit'
+                            ? say('publication_edit_once_notice', { platform })
+                            : say('publication_edit_poll_votes')}
                     </Text>
                 ) : null}
                 {details.fields.map(field => {

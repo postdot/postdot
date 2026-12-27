@@ -46,12 +46,37 @@ export interface PostLook {
         readonly maxVisible: number
         readonly countOverlay?: boolean
         readonly carousel?: boolean
+        /**
+         * From this many pictures, the feed draws a row that swipes sideways instead of tiles:
+         * every picture at the same height and in its own shape, between these ratios.
+         */
+        readonly strip?: {
+            readonly from: number
+            readonly minRatio: number
+            readonly maxRatio: number
+        }
     }
     /**
      * Where the feed draws the card it makes from the first link in the text. A platform
      * that shows no card keeps the link as plain text.
      */
     readonly linkCard?: 'card' | 'none'
+}
+
+/** The row a feed draws for this many pictures, or null when it draws them as tiles. */
+export function pictureStrip(look: Pick<PostLook, 'gallery'> | null | undefined, count: number) {
+    const strip = look?.gallery?.strip
+    return strip !== undefined && count >= strip.from ? strip : null
+}
+
+/** A picture's shape in that row; one whose size is unknown reads as a square. */
+export function stripRatio(
+    strip: { readonly minRatio: number; readonly maxRatio: number },
+    width: number | null | undefined,
+    height: number | null | undefined
+): number {
+    const own = width && height ? width / height : 1
+    return Math.min(strip.maxRatio, Math.max(strip.minRatio, own))
 }
 
 const article = { layout: 'article', accountDriven: true, mediaFirst: true } as const
@@ -63,7 +88,8 @@ export const postLooks = {
         accountDriven: true,
         text: { count: countBlueskyGraphemes, unit: 'graphemes' },
         mosaic: 'spaced',
-        gallery: { maxVisible: 4 },
+        // The shapes its own app keeps in a gallery (`components/images/Gallery/const.ts`).
+        gallery: { maxVisible: 4, strip: { from: 5, minRatio: 2 / 3, maxRatio: 3 / 2 } },
         linkCard: 'card',
     },
     devto: article,
@@ -83,7 +109,7 @@ export const postLooks = {
             unit: 'graphemes',
             foldAt: INSTAGRAM_CAPTION_FOLD_GRAPHEMES,
         },
-        gallery: { maxVisible: 10, carousel: true },
+        gallery: { maxVisible: 20, carousel: true },
         linkCard: 'none',
     },
     lemmy: article,
@@ -137,7 +163,8 @@ export const postLooks = {
         layout: 'social',
         accountDriven: true,
         text: { count: measureXPostText, unit: 'weighted' },
-        gallery: { maxVisible: 4 },
+        // Seen in the app, which documents neither the row nor its shapes.
+        gallery: { maxVisible: 4, strip: { from: 5, minRatio: 3 / 4, maxRatio: 2 } },
         linkCard: 'card',
     },
     youtube: { layout: 'social', accountDriven: false, menu: 'vertical' },

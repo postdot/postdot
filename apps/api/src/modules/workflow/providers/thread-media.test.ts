@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto'
 import { MASTODON_EXECUTION_CONTRACT_REVISION } from '@postdot/mastodon'
 
 import { createMastodonProviderAdapter } from '../../../providers/mastodon/worker'
-import { createXProviderAdapter } from '../../../providers/x/worker'
+import { createXProviderAdapter, xContinuationContent } from '../../../providers/x/worker'
 import type {
     BuiltInProviderExecutionInput,
     ProviderMediaContentStore,
@@ -278,8 +278,8 @@ function xTarget(): BuiltInProviderExecutionInput['target'] {
     }
 }
 
-it('uploads each reply’s own media on X and attaches it to that reply', async () => {
-    const published: { text: string; replyToId?: string; mediaIds?: readonly string[] }[] = []
+it('uploads each reply’s own media on X, attaches it to that reply and keeps the AI label', async () => {
+    const published: object[] = []
     const uploads: string[] = []
     const adapter = withThreadExecution(
         createXProviderAdapter({
@@ -304,17 +304,19 @@ it('uploads each reply’s own media on X and attaches it to that reply', async 
                         text: input.text,
                         replyToId: input.replyToId,
                         mediaIds: input.mediaIds,
+                        madeWithAi: input.madeWithAi,
                     })
                     return { type: 'published', externalId: `${published.length}00` }
                 },
             },
         }),
         'post-v2',
-        () => true
+        () => true,
+        { continuationContent: xContinuationContent }
     )
 
     const outcome = await adapter.execute({
-        target: xTarget(),
+        target: { ...xTarget(), content: { ...threadContent, madeWithAi: true } },
         now,
         threadStore,
         credentials,
@@ -326,9 +328,10 @@ it('uploads each reply’s own media on X and attaches it to that reply', async 
     // One upload for the first message, one for the reply; the third message has none.
     expect(uploads).toEqual(['image/png', 'image/png'])
     expect(published).toEqual([
-        { text: 'First', replyToId: undefined, mediaIds: ['remote-1'] },
-        { text: 'Second', replyToId: '100', mediaIds: ['remote-2'] },
-        { text: 'Third', replyToId: '200', mediaIds: [] },
+        { text: 'First', replyToId: undefined, mediaIds: ['remote-1'], madeWithAi: true },
+        { text: 'Second', replyToId: '100', mediaIds: ['remote-2'], madeWithAi: true },
+        // The X package leaves the label out of a message without media.
+        { text: 'Third', replyToId: '200', mediaIds: [], madeWithAi: true },
     ])
 })
 

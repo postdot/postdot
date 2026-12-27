@@ -168,6 +168,11 @@ export function PublicationRemoteEditDialog(props: Props) {
                         {m.publication_edit_thread_first()}
                     </p>
                 ) : null}
+                {info?.notice === 'one_edit' ? (
+                    <p className="text-sm text-muted-foreground">
+                        {m.publication_edit_once_notice({ platform: props.platform })}
+                    </p>
+                ) : null}
                 {info?.notice === 'poll_votes' ? (
                     <p className="text-sm text-muted-foreground">
                         {m.publication_edit_poll_votes()}

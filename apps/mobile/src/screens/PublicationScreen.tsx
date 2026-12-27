@@ -745,6 +745,7 @@ function PublicationDetail({
                 hasMoveTargets: moveTargets.length > 0,
                 traits,
                 content: channelContent,
+                alreadyEdited: editor?.remoteEditContent != null,
                 connectionScopes: channelConnection?.scopes,
                 pin: pinQuery.data ?? null,
                 quoteNeedsReview,

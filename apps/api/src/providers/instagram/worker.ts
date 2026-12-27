@@ -6,6 +6,8 @@ import type {
 } from '@postdot/db'
 import {
     createInstagramPublisher,
+    INSTAGRAM_CAROUSEL_EXECUTION_REVISION,
+    INSTAGRAM_EARLIER_MAX_IMAGES,
     INSTAGRAM_EXECUTION_REVISION,
     INSTAGRAM_IMAGE_EXECUTION_REVISION,
     INSTAGRAM_MAX_IMAGES,
@@ -74,6 +76,7 @@ const containerPreparationBudgetMs = 5 * 60_000
 export interface InstagramProviderAdapterOptions {
     readonly revision?:
         | typeof INSTAGRAM_EXECUTION_REVISION
+        | typeof INSTAGRAM_CAROUSEL_EXECUTION_REVISION
         | typeof INSTAGRAM_IMAGE_EXECUTION_REVISION
     readonly fetcher?: InstagramFetcher
     /** The transport used for container and publication requests. */
@@ -138,7 +141,11 @@ async function executeInstagramPublication(input: {
     if (content === null) return permanentFailure('The Instagram execution content is invalid')
 
     const maxImages =
-        input.revision === INSTAGRAM_IMAGE_EXECUTION_REVISION ? 1 : INSTAGRAM_MAX_IMAGES
+        input.revision === INSTAGRAM_IMAGE_EXECUTION_REVISION
+            ? 1
+            : input.revision === INSTAGRAM_CAROUSEL_EXECUTION_REVISION
+              ? INSTAGRAM_EARLIER_MAX_IMAGES
+              : INSTAGRAM_MAX_IMAGES
     if (
         target.media.length < 1 ||
         target.media.length > maxImages ||
@@ -226,6 +233,7 @@ async function executeInstagramPublication(input: {
         markReconnectRequired: token.markReconnectRequired,
         accountId: destination.id,
         caption: content.caption,
+        aiGenerated: content.aiGenerated,
     })
 }
 
@@ -368,6 +376,7 @@ type InstagramImageRun = {
     readonly accessToken: string
     readonly accountId: string
     readonly caption?: string
+    readonly aiGenerated?: boolean
 }
 
 async function prepareContainer(
@@ -572,6 +581,7 @@ async function publishInstagramImages(input: InstagramImageRun): Promise<Externa
                             ...input,
                             pinned: item,
                             caption: undefined,
+                            aiGenerated: undefined,
                             accessibilityText: item.accessibilityText ?? undefined,
                             carouselItem: true,
                         }),
@@ -604,6 +614,7 @@ async function publishInstagramImages(input: InstagramImageRun): Promise<Externa
                 accessToken: input.accessToken,
                 children,
                 caption: input.caption,
+                aiGenerated: input.aiGenerated,
             })
             return created.ok ? { ok: true, containerId: created.value.containerId } : created
         },
@@ -638,6 +649,7 @@ async function createInstagramContainer(input: {
     readonly pinned: PublisherExecutionMedia
     readonly caption?: string
     readonly accessibilityText?: string
+    readonly aiGenerated?: boolean
     readonly carouselItem?: boolean
 }): Promise<
     | { readonly ok: true; readonly containerId: string }
@@ -701,6 +713,7 @@ async function createInstagramContainer(input: {
         accessToken: input.accessToken,
         imageUrl,
         carouselItem: input.carouselItem,
+        aiGenerated: input.aiGenerated,
         ...(input.caption === undefined ? {} : { caption: input.caption }),
         ...(input.accessibilityText === undefined
             ? {}
@@ -712,6 +725,7 @@ async function createInstagramContainer(input: {
 
 interface InstagramContent {
     readonly caption?: string
+    readonly aiGenerated: boolean
     readonly assetIds: readonly string[]
 }
 
@@ -732,7 +746,11 @@ function readInstagramContent(content: Readonly<Record<string, unknown>>): Insta
         if (typeof assetId !== 'string' || assetId.trim().length === 0) return null
         assetIds.push(assetId.trim())
     }
-    return { ...(caption === undefined ? {} : { caption }), assetIds }
+    return {
+        ...(caption === undefined ? {} : { caption }),
+        aiGenerated: content.isAiGenerated === true,
+        assetIds,
+    }
 }
 
 interface PinnedInstagramMedia {

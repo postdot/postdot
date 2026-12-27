@@ -1,4 +1,9 @@
-import { BLUESKY_MAX_IMAGES } from '@postdot/bluesky/contract'
+import {
+    BLUESKY_MAX_IMAGES,
+    BLUESKY_QUOTE_REVISIONS,
+    BLUESKY_THREAD_REVISIONS,
+} from '@postdot/bluesky/contract'
+import { BLUESKY_EDIT_WINDOW_MS } from '@postdot/bluesky/edit-rules'
 import { blueskyGlyphs, postLooks } from '@postdot/post-look'
 import { lazy } from 'react'
 
@@ -20,10 +25,15 @@ export const blueskyProvider = {
     quote: { author: url => quoteHandle(url, /^\/profile\/([^/]+)\/post\//) },
     supportsRemoteRemoval: true,
     supportsRemotePin: true,
+    supportsRemoteEdit: true,
+    remoteEditOnce: {
+        withinMs: BLUESKY_EDIT_WINDOW_MS,
+        closed: () => m.publication_edit_once_closed({ platform: 'Bluesky' }),
+    },
     fields: [
         threadField(
             'bluesky',
-            ['post-v4', 'post-v5'],
+            BLUESKY_THREAD_REVISIONS,
             text => {
                 const count = [
                     ...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(text),
@@ -38,7 +48,7 @@ export const blueskyProvider = {
             [],
             BLUESKY_MAX_IMAGES
         ),
-        quoteField('bluesky', ['post-v5']),
+        quoteField('bluesky', BLUESKY_QUOTE_REVISIONS),
         {
             kind: 'provider:bluesky:external',
             path: '/external',
@@ -50,7 +60,7 @@ export const blueskyProvider = {
                 return (
                     execution?.kind === 'built_in' &&
                     execution.contractId === 'bluesky' &&
-                    ['post-v3', 'post-v4', 'post-v5'].includes(String(execution.revision))
+                    ['post-v3', ...BLUESKY_THREAD_REVISIONS].includes(String(execution.revision))
                 )
             },
             loadControl: () =>

@@ -17,3 +17,10 @@
 - Keep post-v1/post-v2 behavior when extending the active profile. Link-card
   content and automatic link/tag facets belong to post-v3; unresolved mentions
   must not become invalid DID facets.
+
+- Up to four photos stay in `app.bsky.embed.images`, which every app draws; five to ten use
+  `app.bsky.embed.gallery`, which requires the dimensions of each. The gallery's schema allows
+  twenty and asks apps to stop at ten.
+- An edit is saved by the account's server even when the network ignores it. Check the rules
+  (one edit, five minutes, same links and media) before writing, and call it done only once the
+  public AppView shows `editedAt`.

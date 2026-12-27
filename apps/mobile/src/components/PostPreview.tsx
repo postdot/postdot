@@ -7,6 +7,8 @@ import {
     previewFidelity,
     type PostAction,
     type PostGlyphs,
+    pictureStrip,
+    stripRatio,
     type PostLook,
 } from '@postdot/post-look'
 import { Image, type ImageSource } from 'expo-image'
@@ -187,12 +189,14 @@ function Picture({
     ratio,
     label,
     colors,
+    onSize,
 }: {
     readonly picture: PreviewPicture
     /** Fixed by the network's grid; absent for a picture shown alone. */
     readonly ratio?: number
     readonly label: string
     readonly colors: Colors
+    readonly onSize?: (size: { width: number; height: number }) => void
 }) {
     const [own, setOwn] = useState<number | null>(null)
     const [failures, setFailures] = useState(0)
@@ -219,11 +223,44 @@ function Picture({
             contentFit="cover"
             cachePolicy="memory-disk"
             onLoad={({ source: { width, height } }) => {
-                if (width > 0 && height > 0) setOwn(width / height)
+                if (width <= 0 || height <= 0) return
+                setOwn(width / height)
+                onSize?.({ width, height })
             }}
             onError={() => setFailures(count => count + 1)}
             style={{ width: '100%', aspectRatio: shape, backgroundColor: colors.line }}
         />
+    )
+}
+
+/** The height X and Bluesky give a row of pictures on a phone. */
+const STRIP_HEIGHT = 200
+
+function StripPicture({
+    picture,
+    strip,
+    radius,
+    label,
+    colors,
+}: {
+    readonly picture: PreviewPicture
+    readonly strip: NonNullable<ReturnType<typeof pictureStrip>>
+    readonly radius: number
+    readonly label: string
+    readonly colors: Colors
+}) {
+    const [size, setSize] = useState<{ width: number; height: number } | null>(null)
+    const ratio = stripRatio(strip, size?.width, size?.height)
+    return (
+        <View style={{ width: STRIP_HEIGHT * ratio, borderRadius: radius, overflow: 'hidden' }}>
+            <Picture
+                picture={picture}
+                ratio={ratio}
+                label={label}
+                colors={colors}
+                onSize={setSize}
+            />
+        </View>
     )
 }
 
@@ -286,6 +323,28 @@ function Pictures({
                     </Text>
                 </View>
             </View>
+        )
+
+    const strip = pictureStrip(look, pictures.length)
+    if (strip !== null)
+        return (
+            // One row to swipe: every picture at the same height, in its own shape.
+            <ScrollView
+                horizontal
+                nestedScrollEnabled
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={{ gap: 6 }}>
+                {pictures.map((picture, index) => (
+                    <StripPicture
+                        key={picture.id}
+                        picture={picture}
+                        strip={strip}
+                        radius={radius}
+                        label={label(index)}
+                        colors={colors}
+                    />
+                ))}
+            </ScrollView>
         )
 
     const shown = pictures.slice(0, look?.gallery?.maxVisible ?? 4)

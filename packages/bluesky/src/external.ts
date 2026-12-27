@@ -7,7 +7,11 @@ import {
 } from '@postdot/core'
 import type { ChannelProfileValidationAdapter } from '@postdot/core'
 
-import { BLUESKY_QUOTE_EXECUTION_CONTRACT_REVISION, type BlueskyPostContent } from './contract'
+import {
+    BLUESKY_QUOTE_REVISIONS,
+    BLUESKY_THREAD_REVISIONS,
+    type BlueskyPostContent,
+} from './contract'
 import { parseBlueskyQuoteUrl } from './quote-url'
 
 export const BLUESKY_MAX_THUMBNAIL_BYTES = 1_000_000
@@ -41,7 +45,7 @@ export const blueskyChannelProfileValidationAdapter: ChannelProfileValidationAda
         const issues = validateBlueskyContent(profile, content)
         if (
             profile.execution.kind !== 'built_in' ||
-            profile.execution.revision !== BLUESKY_QUOTE_EXECUTION_CONTRACT_REVISION
+            !BLUESKY_QUOTE_REVISIONS.includes(profile.execution.revision)
         )
             return issues
         const quote = quoteUrlIssues(content, parseBlueskyQuoteUrl)
@@ -62,7 +66,7 @@ function validateBlueskyContent(
 ): ValidationIssue[] {
     const threads =
         profile.execution.kind === 'built_in' &&
-        ['post-v4', BLUESKY_QUOTE_EXECUTION_CONTRACT_REVISION].includes(profile.execution.revision)
+        BLUESKY_THREAD_REVISIONS.includes(profile.execution.revision)
             ? threadValidationIssues(
                   content,
                   text =>
@@ -74,9 +78,7 @@ function validateBlueskyContent(
     if (
         profile.execution.kind !== 'built_in' ||
         profile.execution.contractId !== 'bluesky' ||
-        !['post-v3', 'post-v4', BLUESKY_QUOTE_EXECUTION_CONTRACT_REVISION].includes(
-            profile.execution.revision
-        ) ||
+        !['post-v3', ...BLUESKY_THREAD_REVISIONS].includes(profile.execution.revision) ||
         content.external === undefined
     )
         return threads

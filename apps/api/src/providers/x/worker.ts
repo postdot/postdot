@@ -249,6 +249,7 @@ async function executeXPublication(input: {
             replyToId: execution.threadMessage?.parent.externalId,
             mediaIds: [...mediaResult.mediaIds, ...gifMediaIds],
             quoteId,
+            madeWithAi: target.content.madeWithAi === true,
         })
     } catch {
         return ambiguousFailure('The X tweet publication outcome is unknown')
@@ -259,6 +260,11 @@ async function executeXPublication(input: {
     }
 
     return outcome
+}
+
+/** What a reply takes from the first message: the label speaks of the media, wherever they are. */
+export function xContinuationContent({ text, madeWithAi }: Readonly<Record<string, unknown>>) {
+    return { text, ...(madeWithAi === undefined ? {} : { madeWithAi }) }
 }
 
 const xGifLimits: GifPlatformLimits = { maxBytes: 5 * 1024 * 1024, contentTypes: ['image/gif'] }

@@ -1,11 +1,14 @@
 import {
+    type $Typed,
     ComAtprotoRepoStrongRef,
     RichText,
     type Agent,
+    type AppBskyEmbedGallery,
     type AppBskyEmbedImages,
 } from '@atproto/api'
 
 import {
+    BLUESKY_EARLIER_MAX_IMAGES,
     BLUESKY_MAX_ALT_TEXT_LENGTH,
     BLUESKY_MAX_VIDEO_BYTES,
     BLUESKY_MAX_GRAPHEMES,
@@ -121,12 +124,7 @@ export function createBlueskyPublisher(options: {
                             }
                           : images.length === 0
                             ? {}
-                            : {
-                                  embed: {
-                                      $type: 'app.bsky.embed.images' as const,
-                                      images,
-                                  },
-                              }),
+                            : { embed: photosEmbed(images, input.media) }),
                 }
                 if (input.quote) {
                     // Images or a video travel beside the quote in recordWithMedia.
@@ -137,6 +135,7 @@ export function createBlueskyPublisher(options: {
                     const media = record.embed
                     record.embed =
                         media?.$type === 'app.bsky.embed.images' ||
+                        media?.$type === 'app.bsky.embed.gallery' ||
                         media?.$type === 'app.bsky.embed.video'
                             ? { $type: 'app.bsky.embed.recordWithMedia', record: quote, media }
                             : quote
@@ -170,6 +169,31 @@ export function createBlueskyPublisher(options: {
             }
         },
     }
+}
+
+/**
+ * Up to four photos keep the embed every app knows. More need a gallery, which older apps do
+ * not draw and which states the shape of each picture.
+ */
+function photosEmbed(
+    images: readonly AppBskyEmbedImages.Image[],
+    media: BlueskyPostContent['media']
+) {
+    if (images.length <= BLUESKY_EARLIER_MAX_IMAGES)
+        return { $type: 'app.bsky.embed.images' as const, images: [...images] }
+    return {
+        $type: 'app.bsky.embed.gallery' as const,
+        items: images.map((image, index): $Typed<AppBskyEmbedGallery.Image> => ({
+            $type: 'app.bsky.embed.gallery#image',
+            image: image.image,
+            alt: image.alt,
+            aspectRatio: { width: media[index]!.width!, height: media[index]!.height! },
+        })),
+    }
+}
+
+function isPictureSide(value: number | null | undefined): boolean {
+    return Number.isSafeInteger(value) && value! > 0
 }
 
 function validateInput(input: BlueskyPostContent): BlueskyPublishOutcome | null {
@@ -220,6 +244,13 @@ function validateInput(input: BlueskyPostContent): BlueskyPublishOutcome | null 
     if (input.media.length > BLUESKY_MAX_IMAGES) {
         return permanentFailure(`Bluesky posts support at most ${BLUESKY_MAX_IMAGES} images`)
     }
+    if (
+        input.media.length > BLUESKY_EARLIER_MAX_IMAGES &&
+        !input.media.every(media => isPictureSide(media.width) && isPictureSide(media.height))
+    )
+        return permanentFailure(
+            `Bluesky needs the dimensions of each photo beyond ${BLUESKY_EARLIER_MAX_IMAGES}. Add the photos to the library again`
+        )
     for (const media of input.media) {
         if (media.contentType !== 'image/jpeg' && media.contentType !== 'image/png') {
             return permanentFailure('Bluesky posts support JPEG and PNG images only')

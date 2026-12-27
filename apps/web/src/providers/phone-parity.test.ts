@@ -24,6 +24,7 @@ const nothing = {
     removal: false,
     unpublishes: false,
     needsCid: false,
+    editOnce: null as number | null,
     window: null as number | null,
     note: null as string | null,
     mentions: false,
@@ -40,6 +41,7 @@ test('the phone offers on each network what Studio offers', () => {
                 removal: definition.supportsRemoteRemoval === true,
                 unpublishes: definition.unpublishesOnRemoteRemoval === true,
                 needsCid: definition.threadReceiptNeedsCid === true,
+                editOnce: definition.remoteEditOnce?.withinMs ?? null,
                 window: definition.remoteRemovalWindow?.durationMs ?? null,
                 note: definition.remoteRemovalNote?.() ?? null,
                 mentions: metaOf(definition.id)?.composerMentions === true,
@@ -60,6 +62,7 @@ test('the phone offers on each network what Studio offers', () => {
                           removal: known.supportsRemoteRemoval === true,
                           unpublishes: known.unpublishesOnRemoteRemoval === true,
                           needsCid: known.threadReceiptNeedsCid === true,
+                          editOnce: known.editOnceWithinMs ?? null,
                           window: known.removalWindowMs ?? null,
                           note:
                               known.removalNoteKey === undefined

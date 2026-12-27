@@ -520,6 +520,7 @@ test('creates ordered carousel children without captions, then a parent with the
         ...base,
         children: [first.value.containerId, second.value.containerId],
         caption: 'Ordered announcement',
+        aiGenerated: true,
     })
     expect(parent.ok).toBe(true)
     expect(requests[0]!.get('is_carousel_item')).toBe('true')
@@ -531,12 +532,23 @@ test('creates ordered carousel children without captions, then a parent with the
     expect(requests[2]!.get('media_type')).toBe('CAROUSEL')
     expect(requests[2]!.get('caption')).toBe('Ordered announcement')
     expect(requests[2]!.has('image_url')).toBe(false)
+    // Instagram answers an error when an item carries the label.
+    expect(requests.map(request => request.get('is_ai_generated'))).toEqual([null, null, 'true'])
+    expect(
+        await publisher.createContainer({
+            ...base,
+            imageUrl: 'https://media.example.com/one.jpg',
+            carouselItem: true,
+            aiGenerated: true,
+        })
+    ).toMatchObject({ ok: false, outcome: { code: 'invalid_input' } })
+    expect(requests).toHaveLength(3)
     for (const children of [
         [],
         ['1'],
         ['1', '1'],
         ['1', 'not-an-id'],
-        Array.from({ length: 11 }, (_, i) => String(i + 1)),
+        Array.from({ length: 21 }, (_, i) => String(i + 1)),
     ]) {
         expect((await publisher.createCarousel({ ...base, children })).ok).toBe(false)
     }

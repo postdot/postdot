@@ -1,8 +1,10 @@
-import { withQuoteAuthoring, withThreadAuthoring } from '@postdot/core'
+import { withMediaRules, withQuoteAuthoring, withThreadAuthoring } from '@postdot/core'
 import type { ChannelProfileDefinition } from '@postdot/core'
 
 import {
+    X_EARLIER_MAX_IMAGES,
     X_EXECUTION_CONTRACT_REVISION,
+    X_GALLERY_EXECUTION_CONTRACT_REVISION,
     X_MAX_ALT_TEXT_LENGTH,
     X_MAX_IMAGE_BYTES,
     X_MAX_IMAGES,
@@ -31,7 +33,7 @@ export const xChannelProfile: ChannelProfileDefinition = {
             },
             media: {
                 type: 'array',
-                maxItems: X_MAX_IMAGES,
+                maxItems: X_EARLIER_MAX_IMAGES,
                 items: {
                     type: 'object',
                     properties: {
@@ -75,7 +77,7 @@ export const xChannelProfile: ChannelProfileDefinition = {
                 bindingId: 'media',
                 families: ['image'],
                 mimeTypes: ['image/jpeg', 'image/png'],
-                maxItems: X_MAX_IMAGES,
+                maxItems: X_EARLIER_MAX_IMAGES,
                 maxBytesPerItem: X_MAX_IMAGE_BYTES,
                 accessibilityTextRequired: false,
             },
@@ -104,3 +106,11 @@ export const xQuoteChannelProfile = withQuoteAuthoring(
     xThreadChannelProfile,
     X_QUOTE_EXECUTION_CONTRACT_REVISION
 )
+
+/** Twenty photos in each message, and the label X shows on a post with AI-made media. */
+export const xGalleryChannelProfile = withMediaRules(xQuoteChannelProfile, {
+    name: 'gallery',
+    revision: X_GALLERY_EXECUTION_CONTRACT_REVISION,
+    maxItems: X_MAX_IMAGES,
+    properties: { madeWithAi: { type: 'boolean' } },
+})

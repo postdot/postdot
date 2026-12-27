@@ -196,30 +196,35 @@ test('describes poll constraints through explicit provider capabilities', () => 
     const source = { ...target, content: { poll: { options: ['A', 'B'] } } }
     expect(providerEdit('mastodon')?.describe(source)).toMatchObject({ notice: 'poll_votes' })
     expect(providerEdit('telegram')?.describe(source)).toHaveProperty('error')
-    for (const id of ['bluesky', 'x', 'instagram', 'manual'])
-        expect(providerEdit(id)).toBeUndefined()
+    for (const id of ['x', 'instagram', 'manual']) expect(providerEdit(id)).toBeUndefined()
 })
 
 const now = Date.parse('2026-12-03T12:00:00Z')
+const context = { network: fetch, now: () => now }
 
 test('mastodon edit reads the live status and resends its media, warning and poll', async () => {
     const adapter = providerEdit('mastodon')!
     const requests: string[] = []
-    const current = await adapter.readCurrent!(target, token, async (url, init) => {
-        requests.push(`${init?.method} ${new URL(url).pathname}`)
-        return Response.json({
-            id: target.externalId,
-            sensitive: false,
-            spoiler_text: '',
-            media_attachments: [],
-            poll: {
-                options: [{ title: 'A' }, { title: 'B' }],
-                multiple: true,
-                expired: false,
-                expires_at: new Date(now + 3_600_000).toISOString(),
-            },
-        })
-    })
+    const current = await adapter.readCurrent!(
+        target,
+        token,
+        async (url, init) => {
+            requests.push(`${init?.method} ${new URL(url).pathname}`)
+            return Response.json({
+                id: target.externalId,
+                sensitive: false,
+                spoiler_text: '',
+                media_attachments: [],
+                poll: {
+                    options: [{ title: 'A' }, { title: 'B' }],
+                    multiple: true,
+                    expired: false,
+                    expires_at: new Date(now + 3_600_000).toISOString(),
+                },
+            })
+        },
+        context
+    )
     expect(requests).toEqual(['GET /api/v1/statuses/222222222222222222'])
     const request = adapter.prepareRequest(
         {
@@ -254,8 +259,11 @@ test('mastodon edit refuses to reopen a closed poll and maps a missing status', 
         code: 'edit_not_allowed',
     })
     expect(
-        await adapter.readCurrent!(target, token, async () =>
-            Response.json({ error: 'Record not found' }, { status: 404 })
+        await adapter.readCurrent!(
+            target,
+            token,
+            async () => Response.json({ error: 'Record not found' }, { status: 404 }),
+            context
         )
     ).toMatchObject({ state: 'failed', code: 'remote_post_not_found' })
 })
