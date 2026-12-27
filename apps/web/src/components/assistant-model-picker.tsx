@@ -575,14 +575,13 @@ export function AssistantModelPicker({
                                                         })
                                                     }
                                                     className={cn(
-                                                        'flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-start text-sm transition-colors',
+                                                        'flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-start text-sm text-foreground transition-colors',
                                                         isSelected
-                                                            ? 'bg-primary text-primary-foreground [&_.text-muted-foreground]:text-current'
-                                                            : 'text-foreground',
-                                                        isHighlighted &&
-                                                            (isSelected
-                                                                ? 'ring-2 ring-ring ring-inset'
-                                                                : 'bg-surface-hover')
+                                                            ? 'bg-surface-selected'
+                                                            : isHighlighted && 'bg-surface-hover',
+                                                        isSelected &&
+                                                            isHighlighted &&
+                                                            'ring-1 ring-ring/40 ring-inset'
                                                     )}>
                                                     <ModelMark
                                                         connection={group.connection}
@@ -658,8 +657,8 @@ export function AssistantModelPicker({
                                             label={reasoningLabel(level)}
                                             indicator={false}
                                             aria-label={reasoningLabel(level)}
-                                            className="px-2 py-1.5 data-selected:bg-primary data-selected:text-primary-foreground data-selected:focus:ring-2 data-selected:focus:ring-ring data-selected:focus:ring-inset data-selected:focus:**:text-primary-foreground">
-                                            <span className="flex w-4 shrink-0 items-center justify-center">
+                                            className="items-start px-2 py-1.5 data-selected:bg-surface-selected">
+                                            <span className="flex h-4 w-4 shrink-0 items-center justify-center">
                                                 <ReasoningBars
                                                     levels={reasoningLevels}
                                                     level={level}
@@ -669,7 +668,7 @@ export function AssistantModelPicker({
                                                 <span className="block text-xs font-medium">
                                                     {reasoningLabel(level)}
                                                 </span>
-                                                <span className="block text-xs opacity-75">
+                                                <span className="block text-xs text-muted-foreground">
                                                     {reasoningDescription(level)}
                                                 </span>
                                             </span>

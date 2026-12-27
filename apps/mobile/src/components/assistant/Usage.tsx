@@ -22,7 +22,10 @@ export function UsageKey({ usage }: { readonly usage: AssistantUsage }) {
     const share =
         percent === null
             ? ''
-            : new Intl.NumberFormat(localeTag(locale), { style: 'percent' }).format(percent / 100)
+            : new Intl.NumberFormat(localeTag(locale), { style: 'percent' })
+                  .format(percent / 100)
+                  // In the digits of the counts under it.
+                  .replace(/\p{Nd}+/u, count(percent))
     const fill =
         ratio === null
             ? null

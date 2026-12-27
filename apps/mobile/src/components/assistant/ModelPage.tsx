@@ -8,7 +8,7 @@ import {
     type AssistantReasoningLevel,
 } from '@postdot/core/assistant-models'
 import { useEffect, useMemo, useState } from 'react'
-import { Keyboard, Pressable, ScrollView, Text, View } from 'react-native'
+import { Keyboard, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native'
 
 import type { ModelChoice } from '../../lib/assistant-chat'
 import { useApp } from '../../lib/state'
@@ -345,6 +345,9 @@ export function ModelPick({
     const { say, t, theme, locale } = useApp()
     const levels = connection?.models.find(({ id }) => id === model)?.reasoningLevels ?? []
     const thinks = levels.length > 0
+    // A small screen with large words: the name comes before the rest.
+    const { width, fontScale } = useWindowDimensions()
+    const tight = full && width / fontScale < 270
     return (
         <Pressable
             accessibilityRole="button"
@@ -384,12 +387,12 @@ export function ModelPick({
                         }}>
                         {shortModelLabel(name)}
                     </Text>
-                    {thinks ? (
+                    {thinks && !tight ? (
                         <Bars {...reasoningBars(levels, reasoningLevel)} color={theme.ink} />
                     ) : null}
                 </>
             ) : null}
-            <SolarIcon name="chevronDown" color={theme.muted} size={14} />
+            {tight ? null : <SolarIcon name="chevronDown" color={theme.muted} size={14} />}
         </Pressable>
     )
 }
