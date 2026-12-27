@@ -56,6 +56,8 @@ export interface MenuItem {
     readonly icon?: MenuIcon
     /** In place of an icon. */
     readonly picture?: MenuPicture
+    /** A strength, as small bars that fill up; `of: 0` only keeps their place. */
+    readonly bars?: { readonly filled: number; readonly of: number }
     /** How many things wait for somebody there. */
     readonly count?: number
     /** The name of the group it opens: nothing to press. */
@@ -77,6 +79,8 @@ export interface MenuProps {
     readonly disabled?: boolean
     /** A whole row opens it: it stands under the end of the row, clear of the screen's edge. */
     readonly row?: boolean
+    /** Choices only: the chosen one is filled, and nothing beside it moves. */
+    readonly fill?: boolean
     readonly style?: StyleProp<ViewStyle>
     readonly children: ReactNode
 }

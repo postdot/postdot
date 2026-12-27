@@ -1,10 +1,16 @@
-import { useSyncExternalStore, type ReactNode } from 'react'
+import { useSyncExternalStore, type ComponentProps, type ReactNode } from 'react'
+
+import type { ScreenHeader } from '../ScreenHeader'
 
 export interface SubPageContent {
     readonly title: string
     readonly onClose: () => void
     readonly held: boolean
     readonly onBack: (() => void) | null
+    /** At the end of the header. */
+    readonly action?: ComponentProps<typeof ScreenHeader>['action']
+    /** Stays at the bottom while the rest scrolls. */
+    readonly footer?: ReactNode
     readonly children: ReactNode
 }
 

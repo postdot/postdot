@@ -9,7 +9,7 @@ import { RefreshControl, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { ModelMark } from '../components/assistant/ModelMark'
-import { ModelSheet } from '../components/assistant/ModelSheet'
+import { ModelPage } from '../components/assistant/ModelPage'
 import { SolarIcon } from '../components/Icon'
 import { Page } from '../components/PageState'
 import { GroupedSection } from '../components/primitives/GroupedSection'
@@ -432,7 +432,7 @@ function Settings({
                     />
                 </GroupedSection>
             </PageScroll>
-            <ModelSheet
+            <ModelPage
                 visible={choosing}
                 connections={usable}
                 chosen={{
@@ -441,7 +441,6 @@ function Settings({
                 }}
                 onClose={() => setChoosing(false)}
                 onChoose={({ connectionId, model }) => {
-                    setChoosing(false)
                     void save({ defaultConnectionId: connectionId, defaultModel: model })
                 }}
             />

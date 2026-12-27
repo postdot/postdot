@@ -1,6 +1,7 @@
 import type { AssistantReference } from '@postdot/core'
-import type { ComponentRef, ReactNode, Ref } from 'react'
+import { useState, type ComponentRef, type ReactNode, type Ref } from 'react'
 import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native'
+import { useKeyboardState } from 'react-native-keyboard-controller'
 
 import { mentionParts } from '../../lib/assistant-chat'
 import { useApp } from '../../lib/state'
@@ -56,10 +57,13 @@ function Key({
     )
 }
 
+/** The key that adds something, and what is left after it. */
+const LEAD = 42
+
 /**
- * Where a message is written: the words on top, and under them what goes with it on one side,
- * the voice and the send key on the other. While the phone listens, its place is taken by what
- * it hears.
+ * Where a message is written. At rest it is one line; while somebody writes, the words take the
+ * width and what goes with them stands under it. While the phone listens, the place of the words is
+ * taken by what it hears.
  */
 export function Composer({
     inputRef,
@@ -68,6 +72,7 @@ export function Composer({
     cursor = null,
     onCursor,
     usage,
+    model,
     onChangeText,
     placeholder,
     running,
@@ -90,6 +95,8 @@ export function Composer({
     readonly cursor?: number | null
     readonly onCursor?: (at: number) => void
     readonly usage?: ReactNode
+    /** Who answers: in full while there is room for its name. */
+    readonly model?: (full: boolean) => ReactNode
     readonly onChangeText: (text: string) => void
     readonly placeholder: string
     /** An answer is being written: the send key stops it. */
@@ -111,13 +118,17 @@ export function Composer({
     const parts = mentionParts(value, mentions)
     const named = parts.some(({ reference }) => reference !== undefined)
     const listening = dictation && dictation.step !== 'off'
+    const [focused, setFocused] = useState(false)
+    const typing = useKeyboardState(state => state.isVisible)
+    const full = Boolean(listening) || value !== '' || Boolean(attached) || (focused && typing)
+    // At rest the words stand between the keys: as wide as what is left there.
+    const [between, setBetween] = useState(0)
     return (
         <View
             style={{
                 marginHorizontal: 12,
                 marginBottom: 10,
                 padding: 6,
-                gap: 2,
                 borderRadius: RADIUS,
                 borderCurve: 'continuous',
                 borderWidth: 1,
@@ -198,48 +209,84 @@ export function Composer({
                     )}
                 </View>
             ) : (
-                <TextInput
-                    ref={inputRef}
-                    accessibilityLabel={placeholder}
-                    // Plain words stay a plain value: the keyboard composes them undisturbed.
-                    {...(named ? {} : { value })}
-                    {...(cursor === null ? {} : { selection: { start: cursor, end: cursor } })}
-                    onSelectionChange={({ nativeEvent }) => onCursor?.(nativeEvent.selection.end)}
-                    onChangeText={onChangeText}
-                    placeholder={placeholder}
-                    placeholderTextColor={theme.muted}
-                    multiline
-                    style={{
-                        minHeight: 48,
-                        maxHeight: 160,
-                        paddingHorizontal: 10,
-                        paddingVertical: 12,
-                        color: theme.ink,
-                        fontFamily: fontFor(400, locale),
-                        fontSize: 16,
-                        lineHeight: 23,
-                        textAlignVertical: 'center',
-                        ...contentTextStyle(value || placeholder),
-                    }}>
-                    {named
-                        ? parts.map(({ text, reference }, index) => (
-                              <Text
-                                  key={index}
-                                  style={
-                                      reference === undefined
-                                          ? undefined
-                                          : {
-                                                color: theme.accent,
-                                                fontFamily: fontFor(500, locale),
-                                            }
-                                  }>
-                                  {text}
-                              </Text>
-                          ))
-                        : null}
-                </TextInput>
+                <View style={full ? null : { marginStart: LEAD, width: between }}>
+                    <TextInput
+                        ref={inputRef}
+                        accessibilityLabel={placeholder}
+                        // Plain words stay a plain value: the keyboard composes them undisturbed.
+                        {...(named ? {} : { value })}
+                        {...(cursor === null ? {} : { selection: { start: cursor, end: cursor } })}
+                        onSelectionChange={({ nativeEvent }) =>
+                            onCursor?.(nativeEvent.selection.end)
+                        }
+                        onChangeText={onChangeText}
+                        onFocus={() => setFocused(true)}
+                        onBlur={() => setFocused(false)}
+                        multiline
+                        style={{
+                            ...(full
+                                ? { minHeight: 48, paddingVertical: 12 }
+                                : { height: 40, paddingVertical: 8 }),
+                            maxHeight: 160,
+                            paddingHorizontal: full ? 10 : 4,
+                            color: theme.ink,
+                            fontFamily: fontFor(400, locale),
+                            fontSize: 16,
+                            lineHeight: 23,
+                            textAlignVertical: 'center',
+                            ...contentTextStyle(value || placeholder),
+                        }}>
+                        {named
+                            ? parts.map(({ text, reference }, index) => (
+                                  <Text
+                                      key={index}
+                                      style={
+                                          reference === undefined
+                                              ? undefined
+                                              : {
+                                                    color: theme.accent,
+                                                    fontFamily: fontFor(500, locale),
+                                                }
+                                      }>
+                                      {text}
+                                  </Text>
+                              ))
+                            : null}
+                    </TextInput>
+                    {value !== '' ? null : (
+                        // The field's own would take several lines where one is short.
+                        <Text
+                            importantForAccessibility="no"
+                            accessibilityElementsHidden
+                            pointerEvents="none"
+                            numberOfLines={1}
+                            style={{
+                                position: 'absolute',
+                                top: full ? 12 : 8,
+                                start: full ? 10 : 4,
+                                end: full ? 10 : 4,
+                                color: theme.muted,
+                                fontFamily: fontFor(400, locale),
+                                fontSize: 16,
+                                lineHeight: 23,
+                                includeFontPadding: false,
+                                ...contentTextStyle(placeholder),
+                            }}>
+                            {placeholder}
+                        </Text>
+                    )}
+                </View>
             )}
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+            <View
+                pointerEvents="box-none"
+                style={{
+                    height: 40,
+                    // At rest, over the line of the words.
+                    marginTop: full ? 2 : -40,
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 2,
+                }}>
                 {listening ? (
                     <Key
                         icon="close"
@@ -268,8 +315,17 @@ export function Composer({
                         <SolarIcon name="plus" color={theme.ink} size={22} />
                     </Menu>
                 )}
-                <View style={{ flex: 1 }} />
-                {listening ? null : usage}
+                {full && !listening ? model?.(true) : null}
+                {full && !listening ? usage : null}
+                <View
+                    pointerEvents="none"
+                    onLayout={({ nativeEvent }) => {
+                        if (!full) setBetween(nativeEvent.layout.width)
+                    }}
+                    style={{ flexGrow: 1 }}
+                />
+                {full ? null : usage}
+                {full ? null : model?.(false)}
                 {listening ? (
                     <Key
                         strong
@@ -296,7 +352,7 @@ export function Composer({
                                 busy={stopping}
                                 onPress={onStop}
                             />
-                        ) : (
+                        ) : canSend || sending || value.trim() !== '' ? (
                             <Key
                                 strong
                                 icon="arrowUp"
@@ -305,7 +361,7 @@ export function Composer({
                                 busy={sending}
                                 onPress={onSend}
                             />
-                        )}
+                        ) : null}
                     </>
                 )}
             </View>

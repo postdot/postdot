@@ -1,14 +1,14 @@
 import { useNavigation, useRouter } from 'expo-router'
 import { usePreventRemove, useRoute } from 'expo-router/react-navigation'
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { ScrollView } from 'react-native'
+import { ScrollView, View } from 'react-native'
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller'
-import { SafeAreaView } from 'react-native-safe-area-context'
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { useApp } from '../../lib/state'
 import { ScreenHeader } from '../ScreenHeader'
 import { leavePage } from './leave-page'
-import { subPages, useSubPage } from './sub-page-store'
+import { subPages, useSubPage, type SubPageContent } from './sub-page-store'
 
 /**
  * What is read or filled in at length, on a page of its own over the one that opens it, with the
@@ -21,8 +21,10 @@ export function SubPage({
     onClose,
     canDismiss,
     onBack = null,
+    action,
+    footer,
     children,
-}: {
+}: Pick<SubPageContent, 'action' | 'footer'> & {
     readonly visible?: boolean
     readonly title: string
     readonly onClose: () => void
@@ -41,6 +43,8 @@ export function SubPage({
                 onClose,
                 held: canDismiss?.() === false,
                 onBack,
+                action,
+                footer,
                 children,
             })
         else subPages.hide(id)
@@ -56,6 +60,7 @@ export function SubPage({
 /** The route that shows them. */
 export function SubPageScreen({ id }: { readonly id: string }) {
     const { theme } = useApp()
+    const { bottom } = useSafeAreaInsets()
     const navigation = useNavigation()
     const { key } = useRoute()
     const page = useSubPage(id)
@@ -87,8 +92,14 @@ export function SubPageScreen({ id }: { readonly id: string }) {
     )
     if (shown === undefined) return null
     return (
-        <SafeAreaView style={{ flex: 1, backgroundColor: theme.background }}>
-            <ScreenHeader title={shown.title} onBack={() => navigation.goBack()} />
+        <SafeAreaView
+            style={{ flex: 1, backgroundColor: theme.background }}
+            edges={shown.footer ? ['top', 'left', 'right'] : ['top', 'bottom', 'left', 'right']}>
+            <ScreenHeader
+                title={shown.title}
+                onBack={() => navigation.goBack()}
+                {...(shown.action === undefined ? {} : { action: shown.action })}
+            />
             <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
                 <ScrollView
                     keyboardShouldPersistTaps="handled"
@@ -100,6 +111,11 @@ export function SubPageScreen({ id }: { readonly id: string }) {
                     }}>
                     {shown.children}
                 </ScrollView>
+                {shown.footer ? (
+                    <View style={{ paddingBottom: bottom, backgroundColor: theme.surface }}>
+                        {shown.footer}
+                    </View>
+                ) : null}
             </KeyboardAvoidingView>
         </SafeAreaView>
     )
