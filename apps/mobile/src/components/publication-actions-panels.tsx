@@ -439,6 +439,7 @@ export function UncertainPlatformActionsPanel({
 
 /** Inline picker to submit an unscheduled draft for human approval. */
 export function SubmitApprovalPanel({
+    channelName,
     civil,
     onChangeCivil,
     busy,
@@ -446,6 +447,8 @@ export function SubmitApprovalPanel({
     onSubmit,
     onCancel,
 }: {
+    /** A request is for one channel of the post, so it says which. */
+    readonly channelName: string
     readonly civil: CivilDateTime
     readonly onChangeCivil: (next: CivilDateTime) => void
     readonly busy: boolean
@@ -480,6 +483,15 @@ export function SubmitApprovalPanel({
                     fontSize: 15,
                 }}>
                 {say('assistant_action_submit_for_approval')}
+            </Text>
+            <Text
+                style={{
+                    color: theme.muted,
+                    fontFamily: fontFor(400, locale),
+                    fontSize: 13,
+                    ...contentTextStyle(channelName),
+                }}>
+                {channelName}
             </Text>
             <DateTimePickerFields
                 civil={civil}
