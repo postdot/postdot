@@ -281,6 +281,8 @@ export function ModelPage({
                                                 color: ink,
                                                 fontFamily: fontFor(active ? 600 : 400, locale),
                                                 fontSize: 16,
+                                                // Beside its mark, whichever way it is written.
+                                                alignSelf: 'flex-start',
                                                 ...contentTextStyle(name),
                                             }}>
                                             {name}
@@ -305,6 +307,8 @@ export function ModelPage({
                                                     ...(active ? { opacity: 0.75 } : {}),
                                                     fontFamily: fontFor(400, locale),
                                                     fontSize: 13,
+                                                    // Beside its mark, whichever way it is written.
+                                                    alignSelf: 'flex-start',
                                                     ...contentTextStyle(model.note),
                                                 }}>
                                                 {model.note}

@@ -645,6 +645,7 @@ export function ConversationScreen({
                             color: theme.ink,
                             fontFamily: fontFor(600, locale),
                             fontSize: 17,
+                            alignSelf: 'flex-start',
                             ...contentTextStyle(title),
                         }}>
                         {title}

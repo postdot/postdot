@@ -638,18 +638,20 @@ export function AssistantChatScreen({
                         label={say('assistant_search_conversations')}
                         onPress={() => setDrawer(true)}
                     />
-                    <Text
-                        accessibilityRole="header"
-                        numberOfLines={1}
-                        style={{
-                            flex: 1,
-                            color: theme.ink,
-                            fontFamily: fontFor(600, locale),
-                            fontSize: 16,
-                            ...contentTextStyle(title),
-                        }}>
-                        {title}
-                    </Text>
+                    <View style={{ flex: 1 }}>
+                        <Text
+                            accessibilityRole="header"
+                            numberOfLines={1}
+                            style={{
+                                alignSelf: 'flex-start',
+                                color: theme.ink,
+                                fontFamily: fontFor(600, locale),
+                                fontSize: 16,
+                                ...contentTextStyle(title),
+                            }}>
+                            {title}
+                        </Text>
+                    </View>
                     {hasBrowser ? (
                         <Round
                             icon="globe"
