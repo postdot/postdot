@@ -901,10 +901,7 @@ export function AssistantConversation({
                                         )}
                                         {/* The question again, to somebody who can answer it. */}
                                         {lastQuestion === undefined ||
-                                        !(
-                                            assistantDailyLimit(state.failure) ||
-                                            assistantModelUnavailable(state.failure)
-                                        )
+                                        !assistantModelUnavailable(state.failure)
                                             ? null
                                             : assistantAlternatives(
                                                   connections,
