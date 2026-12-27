@@ -25,6 +25,10 @@ const NON_BASE_LOCALES = [
 ] as const
 type NonBaseLocale = (typeof NON_BASE_LOCALES)[number]
 
+const catalogDeclaration = `declare const catalog: Record<string, Function>
+export default catalog
+`
+
 /**
  * Paraglide names each catalog constant after the locale, so a hyphenated Studio
  * tag such as `pt-pt` reaches the generated module as the identifier `pt_pt`.
@@ -154,6 +158,8 @@ export async function splitLocales(paraglideDirectory: string, localesDirectory:
             '',
         ].join('\n')
         await writeFile(join(localesDirectory, `${loc}.js`), catContent, 'utf8')
+        // Without it, the type check infers thousands of functions for each language: minutes.
+        await writeFile(join(localesDirectory, `${loc}.d.ts`), catalogDeclaration, 'utf8')
     }
 
     console.log(
