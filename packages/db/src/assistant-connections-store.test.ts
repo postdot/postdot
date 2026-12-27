@@ -262,7 +262,19 @@ for (const engine of testEngines)
 
             expect(await store.readConnection('kept')).toEqual(kept)
             expect(kept?.apiKey).toBe('sk-kept')
-            for (const provider of ['opencode', 'opencode-go', 'mistral', 'meta'])
+            for (const provider of [
+                'opencode',
+                'opencode-go',
+                'mistral',
+                'meta',
+                'deepseek',
+                'groq',
+                'minimax',
+                'moonshotai',
+                'vercel-ai-gateway',
+                'xai',
+                'zai',
+            ])
                 await store.upsertConnection({ ...connection, id: provider, provider })
             expect((await store.readConnection('opencode-go'))?.provider).toBe('opencode-go')
         } finally {

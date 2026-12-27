@@ -129,8 +129,10 @@ from the conversation composer without changing installation settings.
 1. **`assistant_provider_connections`** stores one row per configured provider connection:
    `id` (text primary key), `provider` (`openai-compatible`, `openai`, `anthropic`, `google`,
    `openrouter`, and since migration 0112 `opencode`,
-   `opencode-go`, `mistral` and `meta`), `label` (optional
-   display name, up to 80 characters), `base_url` (for `openai-compatible` only), `enabled`
+   `opencode-go`, `mistral` and `meta`, and since migration 0113 `deepseek`, `groq`, `minimax`,
+   `moonshotai`, `vercel-ai-gateway`, `xai` and `zai`), `label` (optional display name, up to 80
+   characters), `base_url` (for `openai-compatible`, and for the platform in China of `minimax`,
+   `moonshotai` and `zai`), `enabled`
    (0 or 1), `models_json` (JSON array of up to 50 `{ id, note? }` entries with unique nonempty
    IDs per connection), `context_window` (nullable
    integer), per-connection encrypted API key (`encryption_version`, `encryption_key_id`,
@@ -178,6 +180,31 @@ person before they put their account at risk.
 - **Meta** (Model API terms, 3.2): the key of a Muse Code subscription "is for use only with the coding
   harness". Postdot offers the pay-as-you-go key only, says so under the key field, and never calls
   the subscription sign-in that `pi-ai` also ships.
+
+### DeepSeek, Groq, Kimi, MiniMax, Vercel AI Gateway, xAI and Z.ai
+
+Terms opened on 27 December 2026. All seven allow a self-hosted server that calls the API with the
+person's own key, and all are offered with a pay-as-you-go API key only.
+
+| Service                                         | What its terms say                                                                                                                      | To know                                                                                                   |
+| ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| DeepSeek (open platform terms, 1.1)             | "integrate the capabilities of the DeepSeek models into various downstream systems, applications" for "internal and external end users" | Nothing found on training with API inputs                                                                 |
+| Groq (services agreement, 3.1)                  | "integrate the Cloud Services [...] into your Customer Application"                                                                     | No training on inputs (4.2)                                                                               |
+| Kimi (platform.kimi.ai, model use agreement, 1) | "integrate the Services into your own applications" and offer them to end users                                                         | Content may be used to improve the service (4). Kimi Code is another product                              |
+| MiniMax (terms of service)                      | "exclusively for your own products or projects"; applications and their end users are foreseen                                          | Identity check of the account. M Plan is "for individual, interactive developer use"                      |
+| Vercel AI Gateway (AI product terms, 2 and 8.3) | Internal business use, and applications under the customer's responsibility                                                             | The terms of each model's maker apply as well                                                             |
+| xAI (enterprise terms, 1.1)                     | "develop integrations between the Services and Customer's own products"                                                                 | No training on content, subject to the account's settings. The SuperGrok sign-in of `pi-ai` is never used |
+| Z.ai (additional terms for API services)        | "use Z.ai's API to integrate the Services into your applications"                                                                       | No training on API content. The GLM Coding Plan is closed to other apps                                   |
+
+- **The `zai` provider of `pi-ai` calls the address of the GLM Coding Plan**
+  (`/api/coding/paas/v4`). Postdot replaces it with the address of the API (`/api/paas/v4`), for
+  every model, known or not. A test holds it.
+- **Two platforms:** MiniMax, Kimi and GLM have one for China and one for the rest of the world, and a
+  key works only on the one that issued it. The connection keeps the address in China, or none; the
+  server refuses any other address, and a stored key never follows to the other platform. The Chinese
+  terms allow the same use.
+- **Lists:** batch jobs, moderation, voice and drawing models are left out, with the unreleased
+  models of Vercel (their makers may train on what is sent) and Kimi K2, retired this month.
 
 ### Migration and rollback safety
 
