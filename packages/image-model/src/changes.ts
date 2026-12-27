@@ -160,7 +160,13 @@ function written(layer: Layer, fields: Fields, index: number): Layer {
         ...createBlankDocument(),
         layers: [{ ...layer, ...asked }],
     })?.layers[0]
-    if (read === undefined) throw new DesignChangeError(index, 'the layer is not readable')
+    if (read === undefined)
+        throw new DesignChangeError(
+            index,
+            layer.kind === 'vector'
+                ? 'a vector layer needs svg, the whole drawing as text, beside its kind'
+                : 'the layer is not readable'
+        )
     const unknown = Object.keys(asked).find(name => !(name in read))
     if (unknown !== undefined)
         throw new DesignChangeError(index, `a ${layer.kind} layer has no ${unknown}`)

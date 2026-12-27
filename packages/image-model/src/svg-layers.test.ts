@@ -56,6 +56,7 @@ describe('taking a drawing apart', () => {
         expect(() =>
             applyChanges(whole.document, [{ do: 'split', ids: whole.added }], () => 0)
         ).toThrow(DesignChangeError)
+        expect(() => changed({ do: 'add', layer: { kind: 'vector' } })).toThrow(/needs svg/u)
         const [layer] = document.layers
         expect(canSplit(document, layer!)).toBe(true)
         expect(canSplit(document, { ...layer!, opacity: 0.5 })).toBe(false)

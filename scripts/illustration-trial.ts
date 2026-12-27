@@ -82,7 +82,8 @@ async function ask(model: string, messages: readonly Message[]): Promise<string>
         if (text) return text
         const why = `${response.status} ${body?.error?.message ?? 'no answer'}`
         // Free models are often busy. A quota that is used up stays so until the next day.
-        if (attempt === 3 || /per-day/u.test(why)) throw new Error(why)
+        // One that thought for minutes and said nothing would do so again.
+        if (attempt === 3 || response.ok || /per-day/u.test(why)) throw new Error(why)
         await Bun.sleep(8_000 * 2 ** attempt)
     }
 }

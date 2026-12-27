@@ -285,3 +285,20 @@ for (const images of [true, false])
             await closeTestDatabase(database)
         }
     })
+
+test('a drawing is taken apart although a model put its fields one level too deep', async () => {
+    const { api, calls } = fakeApi()
+    const svg = '<svg viewBox="0 0 9 9"><path d="M0 0h9v9z"/></svg>'
+    const changes = [
+        { do: 'page', layer: { width: 1080, color: '#fdf3e3' } },
+        { do: 'add', layer: { kind: 'vector', x: 20, split: true, vector: { svg } } },
+    ]
+    await run('edit_design', { name: 'Fox', changes }, api)
+    expect(calls.at(-1)?.body).toEqual({
+        name: 'Fox',
+        changes: [
+            { do: 'page', width: 1080, color: '#fdf3e3' },
+            { do: 'add', split: true, layer: { kind: 'vector', x: 20, svg } },
+        ],
+    })
+})

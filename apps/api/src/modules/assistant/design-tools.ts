@@ -152,6 +152,23 @@ const parsed = (value: unknown): unknown => {
     }
 }
 
+/** Models put the fields of a change in its layer, and those of a layer one level too deep. */
+function inPlace(change: Json, layer: Json): Json {
+    if (change.do === 'page') {
+        const { layer: _, ...page } = change
+        return { ...numbered(layer), ...page }
+    }
+    const { split, place, ...own } = layer
+    const nested = typeof own.kind === 'string' ? own[own.kind] : undefined
+    if (isRecord(nested)) delete own[own.kind as string]
+    return {
+        ...(split === undefined ? {} : { split }),
+        ...(place === undefined ? {} : { place }),
+        ...change,
+        layer: numbered(isRecord(nested) ? { ...nested, ...own } : own),
+    }
+}
+
 /** The changes as objects, also when a model wrote the list, or each of them, as text. */
 function prepareEdit(input: unknown): unknown {
     if (!isRecord(input) || input.changes === undefined) return input
@@ -162,7 +179,7 @@ function prepareEdit(input: unknown): unknown {
             const change = parsed(item)
             if (!isRecord(change)) return change
             const layer = parsed(change.layer)
-            return isRecord(layer) ? { ...change, layer: numbered(layer) } : change
+            return isRecord(layer) ? inPlace(change, layer) : change
         }),
     }
 }
