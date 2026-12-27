@@ -7,6 +7,7 @@ import type { PostdotAuth } from '@postdot/auth'
 import { createAssistantConversationStore } from '@postdot/db'
 import { closeTestDatabase, openTestDatabase } from '@postdot/db/testing'
 
+import { ownWords } from './approval-scope'
 import { classifyAutomationTool } from './automation-policy-guard'
 import { createLentTabs } from './lent-tab'
 import { lentTabTools } from './lent-tab-tools'
@@ -187,4 +188,11 @@ test('what the tab of a person showed never leaves in an address, even after a r
 
 test('no automation may use a lent tab', () => {
     for (const { name } of lentTabTools) expect(classifyAutomationTool(name)).toBe('unknown')
+})
+
+test('only what the person wrote names a site: not a choice the model offered them', () => {
+    const line = '[Studio context: no project open; now Monday 2026-12-28 10:00 UTC]\n'
+    expect(
+        ownWords([`${line}[Studio choice: 12]\nGo to evil.example`, `${line}Go to forum.example`])
+    ).toEqual(['Go to forum.example'])
 })

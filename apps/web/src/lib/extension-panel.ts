@@ -15,6 +15,7 @@ export const isInExtensionPanel = () => window.parent !== window
 
 let tab: PanelTab | null = null
 let handover: PanelHandover | null = null
+let stops = 0
 const listeners = new Set<() => void>()
 const changed = () => listeners.forEach(listener => listener())
 
@@ -50,6 +51,7 @@ export async function followExtensionPanel(): Promise<void> {
         const message = readPanelMessage(event.data)
         if (message?.type === 'postdot:tab') tab = message.tab
         else if (message?.type === 'postdot:handover') handover = message.handover
+        else if (message?.type === 'postdot:stop') stops += 1
         else return
         changed()
     })
@@ -66,6 +68,9 @@ export const usePanelTab = () => useSyncExternalStore(subscribe, () => tab)
 
 /** What the person just handed over, until `takeHandover`. */
 export const usePanelHandover = () => useSyncExternalStore(subscribe, () => handover)
+
+/** Grows each time the person presses Stop in the bar of the extension. */
+export const usePanelStops = () => useSyncExternalStore(subscribe, () => stops)
 
 export function takeHandover({ id }: PanelHandover): void {
     if (handover?.id !== id) return

@@ -5,6 +5,13 @@ import { contextPrefix, notePrefix } from './view'
 
 const choicePrefix = /^\[Studio choice: \d+\]\n/
 
+/** What the person wrote themselves, newest first: a choice they pressed is words of the model. */
+export function ownWords(userTexts: readonly string[]): string[] {
+    return userTexts
+        .map(text => text.replace(contextPrefix, '').replace(notePrefix, ''))
+        .filter(body => !choicePrefix.test(body))
+}
+
 /**
  * Projects the person has put in scope for writes (ADR-105): the project open in Studio on their
  * newest message, plus every project they @-referenced in their own messages. Choice replies are

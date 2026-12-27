@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, expect, test } from 'bun:test'
 
 import { connectionKey, lentTabKey, type Connection } from './connection'
-import { claimPress, followLentTab, pressedTabKey, takeBack, type LentTab } from './lent-tab'
+import { followBrowser, resumeWorking, stopWorking, takeBack, type LentTab } from './lent-tab'
+import { closedBySettings, defaultSettings } from './settings'
 
 const origin = 'https://postdot.example.com'
 const realFetch = globalThis.fetch
@@ -14,6 +15,7 @@ let stored: Record<string, unknown>
 let sessionStored: Record<string, unknown>
 let changeListeners: ChangeListener[]
 let tabUpdates: { tabId: number; url?: string }[]
+let permission: () => Promise<boolean>
 let badgeTexts: { tabId: number; text: string }[]
 let fetchCalls: { url: string; method: string }[]
 let nextHandler: (url: string, init: RequestInit) => Response | Promise<Response>
@@ -39,9 +41,10 @@ beforeEach(() => {
     sessionStored = {}
     changeListeners = []
     tabUpdates = []
+    permission = async () => true
     badgeTexts = []
     fetchCalls = []
-    nextHandler = () => Response.json({ order: null })
+    nextHandler = () => Response.json({ order: null, working: false })
     executeScriptHandler = async () => [{ result: true }]
 
     globalThis.fetch = (async (url: string, init: RequestInit = {}) => {
@@ -63,6 +66,16 @@ beforeEach(() => {
 
     Object.assign(globalThis, {
         chrome: {
+            permissions: {
+                contains: () => permission(),
+                onAdded: { addListener: () => undefined },
+                onRemoved: { addListener: () => undefined },
+            },
+            runtime: {
+                id: 'extension',
+                onConnect: { addListener: () => undefined },
+                getURL: () => 'chrome-extension://extension/',
+            },
             i18n: {
                 getMessage: (name: string) => name,
             },
@@ -77,7 +90,15 @@ beforeEach(() => {
                     executeScriptHandler(options),
             },
             tabs: {
-                get: async () => ({ status: 'loading', active: true, windowId: 1 }),
+                get: async () => ({
+                    status: 'loading',
+                    active: true,
+                    windowId: 1,
+                    url: 'https://forum.example/',
+                }),
+                query: async () => [],
+                onActivated: { addListener: () => undefined },
+                onCreated: { addListener: () => undefined },
                 update: async (tabId: number, props: { url?: string }) => {
                     tabUpdates.push({ tabId, url: props.url })
                     return {}
@@ -129,38 +150,42 @@ afterEach(() => {
     Reflect.deleteProperty(globalThis, 'chrome')
 })
 
-test('one press is acted upon by a single panel', async () => {
-    const pressed = { id: 'press', tabId: 42, address: 'https://forum.example/', title: '' }
-    sessionStored[pressedTabKey(1)] = { ...pressed, fresh: true }
-    const claims = await Promise.all([claimPress(1, 'press'), claimPress(1, 'press')])
-    expect(claims.toSorted()).toEqual([false, true])
-    expect(await claimPress(1, 'older')).toBe(false)
+const working: LentTab = {
+    id: 'loan-1',
+    windowId: 1,
+    tabId: 42,
+    origin: 'https://forum.example',
+    address: 'https://forum.example/',
+    title: 'Forum',
+    tabs: [42],
+    working: true,
+}
+
+test('works everywhere but where the person said no, or never decided', () => {
+    const own = { origin, studio: 'https://studio.example.com' }
+    const closed = (address: string, change: object = {}) =>
+        closedBySettings(address, { ...defaultSettings, ...change }, own)
+    expect(closed('https://forum.example/')).toBeNull()
+    expect(closed('about:config')).toBe('nothing')
+    expect(closed(`${origin}/dashboard`)).toBe('postdot')
+    expect(closed('https://studio.example.com:8443/')).toBe('postdot')
+    expect(closed('https://x.com/home')).toBe('network')
+    expect(closed('https://x.com/home', { networks: ['x'] })).toBeNull()
+    expect(closed('https://www.linkedin.com/', { networks: ['x'] })).toBe('network')
+    expect(closed('https://forum.example/', { sites: [] })).toBe('site')
+    expect(closed('https://forum.example/a', { sites: ['https://forum.example'] })).toBeNull()
 })
 
-test('a tab lent again at once keeps its frame', async () => {
-    const tab: LentTab = { id: 'one', tabId: 42, origin: 'https://forum.example', title: 'Forum' }
-    sessionStored[lentTabKey] = tab
-    nextHandler = async () => {
-        await Bun.sleep(5)
-        return Response.json({ order: null })
-    }
-    followLentTab()
-    await Bun.sleep(20)
-    await chrome.storage.session.set({ [lentTabKey]: { ...tab, id: 'two' } })
-    await Bun.sleep(40)
-    expect(badgeTexts.at(-1)).toEqual({ tabId: 42, text: 'ON' })
-    await takeBack('two')
-    await Bun.sleep(20)
-    expect(badgeTexts.at(-1)).toEqual({ tabId: 42, text: '' })
+test('Stop holds until the person resumes', async () => {
+    sessionStored[lentTabKey] = working
+    await stopWorking()
+    expect(sessionStored).toEqual({ paused: true })
+    await resumeWorking()
+    expect(sessionStored).toEqual({})
 })
 
 test('pressing Stop during an in-flight action stops navigation and cleans up immediately', async () => {
-    const tab: LentTab = {
-        id: 'loan-stop-1',
-        tabId: 42,
-        origin: 'https://forum.example',
-        title: 'Forum',
-    }
+    const tab = { ...working, id: 'loan-stop-1' }
     sessionStored[lentTabKey] = tab
 
     let delivered = false
@@ -168,7 +193,8 @@ test('pressing Stop during an in-flight action stops navigation and cleans up im
         if (url.endsWith('/next') && !delivered) {
             delivered = true
             return Response.json({
-                order: { id: 'ord-1', action: 'open', url: 'https://forum.example/next' },
+                order: { id: 'ord-1', action: 'click', ref: 'e1' },
+                working: true,
             })
         }
         return Response.json({ ended: true })
@@ -178,7 +204,7 @@ test('pressing Stop during an in-flight action stops navigation and cleans up im
     const actionStarted = new Promise<void>(resolve => {
         executeScriptHandler = async options => {
             const firstArg = options.args?.[0] as { action?: string } | undefined
-            if (firstArg?.action === 'open') {
+            if (firstArg?.action === 'click') {
                 resolve()
                 return new Promise(done => {
                     releaseAction = done
@@ -188,7 +214,7 @@ test('pressing Stop during an in-flight action stops navigation and cleans up im
         }
     })
 
-    followLentTab()
+    followBrowser()
     await actionStarted
 
     // The person presses Stop while the open order is in flight.
@@ -204,4 +230,87 @@ test('pressing Stop during an in-flight action stops navigation and cleans up im
     releaseAction([{ result: { open: 'https://forum.example/next' } }])
     await Bun.sleep(20)
     expect(tabUpdates).toEqual([])
+})
+
+/** Gives the worker one order, then nothing more. */
+function giveOnce(order: object) {
+    const reports: { refusal?: string; answer?: object }[] = []
+    let given = false
+    nextHandler = async (url, init) => {
+        if (!url.endsWith('/next')) return Response.json({ ended: true })
+        const { report } = JSON.parse(String(init.body)) as { report?: { refusal?: string } }
+        if (report !== undefined) reports.push(report)
+        if (given) {
+            await Bun.sleep(5)
+            return Response.json({ order: null, working: true })
+        }
+        given = true
+        return Response.json({ order: { id: 'ord', ...order }, working: true })
+    }
+    return reports
+}
+
+test('Stop also cancels an action that is waiting', async () => {
+    sessionStored[lentTabKey] = working
+    giveOnce({ action: 'open', url: 'https://forum.example/next' })
+    const asked = Promise.withResolvers<void>()
+    const answered = Promise.withResolvers<boolean>()
+    permission = () => {
+        asked.resolve()
+        return answered.promise
+    }
+    followBrowser()
+    await asked.promise
+    await stopWorking()
+    answered.resolve(true)
+    await Bun.sleep(30)
+    expect(tabUpdates).toEqual([])
+})
+
+test('Stop also cancels a gesture that is waiting', async () => {
+    const sent: string[] = []
+    const attached = Promise.withResolvers<void>()
+    const asked = Promise.withResolvers<void>()
+    Object.assign(globalThis.chrome, {
+        debugger: {
+            attach: () => {
+                asked.resolve()
+                return attached.promise
+            },
+            detach: async () => void sent.push('detach'),
+            sendCommand: async (_tab: object, method: string) => void sent.push(method),
+            onDetach: { addListener: () => undefined },
+        },
+    })
+    sessionStored[lentTabKey] = working
+    giveOnce({ action: 'click', ref: 'e1' })
+    const scripts: unknown[] = []
+    executeScriptHandler = async ({ args }) => {
+        if (args !== undefined) scripts.push(args[0])
+        return [{ result: true }]
+    }
+    followBrowser()
+    await asked.promise
+    await stopWorking()
+    attached.resolve()
+    await Bun.sleep(30)
+    expect(sent).toEqual(['detach'])
+    expect(scripts.filter(given => typeof given === 'object')).toEqual([])
+})
+
+test('an action applies only to the page it was decided for', async () => {
+    sessionStored[lentTabKey] = working
+    const scripts: unknown[] = []
+    executeScriptHandler = async ({ args }) => {
+        if (args !== undefined) scripts.push(args[0])
+        return [{ result: true }]
+    }
+    const decided = { tab: 42, url: 'https://forum.example/before', document: 'one' }
+    const reports = giveOnce({ action: 'type', ref: 'e1', text: 'Hello', page: decided })
+    followBrowser()
+    while (reports.length === 0) await Bun.sleep(5)
+    expect(reports).toEqual([{ orderId: 'ord', refusal: 'moved' }] as never)
+    expect(scripts.filter(given => typeof given === 'object')).toEqual([])
+    await stopWorking()
+    await Bun.sleep(20)
 })

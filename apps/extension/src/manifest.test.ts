@@ -7,10 +7,12 @@ test('asks for no more than SPEC-031 justifies', () => {
     expect(manifest.permissions?.toSorted()).toEqual([
         'activeTab',
         'contextMenus',
+        'debugger',
         'identity',
         'scripting',
         'sidePanel',
         'storage',
+        'tabs',
     ])
     expect(manifest.host_permissions).toBeUndefined()
     expect(manifest.content_scripts).toBeUndefined()
@@ -29,6 +31,7 @@ test('asks Firefox for the same, and tells it what goes to the server of the per
         'storage',
     ])
     expect(manifest.host_permissions).toBeUndefined()
+    expect(manifest.optional_permissions).toEqual(['tabs'])
     expect(manifest.browser_specific_settings.gecko.data_collection_permissions.required).toEqual([
         'browsingActivity',
         'websiteContent',

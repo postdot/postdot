@@ -22,6 +22,8 @@ export interface PanelHandover {
 export type PanelMessage =
     | { readonly type: 'postdot:tab'; readonly tab: PanelTab | null }
     | { readonly type: 'postdot:handover'; readonly handover: PanelHandover }
+    /** The person pressed Stop: the answer under way ends too. */
+    | { readonly type: 'postdot:stop' }
 
 export type StudioMessage =
     /** Studio listens. Said again by each new page of it. */
@@ -46,6 +48,7 @@ export function readPanelMessage(data: unknown): PanelMessage | null {
             ? { type: 'postdot:tab', tab: { host } }
             : null
     }
+    if (message.type === 'postdot:stop') return { type: 'postdot:stop' }
     if (message.type !== 'postdot:handover') return null
     const { id, to, text, picture } = record(message.handover)
     if (!isId(id) || (to !== 'assistant' && to !== 'post')) return null

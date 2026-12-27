@@ -10,7 +10,7 @@ import {
     type ConnectionError,
     permissionFor,
     serverOrigin,
-    sitesKey,
+    settingsKey,
     type Connection,
 } from './connection'
 
@@ -166,7 +166,7 @@ test('a revoked connection is forgotten, one whose server restarts is kept', asy
     expect(stored[connectionKey]).toBeDefined()
 
     stored[connectionKey] = connection(3_600_000)
-    stored[sitesKey] = ['https://forum.example']
+    stored[settingsKey] = { sites: ['https://forum.example'] }
     sessionStored[lentTabKey] = {
         id: 'loan-1',
         tabId: 7,
@@ -179,13 +179,13 @@ test('a revoked connection is forgotten, one whose server restarts is kept', asy
             : new Response('', { status: 401 })
     expect(await problem(() => callAsPerson('/api/projects'))).toBe('session_ended')
     expect(stored[connectionKey]).toBeUndefined()
-    expect(stored[sitesKey]).toBeUndefined()
+    expect(stored[settingsKey]).toBeUndefined()
     expect(sessionStored[lentTabKey]).toBeUndefined()
 })
 
 test('disconnecting forgets everything and gives every site back to the browser', async () => {
     stored[connectionKey] = connection(3_600_000)
-    stored[sitesKey] = ['https://forum.example']
+    stored[settingsKey] = { sites: ['https://forum.example'] }
     sessionStored['handover:1'] = { id: 'h', to: 'post', text: 'Bread' }
     answer = () => new Response('', { status: 204 })
     await disconnect()

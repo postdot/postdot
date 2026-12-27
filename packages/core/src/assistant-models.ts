@@ -190,3 +190,20 @@ export function filterAssistantModels<
         }))
         .filter(({ models }) => models.length > 0)
 }
+
+/**
+ * What else could answer when the provider of a conversation cannot: one model of each other
+ * connection, a few at most. The limit reached is that of the provider, so its own models are out.
+ */
+export function assistantAlternatives(
+    connections: readonly AssistantPickerConnection[],
+    connectionId: string | undefined
+) {
+    return connections
+        .flatMap(({ id, provider, models: [model] }) =>
+            id === connectionId || model === undefined
+                ? []
+                : [{ connectionId: id, provider, model }]
+        )
+        .slice(0, 3)
+}
