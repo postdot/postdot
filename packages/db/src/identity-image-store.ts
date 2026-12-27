@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 
 import { DomainInvariantError, requireNonBlank, type IdentityImageSource } from '@postdot/core'
 
+import { createAuditEventWriter } from './acting-through'
 import { defineTransaction, recordDatabaseCommitProject, type DatabaseHandle } from './client'
 import {
     IdentityImageValidationError,
@@ -211,14 +212,7 @@ export function createIdentityImageStore(
         order by actors.created_at, actors.id
         limit 1
     `)
-    const insertRenameEventStatement = sql.statement<
-        void,
-        [id: string, projectId: string, actorId: string, metadataJson: string, createdAt: number]
-    >(`
-        insert into audit_events (
-            id, project_id, actor_id, action, entity_type, entity_id, metadata_json, created_at
-        ) values (?1, ?2, ?3, 'project.renamed', 'project', ?2, ?4, ?5)
-    `)
+    const insertAuditEvent = createAuditEventWriter(sql)
     const renameWorkspaceStatement = sql.statement<
         { readonly changes: number },
         [name: string, updatedAt: number, workspaceId: string]
@@ -412,10 +406,13 @@ export function createIdentityImageStore(
                 recordDatabaseCommitProject(database, input.id)
                 // The event is what tells the project's open pages.
                 if (actor !== null && actor.projectName !== input.name)
-                    await insertRenameEventStatement.run(
+                    await insertAuditEvent.run(
                         randomUUID(),
                         input.id,
                         actor.id,
+                        'project.renamed',
+                        'project',
+                        input.id,
                         JSON.stringify({ from: actor.projectName, to: input.name }),
                         timestamp
                     )

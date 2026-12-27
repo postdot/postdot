@@ -1721,23 +1721,6 @@
             }
         }
     ],
-    "api_keys_capability_all_chip": "Alle acties",
-    "api_keys_capability_limited_chip": [
-        {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural",
-                "local c = count: number numberingSystem=latn"
-            ],
-            "selectors": ["countPlural"],
-            "match": {
-                "countPlural=one": "1 actie",
-                "countPlural=other": "{c} acties"
-            }
-        }
-    ],
-    "api_keys_action_access": "Acties",
-    "api_keys_action_access_all": "Alle acties beschikbaar voor mijn account",
     "api_keys_action_access_selected": "Alleen geselecteerde acties",
     "api_keys_action_access_summary": "Beperkt tot: {actions}",
     "api_keys_action_read_project": "Projectgegevens lezen",
@@ -1793,9 +1776,8 @@
     "oauth_consent_revoke_hint": "Je kunt deze verbinding altijd intrekken onder",
     "oauth_consent_projects": "Projecten",
     "oauth_consent_projects_help": "Selecteer minstens één project.",
+    "oauth_consent_project_refused_error": "Je bent geen lid van {project}. Kies een ander project.",
     "oauth_consent_actions": "Acties in de geselecteerde projecten",
-    "oauth_consent_publish": "Laat het voor je publiceren",
-    "oauth_consent_publish_description": "Standaard uit. Deze verbinding leest projecten en bewerkt concepten. Publiceren of plannen kan pas als je dit aanzet.",
     "oauth_consent_approve": "Verbinding toestaan",
     "oauth_consent_deny": "Weigeren",
     "oauth_consent_unavailable_title": "Dit verzoek is niet meer beschikbaar",
@@ -1839,8 +1821,6 @@
     "agent_connect_description": "Verbind een assistent in ongeveer een minuut met Postdot.",
     "agent_connect_pick_agent": "Kies je agent",
     "agent_connect_choose_first": "Kies een agent om door te gaan.",
-    "agent_connect_allow_publishing": "Geavanceerd: laat hem voor je publiceren",
-    "agent_connect_allow_publishing_description": "Standaard uit. Deze sleutel leest projecten en bewerkt concepten. Publiceren of plannen kan pas als je dit aanzet.",
     "agent_connect_prompt_label": "Plak dit in je agent",
     "agent_connect_show_full_prompt": "Volledige prompt tonen",
     "agent_connect_hide_full_prompt": "Sleutel verbergen",
@@ -4127,6 +4107,10 @@
     "assistant_suggest_attention_label": "Wat vraagt mijn aandacht?",
     "assistant_suggest_best_label": "Welke berichten deden het deze maand het best?",
     "assistant_suggest_draft_label": "Schrijf een concept uit mijn laatste idee",
+    "assistant_empty_page_title": "Wat moet ik doen op {site}?",
+    "assistant_suggest_page_write_label": "Schrijf een bericht op deze pagina",
+    "assistant_suggest_page_reply_label": "Beantwoord hier het laatste bericht",
+    "assistant_suggest_page_draft_label": "Maak een concept van deze pagina",
     "assistant_suggestions_label": "Suggesties",
     "assistant_placeholder": "Typ een bericht",
     "assistant_send": "Versturen",
@@ -4188,6 +4172,8 @@
     "assistant_settings_api_key_saved": "Opgeslagen, laat leeg om te behouden",
     "assistant_settings_api_key_hint": "Versleuteld opgeslagen en nooit meer getoond.",
     "assistant_settings_api_key_hint_server": "Alleen als je server er één vraagt.",
+    "assistant_settings_mistral_key_hint": "De abonnementen Pro, Max en Team van Mistral bevatten een maandelijks API-tegoed, en dat gebruikt Postdot.",
+    "assistant_settings_meta_key_hint": "Gebruik een sleutel met betaling naar gebruik. Meta houdt de sleutel van een Muse Code-abonnement voor Muse Code.",
     "assistant_settings_api_key_remove": "Opgeslagen sleutel verwijderen",
     "assistant_settings_context": "Contextbudget (tokens)",
     "assistant_settings_context_hint": "Lange gesprekken worden samengevat om eronder te blijven. Laat leeg voor 32.000.",
@@ -4210,6 +4196,7 @@
     "assistant_settings_error_model": "Kies het model dat de assistent gebruikt.",
     "assistant_settings_error_base_url": "Voer het volledige serveradres in, zoals http://ollama:11434/v1.",
     "assistant_settings_error_api_key": "Deze aanbieder vereist een API-sleutel.",
+    "assistant_settings_error_opencode_free": "OpenCode houdt zijn gratis modellen voor de eigen app. Kies een betaald model of gebruik OpenCode Go.",
     "assistant_action_mark_published": "Als gepubliceerd markeren",
     "assistant_action_retry_failed": "Een mislukte publicatie opnieuw proberen",
     "assistant_action_delete_draft": "Een concept verwijderen",
@@ -4397,6 +4384,9 @@
     "assistant_search_models": "Modellen zoeken",
     "assistant_models_no_results": "Geen overeenkomende modellen",
     "assistant_model_free": "Gratis",
+    "assistant_model_trains_label": "Kan trainen op wat je verstuurt",
+    "assistant_model_regions_label": "Niet in elk land beschikbaar",
+    "assistant_model_price_label": "{input} invoer, {output} uitvoer per miljoen tokens",
     "assistant_manage_models": "Modellen beheren",
     "assistant_add_connection": "Verbinding toevoegen",
     "assistant_manage_models_failed": "Kon aanbiederverbindingen niet laden.",
@@ -5102,6 +5092,10 @@
     "assistant_action_browser_click": "Klikken in browser",
     "assistant_action_browser_press": "Toets indrukken in browser",
     "assistant_action_browser_type": "Typen in browser",
+    "assistant_action_tab_read_label": "De pagina lezen",
+    "assistant_action_tab_open_label": "Een pagina van de site openen",
+    "assistant_action_tab_write_label": "Op de pagina schrijven",
+    "assistant_action_tab_press_label": "Een knop op de pagina indrukken",
     "assistant_browser_target_submit_button": "Verzendknop",
     "assistant_browser_target_submit_input": "Verzendinvoer",
     "assistant_browser_target_enter_form": "Enter in een formulierveld",
@@ -5301,7 +5295,10 @@
                 "local c = count: number numberingSystem=latn"
             ],
             "selectors": ["countPlural"],
-            "match": { "countPlural=one": "1 project", "countPlural=other": "{c} projecten" }
+            "match": {
+                "countPlural=one": "1 project",
+                "countPlural=other": "{c} projecten"
+            }
         }
     ],
     "projects_home_summary_published_week": "{count} gepubliceerd deze week",
@@ -6561,5 +6558,25 @@
     "past_posts_remove_network_message": "Er wordt niets van {network} verwijderd.",
     "past_posts_removed_label": "Geïmporteerde berichten verwijderd",
     "past_posts_imported_label": "Geïmporteerd",
-    "activity_past_posts_imported_message": "Eerdere berichten opgehaald: {count}"
+    "activity_past_posts_imported_message": "Eerdere berichten opgehaald: {count}",
+    "agent_autonomy_label": "Hoe ver hij mag gaan",
+    "agent_autonomy_drafts_label": "Alleen concepten",
+    "agent_autonomy_drafts_description": "Schrijft concepten. De rest is aan jou.",
+    "agent_autonomy_asks_label": "Bereidt voor en vraagt",
+    "agent_autonomy_asks_description": "Schrijft concepten en vraagt om goedkeuring. Zonder goedkeuring wordt niets gepland.",
+    "agent_autonomy_full_label": "Plant en publiceert",
+    "agent_autonomy_full_description": "Doet alles zonder te vragen.",
+    "agent_autonomy_read_label": "Alleen lezen",
+    "agent_administration_label": "Beheer",
+    "agent_administration_description": "Personen, API-sleutels, werkruimten, instellingen van de installatie en definitief verwijderen.",
+    "api_keys_action_write_drafts_label": "Concepten schrijven",
+    "activity_agent_for_person_label": "{agent}, voor {person}",
+    "approval_requests_asked_by_label": "Gevraagd door {name}",
+    "project_policy_late_label": "Late berichten",
+    "project_policy_late_description": "Hoelang na zijn tijd een bericht nog mag uitgaan, bijvoorbeeld als de server uit stond. Daarna wacht het op jou.",
+    "project_policy_late_always_label": "Altijd publiceren",
+    "post_late_label": "Te laat",
+    "post_late_message": "De tijd was langer voorbij dan dit project toestaat. Publiceer het nu, kies een nieuwe tijd of annuleer het.",
+    "post_late_title": "Bericht niet gepubliceerd, te laat",
+    "notifications_late_label": "Te laat: {channels}"
 }

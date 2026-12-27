@@ -11,6 +11,12 @@ export const catalogPl: LocaleText = {
         body: '{post} w {channel} nie można było opublikować.',
         genericBody: 'Publikacji nie można było opublikować.',
     },
+    publication_late: {
+        title: 'Post nieopublikowany, za późno',
+        body: '{post} ({channel}): Jego godzina minęła dawniej, niż pozwala ten projekt. Opublikuj go teraz, wybierz nową godzinę albo anuluj.',
+        genericBody:
+            'Jego godzina minęła dawniej, niż pozwala ten projekt. Opublikuj go teraz, wybierz nową godzinę albo anuluj.',
+    },
     manual_due: {
         title: 'Publikacja do zrobienia',
         body: '{post} w {channel} jest już do zrobienia. Opublikuj ją teraz ręcznie.',

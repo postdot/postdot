@@ -4358,6 +4358,7 @@ describe('manual workflow store', () => {
                 const approve = (publishNow?: boolean) => {
                     if (oldRequest === null) throw new Error('The legacy request is missing')
                     return store.approvePublicationApprovalRequest({
+                        throughAgent: false,
                         projectId,
                         publicationId: publication.id,
                         subjectId: decider,
@@ -4405,11 +4406,14 @@ describe('manual workflow store', () => {
             })
             if (old === null) throw new Error('The original approval request is missing')
             await activateApprovalProfileLimit(store, projectId, publication.channelId, 100)
-            expect(await store.listPendingPublicationApprovalRequests(projectId, 'user-1')).toEqual(
-                []
-            )
+            expect(
+                await store.listPendingPublicationApprovalRequests(projectId, 'user-1', {
+                    throughAgent: false,
+                })
+            ).toEqual([])
             await expect(
                 store.approvePublicationApprovalRequest({
+                    throughAgent: false,
                     ...input,
                     subjectId: decider,
                     requestId: old.id,
@@ -4423,6 +4427,7 @@ describe('manual workflow store', () => {
             if (fresh === null) throw new Error('The fresh approval request is missing')
             expect(
                 await store.approvePublicationApprovalRequest({
+                    throughAgent: false,
                     ...input,
                     subjectId: decider,
                     requestId: fresh.id,
@@ -4517,6 +4522,7 @@ describe('manual workflow store', () => {
             ).toEqual([])
 
             const approved = await store.approvePublicationApprovalRequest({
+                throughAgent: false,
                 projectId: project.project.id,
                 publicationId: publication.id,
                 requestId: request.id,
@@ -4583,6 +4589,7 @@ describe('manual workflow store', () => {
 
             await expect(
                 store.approvePublicationApprovalRequest({
+                    throughAgent: false,
                     projectId: project.project.id,
                     publicationId: publication.id,
                     requestId: request.id,
@@ -4599,6 +4606,7 @@ describe('manual workflow store', () => {
 
             await expect(
                 store.approvePublicationApprovalRequest({
+                    throughAgent: false,
                     projectId: project.project.id,
                     publicationId: publication.id,
                     requestId: request.id,
@@ -4618,6 +4626,7 @@ describe('manual workflow store', () => {
             advanceClock = true
             const executionTime = now + 1
             const approvedNow = await store.approvePublicationApprovalRequest({
+                throughAgent: false,
                 projectId: project.project.id,
                 publicationId: publication.id,
                 requestId: request.id,
@@ -4670,6 +4679,7 @@ describe('manual workflow store', () => {
             const newScheduledAt = now + 120_000
 
             const approved = await store.approvePublicationApprovalRequest({
+                throughAgent: false,
                 projectId: project.project.id,
                 publicationId: publication.id,
                 requestId: request.id,
@@ -4718,6 +4728,7 @@ describe('manual workflow store', () => {
             })
             if (request === null) throw new Error('The approval request was not created')
             const approved = await store.approvePublicationApprovalRequest({
+                throughAgent: false,
                 projectId: project.project.id,
                 publicationId: publication.id,
                 requestId: request.id,
@@ -4727,6 +4738,7 @@ describe('manual workflow store', () => {
             now += 1
             await expect(
                 store.approvePublicationApprovalRequest({
+                    throughAgent: false,
                     projectId: project.project.id,
                     publicationId: publication.id,
                     requestId: request.id,
@@ -4783,6 +4795,7 @@ describe('manual workflow store', () => {
             ).toEqual({ state: 'superseded' })
             await expect(
                 store.approvePublicationApprovalRequest({
+                    throughAgent: false,
                     projectId: project.project.id,
                     publicationId: publication.id,
                     requestId: request.id,
@@ -4884,6 +4897,7 @@ describe('manual workflow store', () => {
             })
             if (request === null) throw new Error('The approval request was not created')
             const rejected = await store.rejectPublicationApprovalRequest({
+                throughAgent: false,
                 projectId: project.project.id,
                 publicationId: publication.id,
                 requestId: request.id,
@@ -4953,6 +4967,7 @@ describe('manual workflow store', () => {
 
             await expect(
                 store.approvePublicationApprovalRequest({
+                    throughAgent: false,
                     projectId: project.id,
                     publicationId: publication.id,
                     requestId: request.id,
@@ -4961,6 +4976,7 @@ describe('manual workflow store', () => {
             ).rejects.toMatchObject({ code: 'self_approval_forbidden' })
             await expect(
                 store.rejectPublicationApprovalRequest({
+                    throughAgent: false,
                     projectId: project.id,
                     publicationId: publication.id,
                     requestId: request.id,
@@ -4969,7 +4985,11 @@ describe('manual workflow store', () => {
             ).rejects.toMatchObject({ code: 'self_approval_forbidden' })
 
             // The request stays in the pool, and the publication keeps waiting.
-            const pending = await store.listPendingPublicationApprovalRequests(project.id, 'user-1')
+            const pending = await store.listPendingPublicationApprovalRequests(
+                project.id,
+                'user-1',
+                { throughAgent: false }
+            )
             expect(pending).toEqual([
                 expect.objectContaining({
                     canDecide: false,
@@ -4986,6 +5006,7 @@ describe('manual workflow store', () => {
             ).toEqual({ state: 'draft', scheduledAt: null })
 
             const approved = await store.approvePublicationApprovalRequest({
+                throughAgent: false,
                 projectId: project.id,
                 publicationId: publication.id,
                 requestId: request.id,
@@ -5087,6 +5108,7 @@ describe('manual workflow store', () => {
             // An editor whose approval rights are off sees the pool but decides nothing…
             await expect(
                 store.approvePublicationApprovalRequest({
+                    throughAgent: false,
                     projectId: project.id,
                     publicationId: publication.id,
                     requestId: request.id,
@@ -5094,15 +5116,20 @@ describe('manual workflow store', () => {
                 })
             ).rejects.toMatchObject({ code: 'approval_not_allowed' })
             expect(
-                await store.listPendingPublicationApprovalRequests(project.id, 'user-3')
+                await store.listPendingPublicationApprovalRequests(project.id, 'user-3', {
+                    throughAgent: false,
+                })
             ).toEqual([expect.objectContaining({ canDecide: false, requestedByCaller: false })])
 
             // …while a member with the switch on keeps today's behaviour.
             expect(
-                await store.listPendingPublicationApprovalRequests(project.id, 'user-2')
+                await store.listPendingPublicationApprovalRequests(project.id, 'user-2', {
+                    throughAgent: false,
+                })
             ).toEqual([expect.objectContaining({ canDecide: true, requestedByCaller: false })])
             expect(
                 await store.approvePublicationApprovalRequest({
+                    throughAgent: false,
                     projectId: project.id,
                     publicationId: publication.id,
                     requestId: request.id,

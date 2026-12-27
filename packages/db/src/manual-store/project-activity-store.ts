@@ -1,4 +1,4 @@
-import { requireNonBlank } from '@postdot/core'
+import { readActedThrough, requireNonBlank, type ActedThrough } from '@postdot/core'
 
 import type { DatabaseHandle } from '../client'
 import { parseSourceContent } from './content-codec'
@@ -24,6 +24,8 @@ export interface ProjectActivityEntry {
     readonly id: string
     readonly actorId: string
     readonly actorName: string
+    /** The agent, key or client that acted for this person, when one did. */
+    readonly via: ActedThrough | null
     readonly action: string
     readonly entityType: string
     readonly entityId: string
@@ -68,6 +70,8 @@ interface ActivityRow {
     readonly entityId: string
     readonly metadataJson: string | null
     readonly createdAt: number
+    readonly viaKind: string | null
+    readonly viaName: string | null
 }
 
 const kindPatterns: Readonly<Record<ProjectActivityKind, string>> = {
@@ -86,7 +90,9 @@ const activityColumns = `
     e."entity_type" as entityType,
     e."entity_id" as entityId,
     e."metadata_json" as metadataJson,
-    e."created_at" as createdAt`
+    e."created_at" as createdAt,
+    e."via_kind" as viaKind,
+    e."via_name" as viaName`
 
 export function createProjectActivityStore(
     database: DatabaseHandle,
@@ -255,6 +261,7 @@ export function createProjectActivityStore(
                     id: row.id,
                     actorId: row.actorId,
                     actorName: row.actorName?.trim() || row.actorId,
+                    via: readActedThrough(row.viaKind, row.viaName),
                     action: row.action,
                     entityType: row.entityType,
                     entityId: row.entityId,

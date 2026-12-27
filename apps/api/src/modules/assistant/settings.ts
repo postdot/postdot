@@ -27,6 +27,10 @@ export const assistantProviderKinds = [
     'anthropic',
     'google',
     'openrouter',
+    'opencode',
+    'opencode-go',
+    'mistral',
+    'meta',
 ] as const
 export type AssistantProviderKind = (typeof assistantProviderKinds)[number]
 
@@ -78,6 +82,10 @@ export const assistantProviderKindSchema = Type.Union([
     Type.Literal('anthropic'),
     Type.Literal('google'),
     Type.Literal('openrouter'),
+    Type.Literal('opencode'),
+    Type.Literal('opencode-go'),
+    Type.Literal('mistral'),
+    Type.Literal('meta'),
 ])
 
 export const assistantModelSchema = Type.Object({
@@ -293,6 +301,7 @@ export class AssistantSettingsError extends Error {
             | 'missing_fields'
             | 'invalid_base_url'
             | 'missing_api_key'
+            | 'refused_model'
             | 'connection_missing'
             | 'too_many_connections',
         message: string

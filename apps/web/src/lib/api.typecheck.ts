@@ -18,6 +18,7 @@ import type {
     ProviderApplicationUpdateInput,
     UserApiKey,
     UserApiKeyCapability,
+    UserApiKeyRights,
     InstanceBootstrapResult,
     InstanceSetupStatus,
     AccessSummary,
@@ -46,6 +47,7 @@ import type {
     WorkspaceSummary,
     WorkspaceTeamMember,
 } from '@postdot/client'
+import type { AgentAutonomy } from '@postdot/core'
 
 import type { api } from './api'
 
@@ -267,6 +269,7 @@ export type InferredUserApiKeyContracts = [
         Equal<
             UserApiKeyCapability,
             | 'project:read'
+            | 'publication:draft'
             | 'publication:manage'
             | 'publication:dispatch'
             | 'publication:record'
@@ -311,7 +314,7 @@ export type InferredUserApiKeyContracts = [
                 name: string | undefined,
                 projectIds: readonly string[] | null,
                 expiresAt?: number | null,
-                actionAccess?: readonly UserApiKeyCapability[] | null,
+                rights?: UserApiKeyRights,
                 quickStart?: { readonly agent: string },
             ]
         >
@@ -323,6 +326,8 @@ export type InferredUserApiKeyContracts = [
                 readonly name?: string
                 readonly projectIds?: readonly string[] | null
                 readonly expiresAt?: number | null
+                readonly autonomy?: AgentAutonomy
+                readonly administration?: boolean
                 readonly actionAccess?: readonly UserApiKeyCapability[] | null
             }
         >

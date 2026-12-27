@@ -20,6 +20,10 @@ import { defineTransaction } from './client'
 import { createEventJournalStore, parseEventJournalCursor } from './event-journal-store'
 import { parseSourceContent } from './manual-store/content-codec'
 import { summarizeSourceExcerpt } from './manual-store/mappers'
+import {
+    createProjectMemberApprovalPolicyReader,
+    decidesOwnAgents,
+} from './manual-store/project-approval-policy'
 import { jsonEachTextFromSql } from './sql/dialect'
 
 const projectionName = 'in-app-notifications-v1'
@@ -532,6 +536,7 @@ export function createNotificationStore(
         return actorIds
     }
 
+    const loadApprovalPolicy = createProjectMemberApprovalPolicyReader(database)
     const projectTransaction = defineTransaction(
         database,
         async (projectId: string, limit: number): Promise<ProjectNotificationsResult> => {
@@ -558,10 +563,17 @@ export function createNotificationStore(
                 const template = projectNotificationTemplate(event)
                 if (template === null) continue
 
-                const approvalRequesterId =
+                // Whoever asked is not told, except a person whose agent asked and who may decide.
+                const requesterId =
                     template.kind === 'approval_waiting'
                         ? (recipients.find(item => item.id === event.actorId)?.userId ?? null)
                         : null
+                const approvalRequesterId =
+                    requesterId !== null &&
+                    event.via !== null &&
+                    decidesOwnAgents(await loadApprovalPolicy(projectId, requesterId))
+                        ? null
+                        : requesterId
                 // A client decision reaches the member who shared the link and the post's author,
                 // once when they are the same person. The reviewer who decided it has no user.
                 const clientReviewActorIds =

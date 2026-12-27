@@ -35,6 +35,8 @@ function titleOf(action: string) {
             entityId: 'p',
             metadataJson: null,
             createdAt: 0,
+            actorName: null,
+            via: null,
         },
         { timeZone: 'UTC', locale: 'en' }
     ).title

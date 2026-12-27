@@ -3,6 +3,7 @@ import { StrictMode } from 'react'
 import ReactDOM from 'react-dom/client'
 
 import { FirstPagePending } from './components/route-pending-line'
+import { followExtensionPanel } from './lib/extension-panel'
 import { watchInstallation } from './lib/install-app'
 import { router } from './router'
 
@@ -15,6 +16,7 @@ if (!rootElement) {
 }
 
 watchInstallation()
+void followExtensionPanel()
 
 ReactDOM.createRoot(rootElement).render(
     <StrictMode>

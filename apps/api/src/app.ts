@@ -46,7 +46,7 @@ import type {
     InstallationUsageTelemetryStore,
     NotificationEmailStore,
 } from '@postdot/db'
-import { createPersonalNotificationStore } from '@postdot/db'
+import { createPersonalNotificationStore, withRequestAttribution } from '@postdot/db'
 import {
     createManualStore,
     createAnalyticsStore,
@@ -213,6 +213,7 @@ import {
     type DiagnosticsReportService,
 } from './modules/diagnostics/report'
 import type { EmailSettingsService } from './modules/email/settings'
+import { createStudioFrames, studioPersonReader } from './modules/extension/studio-frame'
 import type { GifSearchClient } from './modules/gif/routes'
 import type { GifSettingsService } from './modules/gif/settings'
 import { createHealthRoutes, type HealthRoutesOptions } from './modules/health/routes'
@@ -926,6 +927,8 @@ function createDomainApp({
 
     const app = new Elysia({ name: 'postdot-api' })
         .use(createHttpTracingPlugin(telemetry?.tracing === true))
+        // Every history entry of one request can say which agent acted for the person.
+        .wrap(handle => request => withRequestAttribution(() => handle(request)))
         .use(createClientIpPolicy(trustedProxies))
         .use(createResponseCompression())
         .use(createHttpPolicy(async (request): Promise<Response> => app.handle(request)))
@@ -1218,6 +1221,15 @@ function createDomainApp({
                     }),
                 browserReadiness,
                 lentTabs,
+                extension: {
+                    frames: createStudioFrames({
+                        store: resolvedOAuth,
+                        secret: oauthSecurity.cookieSecret,
+                        personOf: studioPersonReader(auth),
+                    }),
+                    ...(accountOrigins?.[0] === undefined ? {} : { studioUrl: accountOrigins[0] }),
+                    secure: oauthSecurity.issuer?.startsWith('https:') === true,
+                },
                 browserAccess: resolvedBrowserAccess,
                 browserQueue: resolvedBrowserQueue,
                 ...(browserAccessSettings === undefined ? {} : { browserAccessSettings }),

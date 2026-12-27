@@ -5,6 +5,7 @@ export const automaticExecutionAuditActions = {
     deferred: 'publication.execution.deferred',
     retryScheduled: 'publication.execution.retry_scheduled',
     failed: 'publication.execution.failed',
+    late: 'publication.late',
     ambiguous: 'publication.execution.ambiguous',
     claimRecovered: 'publication.execution.claim_recovered',
     ambiguityRecovered: 'publication.execution.ambiguity_recovered',

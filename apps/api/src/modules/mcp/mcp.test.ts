@@ -98,7 +98,11 @@ async function setup(options: Parameters<typeof createFixture>[0] = {}) {
         ((await (await json('/api/projects', { name })).json()) as { project: { id: string } })
             .project.id
     const apiKey = async (body: Record<string, unknown>) =>
-        ((await (await json('/api/api-keys', body)).json()) as { token: string }).token
+        (
+            (await (await json('/api/api-keys', { actionAccess: null, ...body })).json()) as {
+                token: string
+            }
+        ).token
     return { ...fixture, json, project, apiKey }
 }
 
@@ -735,12 +739,14 @@ describe('MCP endpoint', () => {
             expect(hidden.isError).toBe(true)
             expect(textOf(hidden)).toContain('not_found')
             // A tool the key lacks is not callable even by name.
-            await expect(
-                reader.client.callTool({
-                    name: 'create_project_channel',
-                    arguments: { projectId: first, name: 'Nope' },
-                })
-            ).rejects.toThrow()
+            expect(
+                textOf(
+                    await reader.client.callTool({
+                        name: 'create_project_channel',
+                        arguments: { projectId: first, name: 'Nope' },
+                    })
+                )
+            ).toContain('channel:manage')
             await reader.client.close()
 
             const full = await connect(f.app, await f.apiKey({ name: 'Full', projectIds: null }))
@@ -1180,12 +1186,14 @@ describe('MCP endpoint', () => {
                 upgradeAvailable: true,
             })
 
-            await expect(
-                reader.client.callTool({
-                    name: 'upgrade_channel_profile',
-                    arguments: { projectId, channelId: channel.id, confirm: true },
-                })
-            ).rejects.toThrow()
+            expect(
+                textOf(
+                    await reader.client.callTool({
+                        name: 'upgrade_channel_profile',
+                        arguments: { projectId, channelId: channel.id, confirm: true },
+                    })
+                )
+            ).toContain('channel:manage')
             await reader.client.close()
 
             const manager = await connect(
@@ -1647,7 +1655,7 @@ it('lists the everyday tools and lets an agent find and run the others with the 
             arguments: { name: 'rename_project', arguments: { projectId: first, name: 'No' } },
         })
         expect(beyond.isError).toBe(true)
-        expect(textOf(beyond)).toContain('Unknown tool rename_project')
+        expect(textOf(beyond)).toContain('project:manage')
         await reader.client.close()
         await full.client.close()
     } finally {

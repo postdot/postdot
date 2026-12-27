@@ -1,4 +1,7 @@
+import { latePostErrorMessage } from '@postdot/core/late-posts'
+
 import { translate, type MessageKey, type MobileLocale } from './i18n'
+import { studioKey, studioMessage } from './studio-messages'
 
 /**
  * Canonical failure sentences the summaries carry today, keyed by a stable
@@ -43,6 +46,8 @@ export function localizedPublicationFailure(
     if (message === null || message === undefined) return null
     const text = message.trim()
     if (text.length === 0) return null
+    if (text === latePostErrorMessage)
+        return studioMessage(locale, studioKey('post_late_message'), {}, String)
     const key = failureKeyByMessage.get(text)
     return key === undefined ? text : translate(locale, key)
 }

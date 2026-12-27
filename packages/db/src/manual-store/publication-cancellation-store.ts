@@ -94,7 +94,7 @@ export function createPublicationCancellationStore(
             updated_at = ?2
         where project_id = ?3
           and id = ?4
-          and state = 'scheduled'
+          and state in ('scheduled', 'failed')
           and updated_at = ?5
     `)
 

@@ -11,6 +11,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 
+import { actedByLabel } from '@/components/agent-autonomy-choice'
 import { DateTimePicker } from '@/components/date-time-picker'
 import { ChannelAvatar } from '@/components/identity-visuals'
 import { PublicationReviewLinkAction } from '@/components/publication-review-links'
@@ -222,6 +223,16 @@ function PublicationApprovalRequestRow({
                                 ),
                             })}
                         </span>
+                        {request.requestedByName === '' ? null : (
+                            <span dir="auto">
+                                {m.approval_requests_asked_by_label({
+                                    name: actedByLabel(
+                                        request.requestedByName,
+                                        request.requestedVia
+                                    ),
+                                })}
+                            </span>
+                        )}
                         {overdue ? (
                             <StatusText tone="attention">
                                 {m.approval_requests_time_passed()}

@@ -5,6 +5,7 @@ import {
     type Channel,
 } from '@postdot/core'
 
+import { createAuditEventWriter } from '../acting-through'
 import { defineTransaction, recordDatabaseCommitProject, type DatabaseHandle } from '../client'
 import { toChannel } from './project-channel-mappers'
 import type { ActorRow, ChannelRow } from './rows'
@@ -256,29 +257,7 @@ export function createChannelLifecycleStore(
             select image_url from channels where image_url is not null
         )
     `)
-    const insertAuditEventStatement = sql.statement<
-        void,
-        [
-            id: string,
-            projectId: string,
-            actorId: string,
-            action: string,
-            entityId: string,
-            metadataJson: string | null,
-            createdAt: number,
-        ]
-    >(`
-        insert into audit_events (
-            id,
-            project_id,
-            actor_id,
-            action,
-            entity_type,
-            entity_id,
-            metadata_json,
-            created_at
-        ) values (?1, ?2, ?3, ?4, 'channel', ?5, ?6, ?7)
-    `)
+    const insertAuditEventStatement = createAuditEventWriter(sql)
 
     const renameChannelTransaction = defineTransaction(
         database,
@@ -313,6 +292,7 @@ export function createChannelLifecycleStore(
                 input.projectId,
                 actor.id,
                 'channel.renamed',
+                'channel',
                 input.channelId,
                 JSON.stringify({ from: row.name, to: name, revision: row.revision + 1 }),
                 timestamp
@@ -360,6 +340,7 @@ export function createChannelLifecycleStore(
                 input.projectId,
                 actor.id,
                 'channel.archived',
+                'channel',
                 input.channelId,
                 JSON.stringify({ revision: row.revision + 1, archivedAt: timestamp }),
                 timestamp
@@ -407,6 +388,7 @@ export function createChannelLifecycleStore(
                 input.projectId,
                 actor.id,
                 'channel.restored',
+                'channel',
                 input.channelId,
                 JSON.stringify({ revision: row.revision + 1 }),
                 timestamp
@@ -471,6 +453,7 @@ export function createChannelLifecycleStore(
                 input.projectId,
                 actor.id,
                 'channel.deleted',
+                'channel',
                 input.channelId,
                 JSON.stringify({ revision: row.revision }),
                 timestamp

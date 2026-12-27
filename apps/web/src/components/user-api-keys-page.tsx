@@ -51,6 +51,7 @@ import { MenuDotsVerticalIcon } from '@solar-icons/react/linear/menu-dots-vertic
 import { TrashBinMinimalisticIcon } from '@solar-icons/react/linear/trash-bin-minimalistic'
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 
+import { rightsLabel } from '@/components/agent-autonomy-choice'
 import { useAgentConnect } from '@/components/agent-connect'
 import { EmptyState } from '@/components/empty-state'
 import { ScrollRegion } from '@/components/scroll-region'
@@ -66,8 +67,12 @@ import {
 } from '@/components/settings-layout'
 import {
     ApiKeyActionAccessFieldset,
+    areRightsComplete,
     capabilityLabel,
-    type ActionScope,
+    newKeyRights,
+    rightsOfKey,
+    rightsToSend,
+    type KeyRights,
     type KeyScope,
 } from '@/components/user-api-keys-actions'
 import {
@@ -161,12 +166,10 @@ export function ApiKeyDetails({
         )
     const actionsFact =
         apiKey.actionAccess === 'all' ? (
-            <MetaFactWithTip label={m.api_keys_capability_all_chip()} />
+            <MetaFactWithTip label={rightsLabel(apiKey.actionAccess)} />
         ) : (
             <MetaFactWithTip
-                label={m.api_keys_capability_limited_chip({
-                    count: apiKey.actionAccess.length,
-                })}
+                label={rightsLabel(apiKey.actionAccess)}
                 tip={m.api_keys_action_access_summary({
                     actions: apiKey.actionAccess.map(capabilityLabel).join(', '),
                 })}
@@ -222,9 +225,7 @@ export function GrantDetails({
                     tip={grant.projectIds.map(id => projectNames.get(id) ?? id).join(', ')}
                 />
                 <ChipWithTip
-                    label={m.api_keys_capability_limited_chip({
-                        count: grant.capabilities.length,
-                    })}
+                    label={rightsLabel(grant.capabilities)}
                     tip={grant.capabilities
                         .map(capability => capabilityLabel(capability as UserApiKeyCapability))
                         .join(', ')}
@@ -253,8 +254,7 @@ export function UserApiKeysPage() {
     const [name, setName] = useState('')
     const [scope, setScope] = useState<KeyScope>('all')
     const [selectedProjectIds, setSelectedProjectIds] = useState<string[]>([])
-    const [actionScope, setActionScope] = useState<ActionScope>('all')
-    const [selectedCapabilities, setSelectedCapabilities] = useState<UserApiKeyCapability[]>([])
+    const [rights, setRights] = useState<KeyRights>(newKeyRights)
     const [expirationDays, setExpirationDays] = useState('180')
     const [createdKey, setCreatedKey] = useState<{ name: string; token: string } | null>(null)
     const [keyToRevoke, setKeyToRevoke] = useState<UserApiKey | null>(null)
@@ -331,8 +331,7 @@ export function UserApiKeysPage() {
         setName('')
         setScope('all')
         setSelectedProjectIds([])
-        setActionScope('all')
-        setSelectedCapabilities([])
+        setRights(newKeyRights)
         setExpirationDays('180')
     }
 
@@ -340,7 +339,7 @@ export function UserApiKeysPage() {
         event.preventDefault()
         if (
             (scope === 'selected' && selectedProjectIds.length === 0) ||
-            (actionScope === 'selected' && selectedCapabilities.length === 0)
+            !areRightsComplete(rights)
         ) {
             return
         }
@@ -351,7 +350,7 @@ export function UserApiKeysPage() {
                 normalizedName || undefined,
                 scope === 'all' ? null : selectedProjectIds,
                 Date.now() + Number(expirationDays) * millisecondsPerDay,
-                actionScope === 'all' ? null : selectedCapabilities
+                rightsToSend(rights)
             )
             setCreatedKey({ name: response.key.name, token: response.token })
             setKeys(current => (current === null ? current : [response.key, ...current]))
@@ -383,24 +382,18 @@ export function UserApiKeysPage() {
     function beginEditActions(key: UserApiKey) {
         setError(null)
         setKeyToEditActions(key)
-        setActionScope(key.actionAccess === 'all' ? 'all' : 'selected')
-        setSelectedCapabilities(key.actionAccess === 'all' ? [] : [...key.actionAccess])
+        setRights(rightsOfKey(key))
     }
 
     async function handleUpdateActions(event: FormEvent<HTMLFormElement>) {
         event.preventDefault()
-        if (
-            keyToEditActions === null ||
-            (actionScope === 'selected' && selectedCapabilities.length === 0)
-        ) {
+        if (keyToEditActions === null || !areRightsComplete(rights)) {
             return
         }
 
         const keyId = keyToEditActions.id
         await runAction(async () => {
-            const response = await api.updateUserApiKey(keyId, {
-                actionAccess: actionScope === 'all' ? null : selectedCapabilities,
-            })
+            const response = await api.updateUserApiKey(keyId, rightsToSend(rights))
             setKeys(current => current?.map(key => (key.id === keyId ? response.key : key)) ?? null)
             setKeyToEditActions(null)
         })
@@ -802,12 +795,9 @@ export function UserApiKeysPage() {
 
                             <ApiKeyActionAccessFieldset
                                 isInstanceAdmin={isInstanceAdmin}
-                                name="create"
                                 projectScope={scope}
-                                scope={actionScope}
-                                selectedCapabilities={selectedCapabilities}
-                                onScopeChange={setActionScope}
-                                onCapabilitiesChange={setSelectedCapabilities}
+                                rights={rights}
+                                onChange={setRights}
                             />
 
                             <Field className="gap-1.5">
@@ -847,8 +837,7 @@ export function UserApiKeysPage() {
                                 disabled={
                                     pending ||
                                     (scope === 'selected' && selectedProjectIds.length === 0) ||
-                                    (actionScope === 'selected' &&
-                                        selectedCapabilities.length === 0)
+                                    !areRightsComplete(rights)
                                 }>
                                 <AddIcon aria-hidden="true" />
                                 {m.api_keys_create()}
@@ -884,14 +873,11 @@ export function UserApiKeysPage() {
                             rootClassName="flex min-h-0 flex-1 flex-col">
                             <ApiKeyActionAccessFieldset
                                 isInstanceAdmin={isInstanceAdmin}
-                                name="edit"
                                 projectScope={
                                     keyToEditActions?.projectAccess === 'all' ? 'all' : 'selected'
                                 }
-                                scope={actionScope}
-                                selectedCapabilities={selectedCapabilities}
-                                onScopeChange={setActionScope}
-                                onCapabilitiesChange={setSelectedCapabilities}
+                                rights={rights}
+                                onChange={setRights}
                             />
                         </ScrollRegion>
                         <DialogFooter className="shrink-0">
@@ -902,13 +888,7 @@ export function UserApiKeysPage() {
                                 onClick={() => setKeyToEditActions(null)}>
                                 {m.common_cancel()}
                             </Button>
-                            <Button
-                                type="submit"
-                                disabled={
-                                    pending ||
-                                    (actionScope === 'selected' &&
-                                        selectedCapabilities.length === 0)
-                                }>
+                            <Button type="submit" disabled={pending || !areRightsComplete(rights)}>
                                 {m.api_keys_save_actions()}
                             </Button>
                         </DialogFooter>

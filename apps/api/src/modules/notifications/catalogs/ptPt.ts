@@ -11,6 +11,12 @@ export const catalogPortugalPortuguese: LocaleText = {
         body: '{post} em {channel} não pôde ser publicada.',
         genericBody: 'Uma publicação não pôde ser publicada.',
     },
+    publication_late: {
+        title: 'Não publicada, demasiado tarde',
+        body: '{post} ({channel}): A hora passou há mais tempo do que este projeto permite. Publique agora, escolha outra hora ou cancele.',
+        genericBody:
+            'A hora passou há mais tempo do que este projeto permite. Publique agora, escolha outra hora ou cancele.',
+    },
     manual_due: {
         title: 'Publicação pronta',
         body: '{post} em {channel} está pronta. Publique-a à mão agora.',

@@ -1,6 +1,7 @@
 import { Option, type Command } from 'commander'
 
 import {
+    actedBy,
     CliError,
     output,
     positiveInteger,
@@ -196,7 +197,7 @@ export function registerProjectOperations(program: Command) {
                 commandAt(
                     program,
                     'projects policy set',
-                    'Let editors remove published posts from Postdot, or stop them. The platform copy always stays.'
+                    'Change the project policy: how late a planned post may still leave, and whether editors remove published posts from Postdot.'
                 )
             )
         )
@@ -204,17 +205,38 @@ export function registerProjectOperations(program: Command) {
             new Option(
                 '--editors-remove-published <state>',
                 'Whether editors can remove posts with a published channel from Postdot'
-            )
-                .choices(['on', 'off'])
-                .makeOptionMandatory()
+            ).choices(['on', 'off'])
         )
-        runOperation<{ editorsRemovePublished: 'on' | 'off' }>(
+        command.option(
+            '--late-limit <minutes|always>',
+            'How many minutes after its time a post may still leave; later it waits for a person. always publishes it however late it is',
+            (value: string) => (value === 'always' ? value : positiveInteger(value))
+        )
+        runOperation<{ editorsRemovePublished?: 'on' | 'off'; lateLimit?: number | 'always' }>(
             command,
             'project',
-            ({ client, projectId, options }) =>
-                client.api.projects({ projectId }).policy.put({
-                    editorsCanRemovePublishedPosts: options.editorsRemovePublished === 'on',
+            ({ client, projectId, options }) => {
+                if (options.editorsRemovePublished === undefined && options.lateLimit === undefined)
+                    throw new CliError(
+                        'Specify --late-limit or --editors-remove-published.',
+                        'invalid_input',
+                        2
+                    )
+                return client.api.projects({ projectId }).policy.put({
+                    ...(options.editorsRemovePublished === undefined
+                        ? {}
+                        : {
+                              editorsCanRemovePublishedPosts:
+                                  options.editorsRemovePublished === 'on',
+                          }),
+                    ...(options.lateLimit === undefined
+                        ? {}
+                        : {
+                              latePostLimitMinutes:
+                                  options.lateLimit === 'always' ? null : options.lateLimit,
+                          }),
                 })
+            }
         )
     }
     {
@@ -746,7 +768,7 @@ export function registerProjectOperations(program: Command) {
             const lines = body.entries.map(entry =>
                 [
                     new Date(entry.createdAt).toISOString(),
-                    entry.actorName,
+                    actedBy(entry.actorName, entry.via),
                     entry.action,
                     entry.postTitle ?? entry.postId ?? '',
                     entry.channelName ?? '',

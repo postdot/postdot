@@ -15,6 +15,7 @@ import {
     readKeysAndAgents,
     revokeGrant,
     revokeKey,
+    rightsWords,
     type ApiKey,
     type Grant,
     type Reach,
@@ -56,9 +57,7 @@ export function ApiKeysScreen({ onClose }: { readonly onClose: () => void }) {
             projects === 'all'
                 ? say('api_keys_scope_all')
                 : say('api_keys_scope_selected_chip', { count: projects.length }),
-            actions === 'all'
-                ? say('api_keys_capability_all_chip')
-                : say('api_keys_capability_limited_chip', { count: actions.length }),
+            ...rightsWords(actions).map(word => say(word)),
         ])
     const lastUse = ({ lastUsedAt, lastClient }: Pick<ApiKey, 'lastUsedAt' | 'lastClient'>) =>
         lastUsedAt === null

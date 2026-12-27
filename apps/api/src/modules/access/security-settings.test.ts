@@ -218,7 +218,7 @@ describe('installation security policy and two-factor enforcement', () => {
                 new Request(`${baseURL}/api/api-keys`, {
                     method: 'POST',
                     headers: { 'content-type': 'application/json', cookie: memberCookie },
-                    body: JSON.stringify({ name: 'Automation key' }),
+                    body: JSON.stringify({ actionAccess: null, name: 'Automation key' }),
                 })
             )
             expect(keyResponse.status).toBe(201)
@@ -366,7 +366,7 @@ describe('installation security policy and two-factor enforcement', () => {
                 new Request(`${baseURL}/api/api-keys`, {
                     method: 'POST',
                     headers: { 'content-type': 'application/json', cookie: adminCookie },
-                    body: JSON.stringify({ name: 'Admin MCP key' }),
+                    body: JSON.stringify({ actionAccess: null, name: 'Admin MCP key' }),
                 })
             )
             const adminToken = ((await adminKeyResponse.json()) as { token: string }).token
@@ -375,7 +375,7 @@ describe('installation security policy and two-factor enforcement', () => {
                 new Request(`${baseURL}/api/api-keys`, {
                     method: 'POST',
                     headers: { 'content-type': 'application/json', cookie: memberCookie },
-                    body: JSON.stringify({ name: 'Member MCP key' }),
+                    body: JSON.stringify({ actionAccess: null, name: 'Member MCP key' }),
                 })
             )
             const memberToken = ((await memberKeyResponse.json()) as { token: string }).token

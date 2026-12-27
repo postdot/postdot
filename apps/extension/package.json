@@ -2,11 +2,12 @@
     "name": "@postdot/extension",
     "version": "0.1.0",
     "private": true,
-    "description": "Postdot in the browser: keep a page, a selection or a picture as a draft",
+    "description": "Postdot in the browser: Studio beside a page, where the Assistant works with you",
     "license": "AGPL-3.0-only",
     "type": "module",
     "scripts": {
         "build": "bun run --bun vite build --configLoader native",
+        "build:firefox": "bun run --bun vite build --configLoader native --mode firefox",
         "dev": "bun run --bun vite build --configLoader native --watch",
         "lint": "bun lint --deny-warnings .",
         "lint:fix": "bun lint --fix .",
@@ -14,7 +15,7 @@
         "format:fix": "bun fmt --write .",
         "typecheck": "tsc --noEmit",
         "test": "bun test --timeout 30000",
-        "clean": "rimraf dist .turbo"
+        "clean": "rimraf dist dist-firefox .turbo"
     },
     "dependencies": {
         "@iconify/react": "6.0.5",

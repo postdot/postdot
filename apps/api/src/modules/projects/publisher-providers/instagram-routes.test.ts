@@ -243,7 +243,11 @@ test('Instagram authorization cannot be started by an automation key', async () 
     try {
         const response = await f.request('/api/api-keys', f.owner.cookie, {
             method: 'POST',
-            body: JSON.stringify({ name: 'Automation', projectIds: [f.projectId] }),
+            body: JSON.stringify({
+                actionAccess: null,
+                name: 'Automation',
+                projectIds: [f.projectId],
+            }),
         })
         expect(response.status).toBe(201)
         const { token } = (await response.json()) as { token: string }

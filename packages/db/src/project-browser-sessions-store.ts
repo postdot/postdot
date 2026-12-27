@@ -1,5 +1,6 @@
 import { randomBytes, randomUUID } from 'node:crypto'
 
+import { createAuditEventWriter } from './acting-through'
 import type { DatabaseHandle } from './client'
 import type { SecretCipher } from './encrypted-secret-crypto'
 
@@ -202,14 +203,7 @@ export function createProjectBrowserSessionsStore(
         insert into actors (id, project_id, kind, subject_id, display_name, created_at, updated_at)
         values (?1, ?2, 'human', ?3, ?4, ?5, ?6)
     `)
-    const insertAuditEvent = sql.statement<
-        void,
-        [string, string, string, string, string, string, string, number]
-    >(`
-        insert into audit_events
-            (id, project_id, actor_id, action, entity_type, entity_id, metadata_json, created_at)
-        values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
-    `)
+    const insertAuditEvent = createAuditEventWriter(sql)
 
     async function read(projectId: string, name: string): Promise<ProjectBrowserSessionKey | null> {
         const row = await readStatement.get(projectId, name)

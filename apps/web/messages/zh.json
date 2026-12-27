@@ -1877,23 +1877,6 @@
             }
         }
     ],
-    "api_keys_capability_all_chip": "所有操作",
-    "api_keys_capability_limited_chip": [
-        {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural",
-                "local c = count: number numberingSystem=latn"
-            ],
-            "selectors": ["countPlural"],
-            "match": {
-                "countPlural=one": "1 项操作",
-                "countPlural=other": "{c} 项操作"
-            }
-        }
-    ],
-    "api_keys_action_access": "操作",
-    "api_keys_action_access_all": "我的账户可用的全部操作",
     "api_keys_action_access_selected": "仅所选操作",
     "api_keys_action_access_summary": "限于：{actions}",
     "api_keys_action_read_project": "读取项目数据",
@@ -1949,9 +1932,8 @@
     "oauth_consent_revoke_hint": "你可以随时撤销此连接，入口在",
     "oauth_consent_projects": "项目",
     "oauth_consent_projects_help": "请至少选择一个项目。",
+    "oauth_consent_project_refused_error": "你不是 {project} 的成员。请选择其他项目。",
     "oauth_consent_actions": "所选项目中的操作",
-    "oauth_consent_publish": "允许它替你发布",
-    "oauth_consent_publish_description": "默认关闭。此连接可读取你的项目、准备和编辑草稿；在你开启前，它不能发布、排期或调整已排期内容。",
     "oauth_consent_approve": "允许连接",
     "oauth_consent_deny": "拒绝",
     "oauth_consent_unavailable_title": "此请求已不可用",
@@ -1995,8 +1977,6 @@
     "agent_connect_description": "大约一分钟即可把助手连接到 Postdot。",
     "agent_connect_pick_agent": "选择智能体",
     "agent_connect_choose_first": "请先选择智能体再继续。",
-    "agent_connect_allow_publishing": "高级：允许它替你发布",
-    "agent_connect_allow_publishing_description": "默认关闭。此密钥可读取你的项目、准备和编辑草稿；在你开启前，它不能发布、排期或调整已排期内容。",
     "agent_connect_prompt_label": "粘贴到你的智能体中",
     "agent_connect_show_full_prompt": "显示完整提示词",
     "agent_connect_hide_full_prompt": "隐藏密钥",
@@ -4356,6 +4336,10 @@
     "assistant_suggest_attention_label": "有什么需要我处理？",
     "assistant_suggest_best_label": "本月哪些帖子效果最好？",
     "assistant_suggest_draft_label": "用我最新的想法写一篇草稿",
+    "assistant_empty_page_title": "需要我在 {site} 上做什么？",
+    "assistant_suggest_page_write_label": "在这个页面上写一篇帖子",
+    "assistant_suggest_page_reply_label": "回复这里的最后一条消息",
+    "assistant_suggest_page_draft_label": "用这个页面写一份草稿",
     "assistant_suggestions_label": "建议",
     "assistant_placeholder": "写下消息",
     "assistant_send": "发送",
@@ -4417,6 +4401,8 @@
     "assistant_settings_api_key_saved": "已保存，留空则保持不变",
     "assistant_settings_api_key_hint": "加密存储，之后不会再次显示。",
     "assistant_settings_api_key_hint_server": "仅当服务器要求时填写。",
+    "assistant_settings_mistral_key_hint": "Mistral 的 Pro、Max 和 Team 套餐包含每月 API 额度，Postdot 使用的就是这份额度。",
+    "assistant_settings_meta_key_hint": "请使用按量付费的密钥。Meta 规定 Muse Code 订阅的密钥只能用于 Muse Code。",
     "assistant_settings_api_key_remove": "移除已保存的密钥",
     "assistant_settings_context": "上下文预算（token）",
     "assistant_settings_context_hint": "长对话会被摘要以保持在预算内。留空则使用 32000。",
@@ -4439,6 +4425,7 @@
     "assistant_settings_error_model": "请选择助手使用的模型。",
     "assistant_settings_error_base_url": "请输入完整的服务器地址，例如 http://ollama:11434/v1。",
     "assistant_settings_error_api_key": "此服务商需要 API 密钥。",
+    "assistant_settings_error_opencode_free": "OpenCode 的免费模型仅供其自家应用使用。请选择付费模型，或使用 OpenCode Go。",
     "assistant_action_mark_published": "标记为已发布",
     "assistant_action_retry_failed": "重试失败的发布内容",
     "assistant_action_delete_draft": "删除草稿",
@@ -4626,6 +4613,9 @@
     "assistant_search_models": "搜索模型",
     "assistant_models_no_results": "没有匹配的模型",
     "assistant_model_free": "免费",
+    "assistant_model_trains_label": "可能会用你发送的内容进行训练",
+    "assistant_model_regions_label": "部分国家或地区不可用",
+    "assistant_model_price_label": "每百万 token：输入 {input}，输出 {output}",
     "assistant_manage_models": "管理模型",
     "assistant_add_connection": "添加连接",
     "assistant_manage_models_failed": "无法加载服务商连接。",
@@ -5331,6 +5321,10 @@
     "assistant_action_browser_click": "在浏览器中点击",
     "assistant_action_browser_press": "在浏览器中按键",
     "assistant_action_browser_type": "在浏览器中输入",
+    "assistant_action_tab_read_label": "读取页面",
+    "assistant_action_tab_open_label": "打开网站的页面",
+    "assistant_action_tab_write_label": "在页面上书写",
+    "assistant_action_tab_press_label": "按下页面上的按钮",
     "assistant_browser_target_submit_button": "提交按钮",
     "assistant_browser_target_submit_input": "提交输入框",
     "assistant_browser_target_enter_form": "在表单字段中按回车",
@@ -5530,7 +5524,10 @@
                 "local c = count: number numberingSystem=latn"
             ],
             "selectors": ["countPlural"],
-            "match": { "countPlural=one": "1 个项目", "countPlural=other": "{c} 个项目" }
+            "match": {
+                "countPlural=one": "1 个项目",
+                "countPlural=other": "{c} 个项目"
+            }
         }
     ],
     "projects_home_summary_published_week": "本周已发布 {count} 条",
@@ -6555,5 +6552,25 @@
     "past_posts_remove_network_message": "不会从 {network} 删除任何内容。",
     "past_posts_removed_label": "已移除导入的帖子",
     "past_posts_imported_label": "已导入",
-    "activity_past_posts_imported_message": "已导入过往帖子：{count}"
+    "activity_past_posts_imported_message": "已导入过往帖子：{count}",
+    "agent_autonomy_label": "可以做到哪一步",
+    "agent_autonomy_drafts_label": "仅草稿",
+    "agent_autonomy_drafts_description": "撰写草稿，其余由你决定。",
+    "agent_autonomy_asks_label": "准备并询问",
+    "agent_autonomy_asks_description": "撰写草稿并请求审批。未经审批，不会安排任何内容。",
+    "agent_autonomy_full_label": "安排并发布",
+    "agent_autonomy_full_description": "无需询问，全程完成。",
+    "agent_autonomy_read_label": "只读",
+    "agent_administration_label": "管理",
+    "agent_administration_description": "成员、API 密钥、工作区、安装设置以及永久删除。",
+    "api_keys_action_write_drafts_label": "撰写草稿",
+    "activity_agent_for_person_label": "{agent}（代表{person}）",
+    "approval_requests_asked_by_label": "请求者：{name}",
+    "project_policy_late_label": "延迟的帖子",
+    "project_policy_late_description": "帖子在预定时间之后多久仍可发布，例如服务器曾关闭时。超过这个时间，它会等你处理。",
+    "project_policy_late_always_label": "始终发布",
+    "post_late_label": "太迟了",
+    "post_late_message": "预定时间已过去太久，超出此项目允许的范围。请立即发布、选择新时间或取消。",
+    "post_late_title": "帖子未发布，时间太迟",
+    "notifications_late_label": "太迟了: {channels}"
 }

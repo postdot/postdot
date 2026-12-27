@@ -1877,23 +1877,6 @@
             }
         }
     ],
-    "api_keys_capability_all_chip": "모든 작업",
-    "api_keys_capability_limited_chip": [
-        {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural",
-                "local c = count: number numberingSystem=latn"
-            ],
-            "selectors": ["countPlural"],
-            "match": {
-                "countPlural=one": "작업 1개",
-                "countPlural=other": "작업 {c}개"
-            }
-        }
-    ],
-    "api_keys_action_access": "작업",
-    "api_keys_action_access_all": "내 계정에서 사용할 수 있는 모든 작업",
     "api_keys_action_access_selected": "선택한 작업만",
     "api_keys_action_access_summary": "제한: {actions}",
     "api_keys_action_read_project": "프로젝트 데이터 읽기",
@@ -1949,9 +1932,8 @@
     "oauth_consent_revoke_hint": "이 연결은 다음 위치에서 언제든지 해지할 수 있습니다:",
     "oauth_consent_projects": "프로젝트",
     "oauth_consent_projects_help": "프로젝트를 하나 이상 선택하세요.",
+    "oauth_consent_project_refused_error": "{project}의 멤버가 아닙니다. 다른 프로젝트를 선택하세요.",
     "oauth_consent_actions": "선택한 프로젝트의 작업",
-    "oauth_consent_publish": "대신 게시하도록 허용",
-    "oauth_consent_publish_description": "기본값은 꺼짐입니다. 이 연결은 프로젝트를 읽고 초안을 만들고 편집할 수 있습니다. 켜기 전에는 게시, 예약, 예약된 작업 변경을 할 수 없습니다.",
     "oauth_consent_approve": "연결 허용",
     "oauth_consent_deny": "거부",
     "oauth_consent_unavailable_title": "이 요청은 더 이상 유효하지 않습니다",
@@ -1995,8 +1977,6 @@
     "agent_connect_description": "약 1분이면 어시스턴트를 Postdot에 연결할 수 있습니다.",
     "agent_connect_pick_agent": "에이전트 선택",
     "agent_connect_choose_first": "계속하려면 에이전트를 선택하세요.",
-    "agent_connect_allow_publishing": "고급: 대신 게시하도록 허용",
-    "agent_connect_allow_publishing_description": "기본값은 꺼짐입니다. 이 키는 프로젝트를 읽고 초안을 만들고 편집할 수 있지만, 켜기 전에는 게시, 예약, 예약된 작업 변경을 할 수 없습니다.",
     "agent_connect_prompt_label": "에이전트에 붙여넣을 내용",
     "agent_connect_show_full_prompt": "전체 프롬프트 표시",
     "agent_connect_hide_full_prompt": "키 숨기기",
@@ -4356,6 +4336,10 @@
     "assistant_suggest_attention_label": "내가 확인할 일이 있나요?",
     "assistant_suggest_best_label": "이번 달 가장 반응이 좋은 게시물은?",
     "assistant_suggest_draft_label": "최근 아이디어로 초안을 써 줘",
+    "assistant_empty_page_title": "{site}에서 무엇을 할까요?",
+    "assistant_suggest_page_write_label": "이 페이지에 게시물을 써 줘",
+    "assistant_suggest_page_reply_label": "여기 마지막 메시지에 답장해 줘",
+    "assistant_suggest_page_draft_label": "이 페이지로 초안을 만들어 줘",
     "assistant_suggestions_label": "제안",
     "assistant_placeholder": "메시지 작성",
     "assistant_send": "보내기",
@@ -4417,6 +4401,8 @@
     "assistant_settings_api_key_saved": "저장됨, 유지하려면 비워 두세요",
     "assistant_settings_api_key_hint": "암호화되어 저장되며 다시 표시되지 않습니다.",
     "assistant_settings_api_key_hint_server": "서버에서 요구하는 경우에만 입력하세요.",
+    "assistant_settings_mistral_key_hint": "Mistral의 Pro, Max, Team 요금제에는 월간 API 사용량이 포함되며, Postdot은 이 사용량을 씁니다.",
+    "assistant_settings_meta_key_hint": "사용한 만큼 내는 키를 사용하세요. Meta는 Muse Code 구독 키를 Muse Code 전용으로 제한합니다.",
     "assistant_settings_api_key_remove": "저장된 키 삭제",
     "assistant_settings_context": "컨텍스트 예산(토큰)",
     "assistant_settings_context_hint": "예산을 넘지 않도록 긴 대화는 요약됩니다. 비워 두면 32,000을 사용합니다.",
@@ -4439,6 +4425,7 @@
     "assistant_settings_error_model": "어시스턴트가 사용할 모델을 선택하세요.",
     "assistant_settings_error_base_url": "http://ollama:11434/v1처럼 서버 주소 전체를 입력하세요.",
     "assistant_settings_error_api_key": "이 제공자에는 API 키가 필요합니다.",
+    "assistant_settings_error_opencode_free": "OpenCode의 무료 모델은 OpenCode 앱에서만 쓸 수 있습니다. 유료 모델을 선택하거나 OpenCode Go를 사용하세요.",
     "assistant_action_mark_published": "게시됨으로 표시",
     "assistant_action_retry_failed": "실패한 게시물 다시 시도",
     "assistant_action_delete_draft": "초안 삭제",
@@ -4626,6 +4613,9 @@
     "assistant_search_models": "모델 검색",
     "assistant_models_no_results": "일치하는 모델이 없습니다",
     "assistant_model_free": "무료",
+    "assistant_model_trains_label": "보낸 내용이 학습에 쓰일 수 있음",
+    "assistant_model_regions_label": "일부 국가에서는 사용할 수 없음",
+    "assistant_model_price_label": "토큰 100만 개당 입력 {input}, 출력 {output}",
     "assistant_manage_models": "모델 관리",
     "assistant_add_connection": "연결 추가",
     "assistant_manage_models_failed": "제공자 연결을 불러오지 못했습니다.",
@@ -5331,6 +5321,10 @@
     "assistant_action_browser_click": "브라우저에서 클릭",
     "assistant_action_browser_press": "브라우저에서 키 입력",
     "assistant_action_browser_type": "브라우저에서 입력",
+    "assistant_action_tab_read_label": "페이지 읽기",
+    "assistant_action_tab_open_label": "사이트의 페이지 열기",
+    "assistant_action_tab_write_label": "페이지에 쓰기",
+    "assistant_action_tab_press_label": "페이지의 버튼 누르기",
     "assistant_browser_target_submit_button": "제출 버튼",
     "assistant_browser_target_submit_input": "제출 입력란",
     "assistant_browser_target_enter_form": "양식 항목에서 Enter",
@@ -5530,7 +5524,10 @@
                 "local c = count: number numberingSystem=latn"
             ],
             "selectors": ["countPlural"],
-            "match": { "countPlural=one": "프로젝트 1개", "countPlural=other": "프로젝트 {c}개" }
+            "match": {
+                "countPlural=one": "프로젝트 1개",
+                "countPlural=other": "프로젝트 {c}개"
+            }
         }
     ],
     "projects_home_summary_published_week": "이번 주 {count}개 게시됨",
@@ -6555,5 +6552,25 @@
     "past_posts_remove_network_message": "{network}에서는 아무것도 삭제되지 않습니다.",
     "past_posts_removed_label": "가져온 게시물을 뺐습니다",
     "past_posts_imported_label": "가져옴",
-    "activity_past_posts_imported_message": "지난 게시물 가져옴: {count}"
+    "activity_past_posts_imported_message": "지난 게시물 가져옴: {count}",
+    "agent_autonomy_label": "어디까지 맡길지",
+    "agent_autonomy_drafts_label": "초안만",
+    "agent_autonomy_drafts_description": "초안을 씁니다. 나머지는 직접 결정합니다.",
+    "agent_autonomy_asks_label": "준비하고 확인받기",
+    "agent_autonomy_asks_description": "초안을 쓰고 승인을 요청합니다. 승인 없이는 아무것도 예약되지 않습니다.",
+    "agent_autonomy_full_label": "예약하고 게시",
+    "agent_autonomy_full_description": "묻지 않고 끝까지 진행합니다.",
+    "agent_autonomy_read_label": "읽기 전용",
+    "agent_administration_label": "관리",
+    "agent_administration_description": "사용자, API 키, 작업 공간, 설치 설정, 영구 삭제.",
+    "api_keys_action_write_drafts_label": "초안 작성",
+    "activity_agent_for_person_label": "{agent}({person} 대신)",
+    "approval_requests_asked_by_label": "요청: {name}",
+    "project_policy_late_label": "늦어진 게시물",
+    "project_policy_late_description": "서버가 꺼져 있던 경우처럼 예정 시각이 지난 뒤 얼마까지 게시할지 정합니다. 더 늦으면 결정을 기다립니다.",
+    "project_policy_late_always_label": "항상 게시",
+    "post_late_label": "너무 늦음",
+    "post_late_message": "예정 시각이 이 프로젝트에서 허용하는 시간보다 더 지났습니다. 지금 게시하거나 새 시각을 고르거나 취소하세요.",
+    "post_late_title": "게시되지 않음, 너무 늦음",
+    "notifications_late_label": "너무 늦음: {channels}"
 }

@@ -10,6 +10,7 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useMemo, useState } from 'react'
 
+import { actedByLabel } from '@/components/agent-autonomy-choice'
 import { publicationActivityEntry } from '@/components/publication-activity-timeline'
 import { QueryErrorState } from '@/components/query-error-state'
 import { groupActivity, mergeActivityLines, type ActivityGroup } from '@/lib/activity-groups'
@@ -206,6 +207,9 @@ function ActivityFeedGroup({
                     entityId: entry.entityId,
                     metadataJson: JSON.stringify({ ...entry.metadata, channelName: undefined }),
                     createdAt: entry.createdAt,
+                    // The group already says who.
+                    actorName: null,
+                    via: null,
                 },
                 { timeZone, locale }
             )
@@ -227,7 +231,7 @@ function ActivityFeedGroup({
                         </>
                     ) : null}
                     <span className="text-muted-foreground" dir="auto">
-                        {lead.actorName}
+                        {actedByLabel(lead.actorName, lead.via)}
                     </span>
                 </p>
                 <ul className="mt-0.5 grid gap-0.5 text-muted-foreground">

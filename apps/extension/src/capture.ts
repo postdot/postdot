@@ -1,33 +1,9 @@
 /** What was brought in from a page. All of it was written by that page: text to show, no more. */
 export interface PageCapture {
-    readonly kind: 'page'
-    readonly id: string
-    readonly tabId: number
     readonly title: string
     readonly address: string
     readonly selection: string
-    /** The picture the page shows when it is shared. */
-    readonly picture: string
 }
-
-export interface PictureCapture {
-    readonly kind: 'picture'
-    readonly id: string
-    readonly tabId: number
-    readonly frameId: number
-    readonly source: string
-}
-
-/** The browser keeps extensions out of its own pages and of its store. */
-export interface ClosedCapture {
-    readonly kind: 'closed'
-    readonly id: string
-}
-
-export type Capture = PageCapture | PictureCapture | ClosedCapture
-
-/** Where the worker leaves a capture for the panel of the same window. */
-export const captureKey = (windowId: number) => `capture:${windowId}`
 
 /**
  * Runs inside the page, so it can use nothing declared outside of it.
@@ -51,7 +27,6 @@ export function readPage() {
             document.querySelector('link[rel="canonical"]')?.getAttribute('href') ?? ''
         ),
         selection: getSelection()?.toString() ?? '',
-        picture: absolute(meta('og:image')),
     }
 }
 
@@ -99,21 +74,13 @@ function sharedAddress(address: string, canonical: string): string {
 }
 
 /** Makes a capture of what `readPage` returned, trusting none of it. */
-export function pageCapture(
-    raw: unknown,
-    origin: { readonly id: string; readonly tabId: number; readonly selection?: string }
-): PageCapture {
+export function pageCapture(raw: unknown, selection?: string): PageCapture {
     const page = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<string, unknown>
     return {
-        kind: 'page',
-        id: origin.id,
-        tabId: origin.tabId,
         title: text(page.title, longestTitle).replaceAll('\n', ' '),
         address: sharedAddress(webAddress(page.address), webAddress(page.canonical)),
         // The menu flattens a selection to one line: it only serves when the page gave nothing.
-        selection:
-            text(page.selection, longestSelection) || text(origin.selection, longestSelection),
-        picture: webAddress(page.picture),
+        selection: text(page.selection, longestSelection) || text(selection, longestSelection),
     }
 }
 

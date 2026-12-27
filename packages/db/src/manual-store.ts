@@ -3,6 +3,7 @@ import {
     DomainInvariantError,
     createJob,
     requireNonBlank,
+    type ActedThrough,
     type Channel,
     type ChannelProfileImpactAssessment,
     type ChannelProfileDefinition,
@@ -19,6 +20,7 @@ import {
     type Timestamp,
 } from '@postdot/core'
 
+import { createAuditEventWriter } from './acting-through'
 import type { AssistantDueRunReason } from './assistant-due-store'
 import { createChannelCadenceStore } from './channel-cadence'
 import { recordDatabaseCommitProject, type DatabaseHandle } from './client'
@@ -623,6 +625,10 @@ export interface AuditEvent {
     readonly entityId: string
     readonly metadataJson: string | null
     readonly createdAt: Timestamp
+    /** The person behind the entry; null for what Postdot did by itself. */
+    readonly actorName: string | null
+    /** The agent, key or client that acted for the actor; null for their own hand and old entries. */
+    readonly via: ActedThrough | null
 }
 
 export function createManualStore(database: DatabaseHandle, options: ManualStoreOptions = {}) {
@@ -977,31 +983,7 @@ export function createManualStore(database: DatabaseHandle, options: ManualStore
             updated_at
         ) values (?1, ?2, ?3, 'pending', ?4, ?5, ?5)
     `)
-    const insertAuditEventStatement = sql.statement<
-        void,
-        [
-            id: string,
-            projectId: string,
-            actorId: string,
-            action: string,
-            entityType: string,
-            entityId: string,
-            metadataJson: string | null,
-            createdAt: number,
-        ]
-    >(`
-        insert into audit_events (
-            id,
-            project_id,
-            actor_id,
-            action,
-            entity_type,
-            entity_id,
-            metadata_json,
-            created_at
-        )
-        values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
-    `)
+    const insertAuditEventStatement = createAuditEventWriter(sql)
     const listAuditEventsStatement = sql.statement<
         AuditEventRow,
         [projectId: string, limit: number]
@@ -1013,7 +995,12 @@ export function createManualStore(database: DatabaseHandle, options: ManualStore
                entity_type as entityType,
                entity_id as entityId,
                metadata_json as metadataJson,
-               created_at as createdAt
+               created_at as createdAt,
+               via_kind as viaKind,
+               via_name as viaName,
+               (select display_name from actors
+                 where actors.id = audit_events.actor_id and actors.kind <> 'system'
+               ) as actorName
         from audit_events
         where project_id = ?1
         order by created_at desc, sequence desc

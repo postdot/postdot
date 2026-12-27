@@ -1877,23 +1877,6 @@
             }
         }
     ],
-    "api_keys_capability_all_chip": "ทุกการกระทำ",
-    "api_keys_capability_limited_chip": [
-        {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural",
-                "local c = count: number numberingSystem=latn"
-            ],
-            "selectors": ["countPlural"],
-            "match": {
-                "countPlural=one": "1 การกระทำ",
-                "countPlural=other": "{c} การกระทำ"
-            }
-        }
-    ],
-    "api_keys_action_access": "การกระทำ",
-    "api_keys_action_access_all": "ทุกการกระทำที่บัญชีของฉันมี",
     "api_keys_action_access_selected": "เฉพาะการกระทำที่เลือก",
     "api_keys_action_access_summary": "จำกัดที่: {actions}",
     "api_keys_action_read_project": "อ่านข้อมูลโปรเจกต์",
@@ -1949,9 +1932,8 @@
     "oauth_consent_revoke_hint": "คุณเพิกถอนการเชื่อมต่อนี้ได้ทุกเมื่อใน",
     "oauth_consent_projects": "โปรเจกต์",
     "oauth_consent_projects_help": "เลือกอย่างน้อยหนึ่งโปรเจกต์",
+    "oauth_consent_project_refused_error": "คุณไม่ได้เป็นสมาชิกของ {project} เลือกโปรเจกต์อื่น",
     "oauth_consent_actions": "การกระทำในโปรเจกต์ที่เลือก",
-    "oauth_consent_publish": "อนุญาตให้เผยแพร่แทนคุณ",
-    "oauth_consent_publish_description": "ปิดไว้เป็นค่าเริ่มต้น การเชื่อมต่อนี้อ่านโปรเจกต์และเตรียม แก้ไขฉบับร่างได้ แต่จะเผยแพร่ ตั้งเวลา หรือเลื่อนงานที่ตั้งเวลาไว้ไม่ได้จนกว่าคุณจะเปิด",
     "oauth_consent_approve": "อนุญาตการเชื่อมต่อ",
     "oauth_consent_deny": "ปฏิเสธ",
     "oauth_consent_unavailable_title": "คำขอนี้ไม่พร้อมใช้งานแล้ว",
@@ -1995,8 +1977,6 @@
     "agent_connect_description": "เชื่อมต่อผู้ช่วยกับ Postdot ภายในประมาณหนึ่งนาที",
     "agent_connect_pick_agent": "เลือก agent ของคุณ",
     "agent_connect_choose_first": "เลือก agent เพื่อดำเนินการต่อ",
-    "agent_connect_allow_publishing": "ขั้นสูง: อนุญาตให้เผยแพร่แทนคุณ",
-    "agent_connect_allow_publishing_description": "ปิดไว้เป็นค่าเริ่มต้น คีย์นี้อ่านโปรเจกต์และเตรียม แก้ไขฉบับร่างได้ แต่จะเผยแพร่ ตั้งเวลา หรือเลื่อนงานที่ตั้งเวลาไว้ไม่ได้จนกว่าคุณจะเปิด",
     "agent_connect_prompt_label": "วางข้อความนี้ใน agent ของคุณ",
     "agent_connect_show_full_prompt": "แสดงพรอมป์เต็ม",
     "agent_connect_hide_full_prompt": "ซ่อนคีย์",
@@ -4356,6 +4336,10 @@
     "assistant_suggest_attention_label": "มีอะไรที่ฉันต้องดู",
     "assistant_suggest_best_label": "โพสต์ไหนได้ผลดีที่สุดในเดือนนี้",
     "assistant_suggest_draft_label": "เขียนฉบับร่างจากไอเดียล่าสุดของฉัน",
+    "assistant_empty_page_title": "ให้ฉันทำอะไรบน {site} ดี",
+    "assistant_suggest_page_write_label": "เขียนโพสต์บนหน้านี้",
+    "assistant_suggest_page_reply_label": "ตอบข้อความล่าสุดที่นี่",
+    "assistant_suggest_page_draft_label": "ทำฉบับร่างจากหน้านี้",
     "assistant_suggestions_label": "คำแนะนำ",
     "assistant_placeholder": "เขียนข้อความ",
     "assistant_send": "ส่ง",
@@ -4417,6 +4401,8 @@
     "assistant_settings_api_key_saved": "บันทึกแล้ว เว้นว่างเพื่อเก็บไว้",
     "assistant_settings_api_key_hint": "เก็บแบบเข้ารหัสและไม่แสดงอีก",
     "assistant_settings_api_key_hint_server": "เฉพาะเมื่อเซิร์ฟเวอร์ของคุณขอ",
+    "assistant_settings_mistral_key_hint": "แพ็กเกจ Pro, Max และ Team ของ Mistral มีโควตา API รายเดือน และ Postdot ใช้โควตานั้น",
+    "assistant_settings_meta_key_hint": "ใช้คีย์แบบจ่ายตามการใช้งาน Meta สงวนคีย์ของการสมัครสมาชิก Muse Code ไว้สำหรับ Muse Code เท่านั้น",
     "assistant_settings_api_key_remove": "เอาคีย์ที่บันทึกไว้ออก",
     "assistant_settings_context": "งบประมาณบริบท (โทเคน)",
     "assistant_settings_context_hint": "บทสนทนายาวจะถูกสรุปเพื่อให้อยู่ใต้ค่านี้ เว้นว่างเพื่อใช้ 32,000",
@@ -4439,6 +4425,7 @@
     "assistant_settings_error_model": "เลือกโมเดลที่ผู้ช่วยใช้",
     "assistant_settings_error_base_url": "ใส่ที่อยู่เซิร์ฟเวอร์เต็ม เช่น http://ollama:11434/v1",
     "assistant_settings_error_api_key": "ผู้ให้บริการนี้ต้องใช้คีย์ API",
+    "assistant_settings_error_opencode_free": "OpenCode สงวนโมเดลฟรีไว้สำหรับแอปของตนเอง เลือกโมเดลแบบชำระเงินหรือใช้ OpenCode Go",
     "assistant_action_mark_published": "ทำเครื่องหมายว่าเผยแพร่แล้ว",
     "assistant_action_retry_failed": "ลองการเผยแพร่ที่ล้มเหลวอีกครั้ง",
     "assistant_action_delete_draft": "ลบฉบับร่าง",
@@ -4626,6 +4613,9 @@
     "assistant_search_models": "ค้นโมเดล",
     "assistant_models_no_results": "ไม่พบโมเดลที่ตรงกัน",
     "assistant_model_free": "ฟรี",
+    "assistant_model_trains_label": "อาจนำสิ่งที่คุณส่งไปใช้ฝึกโมเดล",
+    "assistant_model_regions_label": "ไม่มีให้บริการในบางประเทศ",
+    "assistant_model_price_label": "ขาเข้า {input} ขาออก {output} ต่อล้านโทเคน",
     "assistant_manage_models": "จัดการโมเดล",
     "assistant_add_connection": "เพิ่มการเชื่อมต่อ",
     "assistant_manage_models_failed": "โหลดการเชื่อมต่อผู้ให้บริการไม่ได้",
@@ -5331,6 +5321,10 @@
     "assistant_action_browser_click": "คลิกในเบราว์เซอร์",
     "assistant_action_browser_press": "กดปุ่มในเบราว์เซอร์",
     "assistant_action_browser_type": "พิมพ์ในเบราว์เซอร์",
+    "assistant_action_tab_read_label": "อ่านหน้าเว็บ",
+    "assistant_action_tab_open_label": "เปิดหน้าหนึ่งของเว็บไซต์",
+    "assistant_action_tab_write_label": "เขียนบนหน้าเว็บ",
+    "assistant_action_tab_press_label": "กดปุ่มบนหน้าเว็บ",
     "assistant_browser_target_submit_button": "ปุ่มส่ง",
     "assistant_browser_target_submit_input": "ช่องส่ง",
     "assistant_browser_target_enter_form": "กด Enter ในช่องแบบฟอร์ม",
@@ -5530,7 +5524,10 @@
                 "local c = count: number numberingSystem=latn"
             ],
             "selectors": ["countPlural"],
-            "match": { "countPlural=one": "1 โปรเจกต์", "countPlural=other": "{c} โปรเจกต์" }
+            "match": {
+                "countPlural=one": "1 โปรเจกต์",
+                "countPlural=other": "{c} โปรเจกต์"
+            }
         }
     ],
     "projects_home_summary_published_week": "เผยแพร่ {count} รายการในสัปดาห์นี้",
@@ -6555,5 +6552,25 @@
     "past_posts_remove_network_message": "ไม่มีสิ่งใดถูกลบออกจาก {network}",
     "past_posts_removed_label": "นำโพสต์ที่นำเข้าออกแล้ว",
     "past_posts_imported_label": "นำเข้าแล้ว",
-    "activity_past_posts_imported_message": "นำโพสต์เก่าเข้ามาแล้ว: {count}"
+    "activity_past_posts_imported_message": "นำโพสต์เก่าเข้ามาแล้ว: {count}",
+    "agent_autonomy_label": "ให้ทำได้ถึงไหน",
+    "agent_autonomy_drafts_label": "ฉบับร่างเท่านั้น",
+    "agent_autonomy_drafts_description": "เขียนฉบับร่าง ที่เหลือคุณตัดสินใจเอง",
+    "agent_autonomy_asks_label": "เตรียมแล้วขออนุมัติ",
+    "agent_autonomy_asks_description": "เขียนฉบับร่างและขออนุมัติ หากไม่อนุมัติจะไม่มีการตั้งเวลาใด ๆ",
+    "agent_autonomy_full_label": "ตั้งเวลาและเผยแพร่",
+    "agent_autonomy_full_description": "ทำจนเสร็จโดยไม่ถาม",
+    "agent_autonomy_read_label": "อ่านอย่างเดียว",
+    "agent_administration_label": "การดูแลระบบ",
+    "agent_administration_description": "ผู้คน คีย์ API พื้นที่ทำงาน การตั้งค่าการติดตั้ง และการลบถาวร",
+    "api_keys_action_write_drafts_label": "เขียนฉบับร่าง",
+    "activity_agent_for_person_label": "{agent} ในนามของ {person}",
+    "approval_requests_asked_by_label": "ขอโดย {name}",
+    "project_policy_late_label": "โพสต์ที่ล่าช้า",
+    "project_policy_late_description": "หลังเวลาที่ตั้งไว้นานเท่าใดที่โพสต์ยังเผยแพร่ได้ เช่น เมื่อเซิร์ฟเวอร์ปิดอยู่ หากช้ากว่านั้น โพสต์จะรอคุณ",
+    "project_policy_late_always_label": "เผยแพร่เสมอ",
+    "post_late_label": "ช้าเกินไป",
+    "post_late_message": "เลยเวลามานานกว่าที่โปรเจกต์นี้อนุญาต เผยแพร่ตอนนี้ เลือกเวลาใหม่ หรือยกเลิก",
+    "post_late_title": "ไม่ได้เผยแพร่โพสต์ ช้าเกินไป",
+    "notifications_late_label": "ช้าเกินไป: {channels}"
 }

@@ -15,6 +15,8 @@ export function connectionProblem(caught: unknown): StudioMessageKey {
             return studioKey('assistant_settings_error_base_url')
         case 'assistant_missing_api_key':
             return studioKey('assistant_settings_error_api_key')
+        case 'assistant_refused_model':
+            return studioKey('assistant_settings_error_opencode_free')
         case 'assistant_too_many_connections':
             return studioKey('assistant_connection_error_too_many')
         default:

@@ -1,4 +1,4 @@
-// cspell:ignore deepseek
+// cspell:ignore deepseek opencode
 import anthropic from '@iconify-icons/logos/anthropic-icon'
 import deepseek from '@iconify-icons/logos/deepseek-icon'
 import google from '@iconify-icons/logos/google-icon'
@@ -9,7 +9,11 @@ import ollama from '@iconify-icons/logos/ollama'
 import openai from '@iconify-icons/logos/openai-icon'
 import openrouter from '@iconify-icons/logos/openrouter-icon-mono'
 import qwen from '@iconify-icons/logos/qwen-icon'
-import { modelMarkName, type AssistantPickerConnection } from '@postdot/core/assistant-models'
+import {
+    modelMarkName,
+    openCodeMark,
+    type AssistantPickerConnection,
+} from '@postdot/core/assistant-models'
 import { Text, View } from 'react-native'
 import { SvgXml } from 'react-native-svg'
 
@@ -19,7 +23,7 @@ import { SolarIcon } from '../Icon'
 
 type Mark = typeof openai
 
-const svg = ({ body, width = 256, height = 256 }: Mark) =>
+const svg = ({ body, width = 256, height = 256 }: Pick<Mark, 'body' | 'width' | 'height'>) =>
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}">${body}</svg>`
 
 /** The black parts of a mark take the ink of the theme, so they stay visible on dark. */
@@ -41,6 +45,7 @@ const marks = {
     ollama: inked(ollama),
     openai: inked(openai),
     openrouter: inked(openrouter, '#03080a'),
+    opencode: svg(openCodeMark),
     qwen: svg(qwen),
     'x-ai': inked(grok),
 }

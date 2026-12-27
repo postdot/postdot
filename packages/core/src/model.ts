@@ -1,3 +1,4 @@
+import type { ActedThrough } from './acted-through'
 import type { ChannelProfileDefinition } from './channel-profile'
 import {
     DomainInvariantError,
@@ -186,6 +187,8 @@ export interface PublicationApprovalRequest extends ProjectEntity {
     readonly proposedScheduledAt: Timestamp
     readonly state: PublicationApprovalRequestState
     readonly requestedByActorId: string
+    /** The agent, key or client that asked for the requester; null when they asked themselves. */
+    readonly requestedVia: ActedThrough | null
     readonly decidedByActorId: string | null
     readonly decidedAt: Timestamp | null
     readonly scheduledAt: Timestamp | null
@@ -278,6 +281,8 @@ export interface PostComment extends ProjectEntity {
     readonly authorUserId: string | null
     readonly reviewLinkId: string | null
     readonly authorName: string
+    /** The agent, key or client that wrote it for the author. Never shown to outside reviewers. */
+    readonly authorVia: ActedThrough | null
     readonly body: string
     readonly mentionUserIds: readonly string[]
     readonly resolvedAt: Timestamp | null
@@ -441,6 +446,7 @@ export function createPostComment(
         readonly authorUserId?: string | null
         readonly reviewLinkId?: string | null
         readonly authorName: string
+        readonly authorVia?: ActedThrough | null
         readonly body: string
         readonly mentionUserIds?: readonly string[]
     }
@@ -487,6 +493,7 @@ export function createPostComment(
         authorUserId,
         reviewLinkId,
         authorName: requireNonBlank(input.authorName, 'authorName'),
+        authorVia: input.authorVia ?? null,
         body,
         mentionUserIds,
         resolvedAt: null,

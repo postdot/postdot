@@ -1878,23 +1878,6 @@
             }
         }
     ],
-    "api_keys_capability_all_chip": "Tüm eylemler",
-    "api_keys_capability_limited_chip": [
-        {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural",
-                "local c = count: number numberingSystem=latn"
-            ],
-            "selectors": ["countPlural"],
-            "match": {
-                "countPlural=one": "1 eylem",
-                "countPlural=other": "{c} eylem"
-            }
-        }
-    ],
-    "api_keys_action_access": "Eylemler",
-    "api_keys_action_access_all": "Hesabıma açık tüm eylemler",
     "api_keys_action_access_selected": "Yalnızca seçili eylemler",
     "api_keys_action_access_summary": "Şununla sınırlı: {actions}",
     "api_keys_action_read_project": "Proje verilerini oku",
@@ -1950,9 +1933,8 @@
     "oauth_consent_revoke_hint": "Bu bağlantıyı istediğiniz zaman şurada iptal edebilirsiniz",
     "oauth_consent_projects": "Projeler",
     "oauth_consent_projects_help": "En az bir proje seçin.",
+    "oauth_consent_project_refused_error": "{project} projesinin üyesi değilsiniz. Başka bir proje seçin.",
     "oauth_consent_actions": "Seçili projelerdeki eylemler",
-    "oauth_consent_publish": "Sizin adınıza yayınlamasına izin ver",
-    "oauth_consent_publish_description": "Varsayılan kapalı. Projelerinizi okuyabilir, taslak hazırlayıp düzenleyebilir. Açana kadar yayınlayamaz, zamanlayamaz veya planlanmış işi taşıyamaz.",
     "oauth_consent_approve": "Bağlantıya izin ver",
     "oauth_consent_deny": "Reddet",
     "oauth_consent_unavailable_title": "Bu istek artık kullanılamıyor",
@@ -1996,8 +1978,6 @@
     "agent_connect_description": "Bir asistanı yaklaşık bir dakikada Postdot’a bağlayın.",
     "agent_connect_pick_agent": "Ajanınızı seçin",
     "agent_connect_choose_first": "Devam etmek için bir ajan seçin.",
-    "agent_connect_allow_publishing": "Gelişmiş: sizin adınıza yayınlamasına izin ver",
-    "agent_connect_allow_publishing_description": "Varsayılan kapalı. Bu anahtar projelerinizi okuyabilir, taslak hazırlayıp düzenleyebilir. Açana kadar yayınlayamaz, zamanlayamaz veya planlanmış işi taşıyamaz.",
     "agent_connect_prompt_label": "Bunu ajanınıza yapıştırın",
     "agent_connect_show_full_prompt": "Tam istemi göster",
     "agent_connect_hide_full_prompt": "Anahtarı gizle",
@@ -4362,6 +4342,10 @@
     "assistant_suggest_attention_label": "Neyle ilgilenmem gerekiyor?",
     "assistant_suggest_best_label": "Bu ay en iyi giden gönderiler hangileri?",
     "assistant_suggest_draft_label": "Son fikrimden bir taslak yaz",
+    "assistant_empty_page_title": "{site} üzerinde ne yapayım?",
+    "assistant_suggest_page_write_label": "Bu sayfada bir gönderi yaz",
+    "assistant_suggest_page_reply_label": "Buradaki son mesajı yanıtla",
+    "assistant_suggest_page_draft_label": "Bu sayfadan bir taslak hazırla",
     "assistant_suggestions_label": "Öneriler",
     "assistant_placeholder": "Bir mesaj yazın",
     "assistant_send": "Gönder",
@@ -4423,6 +4407,8 @@
     "assistant_settings_api_key_saved": "Kayıtlı, korumak için boş bırakın",
     "assistant_settings_api_key_hint": "Şifreli saklanır ve bir daha gösterilmez.",
     "assistant_settings_api_key_hint_server": "Yalnızca sunucunuz istiyorsa.",
+    "assistant_settings_mistral_key_hint": "Mistral Pro, Max ve Team planları aylık bir API hakkı içerir. Postdot bu hakkı kullanır.",
+    "assistant_settings_meta_key_hint": "Kullandıkça öde anahtarı kullanın. Meta, Muse Code aboneliğinin anahtarını yalnızca Muse Code için ayırır.",
     "assistant_settings_api_key_remove": "Kayıtlı anahtarı kaldır",
     "assistant_settings_context": "Bağlam bütçesi (token)",
     "assistant_settings_context_hint": "Uzun konuşmalar bu sınırın altında kalmak için özetlenir. 32.000 kullanmak için boş bırakın.",
@@ -4445,6 +4431,7 @@
     "assistant_settings_error_model": "Asistanın kullanacağı modeli seçin.",
     "assistant_settings_error_base_url": "Sunucunun tam adresini girin, örneğin http://ollama:11434/v1.",
     "assistant_settings_error_api_key": "Bu sağlayıcı bir API anahtarı istiyor.",
+    "assistant_settings_error_opencode_free": "OpenCode ücretsiz modellerini kendi uygulamasına ayırıyor. Ücretli bir model seçin veya OpenCode Go kullanın.",
     "assistant_action_mark_published": "Yayınlandı olarak işaretle",
     "assistant_action_retry_failed": "Başarısız yayını yeniden dene",
     "assistant_action_delete_draft": "Taslağı sil",
@@ -4632,6 +4619,9 @@
     "assistant_search_models": "Model ara",
     "assistant_models_no_results": "Eşleşen model yok",
     "assistant_model_free": "Ücretsiz",
+    "assistant_model_trains_label": "Gönderdiklerinizle eğitilebilir",
+    "assistant_model_regions_label": "Her ülkede sunulmuyor",
+    "assistant_model_price_label": "Milyon token başına {input} girdi, {output} çıktı",
     "assistant_manage_models": "Modelleri yönet",
     "assistant_add_connection": "Bağlantı ekle",
     "assistant_manage_models_failed": "Sağlayıcı bağlantıları yüklenemedi.",
@@ -5337,6 +5327,10 @@
     "assistant_action_browser_click": "Tarayıcıda tıkla",
     "assistant_action_browser_press": "Tarayıcıda bir tuşa bas",
     "assistant_action_browser_type": "Tarayıcıda yaz",
+    "assistant_action_tab_read_label": "Sayfayı okuma",
+    "assistant_action_tab_open_label": "Sitenin bir sayfasını açma",
+    "assistant_action_tab_write_label": "Sayfaya yazma",
+    "assistant_action_tab_press_label": "Sayfadaki bir düğmeye basma",
     "assistant_browser_target_submit_button": "Gönder düğmesi",
     "assistant_browser_target_submit_input": "Gönder alanı",
     "assistant_browser_target_enter_form": "Form alanında Enter",
@@ -5536,7 +5530,10 @@
                 "local c = count: number numberingSystem=latn"
             ],
             "selectors": ["countPlural"],
-            "match": { "countPlural=one": "1 proje", "countPlural=other": "{c} proje" }
+            "match": {
+                "countPlural=one": "1 proje",
+                "countPlural=other": "{c} proje"
+            }
         }
     ],
     "projects_home_summary_published_week": "Bu hafta {count} yayınlandı",
@@ -6561,5 +6558,25 @@
     "past_posts_remove_network_message": "{network} üzerinden hiçbir şey silinmez.",
     "past_posts_removed_label": "İçe aktarılan gönderiler kaldırıldı",
     "past_posts_imported_label": "İçe aktarıldı",
-    "activity_past_posts_imported_message": "Geçmiş gönderiler getirildi: {count}"
+    "activity_past_posts_imported_message": "Geçmiş gönderiler getirildi: {count}",
+    "agent_autonomy_label": "Ne kadar ileri gidebilir",
+    "agent_autonomy_drafts_label": "Yalnızca taslaklar",
+    "agent_autonomy_drafts_description": "Taslak yazar. Gerisi size kalır.",
+    "agent_autonomy_asks_label": "Hazırlar ve sorar",
+    "agent_autonomy_asks_description": "Taslak yazar ve onay ister. Onay olmadan hiçbir şey planlanmaz.",
+    "agent_autonomy_full_label": "Planlar ve yayınlar",
+    "agent_autonomy_full_description": "Sormadan sonuna kadar gider.",
+    "agent_autonomy_read_label": "Salt okunur",
+    "agent_administration_label": "Yönetim",
+    "agent_administration_description": "Kişiler, API anahtarları, çalışma alanları, kurulum ayarları ve kalıcı silme.",
+    "api_keys_action_write_drafts_label": "Taslak yazma",
+    "activity_agent_for_person_label": "{agent}, {person} adına",
+    "approval_requests_asked_by_label": "İsteyen: {name}",
+    "project_policy_late_label": "Geciken gönderiler",
+    "project_policy_late_description": "Örneğin sunucu kapalıysa, bir gönderinin saatinden ne kadar sonra hâlâ çıkabileceği. Daha geç olursa sizi bekler.",
+    "project_policy_late_always_label": "Her zaman yayınla",
+    "post_late_label": "Çok geç",
+    "post_late_message": "Saati, bu projenin izin verdiğinden daha uzun süre önce geçmişti. Şimdi yayınlayın, yeni bir saat seçin veya iptal edin.",
+    "post_late_title": "Gönderi yayınlanmadı, çok geç",
+    "notifications_late_label": "Çok geç: {channels}"
 }

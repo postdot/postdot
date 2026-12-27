@@ -14,6 +14,7 @@ import {
     type Project,
 } from '@postdot/core'
 
+import { createAuditEventWriter } from '../acting-through'
 import { defineTransaction, recordDatabaseCommitProject, type DatabaseHandle } from '../client'
 import { createWorkspaceActorStore } from '../workspace-actor-store'
 import { createWorkspaceChannelStore } from '../workspace-channel-store'
@@ -240,30 +241,7 @@ export function createProjectChannelStore(
         insert into actors (id, project_id, kind, subject_id, display_name, created_at, updated_at)
         values (?1, ?2, ?3, ?4, ?5, ?6, ?6)
     `)
-    const insertAuditEventStatement = sql.statement<
-        void,
-        [
-            id: string,
-            projectId: string,
-            actorId: string,
-            action: string,
-            entityType: string,
-            entityId: string,
-            metadataJson: string | null,
-            createdAt: number,
-        ]
-    >(`
-        insert into audit_events (
-            id,
-            project_id,
-            actor_id,
-            action,
-            entity_type,
-            entity_id,
-            metadata_json,
-            created_at
-        ) values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
-    `)
+    const insertAuditEventStatement = createAuditEventWriter(sql)
 
     const createProjectTransaction = defineTransaction(
         database,

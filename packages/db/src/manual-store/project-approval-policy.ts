@@ -67,3 +67,10 @@ export function createProjectMemberApprovalPolicyReader(database: DatabaseHandle
         }
     }
 }
+
+/**
+ * Whether a person may decide, signed in themselves, what one of their agents asked for: they hold
+ * approval rights and their own posts need nobody else's approval.
+ */
+export const decidesOwnAgents = (policy: ProjectMemberApprovalPolicy): boolean =>
+    policy.canApprove && !policy.requiresApproval

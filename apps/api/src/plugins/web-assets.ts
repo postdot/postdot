@@ -5,11 +5,14 @@ import { parseErrorReportingDsn } from '@postdot/browser-errors/dsn'
 import type { InstallationErrorReportingStore } from '@postdot/db'
 import { Elysia } from 'elysia'
 
+import type { StudioFrames } from '../modules/extension/studio-frame'
+
 const serverPathPrefixes = ['/api', '/oauth', '/openapi', '/health', '/ready', '/.well-known']
 
 export async function createWebAssets(
     directory: string,
-    errorReporting?: InstallationErrorReportingStore
+    errorReporting?: InstallationErrorReportingStore,
+    frames?: Pick<StudioFrames, 'originOf'>
 ) {
     const index = Bun.file(join(directory, 'index.html'))
 
@@ -21,18 +24,22 @@ export async function createWebAssets(
     const hashedAssetsDirectory = join(rootDirectory, 'assets')
     const notFound = () => new Response('Not Found', { status: 404 })
 
-    const serveIndex = async () => {
+    const serveIndex = async ({ request, set }: Pick<StudioResponseContext, 'request' | 'set'>) => {
+        // Only the panel of an extension this person connected may hold the page (SPEC-031).
+        const framedBy = (await frames?.originOf(request).catch(() => null)) ?? null
+        // Older than `frame-ancestors`, and unable to name anybody: it would refuse the panel too.
+        if (framedBy !== null) delete set.headers['x-frame-options']
         const settings = await errorReporting?.read().catch(() => undefined)
         const target =
             settings?.enabled && settings.dsn !== null ? parseErrorReportingDsn(settings.dsn) : null
         return new Response(index, {
             headers: {
                 'cache-control': 'no-store',
-                'x-frame-options': 'DENY',
+                ...(framedBy === null ? { 'x-frame-options': 'DENY' } : {}),
                 // Studio never frames itself and never submits a form off this origin. The
                 // error-reporting origin joins connect-src only while reporting is on (#216).
                 'content-security-policy':
-                    `frame-ancestors 'none'; base-uri 'self'; form-action 'self'; ` +
+                    `frame-ancestors ${framedBy ?? "'none'"}; base-uri 'self'; form-action 'self'; ` +
                     `connect-src 'self'${target ? ` ${target.origin}` : ''}`,
             },
         })
@@ -60,16 +67,16 @@ export async function createWebAssets(
     // datasets) keep plain revalidation.
     return (
         app
-            .get('/assets/*', async ({ params, set }) => {
+            .get('/assets/*', async ({ params, request, set }) => {
                 const requested = params['*'] ?? ''
-                if (requested === '') return serveIndex()
+                if (requested === '') return serveIndex({ request, set })
                 const filePath = resolveInside(hashedAssetsDirectory, requested)
                 if (filePath === undefined || !(await isFile(filePath))) return notFound()
                 set.headers['cache-control'] = 'immutable, max-age=31536000'
                 return Bun.file(filePath)
             })
-            .get('/', serveIndex)
-            .get('/index.html', serveIndex)
+            .get('/', ({ request, set }) => serveIndex({ request, set }))
+            .get('/index.html', ({ request, set }) => serveIndex({ request, set }))
             // Studio's share worker answers this in the browser (apps/web/public/incoming-share-worker.js). A
             // share that reaches the server came before the worker, or after the browser forgot it:
             // the page then says that it did not arrive, instead of a bare 404. Nothing is read.
@@ -82,9 +89,9 @@ export async function createWebAssets(
                         headers: { location: '/dashboard/share?missed=true' },
                     })
             )
-            .get('/*', async ({ path, set }) => {
+            .get('/*', async ({ path, request, set }) => {
                 if (isServerPath(path)) return notFound()
-                if (path === '/index.html') return serveIndex()
+                if (path === '/index.html') return serveIndex({ request, set })
                 if (path !== '/assets' && !path.startsWith('/assets/')) {
                     const filePath = resolveInside(rootDirectory, path.slice(1))
                     if (filePath !== undefined && (await isFile(filePath))) {
@@ -94,7 +101,7 @@ export async function createWebAssets(
                 }
                 if (path.includes('.')) return notFound()
 
-                return serveIndex()
+                return serveIndex({ request, set })
             })
     )
 }

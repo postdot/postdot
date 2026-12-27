@@ -43,6 +43,7 @@ const publicationEventActions = {
     published: 'publication.published',
     publishUndone: 'publication.publish_undone',
     reconciled: 'publication.reconciled',
+    late: 'publication.late',
     retryRequested: 'publication.retry_requested',
     cancelled: 'publication.cancelled',
 } as const
@@ -620,7 +621,8 @@ export function createAnalyticsStore(
                     'publication.execution.ambiguous',
                     'publication.execution.claim_recovered',
                     'publication.execution.ambiguity_recovered',
-                    'publication.execution.cancelled'
+                    'publication.execution.cancelled',
+                    'publication.late'
                 )
                 and ${jsonExtractTextSql(sql.dialect, 'audit_events.metadata_json', ['jobId'])} = jobs.id
               order by audit_events.sequence desc
@@ -994,6 +996,8 @@ async function buildHistoricalMetrics(
                 // or an execution outcome. It remains a supported fact so coverage
                 // stays honest without inflating lifecycle or retry metrics.
                 break
+            // A missed deadline ends the pending work without a new execution attempt.
+            case publicationEventActions.late:
             case publicationEventActions.cancelled: {
                 const toState = readState(metadata.toState)
                 if (toState === null) {
@@ -2079,7 +2083,7 @@ function deriveHistoricalDimension(
     const deliveryModeFromMetadata = readDeliveryMode(metadata.deliveryMode)
     const deliveryMode =
         deliveryModeFromMetadata ??
-        (action.startsWith('publication.execution.')
+        (action.startsWith('publication.execution.') || action === publicationEventActions.late
             ? 'automatic'
             : action === publicationEventActions.ready ||
                 action === publicationEventActions.published

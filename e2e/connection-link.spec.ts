@@ -22,7 +22,7 @@ test('somebody without a Postdot session answers a connection link asked for wit
     })
     const { channel } = (await created.json()) as { channel: { id: string } }
     const key = await page.request.post('/api/api-keys', {
-        data: { name: 'Agent', permissions: { project: ['read'], channel: ['manage'] } },
+        data: { name: 'Agent', actionAccess: ['project:read', 'channel:manage'] },
     })
     const { token } = (await key.json()) as { token: string }
 

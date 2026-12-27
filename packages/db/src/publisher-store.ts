@@ -15,6 +15,7 @@ import {
     type UtmParams,
 } from '@postdot/core'
 
+import { createAuditEventWriter } from './acting-through'
 import {
     destinationIdentity,
     readChannelDestination,
@@ -677,30 +678,7 @@ export function createPublisherStore(database: DatabaseHandle, options: Publishe
             updated_at
         ) values (?1, ?2, ?3, 'pending', ?4, ?5, ?5)
     `)
-    const insertAuditEventStatement = sql.statement<
-        void,
-        [
-            id: string,
-            projectId: string,
-            actorId: string,
-            action: string,
-            entityType: string,
-            entityId: string,
-            metadataJson: string,
-            timestamp: number,
-        ]
-    >(`
-        insert into audit_events (
-            id,
-            project_id,
-            actor_id,
-            action,
-            entity_type,
-            entity_id,
-            metadata_json,
-            created_at
-        ) values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
-    `)
+    const insertAuditEventStatement = createAuditEventWriter(sql)
     const activeAttachmentStatement = sql.statement<
         { found: number },
         [projectId: string, channelId: string]

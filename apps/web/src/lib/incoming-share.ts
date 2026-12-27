@@ -56,8 +56,24 @@ export async function parseShare(response: Response, now: number): Promise<Incom
         : { sharedAt, text, files, missed }
 }
 
+/** What the browser extension handed over: it never went through the worker. */
+let held: IncomingShare | null = null
+const heldListeners = new Set<() => void>()
+
+export function holdIncomingShare(share: IncomingShare): void {
+    held = share
+    for (const listener of heldListeners) listener()
+}
+
+/** For the page of a share that is already open when another one comes. */
+export function onIncomingShare(listener: () => void): () => void {
+    heldListeners.add(listener)
+    return () => heldListeners.delete(listener)
+}
+
 /** The share waiting on this device, or null when none came, it is too old or already used. */
 export async function readIncomingShare(now = Date.now()): Promise<IncomingShare | null> {
+    if (held !== null) return held
     // Absent over plain HTTP, where a browser never offers Studio as a place to share to.
     if (typeof caches === 'undefined') return null
     try {
@@ -74,6 +90,7 @@ export async function readIncomingShare(now = Date.now()): Promise<IncomingShare
 
 /** Forgets a share once it has become something else. A newer one stays. */
 export async function discardIncomingShare(sharedAt: number): Promise<void> {
+    if (held?.sharedAt === sharedAt) held = null
     if (typeof caches === 'undefined') return
     try {
         const cache = await caches.open(shareCache)

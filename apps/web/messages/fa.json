@@ -1878,23 +1878,6 @@
             }
         }
     ],
-    "api_keys_capability_all_chip": "همه کنش‌ها",
-    "api_keys_capability_limited_chip": [
-        {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural",
-                "local cE = count: number numberingSystem=arabext"
-            ],
-            "selectors": ["countPlural"],
-            "match": {
-                "countPlural=one": "{cE} کنش",
-                "countPlural=other": "{cE} کنش"
-            }
-        }
-    ],
-    "api_keys_action_access": "کنش‌ها",
-    "api_keys_action_access_all": "همه کنش‌های در دسترس حساب من",
     "api_keys_action_access_selected": "فقط کنش‌های انتخاب‌شده",
     "api_keys_action_access_summary": "محدود به: {actions}",
     "api_keys_action_read_project": "خواندن داده‌های پروژه",
@@ -1950,9 +1933,8 @@
     "oauth_consent_revoke_hint": "می‌توانید این اتصال را هر زمان از اینجا لغو کنید",
     "oauth_consent_projects": "پروژه‌ها",
     "oauth_consent_projects_help": "دست‌کم یک پروژه انتخاب کنید.",
+    "oauth_consent_project_refused_error": "شما عضو {project} نیستید. پروژه دیگری انتخاب کنید.",
     "oauth_consent_actions": "کنش‌ها در پروژه‌های انتخاب‌شده",
-    "oauth_consent_publish": "اجازه انتشار به جای شما",
-    "oauth_consent_publish_description": "به‌طور پیش‌فرض خاموش. این اتصال می‌تواند پروژه‌های شما را بخواند و پیش‌نویس بسازد و ویرایش کند. تا این گزینه را روشن نکنید نمی‌تواند منتشر یا زمان‌بندی کند.",
     "oauth_consent_approve": "اجازه اتصال",
     "oauth_consent_deny": "رد",
     "oauth_consent_unavailable_title": "این درخواست دیگر در دسترس نیست",
@@ -1996,8 +1978,6 @@
     "agent_connect_description": "یک دستیار را در حدود یک دقیقه به Postdot متصل کنید.",
     "agent_connect_pick_agent": "عامل خود را انتخاب کنید",
     "agent_connect_choose_first": "برای ادامه یک عامل انتخاب کنید.",
-    "agent_connect_allow_publishing": "پیشرفته: اجازه انتشار به جای شما",
-    "agent_connect_allow_publishing_description": "به‌طور پیش‌فرض خاموش. این کلید پروژه‌ها را می‌خواند و پیش‌نویس می‌سازد و ویرایش می‌کند، اما تا روشن نکنید منتشر یا زمان‌بندی نمی‌کند.",
     "agent_connect_prompt_label": "این را در عامل خود جای‌گذاری کنید",
     "agent_connect_show_full_prompt": "نمایش درخواست کامل",
     "agent_connect_hide_full_prompt": "پنهان کردن کلید",
@@ -4362,6 +4342,10 @@
     "assistant_suggest_attention_label": "چه چیزی به توجه من نیاز دارد؟",
     "assistant_suggest_best_label": "کدام پست‌ها این ماه بهتر بودند؟",
     "assistant_suggest_draft_label": "از آخرین ایده‌ام یک پیش‌نویس بنویس",
+    "assistant_empty_page_title": "در {site} چه کاری انجام دهم؟",
+    "assistant_suggest_page_write_label": "در این صفحه یک پست بنویس",
+    "assistant_suggest_page_reply_label": "به آخرین پیام اینجا پاسخ بده",
+    "assistant_suggest_page_draft_label": "از این صفحه یک پیش‌نویس بساز",
     "assistant_suggestions_label": "پیشنهادها",
     "assistant_placeholder": "پیامی بنویسید",
     "assistant_send": "ارسال",
@@ -4423,6 +4407,8 @@
     "assistant_settings_api_key_saved": "ذخیره شد، برای نگه داشتن آن خالی بگذارید",
     "assistant_settings_api_key_hint": "رمزنگاری‌شده ذخیره می‌شود و دیگر نمایش داده نمی‌شود.",
     "assistant_settings_api_key_hint_server": "فقط اگر سرور شما آن را بخواهد.",
+    "assistant_settings_mistral_key_hint": "طرح‌های Pro، Max و Team در Mistral سهمیهٔ ماهانهٔ API دارند و Postdot از همان استفاده می‌کند.",
+    "assistant_settings_meta_key_hint": "از کلید پرداخت به میزان مصرف استفاده کنید. Meta کلید اشتراک Muse Code را فقط برای Muse Code نگه می‌دارد.",
     "assistant_settings_api_key_remove": "حذف کلید ذخیره‌شده",
     "assistant_settings_context": "بودجه بافت (توکن)",
     "assistant_settings_context_hint": "گفتگوهای بلند برای ماندن زیر آن خلاصه می‌شوند. برای استفاده از ۳۲۰۰۰ خالی بگذارید.",
@@ -4445,6 +4431,7 @@
     "assistant_settings_error_model": "مدلی که دستیار استفاده می‌کند را انتخاب کنید.",
     "assistant_settings_error_base_url": "نشانی کامل سرور را وارد کنید، مثلا http://ollama:11434/v1.",
     "assistant_settings_error_api_key": "این سرویس‌دهنده به کلید API نیاز دارد.",
+    "assistant_settings_error_opencode_free": "OpenCode مدل‌های رایگانش را برای برنامهٔ خودش نگه می‌دارد. یک مدل پولی انتخاب کنید یا از OpenCode Go استفاده کنید.",
     "assistant_action_mark_published": "علامت‌گذاری به عنوان منتشرشده",
     "assistant_action_retry_failed": "تلاش دوباره برای انتشار ناموفق",
     "assistant_action_delete_draft": "حذف یک پیش‌نویس",
@@ -4632,6 +4619,9 @@
     "assistant_search_models": "جستجوی مدل‌ها",
     "assistant_models_no_results": "مدل منطبقی نیست",
     "assistant_model_free": "رایگان",
+    "assistant_model_trains_label": "ممکن است با آنچه می‌فرستید آموزش ببیند",
+    "assistant_model_regions_label": "در همهٔ کشورها ارائه نمی‌شود",
+    "assistant_model_price_label": "{input} ورودی و {output} خروجی برای هر میلیون توکن",
     "assistant_manage_models": "مدیریت مدل‌ها",
     "assistant_add_connection": "افزودن اتصال",
     "assistant_manage_models_failed": "اتصال‌های سرویس‌دهنده بارگذاری نشد.",
@@ -5337,6 +5327,10 @@
     "assistant_action_browser_click": "کلیک در مرورگر",
     "assistant_action_browser_press": "فشردن کلید در مرورگر",
     "assistant_action_browser_type": "تایپ در مرورگر",
+    "assistant_action_tab_read_label": "خواندن صفحه",
+    "assistant_action_tab_open_label": "باز کردن صفحه‌ای از سایت",
+    "assistant_action_tab_write_label": "نوشتن در صفحه",
+    "assistant_action_tab_press_label": "زدن دکمه‌ای در صفحه",
     "assistant_browser_target_submit_button": "دکمه ارسال",
     "assistant_browser_target_submit_input": "ورودی ارسال",
     "assistant_browser_target_enter_form": "Enter در فیلد فرم",
@@ -5536,7 +5530,10 @@
                 "local cE = count: number numberingSystem=arabext"
             ],
             "selectors": ["countPlural"],
-            "match": { "countPlural=one": "{cE} پروژه", "countPlural=other": "{cE} پروژه" }
+            "match": {
+                "countPlural=one": "{cE} پروژه",
+                "countPlural=other": "{cE} پروژه"
+            }
         }
     ],
     "projects_home_summary_published_week": "{count} انتشار این هفته",
@@ -6561,5 +6558,25 @@
     "past_posts_remove_network_message": "چیزی از {network} حذف نمی‌شود.",
     "past_posts_removed_label": "پست‌های واردشده برداشته شدند",
     "past_posts_imported_label": "واردشده",
-    "activity_past_posts_imported_message": "پست‌های گذشته آورده شد: {count}"
+    "activity_past_posts_imported_message": "پست‌های گذشته آورده شد: {count}",
+    "agent_autonomy_label": "تا کجا می‌تواند پیش برود",
+    "agent_autonomy_drafts_label": "فقط پیش‌نویس",
+    "agent_autonomy_drafts_description": "پیش‌نویس می‌نویسد. بقیه با شماست.",
+    "agent_autonomy_asks_label": "آماده می‌کند و می‌پرسد",
+    "agent_autonomy_asks_description": "پیش‌نویس می‌نویسد و تأیید می‌خواهد. بدون آن چیزی زمان‌بندی نمی‌شود.",
+    "agent_autonomy_full_label": "زمان‌بندی و منتشر می‌کند",
+    "agent_autonomy_full_description": "بدون پرسیدن تا آخر پیش می‌رود.",
+    "agent_autonomy_read_label": "فقط خواندن",
+    "agent_administration_label": "مدیریت",
+    "agent_administration_description": "افراد، کلیدهای API، فضاهای کاری، تنظیمات نصب و حذف همیشگی.",
+    "api_keys_action_write_drafts_label": "نوشتن پیش‌نویس",
+    "activity_agent_for_person_label": "{agent}، از طرف {person}",
+    "approval_requests_asked_by_label": "درخواست از {name}",
+    "project_policy_late_label": "پست‌های دیرشده",
+    "project_policy_late_description": "پست تا چه مدت پس از زمانش هنوز می‌تواند منتشر شود، مثلاً وقتی سرور خاموش بوده است. دیرتر از آن، منتظر شما می‌ماند.",
+    "project_policy_late_always_label": "همیشه منتشر شود",
+    "post_late_label": "خیلی دیر",
+    "post_late_message": "از زمانش بیش از حد مجاز این پروژه گذشته بود. اکنون منتشرش کنید، زمان تازه‌ای انتخاب کنید یا لغوش کنید.",
+    "post_late_title": "پست منتشر نشد، خیلی دیر",
+    "notifications_late_label": "خیلی دیر: {channels}"
 }

@@ -44,7 +44,10 @@ export interface ShareLink {
 export type ShareLinkDays = 7 | 30 | 90 | null
 
 interface PolicyAnswer {
-    readonly policy: { readonly editorsCanRemovePublishedPosts: boolean }
+    readonly policy: {
+        readonly editorsCanRemovePublishedPosts: boolean
+        readonly latePostLimitMinutes?: number | null
+    }
     readonly permissions: { readonly canChangePolicy: boolean }
 }
 
@@ -99,7 +102,10 @@ interface ProjectRoutes {
     patch(body: { readonly timeZone: string }): Promise<Answer<unknown>>
     readonly policy: {
         get(): Promise<Answer<PolicyAnswer>>
-        put(body: { readonly editorsCanRemovePublishedPosts: boolean }): Promise<Answer<unknown>>
+        put(body: {
+            readonly editorsCanRemovePublishedPosts?: boolean
+            readonly latePostLimitMinutes?: number | null
+        }): Promise<Answer<unknown>>
     }
     readonly guidelines: GuidelineRoutes
     readonly 'share-links': ShareLinkRoutes
@@ -110,6 +116,8 @@ const project = (client: PostdotClient, projectId: string) =>
 
 export interface ProjectSettings {
     readonly removal: { readonly allowed: boolean; readonly canChange: boolean }
+    /** Minutes, or null to always publish; undefined on servers before 0.14. */
+    readonly lateLimit: number | null | undefined
     readonly guidelines: readonly Guideline[]
     readonly canGuide: boolean
     /** Null for whoever may not share the project. */
@@ -133,6 +141,7 @@ export async function readProjectSettings(
             }),
     ])
     return {
+        lateLimit: policy.policy.latePostLimitMinutes,
         removal: {
             allowed: policy.policy.editorsCanRemovePublishedPosts,
             canChange: policy.permissions.canChangePolicy,
@@ -153,6 +162,14 @@ export async function setRemovalAllowed(
     editorsCanRemovePublishedPosts: boolean
 ) {
     read(await project(client, projectId).policy.put({ editorsCanRemovePublishedPosts }))
+}
+
+export async function setLateLimit(
+    client: PostdotClient,
+    projectId: string,
+    latePostLimitMinutes: number | null
+) {
+    read(await project(client, projectId).policy.put({ latePostLimitMinutes }))
 }
 
 export async function saveGuideline(

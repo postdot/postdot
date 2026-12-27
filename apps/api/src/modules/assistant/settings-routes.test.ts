@@ -1,4 +1,5 @@
-import { describe, expect, test } from 'bun:test'
+// cspell:ignore opencode
+import { afterEach, describe, expect, test } from 'bun:test'
 
 import type { PostdotAuth } from '@postdot/auth'
 import {
@@ -54,7 +55,58 @@ function putAssistantSettings(body: unknown) {
     })
 }
 
+const realFetch = globalThis.fetch
+afterEach(() => {
+    globalThis.fetch = realFetch
+})
+
 describe('assistant settings routes', () => {
+    test('a free model that OpenCode keeps for itself is refused before anything is saved', async () => {
+        const { database, app } = await openApp()
+        const price = (dollars: number) => ({
+            text: { input: { price: dollars }, output: { price: dollars } },
+        })
+        globalThis.fetch = (async () =>
+            Response.json({
+                data: [
+                    { id: 'big-pickle', type: 'chat', cost: price(0) },
+                    { id: 'gpt-6.2-sol', type: 'chat', cost: price(2) },
+                ],
+            })) as unknown as typeof fetch
+        const add = (model: string) =>
+            app.handle(
+                new Request(baseURL + '/api/settings/assistant/connections', {
+                    method: 'POST',
+                    headers: { 'content-type': 'application/json' },
+                    body: JSON.stringify({
+                        provider: 'opencode',
+                        apiKey: 'oc_sk_test',
+                        models: [{ id: model }],
+                    }),
+                })
+            )
+        try {
+            const offered = await app.handle(
+                new Request(baseURL + '/api/settings/assistant/models?provider=opencode')
+            )
+            expect(await offered.json()).toMatchObject({
+                models: [{ id: 'gpt-6.2-sol', price: { input: 2, output: 2 } }],
+            })
+            const refused = await add('big-pickle')
+            expect(refused.status).toBe(400)
+            expect(await refused.json()).toMatchObject({
+                error: { code: 'assistant_refused_model' },
+            })
+            const listed = await app.handle(
+                new Request(baseURL + '/api/settings/assistant/connections')
+            )
+            expect(await listed.json()).toMatchObject({ connections: [] })
+            expect((await add('gpt-6.2-sol')).status).toBe(201)
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
     test('enabling the assistant with no provider connection answers 400, never 422', async () => {
         const { database, app } = await openApp()
         try {

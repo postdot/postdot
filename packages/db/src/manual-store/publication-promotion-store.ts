@@ -13,6 +13,7 @@ import {
     type ValidationIssue,
 } from '@postdot/core'
 
+import { actingThrough } from '../acting-through'
 import { createChannelCadenceStore } from '../channel-cadence'
 import { defineTransaction, recordDatabaseCommitProject, type DatabaseHandle } from '../client'
 import type { PromotePublicationDraftInput } from '../manual-store'
@@ -264,6 +265,8 @@ export function createPublicationPromotionStore(
             proposedScheduledAt: number,
             requestedByActorId: string,
             createdAt: number,
+            viaKind: string | null,
+            viaName: string | null,
         ]
     >(`
         insert into publication_approval_requests (
@@ -276,8 +279,10 @@ export function createPublicationPromotionStore(
             state,
             requested_by_actor_id,
             created_at,
-            updated_at
-        ) values (?1, ?2, ?3, ?4, ?5, ?6, 'pending', ?7, ?8, ?8)
+            updated_at,
+            requested_via_kind,
+            requested_via_name
+        ) values (?1, ?2, ?3, ?4, ?5, ?6, 'pending', ?7, ?8, ?8, ?9, ?10)
     `)
     const loadActorSubjectStatement = sql.statement<{ subjectId: string | null }, [string]>(
         'select subject_id as subjectId from actors where id=?'
@@ -975,6 +980,7 @@ export function createPublicationPromotionStore(
             }
 
             if (approvalProposal !== undefined && proposedScheduledAt !== null) {
+                const requestedVia = actingThrough(input.subjectId)
                 await insertApprovalRequestStatement.run(
                     requireNonBlank(approvalProposal.id, 'approval request id'),
                     input.projectId,
@@ -983,7 +989,9 @@ export function createPublicationPromotionStore(
                     draftRow.revision,
                     proposedScheduledAt,
                     actorRow.id,
-                    timestamp
+                    timestamp,
+                    requestedVia?.kind ?? null,
+                    requestedVia?.name ?? null
                 )
                 recordDatabaseCommitProject(database, input.projectId)
                 await options.insertAuditEvent({

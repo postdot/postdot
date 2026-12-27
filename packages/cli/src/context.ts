@@ -201,3 +201,8 @@ function errOrValue(error: unknown) {
 export function output(value: unknown, human: string, options: Options) {
     process.stdout.write(`${options.json ? JSON.stringify(value) : human}\n`)
 }
+
+/** A person as history names them. Servers before 0.14 do not say who acted for them. */
+export function actedBy(person: string, via: { readonly name: string } | null | undefined): string {
+    return via ? `${via.name}, for ${person}` : person
+}

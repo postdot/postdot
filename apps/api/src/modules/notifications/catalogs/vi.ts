@@ -11,6 +11,12 @@ export const catalogVi: LocaleText = {
         body: '{post} trên {channel} không đăng được.',
         genericBody: 'Một bài đăng không đăng được.',
     },
+    publication_late: {
+        title: 'Bài chưa được đăng, quá trễ',
+        body: '{post} ({channel}): Giờ đăng đã qua lâu hơn mức dự án cho phép. Hãy đăng ngay, chọn giờ mới hoặc hủy.',
+        genericBody:
+            'Giờ đăng đã qua lâu hơn mức dự án cho phép. Hãy đăng ngay, chọn giờ mới hoặc hủy.',
+    },
     manual_due: {
         title: 'Đến lúc đăng thủ công',
         body: '{post} trên {channel} đã đến lúc. Hãy đăng bằng tay ngay.',

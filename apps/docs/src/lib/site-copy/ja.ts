@@ -170,7 +170,8 @@ const copy: SiteCopy = {
             description: 'ワークスペースを携帯します。',
         },
         note: {
-            mobilePlanned: 'モバイルクライアントは計画中です。',
+            mobileNote:
+                'AndroidアプリはGitHubの各リリースでAPKとして公開しています。アプリストアにはまだなく、iPhoneアプリもありません。',
         },
     },
     capabilities: {

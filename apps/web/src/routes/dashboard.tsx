@@ -40,6 +40,7 @@ import {
     resolveDashboardScopeToRemember,
 } from '@/lib/dashboard-scope'
 import { detectDefaultProjectTimeZone } from '@/lib/date-time'
+import { panelIsFor } from '@/lib/extension-panel'
 import { isChecklistVisible, onboardingChecklistQueryKey } from '@/lib/first-run-checklist'
 import { useLanguage } from '@/lib/i18n'
 import { sharePath } from '@/lib/incoming-share'
@@ -104,6 +105,11 @@ export const Route = createFileRoute('/dashboard')({
             sessionRead(authenticatedApi.getInstanceAccess()),
         ])
         if (session === null || instanceAccess === null) throw signInRedirect(location)
+        // Loaded again, the page is refused by its own headers, before anything of it is shown.
+        if (!(await panelIsFor(session.user.id))) {
+            window.location.reload()
+            await new Promise(() => {})
+        }
         // The API refuses Studio calls until a required two-factor setup is done, so the lists
         // below still wait for this answer; only the two reads above run together.
         if (instanceAccess.twoFactorSetupRequired) {
@@ -189,7 +195,7 @@ export const Route = createFileRoute('/dashboard')({
                 : projects.filter(project => project.workspaceId === scope.workspaceId)
         // A bare landing restores the last selected project (in any tab);
         // this shell renders only when no valid last project remains.
-        const rootProjectId = resolveDashboardRootProjectId({
+        const lastProjectId = resolveDashboardRootProjectId({
             isDashboardIndex,
             searchProjectId: deps.projectId,
             searchWorkspaceId: deps.workspaceId,
@@ -198,6 +204,12 @@ export const Route = createFileRoute('/dashboard')({
             workspaceProjectId: workspaceProjects[0]?.id,
             workspaceProjectCount: workspaceProjects.length,
         })
+        // In the extension the Assistant needs a project from the start: without a last one, the
+        // server names one the person approved for it.
+        const approvedId = new URLSearchParams(location.searchStr).get('extensionProject')
+        const rootProjectId =
+            lastProjectId ??
+            (isDashboardIndex ? (projects.find(({ id }) => id === approvedId)?.id ?? null) : null)
         if (rootProjectId !== null) {
             throw redirect({
                 to: '/dashboard/projects/$projectId/overview',

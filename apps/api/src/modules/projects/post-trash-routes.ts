@@ -1,4 +1,8 @@
-import { DomainInvariantError } from '@postdot/core'
+import {
+    DomainInvariantError,
+    maximumLatePostLimitMinutes,
+    minimumLatePostLimitMinutes,
+} from '@postdot/core'
 import type { AccessStore, InstallationTrashSettingsStore, TrashedPost } from '@postdot/db'
 import {
     isValidPostRetentionDays,
@@ -60,9 +64,24 @@ const trashedPostSchema = Type.Object({
     ),
 })
 
+const latePostLimit = Type.Union(
+    [
+        Type.Integer({
+            minimum: minimumLatePostLimitMinutes,
+            maximum: maximumLatePostLimitMinutes,
+        }),
+        Type.Null(),
+    ],
+    {
+        description:
+            'How many minutes after its planned time an automatic post may still leave. Later than that it stops with state failed and waits for a person, who publishes it now, picks a new time or cancels it. null always publishes. 360 by default.',
+    }
+)
 export const projectPostPolicySchema = Type.Object({
     editorsCanRemovePublishedPosts: Type.Boolean(),
+    latePostLimitMinutes: latePostLimit,
 })
+const updateProjectPostPolicyBody = Type.Partial(projectPostPolicySchema, { minProperties: 1 })
 
 const projectPolicyResponse = Type.Object({
     policy: projectPostPolicySchema,
@@ -377,10 +396,10 @@ export function registerPostTrashRoutes<const Routes extends Record<string, unkn
                     summary: 'Update the project policy',
                     tags: ['Projects'],
                     description:
-                        'Changes the project policy settings. editorsCanRemovePublishedPosts lets project editors delete and restore posts with a published channel; it is off by default and the platform copy always stays. Project owners, and workspace owners or administrators, only. Each change is recorded in the audit journal. API keys need project:access_manage.',
+                        'Changes the project policy settings; what is left out stays as it is. latePostLimitMinutes says how late a planned post may still leave. editorsCanRemovePublishedPosts lets project editors delete and restore posts with a published channel; it is off by default and the platform copy always stays. Project owners, and workspace owners or administrators, only. Each change is recorded in the audit journal. API keys need project:access_manage.',
                 },
                 params: Type.Object({ projectId: Type.String({ minLength: 1 }) }),
-                body: projectPostPolicySchema,
+                body: updateProjectPostPolicyBody,
                 response: {
                     200: Type.Object({ policy: projectPostPolicySchema }),
                     401: errorResponse,
@@ -399,7 +418,7 @@ export function registerPostTrashRoutes<const Routes extends Record<string, unkn
                 const policy = await manualStore.updateProjectPostPolicy({
                     projectId: params.projectId,
                     subjectId: user.id,
-                    editorsCanRemovePublishedPosts: body.editorsCanRemovePublishedPosts,
+                    ...body,
                 })
                 if (policy === null)
                     return status(404, {

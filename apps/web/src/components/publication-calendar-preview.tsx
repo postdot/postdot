@@ -1,3 +1,4 @@
+import { isLatePost } from '@postdot/core'
 import { Button } from '@postdot/ui/components/button'
 import {
     Dialog,
@@ -248,6 +249,7 @@ export function PublicationCalendarPreview({
                                         </span>
                                         <PublicationStatus
                                             due={due}
+                                            late={isLatePost(item)}
                                             state={item.state}
                                             variant="chip"
                                         />
@@ -412,7 +414,11 @@ function ProjectPrimaryAction({
             ) : (
                 <RestartIcon aria-hidden="true" />
             )}
-            {kind === 'publish' ? m.publication_record_published() : m.publication_retry_delivery()}
+            {kind === 'publish'
+                ? m.publication_record_published()
+                : isLatePost(publication)
+                  ? m.composer_publish_now_label()
+                  : m.publication_retry_delivery()}
         </Button>
     )
 }

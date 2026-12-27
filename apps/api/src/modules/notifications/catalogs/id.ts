@@ -11,6 +11,12 @@ export const catalogId: LocaleText = {
         body: '{post} di {channel} tidak dapat diterbitkan.',
         genericBody: 'Publikasi tidak dapat diterbitkan.',
     },
+    publication_late: {
+        title: 'Postingan tidak terbit, terlambat',
+        body: '{post} ({channel}): Waktunya sudah lewat lebih lama dari yang diizinkan proyek ini. Publikasikan sekarang, pilih waktu baru, atau batalkan.',
+        genericBody:
+            'Waktunya sudah lewat lebih lama dari yang diizinkan proyek ini. Publikasikan sekarang, pilih waktu baru, atau batalkan.',
+    },
     manual_due: {
         title: 'Publikasi manual jatuh tempo',
         body: '{post} di {channel} telah jatuh tempo. Terbitkan dengan tangan sekarang.',

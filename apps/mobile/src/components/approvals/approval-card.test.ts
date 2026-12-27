@@ -98,6 +98,8 @@ describe('approvalCanDecide', () => {
     it('never offers a decision on the caller’s own request', () => {
         expect(approvalCanDecide({ requestedByCaller: true, canDecide: false })).toBe(false)
         expect(approvalCanDecide({ requestedByCaller: true })).toBe(false)
+        // Their agent asked: the server leaves the decision to them.
+        expect(approvalCanDecide({ requestedByCaller: true, canDecide: true })).toBe(true)
         expect(approvalRequestedByCaller({ requestedByCaller: true })).toBe(true)
         expect(approvalRequestedByCaller({ requestedByCaller: false })).toBe(false)
         expect(approvalRequestedByCaller({})).toBe(false)

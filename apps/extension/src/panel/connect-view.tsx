@@ -33,12 +33,17 @@ export function ConnectView({
             const allowed = await chrome.permissions.request(permissionFor(origin))
             if (!allowed) throw new ConnectionError('pair_permission')
             setWaiting(true)
-            await connect(origin)
+            await connect(origin).catch(async (error: unknown) => {
+                // The browser keeps no access to a site that turned out not to be their Postdot.
+                await chrome.permissions.remove(permissionFor(origin)).catch(() => undefined)
+                throw error
+            })
             onConnected()
         } catch (error) {
             const known = error instanceof ConnectionError ? error : null
             if (known?.address !== undefined) setAddress(known.address)
-            setProblem(say(known?.problem ?? 'pair_failed', known?.address))
+            // Both sentences that name an address: the one the server gives, or the one typed.
+            setProblem(say(known?.problem ?? 'pair_failed', known?.address ?? address.trim()))
         } finally {
             setWaiting(false)
         }
@@ -69,9 +74,12 @@ export function ConnectView({
                     value={address}
                     disabled={waiting}
                     aria-invalid={problem !== '' && !ended ? true : undefined}
-                    aria-describedby="pairing"
+                    aria-describedby="address-help pairing"
                     onChange={event => setAddress(event.target.value)}
                 />
+                <p id="address-help" className="text-sm text-muted-foreground">
+                    {say('pair_address_help')}
+                </p>
                 <p
                     id="pairing"
                     role={problem === '' ? 'status' : 'alert'}

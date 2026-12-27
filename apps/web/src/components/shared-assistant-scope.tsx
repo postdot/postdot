@@ -402,7 +402,9 @@ export function SharedScopePill({
                     />
                 }>
                 <TriggerIcon aria-hidden="true" className="size-4 shrink-0" />
-                <span className="min-w-0 truncate">{triggerText}</span>
+                <span className="min-w-0 truncate @max-[340px]/composer:sr-only">
+                    {triggerText}
+                </span>
                 <AltArrowDownIcon
                     aria-hidden="true"
                     className="size-3 shrink-0 text-muted-foreground/75"

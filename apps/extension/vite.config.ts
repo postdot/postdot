@@ -5,7 +5,7 @@ import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig, type Plugin } from 'vite'
 
-import { createManifest } from './manifest'
+import { createManifest, type BrowserFamily } from './manifest'
 
 const root = import.meta.dirname
 
@@ -17,7 +17,7 @@ const browserLocales: Readonly<Record<string, string>> = {
 }
 
 /** The manifest, the icons and the words, in the places where the browser looks for them. */
-function extensionFiles(): Plugin {
+function extensionFiles(family: BrowserFamily): Plugin {
     return {
         name: 'postdot-extension-files',
         generateBundle() {
@@ -26,7 +26,7 @@ function extensionFiles(): Plugin {
             const { version } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as {
                 version: string
             }
-            emit('manifest.json', JSON.stringify(createManifest(version), null, 4))
+            emit('manifest.json', JSON.stringify(createManifest(version, family), null, 4))
             for (const icon of readdirSync(join(root, 'icons')))
                 emit(icon, readFileSync(join(root, 'icons', icon)))
             for (const file of readdirSync(join(root, 'messages'))) {
@@ -55,11 +55,17 @@ function pageScript(): Plugin {
     }
 }
 
-export default defineConfig({
-    plugins: [react(), tailwindcss(), extensionFiles(), pageScript()],
+export default defineConfig(({ mode }) => ({
+    plugins: [
+        react(),
+        tailwindcss(),
+        extensionFiles(mode === 'firefox' ? 'firefox' : 'chromium'),
+        pageScript(),
+    ],
     build: {
+        outDir: mode === 'firefox' ? 'dist-firefox' : 'dist',
         chunkSizeWarningLimit: 700,
-        target: 'chrome120',
+        target: mode === 'firefox' ? 'firefox140' : 'chrome120',
         modulePreload: { polyfill: false },
         rolldownOptions: {
             input: {
@@ -75,4 +81,4 @@ export default defineConfig({
             },
         },
     },
-})
+}))

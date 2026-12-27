@@ -93,6 +93,7 @@ it('shares a channel, plans, moves and designs through the CLI process and a rea
             await request('/api/api-keys', {
                 name: 'Both projects',
                 projectIds: [source.id, target.id],
+                autonomy: 'full',
             })
         ).body.token
         const on = ['--project', source.id]

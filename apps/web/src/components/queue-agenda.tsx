@@ -1,3 +1,4 @@
+import { isLatePost } from '@postdot/core'
 import { Button } from '@postdot/ui/components/button'
 import {
     DropdownMenu,
@@ -918,7 +919,17 @@ const AgendaRow = memo(
                                     </span>
                                 </StatusText>
                             ) : (
-                                <PublicationStatus roll state={rowState} variant="chip" />
+                                <PublicationStatus
+                                    roll
+                                    late={
+                                        rowState === 'failed' &&
+                                        item.publications.every(
+                                            one => one.state !== 'failed' || isLatePost(one)
+                                        )
+                                    }
+                                    state={rowState}
+                                    variant="chip"
+                                />
                             )}
                         </span>
                     )}
@@ -1187,7 +1198,9 @@ function ChannelMarks({
                     // marked one names both of its times (issue #646).
                     const state = due
                         ? m.publication_confirmation_pending_past_due()
-                        : publicationStateLabel(publication.state)
+                        : isLatePost(publication)
+                          ? m.post_late_label()
+                          : publicationStateLabel(publication.state)
                     const manualTimes = manualPublicationTimestamps(publication)
                     const when = deliveredAt(publication)
                     const label = showsBothManualTimes(manualTimes)
@@ -1315,7 +1328,11 @@ function RowWork({
     const handler = kind === 'publish' ? actions.onPublish : actions.onRetry
     if (!handler) return null
     const label =
-        kind === 'publish' ? m.publication_record_published() : m.publication_retry_delivery()
+        kind === 'publish'
+            ? m.publication_record_published()
+            : isLatePost(publication)
+              ? m.composer_publish_now_label()
+              : m.publication_retry_delivery()
     return (
         <Button
             data-publication-action={kind === 'publish' ? 'record-published' : 'retry'}
@@ -1584,7 +1601,9 @@ function ChannelItems({
                     disabled={pending}
                     onClick={() => void actions.onRetry?.(publication.id)}>
                     <RestartIcon aria-hidden="true" />
-                    {m.publication_retry_delivery()}
+                    {isLatePost(publication)
+                        ? m.composer_publish_now_label()
+                        : m.publication_retry_delivery()}
                 </DropdownMenuItem>
             ) : null}
             {!readOnly &&

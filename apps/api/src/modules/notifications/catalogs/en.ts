@@ -11,6 +11,12 @@ export const catalogEn: LocaleText = {
         body: '{post} on {channel} failed to publish.',
         genericBody: 'A publication failed to publish.',
     },
+    publication_late: {
+        title: 'Post not published, too late',
+        body: '{post} ({channel}): Its time had passed by more than this project allows. Publish it now, choose a new time or cancel it.',
+        genericBody:
+            'Its time had passed by more than this project allows. Publish it now, choose a new time or cancel it.',
+    },
     manual_due: {
         title: 'Publication due',
         body: '{post} on {channel} is due. Publish it by hand now.',

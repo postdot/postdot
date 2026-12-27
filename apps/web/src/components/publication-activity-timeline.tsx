@@ -1,6 +1,8 @@
+import { latePostErrorMessage } from '@postdot/core'
 import { cn } from '@postdot/ui/lib/utils'
 import { useEffect, useState } from 'react'
 
+import { actedByLabel } from '@/components/agent-autonomy-choice'
 import { activitySubject, activityTitle } from '@/lib/activity-titles'
 import type { AuditEvent } from '@/lib/api'
 import { api } from '@/lib/api'
@@ -170,7 +172,9 @@ export function publicationActivityEntry(
                 date: formatProjectDateTime(retryAt, context.timeZone, context.locale),
             })
         )
-    if (actorName !== null) details.push(m.publication_activity_by({ name: actorName }))
+    // An agent has its own line, with the person it acted for.
+    if (actorName !== null && event.via == null)
+        details.push(m.publication_activity_by({ name: actorName }))
 
     return {
         title:
@@ -289,9 +293,19 @@ function PublicationActivityDetails({
                     {details.join(', ')}
                 </p>
             ) : null}
+            {event.via != null && event.actorName !== null ? (
+                <p className="mt-0.5 text-xs text-muted-foreground" dir="auto">
+                    {actedByLabel(event.actorName, event.via)}
+                </p>
+            ) : null}
             {errorMessage !== null ? (
                 <p className="mt-1 break-words text-xs text-state-failed" dir="auto">
-                    {m.publication_activity_error({ message: errorMessage })}
+                    {m.publication_activity_error({
+                        message:
+                            errorMessage === latePostErrorMessage
+                                ? m.post_late_message()
+                                : errorMessage,
+                    })}
                 </p>
             ) : null}
             {externalUrl !== null ? (
