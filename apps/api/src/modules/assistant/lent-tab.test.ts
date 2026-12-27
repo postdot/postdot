@@ -47,9 +47,9 @@ describe('lent tab', () => {
         // The browser is open to the Assistant, though no page of it can be used.
         expect(await origin()).toBeNull()
         const news = { url: 'https://news.example/today', title: 'News' }
-        expect(await tabs.show(ada, id, news)).toBe(true)
+        expect(await tabs.show(ada, id, news)).toBe('shown')
         expect(await origin()).toBe('https://news.example')
-        expect(await tabs.show({ ...ada, connectionId: 'phone' }, id, page)).toBe(false)
+        expect(await tabs.show({ ...ada, connectionId: 'phone' }, id, page)).toBeNull()
 
         const reading = tabs.run(by, { action: 'read' })
         await answerOne(tabs, id, news)

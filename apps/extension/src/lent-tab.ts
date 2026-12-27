@@ -7,6 +7,7 @@ import {
 
 import {
     callAsPerson,
+    connectionKey,
     ConnectionError,
     elsewhereKey,
     lentTabKey,
@@ -16,6 +17,7 @@ import {
 } from './connection'
 import { holdTab, makeGesture, onTakenBack, releaseTab, type Begin } from './gestures'
 import type { PageOrder, PageOutcome } from './page/act'
+import { forgetPictures } from './pictures'
 import { closedPage, savedSettings, type Closed } from './settings'
 import { say } from './words'
 
@@ -38,7 +40,7 @@ export interface LentTab {
     readonly origin: string | null
     readonly address: string | null
     readonly title: string
-    /** The tabs of this piece of work, in the order in which the Assistant names them. */
+    /** The tabs of this piece of work. The Assistant names them by their number in the browser. */
     readonly tabs: readonly number[]
     readonly working: boolean
 }
@@ -58,7 +60,7 @@ export const problemKey = 'problem'
 export const panelLine = 'panel:'
 
 const largestFile = 10 * 1024 * 1024
-const mostTabs = 8
+const mostTabs = 20
 
 async function kept<Value>(key: string): Promise<Value | null> {
     return (await chrome.storage.session.get<Record<string, Value>>(key))[key] ?? null
@@ -181,6 +183,7 @@ let claimed = false
 let endings = 0
 let notBefore = 0
 const longestWaitMs = 60_000
+const waitAfter = (times: number) => Math.min(500 * 2 ** Math.min(times, 10), longestWaitMs)
 
 function pause(ms: number, signal?: AbortSignal): Promise<void> {
     if (signal?.aborted) return Promise.resolve()
@@ -295,7 +298,9 @@ async function carryOut(
         const bound = what.page
         if (bound !== undefined && (bound.tab !== tabId || !isSameAddress(bound.url, url!)))
             return { refusal: 'moved' } as const
-        const given = { ...what, origin: new URL(url!).origin, autonomy }
+        // As late as possible: the person may have changed it since the order came.
+        const { autonomy: level } = await savedSettings()
+        const given = { ...what, origin: new URL(url!).origin, autonomy: level }
         const outcome = await inPage(
             tabId,
             (asked: PageOrder) => globalThis.postdotTab!(asked) as Promise<PageOutcome>,
@@ -332,11 +337,11 @@ async function carryOut(
         if (tabs.length < 2) return {}
         const current = (await savedLentTab())?.tabId
         const list = []
-        for (const [at, tabId] of tabs.entries()) {
+        for (const tabId of tabs) {
             const tab = await chrome.tabs.get(tabId).catch(() => null)
             if (tab !== null)
                 list.push({
-                    tab: at + 1,
+                    tab: tabId,
                     url: (tab.url ?? '').slice(0, 4_096),
                     title: (tab.title ?? '').slice(0, 300),
                     current: tabId === current,
@@ -379,8 +384,8 @@ async function carryOut(
     }
     if (order.action === 'open') return open(order.url ?? '')
     if (order.action === 'switch') {
-        const wanted = loan.tabs[(order.tab ?? 0) - 1]
-        if (wanted === undefined) return { refusal: 'not_found' }
+        const wanted = order.tab
+        if (wanted === undefined || !loan.tabs.includes(wanted)) return { refusal: 'not_found' }
         await begin(() => chrome.tabs.update(wanted, { active: true }))
         await mark(tabId, false)
         await change(id, { tabId: wanted })
@@ -415,12 +420,14 @@ async function carryOut(
     return after(tabId)
 }
 
-let serving: string | null = null
+let serving: { readonly id: string; readonly over: Promise<void> } | null = null
+
+function serve(id: string, connection: Connection) {
+    if (serving?.id !== id) serving = { id, over: takeOrders(id, connection) }
+}
 
 /** Asks for orders until the loan ends, on one side or the other. */
-async function serve(id: string, connection: Connection) {
-    if (serving === id) return
-    serving = id
+async function takeOrders(id: string, connection: Connection) {
     const over = new AbortController()
     const watch = (changes: Record<string, chrome.storage.StorageChange>, area: string) => {
         const changed = area === 'session' ? changes[lentTabKey] : undefined
@@ -430,7 +437,9 @@ async function serve(id: string, connection: Connection) {
     chrome.storage.onChanged.addListener(watch)
     let report: Report | undefined
     let away = 0
-    let marked: number | null = null
+    // A worker before this one may have been stopped by the browser in the middle of the work.
+    const before = await savedLentTab()
+    let marked = before?.working === true ? before.tabId : null
     try {
         while (!over.signal.aborted) {
             // Also what tells the browser that this worker is still at work.
@@ -448,23 +457,30 @@ async function serve(id: string, connection: Connection) {
                 if (error instanceof ConnectionError && error.problem === 'session_ended') break
                 // The server restarts, or the network is away for a moment.
                 away += 1
-                if (away > 20) break
-                await pause(Math.min(away, 5) * 1_000, over.signal)
+                if (away > 1) await chrome.storage.session.set({ [problemKey]: 'offline' })
+                await pause(waitAfter(away), over.signal)
                 continue
             }
             if (!response.ok) {
                 await heardEnd(response)
                 endings += 1
-                notBefore = Date.now() + Math.min(500 * 2 ** endings, longestWaitMs)
+                notBefore = Date.now() + waitAfter(endings)
                 break
             }
             endings = 0
+            if (away > 1) {
+                await chrome.storage.session.remove(problemKey)
+                // The person may have changed page meanwhile.
+                follow()
+            }
             away = 0
             report = undefined
             const { order, working } = (await response.json()) as {
                 order: LentTabOrder | null
                 working: boolean
             }
+            // The person changed page as this came: the server said which page it is about.
+            await moving
             if (over.signal.aborted) break
             const loan = await savedLentTab()
             if (loan?.id === id && loan.working !== working) {
@@ -500,7 +516,7 @@ async function serve(id: string, connection: Connection) {
         await releaseTab()
         if (marked !== null && last?.tabId !== marked) await mark(marked, false)
         else if (last?.id === id) await mark(last.tabId, false)
-        if (serving === id) serving = null
+        if (serving?.id === id) serving = null
         await callAsPerson(`/api/assistant/lent-tab?id=${id}`, { method: 'DELETE' }).catch(
             () => undefined
         )
@@ -512,6 +528,16 @@ async function serve(id: string, connection: Connection) {
 /** The windows whose panel is open, the last one used at the end. */
 const panels = new Map<chrome.runtime.Port, number>()
 
+/** The person went to this window: the last one used that has a panel is the one they mean. */
+function usedWindow(windowId: number) {
+    const lines = [...panels].filter(([, of]) => of === windowId)
+    for (const [line] of lines) {
+        panels.delete(line)
+        panels.set(line, windowId)
+    }
+    follow()
+}
+
 async function lookInFront(windowId: number, connection: Connection) {
     const [active] = await chrome.tabs.query({ active: true, windowId })
     // The panel opened as a page of its own is not what the person means: the page before it is.
@@ -522,7 +548,7 @@ async function lookInFront(windowId: number, connection: Connection) {
     const address = tab?.url ?? ''
     const closed = await closedPage(address, connection)
     const front: FrontPage = {
-        host: closed === 'nothing' ? '' : new URL(address).host,
+        host: address === '' || closed === 'nothing' ? '' : new URL(address).host,
         address,
         closed,
     }
@@ -530,6 +556,23 @@ async function lookInFront(windowId: number, connection: Connection) {
     if (JSON.stringify(await kept(key)) !== JSON.stringify(front))
         await chrome.storage.session.set({ [key]: front })
     return { tab, closed, address }
+}
+
+/** The change of page under way, which an order that arrives meanwhile waits for. */
+let moving: Promise<void> = Promise.resolve()
+
+/** Tells the server which page the person looks at. At work, the Assistant keeps to its own. */
+async function moveTo(id: string, page: object, seen: Partial<LentTab>): Promise<void> {
+    const told = await callAsPerson(`/api/assistant/lent-tab/${id}/page`, send(page)).catch(
+        () => null
+    )
+    if (told?.status === 410) {
+        await heardEnd(told)
+        await takeBack(id)
+        return
+    }
+    const answer = told?.ok ? ((await told.json()) as { shown: boolean }) : null
+    if (answer?.shown === true) await change(id, seen)
 }
 
 /** Opens the browser to the Assistant, or moves it to the page the person looks at now. */
@@ -545,7 +588,7 @@ async function followNow(): Promise<void> {
     const fronts = new Map<number, Awaited<ReturnType<typeof lookInFront>>>()
     for (const windowId of open) fronts.set(windowId, await lookInFront(windowId, connection))
     if ((await kept(pausedKey)) === true) return
-    if (loan?.working) return void serve(loan.id, connection)
+    if (loan?.working) return serve(loan.id, connection)
     const windowId = open.at(-1)!
     const { tab, closed, address } = fronts.get(windowId)!
     const usable = closed === null && tab?.id !== undefined
@@ -556,29 +599,40 @@ async function followNow(): Promise<void> {
         address: usable ? address : null,
         title: usable ? (tab.title ?? '').slice(0, 300) : '',
         tabs: usable ? [tab.id!] : [],
-        working: false,
     }
     const page = { url: seen.address?.slice(0, 4_096) ?? null, title: seen.title }
     if (loan !== null) {
         const same = loan.tabId === seen.tabId && loan.address === seen.address
         if (!same || loan.title !== seen.title || loan.windowId !== windowId) {
-            const told = await callAsPerson(`/api/assistant/lent-tab/${loan.id}/page`, send(page))
-            if (told.status === 410) {
-                await heardEnd(told)
-                await takeBack(loan.id)
-            } else await change(loan.id, seen)
+            moving = moveTo(loan.id, page, seen)
+            await moving
         }
-        return void serve(loan.id, connection)
+        return serve(loan.id, connection)
     }
     if ((await kept(elsewhereKey)) === true && !claimed) return
     const rest = notBefore - Date.now()
-    if (rest > 0 && !claimed) {
+    if (rest > 0 && (!claimed || (await kept(problemKey)) === 'offline')) {
         setTimeout(follow, rest)
         return
     }
     const claim = claimed
     claimed = false
-    const response = await callAsPerson('/api/assistant/lent-tab', send({ ...page, claim }))
+    const response = await callAsPerson('/api/assistant/lent-tab', send({ ...page, claim })).catch(
+        (error: unknown) => {
+            if (error instanceof ConnectionError && error.problem === 'offline') return null
+            throw error
+        }
+    )
+    if (response === null || response.status >= 500) {
+        // The network is away, or the server starts: it comes back by itself.
+        claimed = claim
+        endings += 1
+        const wait = waitAfter(endings)
+        notBefore = Date.now() + wait
+        await chrome.storage.session.set({ [problemKey]: 'offline' })
+        setTimeout(follow, wait)
+        return
+    }
     if (response.status === 409) {
         await heardEnd(response)
         return
@@ -603,10 +657,12 @@ async function followNow(): Promise<void> {
     const opened = await inTurn(async () => {
         // "Stop", or the panel closed, while the server answered.
         if ((await kept(pausedKey)) === true || panels.size === 0) return false
-        await chrome.storage.session.set({ [lentTabKey]: { id, ...seen } satisfies LentTab })
+        await chrome.storage.session.set({
+            [lentTabKey]: { id, ...seen, working: false } satisfies LentTab,
+        })
         return true
     })
-    if (opened) void serve(id, connection)
+    if (opened) serve(id, connection)
 }
 
 let following: Promise<void> = Promise.resolve()
@@ -625,6 +681,15 @@ export function follow(): void {
         .catch(() => undefined)
 }
 
+/** Once the connection is over, whoever ended it: nothing of it stays in the browser. */
+async function leaveNothing(): Promise<void> {
+    // The frame first: without the access to its page, nobody could take it away.
+    await serving?.over
+    await forgetPictures().catch(() => undefined)
+    const { origins = [] } = await chrome.permissions.getAll().catch(() => ({ origins: [] }))
+    if (origins.length > 0) await chrome.permissions.remove({ origins }).catch(() => undefined)
+}
+
 /** Follows the person for as long as the browser is open. */
 export function followBrowser() {
     chrome.runtime.onConnect.addListener(line => {
@@ -633,10 +698,7 @@ export function followBrowser() {
         panels.set(line, windowId)
         line.onMessage.addListener((word: PanelWord) => {
             if (word !== 'used') claimed = true
-            // The person used this panel: its window is the one they mean.
-            panels.delete(line)
-            panels.set(line, windowId)
-            follow()
+            usedWindow(windowId)
         })
         line.onDisconnect.addListener(() => {
             panels.delete(line)
@@ -645,6 +707,8 @@ export function followBrowser() {
         follow()
     })
     chrome.storage.onChanged.addListener((changes, area) => {
+        const left = area === 'local' ? changes[connectionKey] : undefined
+        if (left !== undefined && left.newValue === undefined) void leaveNothing()
         const own = area === 'session' ? [pausedKey] : ['connection', 'settings']
         // Resume is a wish to have it here.
         if (area === 'session' && changes[pausedKey]?.oldValue === true) claimed = true
@@ -652,7 +716,8 @@ export function followBrowser() {
     })
     chrome.permissions.onAdded.addListener(follow)
     chrome.permissions.onRemoved.addListener(follow)
-    chrome.tabs.onActivated.addListener(follow)
+    chrome.tabs.onActivated.addListener(({ windowId }) => usedWindow(windowId))
+    chrome.windows.onFocusChanged.addListener(usedWindow)
     chrome.tabs.onCreated.addListener(({ id: tabId, openerTabId }) => {
         // What a page of the Assistant opens is part of its work.
         void savedLentTab().then(async loan => {
@@ -683,6 +748,6 @@ export function followBrowser() {
     onTakenBack(() => void stopWorking())
     // This worker may be stopped and started again in the middle of a piece of work.
     void Promise.all([savedLentTab(), savedConnection()]).then(([loan, connection]) => {
-        if (loan !== null && connection !== null) void serve(loan.id, connection)
+        if (loan !== null && connection !== null) serve(loan.id, connection)
     })
 }

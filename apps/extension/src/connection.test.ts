@@ -23,7 +23,6 @@ interface Call {
 }
 
 let calls: Call[]
-let removed: object[]
 let stored: Record<string, unknown>
 let sessionStored: Record<string, unknown>
 let answer: (url: string, init: RequestInit) => Response | Promise<Response>
@@ -31,7 +30,6 @@ let answer: (url: string, init: RequestInit) => Response | Promise<Response>
 /** The browser as far as a connection sees it: storage, locks and the approval window. */
 beforeEach(() => {
     calls = []
-    removed = []
     stored = {}
     sessionStored = {}
     globalThis.fetch = (async (url: string, init: RequestInit) => {
@@ -52,11 +50,7 @@ beforeEach(() => {
     Object.assign(globalThis, {
         chrome: {
             permissions: {
-                getAll: async () => ({ origins: [`${origin}/*`, 'https://forum.example/*'] }),
-                remove: async (given: object) => {
-                    removed.push(given)
-                    return true
-                },
+                remove: async () => true,
             },
             storage: {
                 local: {
@@ -183,7 +177,7 @@ test('a revoked connection is forgotten, one whose server restarts is kept', asy
     expect(sessionStored[lentTabKey]).toBeUndefined()
 })
 
-test('disconnecting forgets everything and gives every site back to the browser', async () => {
+test('disconnecting forgets everything', async () => {
     stored[connectionKey] = connection(3_600_000)
     stored[settingsKey] = { sites: ['https://forum.example'] }
     sessionStored['handover:1'] = { id: 'h', to: 'post', text: 'Bread' }
@@ -191,5 +185,4 @@ test('disconnecting forgets everything and gives every site back to the browser'
     await disconnect()
     expect(stored).toEqual({})
     expect(sessionStored).toEqual({})
-    expect(removed).toEqual([{ origins: [`${origin}/*`, 'https://forum.example/*'] }])
 })

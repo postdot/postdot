@@ -123,6 +123,7 @@ export function WorkBar({
             {say('lent_stop')}
         </Button>
     )
+    if (problem) return bar(<>{text(say(problem))}</>)
     if (loan?.working)
         return bar(
             <>
@@ -137,7 +138,6 @@ export function WorkBar({
                 </Button>
             </>
         )
-    if (problem) return bar(<>{text(say(problem))}</>)
     if (!front || front.closed === 'nothing') return bar(text(say('work_none')))
     const { host, closed } = front
     if (closed === null)
@@ -163,11 +163,17 @@ export function WorkBar({
                 {say('network_allow', networkNames[network])}
             </Button>
         )
-    if (closed === 'permission' && settings.sites === 'all')
+    if (closed === 'permission' && (settings.sites === 'all' || front.address === ''))
         return bar(
             <>
                 {text(say('permission_missing'))}
-                <Button size="sm" onClick={() => void chrome.permissions.request(everySite)}>
+                <Button
+                    size="sm"
+                    onClick={() =>
+                        void chrome.permissions.request(
+                            settings.sites === 'all' ? everySite : { permissions: ['tabs'] }
+                        )
+                    }>
                     {say('allow')}
                 </Button>
             </>

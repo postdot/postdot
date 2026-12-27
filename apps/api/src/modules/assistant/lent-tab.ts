@@ -57,6 +57,8 @@ const refusalWords: Readonly<Record<LentTabRefusal, string>> = {
     payment:
         'Not done: paying is for the person. Leave everything ready and tell them which button is left.',
     moved: 'Not done: the page changed since you decided this. Read it again, then decide again.',
+    covered:
+        'Not done: something covers this control, such as a dialog or a banner. Read the page again and deal with that first.',
     no_page: 'Not done: no page is open that you can use. Open one with tab_open.',
     private_field:
         'Not done: passwords, codes and payment details are for the person. Ask them to fill this field themselves.',
@@ -245,16 +247,16 @@ export function createLentTabs(options: LentTabsOptions) {
             holder: Pick<LentTabHolder, 'userId' | 'connectionId'>,
             id: string,
             page: LentPage
-        ): Promise<boolean> {
+        ): Promise<'shown' | 'working' | null> {
             const loan = await live(holder.userId)
-            if (loan?.id !== id || loan.holder.connectionId !== holder.connectionId) return false
+            if (loan?.id !== id || loan.holder.connectionId !== holder.connectionId) return null
             loan.usedAt = now()
-            if (loan.conversationId !== null) return true
+            if (loan.conversationId !== null) return 'working'
             loan.origin = lentOrigin(page.url)
             loan.title = page.title
             loan.page = null
             if (loan.origin !== null && !loan.reached.has(loan.origin)) loan.opened.add(loan.origin)
-            return true
+            return 'shown'
         },
 
         /** Whether this loan ended because the person went on in another of their browsers. */

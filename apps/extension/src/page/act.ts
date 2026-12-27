@@ -347,9 +347,49 @@ const isStudio = () =>
     document.querySelector('head > meta[name="application-name"][content="Postdot Studio"]') !==
     null
 
+/** Words that say which row this is. Counters, dates and what somebody is writing do not. */
+function wordsOf(row: Element): string {
+    const walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT)
+    let words = ''
+    while (words.length < 160 && walker.nextNode() !== null) {
+        const parent = walker.currentNode.parentElement
+        if (parent === null || parent.matches('script, style, textarea') || isEditable(parent))
+            continue
+        words += ` ${walker.currentNode.nodeValue}`
+    }
+    return short(words.replace(/\p{N}/gu, ''), 160)
+}
+
+/** A name as it stays when its counter moves. */
+const steadyName = (element: Element) => short(nameOf(element).replace(/\p{N}/gu, ''), 120)
+
+/** What a control was when it was read, to notice that the page now uses it for something else. */
+interface Known {
+    readonly element: WeakRef<Element>
+    readonly name: string
+    /** The row around a control that has namesakes, such as one "Reply" for each message. */
+    readonly row?: { readonly element: WeakRef<Element>; readonly words: string }
+}
+
+/** The largest part of the page around each element that holds none of the others. */
+function rowsOf(elements: readonly Element[]): Map<Element, Element> {
+    const held = new Map<Element, number>()
+    for (const element of elements)
+        for (let at: Element | null = element; at !== null; at = parentOf(at))
+            held.set(at, (held.get(at) ?? 0) + 1)
+    return new Map(
+        elements.map(element => {
+            let row = element
+            for (let at = parentOf(row); at !== null && held.get(at) === 1; at = parentOf(at))
+                row = at
+            return [element, row]
+        })
+    )
+}
+
 export function createPageActions() {
     /** The controls of the last reading. The page cannot reach them, nor learn which are known. */
-    let known = new Map<string, WeakRef<Element>>()
+    let known = new Map<string, Known>()
     /** The name of this document. An order for the one before it does nothing here. */
     const documentName = Array.from(crypto.getRandomValues(new Uint8Array(16)), byte =>
         byte.toString(16).padStart(2, '0')
@@ -369,7 +409,9 @@ export function createPageActions() {
     function read(): LentTabAnswer {
         known = new Map()
         const lines: string[] = []
+        const seen: { ref: string; element: Element; name: string }[] = []
         let length = 0
+        let left = 0
         const describe = (element: Element) => {
             const file = inputType(element) === 'file'
             // Pages hide their file field behind a button of their own.
@@ -409,11 +451,14 @@ export function createPageActions() {
             if (ticked) details.push('ticked')
             if (element.matches(':disabled, [aria-disabled=true]')) details.push('disabled')
             if (name === '' && details.length === 0 && !file) return
-            const ref = `e${known.size + 1}`
+            const ref = `e${seen.length + 1}`
             const line = [ref, role, JSON.stringify(name), ...details].join(' ')
-            if (length + line.length > longestControls) return
+            if (length + line.length > longestControls) {
+                left += 1
+                return
+            }
             length += line.length + 1
-            known.set(ref, new WeakRef(element))
+            seen.push({ ref, element, name: steadyName(element) })
             lines.push(line)
         }
         const walk = (root: Document | ShadowRoot) => {
@@ -423,9 +468,30 @@ export function createPageActions() {
             }
         }
         walk(document)
+        for (const alike of Map.groupBy(seen, ({ name }) => name).values()) {
+            const rows = alike.length > 1 ? rowsOf(alike.map(({ element }) => element)) : null
+            for (const { ref, element, name } of alike) {
+                const row = rows?.get(element)
+                known.set(ref, {
+                    element: new WeakRef(element),
+                    name,
+                    ...(row === undefined
+                        ? {}
+                        : { row: { element: new WeakRef(row), words: wordsOf(row) } }),
+                })
+            }
+        }
+        // What is missing is said, or the Assistant would take the rest for the whole.
+        if (left > 0) lines.push(`(${left} more controls of this page are not listed)`)
+        const frames = [...document.querySelectorAll('iframe, frame')].filter(isVisible).length
+        if (frames > 0) lines.push(`(frames of this page whose content cannot be read: ${frames})`)
+        const text = document.body.innerText.replace(/\n{3,}/g, '\n\n')
         return {
             ...here(),
-            text: document.body.innerText.replace(/\n{3,}/g, '\n\n').slice(0, longestText),
+            text:
+                text.length > longestText
+                    ? `${text.slice(0, longestText)}\n(the text of this page goes on)`
+                    : text,
             controls: lines.join('\n'),
         }
     }
@@ -443,9 +509,20 @@ export function createPageActions() {
                 ? x === undefined || y === undefined
                     ? null
                     : at(x, y)
-                : known.get(ref)?.deref()
+                : known.get(ref)?.element.deref()
         if (!element?.isConnected) throw new Refusal('not_found')
+        const before = ref === undefined ? undefined : known.get(ref)
+        // Lists often keep their elements and change what each one is about.
+        if (before !== undefined && isAnother(element, before)) throw new Refusal('moved')
         return element
+    }
+
+    function isAnother(element: Element, { name, row }: Known): boolean {
+        // The name of a field may be what it holds: that changes as it is written.
+        const writes = isTextField(element) || isEditable(element)
+        if (!writes && steadyName(element) !== name) return true
+        const around = row?.element.deref()
+        return row !== undefined && (around === undefined || wordsOf(around) !== row.words)
     }
 
     function at(x: number, y: number): Element | null {
@@ -466,10 +543,15 @@ export function createPageActions() {
 
     function permit(order: PageOrder, effect: Effect) {
         if (effect.risk === 'payment') throw new Refusal('payment')
-        if (!needsCard(order, effect)) return
-        if (order.approved !== true) throw new Refusal('needs_approval')
-        if (order.expectedLabel !== undefined && order.expectedLabel !== effect.targetLabel)
+        // What was approved by its name is held to it, even if less is asked since.
+        const { approved, expectedLabel } = order
+        if (
+            approved === true &&
+            expectedLabel !== undefined &&
+            expectedLabel !== effect.targetLabel
+        )
             throw new Refusal('changed')
+        if (needsCard(order, effect) && approved !== true) throw new Refusal('needs_approval')
     }
 
     /** A link to another site: the browser opens it beside, after its own checks. */
@@ -478,33 +560,55 @@ export function createPageActions() {
         return link === null || link.origin === location.origin ? null : link.href
     }
 
-    /** Where to press an element, when nothing covers it. */
-    function placeOf(element: Element): Gesture | null {
-        const box = element.getBoundingClientRect()
-        const [x, y] = [box.x + box.width / 2, box.y + box.height / 2]
-        const top = at(x, y)
-        const reached = top !== null && (element.contains(top) || top.contains(element))
-        return reached ? { kind: 'click', x, y } : null
+    /** Whether a press on `top` is a press on this element. */
+    function reaches(element: Element, top: Element | null): boolean {
+        for (let part = top; part !== null; part = parentOf(part)) {
+            if (part === element) return true
+            // The label of a box, or what draws it, is pressed for the box.
+            if (part instanceof HTMLLabelElement && part.control === element) return true
+        }
+        const passes = getComputedStyle(element).pointerEvents === 'none'
+        return passes && top !== null && top.contains(element)
+    }
+
+    /** Where a person could press an element: its middle, or any part that nothing covers. */
+    function placeOf(element: Element): { readonly x: number; readonly y: number } | null {
+        const parts = [element.getBoundingClientRect(), ...element.getClientRects()].slice(0, 6)
+        for (const [across, down] of [
+            [0.5, 0.5],
+            [0.2, 0.5],
+            [0.8, 0.5],
+            [0.5, 0.2],
+            [0.5, 0.8],
+        ] as const)
+            for (const box of parts) {
+                const x = box.x + box.width * across
+                const y = box.y + box.height * down
+                if (reaches(element, at(x, y))) return { x, y }
+            }
+        return null
     }
 
     /** Presses an element as a mouse would, as far as a script can. */
-    function press(element: Element, native = false): Gesture | null {
+    function press(element: Element, { native, x, y }: Partial<PageOrder> = {}): Gesture | null {
         if (isPrivate(element)) throw new Refusal('private_field')
         if (inputType(element) === 'file') throw new Refusal('not_a_field')
         if (element.matches(':disabled, [aria-disabled=true]')) throw new Refusal('not_found')
-        element.scrollIntoView({ block: 'center', behavior: 'instant' })
-        const gesture = native ? placeOf(element) : null
-        if (gesture !== null) return gesture
+        // A place chosen in a picture is that place: the page must not move under it.
+        const chosen = x === undefined || y === undefined ? null : { x, y }
+        if (chosen === null) element.scrollIntoView({ block: 'center', behavior: 'instant' })
+        const place = chosen ?? placeOf(element)
+        if (place === null) throw new Refusal('covered')
+        if (native) return { kind: 'click', ...place }
         const link = linkOf(element)
-        const box = element.getBoundingClientRect()
         const mouse = {
             bubbles: true,
             cancelable: true,
             composed: true,
             view: window,
             detail: 1,
-            clientX: box.x + box.width / 2,
-            clientY: box.y + box.height / 2,
+            clientX: place.x,
+            clientY: place.y,
         }
         element.dispatchEvent(new PointerEvent('pointerdown', { ...mouse, isPrimary: true }))
         element.dispatchEvent(new MouseEvent('mousedown', mouse))
@@ -703,7 +807,9 @@ export function createPageActions() {
                 permit(order, clickEffect(element))
                 const elsewhere = leads(element)
                 if (elsewhere !== null) return { open: elsewhere }
-                return made(press(element, order.native))
+                return made(
+                    press(element, order.ref === undefined ? order : { native: order.native })
+                )
             }
             case 'press':
                 permit(order, keyEffect(order.key ?? '', focused()))

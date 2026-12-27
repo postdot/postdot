@@ -108,8 +108,9 @@ is part of it. It can go back and forth between those, and knows no other.
 
 The Assistant works in one browser at a time: the last one where the person opened the panel, or pressed
 Resume or "Bring it here". The server tells the other why its hold ended. It then stops asking, says "The
-Assistant works in another browser", and takes nothing back by itself. After a restart of the server or a
-long silence a browser does come back alone, waiting longer each time, up to a minute.
+Assistant works in another browser", and takes nothing back by itself. After a restart of the server, a
+long silence or a time without network a browser does come back alone, waiting longer each time, up to a
+minute. The bar says that Postdot does not answer meanwhile.
 
 ### Who gives orders
 
@@ -127,6 +128,10 @@ long silence a browser does come back alone, waiting longer each time, up to a m
 - An action applies only to the page it was decided for: its tab, its address and its document. The server
   looks when the action leaves the queue, the extension before it starts it, the page as it does it. The
   Assistant is told that the page changed, and reads again.
+- A control is known by its name and, when it has namesakes such as one "Reply" for each message, by the
+  words of its row, counters and dates apart. If the page now uses it for something else, nothing is done.
+- It presses only what a person could press: something that covers the control, such as a dialog, is said
+  to the Assistant. A place chosen in a picture is pressed at that very place.
 - Stop also cancels an action that is waiting. Stop and the start of every action go one after the other, so
   nothing begins once it went through.
 - An order is delivered once. If its answer is lost, the Assistant is told that it may have happened.
@@ -187,7 +192,8 @@ In Firefox the script also presses. A page can tell, and the few that look ignor
 like `debugger` for extensions, and WebDriver would announce an automated browser. Nothing here disguises the
 browser, solves a captcha or promises to go unnoticed.
 
-Out of reach: pages in a frame of another site.
+Out of reach: what is in a frame of the page, whatever its site. The reading says how many there are, and
+when the text or the list of controls is cut.
 
 ### Sites where it does not work
 

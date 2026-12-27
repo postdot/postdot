@@ -40,7 +40,10 @@ export async function changeSettings(change: Partial<Settings>): Promise<void> {
 }
 
 /** Every web page: pictures of a page need this very form. */
-export const everySite: chrome.permissions.Permissions = { origins: ['<all_urls>'] }
+export const everySite: chrome.permissions.Permissions = {
+    origins: ['<all_urls>'],
+    permissions: ['tabs'],
+}
 
 /** Why the Assistant does not work on a page, or null when it does. */
 export type Closed = 'nothing' | 'postdot' | 'network' | 'site' | 'permission'
@@ -65,6 +68,9 @@ export async function closedPage(
     address: string | undefined,
     connection: Pick<Connection, 'origin' | 'studio'>
 ): Promise<Closed | null> {
+    // Firefox lets the person take back the right to know which page is in front.
+    if (!address && !(await chrome.permissions.contains({ permissions: ['tabs'] })))
+        return 'permission'
     const closed = closedBySettings(address, await savedSettings(), connection)
     if (closed !== null) return closed
     const allowed = await chrome.permissions.contains(permissionFor(new URL(address!).origin))

@@ -15,6 +15,13 @@ let stored: Record<string, unknown>
 let sessionStored: Record<string, unknown>
 let changeListeners: ChangeListener[]
 let tabUpdates: { tabId: number; url?: string }[]
+let left: string[]
+/** Closes every panel: what the worker knows of them outlives a test. */
+let closing: (() => void)[] = []
+let openPanel: (windowId: number) => void
+let focusWindow: (windowId: number) => void
+/** The tab in front in each window. */
+let windowTabs: Record<number, object[]>
 let permission: () => Promise<boolean>
 let badgeTexts: { tabId: number; text: string }[]
 let fetchCalls: { url: string; method: string }[]
@@ -42,6 +49,8 @@ beforeEach(() => {
     changeListeners = []
     tabUpdates = []
     permission = async () => true
+    left = []
+    windowTabs = {}
     badgeTexts = []
     fetchCalls = []
     nextHandler = () => Response.json({ order: null, working: false })
@@ -68,12 +77,33 @@ beforeEach(() => {
         chrome: {
             permissions: {
                 contains: () => permission(),
+                getAll: async () => ({ origins: ['https://forum.example/*'] }),
+                remove: async ({ origins }: { origins: string[] }) => void left.push(...origins),
                 onAdded: { addListener: () => undefined },
                 onRemoved: { addListener: () => undefined },
             },
+            windows: {
+                onFocusChanged: {
+                    addListener: (listener: (windowId: number) => void) => {
+                        focusWindow = listener
+                    },
+                },
+            },
             runtime: {
                 id: 'extension',
-                onConnect: { addListener: () => undefined },
+                onConnect: {
+                    addListener: (listener: (line: object) => void) => {
+                        openPanel = windowId =>
+                            listener({
+                                name: `panel:${windowId}`,
+                                sender: { id: 'extension' },
+                                onMessage: { addListener: () => undefined },
+                                onDisconnect: {
+                                    addListener: (close: () => void) => void closing.push(close),
+                                },
+                            })
+                    },
+                },
                 getURL: () => 'chrome-extension://extension/',
             },
             i18n: {
@@ -96,7 +126,7 @@ beforeEach(() => {
                     windowId: 1,
                     url: 'https://forum.example/',
                 }),
-                query: async () => [],
+                query: async ({ windowId }: { windowId: number }) => windowTabs[windowId] ?? [],
                 onActivated: { addListener: () => undefined },
                 onCreated: { addListener: () => undefined },
                 update: async (tabId: number, props: { url?: string }) => {
@@ -118,7 +148,14 @@ beforeEach(() => {
                 local: {
                     get: async (key: string) => ({ [key]: stored[key] }),
                     set: async (values: object) => void Object.assign(stored, values),
-                    remove: async (key: string) => void delete stored[key],
+                    remove: async (keys: string | string[]) => {
+                        const changes: Record<string, chrome.storage.StorageChange> = {}
+                        for (const key of [keys].flat()) {
+                            changes[key] = { oldValue: stored[key], newValue: undefined }
+                            delete stored[key]
+                        }
+                        for (const listener of changeListeners.slice()) listener(changes, 'local')
+                    },
                 },
                 session: {
                     get: async (keys: string | null) =>
@@ -145,8 +182,12 @@ beforeEach(() => {
     })
 })
 
-afterEach(() => {
+afterEach(async () => {
+    for (const close of closing.splice(0)) close()
+    await stopWorking()
+    await Bun.sleep(120)
     globalThis.fetch = realFetch
+    Reflect.deleteProperty(globalThis, 'caches')
     Reflect.deleteProperty(globalThis, 'chrome')
 })
 
@@ -311,6 +352,157 @@ test('an action applies only to the page it was decided for', async () => {
     while (reports.length === 0) await Bun.sleep(5)
     expect(reports).toEqual([{ orderId: 'ord', refusal: 'moved' }] as never)
     expect(scripts.filter(given => typeof given === 'object')).toEqual([])
+    await stopWorking()
+    await Bun.sleep(20)
+})
+
+const front = (id: number, windowId: number, host: string) => ({
+    [windowId]: [{ id, windowId, active: true, url: `https://${host}/`, title: host }],
+})
+
+const until = async (happened: () => boolean) => {
+    for (let tries = 0; !happened() && tries < 400; tries++) await Bun.sleep(5)
+    expect(happened()).toBe(true)
+}
+const loan = () => sessionStored[lentTabKey] as LentTab | undefined
+
+test('keeps to its page when the person changes window as the work starts', async () => {
+    sessionStored[lentTabKey] = { ...working, working: false }
+    windowTabs = { ...front(42, 1, 'forum.example'), ...front(77, 2, 'news.example') }
+    let serverWorks = false
+    const told: string[] = []
+    const starts = Promise.withResolvers<void>()
+    nextHandler = async (url, init) => {
+        if (url.endsWith('/page')) {
+            told.push(String(init.body))
+            return Response.json({ shown: !serverWorks })
+        }
+        if (!url.endsWith('/next')) return Response.json({ ended: true })
+        await starts.promise
+        await Bun.sleep(5)
+        return Response.json({ order: null, working: serverWorks })
+    }
+    followBrowser()
+    openPanel(1)
+    openPanel(2)
+    serverWorks = true
+    // The other window is in front, but the server already has the Assistant at work.
+    await until(() => told.length > 0)
+    expect(loan()).toMatchObject({ tabId: 42, windowId: 1 })
+    starts.resolve()
+    await until(() => loan()?.working === true)
+    expect(loan()).toMatchObject({ tabId: 42, windowId: 1 })
+    await stopWorking()
+})
+
+test('follows the person to the window they use, without a press in its panel', async () => {
+    sessionStored[lentTabKey] = { ...working, tabId: 77, windowId: 2, working: false }
+    windowTabs = { ...front(42, 1, 'forum.example'), ...front(77, 2, 'news.example') }
+    nextHandler = async url => {
+        await Bun.sleep(5)
+        return Response.json(
+            url.endsWith('/page') ? { shown: true } : { order: null, working: false }
+        )
+    }
+    followBrowser()
+    openPanel(1)
+    openPanel(2)
+    await Bun.sleep(150)
+    expect(loan()).toMatchObject({ tabId: 77, windowId: 2 })
+    focusWindow(1)
+    await until(() => loan()?.windowId === 1)
+    expect(loan()).toMatchObject({ tabId: 42 })
+    // A window without a panel changes nothing.
+    focusWindow(9)
+    await Bun.sleep(150)
+    expect(loan()).toMatchObject({ tabId: 42 })
+    await stopWorking()
+})
+
+test('comes back by itself after a long time without network, and says so meanwhile', async () => {
+    sessionStored[lentTabKey] = { ...working, working: false }
+    windowTabs = front(42, 1, 'forum.example')
+    const realTimeout = globalThis.setTimeout
+    const waits: number[] = []
+    // An hour without network, in no time.
+    globalThis.setTimeout = ((work: () => void, ms = 0) => {
+        waits.push(ms)
+        return realTimeout(work, Math.min(ms, 1))
+    }) as typeof setTimeout
+    try {
+        let tries = 0
+        let online = false
+        nextHandler = async () => {
+            if (!online) {
+                tries += 1
+                throw new TypeError('Failed to fetch')
+            }
+            await new Promise(resolve => realTimeout(resolve, 5))
+            return Response.json({ order: null, working: false })
+        }
+        followBrowser()
+        openPanel(1)
+        while (tries < 60) await new Promise(resolve => realTimeout(resolve, 2))
+        expect(sessionStored.problem).toBe('offline')
+        expect(Math.max(...waits)).toBe(60_000)
+        online = true
+        for (let at = 0; sessionStored.problem !== undefined && at < 200; at++)
+            await new Promise(resolve => realTimeout(resolve, 5))
+        expect(sessionStored.problem).toBeUndefined()
+        expect(loan()?.id).toBe('loan-1')
+        await stopWorking()
+        await new Promise(resolve => realTimeout(resolve, 20))
+    } finally {
+        globalThis.setTimeout = realTimeout
+    }
+})
+
+test('leaves nothing behind when the access is taken away elsewhere', async () => {
+    sessionStored[lentTabKey] = working
+    const forgotten: string[] = []
+    Object.assign(globalThis, {
+        caches: { delete: async (name: string) => void forgotten.push(name) },
+    })
+    const hidden: string[] = []
+    executeScriptHandler = async ({ func }) => {
+        if (String(func).includes('hide()')) hidden.push(left.length === 0 ? 'in time' : 'too late')
+        return [{ result: true }]
+    }
+    nextHandler = url =>
+        url.endsWith('/oauth/token')
+            ? Response.json({ error: 'invalid_grant' }, { status: 400 })
+            : new Response('', { status: 401 })
+    followBrowser()
+    await until(() => left.length > 0)
+    expect(left).toEqual(['https://forum.example/*'])
+    expect(forgotten).toEqual(['pictures'])
+    // The frame goes first: afterwards the page is out of reach.
+    expect(hidden).toEqual(['in time'])
+    expect(badgeTexts.at(-1)).toEqual({ tabId: 42, text: '' })
+    expect(sessionStored).toEqual({})
+})
+
+test('a level chosen while an action waits applies to that action', async () => {
+    sessionStored[lentTabKey] = working
+    giveOnce({ action: 'click', ref: 'e1' })
+    const asked = Promise.withResolvers<void>()
+    const answered = Promise.withResolvers<boolean>()
+    permission = () => {
+        asked.resolve()
+        return answered.promise
+    }
+    const levels: unknown[] = []
+    executeScriptHandler = async ({ args }) => {
+        const order = args?.[0] as { autonomy?: string } | undefined
+        if (order?.autonomy !== undefined) levels.push(order.autonomy)
+        return [{ result: true }]
+    }
+    followBrowser()
+    await asked.promise
+    stored.settings = { autonomy: 'each' }
+    answered.resolve(true)
+    await until(() => levels.length > 0)
+    expect(levels[0]).toBe('each')
     await stopWorking()
     await Bun.sleep(20)
 })

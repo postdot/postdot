@@ -154,7 +154,8 @@ export function registerLentTabRoutes<const Routes extends Record<string, unknow
                     params.id,
                     body
                 )
-                if (shown) return { shown }
+                // Not shown: the Assistant is at work, and the extension keeps to its page too.
+                if (shown !== null) return { shown: shown === 'shown' }
                 const taken = lentTabs.wentElsewhere({ connectionId: apiKeyId }, params.id)
                 return status(410, taken ? elsewhere : ended)
             }

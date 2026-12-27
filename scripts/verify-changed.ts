@@ -205,13 +205,24 @@ function filters(names: readonly string[], dependents: boolean) {
 }
 
 const EDITOR_LAB_SPEC = 'e2e/editor-experiment.spec.ts'
+/** It needs the built extension, so its own command runs it, here as in CI. */
+const EXTENSION_SPEC = 'e2e/extension.spec.ts'
 
 /**
  * Browser scenarios the way CI's e2e jobs run them: against the production Studio build, one
  * worker, plus the editor lab spec in development mode. An empty `specs` means every scenario.
  */
 function browserSteps(title: string, specs: readonly string[], reasons: readonly string[]): Step[] {
-    const steps: Step[] = [
+    const studio = specs.filter(spec => spec !== EXTENSION_SPEC)
+    const steps: Step[] = []
+    if (specs.length === 0 || specs.includes(EXTENSION_SPEC))
+        steps.push({
+            title: 'Browser extension scenario',
+            command: ['bun', 'run', 'test:e2e:extension'],
+            reasons: ['CI runs the built extension in a real Chromium'],
+        })
+    if (specs.length > 0 && studio.length === 0) return steps
+    steps.push(
         {
             title: 'Production Studio build for the browser scenarios',
             command: ['bun', 'run', '--cwd', 'apps/web', 'build'],
@@ -219,11 +230,11 @@ function browserSteps(title: string, specs: readonly string[], reasons: readonly
         },
         {
             title,
-            command: ['bunx', 'playwright', 'test', '--workers=1', ...specs],
+            command: ['bunx', 'playwright', 'test', '--workers=1', ...studio],
             env: { POSTDOT_E2E_PRODUCTION_WEB: 'true' },
             reasons,
-        },
-    ]
+        }
+    )
     if (specs.length === 0 || specs.includes(EDITOR_LAB_SPEC))
         steps.push({
             title: 'Editor lab scenario in development mode',
