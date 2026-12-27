@@ -1204,6 +1204,20 @@ test('keeps both modes, edits the live split page and collapses to the keyboard-
     await expect(page).toHaveURL(`${base}/overview`)
 })
 
+test('leaves the last buttons of a new post clear of the launcher', async ({ page }) => {
+    const base = await prepare(page)
+    const launcher = page.locator('[data-assistant-launcher]')
+    const more = page.getByRole('button', { name: en.composer_more_actions_label, exact: true })
+    for (const width of [1440, 1024, 820]) {
+        await page.setViewportSize({ width, height: 900 })
+        await page.goto(`${base}/publications/new`)
+        await expect(launcher).toBeVisible()
+        await expect(more).toBeVisible()
+        const [button, floating] = [await more.boundingBox(), await launcher.boundingBox()]
+        expect(button!.x + button!.width).toBeLessThanOrEqual(floating!.x)
+    }
+})
+
 test('gives Studio bottom actions priority over the launcher and keeps toasts above it', async ({
     page,
 }) => {

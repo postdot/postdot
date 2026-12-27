@@ -1835,7 +1835,11 @@ function PublicationDetail({
                                 fontFamily: fontFor(500, locale),
                                 fontSize: 13,
                             }}>
-                            {failedReason !== null ? t(stateKey) : stateLineText}
+                            {late
+                                ? say('post_late_label')
+                                : failedReason !== null
+                                  ? t(stateKey)
+                                  : stateLineText}
                         </Text>
                     </View>
                 </View>
