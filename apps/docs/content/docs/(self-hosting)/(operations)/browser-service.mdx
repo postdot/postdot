@@ -37,6 +37,21 @@ ports 80 and 443 and blocks private addresses and your installation's public ori
 (`BETTER_AUTH_URL`, `POSTDOT_WEB_ORIGIN`, and any extra entries in
 `POSTDOT_BROWSER_BLOCKED_ORIGINS`).
 
+## Update the service
+
+Postdot does not publish an image of this service: it is built from the source of a release. When you
+update Postdot, update the service with it. In your source checkout, fetch the tag of the new version, then
+build and start it again:
+
+```sh
+git fetch --tags
+git checkout v0.14.0
+docker compose --profile browser up -d --build
+```
+
+On Kubernetes, build and push the image again from that tag, then change it in the Deployment. Project
+sign-ins stay in the volume.
+
 ## Ubuntu 24.04 and later
 
 Ubuntu 24.04 and later enable `kernel.apparmor_restrict_unprivileged_userns=1` by

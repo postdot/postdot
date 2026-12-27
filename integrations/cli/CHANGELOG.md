@@ -1,5 +1,15 @@
 # @postdot/cli
 
+## 0.14.0
+
+### Minor Changes
+
+- Choose how far a key may go with `api-keys create --autonomy <drafts|asks|full>` and `--administration`. A key created without a level or actions now prepares and asks. Add `projects policy set --late-limit <minutes|always>` for planned posts that are late, `--server-url` for assistant providers with a platform in China, and the rights of the key itself in `doctor`.
+
+### Patch Changes
+
+- e4d9913: Limit `postdot settings browser-access --json` output to `{ browserAccess }` instead of printing the full Labs settings payload.
+
 ## 0.13.0
 
 ### Minor Changes
