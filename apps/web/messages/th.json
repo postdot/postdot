@@ -4349,6 +4349,7 @@
     "assistant_used": "ค้นดู: {action}",
     "assistant_action_failed": "ไม่สำเร็จ: {action}",
     "assistant_approval_title": "อนุมัติการกระทำนี้หรือไม่",
+    "assistant_waits_decision_message": "กำลังรอการตัดสินใจของคุณด้านบน หลังจากนั้นคุณส่งข้อความได้",
     "assistant_approval_more": "และอีก {count}",
     "assistant_approval_unavailable": "รายละเอียดของการกระทำนี้ไม่พร้อมใช้งาน ปฏิเสธแล้วถามใหม่ได้",
     "assistant_approval_url": "URL ที่เผยแพร่",

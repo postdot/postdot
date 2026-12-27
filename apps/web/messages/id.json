@@ -4349,6 +4349,7 @@
     "assistant_used": "Mencari: {action}",
     "assistant_action_failed": "Tidak berhasil: {action}",
     "assistant_approval_title": "Setujui aksi ini?",
+    "assistant_waits_decision_message": "Menunggu keputusan Anda di atas. Setelah itu Anda dapat mengirim pesan.",
     "assistant_approval_more": "dan {count} lagi",
     "assistant_approval_unavailable": "Detail aksi ini tidak tersedia. Anda bisa menolaknya dan bertanya lagi.",
     "assistant_approval_url": "URL terbit",

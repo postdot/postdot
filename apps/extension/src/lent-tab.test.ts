@@ -22,6 +22,8 @@ let openPanel: (windowId: number) => void
 let focusWindow: (windowId: number) => void
 /** The tab in front in each window. */
 let windowTabs: Record<number, object[]>
+/** The address of the tab in use. */
+let shown: string
 let permission: () => Promise<boolean>
 let badgeTexts: { tabId: number; text: string }[]
 let fetchCalls: { url: string; method: string }[]
@@ -49,6 +51,7 @@ beforeEach(() => {
     changeListeners = []
     tabUpdates = []
     permission = async () => true
+    shown = 'https://forum.example/'
     left = []
     windowTabs = {}
     badgeTexts = []
@@ -121,10 +124,10 @@ beforeEach(() => {
             },
             tabs: {
                 get: async () => ({
-                    status: 'loading',
+                    status: 'complete',
                     active: true,
                     windowId: 1,
-                    url: 'https://forum.example/',
+                    url: shown,
                 }),
                 query: async ({ windowId }: { windowId: number }) => windowTabs[windowId] ?? [],
                 onActivated: { addListener: () => undefined },
@@ -505,4 +508,37 @@ test('a level chosen while an action waits applies to that action', async () => 
     expect(levels[0]).toBe('each')
     await stopWorking()
     await Bun.sleep(20)
+})
+
+test('the page already in front is not loaded again', async () => {
+    sessionStored[lentTabKey] = working
+    executeScriptHandler = async () => [
+        { result: { answer: { url: 'https://forum.example/', title: 'Forum' } } },
+    ]
+    const reports = giveOnce({ action: 'open', url: 'https://forum.example' })
+    followBrowser()
+    await until(() => reports.length > 0)
+    expect(reports[0]?.answer).toMatchObject({
+        seen: expect.stringContaining('already open'),
+    })
+    expect(tabUpdates).toEqual([])
+})
+
+test('a document the browser keeps to itself is named at once', async () => {
+    for (const [address, refusal] of [
+        ['https://forum.example/invoice.pdf', 'pdf'],
+        ['https://forum.example/document/7', 'unreadable'],
+    ] as const) {
+        sessionStored[lentTabKey] = { ...working, id: refusal, address }
+        shown = address
+        executeScriptHandler = async () => {
+            throw new Error('Missing host permission for the tab')
+        }
+        const reports = giveOnce({ action: 'read' })
+        followBrowser()
+        await until(() => reports.length > 0)
+        expect(reports[0]).toEqual({ orderId: 'ord', refusal } as never)
+        await stopWorking()
+        await Bun.sleep(60)
+    }
 })

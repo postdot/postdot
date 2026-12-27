@@ -59,6 +59,10 @@ const refusalWords: Readonly<Record<LentTabRefusal, string>> = {
     moved: 'Not done: the page changed since you decided this. Read it again, then decide again.',
     covered:
         'Not done: something covers this control, such as a dialog or a banner. Read the page again and deal with that first.',
+    unsent: 'Not done: leaving this page would lose a text you wrote there and that is still in its field. Send it first. If it may be lost, ask for the same thing again.',
+    pdf: 'Not done: this is a PDF, and the browser lets nobody read it for you. Do not try again. Tell the person once, and offer to work from the text if they copy it here.',
+    unreadable:
+        'Not done: the browser lets nobody read this page for you: a document such as a PDF, or a page it protects. Do not try again. Tell the person once, and offer to work from the text if they copy it here.',
     no_page: 'Not done: no page is open that you can use. Open one with tab_open.',
     private_field:
         'Not done: passwords, codes and payment details are for the person. Ask them to fill this field themselves.',

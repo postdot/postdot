@@ -4355,6 +4355,7 @@
     "assistant_used": "بررسی: {action}",
     "assistant_action_failed": "انجام نشد: {action}",
     "assistant_approval_title": "این کنش تایید شود؟",
+    "assistant_waits_decision_message": "منتظر تصمیم شما در بالا. پس از آن می‌توانید پیام بفرستید.",
     "assistant_approval_more": "و {count} مورد دیگر",
     "assistant_approval_unavailable": "جزئیات این کنش در دسترس نیست. می‌توانید آن را رد کنید و دوباره بپرسید.",
     "assistant_approval_url": "نشانی منتشرشده",

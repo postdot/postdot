@@ -4507,6 +4507,7 @@
     "assistant_used": "Sprawdzono: {action}",
     "assistant_action_failed": "Nie zadziałało: {action}",
     "assistant_approval_title": "Zatwierdzić tę akcję?",
+    "assistant_waits_decision_message": "Czeka na Twoją decyzję powyżej. Potem możesz wysłać wiadomość.",
     "assistant_approval_more": "i {count} więcej",
     "assistant_approval_unavailable": "Szczegóły tej akcji są niedostępne. Możesz ją odrzucić i zapytać ponownie.",
     "assistant_approval_url": "Opublikowany adres URL",

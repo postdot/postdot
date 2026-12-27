@@ -4355,6 +4355,7 @@
     "assistant_used": "دیکھا: {action}",
     "assistant_action_failed": "ناکام: {action}",
     "assistant_approval_title": "اس عمل کی منظوری دیں؟",
+    "assistant_waits_decision_message": "اوپر آپ کے فیصلے کا انتظار ہے۔ اس کے بعد آپ پیغام بھیج سکتے ہیں۔",
     "assistant_approval_more": "اور {count} مزید",
     "assistant_approval_unavailable": "اس عمل کی تفصیلات دستیاب نہیں۔ آپ اسے مسترد کر کے دوبارہ پوچھ سکتے ہیں۔",
     "assistant_approval_url": "شائع شدہ لنک",

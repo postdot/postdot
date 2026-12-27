@@ -4431,6 +4431,7 @@
     "assistant_used": "Consultado: {action}",
     "assistant_action_failed": "Não funcionou: {action}",
     "assistant_approval_title": "Aprovar esta ação?",
+    "assistant_waits_decision_message": "A aguardar a sua decisão acima. Depois poderá enviar uma mensagem.",
     "assistant_approval_more": "e mais {count}",
     "assistant_approval_unavailable": "Os detalhes desta ação não estão disponíveis. Pode recusá-la e pedir novamente.",
     "assistant_approval_url": "URL publicado",

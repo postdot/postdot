@@ -4120,6 +4120,7 @@
     "assistant_used": "Opgezocht: {action}",
     "assistant_action_failed": "Werkt niet: {action}",
     "assistant_approval_title": "Deze actie goedkeuren?",
+    "assistant_waits_decision_message": "Wacht op je beslissing hierboven. Daarna kun je een bericht sturen.",
     "assistant_approval_more": "en {count} meer",
     "assistant_approval_unavailable": "De details van deze actie zijn niet beschikbaar. Je kunt weigeren en het opnieuw vragen.",
     "assistant_approval_url": "Gepubliceerde URL",

@@ -4507,6 +4507,7 @@
     "assistant_used": "Посмотрел: {action}",
     "assistant_action_failed": "Не сработало: {action}",
     "assistant_approval_title": "Подтвердить это действие?",
+    "assistant_waits_decision_message": "Ждёт вашего решения выше. После этого вы сможете отправить сообщение.",
     "assistant_approval_more": "и ещё {count}",
     "assistant_approval_unavailable": "Детали этого действия недоступны. Можно отклонить его и спросить снова.",
     "assistant_approval_url": "Опубликованный URL",
