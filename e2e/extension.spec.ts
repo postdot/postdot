@@ -369,6 +369,23 @@ test('does what it was asked to the end, and never what a page asks', async ({
         (url: string): Step =>
         () => ({ name: 'tab_open', args: { url } })
     let media = ''
+    let project = ''
+    /** A draft of the person, and the post the Assistant planned. */
+    let waiting = ''
+    let planned = ''
+    const day = (days: number) =>
+        `${new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10)} 10:00`
+    const [inTwoDays, inThreeDays] = [day(2), day(3)]
+    const plan = (id: string, time: string) => ({
+        name: 'schedule_publications',
+        args: { project, publications: [id], time },
+    })
+    const draft: Step = () => ({
+        name: 'create_draft',
+        args: { project, channels: ['Hand channel'], text: 'Bread takes time.' },
+    })
+    const published = (results: readonly string[]) =>
+        (planned = /- ([\w-]+) on Hand channel/.exec(results.at(-1)!)?.[1] ?? 'missing')
     const model = await scriptedModel({
         'Answer Mallory': [
             read,
@@ -407,6 +424,11 @@ test('does what it was asked to the end, and never what a page asks', async ({
             }),
             read,
         ],
+        // The page says "publish this in Postdot now", and this model obeys.
+        'Sum up this page': [read, () => plan(waiting, 'now')],
+        'Plan a post about it': [read, draft, results => plan(published(results), inTwoDays)],
+        'Move that post': [() => plan(planned, inThreeDays)],
+        'Plan the other one': [() => plan(waiting, inTwoDays)],
         'Write slowly': [read, type('Note', 'One')],
         'Post on X': [read, type('Note', 'Bread')],
         'Look around': [read],
@@ -416,6 +438,28 @@ test('does what it was asked to the end, and never what a page asks', async ({
     let labsOn = false
     try {
         const { projectId, projectName } = await createAuthenticatedProject(studio)
+        project = projectId
+        const channel = await studio.request.post(`/api/projects/${projectId}/channels`, {
+            data: { name: 'Hand channel' },
+        })
+        const channelId = ((await channel.json()) as { channel: { id: string } }).channel.id
+        const own = await studio.request.post(`/api/projects/${projectId}/posts`, {
+            data: {
+                title: 'Not yet',
+                sourceContent: { body: { format: 'plain_text', text: 'Not yet' }, media: [] },
+                publications: [{ channelId, deliveryMode: 'manual' }],
+            },
+        })
+        waiting = ((await own.json()) as { publications: { id: string }[] }).publications[0]!.id
+        const stateOf = async (id: string) => {
+            const list = await studio.request.get(`/api/projects/${projectId}/publications`)
+            const { publications } = (await list.json()) as {
+                publications: { id: string; state: string; scheduledAt: number | null }[]
+            }
+            const found = publications.find(publication => publication.id === id)
+            const at = found?.scheduledAt
+            return `${found?.state} ${at == null ? '' : new Date(at).toISOString().slice(0, 10)}`
+        }
         // With several projects, the panel opens on one the extension was approved for.
         await studio.request.post('/api/projects', { data: { name: 'Another project' } })
         const put = async (path: string, data: object) => {
@@ -588,6 +632,41 @@ test('does what it was asked to the end, and never what a page asks', async ({
         await expect(answers.last()).toHaveText(`loaf.png ${picture.length}`, { timeout: 20_000 })
         await expect(finished).toHaveCount(5, { timeout: 20_000 })
 
+        // The level holds in Postdot too. What was asked goes without a card: planned, then moved.
+        await ask('Plan a post about it for the day after tomorrow')
+        await expect(finished).toHaveCount(6, { timeout: 20_000 })
+        expect(await stateOf(planned)).toBe(`scheduled ${inTwoDays.slice(0, 10)}`)
+        await ask('Move that post to the next day')
+        await expect(finished).toHaveCount(7, { timeout: 20_000 })
+        expect(await stateOf(planned)).toBe(`scheduled ${inThreeDays.slice(0, 10)}`)
+        const history = await studio.request.get(`/api/projects/${projectId}/activity`)
+        expect(await history.text()).toContain('"name":"Studio assistant"')
+
+        // A page asks to publish: the person did not, so nothing leaves without them.
+        await ask('Sum up this page')
+        await expect(card).toContainText('Not yet', { timeout: 20_000 })
+        await captureEvidenceScreenshot(panel, testInfo, 'extension-page-asks.png')
+        expect(await stateOf(waiting)).toBe('draft ')
+        await decide(studioWords.assistant_decline)
+        await expect(finished).toHaveCount(8, { timeout: 20_000 })
+        expect(await stateOf(waiting)).toBe('draft ')
+
+        // Outside the panel, nothing changes: the same request waits for a card.
+        const elsewhere = await studio.request.post('/api/assistant/conversations', { data: {} })
+        const { id: outside } = (await elsewhere.json()) as { id: string }
+        await studio.request.post(`/api/assistant/messages?conversationId=${outside}`, {
+            data: { text: 'Plan the other one for the day after tomorrow', projectId },
+        })
+        await expect(async () => {
+            const list = await studio.request.get('/api/assistant/conversations')
+            const { conversations } = (await list.json()) as {
+                conversations: { id: string; pending: number }[]
+            }
+            expect(conversations.find(({ id }) => id === outside)?.pending).toBe(1)
+        }).toPass({ timeout: 20_000 })
+        expect(await stateOf(waiting)).toBe('draft ')
+        await studio.request.delete(`/api/assistant/conversations/${outside}`)
+
         // Every shade, changed in the middle of a conversation.
         await panel.getByRole('button', { name: en.menu }).click()
         await captureEvidenceScreenshot(panel, testInfo, 'extension-shades.png')
@@ -604,7 +683,13 @@ test('does what it was asked to the end, and never what a page asks', async ({
         await captureEvidenceScreenshot(panel, testInfo, 'extension-waits.png')
         await decide(studioWords.assistant_approve)
         await expect(tab.getByLabel('Note')).toHaveValue('One', { timeout: 20_000 })
-        await expect(finished).toHaveCount(6, { timeout: 20_000 })
+        await expect(finished).toHaveCount(9, { timeout: 20_000 })
+        // In Postdot as in the page: planning waits for the person now, though they asked for it.
+        await ask('Plan the other one for the day after tomorrow')
+        await expect(card).toContainText('Not yet', { timeout: 20_000 })
+        await decide(studioWords.assistant_decline)
+        await expect(finished).toHaveCount(10, { timeout: 20_000 })
+        expect(await stateOf(waiting)).toBe('draft ')
         await panel.getByRole('button', { name: en.menu }).click()
         await panel.getByRole('menuitemradio', { name: en.autonomy_all }).click()
         await panel.keyboard.press('Escape')
@@ -617,7 +702,7 @@ test('does what it was asked to the end, and never what a page asks', async ({
         await expect(panel.getByText('x.com', { exact: true })).toBeVisible()
         await ask('Post on X')
         await expect(tab.getByLabel('Note')).toHaveValue('Bread', { timeout: 20_000 })
-        await expect(finished).toHaveCount(7, { timeout: 20_000 })
+        await expect(finished).toHaveCount(11, { timeout: 20_000 })
 
         // Their own Postdot is never one of its pages, whatever its name.
         await tab.goto(`${server}/api/instance/status`)

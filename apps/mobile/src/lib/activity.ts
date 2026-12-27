@@ -1,4 +1,4 @@
-import type { ActedThrough } from '@postdot/core'
+import { isStudioAssistant, type ActedThrough } from '@postdot/core'
 
 import { studioKey, type StudioMessageKey } from './studio-messages'
 
@@ -149,8 +149,12 @@ export const actedBy = (
     say: (key: StudioMessageKey, params: { agent: string; person: string }) => string,
     person: string,
     via: ActedThrough | null | undefined
-): string =>
-    via ? say(studioKey('activity_agent_for_person_label'), { agent: via.name, person }) : person
+): string => {
+    if (!via) return person
+    const nobody = { agent: '', person: '' }
+    const agent = isStudioAssistant(via) ? say(studioKey('assistant_title'), nobody) : via.name
+    return say(studioKey('activity_agent_for_person_label'), { agent, person })
+}
 
 export interface ActivityEntry {
     readonly id: string

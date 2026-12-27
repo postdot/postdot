@@ -5,6 +5,7 @@ import {
     type LentTabPage,
     type LentTabRefusal,
 } from '@postdot/core/assistant-browser'
+import type { PageAutonomy } from '@postdot/core/page-actions'
 
 /**
  * The browser a person opens to their Assistant (SPEC-031). The extension asks for the next order
@@ -39,6 +40,8 @@ export interface LentPage {
     readonly title: string
     /** The person asked for it here: they opened the panel, or pressed a button of it. */
     readonly claim?: boolean
+    /** How far the Assistant goes by itself, as chosen in the panel. */
+    readonly autonomy?: PageAutonomy
 }
 
 export class LentTabError extends Error {}
@@ -96,6 +99,8 @@ interface Loan {
     readonly opened: Set<string>
     /** Those the Assistant went to first. Looking at one afterwards does not make it the person's. */
     readonly reached: Set<string>
+    /** Null when the extension is too old to say it. */
+    autonomy: PageAutonomy | null
     readonly lentAt: number
     /** When the extension last asked for an order. */
     seenAt: number
@@ -234,6 +239,7 @@ export function createLentTabs(options: LentTabsOptions) {
                 page: null,
                 opened: new Set(origin === null ? [] : [origin]),
                 reached: new Set(),
+                autonomy: page.autonomy ?? null,
                 lentAt: at,
                 seenAt: at,
                 usedAt: at,
@@ -255,6 +261,7 @@ export function createLentTabs(options: LentTabsOptions) {
             const loan = await live(holder.userId)
             if (loan?.id !== id || loan.holder.connectionId !== holder.connectionId) return null
             loan.usedAt = now()
+            loan.autonomy = page.autonomy ?? loan.autonomy
             if (loan.conversationId !== null) return 'working'
             loan.origin = lentOrigin(page.url)
             loan.title = page.title
@@ -279,11 +286,13 @@ export function createLentTabs(options: LentTabsOptions) {
             holder: Pick<LentTabHolder, 'userId' | 'connectionId'>,
             id: string,
             report: LentTabReport | undefined,
-            signal?: AbortSignal
+            signal?: AbortSignal,
+            autonomy?: PageAutonomy
         ): Promise<{ readonly order: LentTabOrder | null; readonly working: boolean } | null> {
             const loan = await live(holder.userId)
             if (loan?.id !== id || loan.holder.connectionId !== holder.connectionId) return null
             loan.seenAt = now()
+            loan.autonomy = autonomy ?? loan.autonomy
             const { pending } = loan
             if (report !== undefined && pending?.delivered && pending.order.id === report.orderId) {
                 const { answer, refusal } = report
@@ -318,6 +327,29 @@ export function createLentTabs(options: LentTabsOptions) {
                 ? { order, working: loan.conversationId !== null }
                 : null
         },
+
+        /** The person chose another level. It holds for the next action. */
+        choose(
+            holder: Pick<LentTabHolder, 'userId' | 'connectionId'>,
+            id: string,
+            autonomy: PageAutonomy
+        ): boolean {
+            const loan = loans.get(holder.userId)
+            if (loan?.id !== id || loan.holder.connectionId !== holder.connectionId) return false
+            loan.autonomy = autonomy
+            return true
+        },
+
+        /** The level of the browser at work for the person; null when none says one. */
+        async autonomy(userId: string, projectId: string): Promise<PageAutonomy | null> {
+            const loan = await live(userId)
+            if (loan === null || !present(loan)) return null
+            const { projectIds } = loan.holder
+            return projectIds === null || projectIds.includes(projectId) ? loan.autonomy : null
+        },
+
+        /** The level of the loan, whatever the project. */
+        level: (userId: string): PageAutonomy | null => loans.get(userId)?.autonomy ?? null,
 
         end(userId: string, id?: string): boolean {
             const loan = loans.get(userId)

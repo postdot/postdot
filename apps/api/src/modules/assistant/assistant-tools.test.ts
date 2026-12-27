@@ -1927,3 +1927,32 @@ describe('assistant organizer display tools', () => {
         expect(calls.map(call => call.path)).toEqual(['/api/projects'])
     })
 })
+
+test('team notes, assignees, campaigns and ideas can be reviewed on a card', async () => {
+    const gives = (body: object) => () => ({ status: 200, body })
+    const { api } = fakeApi({
+        'GET /api/projects': gives({ projects: [{ id: 'p1', name: 'Bakery', timeZone: 'UTC' }] }),
+        'GET /api/projects/p1/posts/post1': gives({ post: { id: 'post1', title: 'Bread' } }),
+        'GET /api/projects/p1/members': gives({ members: [{ userId: 'ana', name: 'Ana' }] }),
+        'GET /api/projects/p1/campaigns': gives({ campaigns: [{ id: 'c1', name: 'Spring' }] }),
+    })
+    const review = async (name: string, input: object) => {
+        const { targets, summaryLines } = await captureApprovalSnapshot(
+            name,
+            { project: 'p1', post: 'post1', ...input },
+            api
+        )
+        return [targets.map(({ id, title }) => `${id} ${title}`), summaryLines]
+    }
+    expect(await review('add_post_comment', { body: 'Look' })).toEqual([['post1 Bread'], ['Look']])
+    expect(await review('assign_post', { assignee: 'ana' })).toEqual([['post1 Bread'], ['Ana']])
+    expect(await review('assign_post', { assignee: null })).toEqual([['post1 Bread'], undefined])
+    expect(await review('set_post_campaign', { campaign: 'Spring' })).toEqual([
+        ['c1 Spring'],
+        ['Bread'],
+    ])
+    expect(await review('capture_idea', { text: 'Rye week' })).toEqual([
+        ['new Rye week'],
+        undefined,
+    ])
+})

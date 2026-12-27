@@ -173,6 +173,37 @@ mentioned cannot be recognized by a program: only the instructions forbid it.
 The extension remembers the control that was looked at. If it changed its name since the card, nothing
 happens. A server that forgets to ask is refused too.
 
+### The same level in Postdot
+
+The level chosen in the panel also holds for what the Assistant does in Postdot itself, in a message
+written in the panel (owner's decision of 27 December 2026). The extension tells the server the level of its
+connection, at once when it changes, and the server applies it to the next action.
+
+- **Everything it is asked**: planning, moving, publishing, editing, organizing, and a deletion go without a
+  card when the person asked for them.
+- **Asks before publishing or sending**: a card for whatever plans, publishes, asks for an approval or
+  changes a post that has a date.
+- **Asks before each action**: a card for every change, a new draft included.
+
+A card at every level: approving or refusing the post of somebody else, review links, clients, what costs
+money, another project, going past the limit of a channel, and any tool nobody has classified. Access, keys,
+members and settings are out of reach of the Assistant. The API applies the role of the person, the
+approvals the project requires and its dates, as for anybody.
+
+"The person asked for it" is decided without the model (`person-request.ts`, `panel-level.ts`):
+
+- Only the newest words of the person count, without quotations, addresses, titles, or choices the model
+  offered. What the menu of a page brings in is a quotation.
+- They must ask for that kind of action, in one of the languages of Studio. A negation, a question about it,
+  or a long pasted text asks for nothing. "Plan" does not publish now, and neither does "publish tomorrow".
+- Once something from outside was read for this answer, only a post made in this conversation, or one the
+  person pointed at with @, goes on without a card.
+
+Words it does not know cost a card, never an action. It checks what is done, not every word of the text: a
+post written from a page can still carry what that page says.
+
+A conversation outside the panel is unchanged.
+
 ### A page never gives orders
 
 This is what makes the default defensible. A page, a comment or a message may speak to the Assistant.
