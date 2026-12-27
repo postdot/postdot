@@ -675,7 +675,7 @@ function PictureStrip({
                             ),
                         }}
                         className={cn(
-                            'group/copy relative h-56 shrink-0 snap-start overflow-hidden bg-surface-inset',
+                            'group/copy relative h-52 shrink-0 snap-start overflow-hidden bg-surface-inset',
                             pictureClassName
                         )}>
                         <MediaPreview

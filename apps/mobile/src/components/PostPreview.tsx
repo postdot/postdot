@@ -234,8 +234,8 @@ function Picture({
     )
 }
 
-/** The height X and Bluesky give a row of pictures on a phone. */
-const STRIP_HEIGHT = 200
+/** Low enough for the next picture to show at the edge, so the row reads as one. */
+const STRIP_HEIGHT = 170
 
 function StripPicture({
     picture,
