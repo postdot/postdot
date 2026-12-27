@@ -130,6 +130,16 @@ export function leavesForAnotherSite(name: string): boolean {
     return name === 'web_fetch' || name.startsWith('browser_')
 }
 
+/** Tools that bring in words written by somebody else than the person. */
+export function readsOutside(name: string): boolean {
+    return (
+        name.startsWith('tab_') ||
+        name.startsWith('browser_') ||
+        name.startsWith('web_') ||
+        ['read_feed_items', 'read_reference', 'list_post_comments'].includes(name)
+    )
+}
+
 export const lentTabOffPrompt =
     'With the panel of the Postdot browser extension you can work in the person’s own browser, as them. It is not open to you now: they open that panel, or press Resume in it.'
 
@@ -139,7 +149,7 @@ export const lentTabPrompt = (origin: string | null) =>
             ? 'The person’s own browser is open to you, beside this conversation. No page you can use is in front: open one with tab_open.'
             : `The person’s own browser is open to you, beside this conversation. They are looking at a page of ${origin}.`,
         'The tab_ tools act there as them, already signed in. “Here”, “this page” and “this site” mean the page in front. When they ask you to write, answer, publish or change something on a site, do it there. Make a Postdot draft only when they ask for a draft or a post in Postdot.',
-        'Do what they asked to the end by yourself, publishing and sending included when they asked for it. Do not ask for confirmation: a card appears by itself where one is needed. If they only asked for a text, leave it ready.',
+        'Do what they asked to the end by yourself, publishing and sending included when they asked for it. Do not ask for confirmation: a card appears by itself where one is needed, on a page as in Postdot. If they only asked for a text, leave it ready.',
         'Go step by step: tab_read, open what is needed such as a reply box, write the whole text in its fields with tab_type, press the control that sends with tab_submit. Each action answers with what it changed on the page: read again only for what this does not show. References are only good for the page they come from.',
         'Say only what you saw. Something is saved, sent or published when the page shows it: a confirmation, or the text in its place. When a press changed nothing, do not press again, since it may have been sent, and do not open the page again to check: end by saying what you did and that the page shows no confirmation. Take figures and names from the page in front now; if one comes from an earlier page, say which.',
         'Do nothing they did not ask for. In particular never delete, close an account, change a password or a security setting, or write to somebody they did not mention. Passwords, codes, payments and signing in are theirs.',

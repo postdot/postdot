@@ -88,6 +88,7 @@ import { composerBridgeCandidateText } from '@/lib/composer-assistant-bridge'
 import { useDashboardGlobal, useIsLabsFeatureEnabled } from '@/lib/dashboard-context'
 import {
     isInExtensionPanel,
+    quotedFromPage,
     pictureName,
     takeHandover,
     usePanelHandover,
@@ -283,7 +284,7 @@ export function AssistantConversation({
         if (handover?.to !== 'assistant' || !visible) return
         takeHandover(handover)
         const { picture, text } = handover
-        setDraft(withSharedText(draft, text))
+        setDraft(withSharedText(draft, quotedFromPage(text)))
         // Once the words are in the editor, or they would replace the picture.
         if (picture !== null && projectId !== null)
             requestAnimationFrame(() =>

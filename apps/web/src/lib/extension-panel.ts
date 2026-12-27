@@ -84,3 +84,14 @@ export function pictureName(type: string): string {
     const extension = /^image\/(\w+)/.exec(type)?.[1]?.replace('jpeg', 'jpg') ?? 'png'
     return `picture.${extension}`
 }
+
+/**
+ * What a page wrote, as a quotation: the person and the Assistant see whose words they are, and the
+ * server never takes them for a request of the person.
+ */
+export function quotedFromPage(text: string): string {
+    return text
+        .split('\n')
+        .map(line => (line === '' || /^https?:\/\/\S+$/.test(line) ? line : `> ${line}`))
+        .join('\n')
+}

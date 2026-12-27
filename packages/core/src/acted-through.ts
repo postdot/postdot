@@ -29,6 +29,13 @@ export function actedThroughName(name: string | null | undefined): string | null
     return label.length === 0 ? null : label
 }
 
+/** The key the Assistant of Postdot acts with, as people see it in their list of keys. */
+export const studioAssistantKeyName = 'Studio assistant'
+
+/** Whether the Assistant of Postdot acted: history then uses its short name. */
+export const isStudioAssistant = (via: ActedThrough): boolean =>
+    via.kind === 'agent' && via.name === studioAssistantKeyName
+
 /** Reads the two stored columns; anything incomplete means that nothing was recorded. */
 export function readActedThrough(
     kind: string | null | undefined,
