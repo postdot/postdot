@@ -29,9 +29,15 @@ Nemotron made a design in 34 seconds, from the shapes of the editor instead of a
 poor. Asked for an SVG drawing, it made one, with leaves that touch no stem. It did not use `split`:
 it added each leaf as a drawing of its own.
 
+Particle 1 builds the scene, looks at it with `see_design` and starts to correct it, which is the
+right way. The free service refused it (429) before the end in all eight runs whose log was kept. It
+too prefers circles and rectangles to an SVG, and its foxes are clearly weaker than those of the
+script: what makes the difference is the longer instructions.
+
 Both models put fields one level too deep: Nemotron the color of the page, Particle 1 `split` and
 `svg`. They were ignored or refused with "the layer is not readable". Corrected: the Assistant's tool
-puts them in place, and the refusal says what is missing.
+puts them in place, and the refusal says what is missing. No model has used `split` through the
+Assistant to the end since.
 
 ## If the owner says yes
 
