@@ -73,10 +73,10 @@
             "two": "{total} دعوتان معلّقتان تسمّيان هذه المجموعة. ستنضمان إلى مساحة العمل دون مجموعة.",
             "few": "{total} دعوات معلّقة تسمّي هذه المجموعة. ستنضم إلى مساحة العمل دون مجموعة.",
             "many": "{total} دعوة معلّقة تسمّي هذه المجموعة. ستنضم إلى مساحة العمل دون مجموعة.",
-            "other": "{total} دعوات معلّقة تسمّي هذه المجموعة. ستنضم إلى مساحة العمل دون مجموعة."
+            "other": "{total} دعوة معلّقة تسمّي هذه المجموعة. ستنضم إلى مساحة العمل دون مجموعة."
         }
     },
-    "access_workspace_group_delete_project_count_description": "ينتهي وصولها إلى {count} مشاريع.",
+    "access_workspace_group_delete_project_count_description": "ينتهي وصولها إلى المشاريع. العدد: {count}.",
     "access_workspace_group_delete_projects_description": "ينتهي وصولها إلى {projects}.",
     "access_workspace_group_delete_title": "حذف هذه المجموعة؟",
     "access_workspace_group_deleted": "حُذفت المجموعة.",
@@ -292,7 +292,7 @@
             "two": "مشروعان",
             "few": "{count} مشاريع",
             "many": "{count} مشروع",
-            "other": "{count} مشاريع"
+            "other": "{count} مشروع"
         }
     },
     "api_keys_scope_selected_label": "المشاريع المحددة فقط",
@@ -426,7 +426,7 @@
             "two": "تستخدم محادثتان هذا المزوّد. ستطلبان اختيار نموذج آخر قبل المتابعة. أعد تفعيل هذا المزوّد لاستعادته.",
             "few": "تستخدم {count} محادثات هذا المزوّد. ستطلب اختيار نموذج آخر قبل المتابعة. أعد تفعيل هذا المزوّد لاستعادته.",
             "many": "تستخدم {count} محادثة هذا المزوّد. ستطلب اختيار نموذج آخر قبل المتابعة. أعد تفعيل هذا المزوّد لاستعادته.",
-            "other": "تستخدم {count} محادثات هذا المزوّد. ستطلب اختيار نموذج آخر قبل المتابعة. أعد تفعيل هذا المزوّد لاستعادته."
+            "other": "تستخدم {count} محادثة هذا المزوّد. ستطلب اختيار نموذج آخر قبل المتابعة. أعد تفعيل هذا المزوّد لاستعادته."
         }
     },
     "assistant_connection_disable_title": "تعطيل {name}؟",
@@ -444,7 +444,7 @@
             "two": "{count} نموذجان",
             "few": "{count} نماذج",
             "many": "{count} نموذج",
-            "other": "{count} نماذج"
+            "other": "{count} نموذج"
         }
     },
     "assistant_connection_remove": "إزالة",
@@ -457,7 +457,7 @@
             "two": "تستخدم محادثتان هذا المزوّد. تحتفظان بسجلّهما وتطلبان اختيار نموذج آخر قبل المتابعة. سيُحذف مفتاح API المخزّن.",
             "few": "تستخدم {count} محادثات هذا المزوّد. تحتفظ بسجلها وتطلب اختيار نموذج آخر قبل المتابعة. سيُحذف مفتاح API المخزّن.",
             "many": "تستخدم {count} محادثة هذا المزوّد. تحتفظ بسجلها وتطلب اختيار نموذج آخر قبل المتابعة. سيُحذف مفتاح API المخزّن.",
-            "other": "تستخدم {count} محادثات هذا المزوّد. تحتفظ بسجلها وتطلب اختيار نموذج آخر قبل المتابعة. سيُحذف مفتاح API المخزّن."
+            "other": "تستخدم {count} محادثة هذا المزوّد. تحتفظ بسجلها وتطلب اختيار نموذج آخر قبل المتابعة. سيُحذف مفتاح API المخزّن."
         }
     },
     "assistant_connection_remove_title": "إزالة {name}؟",
@@ -1075,7 +1075,7 @@
     "channels_empty_description": "أضف قناة لتحديد مكان ذهاب منشوراتك.",
     "channels_empty_title": "لا قنوات في هذا المشروع",
     "channels_used_by": "تستخدمها {projects}",
-    "channels_used_by_count": "تستخدمها {count} مشاريع",
+    "channels_used_by_count": "المشاريع التي تستخدمها: {count}",
     "clients_add": "إضافة عميل",
     "clients_color_automatic": "تلقائي",
     "clients_color_label": "اللون",
@@ -1179,7 +1179,7 @@
             "two": "استيراد منشورين",
             "few": "استيراد {count} منشورات",
             "many": "استيراد {count} منشور",
-            "other": "استيراد {count} منشورات"
+            "other": "استيراد {count} منشور"
         }
     },
     "csv_import_importing": "جارٍ الاستيراد…",
@@ -1216,7 +1216,7 @@
             "two": "استُورد منشوران",
             "few": "استُوردت {count} منشورات",
             "many": "استُورد {count} منشور",
-            "other": "استُوردت {count} منشورات"
+            "other": "استُورد {count} منشور"
         }
     },
     "csv_import_result_failed": {
@@ -1227,7 +1227,7 @@
             "two": "فشل صفان",
             "few": "فشلت {count} صفوف",
             "many": "فشل {count} صف",
-            "other": "فشلت {count} صفوف"
+            "other": "فشل {count} صف"
         }
     },
     "csv_import_status_created": "مستورد",
@@ -1282,7 +1282,7 @@
             "two": "فشل فحصان.",
             "few": "فشلت {count} فحوص.",
             "many": "فشل {count} فحص.",
-            "other": "فشلت {count} فحوص."
+            "other": "فشل {count} فحص."
         }
     },
     "diagnostics_checks_summary_ok": "كل شيء يعمل.",
@@ -1294,7 +1294,7 @@
             "two": "يحتاج فحصان إلى انتباه.",
             "few": "تحتاج {count} فحوص إلى انتباه.",
             "many": "يحتاج {count} فحص إلى انتباه.",
-            "other": "تحتاج {count} فحوص إلى انتباه."
+            "other": "يحتاج {count} فحص إلى انتباه."
         }
     },
     "diagnostics_checks_title": "الفحوص",
@@ -1328,13 +1328,13 @@
     "discord_poll_invalid": "أدخل سؤالًا حتى ٣٠٠ حرف و1 إلى ١٠ إجابات حتى ٥٥ حرفًا.",
     "discord_poll_question_label": "السؤال",
     "editor_constraint_at_least": "{count} على الأقل",
-    "editor_constraint_at_least_characters": "{count} حرفًا على الأقل",
+    "editor_constraint_at_least_characters": "{count} حرف على الأقل",
     "editor_constraint_at_least_values": "{count} قيمة على الأقل",
     "editor_constraint_at_most": "{count} على الأكثر",
     "editor_constraint_between": "بين {min} و{max}",
-    "editor_constraint_characters_range": "{min}-{max} حرفًا",
+    "editor_constraint_characters_range": "{min}-{max} حرف",
     "editor_constraint_increments": "بزيادات قدرها {count}",
-    "editor_constraint_up_to_characters": "حتى {count} حرفًا",
+    "editor_constraint_up_to_characters": "حتى {count} حرف",
     "editor_constraint_up_to_values": "حتى {count} قيمة",
     "editor_constraint_values_range": "{min}-{max} قيمة",
     "editor_discard_changes": "تجاهل التغييرات",
@@ -1347,10 +1347,10 @@
             "two": "حدّد عنصرين كحد أقصى.",
             "few": "حدّد {count} عناصر كحد أقصى.",
             "many": "حدّد {count} عنصر كحد أقصى.",
-            "other": "حدّد {count} عناصر كحد أقصى."
+            "other": "حدّد {count} عنصر كحد أقصى."
         }
     },
-    "editor_field_max_length": "استخدم {count} حرفًا كحد أقصى.",
+    "editor_field_max_length": "استخدم {count} حرف كحد أقصى.",
     "editor_field_min_items": {
         "by": "count",
         "forms": {
@@ -1359,7 +1359,7 @@
             "two": "حدّد عنصرين على الأقل.",
             "few": "حدّد {count} عناصر على الأقل.",
             "many": "حدّد {count} عنصر على الأقل.",
-            "other": "حدّد {count} عناصر على الأقل."
+            "other": "حدّد {count} عنصر على الأقل."
         }
     },
     "editor_field_min_length": "استخدم {count} أحرف على الأقل.",
@@ -1387,7 +1387,7 @@
     "editor_target_remove_item": "إزالة عنصر {label} {index}",
     "editor_target_unsupported_description": "قواعد محتواها تحدد هذه القيمة. غيّر القواعد لتغييرها.",
     "editor_target_yes": "نعم",
-    "engagement_chart_readings": "{metric}: {count} قراءات محفوظة",
+    "engagement_chart_readings": "{metric}: القراءات المحفوظة {count}",
     "engagement_history": "السجل",
     "engagement_single_snapshot": "قراءة واحدة محفوظة. يلزم قراءة أخرى قابلة للمقارنة لإظهار التغيّر.",
     "error_reporting_description": "أرسل تفاصيل محدودة عن أخطاء المتصفح إلى متتبع تختاره.",
@@ -1736,7 +1736,7 @@
             "two": "سيُحذف ملفان وسائط وكل المنشورات المحلية نهائيًا. تبقى المنشورات المنشورة متاحة.",
             "few": "ستُحذف {total} ملفات وسائط وكل المنشورات المحلية نهائيًا. تبقى المنشورات المنشورة متاحة.",
             "many": "سيُحذف {total} ملف وسائط وكل المنشورات المحلية نهائيًا. تبقى المنشورات المنشورة متاحة.",
-            "other": "ستُحذف {total} ملفات وسائط وكل المنشورات المحلية نهائيًا. تبقى المنشورات المنشورة متاحة."
+            "other": "سيُحذف {total} ملف وسائط وكل المنشورات المحلية نهائيًا. تبقى المنشورات المنشورة متاحة."
         }
     },
     "lifecycle_media_retained": {
@@ -1747,7 +1747,7 @@
             "two": "سيُحتفظ بـ ملفين وسائط وكل المنشورات للاستعادة.",
             "few": "سيُحتفظ بـ {total} ملفات وسائط وكل المنشورات للاستعادة.",
             "many": "سيُحتفظ بـ {total} ملف وسائط وكل المنشورات للاستعادة.",
-            "other": "سيُحتفظ بـ {total} ملفات وسائط وكل المنشورات للاستعادة."
+            "other": "سيُحتفظ بـ {total} ملف وسائط وكل المنشورات للاستعادة."
         }
     },
     "lifecycle_no_scheduled": "لن تُلغى أي منشورات مجدولة.",
@@ -1761,7 +1761,7 @@
             "two": "سيُفصل قناتان عن المشروع. تبقيان متاحتين في مساحة العمل.",
             "few": "ستُفصل {total} قنوات عن المشروع. تبقى متاحة في مساحة العمل.",
             "many": "سيُفصل {total} قناة عن المشروع. تبقى متاحة في مساحة العمل.",
-            "other": "ستُفصل {total} قنوات عن المشروع. تبقى متاحة في مساحة العمل."
+            "other": "سيُفصل {total} قناة عن المشروع. تبقى متاحة في مساحة العمل."
         }
     },
     "lifecycle_project_channels_stopped": {
@@ -1772,7 +1772,7 @@
             "two": "ستتوقف قناتان عن النشر في هذا المشروع.",
             "few": "ستتوقف {total} قنوات عن النشر في هذا المشروع.",
             "many": "ستتوقف {total} قناة عن النشر في هذا المشروع.",
-            "other": "ستتوقف {total} قنوات عن النشر في هذا المشروع."
+            "other": "ستتوقف {total} قناة عن النشر في هذا المشروع."
         }
     },
     "lifecycle_receipt": "طُلب الحذف",
@@ -1789,7 +1789,7 @@
             "two": "سيُلغى إصداران مجدولان.",
             "few": "ستُلغى {total} إصدارات مجدولة.",
             "many": "سيُلغى {total} إصدار مجدول.",
-            "other": "ستُلغى {total} إصدارات مجدولة."
+            "other": "سيُلغى {total} إصدار مجدول."
         }
     },
     "lifecycle_scheduled_pending": {
@@ -1800,7 +1800,7 @@
             "two": "يبقى إصداران مجدولان كما هما حتى تحدد المربع أدناه.",
             "few": "تبقى {total} إصدارات مجدولة كما هي حتى تحدد المربع أدناه.",
             "many": "يبقى {total} إصدار مجدول كما هو حتى تحدد المربع أدناه.",
-            "other": "تبقى {total} إصدارات مجدولة كما هي حتى تحدد المربع أدناه."
+            "other": "يبقى {total} إصدار مجدول كما هو حتى تحدد المربع أدناه."
         }
     },
     "lifecycle_state_active": "نشط",
@@ -1818,7 +1818,7 @@
             "two": "سيُحذف قناتان نهائيًا في كل المشاريع.",
             "few": "ستُحذف {total} قنوات نهائيًا في كل المشاريع.",
             "many": "سيُحذف {total} قناة نهائيًا في كل المشاريع.",
-            "other": "ستُحذف {total} قنوات نهائيًا في كل المشاريع."
+            "other": "سيُحذف {total} قناة نهائيًا في كل المشاريع."
         }
     },
     "lifecycle_workspace_channels_stopped": {
@@ -1829,7 +1829,7 @@
             "two": "ستتوقف قناتان عن النشر في كل المشاريع.",
             "few": "ستتوقف {total} قنوات عن النشر في كل المشاريع.",
             "many": "ستتوقف {total} قناة عن النشر في كل المشاريع.",
-            "other": "ستتوقف {total} قنوات عن النشر في كل المشاريع."
+            "other": "ستتوقف {total} قناة عن النشر في كل المشاريع."
         }
     },
     "links_page_about_heading": "التعريف",
@@ -1899,7 +1899,7 @@
             "two": "تعذّر حذف ملفين. ربما تغيّر استخدامهما.",
             "few": "تعذّر حذف {count} ملفات. ربما تغيّر استخدامها.",
             "many": "تعذّر حذف {count} ملف. ربما تغيّر استخدامه.",
-            "other": "تعذّر حذف {count} ملفات. ربما تغيّر استخدامها."
+            "other": "تعذّر حذف {count} ملف. ربما تغيّر استخدامه."
         }
     },
     "media_bulk_delete_title": {
@@ -1910,7 +1910,7 @@
             "two": "حذف هذين الملفين؟",
             "few": "حذف {count} ملفات؟",
             "many": "حذف {count} ملف؟",
-            "other": "حذف {count} ملفات؟"
+            "other": "حذف {count} ملف؟"
         }
     },
     "media_bulk_selected": {
@@ -1921,7 +1921,7 @@
             "two": "{count} محددان",
             "few": "{count} محددة",
             "many": "{count} محدد",
-            "other": "{count} محددة"
+            "other": "{count} محدد"
         }
     },
     "media_bulk_trash_delete_success": {
@@ -1931,8 +1931,8 @@
             "one": "نُقل الملف إلى المهملات.",
             "two": "نُقل ملفان إلى المهملات.",
             "few": "نُقلت {count} ملفات إلى المهملات.",
-            "many": "نُقل الملف إلى المهملات.",
-            "other": "نُقلت {count} ملفات إلى المهملات."
+            "many": "نُقل {count} ملف إلى المهملات.",
+            "other": "نُقل {count} ملف إلى المهملات."
         }
     },
     "media_delete_immediate": "يُحذف نهائيًا دون إمكانية الاستعادة.",
@@ -1991,7 +1991,7 @@
             "two": "{count} إصداران نشطان",
             "few": "{count} إصدارات نشطة",
             "many": "{count} إصدار نشط",
-            "other": "{count} إصدارات نشطة"
+            "other": "{count} إصدار نشط"
         }
     },
     "media_webcam_permission": "يلزم الوصول إلى الكاميرا لالتقاط صورة.",
@@ -2022,7 +2022,7 @@
             "two": "يحذف هذا تفضيلان دفعة واحدة. لا يمكن التراجع عنهما.",
             "few": "يحذف هذا {count} تفضيلات دفعة واحدة. لا يمكن التراجع عنه.",
             "many": "يحذف هذا {count} تفضيل دفعة واحدة. لا يمكن التراجع عنه.",
-            "other": "يحذف هذا {count} تفضيلات دفعة واحدة. لا يمكن التراجع عنه."
+            "other": "يحذف هذا {count} تفضيل دفعة واحدة. لا يمكن التراجع عنه."
         }
     },
     "memory_delete_all_title": "حذف كل تفضيلاتك؟",
@@ -2049,7 +2049,7 @@
             "two": "{count} تفضيلان محفوظان للمساعد",
             "few": "{count} تفضيلات محفوظة للمساعد",
             "many": "{count} تفضيل محفوظ للمساعد",
-            "other": "{count} تفضيلات محفوظة للمساعد"
+            "other": "{count} تفضيل محفوظ للمساعد"
         }
     },
     "memory_member_delete": "حذف ذاكرة المساعد",
@@ -2061,7 +2061,7 @@
             "two": "يحذف هذا تفضيلان محفوظان. لا ترى نصّيهما أبدًا.",
             "few": "يحذف هذا {count} تفضيلات محفوظة. لا ترى نصوصها أبدًا.",
             "many": "يحذف هذا {count} تفضيل محفوظ. لا ترى نصه أبدًا.",
-            "other": "يحذف هذا {count} تفضيلات محفوظة. لا ترى نصوصها أبدًا."
+            "other": "يحذف هذا {count} تفضيل محفوظ. لا ترى نصه أبدًا."
         }
     },
     "memory_member_delete_title": "حذف ذاكرة المساعد لـ {name}؟",
@@ -2082,7 +2082,7 @@
             "two": "{count} تفضيلان محفوظان في هذا التثبيت",
             "few": "{count} تفضيلات محفوظة في هذا التثبيت",
             "many": "{count} تفضيل محفوظ في هذا التثبيت",
-            "other": "{count} تفضيلات محفوظة في هذا التثبيت"
+            "other": "{count} تفضيل محفوظ في هذا التثبيت"
         }
     },
     "memory_settings_delete_all": "حذف كل الذاكرات",
@@ -2094,7 +2094,7 @@
             "two": "يحذف هذا تفضيلان محفوظان لكل عضو دفعة واحدة. لا يمكن التراجع عنهما.",
             "few": "يحذف هذا {count} تفضيلات محفوظة لكل عضو دفعة واحدة. لا يمكن التراجع عنه.",
             "many": "يحذف هذا {count} تفضيل محفوظ لكل عضو دفعة واحدة. لا يمكن التراجع عنه.",
-            "other": "يحذف هذا {count} تفضيلات محفوظة لكل عضو دفعة واحدة. لا يمكن التراجع عنه."
+            "other": "يحذف هذا {count} تفضيل محفوظ لكل عضو دفعة واحدة. لا يمكن التراجع عنه."
         }
     },
     "memory_settings_delete_all_title": "حذف ذاكرة كل عضو؟",
@@ -2392,19 +2392,19 @@
     "platform_review_unpin": "إلغاء التثبيت",
     "poll_add": "إضافة استطلاع",
     "poll_add_option": "إضافة خيار",
-    "poll_days": "{count} أيام",
+    "poll_days": "الأيام: {count}",
     "poll_duration": "المدة بعد النشر",
     "poll_hide_totals": "إخفاء الإجماليات حتى إغلاق الاستطلاع",
-    "poll_hours": "{count} ساعات",
+    "poll_hours": "الساعات: {count}",
     "poll_invalid": "أدخل ٢-4 خيارات مختلفة حتى ٥٠ حرفًا ومدة مدعومة.",
-    "poll_minutes": "{count} دقائق",
+    "poll_minutes": "الدقائق: {count}",
     "poll_multiple": "السماح بعدة تحديدات",
     "poll_no_media": "اختر استطلاعًا أو مرفقات لهذا المنشور.",
     "poll_one_day": "يوم واحد",
     "poll_one_hour": "ساعة واحدة",
     "poll_option": "الخيار {number}",
     "poll_remove_option": "إزالة الخيار {number}",
-    "poll_seconds": "{count} ثوانٍ",
+    "poll_seconds": "الثواني: {count}",
     "poll_title": "استطلاع",
     "post_campaign_label": "الحملة",
     "post_campaign_none": "بلا حملة",
@@ -2428,7 +2428,7 @@
             "two": "أُلغيت قناتان.",
             "few": "أُلغيت {count} قنوات.",
             "many": "أُلغيت {count} قناة.",
-            "other": "أُلغيت {count} قنوات."
+            "other": "أُلغيت {count} قناة."
         }
     },
     "post_cancel_all_keep": "الإبقاء على الجدولة",
@@ -2440,7 +2440,7 @@
             "two": "إلغاء قناتين",
             "few": "إلغاء {count} قنوات",
             "many": "إلغاء {count} قناة",
-            "other": "إلغاء {count} قنوات"
+            "other": "إلغاء {count} قناة"
         }
     },
     "post_cancel_all_title": {
@@ -2451,7 +2451,7 @@
             "two": "إلغاء القناتين المجدولتين؟",
             "few": "إلغاء {count} قنوات مجدولة؟",
             "many": "إلغاء {count} قناة مجدولة؟",
-            "other": "إلغاء {count} قنوات مجدولة؟"
+            "other": "إلغاء {count} قناة مجدولة؟"
         }
     },
     "post_delete_description_default": "يبقى في المهملات مدة، ثم يُحذف نهائيًا. يمكنك استعادته حتى ذلك الحين.",
@@ -2465,7 +2465,7 @@
             "two": "تُلغى هاتان القناتان المجدولتان:",
             "few": "تُلغى هذه {count} قنوات المجدولة:",
             "many": "تُلغى هذه {count} قناة مجدولة:",
-            "other": "تُلغى هذه {count} قنوات المجدولة:"
+            "other": "تُلغى هذه {count} قناة مجدولة:"
         }
     },
     "post_delete_submit": "نقل إلى المهملات",
@@ -2484,7 +2484,7 @@
     "preview_left_out_format": "{count} عنصرًا بصيغة لا تقبلها هذه القناة",
     "preview_left_out_label": "لن يُنشر:",
     "preview_left_out_media": "{count} صورة فوق حد {limit} صورة",
-    "preview_left_out_text": "{count} حرفًا فوق حد {limit} حرفًا",
+    "preview_left_out_text": "{count} حرف فوق حد {limit} حرف",
     "preview_link_card": "معاينة الرابط",
     "preview_text_continues": "للمنشور بقية",
     "profile_activated_title": "القواعد الجديدة سارية على {channel}",
@@ -2554,7 +2554,7 @@
             "two": "استُورد منشوران",
             "few": "استُوردت {count} منشورات",
             "many": "استُورد {count} منشور",
-            "other": "استُوردت {count} منشورات"
+            "other": "استُورد {count} منشور"
         }
     },
     "project_archive_imported_signatures_message": {
@@ -2564,8 +2564,8 @@
             "one": "استُورد {count} توقيع",
             "two": "استُوردت {count} توقيعات",
             "few": "استُوردت {count} توقيعات",
-            "many": "استُوردت {count} توقيعات",
-            "other": "استُوردت {count} توقيعات"
+            "many": "استُورد {count} توقيع",
+            "other": "استُورد {count} توقيع"
         }
     },
     "project_archive_imported_tags_message": {
@@ -2575,8 +2575,8 @@
             "one": "استُورد {count} وسم",
             "two": "استُوردت {count} وسوم",
             "few": "استُوردت {count} وسوم",
-            "many": "استُوردت {count} وسوم",
-            "other": "استُوردت {count} وسوم"
+            "many": "استُورد {count} وسم",
+            "other": "استُورد {count} وسم"
         }
     },
     "project_archive_newer_message": "أُنشئ هذا الأرشيف بواسطة Postdot أحدث. حدّث Postdot ثم حاول مرة أخرى.",
@@ -2617,7 +2617,7 @@
             "two": "{count} منشوران",
             "few": "{count} منشورات",
             "many": "{count} منشور",
-            "other": "{count} منشورات"
+            "other": "{count} منشور"
         }
     },
     "project_tags_rename": "إعادة تسمية",
@@ -2653,7 +2653,7 @@
             "two": "مشروعان",
             "few": "{count} مشاريع",
             "many": "{count} مشروع",
-            "other": "{count} مشاريع"
+            "other": "{count} مشروع"
         }
     },
     "projects_home_summary_published_week": "{count} منشورة هذا الأسبوع",
@@ -2680,11 +2680,11 @@
     "provider_apps_disable_impact_one": "قناة واحدة تستخدم هذا التطبيق.",
     "provider_apps_disable_impact_one_named": "قناة واحدة تستخدم هذا التطبيق في {projects}.",
     "provider_apps_disable_impact_one_project_one": "قناة واحدة تستخدم هذا التطبيق في مشروع واحد.",
-    "provider_apps_disable_impact_one_projects": "قناة واحدة تستخدم هذا التطبيق في {projectCount} مشاريع.",
-    "provider_apps_disable_impact_other": "{count} قنوات تستخدم هذا التطبيق.",
-    "provider_apps_disable_impact_other_named": "{count} قنوات تستخدم هذا التطبيق في {projects}.",
-    "provider_apps_disable_impact_other_project_one": "{count} قنوات تستخدم هذا التطبيق في مشروع واحد.",
-    "provider_apps_disable_impact_other_projects": "{count} قنوات تستخدم هذا التطبيق في {projectCount} مشاريع.",
+    "provider_apps_disable_impact_one_projects": "قناة واحدة تستخدم هذا التطبيق. المشاريع: {projectCount}.",
+    "provider_apps_disable_impact_other": "القنوات التي تستخدم هذا التطبيق: {count}.",
+    "provider_apps_disable_impact_other_named": "القنوات التي تستخدم هذا التطبيق في {projects}: {count}.",
+    "provider_apps_disable_impact_other_project_one": "القنوات التي تستخدم هذا التطبيق في مشروع واحد: {count}.",
+    "provider_apps_disable_impact_other_projects": "القنوات التي تستخدم هذا التطبيق: {count}. المشاريع: {projectCount}.",
     "provider_apps_disabled": "معطّل",
     "provider_apps_edit": "تحرير التطبيق",
     "provider_apps_edit_action": "تحرير",
@@ -3005,7 +3005,7 @@
             "two": "إلغاء إصدارين",
             "few": "إلغاء {count} إصدارات",
             "many": "إلغاء {count} إصدار",
-            "other": "إلغاء {count} إصدارات"
+            "other": "إلغاء {count} إصدار"
         }
     },
     "queue_cancelled": "الملغاة",
@@ -3030,7 +3030,7 @@
             "two": "إعادة جدولة منشورين",
             "few": "إعادة جدولة {count} منشورات",
             "many": "إعادة جدولة {count} منشور",
-            "other": "إعادة جدولة {count} منشورات"
+            "other": "إعادة جدولة {count} منشور"
         }
     },
     "queue_reschedule_together_message": {
@@ -3041,7 +3041,7 @@
             "two": "إصدارا قناتين يتحركان معًا",
             "few": "{count} إصدارات قناة تتحرك معًا",
             "many": "{count} إصدار قناة يتحرك مع الباقي",
-            "other": "{count} إصدارات قناة تتحرك معًا"
+            "other": "{count} إصدار قناة يتحرك مع الباقي"
         }
     },
     "queue_scheduled": "المجدولة",
@@ -3257,7 +3257,7 @@
             "two": "مشروعان",
             "few": "{count} مشاريع",
             "many": "{count} مشروع",
-            "other": "{count} مشاريع"
+            "other": "{count} مشروع"
         }
     },
     "shared_private_stays_private": "تبقى هذه المحادثة خاصة. ابدأ محادثة جديدة للمشاركة مع مشروع.",

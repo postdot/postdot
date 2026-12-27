@@ -3,6 +3,7 @@ import { describe, expect, test } from 'bun:test'
 import {
     canEditPublication,
     canRecordManualPublication,
+    connectionNeedsRepair,
     isConfirmationPending,
     isManualPublicationDue,
     manualPublicationTimestamps,
@@ -102,4 +103,14 @@ test('a scheduled manual publication can be recorded before its time', () => {
     )
     expect(canRecordManualPublication({ deliveryMode: 'manual', state: 'draft' })).toBe(false)
     expect(canRecordManualPublication({ deliveryMode: 'manual', state: 'published' })).toBe(false)
+})
+
+test('a failed automatic post waits for a connection that no longer works', () => {
+    const failed = { channelId: 'coast', deliveryMode: 'automatic', state: 'failed' } as const
+    const revoked = [{ channelId: 'coast', state: 'revoked' }] as const
+    expect(connectionNeedsRepair(failed, revoked)).toBe(true)
+    expect(connectionNeedsRepair(failed, [{ channelId: 'coast', state: 'active' }])).toBe(false)
+    expect(connectionNeedsRepair(failed, [{ channelId: 'other', state: 'revoked' }])).toBe(false)
+    expect(connectionNeedsRepair({ ...failed, state: 'published' }, revoked)).toBe(false)
+    expect(connectionNeedsRepair({ ...failed, deliveryMode: 'manual' }, revoked)).toBe(false)
 })

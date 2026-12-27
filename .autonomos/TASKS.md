@@ -5,6 +5,7 @@
 > **Complexity:** [S] Small (1h), [M] Medium (4h), [L] Large (1-2 days), [XL] Huge (Planning req.)
 > **Status:** [ ] Todo, [/] In Progress, [x] Done, [!] Blocked
 
+- [x] **[STUDIO-LEFT]** Say to reconnect where a retry cannot work, and agree Arabic counts. [Worklog](worklogs/2026-12-27-STUDIO-LEFT.md)
 - [x] **[ASSIST-PROVIDERS]** Explain model errors and honor provider limits. [Worklog](worklogs/2026-12-27-ASSIST-PROVIDERS.md)
 - [x] **[LATE-REPORTS]** Count late posts in project reports. [Worklog](worklogs/2026-12-27-LATE-REPORTS.md)
 

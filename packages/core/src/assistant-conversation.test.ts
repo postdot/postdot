@@ -297,5 +297,8 @@ test('tells a daily limit from a refusal that passes', () => {
     expect(assistantFailureKind('model_error: 403 permission_error')).toBe('access')
     expect(assistantFailureKind('model_error: 401')).toBe('key')
     expect(assistantFailureKind('model_error: Request timed out.')).toBe('timeout')
+    const gone = 'model_error: Connection error.: ECONNREFUSED: Unable to connect.'
+    expect(assistantFailureKind(gone)).toBe('unreachable')
+    expect(assistantModelUnavailable(gone)).toBe(true)
     expect(assistantFailureKind('model_length')).toBe('length')
 })
