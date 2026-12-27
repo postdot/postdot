@@ -564,7 +564,7 @@ for (const profile of ['instagram', 'facebook'])
                 `/api/projects/${projectId}/publications/${publications[0].id}/editor`
             )
         ).json()
-        expect(state.editor.profile.profile.version).toBe(2)
+        expect(state.editor.profile.profile.version).toBe(profile === 'instagram' ? 3 : 2)
         expect(
             state.editor.draft.content.media.map((item: { assetId: string }) => item.assetId)
         ).toEqual(ids)
