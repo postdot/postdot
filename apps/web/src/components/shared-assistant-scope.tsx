@@ -50,7 +50,7 @@ export function SharedScopeLabel({ scope }: { readonly scope: SharedScope }) {
             ? data?.channels.find(channel => channel.id === scope.channelId)?.name
             : undefined
     const text = (
-        <span className="inline-flex min-w-0 items-center gap-1.5">
+        <span className="inline-flex max-w-full min-w-0 items-center gap-1.5">
             <Icon className="size-4 shrink-0" aria-hidden="true" />
             <span className="truncate">
                 {scope.kind === 'private' ? (
@@ -83,7 +83,9 @@ export function SharedScopeLabel({ scope }: { readonly scope: SharedScope }) {
         <Popover>
             <PopoverTrigger
                 render={
-                    <button type="button" className="min-w-0 cursor-pointer rounded-sm text-start">
+                    <button
+                        type="button"
+                        className="max-w-full min-w-0 cursor-pointer rounded-sm text-start">
                         {text}
                     </button>
                 }

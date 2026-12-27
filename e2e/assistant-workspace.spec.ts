@@ -3008,7 +3008,10 @@ test('shares an Assistant conversation with two Studio authors and withdraws acc
     // Unique per run: repeated executions against one runtime accumulate projects in
     // the shared workspace listing, and the scope dialog selects by this name.
     const secondProject = await page.request.post('/api/projects', {
-        data: { name: `Field Notes Archive ${randomUUID().slice(0, 8)}`, timeZone: 'UTC' },
+        data: {
+            name: `Field Notes Archive of regional and translated editions ${randomUUID().slice(0, 8)}`,
+            timeZone: 'UTC',
+        },
     })
     expect(secondProject.status()).toBe(201)
     const { project: archive } = (await secondProject.json()) as {
@@ -3089,6 +3092,11 @@ test('shares an Assistant conversation with two Studio authors and withdraws acc
     const enabled = observeLabs(page, true)
     await setLabs(true)
     await enabled
+    const archiveTitle = 'Sort the archive'
+    const archiveConversation = await page.request.post('/api/assistant/shared/conversations', {
+        data: { title: archiveTitle, projectId: archive.id },
+    })
+    expect(archiveConversation.status()).toBe(201)
     await expect(
         region(page).getByRole('button', { name: scopeToggle(en.shared_scope_private) })
     ).toBeVisible()
@@ -3257,6 +3265,17 @@ test('shares an Assistant conversation with two Studio authors and withdraws acc
     ).toBeHidden()
     await approval.getByRole('button', { name: en.assistant_approve }).click()
     await expect(region(page).getByText(/Draft created\./)).toBeVisible({ timeout: 15_000 })
+
+    // A long project name is shortened instead of running past the narrow menu.
+    const archiveEntry = page
+        .getByRole('listitem')
+        .filter({ has: page.getByRole('button', { name: archiveTitle, exact: true }) })
+    await expect(archiveEntry.getByText(archive.name)).toBeVisible()
+    expect(
+        await archiveEntry
+            .locator('xpath=..')
+            .evaluate(list => list.scrollWidth <= list.clientWidth)
+    ).toBe(true)
 
     await page.getByRole('button', { name: en.assistant_search_conversations }).click()
     await page
