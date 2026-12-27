@@ -34,6 +34,7 @@ import {
     Screen,
     StateChip,
 } from '../components/ui'
+import { actedBy } from '../lib/activity'
 import {
     approveRequest,
     isAuthenticationError,
@@ -307,7 +308,7 @@ const ApprovalCard = memo(function ApprovalCard({
     readonly onDecided: () => void
     readonly onInspect: (item: QueuePublication) => void
 }) {
-    const { t, client, projectId, theme, locale, projectTimeZone, expireSession, connection } =
+    const { say, t, client, projectId, theme, locale, projectTimeZone, expireSession, connection } =
         useApp()
     const [note, setNote] = useState('')
     const [busy, setBusy] = useState(false)
@@ -545,6 +546,11 @@ const ApprovalCard = memo(function ApprovalCard({
     const canDecide = approvalCanDecide(request)
     const proposedPassed = approvalTimePassed(request.proposedScheduledAt)
     const proposedText = `${t('approval_proposed_for')} ${formatScheduledDateTime(locale, request.proposedScheduledAt, projectTimeZone)}`
+    const askedBy = request.requestedByName
+        ? say('approval_requests_asked_by_label', {
+              name: actedBy(say, request.requestedByName, request.requestedVia),
+          })
+        : null
     const primaryLabel = proposedPassed
         ? t('approval_schedule_new_time')
         : t('approval_requests_approve')
@@ -565,6 +571,7 @@ const ApprovalCard = memo(function ApprovalCard({
                 accessibilityLabel={[
                     ...inspectLabelParts,
                     proposedText,
+                    ...(askedBy === null ? [] : [askedBy]),
                     ...(proposedPassed ? [t('approval_time_passed')] : []),
                 ].join(', ')}
                 accessibilityState={{ disabled: publication === undefined }}
@@ -605,6 +612,18 @@ const ApprovalCard = memo(function ApprovalCard({
                             }}>
                             {proposedText}
                         </Text>
+                        {askedBy === null ? null : (
+                            <Text
+                                numberOfLines={2}
+                                style={{
+                                    color: theme.muted,
+                                    fontFamily: fontFor(400, locale),
+                                    fontSize: 13,
+                                    ...contentTextStyle(askedBy),
+                                }}>
+                                {askedBy}
+                            </Text>
+                        )}
                         {proposedPassed ? (
                             <StateChip label={t('approval_time_passed')} color={theme.attention} />
                         ) : null}

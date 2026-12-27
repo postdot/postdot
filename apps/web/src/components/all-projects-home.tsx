@@ -223,7 +223,7 @@ function summaryText(summaries: readonly ProjectOverview[], projectCount: number
             summary.reconnectChannelCount,
         0
     )
-    const parts = [m.projects_home_summary_projects({ count: formatMessageNumber(projectCount) })]
+    const parts = [m.projects_home_summary_projects({ count: projectCount })]
     if (publishedWeek > 0) {
         parts.push(
             m.projects_home_summary_published_week({ count: formatMessageNumber(publishedWeek) })

@@ -129,7 +129,7 @@ function TelemetryForm({ settings }: { readonly settings: TelemetrySettings }) {
             {settings.endpointConfigured ? (
                 <div className="mt-3">
                     {settings.lastAttemptStatus === 'failed' && settings.lastAttemptAt !== null ? (
-                        <p className="text-sm text-destructive" role="status">
+                        <p className="text-sm text-destructive-foreground" role="status">
                             {m.usage_telemetry_last_attempt_failed({
                                 date: formatProjectDate(
                                     settings.lastAttemptAt,
@@ -139,7 +139,7 @@ function TelemetryForm({ settings }: { readonly settings: TelemetrySettings }) {
                         </p>
                     ) : settings.lastAttemptStatus === 'invalid_pulse' &&
                       settings.lastAttemptAt !== null ? (
-                        <p className="text-sm text-destructive" role="status">
+                        <p className="text-sm text-destructive-foreground" role="status">
                             {m.usage_telemetry_last_attempt_invalid({
                                 date: formatProjectDate(
                                     settings.lastAttemptAt,

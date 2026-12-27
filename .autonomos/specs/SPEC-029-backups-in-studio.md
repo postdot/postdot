@@ -107,7 +107,19 @@ Nothing restarts a server that is not supervised. The page knows whether it will
   PostgreSQL, so with SQLite the one server is always the leader.
 - The work runs in a process of its own, with a low priority: copying a database holds a thread,
   and the server has one.
-- A backup that would leave less than 10% of the disk free is refused, with the size it needs.
+- A backup, upload or restore is refused when free space cannot cover the work plus a reserve,
+  and reports the size it needs:
+  - Work estimate: for a backup, twice the SQLite database size (the live snapshot plus its copy
+    in the archive) plus local media when included; for an upload or bucket fetch, the archive
+    size; for staging a restore, the unpacked database plus the safety backup and any missing
+    media.
+  - Reserve: `1 GiB` on disks of `10 GiB` or more (matching the diagnostics low-disk warning
+    threshold so a backup never pushes a healthy installation into warning, while leaving room for
+    SQLite WAL growth, logs and tar framing without blocking large disks that have tens of
+    gigabytes free). On smaller disks whose total size is known, `10%` of the disk down to a
+    `64 MiB` floor so small volumes can still back up while keeping room for SQLite WAL writes.
+    When the disk's total size cannot be determined (`0` or invalid), the full `1 GiB` reserve
+    applies; when free space cannot be read, the operation is refused.
 
 ## Security
 

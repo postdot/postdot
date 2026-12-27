@@ -252,26 +252,22 @@ export function createPublicationBulkEditStore(
             const appliedPostIds: string[] = []
             const refused: BulkEditRefusal[] = []
 
-            for (const postId of postIds) {
+            async function editPost(postId: string): Promise<BulkEditRefusalCode | null> {
                 const post = await options.getPost(projectId, postId, subjectId)
                 if (post === null) {
-                    refused.push({ postId, code: 'not_found' })
-                    continue
+                    return 'not_found'
                 }
                 const live = (await loadPostPublicationsStatement.all(projectId, postId))
                     .map(row => toPublication(row))
                     .filter(publication => publication.state !== 'cancelled')
                 if (live.length === 0) {
-                    refused.push({ postId, code: 'invalid_state' })
-                    continue
+                    return 'invalid_state'
                 }
                 if (live.some(p => p.state === 'published' || p.state === 'publishing')) {
-                    refused.push({ postId, code: 'published' })
-                    continue
+                    return 'published'
                 }
                 if (live.some(p => p.state === 'failed' || p.state === 'ambiguous')) {
-                    refused.push({ postId, code: 'invalid_state' })
-                    continue
+                    return 'invalid_state'
                 }
 
                 const liveChannelIds = new Set(live.map(p => p.channelId))
@@ -282,8 +278,7 @@ export function createPublicationBulkEditStore(
                 const remainingCount =
                     live.length - publicationsToRemove.length + channelsToAdd.length
                 if (remainingCount < 1) {
-                    refused.push({ postId, code: 'invalid_state' })
-                    continue
+                    return 'invalid_state'
                 }
 
                 // Scheduled work added by a member who needs approval is refused
@@ -295,8 +290,7 @@ export function createPublicationBulkEditStore(
                     scheduledLive.length > 0 &&
                     (await options.loadApprovalPolicy(projectId, subjectId)).requiresApproval
                 ) {
-                    refused.push({ postId, code: 'approval_required' })
-                    continue
+                    return 'approval_required'
                 }
 
                 const channelRows = new Map<string, PublicationChannelRow>()
@@ -310,8 +304,7 @@ export function createPublicationBulkEditStore(
                     channelRows.set(channelId, row)
                 }
                 if (!channelsOk) {
-                    refused.push({ postId, code: 'invalid_state' })
-                    continue
+                    return 'invalid_state'
                 }
 
                 const shift = input.shift
@@ -331,8 +324,7 @@ export function createPublicationBulkEditStore(
                     }
                 }
                 if (!shiftOk) {
-                    refused.push({ postId, code: 'invalid_state' })
-                    continue
+                    return 'invalid_state'
                 }
 
                 // The time an added channel inherits: the post's own earliest
@@ -374,105 +366,86 @@ export function createPublicationBulkEditStore(
                               at: mirrorAt,
                           }))),
                 ]
-                try {
-                    await cadence.check({
-                        projectId,
-                        actorId: actor.id,
-                        now: timestamp,
-                        candidates: cadenceCandidates,
-                    })
-                } catch (error) {
-                    const code = refusalCode(error)
-                    if (code === null) throw error
-                    refused.push({ postId, code })
-                    continue
-                }
-
-                // Apply. Validation above covers every refusal this sequence
-                // can still meet, so a failure here names the post and the
-                // remaining posts continue.
-                try {
-                    const createdIds: string[] = []
-                    if (channelsToAdd.length > 0) {
-                        const created = await options.createPublicationsForPost(
-                            {
-                                projectId,
-                                subjectId,
-                                title: post.title,
-                                sourceContent: post.sourceContent,
-                                publications: channelsToAdd.map(channelId => ({
-                                    channelId,
-                                    deliveryMode:
-                                        channelRows.get(channelId)?.executionMode === 'manual'
-                                            ? 'manual'
-                                            : 'automatic',
-                                    scheduledAt: mirrorAt,
-                                    planned: mirrorPlanned,
-                                })),
-                            },
-                            post
-                        )
-                        if (created === null)
-                            throw new DomainInvariantError(
-                                'invalid_transition',
-                                'Channels could not be added'
-                            )
-                        createdIds.push(...created.publications.map(p => p.id))
-                    }
-
-                    if (shift !== undefined && shiftedTimes.size > 0) {
-                        await options.reschedulePublications({
+                await cadence.check({
+                    projectId,
+                    actorId: actor.id,
+                    now: timestamp,
+                    candidates: cadenceCandidates,
+                })
+                const createdIds: string[] = []
+                if (channelsToAdd.length > 0) {
+                    const created = await options.createPublicationsForPost(
+                        {
                             projectId,
                             subjectId,
-                            publicationIds: [...shiftedTimes.keys()],
-                            scheduledAt: Math.min(...shiftedTimes.values()),
-                            scheduledTimes: Object.fromEntries(shiftedTimes),
-                        })
-                    }
-
-                    if (addTagIds.length > 0 || removeTagIds.length > 0) {
-                        const removedIds = new Set(publicationsToRemove.map(p => p.id))
-                        const tagTargets = [...live.map(p => p.id), ...createdIds].filter(
-                            id => !removedIds.has(id)
+                            title: post.title,
+                            sourceContent: post.sourceContent,
+                            publications: channelsToAdd.map(channelId => ({
+                                channelId,
+                                deliveryMode:
+                                    channelRows.get(channelId)?.executionMode === 'manual'
+                                        ? 'manual'
+                                        : 'automatic',
+                                scheduledAt: mirrorAt,
+                                planned: mirrorPlanned,
+                            })),
+                        },
+                        post
+                    )
+                    if (created === null)
+                        throw new DomainInvariantError(
+                            'invalid_transition',
+                            'Channels could not be added'
                         )
-                        for (const publicationId of tagTargets) {
-                            const current =
-                                (await options.listPublicationTags({
-                                    projectId,
-                                    publicationId,
-                                    subjectId,
-                                })) ?? []
-                            const nextIds = [
-                                ...new Set([
-                                    ...current
-                                        .map(tag => tag.id)
-                                        .filter(id => !removeTagIds.includes(id)),
-                                    ...addTagIds,
-                                ]),
-                            ]
-                            await options.replacePublicationTags({
+                    createdIds.push(...created.publications.map(p => p.id))
+                }
+
+                if (shift !== undefined && shiftedTimes.size > 0) {
+                    await options.reschedulePublications({
+                        projectId,
+                        subjectId,
+                        publicationIds: [...shiftedTimes.keys()],
+                        scheduledAt: Math.min(...shiftedTimes.values()),
+                        scheduledTimes: Object.fromEntries(shiftedTimes),
+                    })
+                }
+
+                if (addTagIds.length > 0 || removeTagIds.length > 0) {
+                    const removedIds = new Set(publicationsToRemove.map(p => p.id))
+                    const tagTargets = [...live.map(p => p.id), ...createdIds].filter(
+                        id => !removedIds.has(id)
+                    )
+                    for (const publicationId of tagTargets) {
+                        const current =
+                            (await options.listPublicationTags({
                                 projectId,
                                 publicationId,
                                 subjectId,
-                                tagIds: nextIds,
-                            })
-                        }
-                    }
-
-                    if (publicationsToRemove.length > 0) {
-                        await options.cancelPublications({
+                            })) ?? []
+                        const nextIds = [
+                            ...new Set([
+                                ...current
+                                    .map(tag => tag.id)
+                                    .filter(id => !removeTagIds.includes(id)),
+                                ...addTagIds,
+                            ]),
+                        ]
+                        await options.replacePublicationTags({
                             projectId,
+                            publicationId,
                             subjectId,
-                            publicationIds: publicationsToRemove.map(p => p.id),
+                            tagIds: nextIds,
                         })
                     }
-                } catch (error) {
-                    const code = refusalCode(error)
-                    if (code === null) throw error
-                    refused.push({ postId, code })
-                    continue
                 }
 
+                if (publicationsToRemove.length > 0) {
+                    await options.cancelPublications({
+                        projectId,
+                        subjectId,
+                        publicationIds: publicationsToRemove.map(p => p.id),
+                    })
+                }
                 await options.insertAuditEvent({
                     id: options.createId(),
                     projectId,
@@ -489,7 +462,21 @@ export function createPublicationBulkEditStore(
                     }),
                     createdAt: timestamp,
                 })
-                appliedPostIds.push(postId)
+                return null
+            }
+
+            // A late refusal (for example a worker claiming a channel being removed)
+            // must roll back earlier changes to this post before the next one starts.
+            for (const postId of postIds) {
+                try {
+                    const code = await sql.transaction(() => editPost(postId), 'immediate')
+                    if (code === null) appliedPostIds.push(postId)
+                    else refused.push({ postId, code })
+                } catch (error) {
+                    const code = refusalCode(error)
+                    if (code === null) throw error
+                    refused.push({ postId, code })
+                }
             }
 
             return { appliedPostIds, refused }

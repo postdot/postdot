@@ -4,7 +4,12 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import { createAuth } from '@postdot/auth'
-import { createAccessStore, createMediaAssetStore, type DatabaseHandle } from '@postdot/db'
+import {
+    createAccessStore,
+    createImageDesignStore,
+    createMediaAssetStore,
+    type DatabaseHandle,
+} from '@postdot/db'
 import { closeTestDatabase, openTestDatabase } from '@postdot/db/testing'
 import { createDesignRenderer } from '@postdot/design-renderer'
 import { createBlankDocument, createImage, createText } from '@postdot/image-model'
@@ -94,16 +99,17 @@ async function setup(
                 project: { id: string }
             }
         ).project.id
-    const root = `/api/projects/${await project('Designs')}`
+    const projectId = await project('Designs')
+    const root = `/api/projects/${projectId}`
     const other = `/api/projects/${await project('Elsewhere')}`
-    return { call, send, person, root, other, access, database }
+    return { call, send, person, root, other, access, database, projectId }
 }
 
 const poster = (text: string) =>
     JSON.stringify({ ...createBlankDocument(), layers: [createText({ text })] })
 
 test('a design is kept, opened, saved again and deleted', async () => {
-    await fixture(async ({ call, root }) => {
+    await fixture(async ({ call, root, database, projectId }) => {
         const created = await call(`${root}/image-designs`, 'POST', {
             name: '  Tide poster ',
             document: poster('Low tide'),
@@ -126,7 +132,13 @@ test('a design is kept, opened, saved again and deleted', async () => {
             document: string
         }
         expect(opened.document).toContain('High tide')
-        // The old picture would no longer look like it.
+        // A render of revision one finishes after the second save.
+        await createImageDesignStore(database).setPreview(
+            projectId,
+            design.id,
+            pixel,
+            design.revision
+        )
         expect((await call(`${root}/image-designs/${design.id}/preview`)).status).toBe(404)
 
         const late = await call(`${root}/image-designs/${design.id}`, 'PATCH', {

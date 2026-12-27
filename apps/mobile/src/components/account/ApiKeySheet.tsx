@@ -1,9 +1,16 @@
+import {
+    agentAutonomyLevels,
+    defaultAgentAutonomy,
+    summarizeAutonomy,
+} from '@postdot/core/agent-autonomy'
 import { useState } from 'react'
 import { Text, View } from 'react-native'
 
 import { isAuthenticationError, readInstallationAccess } from '../../lib/api'
 import {
+    actionsOfLevel,
     adminActions,
+    autonomyWords,
     changeKey,
     createKey,
     INSTALLATION_ACTION,
@@ -50,7 +57,12 @@ export function ApiKeySheet({
     const [name, setName] = useState('')
     const [days, setDays] = useState<KeyDays>(180)
     const [reached, setReached] = useState<Reach>(apiKey?.projectAccess ?? 'all')
-    const [actions, setActions] = useState<Reach>(apiKey?.actionAccess ?? 'all')
+    const [actions, setActions] = useState<Reach>(
+        apiKey?.actionAccess ?? actionsOfLevel(defaultAgentAutonomy, false)
+    )
+    const summary = summarizeAutonomy(actions)
+    const level = agentAutonomyLevels.find(one => one === summary.autonomy) ?? null
+    const [oneByOne, setOneByOne] = useState(!summary.standard)
     const [busy, setBusy] = useState(false)
     const [error, setError] = useState<string | null>(null)
     // Kept here and nowhere else: closing the sheet forgets it.
@@ -201,12 +213,44 @@ export function ApiKeySheet({
                     )}
                 </View>
                 <View style={{ gap: 4 }}>
-                    {heading(say('api_keys_action_access'))}
-                    {reach(actions, setActions, {
-                        all: say('api_keys_action_access_all'),
-                        some: say('api_keys_action_access_selected'),
-                    })}
-                    {actions === 'all' ? null : (
+                    {heading(say('agent_autonomy_label'))}
+                    {agentAutonomyLevels.map(one => (
+                        <ChoiceRow
+                            key={one}
+                            only
+                            label={say(autonomyWords[one].label)}
+                            note={say(autonomyWords[one].note)}
+                            checked={!oneByOne && level === one}
+                            disabled={busy}
+                            onPress={() => {
+                                setOneByOne(false)
+                                setActions(actionsOfLevel(one, !oneByOne && summary.administration))
+                            }}
+                        />
+                    ))}
+                    <ChoiceRow
+                        only
+                        label={say('api_keys_action_access_selected')}
+                        checked={oneByOne}
+                        disabled={busy}
+                        onPress={() => {
+                            setOneByOne(true)
+                            // The list opens on what the level gave, ready to be adjusted.
+                            if (actions === 'all')
+                                setActions([...projectActions, ...adminActions].map(([id]) => id))
+                        }}
+                    />
+                    {!oneByOne && level !== null ? (
+                        <ChoiceRow
+                            label={say('agent_administration_label')}
+                            note={say('agent_administration_description')}
+                            checked={summary.administration}
+                            disabled={busy}
+                            onPress={() =>
+                                setActions(actionsOfLevel(level, !summary.administration))
+                            }
+                        />
+                    ) : (
                         <View style={{ paddingStart: 32 }}>
                             {heading(say('api_keys_actions_project_group'))}
                             {projectActions.map(([id, label]) =>
@@ -225,7 +269,7 @@ export function ApiKeySheet({
                 {needsEveryProject(scope) ? (
                     <MutedText>{say('api_keys_all_projects_required_notice')}</MutedText>
                 ) : null}
-                {actions === 'all' || actions.includes('api_key:manage') ? (
+                {summary.administration ? (
                     <MutedText>{say('api_keys_anti_escalation_notice')}</MutedText>
                 ) : null}
                 {error === null ? null : <ErrorBanner message={error} />}

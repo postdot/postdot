@@ -13,162 +13,102 @@ export async function loadLocale(locale: string): Promise<Record<string, Functio
     const load = (async () => {
         switch (locale) {
             case 'fr': {
-                const mod = (await import('@/locales/fr.js')).default as unknown as Record<
-                    string,
-                    Function
-                >
+                const mod = (await import('@/locales/fr.js')).default
                 catalogs.fr = mod
                 return mod
             }
             case 'es': {
-                const mod = (await import('@/locales/es.js')).default as unknown as Record<
-                    string,
-                    Function
-                >
+                const mod = (await import('@/locales/es.js')).default
                 catalogs.es = mod
                 return mod
             }
             case 'de': {
-                const mod = (await import('@/locales/de.js')).default as unknown as Record<
-                    string,
-                    Function
-                >
+                const mod = (await import('@/locales/de.js')).default
                 catalogs.de = mod
                 return mod
             }
             case 'it': {
-                const mod = (await import('@/locales/it.js')).default as unknown as Record<
-                    string,
-                    Function
-                >
+                const mod = (await import('@/locales/it.js')).default
                 catalogs.it = mod
                 return mod
             }
             case 'pt': {
-                const mod = (await import('@/locales/pt.js')).default as unknown as Record<
-                    string,
-                    Function
-                >
+                const mod = (await import('@/locales/pt.js')).default
                 catalogs.pt = mod
                 return mod
             }
             case 'nl': {
-                const mod = (await import('@/locales/nl.js')).default as unknown as Record<
-                    string,
-                    Function
-                >
+                const mod = (await import('@/locales/nl.js')).default
                 catalogs.nl = mod
                 return mod
             }
             case 'pl': {
-                const mod = (await import('@/locales/pl.js')).default as unknown as Record<
-                    string,
-                    Function
-                >
+                const mod = (await import('@/locales/pl.js')).default
                 catalogs.pl = mod
                 return mod
             }
             case 'ja': {
-                const mod = (await import('@/locales/ja.js')).default as unknown as Record<
-                    string,
-                    Function
-                >
+                const mod = (await import('@/locales/ja.js')).default
                 catalogs.ja = mod
                 return mod
             }
             case 'zh': {
-                const mod = (await import('@/locales/zh.js')).default as unknown as Record<
-                    string,
-                    Function
-                >
+                const mod = (await import('@/locales/zh.js')).default
                 catalogs.zh = mod
                 return mod
             }
             case 'ko': {
-                const mod = (await import('@/locales/ko.js')).default as unknown as Record<
-                    string,
-                    Function
-                >
+                const mod = (await import('@/locales/ko.js')).default
                 catalogs.ko = mod
                 return mod
             }
             case 'id': {
-                const mod = (await import('@/locales/id.js')).default as unknown as Record<
-                    string,
-                    Function
-                >
+                const mod = (await import('@/locales/id.js')).default
                 catalogs.id = mod
                 return mod
             }
             case 'ru': {
-                const mod = (await import('@/locales/ru.js')).default as unknown as Record<
-                    string,
-                    Function
-                >
+                const mod = (await import('@/locales/ru.js')).default
                 catalogs.ru = mod
                 return mod
             }
             case 'tr': {
-                const mod = (await import('@/locales/tr.js')).default as unknown as Record<
-                    string,
-                    Function
-                >
+                const mod = (await import('@/locales/tr.js')).default
                 catalogs.tr = mod
                 return mod
             }
             case 'vi': {
-                const mod = (await import('@/locales/vi.js')).default as unknown as Record<
-                    string,
-                    Function
-                >
+                const mod = (await import('@/locales/vi.js')).default
                 catalogs.vi = mod
                 return mod
             }
             case 'th': {
-                const mod = (await import('@/locales/th.js')).default as unknown as Record<
-                    string,
-                    Function
-                >
+                const mod = (await import('@/locales/th.js')).default
                 catalogs.th = mod
                 return mod
             }
             case 'hi': {
-                const mod = (await import('@/locales/hi.js')).default as unknown as Record<
-                    string,
-                    Function
-                >
+                const mod = (await import('@/locales/hi.js')).default
                 catalogs.hi = mod
                 return mod
             }
             case 'pt-pt': {
-                const mod = (await import('@/locales/pt-pt.js')).default as unknown as Record<
-                    string,
-                    Function
-                >
+                const mod = (await import('@/locales/pt-pt.js')).default
                 catalogs['pt-pt'] = mod
                 return mod
             }
             case 'ar': {
-                const mod = (await import('@/locales/ar.js')).default as unknown as Record<
-                    string,
-                    Function
-                >
+                const mod = (await import('@/locales/ar.js')).default
                 catalogs.ar = mod
                 return mod
             }
             case 'fa': {
-                const mod = (await import('@/locales/fa.js')).default as unknown as Record<
-                    string,
-                    Function
-                >
+                const mod = (await import('@/locales/fa.js')).default
                 catalogs.fa = mod
                 return mod
             }
             case 'ur': {
-                const mod = (await import('@/locales/ur.js')).default as unknown as Record<
-                    string,
-                    Function
-                >
+                const mod = (await import('@/locales/ur.js')).default
                 catalogs.ur = mod
                 return mod
             }

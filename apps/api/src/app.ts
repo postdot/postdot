@@ -46,7 +46,7 @@ import type {
     InstallationUsageTelemetryStore,
     NotificationEmailStore,
 } from '@postdot/db'
-import { createPersonalNotificationStore } from '@postdot/db'
+import { createPersonalNotificationStore, withRequestAttribution } from '@postdot/db'
 import {
     createManualStore,
     createAnalyticsStore,
@@ -179,6 +179,7 @@ import { createAssistantDueAuthorization } from './modules/assistant/due-authori
 import { createAssistantImageAccess } from './modules/assistant/image-tools'
 import type { InboxAssistComplete } from './modules/assistant/inbox-assist'
 import { createAssistantLeadership, type AssistantLeadership } from './modules/assistant/leadership'
+import { createLentTabs, type LentTabs } from './modules/assistant/lent-tab'
 import {
     createAssistantMemoryService,
     type AssistantMemoryService,
@@ -212,6 +213,7 @@ import {
     type DiagnosticsReportService,
 } from './modules/diagnostics/report'
 import type { EmailSettingsService } from './modules/email/settings'
+import { createStudioFrames, studioPersonReader } from './modules/extension/studio-frame'
 import type { GifSearchClient } from './modules/gif/routes'
 import type { GifSettingsService } from './modules/gif/settings'
 import { createHealthRoutes, type HealthRoutesOptions } from './modules/health/routes'
@@ -577,6 +579,7 @@ function createDomainApp({
     browserTabs,
     browserTabActivated,
     browserReadiness,
+    lentTabs,
     trustedProxies,
     auth,
     database,
@@ -704,6 +707,7 @@ function createDomainApp({
     oauthClientMetadata,
 }: PostdotAppOptions & {
     readonly browserReadiness: () => Promise<BrowserReadiness>
+    readonly lentTabs: LentTabs
     assistantState?: () => Promise<AssistantDiagnosticsState>
     assistantRelay?: AssistantRelay
     guidelines: ProjectGuidelineService
@@ -923,6 +927,8 @@ function createDomainApp({
 
     const app = new Elysia({ name: 'postdot-api' })
         .use(createHttpTracingPlugin(telemetry?.tracing === true))
+        // Every history entry of one request can say which agent acted for the person.
+        .wrap(handle => request => withRequestAttribution(() => handle(request)))
         .use(createClientIpPolicy(trustedProxies))
         .use(createResponseCompression())
         .use(createHttpPolicy(async (request): Promise<Response> => app.handle(request)))
@@ -1214,6 +1220,16 @@ function createDomainApp({
                         now: manualStoreOptions?.now,
                     }),
                 browserReadiness,
+                lentTabs,
+                extension: {
+                    frames: createStudioFrames({
+                        store: resolvedOAuth,
+                        secret: oauthSecurity.cookieSecret,
+                        personOf: studioPersonReader(auth),
+                    }),
+                    ...(accountOrigins?.[0] === undefined ? {} : { studioUrl: accountOrigins[0] }),
+                    secure: oauthSecurity.issuer?.startsWith('https:') === true,
+                },
                 browserAccess: resolvedBrowserAccess,
                 browserQueue: resolvedBrowserQueue,
                 ...(browserAccessSettings === undefined ? {} : { browserAccessSettings }),
@@ -1485,6 +1501,15 @@ export function createApp({
         isLabsFeatureEnabled(resolvedLabsSettings, 'assistant-web-search')
     const browserReadiness = createBrowserReadiness(browserService)
     const browserLabsEnabled = () => isLabsFeatureEnabled(resolvedLabsSettings, 'assistant-browser')
+    // A loan lives in the memory of one server, so several servers cannot share it, and the public
+    // demo lets nobody lend a browser.
+    const lentTabs = createLentTabs({
+        enabled: async () =>
+            demo === undefined &&
+            assistant !== undefined &&
+            assistant.cluster === undefined &&
+            (await isLabsFeatureEnabled(resolvedLabsSettings, 'assistant-lent-tab')),
+    })
     const webUsage = createWebUsage()
     const webSearchAdministration =
         assistant?.webSearch === undefined
@@ -1638,6 +1663,7 @@ export function createApp({
             browser: settings.browser,
             browserEnabled: browserLabsEnabled,
             browserReadiness,
+            lentTabs,
             guidelines,
             ...(media === undefined
                 ? {}
@@ -1838,6 +1864,7 @@ export function createApp({
         ...(usageTelemetry === undefined ? {} : { usageTelemetry }),
         updateNotice,
         browserReadiness,
+        lentTabs,
         installationProblems,
         mediaStore,
         mediaDriver,

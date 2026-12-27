@@ -156,6 +156,17 @@ const environmentDefinitions = {
         'anthropic',
         'google',
         'openrouter',
+        'opencode',
+        'opencode-go',
+        'mistral',
+        'meta',
+        'deepseek',
+        'groq',
+        'minimax',
+        'moonshotai',
+        'vercel-ai-gateway',
+        'xai',
+        'zai',
     ]),
     POSTDOT_ASSISTANT_BASE_URL: env.optionalString({ minLength: 1 }),
     POSTDOT_ASSISTANT_MODEL: env.optionalString({ minLength: 1 }),
@@ -388,6 +399,17 @@ export interface PostdotConfig {
                 | 'anthropic'
                 | 'google'
                 | 'openrouter'
+                | 'opencode'
+                | 'opencode-go'
+                | 'mistral'
+                | 'meta'
+                | 'deepseek'
+                | 'groq'
+                | 'minimax'
+                | 'moonshotai'
+                | 'vercel-ai-gateway'
+                | 'xai'
+                | 'zai'
             readonly baseUrl?: string
             readonly model: string
             readonly apiKey?: string

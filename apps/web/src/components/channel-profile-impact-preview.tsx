@@ -124,7 +124,7 @@ export function ChannelProfileImpactPreview({
                                                     <span
                                                         className={
                                                             impact.state === 'review_required'
-                                                                ? 'text-destructive'
+                                                                ? 'text-destructive-foreground'
                                                                 : undefined
                                                         }>
                                                         {impact.state === 'review_required'

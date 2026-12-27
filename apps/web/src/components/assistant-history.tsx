@@ -148,7 +148,7 @@ export function AssistantHistory({ projectId }: { readonly projectId: string | n
 
     return (
         <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3 group-data-[collapsible=icon]:hidden">
-            <div className="sticky top-0 z-10 grid gap-2 bg-surface-canvas pb-3">
+            <div className="sticky top-0 z-10 grid gap-2 bg-surface-raised pb-3 md:bg-surface-canvas">
                 <div className="flex items-center gap-1.5">
                     <Button
                         variant="default"
@@ -197,7 +197,7 @@ export function AssistantHistory({ projectId }: { readonly projectId: string | n
                 ) : null}
             </div>
             {workspace.historyError || workspace.sharedHistoryError || (failed && !action) ? (
-                <p role="alert" className="px-2 text-xs text-destructive">
+                <p role="alert" className="px-2 text-xs text-destructive-foreground">
                     {m.assistant_history_error()}
                 </p>
             ) : null}
@@ -378,7 +378,9 @@ export function AssistantHistory({ projectId }: { readonly projectId: string | n
                                 />
                             ) : null}
                             {failed ? (
-                                <p role="alert" className="my-2 text-sm text-destructive">
+                                <p
+                                    role="alert"
+                                    className="my-2 text-sm text-destructive-foreground">
                                     {m.assistant_history_error()}
                                 </p>
                             ) : null}

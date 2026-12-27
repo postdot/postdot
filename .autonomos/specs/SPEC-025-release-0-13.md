@@ -55,6 +55,14 @@ written here.
 
 Each step is used on an emulator with real data before the next one, in light, dark and Arabic.
 
+### What is left to Studio on 2026-12-26
+
+Nothing. The browser of Assistant came last, once it was lighter and open to several people: the page
+live, taking over, tabs, address, sign-out ([SPEC-022](SPEC-022-assistant-browser-panel.md), "The
+app"). The full report, project archives, the error reporting settings and the precise path gestures
+of the image editor are in the app too; their rules are shared with Studio or compared with it by
+`phone-parity.test.ts`.
+
 ## The rest of the release
 
 | Lot           | Done when                                                                                                                                                            |

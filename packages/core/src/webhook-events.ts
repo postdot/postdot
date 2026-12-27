@@ -357,6 +357,7 @@ export function mapJournalEventToWebhookEvent(
             }
         }
 
+        case 'publication.late':
         case 'publication.execution.failed': {
             // Only emit when the failure is final (never for retryable attempts).
             if (metadata.retryAt !== undefined && metadata.retryAt !== null) return null

@@ -1,3 +1,5 @@
+import { normalizeServerUrl } from '@postdot/core/server-url'
+
 import {
     fetchWithTimeout,
     isUnanswered,
@@ -10,7 +12,6 @@ import {
     type EmailSignInResult,
 } from './api'
 import { refusalWord } from './refusals'
-import { normalizeServerUrl } from './server-url'
 import { studioKey, type StudioMessageKey } from './studio-messages'
 
 /**

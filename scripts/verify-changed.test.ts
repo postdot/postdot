@@ -14,6 +14,7 @@ const workspaces: Workspace[] = [
 
 const specs = [
     'e2e/access-219-password-reset.spec.ts',
+    'e2e/extension.spec.ts',
     'e2e/publication-remote-actions.spec.ts',
     'e2e/web-314-editor-access-state.spec.ts',
 ]
@@ -110,6 +111,17 @@ describe('verify:changed path classification', () => {
         expect(e2e?.command.slice(0, 4)).toEqual(['bunx', 'playwright', 'test', '--workers=1'])
         expect(e2e?.reasons.join('\n')).toContain('identity-and-recovery')
         expect(result.deferred).toContain('the other browser scenarios (e2e jobs)')
+    })
+
+    test('runs the extension scenario by its own command, without Studio alone', () => {
+        const commands = (paths: string[]) => plan(paths).steps.map(step => step.command.join(' '))
+        const alone = commands(['e2e/extension.spec.ts'])
+        expect(alone).toContain('bun run test:e2e:extension')
+        expect(alone.some(command => command.startsWith('bunx playwright'))).toBe(false)
+        const both = commands(['e2e/extension.spec.ts', 'e2e/publication-remote-actions.spec.ts'])
+        expect(both).toContain(
+            'bunx playwright test --workers=1 e2e/publication-remote-actions.spec.ts'
+        )
     })
 
     test('a changed spec runs itself on one worker against the production build', () => {

@@ -59,6 +59,14 @@ export function loadApprovalDetails(approval: ApprovalRequest): ApprovalDetails 
             canApprove = (snapshot.channels?.length ?? 0) > 0
             path = 'posts'
             break
+        case 'edit_draft':
+            canApprove =
+                snapshot.post !== undefined &&
+                recordId.test(snapshot.post.id) &&
+                targets.length > 0 &&
+                (snapshot.summaryLines?.length ?? 0) > 0
+            path = snapshot.post === undefined ? 'posts' : `posts/${snapshot.post.id}`
+            break
         case 'attach_media':
             canApprove =
                 snapshot.post !== undefined &&
@@ -97,6 +105,12 @@ export function loadApprovalDetails(approval: ApprovalRequest): ApprovalDetails 
             path = targets.length === 1 ? `publications/${targets[0]!.id}` : 'queue'
             break
         }
+        case 'tab_submit':
+        case 'tab_click':
+        case 'tab_press':
+        case 'tab_open':
+        case 'tab_type':
+        case 'tab_upload':
         case 'browser_submit':
         case 'browser_click':
         case 'browser_press':

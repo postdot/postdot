@@ -292,6 +292,24 @@ try {
         `[browser-verify] Image size: ${(imageSizeBytes / (1024 * 1024)).toFixed(1)} MiB (${imageSizeBytes} bytes)`
     )
 
+    // Sleeping tabs run in a container of their own: they need several pages
+    // open at once, and no network.
+    const sleepingTabs = runDocker([
+        'run',
+        '--rm',
+        '--network=none',
+        '--shm-size=256m',
+        '-e',
+        'POSTDOT_BROWSER_ALLOW_UNSANDBOXED=true',
+        '-v',
+        `${resolve(import.meta.dir, 'browser-sleeping-tabs-check.mjs')}:/check.mjs:ro`,
+        '--entrypoint',
+        'node',
+        imageTag,
+        '/check.mjs',
+    ])
+    console.log(`[browser-verify] Sleeping tabs verified: ${sleepingTabs}`)
+
     // 0. Verify fail-loud startup when Chromium's user-namespace sandbox is blocked (Docker default seccomp).
     const failLoudRun = runDockerRaw([
         'run',
@@ -1073,7 +1091,7 @@ const { chromium } = require("playwright-core");
     if (!languagesMatch || !languagesMatch[1]?.includes('en')) {
         throw new Error(`Expected languages to be set, got: ${checkText}`)
     }
-    // WebGL is informational only: under Xvfb without a GPU the context
+    // WebGL is informational only: without a GPU the context
     // reports failed (renderer=none) with or without WebGL flags, so the
     // dropped flags change no observable value here (review). The check
     // page still prints the outcome for the log.

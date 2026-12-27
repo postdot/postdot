@@ -95,7 +95,10 @@ export function ChannelQueryBuilder({
                         {m.common_add()}
                     </Button>
                     {error ? (
-                        <p role="alert" id={`${id}-error`} className="text-xs text-destructive">
+                        <p
+                            role="alert"
+                            id={`${id}-error`}
+                            className="text-xs text-destructive-foreground">
                             {m.request_query_invalid()}
                         </p>
                     ) : null}

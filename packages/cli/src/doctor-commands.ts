@@ -1,5 +1,6 @@
 import type { Command } from 'commander'
 
+import { describeAutonomy } from './admin-commands'
 import { compareServerVersion, minimumServerVersion } from './compatibility'
 import { CliError, connection, output, publicClient, result, type Options } from './context'
 
@@ -74,8 +75,20 @@ function describeKey(summary: AccessKeySummary) {
         summary.kind === 'api_key'
             ? `API key ${name.length > 0 ? name : 'unnamed'}`
             : 'session credential'
-    const admin = summary.isInstanceAdmin ? ', installation administrator' : ''
-    return `${subject}, ${describeProjects(summary.projectAccess)}, ${describeActions(summary.actionAccess)}${admin}`
+    // The key's own rights: its owner may administer the installation while the key may not.
+    const administers =
+        summary.isInstanceAdmin &&
+        (summary.kind === 'session' ||
+            (summary.projectAccess === 'all' &&
+                (summary.actionAccess === 'all' ||
+                    summary.actionAccess.includes('instance:admin'))))
+    return [
+        subject,
+        describeProjects(summary.projectAccess),
+        ...(summary.kind === 'api_key' ? [describeAutonomy(summary.actionAccess)] : []),
+        describeActions(summary.actionAccess),
+        ...(administers ? ['can administer the installation'] : []),
+    ].join(', ')
 }
 
 /** The HTTP status a refused call carried, or null when the failure never reached the server. */

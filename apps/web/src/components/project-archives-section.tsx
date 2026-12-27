@@ -1,3 +1,10 @@
+import {
+    projectArchiveImportErrorKind,
+    projectArchiveImportSummary,
+    projectArchiveSkippedSummary,
+    validateProjectArchiveFile,
+    type ProjectArchiveImportErrorKind,
+} from '@postdot/core/project-archive-rules'
 import { Button } from '@postdot/ui/components/button'
 import {
     Dialog,
@@ -23,13 +30,6 @@ import {
 import { api, formatApiError, type ProjectArchiveImportResult, type ProjectExport } from '@/lib/api'
 import { useLanguage } from '@/lib/i18n'
 import { downloadFile } from '@/lib/manual-publication-media'
-import {
-    projectArchiveImportErrorKind,
-    projectArchiveImportSummary,
-    projectArchiveSkippedSummary,
-    validateProjectArchiveFile,
-    type ProjectArchiveImportErrorKind,
-} from '@/lib/project-archive'
 import * as m from '@/paraglide/messages.js'
 
 type ArchiveStatusMessage = {
@@ -234,12 +234,12 @@ export function ProjectArchiveImportDialogBody({
             </div>
 
             {fileError !== null ? (
-                <p className="text-sm text-destructive" role="alert">
+                <p className="text-sm text-destructive-foreground" role="alert">
                     {m.project_archive_too_large_message()}
                 </p>
             ) : null}
             {errorMessage !== null ? (
-                <p className="text-sm text-destructive" role="alert">
+                <p className="text-sm text-destructive-foreground" role="alert">
                     {errorMessage}
                 </p>
             ) : null}

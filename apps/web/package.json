@@ -3,6 +3,9 @@
     "private": true,
     "license": "AGPL-3.0-only",
     "type": "module",
+    "exports": {
+        "./channel-logos": "./src/providers/identity-logos.ts"
+    },
     "scripts": {
         "prebuild": "bun run i18n:compile && bun run i18n:coverage && bun run i18n:vocabulary && bun run i18n:copy-length",
         "pretest": "bun run i18n:compile && bun run i18n:coverage && bun run i18n:vocabulary && bun run i18n:copy-length",

@@ -421,5 +421,14 @@ export function pathGestures({
         }
     }
 
-    return { aim, draw, find, shape }
+    /** Picks more points: the one that is pressed, or those in an area. Nothing is added. */
+    function gather(point: Point, event: PathPress): PathGesture | null {
+        if (pen.shaped === null) return null
+        const on = find(point, event.pointerType === 'touch')?.on
+        return on === 'point' || on === 'handle'
+            ? shape(point, { ...event, shiftKey: true })
+            : pickArea(pagePath(pen.shaped), point, true)
+    }
+
+    return { aim, draw, find, gather, shape }
 }

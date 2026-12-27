@@ -2,12 +2,39 @@ import { BackupBucketError, type BackupBucketFailureCode } from './bucket'
 import type { StoredBackup } from './files'
 import { type BackupJobError, describeBackupFailure, type BackupFailureCode } from './jobs'
 
-/** What stays free on the disk after a backup, so that Postdot can go on writing. */
-export const diskReserve = 0.1
+/** Absolute reserve kept free on large disks (matches diagnostics' 1 GiB low-space threshold). */
+export const diskReserveBytes = 1024 * 1024 * 1024
+/** Minimum reserve kept free even on tiny volumes so SQLite WAL and logs still have room. */
+export const minimumDiskReserveBytes = 64 * 1024 * 1024
+/** Share of a small disk (< 10 GiB) kept free, bounded between the minimum and absolute reserve. */
+export const smallDiskReserveFraction = 0.1
 
 export interface DiskSpace {
     readonly freeBytes: number
     readonly totalBytes: number
+}
+
+/**
+ * Free space to keep on the disk after a backup, upload or restore.
+ * Large disks keep a fixed 1 GiB reserve instead of a percentage; small disks keep 10%
+ * down to a 64 MiB floor; when total disk size is unknown (0 or non-finite), fall back to 1 GiB.
+ */
+export function computeDiskReserve(disk: Pick<DiskSpace, 'totalBytes'>): number {
+    if (!Number.isFinite(disk.totalBytes) || disk.totalBytes <= 0) return diskReserveBytes
+    return Math.min(
+        diskReserveBytes,
+        Math.max(minimumDiskReserveBytes, Math.ceil(disk.totalBytes * smallDiskReserveFraction))
+    )
+}
+
+/** Total free bytes required before writing `workBytes` to disk. */
+export function requiredDiskBytes(workBytes: number, disk: Pick<DiskSpace, 'totalBytes'>): number {
+    const safeWorkBytes = Number.isFinite(workBytes) && workBytes > 0 ? Math.ceil(workBytes) : 0
+    return safeWorkBytes + computeDiskReserve(disk)
+}
+
+export function hasEnoughDiskSpace(disk: DiskSpace, neededBytes: number): boolean {
+    return Number.isFinite(disk.freeBytes) && disk.freeBytes >= neededBytes
 }
 
 export interface BackupActivity {
@@ -66,7 +93,11 @@ export class BackupRefusedError extends Error {
 }
 
 export function outOfSpace(disk: { readonly neededBytes: number; readonly freeBytes: number }) {
-    return new BackupRefusedError('disk_full', 'There is not enough free space on the disk', disk)
+    return new BackupRefusedError('disk_full', 'There is not enough free space on the disk', {
+        neededBytes: disk.neededBytes,
+        freeBytes:
+            Number.isFinite(disk.freeBytes) && disk.freeBytes >= 0 ? Math.floor(disk.freeBytes) : 0,
+    })
 }
 
 /** One backup, wherever it is. */

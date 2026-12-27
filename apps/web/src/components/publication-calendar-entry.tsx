@@ -1,3 +1,4 @@
+import { isLatePost } from '@postdot/core'
 import {
     ContextMenu,
     ContextMenuContent,
@@ -178,7 +179,11 @@ export function PublicationHoverCard({
                                     </span>
                                 )}
                             </span>
-                            <PublicationStatus due={due} state={item.state} />
+                            <PublicationStatus
+                                due={due}
+                                late={isLatePost(item)}
+                                state={item.state}
+                            />
                             <PublicationRecurrenceMark publication={item} />
                         </li>
                     )

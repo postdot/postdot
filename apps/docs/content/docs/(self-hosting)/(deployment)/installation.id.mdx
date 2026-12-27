@@ -206,6 +206,6 @@ Rilis awal disebut Postbot. Pembaruan mempertahankan data, kunci enkripsi, kunci
 - **Compose.** Unduh `compose.yaml` baru. Layanan sekarang adalah `postdot`, dan volume data dinamai `postdot-data`. Untuk mempertahankan volume yang sudah Anda miliki, tetapkan `POSTDOT_DATA_VOLUME` dalam `.env` ke nama yang ada, misalnya `POSTDOT_DATA_VOLUME=postdot_postbot-data` saat proyek Compose Anda adalah `postdot`. Jalankan `docker volume ls` untuk menemukannya. Jangan pernah memulai file baru terhadap volume kosong selagi yang lama memegang data Anda.
 - **Observabilitas dan integrasi.** Nama metrik diawali `postdot_` alih-alih `postbot_`. Webhook HTTP kustom mengirim header `x-postdot-*` dan mode kontrak `postdot_webhook`; perbarui penerima yang memverifikasi header lama.
 - **Kunci API.** Kunci yang diterbitkan sebelumnya mempertahankan awalan `postbot_pat_` dan tetap bekerja. Kunci baru diawali `postdot_pat_`.
-- **Skrip shell.** CLI dan skill agen tetap membaca `POSTBOT_URL` dan `POSTBOT_API_KEY` saat nama `POSTDOT_` tidak ditetapkan.
+- **Skrip shell.** Skill agen tetap membaca `POSTBOT_URL` dan `POSTBOT_API_KEY` saat nama `POSTDOT_` tidak ditetapkan. CLI membaca `POSTDOT_URL` dan `POSTDOT_API_KEY`.
 
 Backup database dan media sebelum memperbarui, seperti untuk rilis mana pun.

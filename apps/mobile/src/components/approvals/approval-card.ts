@@ -51,13 +51,12 @@ export interface ApprovalRequestOwnership {
 }
 
 /**
- * Whether this caller may decide a request: never on their own request
- * (`requestedByCaller`), and never when the server says `canDecide` is
- * false. A server that sends neither field leaves the decision offered,
- * and its refusal then explains itself when it happens.
+ * Whether this caller may decide a request, as the server says (`canDecide`): a request their
+ * own agent made is theirs to decide, one they made themselves is not. A server that sends
+ * neither field leaves the decision offered, and its refusal then explains itself.
  */
 export function approvalCanDecide(request: ApprovalRequestOwnership): boolean {
-    return request.canDecide !== false && request.requestedByCaller !== true
+    return request.canDecide ?? request.requestedByCaller !== true
 }
 
 /**

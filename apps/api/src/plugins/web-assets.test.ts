@@ -68,6 +68,31 @@ describe('Postdot web assets', () => {
         })
     })
 
+    it('lets one connected extension hold Studio, and nobody else', async () => {
+        await withAssetFixture(async directory => {
+            const extension = 'moz-extension://2f221690-188c-479a-9cb3-8dc2bb08f37e'
+            const app = new Elysia().use(createHttpPolicy(async () => new Response())).use(
+                await createWebAssets(directory, undefined, {
+                    originOf: async request =>
+                        request.headers.get('cookie') === 'held' ? extension : null,
+                })
+            )
+            const document = async (cookie?: string) => {
+                const { headers } = await app.handle(
+                    new Request('http://localhost/dashboard', {
+                        headers: cookie === undefined ? {} : { cookie },
+                    })
+                )
+                return [
+                    headers.get('x-frame-options'),
+                    headers.get('content-security-policy')?.split(';')[0],
+                ]
+            }
+            expect(await document()).toEqual(['DENY', "frame-ancestors 'none'"])
+            expect(await document('held')).toEqual([null, `frame-ancestors ${extension}`])
+        })
+    })
+
     it('allows only the active tracker on each Studio document response', async () => {
         const opened = await openTestDatabase()
         try {

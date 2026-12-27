@@ -92,7 +92,7 @@ export function ChannelOptions({
                                     className={cn(
                                         'h-7 max-w-full gap-1.5 rounded-full px-2.5 font-normal',
                                         !unset(value) && 'bg-muted',
-                                        invalid && 'border-destructive text-destructive'
+                                        invalid && 'border-destructive text-destructive-foreground'
                                     )}
                                 />
                             }>

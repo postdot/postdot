@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { LanguageProvider } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
 
-import { ConsentClientIdentity } from './oauth-consent-panel'
+import { ConsentClientIdentity, consentedCapabilities } from './oauth-consent-panel'
 
 function render(props: {
     clientName: string
@@ -67,4 +67,27 @@ test('a client registered by the installation shows its name without a source ho
     })
     expect(html).toContain('Gemini Enterprise')
     expect(html).not.toContain(m.oauth_consent_name_self_declared_label())
+})
+
+test('a client that asks to publish receives only the level the person chose', () => {
+    const detail = {
+        defaultCapabilities: [
+            'project:read',
+            'media:manage',
+            'publication:manage',
+            'publication:dispatch',
+        ],
+    }
+    const others = ['project:read', 'media:manage']
+    expect(consentedCapabilities(detail, 'drafts')).toEqual([...others, 'publication:draft'])
+    expect(consentedCapabilities(detail, 'asks')).toEqual([...others, 'publication:manage'])
+    expect(consentedCapabilities(detail, 'full')).toEqual([
+        ...others,
+        'publication:manage',
+        'publication:dispatch',
+    ])
+    // It asked to read only: no level may give it more.
+    expect(consentedCapabilities({ defaultCapabilities: ['project:read'] }, 'full')).toEqual([
+        'project:read',
+    ])
 })

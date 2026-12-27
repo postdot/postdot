@@ -1,14 +1,33 @@
-import type { AssistantProviderKind } from './assistant-models'
+import { assistantRegions, type AssistantProviderKind } from './assistant-models'
 
 /** What is asked to connect a service of models, in Studio and in the phone app. */
 
+/** One's own server, then the services by name. */
 export const assistantProviders: readonly AssistantProviderKind[] = [
     'openai-compatible',
-    'openai',
     'anthropic',
+    'deepseek',
     'google',
+    'groq',
+    'moonshotai',
+    'meta',
+    'minimax',
+    'mistral',
+    'openai',
+    'opencode-go',
+    'opencode',
     'openrouter',
+    'vercel-ai-gateway',
+    'xai',
+    'zai',
 ]
+
+/** The subscription of a service that is easily taken for its API, and that Postdot may not use. */
+export const assistantClosedPlans: Partial<Record<AssistantProviderKind, string>> = {
+    minimax: 'MiniMax M Plan',
+    moonshotai: 'Kimi Code',
+    zai: 'GLM Coding Plan',
+}
 
 /** Local servers people already run, so the address field is one click away. */
 export const assistantLocalServers = [
@@ -24,6 +43,21 @@ export interface AssistantConnectionModel {
     /** Only asked of a server of one's own: the others say it themselves. */
     readonly images?: boolean
 }
+
+/** A model the service offers, before it is added to the connection. */
+export interface AssistantCatalogEntry {
+    readonly id: string
+    readonly name: string
+    /** US dollars per million tokens, when the service tells it. */
+    readonly price?: { readonly input: number; readonly output: number }
+    readonly free?: boolean
+    readonly trainsOnData?: boolean
+    readonly limitedRegions?: boolean
+}
+
+/** Whether the list leaves out free models that only the service's own app may use. */
+export const hidesOwnFreeModels = (provider: AssistantProviderKind): boolean =>
+    provider === 'opencode'
 
 export interface AssistantConnectionRecord {
     readonly provider: AssistantProviderKind
@@ -72,6 +106,13 @@ function sameOrigin(left: string, right: string): boolean {
     }
 }
 
+/** The address that is sent: a server of one's own, or the platform of China where there are two. */
+function connectionAddress(provider: AssistantProviderKind, baseUrl: string): string {
+    const address = baseUrl.trim()
+    if (provider === 'openai-compatible') return address
+    return address === assistantRegions[provider]?.china ? address : ''
+}
+
 /** Whether the key already stored still serves: it never follows to another service or server. */
 export const assistantConnectionKeepsKey = (
     form: AssistantConnectionForm,
@@ -81,7 +122,10 @@ export const assistantConnectionKeepsKey = (
     editing.hasApiKey &&
     form.apiKey !== null &&
     form.provider === editing.provider &&
-    (form.provider !== 'openai-compatible' || sameOrigin(form.baseUrl, editing.baseUrl))
+    (form.provider === 'openai-compatible'
+        ? sameOrigin(form.baseUrl, editing.baseUrl)
+        : connectionAddress(form.provider, form.baseUrl) ===
+          connectionAddress(editing.provider, editing.baseUrl))
 
 /** Fills the first line left empty, or adds one. */
 export function withCatalogModel(
@@ -113,7 +157,7 @@ export function assistantConnectionInput(form: AssistantConnectionForm) {
     return {
         provider: form.provider,
         label: form.label.trim(),
-        baseUrl: form.provider === 'openai-compatible' ? form.baseUrl.trim() : '',
+        baseUrl: connectionAddress(form.provider, form.baseUrl),
         enabled: form.enabled,
         models: connectionModels(form),
         contextWindow: Number.isInteger(contextWindow) ? contextWindow : null,

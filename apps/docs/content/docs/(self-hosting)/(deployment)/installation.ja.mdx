@@ -206,6 +206,6 @@ Studioは毎日バックアップを作成し、**設定 → インストール 
 - **Compose。** 新しい `compose.yaml` をダウンロードします。サービスは現在 `postdot` で、データボリュームは `postdot-data` と名付けられます。既存ボリュームを保持するには、その既存名に `.env` の `POSTDOT_DATA_VOLUME` を設定します。例えばComposeプロジェクトが `postdot` の場合は `POSTDOT_DATA_VOLUME=postdot_postbot-data` です。見つけるには `docker volume ls` を実行します。古い方がデータを保持している間、新しいファイルを空のボリュームに対して決して開始しないでください。
 - **オブザーバビリティと連携。** メトリクス名は `postbot_` の代わりに `postdot_` で始まります。カスタムHTTPウェブフックは `x-postdot-*` ヘッダーと `postdot_webhook` コントラクトモードを送信します。古いヘッダーを検証する受信側を更新してください。
 - **APIキー。** 以前に発行されたキーは `postbot_pat_` プレフィックスを保持して引き続き動作します。新しいキーは `postdot_pat_` で始まります。
-- **シェルスクリプト。** CLIとエージェントスキルは、`POSTDOT_` 名が未設定の場合に依然として `POSTBOT_URL` と `POSTBOT_API_KEY` を読みます。
+- **シェルスクリプト。** エージェントスキルは、`POSTDOT_` 名が未設定の場合に依然として `POSTBOT_URL` と `POSTBOT_API_KEY` を読みます。CLI は `POSTDOT_URL` と `POSTDOT_API_KEY` を読みます。
 
 他のリリースと同様に、更新する前にデータベースとメディアをバックアップしてください。

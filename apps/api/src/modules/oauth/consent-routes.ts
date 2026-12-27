@@ -17,7 +17,7 @@ import {
 import { oauthCliClientId } from './routes'
 import {
     defaultConsentCapabilities,
-    oauthConsentCapabilities,
+    oauthGrantableCapabilities,
     oauthMcpResource,
     oauthOfflineAccessScope,
     parseOAuthScope,
@@ -29,6 +29,8 @@ const errorResponse = Type.Object({
     error: Type.Object({
         code: Type.String({ minLength: 1 }),
         message: Type.String({ minLength: 1 }),
+        /** With `invalid_project_access`: the project that cannot be granted. */
+        blockers: Type.Optional(Type.Array(Type.String())),
     }),
 })
 
@@ -50,6 +52,11 @@ const consentDetailSchema = Type.Object({
     unverified: Type.Boolean(),
     /** RFC 8707 resource the grant will be issued for. */
     resource: Type.String(),
+    /**
+     * The projects this person can grant. Someone who manages a workspace sees projects they are not
+     * a member of, and an approval with one of those is refused.
+     */
+    grantableProjectIds: Type.Array(Type.String()),
 })
 
 const decisionBodySchema = Type.Object({
@@ -127,6 +134,12 @@ export function registerOAuthConsentRoutes<const Routes extends Record<string, u
     const now = options.now ?? Date.now
     const lookupClient = createClientLookup(store, options.clientMetadata)
 
+    const grantableProjectIds = async (userId: string) => [
+        ...new Set(
+            (await access.listProjectMembershipsForUser(userId)).map(({ projectId }) => projectId)
+        ),
+    ]
+
     const validateDecision = async (input: {
         readonly userId: string
         readonly projectIds: readonly string[]
@@ -137,7 +150,10 @@ export function registerOAuthConsentRoutes<const Routes extends Record<string, u
               readonly capabilities: readonly PostdotApiKeyCapability[]
               readonly projectIds: string[]
           }
-        | { readonly ok: false; readonly body: { error: { code: string; message: string } } }
+        | {
+              readonly ok: false
+              readonly body: { error: { code: string; message: string; blockers?: string[] } }
+          }
     > => {
         const capabilities = validateChosenCapabilities(input.capabilities)
         if (capabilities === null) {
@@ -147,7 +163,7 @@ export function registerOAuthConsentRoutes<const Routes extends Record<string, u
                     error: {
                         code: 'invalid_capabilities',
                         message:
-                            'A connected agent can only receive the drafts ceiling or publishing',
+                            'A connected agent can only receive drafts, pictures or publishing',
                     },
                 },
             }
@@ -162,6 +178,7 @@ export function registerOAuthConsentRoutes<const Routes extends Record<string, u
                             code: 'invalid_project_access',
                             message:
                                 'Every selected project must be accessible to the current user',
+                            blockers: [projectId],
                         },
                     },
                 }
@@ -245,7 +262,7 @@ export function registerOAuthConsentRoutes<const Routes extends Record<string, u
                     tags: ['Access'],
                 },
             },
-            async ({ params, request: httpRequest, status }) => {
+            async ({ user, params, request: httpRequest, status }) => {
                 if (!browserBindingOk(httpRequest, params.requestId)) {
                     return status(403, bindingRefused)
                 }
@@ -277,7 +294,8 @@ export function registerOAuthConsentRoutes<const Routes extends Record<string, u
                     clientHost: clientHostOf(request.clientId),
                     requestedScopes,
                     defaultCapabilities: defaultConsentCapabilities(requestedScopes),
-                    consentCapabilities: [...oauthConsentCapabilities],
+                    grantableProjectIds: await grantableProjectIds(user.id),
+                    consentCapabilities: [...oauthGrantableCapabilities],
                     expiresAt: request.expiresAt,
                     redirectUriHost: redirectHostOf(request.redirectUri),
                     unverified: true,
@@ -469,7 +487,7 @@ export function registerOAuthConsentRoutes<const Routes extends Record<string, u
                     tags: ['Access'],
                 },
             },
-            async ({ params, status }) => {
+            async ({ user, params, status }) => {
                 const normalized = normalizeUserCode(params.userCode)
                 const request = await store.getDeviceRequestByUserCodeHash(sha256Hex(normalized))
                 if (
@@ -490,7 +508,8 @@ export function registerOAuthConsentRoutes<const Routes extends Record<string, u
                     clientHost: clientHostOf(request.clientId),
                     requestedScopes,
                     defaultCapabilities: defaultConsentCapabilities(requestedScopes),
-                    consentCapabilities: [...oauthConsentCapabilities],
+                    grantableProjectIds: await grantableProjectIds(user.id),
+                    consentCapabilities: [...oauthGrantableCapabilities],
                     expiresAt: request.expiresAt,
                     redirectUriHost: null,
                     unverified: request.clientId !== oauthCliClientId,

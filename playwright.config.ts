@@ -16,6 +16,8 @@ const cloudflareStudio = process.env.POSTDOT_E2E_CLOUDFLARE_STUDIO === 'true'
 const useMailpit = process.env.POSTDOT_E2E_MAILPIT === 'true'
 const tlsProxy = process.env.POSTDOT_E2E_TLS_PROXY === 'true'
 const realtimeAcceptance = process.env.POSTDOT_E2E_REALTIME_ACCEPTANCE === 'true'
+// Extensions need the full Chromium: the headless shell of the other tests cannot load one.
+const extension = process.env.POSTDOT_E2E_EXTENSION === 'true'
 const experienceAudit = process.env.POSTDOT_EXPERIENCE_AUDIT === 'true'
 if (cloudflareStudio && (!separateStudio || nativeSession || authIp))
     throw new Error('Cloudflare Studio acceptance requires its own isolated production Studio mode')
@@ -151,6 +153,7 @@ export default defineConfig({
         ...(productionWeb ? ['**/editor-experiment.spec.ts'] : []),
         ...(useMailpit ? [] : ['**/access-219-password-reset.spec.ts']),
         ...(realtimeAcceptance ? [] : ['**/realtime-automatic-acceptance.spec.ts']),
+        ...(extension ? [] : ['**/extension.spec.ts']),
         ...(experienceAudit ? [] : ['**/experience/**']),
     ],
     outputDir: join(rootDirectory, 'test-results', basename(dataDirectory)),

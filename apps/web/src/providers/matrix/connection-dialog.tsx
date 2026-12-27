@@ -229,7 +229,7 @@ export function MatrixConnectionDialog({
                             </Field>
                         </div>
                         {error === null ? null : (
-                            <p className="text-sm text-destructive" role="alert">
+                            <p className="text-sm text-destructive-foreground" role="alert">
                                 {error}
                             </p>
                         )}

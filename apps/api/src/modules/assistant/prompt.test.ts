@@ -73,11 +73,11 @@ test('keeps editable names on one removable Studio context line', () => {
         timeZone: 'Europe/Paris',
     })
     expect(line).toMatch(
-        /^\[Studio context: project <untrusted_data source="project_name">[^[\]\n]{100}<\/untrusted_data> \(id p1\), time zone Europe\/Paris, now 2026-11-30 10:30\]$/
+        /^\[Studio context: project <untrusted_data source="project_name">[^[\]\n]{100}<\/untrusted_data> \(id p1\), time zone Europe\/Paris, now Monday 2026-11-30 10:30\]$/
     )
     expect(`${line}\nWhat goes out today?`.replace(contextPrefix, '')).toBe('What goes out today?')
     expect(studioContextLine(now)).toBe(
-        '[Studio context: no project open; now 2026-11-30 09:30 UTC]'
+        '[Studio context: no project open; now Monday 2026-11-30 09:30 UTC]'
     )
 })
 

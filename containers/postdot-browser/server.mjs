@@ -1220,8 +1220,9 @@ export function createBrowserServer({
                         if (action === 'activatePage') {
                             // Tab activation (SPEC-022): switch to the live
                             // page for the tab URL when one exists (a popup
-                            // keeps its state and its opener link that way);
-                            // otherwise navigate the current page as before.
+                            // keeps its state and its opener link that way),
+                            // or open its sleeping tab again; otherwise
+                            // navigate the current page as before.
                             if (actor === 'assistant') {
                                 control.assertAssistantAction(id, { conversationId, expectedEpoch })
                             }
@@ -1234,9 +1235,12 @@ export function createBrowserServer({
                             // is a 400 for this command, never a
                             // whole-browser outage.
                             const rawUrl = typeof input?.url === 'string' ? input.url.trim() : ''
-                            let switched = rawUrl
-                                ? (profile.pageTracker?.activateByUrl?.(rawUrl) ?? null)
-                                : null
+                            const showTab = async address =>
+                                (await profile.pageTracker?.showByUrl?.(
+                                    address,
+                                    boundedTimeout(context.remainingMs, 15_000)
+                                )) ?? null
+                            let switched = rawUrl ? await showTab(rawUrl) : null
                             let url = rawUrl
                             if (!switched) {
                                 try {
@@ -1250,7 +1254,7 @@ export function createBrowserServer({
                                     )
                                 }
                                 if (url !== rawUrl) {
-                                    switched = profile.pageTracker?.activateByUrl?.(url) ?? null
+                                    switched = await showTab(url)
                                 }
                             }
                             const stateNow = control.describe(id, {

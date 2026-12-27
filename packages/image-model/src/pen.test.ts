@@ -9,7 +9,7 @@ import {
 } from './image-document'
 import { isSmooth, pagePath, pathOf } from './path'
 import { FINGER, pathGestures } from './path-gestures'
-import { PEN_AT_REST, penOf } from './pen'
+import { jointOf, PEN_AT_REST, penOf } from './pen'
 
 /** An editor without a screen: each press reads what the one before left, as a render does. */
 function editor(document: ImageDocument = createBlankDocument()) {
@@ -32,10 +32,10 @@ function editor(document: ImageDocument = createBlankDocument()) {
             onDone: () => (done = true),
         })
     const press =
-        (what: 'draw' | 'shape') =>
+        (what: 'draw' | 'gather' | 'shape', keys: Partial<typeof FINGER> = {}) =>
         (x: number, y: number, to?: [number, number]): void => {
             const gesture = gestures()[what]({ x, y }, FINGER)
-            if (to) gesture?.move({ x: to[0], y: to[1] }, FINGER)
+            if (to) gesture?.move({ x: to[0], y: to[1] }, { ...FINGER, ...keys })
             gesture?.end(to !== undefined)
         }
     return {
@@ -43,6 +43,8 @@ function editor(document: ImageDocument = createBlankDocument()) {
         pen,
         draw: press('draw'),
         shape: press('shape'),
+        gather: press('gather'),
+        pullApart: press('shape', { altKey: true }),
         select: (ids: string[]) => (selection = ids),
         selection: () => selection,
         done: () => done,
@@ -173,5 +175,56 @@ describe('moving points', () => {
         const { history, pen } = square()
         history.undo()
         expect(pen().shaped).toBeNull()
+    })
+
+    test('points are picked one by one or by an area, then move together', () => {
+        const { draw, gather, shape, path, pen } = editor()
+        for (const [x, y] of [
+            [100, 100],
+            [300, 100],
+            [300, 300],
+            [100, 300],
+        ] as const)
+            draw(x, y)
+        pen().finish()
+        pen().shape(path()!.id)
+        gather(100, 100)
+        gather(300, 100)
+        expect(pen().picked).toEqual([0, 1])
+        // On the line and beside it, nothing is added and nothing is let go.
+        gather(200, 100)
+        gather(600, 600)
+        expect(path()!.points).toHaveLength(4)
+        expect(pen().picked).toEqual([0, 1])
+        gather(300, 100)
+        expect(pen().picked).toEqual([0])
+        gather(250, 250, [350, 350])
+        expect(pen().picked).toEqual([0, 2])
+
+        shape(100, 100, [110, 150])
+        expect(places(path())).toEqual([
+            [110, 150],
+            [300, 100],
+            [310, 350],
+            [100, 300],
+        ])
+    })
+
+    test('the handles of a smooth point part when one is pulled alone', () => {
+        const { draw, pullApart, path, pen } = editor()
+        draw(100, 100)
+        draw(300, 100, [340, 100])
+        draw(500, 100)
+        pen().finish()
+        pen().shape(path()!.id)
+        pen().pick([1])
+        expect(jointOf(pen())).toBe('smooth')
+        pullApart(340, 100, [300, 180])
+        const { in: before, out: after } = pagePath(path()!)[1]!
+        expect([Math.round(before!.x), Math.round(before!.y)]).toEqual([-40, 0])
+        expect([Math.round(after!.x), Math.round(after!.y)]).toEqual([0, 80])
+        expect(jointOf(pen())).toBe('apart')
+        pen().join([1], false)
+        expect(jointOf(pen())).toBe('corner')
     })
 })

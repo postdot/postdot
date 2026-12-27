@@ -11,6 +11,12 @@ export const catalogEs: LocaleText = {
         body: '{post} en {channel} no se pudo publicar.',
         genericBody: 'Una publicación no se pudo publicar.',
     },
+    publication_late: {
+        title: 'No publicada, demasiado tarde',
+        body: '{post} ({channel}): Su hora había pasado hace más tiempo del que permite este proyecto. Publícala ahora, elige otra hora o cancélala.',
+        genericBody:
+            'Su hora había pasado hace más tiempo del que permite este proyecto. Publícala ahora, elige otra hora o cancélala.',
+    },
     manual_due: {
         title: 'Publicación debida',
         body: '{post} en {channel} vence ahora. Publíquela a mano ahora.',

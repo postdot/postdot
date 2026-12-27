@@ -336,7 +336,7 @@ provider कनेक्शन बने रहते हैं। सिर्�
   पुराने headers जाँचते हैं, उन्हें अपडेट करें।
 - **API keys।** पहले जारी की गई keys अपना `postbot_pat_` prefix रखती हैं और काम करती रहती हैं। नई keys
   `postdot_pat_` से शुरू होती हैं।
-- **Shell स्क्रिप्ट।** `POSTDOT_` नाम सेट न होने पर CLI और agent skill अब भी `POSTBOT_URL` और
-  `POSTBOT_API_KEY` पढ़ते हैं।
+- **Shell स्क्रिप्ट।** `POSTDOT_` नाम सेट न होने पर agent skill अब भी `POSTBOT_URL` और
+  `POSTBOT_API_KEY` पढ़ती है। CLI `POSTDOT_URL` और `POSTDOT_API_KEY` पढ़ता है।
 
 किसी भी रिलीज़ की तरह, अपडेट से पहले डेटाबेस और मीडिया का बैकअप लें।

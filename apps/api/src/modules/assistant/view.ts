@@ -312,6 +312,7 @@ export class AssistantFrameTracker {
     private fallbackRunStartedAt: number | undefined
     // The latest committed entry is a final answer, so a run still open is only settling.
     private answered = false
+    private cutShort = false
     private approvals = ''
     private failure: string | null | undefined
 
@@ -338,7 +339,9 @@ export class AssistantFrameTracker {
         }
         if (message.role === 'user' || message.role === 'toolResult') {
             this.answered = false
+            this.cutShort = false
         } else if (message.role === 'assistant') {
+            this.cutShort = message.stopReason === 'length'
             this.answered =
                 (message.stopReason === 'stop' || message.stopReason === 'length') &&
                 !(
@@ -597,7 +600,9 @@ export class AssistantFrameTracker {
         const runFailure = isRecord(live.runFailure) ? live.runFailure : undefined
         const failure =
             runFailure === undefined
-                ? null
+                ? this.cutShort && !running
+                    ? 'model_length'
+                    : null
                 : [runFailure.reason, runFailure.detail]
                       .filter(part => typeof part === 'string' && part.length > 0)
                       .join(': ')

@@ -385,7 +385,8 @@ Verschlüsselungs-Schlüssel, Ihre API-Schlüssel und Ihre Anbieter-Verbindungen
   `postdot_webhook`; aktualisieren Sie Empfänger, die die alten Header prüfen.
 - **API-Schlüssel.** Früher ausgestellte Schlüssel behalten ihr Präfix `postbot_pat_` und
   funktionieren weiter. Neue Schlüssel beginnen mit `postdot_pat_`.
-- **Shell-Skripte.** Die CLI und der Agenten-Skill lesen weiterhin `POSTBOT_URL` und
-  `POSTBOT_API_KEY`, wenn die `POSTDOT_`-Namen ungesetzt sind.
+- **Shell-Skripte.** Der Agenten-Skill liest weiterhin `POSTBOT_URL` und
+  `POSTBOT_API_KEY`, wenn die `POSTDOT_`-Namen ungesetzt sind. Die CLI liest
+  `POSTDOT_URL` und `POSTDOT_API_KEY`.
 
 Sichern Sie Datenbank und Medien vor dem Aktualisieren, wie bei jeder Version.

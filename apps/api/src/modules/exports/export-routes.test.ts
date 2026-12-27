@@ -125,6 +125,10 @@ function setup(
             userId === 'editor-1' ? { id: 'ws-1' } : null,
         canManageWorkspace: async (workspaceId: string, userId: string) =>
             workspaceId === 'ws-1' && userId === 'editor-1',
+        ensureProjectOwnerMembership: async ({ userId }: { readonly userId: string }) => ({
+            userId,
+            role: 'owner',
+        }),
     } as unknown as AccessStore
     const store = {
         list: async (projectId: string) => records.filter(row => row.projectId === projectId),

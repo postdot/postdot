@@ -147,7 +147,7 @@ export function NotificationEmailPreferences({
                 </p>
             ) : null}
             {error !== null || query.isError ? (
-                <div role="alert" className="mt-2 text-sm text-destructive">
+                <div role="alert" className="mt-2 text-sm text-destructive-foreground">
                     {error ?? formatApiError(query.error)}
                     <Button variant="ghost" size="sm" onClick={() => void query.refetch()}>
                         {m.common_retry()}

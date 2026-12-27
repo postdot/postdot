@@ -352,7 +352,8 @@ chave de criptografia, chaves API e conexões de provedores. Só os nomes mudam:
   modo de contrato `postdot_webhook`; atualize receptores que verificam os cabeçalhos antigos.
 - **Chaves API.** Chaves emitidas antes mantêm seu prefixo `postbot_pat_` e continuam
   funcionando. Chaves novas começam com `postdot_pat_`.
-- **Scripts de shell.** A CLI e a skill de agente ainda leem `POSTBOT_URL` e
-  `POSTBOT_API_KEY` quando os nomes `POSTDOT_` estão sem definição.
+- **Scripts de shell.** A skill de agente ainda lê `POSTBOT_URL` e
+  `POSTBOT_API_KEY` quando os nomes `POSTDOT_` estão sem definição. A CLI lê
+  `POSTDOT_URL` e `POSTDOT_API_KEY`.
 
 Faça backup do banco de dados e da mídia antes de atualizar, como em qualquer lançamento.

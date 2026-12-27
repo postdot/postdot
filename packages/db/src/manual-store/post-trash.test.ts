@@ -236,6 +236,7 @@ describe('post trash', () => {
             ).toEqual({ kind: 'published_forbidden', publicationIds: [publishedId] })
             expect(await store.getProjectPostPolicy(projectId)).toEqual({
                 editorsCanRemovePublishedPosts: false,
+                latePostLimitMinutes: 360,
             })
 
             expect(
@@ -244,7 +245,7 @@ describe('post trash', () => {
                     subjectId: 'user-1',
                     editorsCanRemovePublishedPosts: true,
                 })
-            ).toEqual({ editorsCanRemovePublishedPosts: true })
+            ).toEqual({ editorsCanRemovePublishedPosts: true, latePostLimitMinutes: 360 })
             expect(
                 await store.deletePost({
                     projectId,
@@ -429,7 +430,9 @@ describe('post trash', () => {
 
             // Before trashing, both the pending approval request and the observation are visible.
             expect(
-                await store.listPendingPublicationApprovalRequests(projectId, 'user-1')
+                await store.listPendingPublicationApprovalRequests(projectId, 'user-1', {
+                    throughAgent: false,
+                })
             ).toHaveLength(1)
             expect(
                 (
@@ -449,9 +452,11 @@ describe('post trash', () => {
             })
 
             // While in the trash, pending approvals and provider observations are excluded.
-            expect(await store.listPendingPublicationApprovalRequests(projectId, 'user-1')).toEqual(
-                []
-            )
+            expect(
+                await store.listPendingPublicationApprovalRequests(projectId, 'user-1', {
+                    throughAgent: false,
+                })
+            ).toEqual([])
             expect(
                 (
                     await providerAnalytics.listObservations({
@@ -472,7 +477,9 @@ describe('post trash', () => {
                 })
             ).toEqual({ kind: 'restored' })
             expect(
-                await store.listPendingPublicationApprovalRequests(projectId, 'user-1')
+                await store.listPendingPublicationApprovalRequests(projectId, 'user-1', {
+                    throughAgent: false,
+                })
             ).toHaveLength(1)
             expect(
                 (
@@ -515,7 +522,10 @@ describe('post trash', () => {
                 subjectId: 'workspace-admin-without-grant',
                 editorsCanRemovePublishedPosts: true,
             })
-            expect(updated).toEqual({ editorsCanRemovePublishedPosts: true })
+            expect(updated).toEqual({
+                editorsCanRemovePublishedPosts: true,
+                latePostLimitMinutes: 360,
+            })
             const events = (await store.listAuditEvents(projectId, 'user-1')) ?? []
             const policyEvent = events.find(event => event.action === 'project.policy.updated')
             expect(JSON.parse(policyEvent?.metadataJson ?? '{}')).toMatchObject({

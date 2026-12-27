@@ -78,6 +78,7 @@ type Approval = SharedDetail['status']['approvals'][number]
 
 const actionLabels: Record<string, () => string> = {
     create_draft: m.assistant_action_create_draft,
+    edit_draft: m.assistant_action_edit_draft_label,
     attach_media: m.assistant_action_attach_media,
     schedule_publications: m.assistant_action_schedule_publications,
     cancel_publications: m.assistant_action_cancel_publications,
@@ -793,7 +794,7 @@ export default function SharedAssistantPanel({
             </div>
             <div className="mx-auto w-full max-w-[46rem] px-4 pb-4 sm:px-6">
                 {error ? (
-                    <p role="alert" className="my-2 text-sm text-destructive">
+                    <p role="alert" className="my-2 text-sm text-destructive-foreground">
                         {error}
                     </p>
                 ) : null}
@@ -1065,7 +1066,7 @@ export default function SharedAssistantPanel({
                             />
                         ) : null}
                         {error ? (
-                            <p role="alert" className="text-sm text-destructive">
+                            <p role="alert" className="text-sm text-destructive-foreground">
                                 {error}
                             </p>
                         ) : null}

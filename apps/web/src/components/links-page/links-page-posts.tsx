@@ -39,7 +39,7 @@ export function LinksPagePosts({
     const { channels: known } = useProjectDashboard()
     const counts = linksPagePostCounts.map(count => ({
         value: String(count),
-        label: count === 0 ? m.image_filter_none() : String(count),
+        label: count === 0 ? m.common_none() : String(count),
     }))
     const without = (ids: readonly string[], id: string) => ids.filter(other => other !== id)
     return (

@@ -1,4 +1,3 @@
-import { Alert, AlertAction, AlertDescription, AlertTitle } from '@postdot/ui/components/alert'
 import { Button } from '@postdot/ui/components/button'
 import { AltArrowLeftIcon } from '@solar-icons/react/linear/alt-arrow-left'
 import { FolderOpenIcon } from '@solar-icons/react/linear/folder-open'
@@ -8,6 +7,7 @@ import type { RefObject } from 'react'
 
 import { BulkActionBar } from '@/components/bulk-action-bar'
 import { EmptyState } from '@/components/empty-state'
+import { MediaErrorAlert } from '@/components/media/media-error-alert'
 import type {
     MediaListDateFilter,
     MediaListFamilyFilter,
@@ -59,6 +59,7 @@ export interface MediaLibraryManagementSurfaceProps {
     readonly libraryFeatures?: MediaLibraryFeatureOptions
     readonly onLoadMore: () => void | Promise<void>
     readonly onRetry?: () => void
+    readonly onDismiss?: () => void
     readonly onSearchQueryChange: (query: string) => void
     readonly onDateChange: (value: MediaListDateFilter) => void
     readonly onFamilyChange: (value: MediaListFamilyFilter) => void
@@ -116,6 +117,7 @@ export function MediaLibraryManagementSurface({
     libraryFeatures,
     onLoadMore,
     onRetry,
+    onDismiss,
     onSearchQueryChange,
     onDateChange,
     onFamilyChange,
@@ -264,24 +266,13 @@ export function MediaLibraryManagementSurface({
                 </div>
             ) : null}
 
-            {error !== null ? (
-                <Alert variant="destructive" className="mt-4 rounded-md">
-                    <AlertTitle>{m.media_action_failed()}</AlertTitle>
-                    <AlertDescription>{error}</AlertDescription>
-                    {onRetry !== undefined ? (
-                        <AlertAction>
-                            <Button
-                                type="button"
-                                size="sm"
-                                variant="outline"
-                                disabled={interactionDisabled}
-                                onClick={onRetry}>
-                                {m.common_retry()}
-                            </Button>
-                        </AlertAction>
-                    ) : null}
-                </Alert>
-            ) : null}
+            <MediaErrorAlert
+                error={error}
+                className="mt-4 rounded-md"
+                onRetry={onRetry}
+                onDismiss={onDismiss}
+                disabled={interactionDisabled}
+            />
 
             {view === 'library' && failedAssets.length > 0 ? (
                 <MediaFailedUploadsNotice

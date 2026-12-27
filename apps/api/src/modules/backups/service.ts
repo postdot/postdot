@@ -34,8 +34,9 @@ import type { BackupJobRunner } from './jobs'
 import {
     BackupRefusedError,
     describeProblem,
-    diskReserve,
+    hasEnoughDiskSpace,
     outOfSpace,
+    requiredDiskBytes,
     type BackupActivity,
     type BackupFailure,
     type BackupProblemCode,
@@ -211,14 +212,12 @@ export function createBackupService(options: BackupServiceOptions) {
         const directory = requireFolder().directory
         const size = estimateBackupSize(databaseFilename!, !options.mediaInBucket)
         const disk = await readDisk(directory)
-        const neededBytes = Math.ceil(
-            size.databaseBytes * 2 + size.mediaBytes + disk.totalBytes * diskReserve
-        )
+        const neededBytes = requiredDiskBytes(size.databaseBytes * 2 + size.mediaBytes, disk)
         return {
             ...disk,
             neededBytes,
             estimatedBytes: size.databaseBytes + size.mediaBytes,
-            enough: disk.freeBytes >= neededBytes,
+            enough: hasEnoughDiskSpace(disk, neededBytes),
         }
     }
 
@@ -320,27 +319,23 @@ export function createBackupService(options: BackupServiceOptions) {
         if (backup.onServer) await requireFolder().remove(backup.name)
     }
 
-    /** The last hour a backup was meant to be made, today or yesterday. */
-    function lastPlanned(settings: InstallationBackupSettings, at: number): number {
-        const local = Temporal.Instant.fromEpochMilliseconds(at)
-            .toZonedDateTimeISO(timeZoneOf(settings))
-            .with({ minute: 0, second: 0, millisecond: 0, microsecond: 0, nanosecond: 0 })
-        const today = local.with({ hour: settings.hour }).epochMilliseconds
-        return today <= at
-            ? today
-            : local.subtract({ days: 1 }).with({ hour: settings.hour }).epochMilliseconds
+    function plannedTimes(settings: InstallationBackupSettings, at: number) {
+        const timeZone = timeZoneOf(settings)
+        const date = Temporal.Instant.fromEpochMilliseconds(at)
+            .toZonedDateTimeISO(timeZone)
+            .toPlainDate()
+        // Resolve each calendar date independently. A repeated hour runs at its first
+        // occurrence and a skipped hour moves forward by the gap.
+        const onDay = (days: number) =>
+            date.add({ days }).toZonedDateTime({
+                timeZone,
+                plainTime: { hour: settings.hour },
+            }).epochMilliseconds
+        const today = onDay(0)
+        return today <= at ? { last: today, next: onDay(1) } : { last: onDay(-1), next: today }
     }
 
-    async function lastAutomaticAttempt(): Promise<number | null> {
-        const events = await store.listEvents(200)
-        return (
-            events.find(
-                event =>
-                    (event.action === 'backup.created' || event.action === 'backup.failed') &&
-                    event.payload.origin === 'automatic'
-            )?.occurredAt ?? null
-        )
-    }
+    const { lastAutomaticAttempt } = store
 
     /**
      * Makes the backup of the day if its hour has passed. A server that sleeps at night makes
@@ -352,7 +347,7 @@ export function createBackupService(options: BackupServiceOptions) {
         const settings = await store.readSettings()
         if (!settings.automatic) return
         const attempted = await lastAutomaticAttempt()
-        if (attempted !== null && attempted >= lastPlanned(settings, now())) return
+        if (attempted !== null && attempted >= plannedTimes(settings, now()).last) return
         if ((await options.inUse?.()) === false || activity !== null) return
         occupy({ kind: 'backup', name: null, step: 'preparing' }, async update => {
             try {
@@ -447,9 +442,7 @@ export function createBackupService(options: BackupServiceOptions) {
             return {
                 available: true as const,
                 settings: { ...settings, timeZone: timeZoneOf(settings) },
-                nextAutomaticAt: settings.automatic
-                    ? lastPlanned(settings, now() + 24 * hourMs)
-                    : null,
+                nextAutomaticAt: settings.automatic ? plannedTimes(settings, now()).next : null,
                 activity,
                 check: desk?.view() ?? null,
                 restart: supervision,
@@ -654,5 +647,13 @@ const failureReasons: Partial<Record<BackupProblemCode, string>> & { readonly fa
 async function readDiskSpace(directory: string): Promise<DiskSpace> {
     // The folder appears with the first backup.
     const disk = await statfsNearestExisting(directory)
-    return { freeBytes: disk.bavail * disk.bsize, totalBytes: disk.blocks * disk.bsize }
+    const freeBytes = Number(disk.bavail) * Number(disk.bsize)
+    const totalBytes = Number(disk.blocks) * Number(disk.bsize)
+    if (!Number.isFinite(freeBytes) || freeBytes < 0) {
+        throw new Error('Invalid disk space measurement')
+    }
+    return {
+        freeBytes,
+        totalBytes: Number.isFinite(totalBytes) && totalBytes > 0 ? totalBytes : 0,
+    }
 }

@@ -202,7 +202,9 @@ EOF
     if [ -z "$domain" ] && [ -n "${SSH_CONNECTION:-}" ]; then
         say
         say "This machine is a server: Postdot answers on it alone. From your own computer, run"
-        say "  ssh -L $port:127.0.0.1:$port $(id -un)@${SSH_CONNECTION##* * }"
+        # "client port server port": the third word is the address of this machine.
+        server=${SSH_CONNECTION% *}
+        say "  ssh -L $port:127.0.0.1:$port $(id -un)@${server##* }"
         say "then open the address above. For a public address, install with --domain."
     fi
     if [ -n "$domain" ]; then

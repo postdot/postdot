@@ -6,6 +6,7 @@ import {
 import { Option, type Command } from 'commander'
 
 import {
+    actedBy,
     CliError,
     output,
     positiveInteger,
@@ -416,7 +417,7 @@ export function registerPublicationCommands(program: Command) {
                     : body.comments
                           .map(
                               comment =>
-                                  `${comment.id}  ${comment.authorName}${comment.authorKind === 'external' ? ' (external)' : ''}${comment.resolvedAt !== null ? '  [resolved]' : ''}\n  ${comment.body}`
+                                  `${comment.id}  ${actedBy(comment.authorName, comment.authorVia)}${comment.authorKind === 'external' ? ' (external)' : ''}${comment.resolvedAt !== null ? '  [resolved]' : ''}\n  ${comment.body}`
                           )
                           .join('\n'),
                 options

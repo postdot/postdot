@@ -274,7 +274,7 @@ describe('update notice setting', () => {
                 new Request(`${baseURL}/api/api-keys`, {
                     method: 'POST',
                     headers: { 'content-type': 'application/json', cookie: adminCookie },
-                    body: JSON.stringify({ name: 'Admin update key' }),
+                    body: JSON.stringify({ actionAccess: null, name: 'Admin update key' }),
                 })
             )
             const token = ((await keyResponse.json()) as { token: string }).token
@@ -378,6 +378,8 @@ describe('current key access', () => {
                 name: null,
                 projectAccess: 'all',
                 actionAccess: 'all',
+                autonomy: 'full',
+                administration: false,
                 isInstanceAdmin: false,
             })
 
@@ -408,6 +410,8 @@ describe('current key access', () => {
                 name: 'Doctor key',
                 projectAccess: 'all',
                 actionAccess: expect.arrayContaining(['project:read', 'publication:manage']),
+                autonomy: 'asks',
+                administration: false,
                 isInstanceAdmin: false,
             })
 

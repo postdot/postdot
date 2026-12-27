@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Text, View } from 'react-native'
 
-import { groupActivity } from '../lib/activity'
+import { actedBy, groupActivity } from '../lib/activity'
 import { formatScheduledDateTime } from '../lib/dates'
 import { formatList } from '../lib/list-format'
 import { listActivity } from '../lib/project-care'
@@ -85,7 +85,7 @@ export function PostHistory({ postId }: { readonly postId: string }) {
                                     </Text>
                                 ))}
                                 <MutedText>
-                                    {`${group.actorName}, ${formatScheduledDateTime(locale, group.createdAt, projectTimeZone)}`}
+                                    {`${actedBy(say, group.actorName, group.via)}, ${formatScheduledDateTime(locale, group.createdAt, projectTimeZone)}`}
                                 </MutedText>
                             </View>
                         ))

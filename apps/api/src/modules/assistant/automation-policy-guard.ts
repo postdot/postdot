@@ -3,6 +3,7 @@ import type { AgenticAutomationAction } from '@postdot/db'
 import { assistantAllTools } from './assistant-tools'
 import { designWriteToolNames } from './design-tools'
 import { generateImageToolName } from './image-tools'
+import { openToolsName } from './tool-loading'
 import { generateVideoToolName } from './video-tools'
 import { webFetchToolName, webSearchToolName } from './web-tools'
 
@@ -118,6 +119,7 @@ const extraReadOnlyTools: ReadonlySet<string> = new Set([
     webSearchToolName,
     webFetchToolName,
     'list_memories',
+    openToolsName,
 ])
 
 /**

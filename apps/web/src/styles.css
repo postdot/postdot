@@ -354,6 +354,13 @@ body:has(
     display: var(--studio-launcher-display, inline-flex);
 }
 
+/* The last buttons of a post end where the Assistant's button floats: they stop before it. */
+@media (max-width: 1599px) {
+    body:has([data-assistant-launcher]) [data-composer-actions] {
+        padding-inline-end: calc(1rem + var(--studio-launcher-clearance, 0rem));
+    }
+}
+
 /* Keep entering and departing toasts clear of the actions they sit above. */
 :root:has([data-unsaved-changes-visible], [data-assistant-launcher])
     [data-slot='toast']:is([data-starting-style], [data-ending-style]:not([data-swipe-direction])) {

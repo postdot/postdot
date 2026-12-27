@@ -186,12 +186,12 @@ export function FacebookPagePickerDialog({
                             </div>
                         ) : null}
                         {loadError ? (
-                            <p role="alert" className="text-sm text-destructive">
+                            <p role="alert" className="text-sm text-destructive-foreground">
                                 {loadError}
                             </p>
                         ) : null}
                         {error && !restart ? (
-                            <p role="alert" className="text-sm text-destructive">
+                            <p role="alert" className="text-sm text-destructive-foreground">
                                 {error}
                             </p>
                         ) : null}

@@ -124,7 +124,7 @@ function LimitsFields({ limits }: { readonly limits: Limits }) {
                 />
             </SettingsCard>
             {entriesInvalid || charactersInvalid ? (
-                <p role="alert" className="text-sm text-destructive">
+                <p role="alert" className="text-sm text-destructive-foreground">
                     {m.settings_limits_out_of_range()}
                 </p>
             ) : null}

@@ -139,4 +139,18 @@ export function penOf(
     }
 }
 
+/** What the line does at the picked points: a corner, smooth, or bent on each side by itself. */
+export type Joint = 'corner' | 'smooth' | 'apart'
+
+export function jointOf({ shaped, picked, smooth }: Pen): Joint | null {
+    const kind = smooth()
+    if (kind !== false || shaped === null) return kind === true ? 'smooth' : null
+    const bent = picked.filter(index => {
+        const { in: before, out: after } = shaped.points[index]!
+        return before !== null && after !== null
+    })
+    if (bent.length === 0) return 'corner'
+    return bent.length === picked.length ? 'apart' : null
+}
+
 export type Pen = ReturnType<typeof penOf>

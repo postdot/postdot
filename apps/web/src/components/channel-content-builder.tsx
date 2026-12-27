@@ -385,7 +385,7 @@ export function ChannelContentBuilder({
                     onChange={next => onChange(JSON.stringify(next, null, 2))}
                 />
                 {error ? (
-                    <p role="alert" className="text-xs text-destructive">
+                    <p role="alert" className="text-xs text-destructive-foreground">
                         {error}
                     </p>
                 ) : null}
@@ -505,7 +505,7 @@ function BuilderNumber({
                 </span>
             </div>
             {invalid ? (
-                <FieldDescription id={`${id}-error`} className="text-destructive">
+                <FieldDescription id={`${id}-error`} className="text-destructive-foreground">
                     {m.builder_invalid_number()}
                 </FieldDescription>
             ) : null}

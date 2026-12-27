@@ -73,10 +73,10 @@
             "two": "{total} دعوتان معلّقتان تسمّيان هذه المجموعة. ستنضمان إلى مساحة العمل دون مجموعة.",
             "few": "{total} دعوات معلّقة تسمّي هذه المجموعة. ستنضم إلى مساحة العمل دون مجموعة.",
             "many": "{total} دعوة معلّقة تسمّي هذه المجموعة. ستنضم إلى مساحة العمل دون مجموعة.",
-            "other": "{total} دعوات معلّقة تسمّي هذه المجموعة. ستنضم إلى مساحة العمل دون مجموعة."
+            "other": "{total} دعوة معلّقة تسمّي هذه المجموعة. ستنضم إلى مساحة العمل دون مجموعة."
         }
     },
-    "access_workspace_group_delete_project_count_description": "ينتهي وصولها إلى {count} مشاريع.",
+    "access_workspace_group_delete_project_count_description": "ينتهي وصولها إلى المشاريع. العدد: {count}.",
     "access_workspace_group_delete_projects_description": "ينتهي وصولها إلى {projects}.",
     "access_workspace_group_delete_title": "حذف هذه المجموعة؟",
     "access_workspace_group_deleted": "حُذفت المجموعة.",
@@ -127,6 +127,7 @@
     "activity_account_attention_message": "يحتاج الحساب إلى انتباه",
     "activity_account_connected_message": "رُبط الحساب",
     "activity_account_disconnected_message": "فُصل الحساب",
+    "activity_agent_for_person_label": "{agent}، نيابة عن {person}",
     "activity_approval_approved_message": "تمت الموافقة",
     "activity_approval_rejected_message": "رُفضت الموافقة",
     "activity_approval_requested_message": "طُلبت الموافقة",
@@ -201,23 +202,37 @@
     "activity_tags_changed_message": "تغيّرت الوسوم",
     "activity_version_adapted_message": "حُدّثت نسخة القناة",
     "add_destination_channel": "القناة",
+    "agent_administration_description": "الأشخاص ومفاتيح API ومساحات العمل وإعدادات التثبيت والحذف النهائي.",
+    "agent_administration_label": "الإدارة",
+    "agent_autonomy_asks_description": "يكتب المسودات ويطلب الموافقة. لا يُجدول شيء من دونها.",
+    "agent_autonomy_asks_label": "يُعدّ ويسأل",
+    "agent_autonomy_drafts_description": "يكتب المسودات، والباقي لك.",
+    "agent_autonomy_drafts_label": "مسودات فقط",
+    "agent_autonomy_full_description": "يُتم كل شيء دون أن يسأل.",
+    "agent_autonomy_full_label": "يجدول وينشر",
+    "agent_autonomy_label": "إلى أي حد يمكنه المضي",
+    "agent_autonomy_read_label": "قراءة فقط",
     "api_action_unfinished": "لم يكتمل هذا الإجراء. حاول مرة أخرى.",
     "api_credential_exists": "بيانات الاعتماد موجودة بالفعل لهذه القناة.",
+    "api_endpoint_path_not_supported": "لا تدعم هذه الخدمة وجود مسار في عنوان URL. أدخل عنوان الموقع فقط، مثل https://example.com.",
     "api_error_details_summary": "تفاصيل من الخادم",
     "api_error_unavailable": "حدث خطأ في Postdot. حاول لاحقًا. يمكن للمسؤول العثور عليه في التشخيص.",
     "api_error_unexpected_message": "تعذّر على Postdot إكمال هذا الإجراء. حاول مرة أخرى. إذا استمر الفشل، تواصل مع المسؤول.",
     "api_forbidden": "لا تملك إذنًا لتنفيذ هذا الإجراء.",
+    "api_invalid_api_key": "مفتاح API غير صالح.",
+    "api_invalid_authentication": "إعدادات المصادقة غير صالحة. تحقّق من الطريقة وإعدادات الترويسة.",
     "api_invalid_connection": "اتصال الناشر غير صالح.",
+    "api_invalid_endpoint_url": "عنوان URL للخادم غير صالح. أدخل عنوان HTTPS صالحًا من دون بيانات اعتماد أو معاملات استعلام أو مقطع.",
     "api_invalid_input": "بعض الحقول تحتاج إلى مراجعة.",
+    "api_invalid_token": "الرمز غير صالح.",
     "api_invalid_webhook_url": "رابط webhook هذا غير صالح. تحقّق منه وحاول مجددًا.",
-    "api_keys_action_access": "الإجراءات",
-    "api_keys_action_access_all": "كل الإجراءات المتاحة لحسابي",
     "api_keys_action_access_selected": "الإجراءات المحددة فقط",
     "api_keys_action_administer_instance": "إدارة مستخدمي التثبيت وإعداداته وتطبيقاته",
     "api_keys_action_approve_publications": "قبول المنشورات أو رفضها",
     "api_keys_action_delete_media": "حذف الوسائط نهائيًا",
     "api_keys_action_delete_posts": "حذف المنشورات واستعادتها",
     "api_keys_action_dispatch_publications": "جدولة المنشورات والتحكم بها",
+    "api_keys_action_lend_tab": "إعارة المساعد علامة تبويب من متصفح",
     "api_keys_action_manage_api_keys": "إدارة مفاتيح API الخاصة بك",
     "api_keys_action_manage_browser": "تسجيل الخروج من متصفح المشروع",
     "api_keys_action_manage_channels": "إدارة القنوات وقواعد المحتوى",
@@ -233,11 +248,13 @@
     "api_keys_action_read_memory": "قراءة ذاكرة المساعد الخاصة بك",
     "api_keys_action_read_notifications_title": "اقرأ إعدادات إشعاراتك",
     "api_keys_action_read_project": "قراءة بيانات المشروع",
+    "api_keys_action_record_publications": "تعليم المنشورات المنشورة يدويًا",
     "api_keys_action_refresh_analytics": "تحديث تحليلات المزوّد",
     "api_keys_action_remove_remote_publications": "حذف المنشورات المنشورة على المنصات",
     "api_keys_action_share_channels": "مشاركة القنوات مع مشاريع أخرى",
     "api_keys_action_write_automations_label": "إدارة الأتمتة",
     "api_keys_action_write_browser": "فتح تبويبات متصفح المشروع وتنشيطها وإغلاقها",
+    "api_keys_action_write_drafts_label": "كتابة المسودات",
     "api_keys_action_write_memory": "تغيير ذاكرة المساعد الخاصة بك",
     "api_keys_action_write_notifications_title": "غيّر إعدادات إشعاراتك",
     "api_keys_actions_admin_group": "الإدارة والمفاتيح",
@@ -245,18 +262,6 @@
     "api_keys_admin_role_required": "يتطلب دور مسؤول التثبيت",
     "api_keys_all_projects_required_notice": "تتطلب هذه الإجراءات “كل المشاريع”.",
     "api_keys_anti_escalation_notice": "لا يمكن للمفتاح أن يفعل أكثر مما تفعله أنت.",
-    "api_keys_capability_all_chip": "كل الإجراءات",
-    "api_keys_capability_limited_chip": {
-        "by": "count",
-        "forms": {
-            "zero": "{count} إجراءات",
-            "one": "إجراء واحد",
-            "two": "{count} إجراءان",
-            "few": "{count} إجراءات",
-            "many": "{count} إجراء",
-            "other": "{count} إجراء"
-        }
-    },
     "api_keys_create": "إنشاء مفتاح API",
     "api_keys_done": "تم",
     "api_keys_edit_actions": "تحرير الإجراءات",
@@ -287,7 +292,7 @@
             "two": "مشروعان",
             "few": "{count} مشاريع",
             "many": "{count} مشروع",
-            "other": "{count} مشاريع"
+            "other": "{count} مشروع"
         }
     },
     "api_keys_scope_selected_label": "المشاريع المحددة فقط",
@@ -304,6 +309,7 @@
     "api_write_conflict": "غيّر أحدهم هذا أثناء تعديلك. أعد التحميل وحاول مجددًا.",
     "app_sign_in_expired_message": "لم يعد تسجيل الدخول هذا صالحًا. ابدأ من جديد من التطبيق.",
     "app_sign_in_other_account_button": "استخدام حساب آخر",
+    "approval_requests_asked_by_label": "بطلب من {name}",
     "approval_requests_title": "بانتظار الموافقة",
     "approval_share_for_review": "مشاركة للمراجعة",
     "assistant_account_action": "الدخول بكلمة المرور",
@@ -333,6 +339,7 @@
     "assistant_action_delete_signature_label": "حذف التوقيع",
     "assistant_action_duplicate_post": "تكرار منشور كمسودة",
     "assistant_action_edit_design_label": "إنشاء تصميم أو تعديله",
+    "assistant_action_edit_draft_label": "تغيير نص منشور",
     "assistant_action_edit_signature_label": "تعديل التوقيع",
     "assistant_action_export_design_label": "إضافة تصميم إلى المكتبة",
     "assistant_action_failed": "لم ينجح: {action}",
@@ -350,6 +357,7 @@
     "assistant_action_mark_notifications_read": "حدّد الإشعارات كمقروءة",
     "assistant_action_mark_published": "تعليمه منشورًا",
     "assistant_action_notifications_list": "اقرأ الإشعارات",
+    "assistant_action_open_tools_label": "إحضار أدوات هذه المهمة",
     "assistant_action_read_publication": "منشورًا",
     "assistant_action_reject_publication_request": "ارفض منشوراً",
     "assistant_action_remember": "حفظ تفضيل",
@@ -363,13 +371,26 @@
     "assistant_action_search": "البحث",
     "assistant_action_see_design_label": "عرض تصميم",
     "assistant_action_submit_for_approval": "اطلب الموافقة",
+    "assistant_action_tab_open_label": "فتح صفحة من الموقع",
+    "assistant_action_tab_press_label": "الضغط على زر في الصفحة",
+    "assistant_action_tab_read_label": "قراءة الصفحة",
+    "assistant_action_tab_write_label": "الكتابة في الصفحة",
     "assistant_add_connection": "إضافة اتصال",
     "assistant_add_model": "إضافة نموذج",
     "assistant_all_providers": "كل المزوّدين",
     "assistant_attach": "إرفاق",
     "assistant_attach_library": "إضافة من مكتبة الوسائط",
     "assistant_attach_mention": "الإشارة بـ @",
+    "assistant_browser_error": "تعذّر على المتصفح إكمال هذا الإجراء.",
+    "assistant_browser_page": "صفحة المتصفح",
+    "assistant_browser_resume": "استئناف المساعد",
+    "assistant_browser_return": "إعادة التحكم",
     "assistant_browser_session": "جلسة المتصفح",
+    "assistant_browser_state_assistant": "المساعد يتصفح",
+    "assistant_browser_state_other_tab": "تبويب آخر لديك يملك التحكم",
+    "assistant_browser_state_taken": "التحكم لديك",
+    "assistant_browser_take": "تولي التحكم",
+    "assistant_browser_title": "المتصفح",
     "assistant_budgets_calls_label": "المكالمات",
     "assistant_budgets_description": "الرموز المستخدمة هذا الشهر وحدود الميزانية للإجابات الجديدة ومفتاح إيقاف الأتمتة مؤقتًا.",
     "assistant_budgets_empty": "لم يستخدم أحد المساعد هذا الشهر.",
@@ -405,7 +426,7 @@
             "two": "تستخدم محادثتان هذا المزوّد. ستطلبان اختيار نموذج آخر قبل المتابعة. أعد تفعيل هذا المزوّد لاستعادته.",
             "few": "تستخدم {count} محادثات هذا المزوّد. ستطلب اختيار نموذج آخر قبل المتابعة. أعد تفعيل هذا المزوّد لاستعادته.",
             "many": "تستخدم {count} محادثة هذا المزوّد. ستطلب اختيار نموذج آخر قبل المتابعة. أعد تفعيل هذا المزوّد لاستعادته.",
-            "other": "تستخدم {count} محادثات هذا المزوّد. ستطلب اختيار نموذج آخر قبل المتابعة. أعد تفعيل هذا المزوّد لاستعادته."
+            "other": "تستخدم {count} محادثة هذا المزوّد. ستطلب اختيار نموذج آخر قبل المتابعة. أعد تفعيل هذا المزوّد لاستعادته."
         }
     },
     "assistant_connection_disable_title": "تعطيل {name}؟",
@@ -423,7 +444,7 @@
             "two": "{count} نموذجان",
             "few": "{count} نماذج",
             "many": "{count} نموذج",
-            "other": "{count} نماذج"
+            "other": "{count} نموذج"
         }
     },
     "assistant_connection_remove": "إزالة",
@@ -436,13 +457,14 @@
             "two": "تستخدم محادثتان هذا المزوّد. تحتفظان بسجلّهما وتطلبان اختيار نموذج آخر قبل المتابعة. سيُحذف مفتاح API المخزّن.",
             "few": "تستخدم {count} محادثات هذا المزوّد. تحتفظ بسجلها وتطلب اختيار نموذج آخر قبل المتابعة. سيُحذف مفتاح API المخزّن.",
             "many": "تستخدم {count} محادثة هذا المزوّد. تحتفظ بسجلها وتطلب اختيار نموذج آخر قبل المتابعة. سيُحذف مفتاح API المخزّن.",
-            "other": "تستخدم {count} محادثات هذا المزوّد. تحتفظ بسجلها وتطلب اختيار نموذج آخر قبل المتابعة. سيُحذف مفتاح API المخزّن."
+            "other": "تستخدم {count} محادثة هذا المزوّد. تحتفظ بسجلها وتطلب اختيار نموذج آخر قبل المتابعة. سيُحذف مفتاح API المخزّن."
         }
     },
     "assistant_connection_remove_title": "إزالة {name}؟",
     "assistant_connection_removed": "أُزيل المزوّد.",
     "assistant_connection_saved": "حُفظ المزوّد.",
     "assistant_connections_title": "اتصالات المزوّدين",
+    "assistant_daily_limit_error": "بُلغ الحد اليومي لدى المزوّد. حاول مجددًا غدًا، أو اختر نموذجًا من مزوّد آخر.",
     "assistant_default_model": "النموذج الافتراضي",
     "assistant_dictate": "الإملاء",
     "assistant_dictation_failed": "تعذّر تفريغ التسجيل. حاول مرة أخرى.",
@@ -477,12 +499,21 @@
     "assistant_history_week": "هذا الأسبوع",
     "assistant_manage_models": "إدارة النماذج",
     "assistant_microphone_refused": "اسمح لـ Postdot باستخدام الميكروفون من إعدادات الهاتف.",
+    "assistant_model_access_error": "رُفض الوصول. تحقّق من الاشتراك وأذونات المفتاح.",
+    "assistant_model_balance_error": "نفد الرصيد. أضف رصيدًا أو اختر مزوّدًا آخر.",
     "assistant_model_disabled": "{model} لم يعد متاحًا.",
     "assistant_model_disabled_choose": "اختر نموذجًا آخر للمتابعة.",
     "assistant_model_free": "مجاني",
     "assistant_model_images": "يقبل الصور",
     "assistant_model_images_hint": "فعّله فقط إذا كان هذا النموذج يقرأ الصور. ترفضها الخوادم النصية فقط.",
+    "assistant_model_key_error": "رفض المزوّد مفتاح API. تحقّق من المفتاح.",
+    "assistant_model_length_error": "انقطع الرد. اطلب من المساعد المتابعة.",
+    "assistant_model_missing_error": "هذا النموذج غير متاح. اختر نموذجًا آخر.",
     "assistant_model_note": "ملاحظة النموذج",
+    "assistant_model_price_label": "{input} للإدخال و{output} للإخراج لكل مليون رمز",
+    "assistant_model_regions_label": "غير متاح في كل البلدان",
+    "assistant_model_timeout_error": "استغرق الرد وقتًا طويلًا. أعد المحاولة أو غيّر النموذج.",
+    "assistant_model_trains_label": "قد يُدرَّب على ما ترسله",
     "assistant_model_unavailable_error": "النموذج غير متاح حاليًا. أعد المحاولة بعد قليل أو اختر نموذجًا آخر.",
     "assistant_models_no_results": "لا نماذج مطابقة",
     "assistant_open": "فتح المساعد",
@@ -530,22 +561,31 @@
     "assistant_settings_connection_note": "أضف اتصال مزوّد واحدًا على الأقل قبل تفعيل المساعد.",
     "assistant_settings_context": "ميزانية السياق (رموز)",
     "assistant_settings_context_hint": "تُلخّص المحادثات الطويلة للبقاء ضمنها. اتركه فارغًا لاستخدام ٣٢٬٠٠٠.",
+    "assistant_settings_context_model_hint": "تُلخّص المحادثات الطويلة للبقاء ضمنها. اتركه فارغًا لاستخدام كل ما يسمح به النموذج.",
     "assistant_settings_deployment": "قادمة من النشر حتى الحفظ.",
     "assistant_settings_enabled": "تفعيل المساعد",
     "assistant_settings_enabled_description": "اسمح للمسجّلين باستخدام المساعد بصلاحياتهم الخاصة.",
     "assistant_settings_error_api_key": "يحتاج هذا المزوّد إلى مفتاح API.",
     "assistant_settings_error_base_url": "أدخل عنوان الخادم الكامل، مثل http://ollama:11434/v1.",
     "assistant_settings_error_model": "اختر النموذج الذي يستخدمه المساعد.",
+    "assistant_settings_error_opencode_free": "يخصّص OpenCode نماذجه المجانية لتطبيقه وحده. اختر نموذجًا مدفوعًا أو استخدم OpenCode Go.",
     "assistant_settings_limits": "الحدود",
     "assistant_settings_local_preset_hint": "يعمل Ollama و LM Studio إلى جانب Postdot. في Docker استخدم اسم الخدمة بدل localhost.",
     "assistant_settings_max_running": "المحادثات في الوقت نفسه",
     "assistant_settings_max_running_hint": "إذا كانت كل الأماكن مشغولة، حاول بعد قليل. لا تُحسب المحادثة المنتظرة للموافقة.",
     "assistant_settings_max_turns": "الخطوات لكل إجابة",
     "assistant_settings_max_turns_hint": "عدد مرات استخدام إجابة واحدة لـ Postdot قبل توقفها.",
+    "assistant_settings_meta_key_hint": "استخدم مفتاحًا بالدفع حسب الاستخدام. تخصّص Meta مفتاح اشتراك Muse Code لبرنامج Muse Code وحده.",
+    "assistant_settings_mistral_key_hint": "تتضمن خطط Mistral Pro وMax وTeam حصة API شهرية، وهي التي يستخدمها Postdot.",
     "assistant_settings_model": "النموذج",
     "assistant_settings_model_hint_catalog": "اختر واحدًا من القائمة أو اكتب اسم نموذج أحدث.",
+    "assistant_settings_plan_key_hint": "استخدم مفتاح API بنظام الدفع حسب الاستخدام. لا يمكن استخدام اشتراك {plan} هنا.",
     "assistant_settings_provider": "المزوّد",
     "assistant_settings_provider_compatible": "خادم متوافق مع OpenAI (Ollama، LM Studio، vLLM…)",
+    "assistant_settings_region_china_label": "الصين",
+    "assistant_settings_region_hint": "لا يعمل المفتاح إلا على المنصة التي أصدرته.",
+    "assistant_settings_region_international_label": "دولي",
+    "assistant_settings_region_label": "المنطقة",
     "assistant_settings_retention": "الاحتفاظ بالمحادثات (أيام)",
     "assistant_settings_retention_hint": "تُحسب من آخر رسالة في كل محادثة.",
     "assistant_settings_save_failed": "لم تُحفظ الإعدادات. حاول مرة أخرى.",
@@ -690,7 +730,7 @@
     "backups_bucket_edit": "تغيير",
     "backups_bucket_endpoint": "العنوان",
     "backups_bucket_endpoint_hint": "اتركه فارغًا لخدمة Amazon S3.",
-    "backups_bucket_folder_hint": "مجلد لكل Postdot، ولا يكون أبدًا مجلد وسائطك.",
+    "backups_bucket_folder_hint": "مجلد لكل تثبيت Postdot، وليس مجلد وسائطك أبدًا.",
     "backups_bucket_folder_label": "المجلد",
     "backups_bucket_name": "الحاوية",
     "backups_bucket_off": "إرسال كل نسخة إلى حاوية",
@@ -705,7 +745,7 @@
     "backups_bucket_secret_saved": "محفوظ. اتركه فارغًا للإبقاء عليه.",
     "backups_bucket_title": "نسخة في مكان آخر",
     "backups_check_description": "يقرؤها Postdot من أولها إلى آخرها. لا يتغير شيء بعد.",
-    "backups_create": "أنشئ نسخة الآن",
+    "backups_create": "إنشاء نسخة الآن",
     "backups_delete_description": "لا يمكن استرجاع نسخة {date} بعد حذفها.",
     "backups_delete_everywhere_description": "تُحذف نسخة {date} من هنا ومن الحاوية. لا يمكن استرجاعها.",
     "backups_delete_title": "حذف هذه النسخة؟",
@@ -716,7 +756,7 @@
     "backups_error_expired": "مضى وقت طويل على الفحص. اختر النسخة من جديد.",
     "backups_error_sign_in_again": "سجّل الخروج ثم الدخول، وأعد المحاولة خلال عشر دقائق.",
     "backups_error_too_many_attempts_label": "محاولات كثيرة جدًا. انتظر خمس دقائق.",
-    "backups_error_wrong_address": "هذا ليس عنوان Postdot هذا.",
+    "backups_error_wrong_address": "هذا ليس عنوان هذا التثبيت من Postdot.",
     "backups_error_wrong_password": "هذه ليست كلمة مرورك.",
     "backups_fact_accounts_kept": "الحسابات، تبقى مرتبطة",
     "backups_fact_accounts_lost": "الحسابات، يلزم ربطها من جديد",
@@ -763,7 +803,7 @@
     "backups_problem_bucket_not_allowed": "لا تسمح هذه المفاتيح بالكتابة والقراءة والحذف هناك.",
     "backups_problem_bucket_unknown": "لا توجد حاوية بهذا الاسم في هذا العنوان.",
     "backups_problem_busy": "هناك نسخة أخرى قيد الإنشاء. حاول مجددًا بعد دقائق.",
-    "backups_problem_copy": "النسخة هنا، لكن نسختها لم تصل إلى الحاوية.",
+    "backups_problem_copy": "النسخة هنا، لكن لم تصل نسخة منها إلى الحاوية.",
     "backups_problem_damaged_label": "هذه النسخة تالفة ولا يمكن الوثوق بها.",
     "backups_problem_disk_full": "يحتاج القرص إلى {needed} من المساحة، والمتبقي {free}.",
     "backups_problem_failed": "حدث خطأ ما. سجل الخادم يوضح السبب.",
@@ -813,7 +853,67 @@
     "bluesky_link_card_description": "الوصف",
     "bluesky_link_card_help": "يُحفظ العنوان والوصف مع هذه النسخة. أضف صورة واحدة كحد أقصى (1 MB) كصورة مصغّرة. الفيديو غير متاح مع بطاقة رابط.",
     "bluesky_link_card_url": "عنوان الرابط",
+    "browser_access_lost": "لم يعد لديك وصول إلى هذا المشروع",
     "browser_address": "العنوان",
+    "browser_address_placeholder": "ابحث عبر DuckDuckGo أو أدخل عنوانًا",
+    "browser_agent_using": "المساعد يستخدم المتصفح",
+    "browser_back": "رجوع",
+    "browser_busy_other": "محادثة أخرى في هذا المشروع تستخدم المتصفح",
+    "browser_busy_server": "المتصفح مشغول على هذا الخادم",
+    "browser_caption_back": "عاد المساعد للخلف",
+    "browser_caption_clicked": "نقر المساعد",
+    "browser_caption_clicked_button": "نقر المساعد زرًا",
+    "browser_caption_clicked_field": "نقر المساعد حقلًا",
+    "browser_caption_clicked_link": "نقر المساعد رابطًا",
+    "browser_caption_forward": "تقدّم المساعد للأمام",
+    "browser_caption_opened": "فتح المساعد {host}",
+    "browser_caption_pressed": "ضغط المساعد {key}",
+    "browser_caption_reloaded": "أعاد المساعد تحميل الصفحة",
+    "browser_caption_scrolled": "مرّر المساعد الصفحة",
+    "browser_caption_submitted": "أرسل المساعد النموذج",
+    "browser_caption_typed": "كتب المساعد",
+    "browser_caption_typed_field": "كتب المساعد في حقل",
+    "browser_caption_typed_search": "كتب المساعد في حقل البحث",
+    "browser_caption_uploaded": "أضاف المساعد ملفًا",
+    "browser_caption_waiting": "المساعد ينتظر الصفحة",
+    "browser_close_tab": "إغلاق {title}",
+    "browser_closed_idle": "أُغلق المتصفح بعد ٥ دقائق من الخمول",
+    "browser_empty_host_line": "يعمل هذا المتصفح على خادم Postdot.",
+    "browser_empty_signed_in": "يبقى مسجّل الدخول في {project}.",
+    "browser_error_lease_held": "تبويب متصفح آخر يملك التحكم. أغلقه أو حرّر التحكم هناك أولًا.",
+    "browser_error_load": "تعذّر بدء المتصفح.",
+    "browser_error_take_failed": "تعذّر تولي التحكم. حاول مرة أخرى.",
+    "browser_forward": "تقدّم",
+    "browser_keyboard_label": "لوحة المفاتيح",
+    "browser_labs_off": "متصفح المساعد معطّل",
+    "browser_new_tab": "تبويب جديد",
+    "browser_open_last_page": "فتح آخر صفحة للمساعد",
+    "browser_open_settings": "فتح الإعدادات",
+    "browser_options": "خيارات المتصفح",
+    "browser_popup_blocked": "فتح هذا الموقع نافذة تعذّر عرضها.",
+    "browser_reconnect_now": "إعادة الاتصال الآن",
+    "browser_reconnecting": "جارٍ إعادة الاتصال",
+    "browser_reload": "إعادة التحميل",
+    "browser_show": "إظهار",
+    "browser_sign_in": "تسجيل الدخول",
+    "browser_sign_out_action": "تسجيل الخروج من متصفح هذا المشروع",
+    "browser_sign_out_confirm_action": "تسجيل الخروج",
+    "browser_sign_out_confirm_body": "يحذف هذا تسجيل الدخول المحفوظ لهذا المشروع. يتوقف النشر المجدول حتى يسجّل أحدهم الدخول من جديد.",
+    "browser_sign_out_confirm_title": "تسجيل الخروج من متصفح هذا المشروع؟",
+    "browser_signed_out_person": "هذا المشروع مسجّل الخروج",
+    "browser_stale_control": "تغيّرت الصفحة منذ آخر قراءة للمساعد.",
+    "browser_start": "بدء المتصفح",
+    "browser_state_expired": "أُوقف المساعد مؤقتًا",
+    "browser_state_paused_hold": "أُوقف المساعد مؤقتًا أثناء تحكمك",
+    "browser_state_paused_you": "أُوقف المساعد مؤقتًا أثناء تحكمك",
+    "browser_state_queue_cancelled": "أُلغي بدء المتصفح",
+    "browser_state_queued": "جارٍ بدء المتصفح، الموضع {position}",
+    "browser_state_ready": "المساعد جاهز",
+    "browser_state_starting": "جارٍ بدء المتصفح",
+    "browser_still_frames": "العرض المباشر غير متاح، اللقطات الثابتة مفعّلة",
+    "browser_stop": "إيقاف التحميل",
+    "browser_tab_list_label": "تبويبات المتصفح",
+    "browser_watch_instead": "المشاهدة بدلًا من ذلك",
     "builder_after": "بعد الحفظ",
     "builder_before": "الآن",
     "builder_changes": "ما سيتغيّر",
@@ -981,7 +1081,7 @@
     "channels_empty_description": "أضف قناة لتحديد مكان ذهاب منشوراتك.",
     "channels_empty_title": "لا قنوات في هذا المشروع",
     "channels_used_by": "تستخدمها {projects}",
-    "channels_used_by_count": "تستخدمها {count} مشاريع",
+    "channels_used_by_count": "المشاريع التي تستخدمها: {count}",
     "clients_add": "إضافة عميل",
     "clients_color_automatic": "تلقائي",
     "clients_color_label": "اللون",
@@ -1013,6 +1113,7 @@
     "common_loading": "جارٍ التحميل…",
     "common_name_required": "أدخل اسمًا.",
     "common_never_expires": "لا ينتهي أبدًا",
+    "common_none": "لا يوجد",
     "common_remove": "إزالة",
     "common_retry": "إعادة المحاولة",
     "common_save": "حفظ",
@@ -1064,6 +1165,7 @@
     "composer_channel_own_text": "لهذه القناة نصها الخاص",
     "composer_next_free_slot_button": "موعد النشر التالي المتاح",
     "composer_no_free_slot_hint": "كل مواعيد النشر في الأسابيع الثمانية القادمة مشغولة.",
+    "composer_publish_now_label": "انشر الآن",
     "csv_import_change_file": "تغيير الملف",
     "csv_import_checking": "جارٍ فحص الملف…",
     "csv_import_choose_file": "اختر ملف CSV",
@@ -1083,7 +1185,7 @@
             "two": "استيراد منشورين",
             "few": "استيراد {count} منشورات",
             "many": "استيراد {count} منشور",
-            "other": "استيراد {count} منشورات"
+            "other": "استيراد {count} منشور"
         }
     },
     "csv_import_importing": "جارٍ الاستيراد…",
@@ -1120,7 +1222,7 @@
             "two": "استُورد منشوران",
             "few": "استُوردت {count} منشورات",
             "many": "استُورد {count} منشور",
-            "other": "استُوردت {count} منشورات"
+            "other": "استُورد {count} منشور"
         }
     },
     "csv_import_result_failed": {
@@ -1131,7 +1233,7 @@
             "two": "فشل صفان",
             "few": "فشلت {count} صفوف",
             "many": "فشل {count} صف",
-            "other": "فشلت {count} صفوف"
+            "other": "فشل {count} صف"
         }
     },
     "csv_import_status_created": "مستورد",
@@ -1140,7 +1242,16 @@
     "csv_import_status_valid_label": "جاهز",
     "csv_import_title": "استيراد المنشورات من CSV",
     "delivery_all_destinations": "كل القنوات",
+    "delivery_ambiguous": "تعذّر التأكيد",
+    "delivery_by_destination": "حسب القناة",
     "delivery_destination": "القناة",
+    "delivery_engagement_title": "التفاعل",
+    "delivery_failed": "فشل",
+    "delivery_period": "فترة التسليم",
+    "delivery_range": "{from} - {to}",
+    "delivery_retired_destination": "قناة مُزالة",
+    "delivery_retries": "إعادات محاولة مجدولة",
+    "delivery_title": "النشر",
     "destination_confirmed": "تم تأكيد الحساب",
     "devto_ai_fully_autonomous": "مكتوب بواسطة AI",
     "devto_ai_no_ai": "دون AI",
@@ -1177,7 +1288,7 @@
             "two": "فشل فحصان.",
             "few": "فشلت {count} فحوص.",
             "many": "فشل {count} فحص.",
-            "other": "فشلت {count} فحوص."
+            "other": "فشل {count} فحص."
         }
     },
     "diagnostics_checks_summary_ok": "كل شيء يعمل.",
@@ -1189,7 +1300,7 @@
             "two": "يحتاج فحصان إلى انتباه.",
             "few": "تحتاج {count} فحوص إلى انتباه.",
             "many": "يحتاج {count} فحص إلى انتباه.",
-            "other": "تحتاج {count} فحوص إلى انتباه."
+            "other": "يحتاج {count} فحص إلى انتباه."
         }
     },
     "diagnostics_checks_title": "الفحوص",
@@ -1223,13 +1334,13 @@
     "discord_poll_invalid": "أدخل سؤالًا حتى ٣٠٠ حرف و1 إلى ١٠ إجابات حتى ٥٥ حرفًا.",
     "discord_poll_question_label": "السؤال",
     "editor_constraint_at_least": "{count} على الأقل",
-    "editor_constraint_at_least_characters": "{count} حرفًا على الأقل",
+    "editor_constraint_at_least_characters": "{count} حرف على الأقل",
     "editor_constraint_at_least_values": "{count} قيمة على الأقل",
     "editor_constraint_at_most": "{count} على الأكثر",
     "editor_constraint_between": "بين {min} و{max}",
-    "editor_constraint_characters_range": "{min}-{max} حرفًا",
+    "editor_constraint_characters_range": "{min}-{max} حرف",
     "editor_constraint_increments": "بزيادات قدرها {count}",
-    "editor_constraint_up_to_characters": "حتى {count} حرفًا",
+    "editor_constraint_up_to_characters": "حتى {count} حرف",
     "editor_constraint_up_to_values": "حتى {count} قيمة",
     "editor_constraint_values_range": "{min}-{max} قيمة",
     "editor_discard_changes": "تجاهل التغييرات",
@@ -1242,10 +1353,10 @@
             "two": "حدّد عنصرين كحد أقصى.",
             "few": "حدّد {count} عناصر كحد أقصى.",
             "many": "حدّد {count} عنصر كحد أقصى.",
-            "other": "حدّد {count} عناصر كحد أقصى."
+            "other": "حدّد {count} عنصر كحد أقصى."
         }
     },
-    "editor_field_max_length": "استخدم {count} حرفًا كحد أقصى.",
+    "editor_field_max_length": "استخدم {count} حرف كحد أقصى.",
     "editor_field_min_items": {
         "by": "count",
         "forms": {
@@ -1254,7 +1365,7 @@
             "two": "حدّد عنصرين على الأقل.",
             "few": "حدّد {count} عناصر على الأقل.",
             "many": "حدّد {count} عنصر على الأقل.",
-            "other": "حدّد {count} عناصر على الأقل."
+            "other": "حدّد {count} عنصر على الأقل."
         }
     },
     "editor_field_min_length": "استخدم {count} أحرف على الأقل.",
@@ -1282,9 +1393,15 @@
     "editor_target_remove_item": "إزالة عنصر {label} {index}",
     "editor_target_unsupported_description": "قواعد محتواها تحدد هذه القيمة. غيّر القواعد لتغييرها.",
     "editor_target_yes": "نعم",
-    "engagement_chart_readings": "{metric}: {count} قراءات محفوظة",
+    "engagement_chart_readings": "{metric}: القراءات المحفوظة {count}",
     "engagement_history": "السجل",
     "engagement_single_snapshot": "قراءة واحدة محفوظة. يلزم قراءة أخرى قابلة للمقارنة لإظهار التغيّر.",
+    "error_reporting_description": "أرسل تفاصيل محدودة عن أخطاء المتصفح إلى متتبع تختاره.",
+    "error_reporting_dsn": "DSN المتتبع",
+    "error_reporting_enable": "إرسال تقارير الأخطاء",
+    "error_reporting_invalid": "أدخل DSN متتبع عامًا. استخدم HTTPS لمتتبع بعيد.",
+    "error_reporting_reload": "أعد تحميل Studio بعد الحفظ لتطبيق التغيير.",
+    "error_reporting_title": "الإبلاغ عن الأخطاء",
     "feeds_add_button": "إضافة خلاصة",
     "feeds_description": "كل خلاصة تجلب عناصر جديدة إلى هذا المشروع كمسودات.",
     "feeds_empty": "لا خلاصات بعد. أضف عنوان خلاصة عموميًا لتلقي عناصر جديدة كمسودات.",
@@ -1513,7 +1630,7 @@
     "image_path_sharp_label": "حادة",
     "image_path_smooth_label": "منحنية",
     "image_path_square_label": "مربعة",
-    "image_pen_label": "القلم",
+    "image_pen_label": "قلم",
     "image_pencil_label": "قلم رصاص",
     "image_photo_label": "الصورة الأصلية",
     "image_picture_label": "صورة",
@@ -1536,7 +1653,7 @@
     "image_template_edit_label": "تعديل القالب",
     "image_template_label": "قالب",
     "image_template_make_label": "تحويله إلى قالب",
-    "image_template_undo_label": "إلغاء كونه قالبًا",
+    "image_template_undo_label": "إزالة من القوالب",
     "image_templates_label": "القوالب",
     "image_text_color_label": "لون النص",
     "image_text_label": "نص",
@@ -1586,6 +1703,8 @@
     "labs_feature_assistant_web_search_name": "بحث المساعد على الويب",
     "labs_feature_image_generation_description": "أنشئ صورًا في مكتبة الوسائط. توافق على كل صورة، ويستهلك ذلك رصيد المزوّد.",
     "labs_feature_image_generation_title": "توليد الصور بالمساعد",
+    "labs_feature_lent_tab_description": "مع الإضافة، يعمل في صفحاتك نيابةً عنك وينفذ ما تطلبه. ويراها نموذج الذكاء الاصطناعي.",
+    "labs_feature_lent_tab_title": "المساعد في علامة تبويبك",
     "labs_feature_page_tools_description": "اسمح لوكيل مدمج في المتصفح بالبحث وفتح الصفحات وتجهيز منشور وحفظ الأفكار (WebMCP). لا يمكنه النشر.",
     "labs_feature_page_tools_title": "Studio لوكيل المتصفح",
     "labs_settings_description": "فعّل الميزات التجريبية لهذا التثبيت دون إعادة نشر.",
@@ -1623,7 +1742,7 @@
             "two": "سيُحذف ملفان وسائط وكل المنشورات المحلية نهائيًا. تبقى المنشورات المنشورة متاحة.",
             "few": "ستُحذف {total} ملفات وسائط وكل المنشورات المحلية نهائيًا. تبقى المنشورات المنشورة متاحة.",
             "many": "سيُحذف {total} ملف وسائط وكل المنشورات المحلية نهائيًا. تبقى المنشورات المنشورة متاحة.",
-            "other": "ستُحذف {total} ملفات وسائط وكل المنشورات المحلية نهائيًا. تبقى المنشورات المنشورة متاحة."
+            "other": "سيُحذف {total} ملف وسائط وكل المنشورات المحلية نهائيًا. تبقى المنشورات المنشورة متاحة."
         }
     },
     "lifecycle_media_retained": {
@@ -1634,7 +1753,7 @@
             "two": "سيُحتفظ بـ ملفين وسائط وكل المنشورات للاستعادة.",
             "few": "سيُحتفظ بـ {total} ملفات وسائط وكل المنشورات للاستعادة.",
             "many": "سيُحتفظ بـ {total} ملف وسائط وكل المنشورات للاستعادة.",
-            "other": "سيُحتفظ بـ {total} ملفات وسائط وكل المنشورات للاستعادة."
+            "other": "سيُحتفظ بـ {total} ملف وسائط وكل المنشورات للاستعادة."
         }
     },
     "lifecycle_no_scheduled": "لن تُلغى أي منشورات مجدولة.",
@@ -1648,7 +1767,7 @@
             "two": "سيُفصل قناتان عن المشروع. تبقيان متاحتين في مساحة العمل.",
             "few": "ستُفصل {total} قنوات عن المشروع. تبقى متاحة في مساحة العمل.",
             "many": "سيُفصل {total} قناة عن المشروع. تبقى متاحة في مساحة العمل.",
-            "other": "ستُفصل {total} قنوات عن المشروع. تبقى متاحة في مساحة العمل."
+            "other": "سيُفصل {total} قناة عن المشروع. تبقى متاحة في مساحة العمل."
         }
     },
     "lifecycle_project_channels_stopped": {
@@ -1659,7 +1778,7 @@
             "two": "ستتوقف قناتان عن النشر في هذا المشروع.",
             "few": "ستتوقف {total} قنوات عن النشر في هذا المشروع.",
             "many": "ستتوقف {total} قناة عن النشر في هذا المشروع.",
-            "other": "ستتوقف {total} قنوات عن النشر في هذا المشروع."
+            "other": "ستتوقف {total} قناة عن النشر في هذا المشروع."
         }
     },
     "lifecycle_receipt": "طُلب الحذف",
@@ -1676,7 +1795,7 @@
             "two": "سيُلغى إصداران مجدولان.",
             "few": "ستُلغى {total} إصدارات مجدولة.",
             "many": "سيُلغى {total} إصدار مجدول.",
-            "other": "ستُلغى {total} إصدارات مجدولة."
+            "other": "سيُلغى {total} إصدار مجدول."
         }
     },
     "lifecycle_scheduled_pending": {
@@ -1687,7 +1806,7 @@
             "two": "يبقى إصداران مجدولان كما هما حتى تحدد المربع أدناه.",
             "few": "تبقى {total} إصدارات مجدولة كما هي حتى تحدد المربع أدناه.",
             "many": "يبقى {total} إصدار مجدول كما هو حتى تحدد المربع أدناه.",
-            "other": "تبقى {total} إصدارات مجدولة كما هي حتى تحدد المربع أدناه."
+            "other": "يبقى {total} إصدار مجدول كما هو حتى تحدد المربع أدناه."
         }
     },
     "lifecycle_state_active": "نشط",
@@ -1705,7 +1824,7 @@
             "two": "سيُحذف قناتان نهائيًا في كل المشاريع.",
             "few": "ستُحذف {total} قنوات نهائيًا في كل المشاريع.",
             "many": "سيُحذف {total} قناة نهائيًا في كل المشاريع.",
-            "other": "ستُحذف {total} قنوات نهائيًا في كل المشاريع."
+            "other": "سيُحذف {total} قناة نهائيًا في كل المشاريع."
         }
     },
     "lifecycle_workspace_channels_stopped": {
@@ -1716,7 +1835,7 @@
             "two": "ستتوقف قناتان عن النشر في كل المشاريع.",
             "few": "ستتوقف {total} قنوات عن النشر في كل المشاريع.",
             "many": "ستتوقف {total} قناة عن النشر في كل المشاريع.",
-            "other": "ستتوقف {total} قنوات عن النشر في كل المشاريع."
+            "other": "ستتوقف {total} قناة عن النشر في كل المشاريع."
         }
     },
     "links_page_about_heading": "التعريف",
@@ -1726,7 +1845,7 @@
     "links_page_address_message": "أدخل عنوان ويب أو بريدًا إلكترونيًا أو رقم هاتف.",
     "links_page_black_label": "أسود",
     "links_page_choose_label": "اختيار المنشورات",
-    "links_page_closed_note": "تقرؤه مجموعة مغلقة",
+    "links_page_closed_note": "تقرؤها مجموعة مغلقة",
     "links_page_copied_message": "نُسخ العنوان.",
     "links_page_copy_label": "نسخ العنوان",
     "links_page_count_label": "عدد المنشورات",
@@ -1786,7 +1905,7 @@
             "two": "تعذّر حذف ملفين. ربما تغيّر استخدامهما.",
             "few": "تعذّر حذف {count} ملفات. ربما تغيّر استخدامها.",
             "many": "تعذّر حذف {count} ملف. ربما تغيّر استخدامه.",
-            "other": "تعذّر حذف {count} ملفات. ربما تغيّر استخدامها."
+            "other": "تعذّر حذف {count} ملف. ربما تغيّر استخدامه."
         }
     },
     "media_bulk_delete_title": {
@@ -1797,7 +1916,7 @@
             "two": "حذف هذين الملفين؟",
             "few": "حذف {count} ملفات؟",
             "many": "حذف {count} ملف؟",
-            "other": "حذف {count} ملفات؟"
+            "other": "حذف {count} ملف؟"
         }
     },
     "media_bulk_selected": {
@@ -1808,7 +1927,7 @@
             "two": "{count} محددان",
             "few": "{count} محددة",
             "many": "{count} محدد",
-            "other": "{count} محددة"
+            "other": "{count} محدد"
         }
     },
     "media_bulk_trash_delete_success": {
@@ -1818,8 +1937,8 @@
             "one": "نُقل الملف إلى المهملات.",
             "two": "نُقل ملفان إلى المهملات.",
             "few": "نُقلت {count} ملفات إلى المهملات.",
-            "many": "نُقل الملف إلى المهملات.",
-            "other": "نُقلت {count} ملفات إلى المهملات."
+            "many": "نُقل {count} ملف إلى المهملات.",
+            "other": "نُقل {count} ملف إلى المهملات."
         }
     },
     "media_delete_immediate": "يُحذف نهائيًا دون إمكانية الاستعادة.",
@@ -1845,7 +1964,7 @@
     "media_settings_budget": "حصة الوسائط",
     "media_settings_budget_description": "الملفات الأصلية في كل المشاريع، بما في ذلك المهملات.",
     "media_settings_budget_unit": "GB",
-    "media_settings_draw_designs_description": "يتيح للمساعد والوكلاء وسطر الأوامر رؤية التصاميم وتصديرها. لا يستخدم الذاكرة إلا أثناء الرسم. ولا يحتاج إليه محرر الصور.",
+    "media_settings_draw_designs_description": "يتيح للمساعد والوكلاء وسطر الأوامر رؤية التصاميم وتصديرها. لا يستخدم الذاكرة إلا أثناء الرسم.",
     "media_settings_draw_designs_label": "رسم التصاميم على الخادم",
     "media_settings_invalid_budget": "أدخل حجمًا أكبر من صفر، أو اترك الحصة فارغة.",
     "media_settings_retention": "الاحتفاظ بالفيديوهات المؤقتة",
@@ -1878,7 +1997,7 @@
             "two": "{count} إصداران نشطان",
             "few": "{count} إصدارات نشطة",
             "many": "{count} إصدار نشط",
-            "other": "{count} إصدارات نشطة"
+            "other": "{count} إصدار نشط"
         }
     },
     "media_webcam_permission": "يلزم الوصول إلى الكاميرا لالتقاط صورة.",
@@ -1909,7 +2028,7 @@
             "two": "يحذف هذا تفضيلان دفعة واحدة. لا يمكن التراجع عنهما.",
             "few": "يحذف هذا {count} تفضيلات دفعة واحدة. لا يمكن التراجع عنه.",
             "many": "يحذف هذا {count} تفضيل دفعة واحدة. لا يمكن التراجع عنه.",
-            "other": "يحذف هذا {count} تفضيلات دفعة واحدة. لا يمكن التراجع عنه."
+            "other": "يحذف هذا {count} تفضيل دفعة واحدة. لا يمكن التراجع عنه."
         }
     },
     "memory_delete_all_title": "حذف كل تفضيلاتك؟",
@@ -1936,7 +2055,7 @@
             "two": "{count} تفضيلان محفوظان للمساعد",
             "few": "{count} تفضيلات محفوظة للمساعد",
             "many": "{count} تفضيل محفوظ للمساعد",
-            "other": "{count} تفضيلات محفوظة للمساعد"
+            "other": "{count} تفضيل محفوظ للمساعد"
         }
     },
     "memory_member_delete": "حذف ذاكرة المساعد",
@@ -1948,7 +2067,7 @@
             "two": "يحذف هذا تفضيلان محفوظان. لا ترى نصّيهما أبدًا.",
             "few": "يحذف هذا {count} تفضيلات محفوظة. لا ترى نصوصها أبدًا.",
             "many": "يحذف هذا {count} تفضيل محفوظ. لا ترى نصه أبدًا.",
-            "other": "يحذف هذا {count} تفضيلات محفوظة. لا ترى نصوصها أبدًا."
+            "other": "يحذف هذا {count} تفضيل محفوظ. لا ترى نصه أبدًا."
         }
     },
     "memory_member_delete_title": "حذف ذاكرة المساعد لـ {name}؟",
@@ -1969,7 +2088,7 @@
             "two": "{count} تفضيلان محفوظان في هذا التثبيت",
             "few": "{count} تفضيلات محفوظة في هذا التثبيت",
             "many": "{count} تفضيل محفوظ في هذا التثبيت",
-            "other": "{count} تفضيلات محفوظة في هذا التثبيت"
+            "other": "{count} تفضيل محفوظ في هذا التثبيت"
         }
     },
     "memory_settings_delete_all": "حذف كل الذاكرات",
@@ -1981,7 +2100,7 @@
             "two": "يحذف هذا تفضيلان محفوظان لكل عضو دفعة واحدة. لا يمكن التراجع عنهما.",
             "few": "يحذف هذا {count} تفضيلات محفوظة لكل عضو دفعة واحدة. لا يمكن التراجع عنه.",
             "many": "يحذف هذا {count} تفضيل محفوظ لكل عضو دفعة واحدة. لا يمكن التراجع عنه.",
-            "other": "يحذف هذا {count} تفضيلات محفوظة لكل عضو دفعة واحدة. لا يمكن التراجع عنه."
+            "other": "يحذف هذا {count} تفضيل محفوظ لكل عضو دفعة واحدة. لا يمكن التراجع عنه."
         }
     },
     "memory_settings_delete_all_title": "حذف ذاكرة كل عضو؟",
@@ -2117,7 +2236,7 @@
     "past_posts_maximum_note": "تحتسب {network} رسومًا على كل منشور يُقرأ، ومنه الردود.",
     "past_posts_no_history_message": "لا توفّر {network} قائمة موثوقة بالمنشورات السابقة.",
     "past_posts_none_note": "لم يُعثر على جديد.",
-    "past_posts_not_connected_message": "وصّل حساب هذه القناة أولًا.",
+    "past_posts_not_connected_message": "اربط حساب هذه القناة أولًا.",
     "past_posts_offer_note": "يمكن لمنشوراته السابقة أن تنضم إلى المشروع.",
     "past_posts_permission_message": "رفضت {network}: لا يشمل هذا الاتصال قراءة المنشورات السابقة.",
     "past_posts_pictures_label": "نسخ الصور",
@@ -2125,10 +2244,10 @@
     "past_posts_range_all_label": "الكل، حتى {count} منشور",
     "past_posts_range_months_label": "آخر ٣ أشهر",
     "past_posts_range_year_label": "آخر سنة",
-    "past_posts_reconnect_message": "أعد توصيل الحساب ثم تابع.",
+    "past_posts_reconnect_message": "أعد ربط الحساب ثم تابع.",
     "past_posts_remove_action": "إزالة المنشورات المستوردة",
     "past_posts_remove_count_label": "تُزال من Postdot",
-    "past_posts_remove_keeps_label": "تبقى: عمل عليها أحدهم",
+    "past_posts_remove_keeps_label": "تبقى: عدّلها أحدهم",
     "past_posts_remove_network_message": "لا يُحذف شيء من {network}.",
     "past_posts_remove_title": "هل تريد إزالة المنشورات المستوردة من {channel}؟",
     "past_posts_removed_label": "أُزيلت المنشورات المستوردة",
@@ -2143,6 +2262,8 @@
     "people_approval_can_approve": "يمكنه الموافقة",
     "people_approval_needs_approval": "يحتاج إلى موافقة",
     "people_invited": "مدعو",
+    "performance_accounts_engaged": "حسابات متفاعلة",
+    "performance_accounts_title": "نظرة عامة على الحساب",
     "performance_best_time_empty": "المنشورات المقيسة قليلة: {count} من {minimum}",
     "performance_best_time_scope": "وسيط التفاعل للفترة مقارنة بوسيط القناة",
     "performance_bookmarks": "إشارات مرجعية",
@@ -2151,26 +2272,50 @@
     "performance_comments": "تعليقات",
     "performance_empty_title": "لا تفاعل بعد",
     "performance_engagement_over_time": "التفاعل عبر الوقت",
+    "performance_engagements": "مشاركات تفاعل",
     "performance_export_csv": "تصدير CSV",
     "performance_export_done": "صُدّر CSV.",
     "performance_export_failed": "تعذّر تصدير CSV. حاول مرة أخرى.",
     "performance_export_pending": "جارٍ التصدير…",
     "performance_favourites": "مفضّلة",
+    "performance_followers": "متابعون",
+    "performance_following": "يتابع",
+    "performance_full_report": "التقرير الكامل",
+    "performance_grouped_description": "أحدث التفاعل حسب المنشور والقناة",
     "performance_heat_note": "{weekday} {time}، {score} أضعاف المعتاد، {count} منشورة",
     "performance_interactions": "تفاعلات",
     "performance_likes": "إعجابات",
     "performance_linkedin_approval_required": "فعّل API إدارة المجتمع لتطبيق LinkedIn المعتمد من الإعدادات، ثم أعد ربط القناة.",
+    "performance_load_more": "تحميل المزيد",
+    "performance_more_actions": "إجراءات أخرى",
+    "performance_never_published_description": "تظهر الإعجابات والمشاهدات والردود بعد نشر منشور على Bluesky أو DEV.to أو Facebook أو Instagram أو LinkedIn أو Mastodon أو X.",
     "performance_no_reading_yet": "لا قراءة بعد",
+    "performance_organic_follower_gain": "متابعون عضويون جدد",
+    "performance_page_views": "مشاهدات الصفحة",
+    "performance_paid_follower_gain": "متابعون مدفوعون جدد",
     "performance_posts": "منشورات",
     "performance_quotes": "اقتباسات",
     "performance_reach": "وصول",
     "performance_reactions": "تفاعلات",
+    "performance_read_failed": "تعذّر تحميل الإحصاءات المحفوظة.",
+    "performance_reconnect_action": "إعادة الربط",
+    "performance_reconnect_for_insights": "أعد ربط هذه القناة لرؤية الرؤى.",
     "performance_refresh": "تحديث",
     "performance_refresh_failed": "تعذّر تحديث بيانات الأداء.",
     "performance_replies": "ردود",
     "performance_reposts": "إعادات نشر",
     "performance_saved": "محفوظات",
     "performance_shares": "مشاركات",
+    "performance_status_default": "بعض المقاييس غير متاحة.",
+    "performance_status_invalid_response": "أعاد المزوّد استجابة غير مقروءة.",
+    "performance_status_not_authorized": "أعد ربط هذه القناة للتحديث.",
+    "performance_status_not_configured": "اربط هذه القناة للتحديث.",
+    "performance_status_not_found": "هذا المنشور لم يعد متاحًا من المزوّد.",
+    "performance_status_not_supported": "إحصاءات الأداء غير متاحة لهذه المنصة.",
+    "performance_status_rate_limited": "المزوّد يحدّ من الطلبات. حاول لاحقًا.",
+    "performance_status_temporarily_unavailable": "المزوّد غير متاح مؤقتًا.",
+    "performance_tag_filter_no_matches_title": "لا منشورات تطابق هذه الوسوم",
+    "performance_tag_filter_unavailable_tag": "وسم غير متاح",
     "performance_title": "الأداء",
     "performance_unmeasured_posts": "{count} منشورة بلا قراءة",
     "performance_unscored_label": "{weekday} {time}، المنشورات قليلة",
@@ -2253,19 +2398,19 @@
     "platform_review_unpin": "إلغاء التثبيت",
     "poll_add": "إضافة استطلاع",
     "poll_add_option": "إضافة خيار",
-    "poll_days": "{count} أيام",
+    "poll_days": "الأيام: {count}",
     "poll_duration": "المدة بعد النشر",
     "poll_hide_totals": "إخفاء الإجماليات حتى إغلاق الاستطلاع",
-    "poll_hours": "{count} ساعات",
+    "poll_hours": "الساعات: {count}",
     "poll_invalid": "أدخل ٢-4 خيارات مختلفة حتى ٥٠ حرفًا ومدة مدعومة.",
-    "poll_minutes": "{count} دقائق",
+    "poll_minutes": "الدقائق: {count}",
     "poll_multiple": "السماح بعدة تحديدات",
     "poll_no_media": "اختر استطلاعًا أو مرفقات لهذا المنشور.",
     "poll_one_day": "يوم واحد",
     "poll_one_hour": "ساعة واحدة",
     "poll_option": "الخيار {number}",
     "poll_remove_option": "إزالة الخيار {number}",
-    "poll_seconds": "{count} ثوانٍ",
+    "poll_seconds": "الثواني: {count}",
     "poll_title": "استطلاع",
     "post_campaign_label": "الحملة",
     "post_campaign_none": "بلا حملة",
@@ -2289,7 +2434,7 @@
             "two": "أُلغيت قناتان.",
             "few": "أُلغيت {count} قنوات.",
             "many": "أُلغيت {count} قناة.",
-            "other": "أُلغيت {count} قنوات."
+            "other": "أُلغيت {count} قناة."
         }
     },
     "post_cancel_all_keep": "الإبقاء على الجدولة",
@@ -2301,7 +2446,7 @@
             "two": "إلغاء قناتين",
             "few": "إلغاء {count} قنوات",
             "many": "إلغاء {count} قناة",
-            "other": "إلغاء {count} قنوات"
+            "other": "إلغاء {count} قناة"
         }
     },
     "post_cancel_all_title": {
@@ -2312,7 +2457,7 @@
             "two": "إلغاء القناتين المجدولتين؟",
             "few": "إلغاء {count} قنوات مجدولة؟",
             "many": "إلغاء {count} قناة مجدولة؟",
-            "other": "إلغاء {count} قنوات مجدولة؟"
+            "other": "إلغاء {count} قناة مجدولة؟"
         }
     },
     "post_delete_description_default": "يبقى في المهملات مدة، ثم يُحذف نهائيًا. يمكنك استعادته حتى ذلك الحين.",
@@ -2326,12 +2471,15 @@
             "two": "تُلغى هاتان القناتان المجدولتان:",
             "few": "تُلغى هذه {count} قنوات المجدولة:",
             "many": "تُلغى هذه {count} قناة مجدولة:",
-            "other": "تُلغى هذه {count} قنوات المجدولة:"
+            "other": "تُلغى هذه {count} قناة مجدولة:"
         }
     },
     "post_delete_submit": "نقل إلى المهملات",
     "post_delete_title": "نقل هذا المنشور إلى المهملات؟",
     "post_duplicate_as_draft": "تكرار كمسودة",
+    "post_late_label": "فات الأوان",
+    "post_late_message": "مضى على موعده وقت أطول مما يسمح به هذا المشروع. انشره الآن أو اختر موعدًا جديدًا أو ألغه.",
+    "post_late_title": "لم يُنشر المنشور، فات الأوان",
     "post_move_to_trash": "نقل إلى المهملات",
     "post_restore_done": "استُعيد المنشور.",
     "post_utm_opt_out_label": "لا تتبع روابط هذا المنشور",
@@ -2342,7 +2490,7 @@
     "preview_left_out_format": "{count} عنصرًا بصيغة لا تقبلها هذه القناة",
     "preview_left_out_label": "لن يُنشر:",
     "preview_left_out_media": "{count} صورة فوق حد {limit} صورة",
-    "preview_left_out_text": "{count} حرفًا فوق حد {limit} حرفًا",
+    "preview_left_out_text": "{count} حرف فوق حد {limit} حرف",
     "preview_link_card": "معاينة الرابط",
     "preview_text_continues": "للمنشور بقية",
     "profile_activated_title": "القواعد الجديدة سارية على {channel}",
@@ -2392,10 +2540,69 @@
     "profile_saved": "حُفظت قواعد محتوى {channel}",
     "profile_update_rules": "التحديث إلى أحدث القواعد",
     "profile_update_rules_hint": "يضيف ما يدعمه Postdot الآن لهذه المنصة. تُستبدل القواعد التي غيّرتها لهذه القناة.",
+    "project_archive_confirm_button": "استيراد المشروع",
+    "project_archive_damaged_message": "هذا الأرشيف تالف أو غير مكتمل. نزّل أرشيفا جديدا وحاول مرة أخرى.",
+    "project_archive_downloaded_message": "تم تنزيل الأرشيف.",
+    "project_archive_empty_message": "هذا الأرشيف فارغ. اختر ملفا آخر.",
+    "project_archive_export_description": "المنشورات والقنوات وإعدادات المشروع. لا تُدرج بيانات تسجيل الدخول والخلاصات أبدا.",
+    "project_archive_export_title": "تنزيل أرشيف المشروع",
+    "project_archive_failed_message": "تعذر تجهيز الأرشيف. حاول مرة أخرى.",
+    "project_archive_forbidden_message": "تحتاج إلى إدارة مساحة العمل هذه لاستيراد مشروع.",
+    "project_archive_import_description": "أنشئ مشروعا جديدا من أرشيف مشروع.",
+    "project_archive_import_dialog_description": "يصبح الأرشيف مشروعا جديدا هنا. تصل منشوراته بدون قنوات.",
+    "project_archive_import_note": "لا تُعاد إنشاء القنوات والمنشورات المنشورة والتعليقات والوسائط في الأرشيف.",
+    "project_archive_import_title": "استيراد أرشيف المشروع",
+    "project_archive_imported_posts_message": {
+        "by": "count",
+        "forms": {
+            "zero": "استُوردت {count} منشورات",
+            "one": "استُورد {count} منشور",
+            "two": "استُورد منشوران",
+            "few": "استُوردت {count} منشورات",
+            "many": "استُورد {count} منشور",
+            "other": "استُورد {count} منشور"
+        }
+    },
+    "project_archive_imported_signatures_message": {
+        "by": "count",
+        "forms": {
+            "zero": "استُوردت {count} توقيعات",
+            "one": "استُورد {count} توقيع",
+            "two": "استُوردت {count} توقيعات",
+            "few": "استُوردت {count} توقيعات",
+            "many": "استُورد {count} توقيع",
+            "other": "استُورد {count} توقيع"
+        }
+    },
+    "project_archive_imported_tags_message": {
+        "by": "count",
+        "forms": {
+            "zero": "استُوردت {count} وسوم",
+            "one": "استُورد {count} وسم",
+            "two": "استُوردت {count} وسوم",
+            "few": "استُوردت {count} وسوم",
+            "many": "استُورد {count} وسم",
+            "other": "استُورد {count} وسم"
+        }
+    },
+    "project_archive_newer_message": "أُنشئ هذا الأرشيف بواسطة Postdot أحدث. حدّث Postdot ثم حاول مرة أخرى.",
+    "project_archive_not_archive_message": "هذا الملف ليس أرشيف مشروع Postdot. اختر أرشيفا تم تنزيله من Postdot.",
+    "project_archive_open_button": "فتح المشروع",
+    "project_archive_preparing_message": "جارٍ تجهيز أرشيفك. قد يستغرق ذلك دقيقة.",
+    "project_archive_skipped_channels_message": "لم تُستورد القنوات ومنشوراتها.",
+    "project_archive_skipped_comments_message": "لم تُستورد التعليقات.",
+    "project_archive_skipped_feeds_message": "لم تُستورد الخلاصات.",
+    "project_archive_skipped_media_message": "لم تُستورد الوسائط.",
+    "project_archive_title": "أرشيف المشروع",
+    "project_archive_too_large_message": "هذا الأرشيف أكبر من 128 MB. اختر أرشيفا أصغر.",
+    "project_archive_too_many_files_message": "يحتوي هذا الأرشيف على ملفات كثيرة جدا. اختر أرشيفا أصغر.",
     "project_client_description": "العميل الذي ينتمي إليه هذا المشروع. يجمع المشاريع ويرشّحها فقط.",
     "project_client_saved": "تم الحفظ",
     "project_policy_editors_remove_published": "يمكن للمحررين حذف المنشورات المنشورة من Postdot",
     "project_policy_editors_remove_published_description": "حذف منشور من Postdot لا يحذفه على المنصة أبدًا: تبقى النسخة المنشورة.",
+    "project_policy_late_always_label": "النشر دائمًا",
+    "project_policy_late_description": "المدة التي يمكن أن يخرج فيها المنشور بعد موعده، مثلًا إذا كان الخادم متوقفًا. بعد ذلك ينتظر قرارك.",
+    "project_policy_late_label": "المنشورات المتأخرة",
     "project_policy_owner_only": "يمكن لمالكي المشروع ومديري مساحة العمل فقط تغيير هذا.",
     "project_policy_title": "سياسة المشروع",
     "project_tags_action_failed": "تعذّر تحديث الوسم",
@@ -2416,7 +2623,7 @@
             "two": "{count} منشوران",
             "few": "{count} منشورات",
             "many": "{count} منشور",
-            "other": "{count} منشورات"
+            "other": "{count} منشور"
         }
     },
     "project_tags_rename": "إعادة تسمية",
@@ -2444,7 +2651,17 @@
     "projects_home_review_count": "{count} للمراجعة",
     "projects_home_summary_attention": "{count} تحتاج إلى نظرة",
     "projects_home_summary_attention_clear": "لا شيء يحتاج إلى انتباه",
-    "projects_home_summary_projects": "{count} مشاريع",
+    "projects_home_summary_projects": {
+        "by": "count",
+        "forms": {
+            "zero": "{count} مشاريع",
+            "one": "مشروع واحد",
+            "two": "مشروعان",
+            "few": "{count} مشاريع",
+            "many": "{count} مشروع",
+            "other": "{count} مشروع"
+        }
+    },
     "projects_home_summary_published_week": "{count} منشورة هذا الأسبوع",
     "projects_home_uncertain_count": "{count} غير مؤكدة",
     "provider_apps_active": "نشط",
@@ -2469,11 +2686,11 @@
     "provider_apps_disable_impact_one": "قناة واحدة تستخدم هذا التطبيق.",
     "provider_apps_disable_impact_one_named": "قناة واحدة تستخدم هذا التطبيق في {projects}.",
     "provider_apps_disable_impact_one_project_one": "قناة واحدة تستخدم هذا التطبيق في مشروع واحد.",
-    "provider_apps_disable_impact_one_projects": "قناة واحدة تستخدم هذا التطبيق في {projectCount} مشاريع.",
-    "provider_apps_disable_impact_other": "{count} قنوات تستخدم هذا التطبيق.",
-    "provider_apps_disable_impact_other_named": "{count} قنوات تستخدم هذا التطبيق في {projects}.",
-    "provider_apps_disable_impact_other_project_one": "{count} قنوات تستخدم هذا التطبيق في مشروع واحد.",
-    "provider_apps_disable_impact_other_projects": "{count} قنوات تستخدم هذا التطبيق في {projectCount} مشاريع.",
+    "provider_apps_disable_impact_one_projects": "قناة واحدة تستخدم هذا التطبيق. المشاريع: {projectCount}.",
+    "provider_apps_disable_impact_other": "القنوات التي تستخدم هذا التطبيق: {count}.",
+    "provider_apps_disable_impact_other_named": "القنوات التي تستخدم هذا التطبيق في {projects}: {count}.",
+    "provider_apps_disable_impact_other_project_one": "القنوات التي تستخدم هذا التطبيق في مشروع واحد: {count}.",
+    "provider_apps_disable_impact_other_projects": "القنوات التي تستخدم هذا التطبيق: {count}. المشاريع: {projectCount}.",
     "provider_apps_disabled": "معطّل",
     "provider_apps_edit": "تحرير التطبيق",
     "provider_apps_edit_action": "تحرير",
@@ -2794,7 +3011,7 @@
             "two": "إلغاء إصدارين",
             "few": "إلغاء {count} إصدارات",
             "many": "إلغاء {count} إصدار",
-            "other": "إلغاء {count} إصدارات"
+            "other": "إلغاء {count} إصدار"
         }
     },
     "queue_cancelled": "الملغاة",
@@ -2819,7 +3036,7 @@
             "two": "إعادة جدولة منشورين",
             "few": "إعادة جدولة {count} منشورات",
             "many": "إعادة جدولة {count} منشور",
-            "other": "إعادة جدولة {count} منشورات"
+            "other": "إعادة جدولة {count} منشور"
         }
     },
     "queue_reschedule_together_message": {
@@ -2830,7 +3047,7 @@
             "two": "إصدارا قناتين يتحركان معًا",
             "few": "{count} إصدارات قناة تتحرك معًا",
             "many": "{count} إصدار قناة يتحرك مع الباقي",
-            "other": "{count} إصدارات قناة تتحرك معًا"
+            "other": "{count} إصدار قناة يتحرك مع الباقي"
         }
     },
     "queue_scheduled": "المجدولة",
@@ -3046,7 +3263,7 @@
             "two": "مشروعان",
             "few": "{count} مشاريع",
             "many": "{count} مشروع",
-            "other": "{count} مشاريع"
+            "other": "{count} مشروع"
         }
     },
     "shared_private_stays_private": "تبقى هذه المحادثة خاصة. ابدأ محادثة جديدة للمشاركة مع مشروع.",
@@ -3135,6 +3352,7 @@
     "sso_saved_enabled": "حُفظ. تعرض صفحة تسجيل الدخول مزوّدك الآن.",
     "sso_sign_in_with": "تسجيل الدخول عبر {provider}",
     "sso_title": "الدخول الموحّد",
+    "taxonomy_clear_tags": "مسح الوسوم",
     "taxonomy_tags": "وسوم",
     "telegram_poll_invalid": "أدخل سؤالًا حتى ٣٠٠ حرف و1 إلى ١٢ إجابة حتى ١٠٠ حرف.",
     "telegram_poll_no_closing": "دون إغلاق تلقائي",

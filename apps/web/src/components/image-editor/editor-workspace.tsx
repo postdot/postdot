@@ -854,7 +854,7 @@ export function EditorWorkspace({
                 {...(keeps ? { name, onRename: setName } : {})}
                 onClose={() => requestClose.current()}>
                 <UndoButtons history={history} disabled={saving} />
-                <div className="ms-auto flex items-center gap-1">
+                <div className="ms-auto flex max-w-full flex-wrap items-center justify-end gap-1">
                     <EditorAssistantButton
                         open={assistantOpen}
                         onToggle={() => setAssistantOpen(open => !open)}

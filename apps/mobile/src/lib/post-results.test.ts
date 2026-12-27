@@ -7,6 +7,7 @@ const reading = (metricName: string, fetchedAt: number, value: number | null) =>
         id: `${metricName}:${fetchedAt}`,
         unit: 'count',
         observedAt: null,
+        postdotEntityId: 'one',
         metricName,
         fetchedAt,
         value,

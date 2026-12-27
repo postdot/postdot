@@ -129,7 +129,7 @@ export function registerMatrixPublisherRoutes<const Routes extends Record<string
             } catch {
                 return status(400, {
                     error: {
-                        code: 'invalid_connection',
+                        code: 'invalid_token',
                         message: 'The Matrix access token is invalid',
                     },
                 })

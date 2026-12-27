@@ -1,16 +1,19 @@
 import {
+    assistantClosedPlans,
     assistantConnectionInput,
     assistantConnectionKeepsKey,
     assistantConnectionStart,
     assistantLocalServers,
     assistantProviders,
     connectionModels,
+    hidesOwnFreeModels,
     maxConnectionModels,
     withCatalogModel,
+    type AssistantCatalogEntry,
     type AssistantConnectionForm,
     type AssistantConnectionModel,
 } from '@postdot/core/assistant-connection-form'
-import { assistantProviderDisplayName } from '@postdot/core/assistant-models'
+import { assistantProviderDisplayName, assistantRegions } from '@postdot/core/assistant-models'
 import { useMemo, useState, type ReactNode } from 'react'
 import { Pressable, ScrollView, Text, View } from 'react-native'
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller'
@@ -99,6 +102,8 @@ function ConnectionForm({
     const [problem, setProblem] = useState<string | null>(null)
     const [answered, setAnswered] = useState<string | null>(null)
     const own = form.provider === 'openai-compatible'
+    const region = assistantRegions[form.provider]
+    const closedPlan = assistantClosedPlans[form.provider]
     const catalog = useCachedQuery(
         server === null || own ? null : queryKeys.assistantCatalog(form.provider),
         () => listCatalog(server!, form.provider),
@@ -144,6 +149,21 @@ function ConnectionForm({
         update({
             models: form.models.map((item, at) => (at === index ? { ...item, ...change } : item)),
         })
+
+    /** What a model costs, in money or in data, when its service tells it. */
+    const factsOf = (model: AssistantCatalogEntry) =>
+        [
+            model.free
+                ? say('assistant_model_free')
+                : model.price
+                  ? say('assistant_model_price_label', {
+                        input: `$${formatLocaleNumber(locale, model.price.input)}`,
+                        output: `$${formatLocaleNumber(locale, model.price.output)}`,
+                    })
+                  : '',
+            model.trainsOnData ? say('assistant_model_trains_label') : '',
+            model.limitedRegions ? say('assistant_model_regions_label') : '',
+        ].filter(fact => fact !== '')
 
     async function run(kind: 'save' | 'test', work: () => Promise<void>) {
         setPending(kind)
@@ -295,6 +315,33 @@ function ConnectionForm({
                     onChangeText={label => update({ label: label.slice(0, 80) })}
                 />
 
+                {region ? (
+                    <View style={{ gap: 8 }}>
+                        {heading(say('assistant_settings_region_label'))}
+                        <View
+                            accessibilityRole="radiogroup"
+                            style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                            {(['international', 'china'] as const).map(place => {
+                                const active =
+                                    (place === 'china') === (form.baseUrl === region.china)
+                                return chip(
+                                    place,
+                                    active,
+                                    () =>
+                                        update({ baseUrl: place === 'china' ? region.china : '' }),
+                                    chipText(
+                                        place === 'china'
+                                            ? say('assistant_settings_region_china_label')
+                                            : say('assistant_settings_region_international_label'),
+                                        active
+                                    )
+                                )
+                            })}
+                        </View>
+                        {note(say('assistant_settings_region_hint'))}
+                    </View>
+                ) : null}
+
                 {own ? (
                     <View style={{ gap: 10 }}>
                         <TextField
@@ -338,6 +385,13 @@ function ConnectionForm({
                         value={form.apiKey ?? ''}
                         onChangeText={typed => update({ apiKey: typed || undefined })}
                     />
+                    {form.provider === 'mistral'
+                        ? note(say('assistant_settings_mistral_key_hint'))
+                        : form.provider === 'meta'
+                          ? note(say('assistant_settings_meta_key_hint'))
+                          : closedPlan
+                            ? note(say('assistant_settings_plan_key_hint', { plan: closedPlan }))
+                            : null}
                     {keyKept && form.apiKey === undefined ? (
                         <ActionButton
                             variant="ghost"
@@ -358,13 +412,21 @@ function ConnectionForm({
                                 value={search}
                                 onChangeText={setSearch}
                             />
-                            {found.map(({ id, name }) => {
+                            {found.map(model => {
+                                const { id, name } = model
+                                const facts = factsOf(model)
                                 const added = form.models.some(item => item.id.trim() === id)
                                 return (
                                     <Pressable
                                         key={id}
                                         accessibilityRole="button"
-                                        accessibilityLabel={`${added ? say('assistant_catalog_added') : say('assistant_catalog_add')}, ${name}`}
+                                        accessibilityLabel={[
+                                            added
+                                                ? say('assistant_catalog_added')
+                                                : say('assistant_catalog_add'),
+                                            name,
+                                            ...facts,
+                                        ].join(', ')}
                                         disabled={
                                             added || form.models.length >= maxConnectionModels
                                         }
@@ -401,6 +463,26 @@ function ConnectionForm({
                                                     {id}
                                                 </Text>
                                             )}
+                                            {facts.length === 0 ? null : (
+                                                <View
+                                                    style={{
+                                                        flexDirection: 'row',
+                                                        flexWrap: 'wrap',
+                                                        columnGap: 12,
+                                                    }}>
+                                                    {facts.map(fact => (
+                                                        <Text
+                                                            key={fact}
+                                                            style={{
+                                                                color: theme.muted,
+                                                                fontFamily: fontFor(400, locale),
+                                                                fontSize: 13,
+                                                            }}>
+                                                            {fact}
+                                                        </Text>
+                                                    ))}
+                                                </View>
+                                            )}
                                         </View>
                                         <SolarIcon
                                             name={added ? 'check' : 'plus'}
@@ -410,6 +492,9 @@ function ConnectionForm({
                                     </Pressable>
                                 )
                             })}
+                            {hidesOwnFreeModels(form.provider)
+                                ? note(say('assistant_settings_error_opencode_free'))
+                                : null}
                         </>
                     )}
                     {form.models.map((model, index) =>
@@ -521,7 +606,11 @@ function ConnectionForm({
 
                 <TextField
                     label={say('assistant_settings_context')}
-                    hint={say('assistant_settings_context_hint')}
+                    hint={
+                        own
+                            ? say('assistant_settings_context_hint')
+                            : say('assistant_settings_context_model_hint')
+                    }
                     keyboardType="number-pad"
                     value={form.contextWindow}
                     onChangeText={typed => update({ contextWindow: typed.replace(/\D/gu, '') })}

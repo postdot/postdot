@@ -170,7 +170,8 @@ const copy: SiteCopy = {
             description: 'اپنا ورک اسپیس ساتھ لے کر چلیں۔',
         },
         note: {
-            mobilePlanned: 'موبائل کلائنٹ منصوبے میں ہے۔',
+            mobileNote:
+                'Android ایپ ہر GitHub ریلیز کے ساتھ APK فائل کی صورت میں دستیاب ہے۔ ابھی ایپ اسٹورز میں نہیں ہے، اور کوئی iPhone ایپ نہیں ہے۔',
         },
     },
     capabilities: {

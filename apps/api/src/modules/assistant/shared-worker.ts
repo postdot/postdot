@@ -261,7 +261,7 @@ export function startSharedAssistantWorker(options: {
                 configId: postdotUserApiKeyConfigId,
                 name: 'Shared Assistant',
                 userId: author.userId,
-                metadata: metadataForProjectAccess([projectId]),
+                metadata: metadataForProjectAccess([projectId], { agent: 'postdot-assistant' }),
                 permissions: permissionsForCapabilities([...toolKeyCapabilities]),
                 // Better Auth enforces a one-day minimum. The token stays in memory and is deleted below.
                 expiresIn: 86_400,
@@ -429,8 +429,8 @@ export function startSharedAssistantWorker(options: {
             },
         },
         model: {
-            async complete(request, selection, onPartial) {
-                const access = await createModelAccess(selection)
+            async complete(request, selection, onPartial, conversationId) {
+                const access = await createModelAccess(selection, conversationId)
                 const abort = new AbortController()
                 const seconds = options.settings.current()?.limits.answerTimeoutSeconds ?? 60
                 const stream = access.models.streamSimple(

@@ -510,9 +510,7 @@ test('Overview withholds viewer create and bulk actions while keeping consultati
         ).toBeEnabled()
 
         // The month day-add affordance creates for editors.
-        await expect(
-            editorPage.getByRole('button', { name: 'New post', exact: true }).first()
-        ).toBeVisible()
+        await expect(editorPage.getByRole('button', { name: /^New post:/ }).first()).toBeVisible()
     } finally {
         await editorContext.close()
     }

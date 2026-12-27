@@ -41,6 +41,7 @@ function toCommentResponse(comment: PostComment) {
         postId: comment.postId,
         publicationId: comment.publicationId,
         authorName: comment.authorName,
+        authorVia: comment.authorVia,
         authorUserId: comment.authorUserId,
         authorKind: comment.reviewLinkId === null ? ('member' as const) : ('external' as const),
         body: comment.body,

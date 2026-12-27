@@ -11,6 +11,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 
+import { actedByLabel } from '@/components/agent-autonomy-choice'
 import { DateTimePicker } from '@/components/date-time-picker'
 import { ChannelAvatar } from '@/components/identity-visuals'
 import { PublicationReviewLinkAction } from '@/components/publication-review-links'
@@ -57,7 +58,7 @@ export function PublicationApprovalRequests({
 
     if (requestsQuery.isError) {
         return (
-            <p className="mt-4 text-sm text-destructive" role="alert">
+            <p className="mt-4 text-sm text-destructive-foreground" role="alert">
                 {m.approval_requests_load_failed()}
             </p>
         )
@@ -222,6 +223,16 @@ function PublicationApprovalRequestRow({
                                 ),
                             })}
                         </span>
+                        {request.requestedByName === '' ? null : (
+                            <span dir="auto">
+                                {m.approval_requests_asked_by_label({
+                                    name: actedByLabel(
+                                        request.requestedByName,
+                                        request.requestedVia
+                                    ),
+                                })}
+                            </span>
+                        )}
                         {overdue ? (
                             <StatusText tone="attention">
                                 {m.approval_requests_time_passed()}
@@ -293,7 +304,9 @@ function PublicationApprovalRequestRow({
                     </div>
                 )}
                 {error ? (
-                    <p className="text-xs text-destructive page-sm:basis-full" role="alert">
+                    <p
+                        className="text-xs text-destructive-foreground page-sm:basis-full"
+                        role="alert">
                         {error === 'active_profile'
                             ? m.approval_requests_active_profile_mismatch()
                             : m.approval_requests_action_failed()}
@@ -326,7 +339,7 @@ function PublicationApprovalRequestRow({
                             timeZone={timeZone}
                         />
                         {scheduleError !== null ? (
-                            <p className="text-xs text-destructive" role="alert">
+                            <p className="text-xs text-destructive-foreground" role="alert">
                                 {scheduleError}
                             </p>
                         ) : null}

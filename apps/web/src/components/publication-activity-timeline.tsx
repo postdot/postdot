@@ -1,6 +1,8 @@
+import { latePostErrorMessage } from '@postdot/core'
 import { cn } from '@postdot/ui/lib/utils'
 import { useEffect, useState } from 'react'
 
+import { actedByLabel } from '@/components/agent-autonomy-choice'
 import { activitySubject, activityTitle } from '@/lib/activity-titles'
 import type { AuditEvent } from '@/lib/api'
 import { api } from '@/lib/api'
@@ -170,7 +172,9 @@ export function publicationActivityEntry(
                 date: formatProjectDateTime(retryAt, context.timeZone, context.locale),
             })
         )
-    if (actorName !== null) details.push(m.publication_activity_by({ name: actorName }))
+    // An agent has its own line, with the person it acted for.
+    if (actorName !== null && event.via == null)
+        details.push(m.publication_activity_by({ name: actorName }))
 
     return {
         title:
@@ -279,7 +283,7 @@ function PublicationActivityDetails({
     readonly details: readonly string[]
 }) {
     const metadata = parseMetadata(event.metadataJson)
-    const errorMessage = readText(metadata.errorMessage)
+    const error = activityErrorText(metadata)
     const externalUrl = safeExternalUrl(readText(metadata.externalUrl))
 
     return (
@@ -289,9 +293,14 @@ function PublicationActivityDetails({
                     {details.join(', ')}
                 </p>
             ) : null}
-            {errorMessage !== null ? (
+            {event.via != null && event.actorName !== null ? (
+                <p className="mt-0.5 text-xs text-muted-foreground" dir="auto">
+                    {actedByLabel(event.actorName, event.via)}
+                </p>
+            ) : null}
+            {error !== null ? (
                 <p className="mt-1 break-words text-xs text-state-failed" dir="auto">
-                    {m.publication_activity_error({ message: errorMessage })}
+                    {error}
                 </p>
             ) : null}
             {externalUrl !== null ? (
@@ -306,6 +315,15 @@ function PublicationActivityDetails({
             ) : null}
         </>
     )
+}
+
+/** Why a delivery failed, for every history that names the failure. */
+export function activityErrorText(metadata: Readonly<Record<string, unknown>>): string | null {
+    const message = readText(metadata.errorMessage)
+    if (message === null) return null
+    return m.publication_activity_error({
+        message: message === latePostErrorMessage ? m.post_late_message() : message,
+    })
 }
 
 const changedFieldOrder = ['text', 'media', 'schedule', 'options', 'channels'] as const

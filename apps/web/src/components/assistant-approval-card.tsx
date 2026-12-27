@@ -1,4 +1,5 @@
 import { parseAssistantPublishedUrl, type AssistantApprovalTarget } from '@postdot/core'
+import { lentTabProfile } from '@postdot/core/assistant-browser'
 import type { PanelState } from '@postdot/core/assistant-conversation'
 import { Button } from '@postdot/ui/components/button'
 import { Disclosure } from '@postdot/ui/components/disclosure'
@@ -189,7 +190,11 @@ export function ApprovalCard({
                     <p className="text-muted-foreground">
                         {m.assistant_approval_browser_session()}
                         {': '}
-                        <bdi>{snapshot.browserSubmit.profile}</bdi>
+                        <bdi>
+                            {snapshot.browserSubmit.profile === lentTabProfile
+                                ? m.assistant_approval_lent_tab_label()
+                                : snapshot.browserSubmit.profile}
+                        </bdi>
                     </p>
                     {(snapshot.browserSubmit.origin ?? snapshot.url) ? (
                         <p className="text-muted-foreground">

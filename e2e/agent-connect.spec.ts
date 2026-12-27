@@ -57,7 +57,18 @@ test('connects an agent from the pill with a masked quick-start prompt', async (
     await expect(promptBox).toContainText('postdot_pat_…')
     await expect(dialog.getByRole('heading', { name: 'Claude Code' })).toBeVisible()
     await expect(dialog.getByRole('button', { name: 'Copy prompt' })).toBeVisible()
-    await expect(dialog.getByText('Advanced: let it publish for you')).toBeVisible()
+    await expect(dialog.getByRole('radio', { name: /Prepares and asks/ })).toBeChecked()
+    await expect(promptBox).toContainText('submit them for my approval')
+    const changed = page.waitForResponse(
+        response =>
+            response.url().includes('/api/api-keys/') && response.request().method() === 'PATCH'
+    )
+    await dialog.getByRole('radio', { name: /Drafts only/ }).click()
+    expect((await (await changed).json()).key).toMatchObject({
+        autonomy: 'drafts',
+        administration: false,
+    })
+    await expect(promptBox).toContainText('It cannot ask for approval')
 
     const maskedText = await promptBox.textContent()
     await dialog.getByRole('button', { name: 'Show full prompt' }).click()

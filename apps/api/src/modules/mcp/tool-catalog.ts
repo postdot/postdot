@@ -88,7 +88,7 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
         operationId: 'createUserApiKey',
         confirm: true,
         guidance:
-            'Mints an API key bounded by the caller scopes and capabilities. Security notice: the plaintext token is returned once in the tool output. Transfer it securely and avoid exposing it in logs or prompts.',
+            'Mints an API key bounded by the caller scopes and capabilities. autonomy says how far it goes: drafts, asks (the default) or full; administration is a separate choice. Security notice: the plaintext token is returned once in the tool output. Transfer it securely and avoid exposing it in logs or prompts.',
     },
     {
         operationId: 'updateUserApiKey',
@@ -953,7 +953,7 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
     {
         operationId: 'browserStart',
         guidance:
-            'Starts the project browser page. Four sessions run per installation, two per project and two per person: beyond that the call answers 202 with a queue position and a ticket. Poll browserQueueStatus with that ticket until it reports ready or live, then start again, or cancel with cancelBrowserStart. An API key drives the page but never receives a frame and never takes control. Needs the Labs feature assistant-browser and an API key with browser:write for this project.',
+            'Starts the project browser page. Six sessions run per installation, two per project and two per person: beyond that the call answers 202 with a queue position and a ticket. Poll browserQueueStatus with that ticket until it reports ready or live, then start again, or cancel with cancelBrowserStart. An API key drives the page but never receives a frame and never takes control. Needs the Labs feature assistant-browser and an API key with browser:write for this project.',
     },
     {
         operationId: 'browserQueueStatus',
@@ -1309,18 +1309,23 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
     { operationId: 'rebasePublicationDraft' },
     { operationId: 'assessPublicationDraftAdoption' },
     { operationId: 'adoptPublicationDraftProfile' },
-    { operationId: 'submitPublicationForApproval' },
+    {
+        operationId: 'submitPublicationForApproval',
+        guidance:
+            'Asks for approval of a draft at a proposed time. The person this key acts for can approve it signed in to Postdot, unless their own posts need somebody else’s approval.',
+    },
     {
         operationId: 'approvePublicationRequest',
         confirm: true,
         guidance:
-            'Approves another member’s publication request so it can proceed to scheduling or dispatch. Nobody approves their own request: that is refused with self_approval_forbidden, and a member without approval rights is refused with approval_not_allowed.',
+            'Approves another member’s publication request so it can proceed to scheduling or dispatch. A request by the person this key acts for, or by one of their agents, is refused with self_approval_forbidden: they decide it themselves, signed in to Postdot. A member without approval rights is refused with approval_not_allowed.',
     },
     {
         operationId: 'rejectPublicationRequest',
         destructive: true,
         confirm: true,
-        guidance: 'Rejects another member’s publication request. Nobody decides their own request.',
+        guidance:
+            'Rejects another member’s publication request. A request by the person this key acts for, or by one of their agents, is theirs to decide, signed in to Postdot.',
     },
     {
         operationId: 'movePublication',
@@ -1365,11 +1370,14 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
     {
         operationId: 'publishManualPublication',
         openWorld: true,
+        confirm: true,
         guidance:
             'Marks a scheduled manual publication as published by a human, before its time too.',
     },
     {
         operationId: 'undoManualPublication',
+        openWorld: true,
+        confirm: true,
         guidance:
             'Withdraws a mistaken "published" record on a manual publication; it becomes due by hand again. Nothing is deleted at the destination.',
     },

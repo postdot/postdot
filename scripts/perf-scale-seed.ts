@@ -33,7 +33,7 @@ import { insertMany, mulberry32, pad, PERF_NOW, perfId, textFor, type Row } from
  * The seeded user can sign in over HTTP with SCALE_EMAIL / SCALE_PASSWORD,
  * which the API timing and Studio interaction scripts rely on.
  *
- * usage: perf-scale-seed.ts [--sqlite <path> | --postgres-url <url>] [--posts N]
+ * usage: perf-scale-seed.ts [--sqlite <path> | --postgres-url <url>] [--posts N | --large]
  * SQLite is the default engine; the path defaults to a file in the OS temp
  * directory. Pass --postgres-url to seed a local PostgreSQL instead.
  */
@@ -84,6 +84,7 @@ const analyticsProviders = new Set([
 ])
 
 export interface ScaleSeedOptions {
+    readonly large?: boolean
     readonly posts?: number
     readonly tags?: number
     readonly media?: number
@@ -117,18 +118,33 @@ export async function seedScaleDatabase(
     database: DatabaseHandle,
     options: ScaleSeedOptions = {}
 ): Promise<ScaleSeedResult> {
-    const postCount = options.posts ?? 5000
+    const large = options.large === true
+    const postCount = large ? 20000 : (options.posts ?? 5000)
+    const projects = Array.from({ length: large ? 20 : 1 }, (_, i) =>
+        i === 0 ? SCALE_PROJECT_ID : `scale-project-${i}`
+    )
+    // Interleave projects so each has both historical and upcoming work.
+    const projectFor = (i: number) =>
+        projects[!large || i % 2 === 0 ? 0 : 1 + (Math.floor(i / 2) % 19)]!
+    const channelProfiles = Array.from(
+        { length: large ? 5 : 1 },
+        () => SCALE_CHANNEL_PROFILES
+    ).flat()
+    const actorFor = (project: string) =>
+        project === SCALE_PROJECT_ID ? 'scale-actor' : `actor-${project}`
+    const tagFor = (project: string, tag: string) =>
+        project === SCALE_PROJECT_ID ? tag : `${project}-${tag}`
     const tagCount = options.tags ?? 50
-    const mediaCount = options.media ?? 2000
+    const mediaCount = large ? 10000 : (options.media ?? 2000)
     const rng = mulberry32(0x5ca1e_2026)
     const workspaceId = 'scale-workspace'
     const actorId = 'scale-actor'
     const workspaceActorId = 'scale-workspace-actor'
     const start = SCALE_NOW - SCALE_PAST_MS
-    const channelIds = SCALE_CHANNEL_PROFILES.map((_, i) => `scale-channel-${pad(i, 2)}`)
+    const channelIds = channelProfiles.map((_, i) => `scale-channel-${pad(i, 2)}`)
     const profileVersionIds = channelIds.map((_, i) => `scale-profile-${pad(i, 2)}`)
     const tagIds = Array.from({ length: tagCount }, (_, i) => `scale-tag-${pad(i, 2)}`)
-    const profiles = SCALE_CHANNEL_PROFILES.map(profileId => {
+    const profiles = channelProfiles.map(profileId => {
         const preset = builtInChannelProfilePresets.find(candidate => candidate.id === profileId)
         if (preset === undefined) throw new Error(`No built-in profile preset ${profileId}`)
         return preset.profile
@@ -155,7 +171,14 @@ export async function seedScaleDatabase(
             database,
             'projects',
             ['id', 'name', 'time_zone', 'workspace_id', 'created_at', 'updated_at'],
-            [[SCALE_PROJECT_ID, 'Scale Project', 'UTC', workspaceId, start, start]]
+            projects.map((id, i) => [
+                id,
+                i === 0 ? 'Scale Project' : `Project ${i}`,
+                'UTC',
+                workspaceId,
+                start,
+                start,
+            ])
         )
         await insertMany(
             database,
@@ -204,16 +227,14 @@ export async function seedScaleDatabase(
             database,
             'project_user_grants',
             ['id', 'project_id', 'user_id', 'role', 'created_at', 'updated_at'],
-            [
-                [
-                    `grant:${SCALE_SUBJECT_ID}`,
-                    SCALE_PROJECT_ID,
-                    SCALE_SUBJECT_ID,
-                    'owner',
-                    start,
-                    start,
-                ],
-            ]
+            projects.map(id => [
+                `grant:${SCALE_SUBJECT_ID}:${id}`,
+                id,
+                SCALE_SUBJECT_ID,
+                'owner',
+                start,
+                start,
+            ])
         )
         await insertMany(
             database,
@@ -230,9 +251,9 @@ export async function seedScaleDatabase(
                 'updated_at',
             ],
             [
-                [
-                    actorId,
-                    SCALE_PROJECT_ID,
+                ...projects.map(id => [
+                    actorFor(id),
+                    id,
                     null,
                     null,
                     'human',
@@ -240,7 +261,7 @@ export async function seedScaleDatabase(
                     'Scale User',
                     start,
                     start,
-                ],
+                ]),
                 [
                     workspaceActorId,
                     null,
@@ -272,12 +293,12 @@ export async function seedScaleDatabase(
             channelIds.map((channelId, i) => [
                 channelId,
                 workspaceId,
-                `${SCALE_CHANNEL_PROFILES[i]} desk`,
+                `${channelProfiles[i]} desk${large ? i : ''}`,
                 profileVersionIds[i]!,
                 'active',
                 null,
                 1,
-                SCALE_CHANNEL_PROFILES[i] === 'manual-message' ? 'manual' : 'automatic',
+                channelProfiles[i] === 'manual-message' ? 'manual' : 'automatic',
                 start,
                 start,
             ])
@@ -332,17 +353,19 @@ export async function seedScaleDatabase(
                 'detached_at',
                 'revision',
             ],
-            channelIds.map(channelId => [
-                SCALE_PROJECT_ID,
-                channelId,
-                workspaceId,
-                'active',
-                'explicit',
-                workspaceActorId,
-                start,
-                null,
-                1,
-            ])
+            projects.flatMap(id =>
+                channelIds.map(channelId => [
+                    id,
+                    channelId,
+                    workspaceId,
+                    'active',
+                    'explicit',
+                    workspaceActorId,
+                    start,
+                    null,
+                    1,
+                ])
+            )
         )
         await insertMany(
             database,
@@ -364,16 +387,18 @@ export async function seedScaleDatabase(
                 'created_at',
                 'updated_at',
             ],
-            tagIds.map((tagId, i) => [
-                tagId,
-                SCALE_PROJECT_ID,
-                `Tag ${pad(i, 2)}`,
-                `tag ${pad(i, 2)}`,
-                'active',
-                null,
-                start,
-                start,
-            ])
+            projects.flatMap(id =>
+                tagIds.map((tagId, i) => [
+                    tagFor(id, tagId),
+                    id,
+                    `Tag ${pad(i, 2)}`,
+                    `tag ${pad(i, 2)}`,
+                    'active',
+                    null,
+                    start,
+                    start,
+                ])
+            )
         )
 
         const postRows: Row[] = []
@@ -393,25 +418,34 @@ export async function seedScaleDatabase(
                 mediaRoll < 0.3
                     ? [
                           {
-                              assetId: assetIds[Math.floor(rng() * mediaCount)]!,
+                              assetId:
+                                  assetIds[
+                                      large ? i % mediaCount : Math.floor(rng() * mediaCount)
+                                  ]!,
                               accessibilityText: `Cover card for post ${i}`,
                           },
                       ]
                     : mediaRoll < 0.36
                       ? [
                             {
-                                assetId: assetIds[Math.floor(rng() * mediaCount)]!,
+                                assetId:
+                                    assetIds[
+                                        large ? i % mediaCount : Math.floor(rng() * mediaCount)
+                                    ]!,
                                 accessibilityText: `Cover card for post ${i}`,
                             },
                             {
-                                assetId: assetIds[Math.floor(rng() * mediaCount)]!,
+                                assetId:
+                                    assetIds[
+                                        large ? i % mediaCount : Math.floor(rng() * mediaCount)
+                                    ]!,
                                 accessibilityText: `Second image for post ${i}`,
                             },
                         ]
                       : []
             postRows.push([
                 postId,
-                SCALE_PROJECT_ID,
+                projectFor(i),
                 `Post ${pad(i, 6)}`,
                 JSON.stringify({
                     headline: `Post ${pad(i, 6)}`,
@@ -419,7 +453,7 @@ export async function seedScaleDatabase(
                     media,
                 }),
                 1,
-                actorId,
+                actorFor(projectFor(i)),
                 created,
                 created + Math.floor(rng() * 3_600_000),
                 null,
@@ -464,10 +498,10 @@ export async function seedScaleDatabase(
         const stateFor = (scheduledAt: number | null, roll: number): string => {
             if (scheduledAt === null) return 'draft'
             if (scheduledAt < SCALE_NOW - 45 * 86_400_000) {
-                if (roll < 0.72) return 'published'
-                if (roll < 0.81) return 'failed'
-                if (roll < 0.9) return 'cancelled'
-                if (roll < 0.94) return 'ambiguous'
+                if (roll < (large ? 0.88 : 0.72)) return 'published'
+                if (roll < (large ? 0.94 : 0.81)) return 'failed'
+                if (roll < (large ? 0.96 : 0.9)) return 'cancelled'
+                if (roll < (large ? 0.98 : 0.94)) return 'ambiguous'
                 return 'draft'
             }
             if (scheduledAt < SCALE_NOW) {
@@ -487,19 +521,23 @@ export async function seedScaleDatabase(
 
         for (let i = 0; i < postCount; i += 1) {
             const created = postCreated[i]!
-            const channelSlots = [i % channelCount, (i + 5) % channelCount, (i + 7) % channelCount]
+            const channelSlots = [
+                i % channelCount,
+                (i + 5) % channelCount,
+                (i + 7) % channelCount,
+            ].slice(0, large ? 2 : 3)
             const postBody = textFor(rng, i)
             for (const slot of channelSlots) {
                 const publicationId = perfId(rng)
                 publicationIndex += 1
                 const channelId = channelIds[slot]!
                 const profileVersionId = profileVersionIds[slot]!
-                const profileId = SCALE_CHANNEL_PROFILES[slot]!
+                const profileId = channelProfiles[slot]!
                 const deliveryMode =
                     profileId === 'manual-message' ? 'manual' : rng() < 0.3 ? 'manual' : 'automatic'
                 // Drafts stay undated; every other state draws a scheduled time
                 // between the post's creation and the ahead boundary.
-                const dated = rng() > 0.18
+                const dated = rng() > (large ? 0.01 : 0.18)
                 const scheduledAt = dated
                     ? created + Math.floor(rng() * (futureBoundary - created))
                     : null
@@ -515,7 +553,7 @@ export async function seedScaleDatabase(
                 const reviewState = rng() < 0.08 ? 'review_required' : 'compatible'
                 publicationRows.push([
                     publicationId,
-                    SCALE_PROJECT_ID,
+                    projectFor(i),
                     postIds[i]!,
                     channelId,
                     revisionId,
@@ -529,10 +567,10 @@ export async function seedScaleDatabase(
                     state === 'failed' || state === 'ambiguous'
                         ? 'provider rejected the request'
                         : null,
-                    actorId,
-                    finalScheduledAt === null ? null : actorId,
-                    actorId,
-                    state === 'published' ? actorId : null,
+                    actorFor(projectFor(i)),
+                    finalScheduledAt === null ? null : actorFor(projectFor(i)),
+                    actorFor(projectFor(i)),
+                    state === 'published' ? actorFor(projectFor(i)) : null,
                     profileVersionId,
                     '[]',
                     created,
@@ -541,7 +579,7 @@ export async function seedScaleDatabase(
                 const contentJson = JSON.stringify({ body: postBody })
                 draftRows.push([
                     `scale-draft-${pad(publicationIndex, 6)}`,
-                    SCALE_PROJECT_ID,
+                    projectFor(i),
                     publicationId,
                     profileVersionId,
                     1,
@@ -554,14 +592,14 @@ export async function seedScaleDatabase(
                     '[]',
                     null,
                     1,
-                    actorId,
+                    actorFor(projectFor(i)),
                     created,
                     updated + Math.floor(rng() * 3_600_000),
                 ])
                 if (revisionId !== null) {
                     revisionRows.push([
                         revisionId,
-                        SCALE_PROJECT_ID,
+                        projectFor(i),
                         publicationId,
                         1,
                         profileVersionId,
@@ -573,7 +611,7 @@ export async function seedScaleDatabase(
                         profiles[slot]!.profileHash,
                         profiles[slot]!.schemaHash,
                         '[]',
-                        actorId,
+                        actorFor(projectFor(i)),
                         created + 60_000,
                     ])
                 }
@@ -583,18 +621,18 @@ export async function seedScaleDatabase(
                 while (chosenTags.size < tagTotal) chosenTags.add(Math.floor(rng() * tagCount))
                 for (const tagIndex of chosenTags) {
                     publicationTagRows.push([
-                        SCALE_PROJECT_ID,
+                        projectFor(i),
                         publicationId,
-                        tagIds[tagIndex]!,
+                        tagFor(projectFor(i), tagIds[tagIndex]!),
                         created,
                     ])
                 }
                 const auditMeta = JSON.stringify({ channelId, deliveryMode })
                 auditRows.push([
                     `scale-audit-${pad(auditRows.length, 7)}`,
-                    SCALE_PROJECT_ID,
+                    projectFor(i),
                     null,
-                    actorId,
+                    actorFor(projectFor(i)),
                     'publication.created',
                     'publication',
                     publicationId,
@@ -614,9 +652,9 @@ export async function seedScaleDatabase(
                     const at = (publishedAt ?? finalScheduledAt ?? created) + 600_000
                     auditRows.push([
                         `scale-audit-${pad(auditRows.length, 7)}`,
-                        SCALE_PROJECT_ID,
+                        projectFor(i),
                         null,
-                        actorId,
+                        actorFor(projectFor(i)),
                         action,
                         'publication',
                         publicationId,
@@ -628,9 +666,9 @@ export async function seedScaleDatabase(
                     ])
                     auditRows.push([
                         `scale-audit-${pad(auditRows.length, 7)}`,
-                        SCALE_PROJECT_ID,
+                        projectFor(i),
                         null,
-                        actorId,
+                        actorFor(projectFor(i)),
                         'publication.execution.claimed',
                         'publication',
                         publicationId,
@@ -648,9 +686,9 @@ export async function seedScaleDatabase(
                     if (state === 'published') {
                         auditRows.push([
                             `scale-audit-${pad(auditRows.length, 7)}`,
-                            SCALE_PROJECT_ID,
+                            projectFor(i),
                             null,
-                            actorId,
+                            actorFor(projectFor(i)),
                             'publication.execution.succeeded',
                             'publication',
                             publicationId,
@@ -662,11 +700,12 @@ export async function seedScaleDatabase(
                         ])
                     }
                 }
+                if (large) auditRows.length = i + 1
                 const runAt = finalScheduledAt ?? created
                 if (state === 'scheduled' || state === 'ready' || state === 'publishing') {
                     jobRows.push([
                         `scale-job-${publicationId}`,
-                        SCALE_PROJECT_ID,
+                        projectFor(i),
                         publicationId,
                         'pending',
                         runAt,
@@ -698,13 +737,13 @@ export async function seedScaleDatabase(
                     const startedAt = completedAt - 300_000
                     jobRows.push([
                         jobId,
-                        SCALE_PROJECT_ID,
+                        projectFor(i),
                         publicationId,
                         'succeeded',
                         runAt,
                         1,
                         null,
-                        actorId,
+                        actorFor(projectFor(i)),
                         claimedAt,
                         null,
                         startedAt,
@@ -717,7 +756,7 @@ export async function seedScaleDatabase(
                     const executionRevisionId = perfId(rng)
                     executionRevisionRows.push([
                         executionRevisionId,
-                        SCALE_PROJECT_ID,
+                        projectFor(i),
                         jobId,
                         publicationId,
                         revisionId,
@@ -734,7 +773,7 @@ export async function seedScaleDatabase(
                     const messageCount = 2 + Math.floor(rng() * 3)
                     for (let position = 0; position < messageCount; position += 1) {
                         threadMessageRows.push([
-                            SCALE_PROJECT_ID,
+                            projectFor(i),
                             executionRevisionId,
                             position,
                             'confirmed',
@@ -749,7 +788,11 @@ export async function seedScaleDatabase(
                     editorPublicationId = publicationId
                 }
                 if (state === 'published' && rng() < 0.5) {
-                    const commentTotal = rng() < 0.7 ? 1 : 2
+                    const commentTotal = large
+                        ? Number(commentRows.length < 5000)
+                        : rng() < 0.7
+                          ? 1
+                          : 2
                     for (let c = 0; c < commentTotal; c += 1) {
                         const uri = `at://scale.example/${publicationId}/comment-${c}`
                         const commentedAt =
@@ -757,7 +800,7 @@ export async function seedScaleDatabase(
                             3_600_000 * (c + 1) +
                             Math.floor(rng() * 86_400_000)
                         commentRows.push([
-                            SCALE_PROJECT_ID,
+                            projectFor(i),
                             publicationId,
                             uri,
                             null,
@@ -772,9 +815,9 @@ export async function seedScaleDatabase(
                         if (rng() < 0.3) {
                             replyRows.push([
                                 `scale-reply-${pad(replyRows.length, 6)}`,
-                                SCALE_PROJECT_ID,
+                                projectFor(i),
                                 publicationId,
-                                actorId,
+                                actorFor(projectFor(i)),
                                 uri,
                                 uri,
                                 'Thanks for reading.',
@@ -811,7 +854,7 @@ export async function seedScaleDatabase(
                         for (const metric of metrics) {
                             analyticsRows.push([
                                 perfId(rng),
-                                SCALE_PROJECT_ID,
+                                projectFor(i),
                                 profileId,
                                 'content',
                                 `scale-external-${publicationId}`,
@@ -851,7 +894,7 @@ export async function seedScaleDatabase(
             const assetId = assetIds[i]!
             mediaAssetRows.push([
                 assetId,
-                SCALE_PROJECT_ID,
+                projectFor(i),
                 `${kind.family}-${pad(i, 5)}.${kind.extension}`,
                 rng() < 0.5 ? `Accessibility note ${i}` : null,
                 'ready',
@@ -860,13 +903,13 @@ export async function seedScaleDatabase(
                 null,
                 null,
                 null,
-                actorId,
+                actorFor(projectFor(i)),
                 created,
                 created,
             ])
             mediaRepresentationRows.push([
                 `${assetId}-original`,
-                SCALE_PROJECT_ID,
+                projectFor(i),
                 assetId,
                 'original',
                 null,
@@ -1192,7 +1235,7 @@ export async function seedScaleDatabase(
             counts: {
                 posts: postCount,
                 publications: publicationRows.length,
-                tags: tagCount,
+                tags: tagCount * projects.length,
                 media: mediaCount,
                 comments: commentRows.length,
                 threadMessages: threadMessageRows.length,
@@ -1215,7 +1258,7 @@ if (import.meta.main) {
     const posts = Number(flagValue(args, '--posts') ?? 5000)
     if (sqlitePath !== undefined && postgresUrl !== undefined) {
         throw new Error(
-            'usage: perf-scale-seed.ts [--sqlite <path> | --postgres-url <url>] [--posts N]'
+            'usage: perf-scale-seed.ts [--sqlite <path> | --postgres-url <url>] [--posts N | --large]'
         )
     }
     const opened =
@@ -1231,7 +1274,7 @@ if (import.meta.main) {
     try {
         const started = performance.now()
         await runMigrations(database)
-        const result = await seedScaleDatabase(database, { posts })
+        const result = await seedScaleDatabase(database, { posts, large: args.includes('--large') })
         console.log(
             JSON.stringify(
                 {

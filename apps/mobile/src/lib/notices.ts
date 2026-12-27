@@ -11,6 +11,7 @@ const titles: Readonly<Record<string, StudioMessageKey>> = {
     'Publication reconciled as delivered': studioKey('notification_reconciled_delivered_title'),
     'Publication reconciled as failed': studioKey('notification_reconciled_failed_title'),
     'Client approved the post': studioKey('notification_client_approved_title'),
+    'Post not published, too late': studioKey('post_late_title'),
     'Client requested changes': studioKey('notification_client_changes_title'),
 }
 

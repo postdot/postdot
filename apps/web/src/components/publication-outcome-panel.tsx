@@ -225,7 +225,7 @@ export function PublicationOutcomePanel({
                               : m.publication_outcome_mark_failed()}
                     </Button>
                 </div>
-                {error ? <p className="text-sm text-destructive">{error}</p> : null}
+                {error ? <p className="text-sm text-destructive-foreground">{error}</p> : null}
             </div>
         </Alert>
     )

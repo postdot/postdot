@@ -315,7 +315,7 @@ function VideoRetention({
                 </p>
             )}
             {update.isError ? (
-                <p role="alert" className="text-sm text-destructive">
+                <p role="alert" className="text-sm text-destructive-foreground">
                     {m.media_video_retention_error()}
                 </p>
             ) : null}

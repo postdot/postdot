@@ -765,6 +765,7 @@ function parseArguments(arguments_: readonly string[]): SelectorArguments {
 }
 
 const MAILPIT_ONLY_SPEC = 'e2e/access-219-password-reset.spec.ts'
+const EXTENSION_SPEC = 'e2e/extension.spec.ts'
 
 function report(
     resolution: AffectedResolution,
@@ -807,6 +808,11 @@ function report(
     if (resolution.scenarios.some(scenario => scenario.spec === MAILPIT_ONLY_SPEC)) {
         lines_.push(
             'Note: the password-reset scenario needs the Mailpit harness; add bun run test:e2e:password-reset.'
+        )
+    }
+    if (resolution.scenarios.some(scenario => scenario.spec === EXTENSION_SPEC)) {
+        lines_.push(
+            'Note: the extension scenario needs the full Chromium; add bun run test:e2e:extension.'
         )
     }
     lines_.push(

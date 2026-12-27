@@ -422,7 +422,12 @@ async function buildRequestUrl(
         segments.push(normalized)
     }
 
-    const url = new URL(`/${segments.map(encodeURIComponent).join('/')}`, endpoint)
+    const basePath = endpoint.pathname.replace(/\/+$/, '')
+    const requestPath =
+        segments.length === 0
+            ? basePath || '/'
+            : `${basePath}/${segments.map(encodeURIComponent).join('/')}`
+    const url = new URL(requestPath, endpoint.origin)
     if (request.query !== undefined) {
         for (const [name, expression] of Object.entries(request.query)) {
             const value = await evaluateExpression(expression, scope, media)

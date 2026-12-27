@@ -7,6 +7,7 @@ import * as React from 'react'
 import { cn } from '../lib/utils'
 import { Button } from './button'
 import { DialogCloseLabel } from './dialog-close-label'
+import { RememberOpener, resolveOpenerFocus } from './opener-focus'
 
 /**
  * One dialog specification (ADR-103 §2, audit S10). A dialog is a scrim, a panel
@@ -60,20 +61,6 @@ function DialogOverlay({ className, ...props }: DialogPrimitive.Backdrop.Props) 
     )
 }
 
-/**
- * Reads, while the panel first renders, what had the focus. A field with
- * `autoFocus` takes the focus as the panel is inserted, before the primitive
- * looks at where it came from: the primitive then remembers that field, which
- * is gone when the dialog closes, and the focus fell back to the page.
- */
-function RememberOpener({ opener }: { opener: React.RefObject<Element | null> }) {
-    const [focused] = React.useState(() => document.activeElement)
-    React.useLayoutEffect(() => {
-        opener.current = focused
-    }, [focused, opener])
-    return null
-}
-
 function DialogContent({
     className,
     children,
@@ -108,15 +95,7 @@ function DialogContent({
     )
 
     function returnToOpener() {
-        const active = document.activeElement
-        // Something else took the focus while the dialog was closing: leave it there.
-        if (active !== null && active !== document.body && !panel.current?.contains(active)) {
-            return false
-        }
-        const element = opener.current
-        return element instanceof HTMLElement && element !== document.body && element.isConnected
-            ? element
-            : true
+        return resolveOpenerFocus(panel.current, opener.current)
     }
 
     return (

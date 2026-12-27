@@ -19,6 +19,7 @@ import {
 import { errorResponse } from '../../modules/projects/models'
 import type { PublisherRuntime } from '../../modules/publishers/runtime'
 import type { AuthenticatedElysia } from '../../plugins/auth'
+import { hasUnsupportedEndpointPath } from '../endpoint-url'
 import { pixelfedConnectionBody, pixelfedConnectionResponse } from './models'
 
 export function registerPixelfedPublisherRoutes<const Routes extends Record<string, unknown>>(
@@ -104,6 +105,15 @@ export function registerPixelfedPublisherRoutes<const Routes extends Record<stri
             try {
                 instanceUrl = normalizePixelfedInstanceUrl(body.instanceUrl)
             } catch {
+                if (hasUnsupportedEndpointPath(body.instanceUrl, normalizePixelfedInstanceUrl)) {
+                    return status(400, {
+                        error: {
+                            code: 'endpoint_path_not_supported',
+                            message:
+                                'Pixelfed does not support a path in the server URL; enter only the site origin',
+                        },
+                    })
+                }
                 return status(400, {
                     error: {
                         code: 'invalid_instance_url',

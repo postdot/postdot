@@ -235,9 +235,10 @@ export function UsageGallery({
                 <Link href={localizePath('/docs/reference', locale)}>HTTP API</Link> ·{' '}
                 <Link href={localizePath('/docs/mcp', locale)}>MCP</Link> ·{' '}
                 <Link href={localizePath('/docs/n8n', locale)}>n8n</Link> ·{' '}
-                <a href="https://github.com/postdot/postdot/tree/main/skills">Agent skills</a>
+                <a href="https://github.com/postdot/postdot/tree/main/skills">Agent skills</a> ·{' '}
+                <Link href={localizePath('/docs/mobile-app', locale)}>{copy.mobile.title}</Link>
                 <br />
-                {copy.note.mobilePlanned}
+                {copy.note.mobileNote}
             </p>
         </section>
     )
@@ -289,8 +290,8 @@ function MobileCard({ copy }: { copy: SiteCopy['usage'] }) {
     return (
         <article ref={ref} className="usage-mobile usage-small" data-state={state} {...hover}>
             <div className="usage-small-heading">
-                <span className="usage-status" data-status="future">
-                    {copy.future}
+                <span className="usage-status" data-status="available">
+                    {copy.available}
                 </span>
                 <h3>{copy.mobile.title}</h3>
                 <p>{copy.mobile.description}</p>

@@ -3,8 +3,8 @@ import { randomUUID } from 'node:crypto'
 /**
  * The browser start queue (SPEC-022 PR 5).
  *
- * Four live browser sessions per installation, two per project, two per person,
- * sixteen waiting, thirty seconds at most. A person who asks for a fifth
+ * Six live browser sessions per installation, two per project, two per person,
+ * sixteen waiting, thirty seconds at most. A person who asks for a seventh
  * browser waits with a position instead of meeting a spinner or a bare error,
  * and can cancel: the request leaves the queue, nothing starts.
  *
@@ -19,7 +19,7 @@ import { randomUUID } from 'node:crypto'
 
 export const browserQueueLimits = {
     /** Live sessions in this installation. */
-    maxLive: 4,
+    maxLive: 6,
     /** Live sessions for one project. */
     maxLivePerProject: 2,
     /** Live sessions for one person, across projects. */

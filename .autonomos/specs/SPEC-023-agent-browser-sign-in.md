@@ -128,6 +128,9 @@ project picker. Rules:
   "let it publish for you" (`publication:dispatch`), matching the quick-start
   dialog. A client that requests more (for example `instance:admin`) simply
   receives less; the granted scopes are returned in the token response.
+  Two later corrections: a client that requests `publication:dispatch` still
+  receives it only from the switch, and `media:manage` is granted to a client
+  that requests it by name, without being advertised (SPEC-031).
 - Projects start unselected; approving requires at least one project the
   person can access. Approve redirects to the client with a code and the
   original `state`; deny redirects with `access_denied`, or shows a plain
@@ -221,6 +224,7 @@ present browser sign-in first and the API key second.
   built-in CLI client and well-known brands) cannot be registered.
 - Tokens are issued for one RFC 8707 resource: the MCP endpoint by default,
   or the whole API when the client explicitly requests the issuer origin.
+  The built-in CLI client names no resource and receives the whole API.
   An MCP-scoped token authenticates MCP dispatch only, never direct REST
   calls. Foreign resources are refused at authorize and token time, and the
   authorization response carries `iss` (RFC 9207).

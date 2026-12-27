@@ -49,6 +49,11 @@ export function errorFrom(status: number, value: unknown) {
         envelope?.value !== null && typeof envelope?.value === 'object'
             ? (envelope.value as Record<string, unknown>)
             : envelope
+    // Eden wraps a rejected browser fetch in a synthetic 503. A real HTTP
+    // response cannot carry a TypeError object in its JSON body.
+    if (status === 503 && payload instanceof TypeError) {
+        return new ApiError(status, 'network_error', '')
+    }
     const details =
         payload?.error !== null && typeof payload?.error === 'object'
             ? (payload.error as Record<string, unknown>)
@@ -176,6 +181,8 @@ function channelLifecycleBlockerLabel(blocker: string): string {
 
 function apiErrorMessage(code: string): string | null {
     switch (code) {
+        case 'network_error':
+            return m.api_request_failed()
         case 'destination_changed':
             return m.publication_remote_removal_destination_changed()
         case 'stale_impact':
@@ -247,17 +254,28 @@ function apiErrorMessage(code: string): string | null {
             return m.api_credential_exists()
         case 'invalid_connection':
             return m.api_invalid_connection()
+        case 'endpoint_path_not_supported':
+            return m.api_endpoint_path_not_supported()
+        case 'invalid_endpoint_url':
+        case 'invalid_site_url':
+        case 'invalid_instance_url':
+        case 'invalid_homeserver_url':
+            return m.api_invalid_endpoint_url()
+        case 'invalid_authentication':
+            return m.api_invalid_authentication()
         case 'invalid_provider_application':
             return m.api_invalid_provider_application()
         case 'invalid_destination':
             return m.api_invalid_destination()
         case 'invalid_token':
+        case 'invalid_access_token':
             return m.api_invalid_token()
         case 'invalid_bootstrap_token':
             return m.auth_setup_invalid_bootstrap_token()
         case 'already_claimed':
             return m.auth_setup_unavailable()
         case 'invalid_api_key':
+        case 'invalid_admin_api_key':
             return m.api_invalid_api_key()
         case 'invalid_instance':
             return m.api_invalid_instance()

@@ -4,6 +4,7 @@ import {
     requireSameProject,
     requireTimestamp,
 } from './invariants'
+import { isLatePost } from './late-posts'
 import type { Actor, Job, JobState, Publication, PublicationState, Timestamp } from './model'
 
 export const publicationTransitions: Readonly<
@@ -127,7 +128,9 @@ export function reschedulePublication(
     actor: Actor,
     now: Timestamp
 ): Publication {
-    if (publication.state !== 'scheduled' && publication.state !== 'planned') {
+    // A post that missed its time never left: a new time puts it back on the calendar.
+    const late = isLatePost(publication)
+    if (publication.state !== 'scheduled' && publication.state !== 'planned' && !late) {
         throw new DomainInvariantError(
             'invalid_transition',
             `Cannot reschedule a ${publication.state} publication`
@@ -144,6 +147,7 @@ export function reschedulePublication(
 
     return {
         ...publication,
+        ...(late ? { state: 'scheduled' as const, errorMessage: null } : {}),
         scheduledAt: nextScheduledAt,
         scheduledByActorId: actor.id,
         stateChangedByActorId: actor.id,

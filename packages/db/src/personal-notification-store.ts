@@ -25,6 +25,10 @@ import { defineTransaction } from './client'
 import { createEventJournalStore, parseEventJournalCursor } from './event-journal-store'
 import { parseSourceContent } from './manual-store/content-codec'
 import { summarizeSourceExcerpt } from './manual-store/mappers'
+import {
+    createProjectMemberApprovalPolicyReader,
+    decidesOwnAgents,
+} from './manual-store/project-approval-policy'
 import type { NotificationDestinationSecretCipher } from './notification-destination-secret-crypto'
 
 const projectionName = 'personal-notification-delivery-v1'
@@ -83,6 +87,8 @@ export interface PersonalNotificationContext {
     readonly decision?: PublicationReviewLinkDecision | null
     /** Which repair a connection alert asks for: a new grant, or a channel that keeps failing. */
     readonly attention?: ConnectionAttentionKind | null
+    /** The post did not fail: its time had passed by too much (SPEC-033). */
+    readonly late?: boolean
 }
 
 export interface PersonalNotificationDelivery extends ExternalEffectWork {
@@ -711,6 +717,7 @@ export function createPersonalNotificationStore(
         return byUser
     }
 
+    const loadApprovalPolicy = createProjectMemberApprovalPolicyReader(database)
     const projectTransaction = defineTransaction(
         database,
         async (projectId: string, limit: number): Promise<PersonalNotificationProjectionResult> => {
@@ -744,7 +751,13 @@ export function createPersonalNotificationStore(
                 if (eventKind === 'approval_waiting') {
                     const requester =
                         (await loadActorUserStatement.get(projectId, event.actorId))?.userId ?? null
-                    recipients = recipientIds.filter(userId => userId !== requester)
+                    const theirAgentAsked =
+                        requester !== null &&
+                        event.via !== null &&
+                        decidesOwnAgents(await loadApprovalPolicy(projectId, requester))
+                    recipients = theirAgentAsked
+                        ? recipientIds
+                        : recipientIds.filter(userId => userId !== requester)
                 }
                 if (eventKind === 'client_review_decided') {
                     // The member who shared the link and the post's author, once when they are the
@@ -817,6 +830,7 @@ export function createPersonalNotificationStore(
                             ? null
                             : displayPostTitle(context),
                     channelName,
+                    ...(event.name === 'publication.late' ? { late: true } : {}),
                     ...(eventKind === 'client_review_decided'
                         ? {
                               reviewer: payloadText(event.payload.reviewerName),

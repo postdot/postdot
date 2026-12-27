@@ -1,6 +1,7 @@
 import { BACKUP_FAILED_NOTIFICATION_TITLE } from '@postdot/core'
 
 import type { DatabaseHandle } from './client'
+import { jsonExtractTextSql } from './sql/dialect'
 
 export const backupKeepCounts = [7, 14, 30] as const
 export type BackupKeepCount = (typeof backupKeepCounts)[number]
@@ -108,6 +109,12 @@ export function createInstallationBackupStore(
         select ${eventColumns} from installation_events
         order by occurred_at desc, id desc limit ?1
     `)
+    const automaticAttempt = sql.statement<{ readonly at: number }>(`
+        select occurred_at as "at" from installation_events
+        where action in ('backup.created', 'backup.failed')
+          and ${jsonExtractTextSql(sql.dialect, 'payload_json', ['origin'])} = 'automatic'
+        order by occurred_at desc, id desc limit 1
+    `)
     const lastEvent = sql.statement<EventRow>(`
         select ${eventColumns} from installation_events
         where action = ?1 or action = ?2
@@ -184,6 +191,10 @@ export function createInstallationBackupStore(
 
         async listEvents(limit: number): Promise<readonly InstallationEvent[]> {
             return (await listEvents.all(limit)).map(toEvent)
+        },
+
+        async lastAutomaticAttempt(): Promise<number | null> {
+            return (await automaticAttempt.get())?.at ?? null
         },
 
         async lastEvent(

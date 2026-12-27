@@ -781,7 +781,8 @@ describe('confirmed publisher destination', () => {
                 requiresConfirmation: true,
             })
             expect(await f.claim()).toBeNull()
-            expect(await f.workflow.getNextEventAt()).toBeNull()
+            // Only the late limit still watches it.
+            expect(await f.workflow.getNextEventAt()).toBeGreaterThan(now)
             await expect(f.confirm(0)).rejects.toThrow()
             expect((await f.confirm()).requiresConfirmation).toBe(false)
             const job = (await f.claim())!

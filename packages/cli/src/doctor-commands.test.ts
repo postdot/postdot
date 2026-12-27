@@ -124,7 +124,7 @@ test('doctor reports four passing checks in order and exits clean', async () => 
         expect(stdout).toContain('Server     reachable (Postdot 0.2.0)')
         expect(stdout).toContain('Version    server 0.2.0, CLI supports 0.2.0 and later')
         expect(stdout).toContain(
-            'Key        API key Deploy, all projects, 5 actions (project:read, project:manage, publication:manage, media:manage, ...)'
+            'Key        API key Deploy, all projects, prepares and asks, 5 actions (project:read, project:manage, publication:manage, media:manage, ...)'
         )
         expect(stdout).toContain('Read call  3 projects reachable')
         expect(stdout).toContain('All 4 checks passed.')
@@ -287,19 +287,31 @@ test('doctor names a refused capability instead of a bad key', async () => {
     )
 })
 
-test('doctor names an installation administrator', async () => {
-    await withDoctor(
-        url =>
-            url.pathname === '/api/access/key'
-                ? jsonResponse({ ...accessKeyGrant, isInstanceAdmin: true })
-                : healthyRoutes(url),
-        async harness => {
-            const { stdout, failure } = await harness.run(['doctor'])
-
-            expect(failure).toBeNull()
-            expect(stdout).toContain(', installation administrator')
-            expect(stdout).not.toContain('instance administrator')
-        }
+test('doctor tells what the key itself may do, not what its owner may do', async () => {
+    const told = async (grant: Record<string, unknown>) => {
+        let shown = ''
+        await withDoctor(
+            url =>
+                url.pathname === '/api/access/key'
+                    ? jsonResponse({ ...accessKeyGrant, isInstanceAdmin: true, ...grant })
+                    : healthyRoutes(url),
+            async harness => {
+                const { stdout, failure } = await harness.run(['doctor'])
+                expect(failure).toBeNull()
+                shown = stdout
+            }
+        )
+        return shown
+    }
+    // Servers before 0.14 answer with the role of the owner.
+    const limited = await told({ actionAccess: ['project:read', 'publication:manage'] })
+    expect(limited).toContain('prepares and asks')
+    expect(limited).not.toContain('administer')
+    expect(await told({ actionAccess: 'all', projectAccess: ['project-1'] })).not.toContain(
+        'can administer'
+    )
+    expect(await told({ actionAccess: 'all', projectAccess: 'all' })).toContain(
+        'plans and publishes, with administration, all actions, can administer the installation'
     )
 })
 

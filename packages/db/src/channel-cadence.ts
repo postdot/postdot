@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 
 import { DomainInvariantError } from '@postdot/core'
 
+import { createAuditEventWriter } from './acting-through'
 import { defineTransaction, recordDatabaseCommitProject, type DatabaseHandle } from './client'
 import { scalarMaxSql } from './sql/dialect'
 import type { SqlDialect } from './sql/port'
@@ -167,22 +168,21 @@ export function createChannelCadenceStore(database: DatabaseHandle) {
                         input.actorId,
                         input.now
                     )
-                await sql
-                    .statement(`insert into audit_events (id,project_id,actor_id,action,entity_type,entity_id,metadata_json,created_at)
-                values (?,?,?,'publication.cadence_spacing_overridden','publication',?,?,?)`)
-                    .run(
-                        crypto.randomUUID(),
-                        input.projectId,
-                        input.actorId,
-                        input.publicationId,
-                        JSON.stringify({
-                            rule: 'minimum_interval',
-                            rulesRevision: rules.revision,
-                            scheduledAt: current.scheduledAt,
-                            eligibleAt: current.eligibleAt,
-                        }),
-                        input.now
-                    )
+                await createAuditEventWriter(sql).run(
+                    crypto.randomUUID(),
+                    input.projectId,
+                    input.actorId,
+                    'publication.cadence_spacing_overridden',
+                    'publication',
+                    input.publicationId,
+                    JSON.stringify({
+                        rule: 'minimum_interval',
+                        rulesRevision: rules.revision,
+                        scheduledAt: current.scheduledAt,
+                        eligibleAt: current.eligibleAt,
+                    }),
+                    input.now
+                )
                 recordDatabaseCommitProject(database, input.projectId)
                 return timing(input.projectId, input.publicationId)
             }
@@ -315,24 +315,23 @@ export function createChannelCadenceStore(database: DatabaseHandle) {
                 })
                 if (confirmation !== input.confirmation)
                     throw new CadenceConflictError(confirmation, warnings)
-                await sql
-                    .statement(`insert into audit_events (id,project_id,actor_id,action,entity_type,entity_id,metadata_json,created_at)
-                values (?,?,?,'publication.cadence_confirmed','channel',?,?,?)`)
-                    .run(
-                        crypto.randomUUID(),
-                        input.projectId,
-                        input.actorId,
-                        warnings[0]!.channelId,
-                        JSON.stringify({
-                            confirmation,
-                            warnings,
-                            candidates: input.candidates.map(c => ({
-                                ...c,
-                                id: c.actualId ?? c.id,
-                            })),
-                        }),
-                        input.now
-                    )
+                await createAuditEventWriter(sql).run(
+                    crypto.randomUUID(),
+                    input.projectId,
+                    input.actorId,
+                    'publication.cadence_confirmed',
+                    'channel',
+                    warnings[0]!.channelId,
+                    JSON.stringify({
+                        confirmation,
+                        warnings,
+                        candidates: input.candidates.map(c => ({
+                            ...c,
+                            id: c.actualId ?? c.id,
+                        })),
+                    }),
+                    input.now
+                )
             }, 'immediate')
         },
         async eligibleAt(publicationId: string, runAt: number): Promise<number> {

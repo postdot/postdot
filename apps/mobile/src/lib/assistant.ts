@@ -232,9 +232,16 @@ export function readSharedApproval(snapshot: string | null): SharedApprovalView 
         })
     }
     const post = typeof record.post === 'object' && record.post !== null ? record.post : null
-    const summaryLines = Array.isArray(record.summaryLines)
-        ? record.summaryLines.filter((line): line is string => typeof line === 'string').slice(0, 6)
-        : []
+    // An action in a browser: what it does, the control it presses, the site it is on.
+    const browser = (record.browserSubmit ?? {}) as Record<string, unknown>
+    const summaryLines = [
+        browser.summary,
+        browser.targetLabel,
+        browser.origin,
+        ...(Array.isArray(record.summaryLines) ? record.summaryLines : []),
+    ]
+        .filter((line): line is string => typeof line === 'string' && line !== '')
+        .slice(0, 6)
     return {
         projectName,
         timeZone: typeof projectRecord.timeZone === 'string' ? projectRecord.timeZone : 'UTC',

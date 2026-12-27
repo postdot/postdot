@@ -1,3 +1,4 @@
+import { isLatePost } from '@postdot/core'
 import {
     canSharePublicationForReview,
     detectStructuredText,
@@ -47,6 +48,7 @@ import { PublicationBulkScheduleDialog } from '@/components/publication-bulk-sch
 import { PublicationEditorStatus } from '@/components/publication-editor-status'
 import type { ReviewLinkDestination } from '@/components/publication-review-link-dialog'
 import { PublicationTargetEditor } from '@/components/publication-target-editor'
+import { ReconnectChannelLink } from '@/components/reconnect-channel-link'
 import { useProjectLifecycle } from '@/components/resource-lifecycle-section'
 import { UnsavedChangesBar } from '@/components/unsaved-changes-bar'
 import { api, ApiError, formatApiError } from '@/lib/api'
@@ -68,6 +70,7 @@ import {
 } from '@/lib/project-publication-actions'
 import type { PublicationCalendarView } from '@/lib/publication-calendar-events'
 import { shortExcerpt } from '@/lib/publication-identity'
+import { connectionNeedsRepair, publicationErrorText } from '@/lib/publication-lifecycle'
 import { isManualPublicationDue } from '@/lib/publication-lifecycle'
 import { getTargetPreviewBody } from '@/lib/publication-preview'
 import { getTargetEditorFields } from '@/lib/target-editor'
@@ -1199,6 +1202,7 @@ function ExistingPostEditor({
                             </Link>
                             <PublicationStatus
                                 due={isManualPublicationDue(editor.publication)}
+                                late={isLatePost(editor.publication)}
                                 state={editor.publication.state}
                             />
                             <span className="text-xs text-muted-foreground">
@@ -1226,8 +1230,11 @@ function ExistingPostEditor({
                             ) : null}
                             {editor.publication.errorMessage ? (
                                 <p data-publication-error className="text-sm text-state-failed">
-                                    {editor.publication.errorMessage}
+                                    {publicationErrorText(editor.publication)}
                                 </p>
+                            ) : null}
+                            {!readOnly && connectionNeedsRepair(editor.publication, connections) ? (
+                                <ReconnectChannelLink publication={editor.publication} />
                             ) : null}
                             {editor.publication.externalUrl ? (
                                 <a

@@ -1,6 +1,7 @@
+import { normalizeServerUrl } from '@postdot/core/server-url'
+
 import type { MobileCredentials } from './api'
 import { credentialFingerprint } from './compose-draft'
-import { normalizeServerUrl } from './server-url'
 
 export interface Connection {
     readonly serverUrl: string

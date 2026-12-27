@@ -844,7 +844,19 @@ test('manages history and models and inserts references from the keyboard', asyn
     await page.setViewportSize({ width: 390, height: 844 })
     await page.getByRole('button', { name: en.nav_show_menu }).click()
     await capture(page, 'sidebar-history')
-    await page.getByRole('button', { name: 'December editorial planning', exact: true }).click()
+    // The drawer holds one list at a time, and the switch changes it in place.
+    const drawer = page.locator('[data-slot="sidebar"][data-mobile="true"]')
+    const planned = drawer.getByRole('button', { name: 'December editorial planning', exact: true })
+    const destination = drawer.locator('[data-sidebar="menu-button"][href$="/channels"]')
+    await expect(planned).toBeVisible()
+    await expect(destination).toBeHidden()
+    await drawer.getByRole('button', { name: en.release_studio, exact: true }).click()
+    await expect(destination).toBeVisible()
+    await expect(planned).toBeHidden()
+    await capture(page, 'sidebar-destinations')
+    await drawer.getByRole('button', { name: en.assistant_title, exact: true }).click()
+    await expect(destination).toBeHidden()
+    await planned.click()
     await picker.click()
     await capture(page, 'model-picker')
     // On a phone the menu closes by tapping an option; a quick Escape can land before the open
@@ -1190,6 +1202,20 @@ test('keeps both modes, edits the live split page and collapses to the keyboard-
     await page.getByRole('button', { name: en.assistant_close_page, exact: true }).click()
     await expect(separator).toBeHidden()
     await expect(page).toHaveURL(`${base}/overview`)
+})
+
+test('leaves the last buttons of a new post clear of the launcher', async ({ page }) => {
+    const base = await prepare(page)
+    const launcher = page.locator('[data-assistant-launcher]')
+    const more = page.getByRole('button', { name: en.composer_more_actions_label, exact: true })
+    for (const width of [1440, 1024, 820]) {
+        await page.setViewportSize({ width, height: 900 })
+        await page.goto(`${base}/publications/new`)
+        await expect(launcher).toBeVisible()
+        await expect(more).toBeVisible()
+        const [button, floating] = [await more.boundingBox(), await launcher.boundingBox()]
+        expect(button!.x + button!.width).toBeLessThanOrEqual(floating!.x)
+    }
 })
 
 test('gives Studio bottom actions priority over the launcher and keeps toasts above it', async ({

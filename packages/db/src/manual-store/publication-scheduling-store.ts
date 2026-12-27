@@ -1,5 +1,7 @@
 import {
     DomainInvariantError,
+    isLatePost,
+    latePostErrorMessage,
     requireNonBlank,
     requireTimestamp,
     reschedulePublication,
@@ -56,8 +58,9 @@ export function createPublicationSchedulingStore(
 ) {
     const cadence = createChannelCadenceStore(database)
     const sql = database.sql
-    // Scheduled and planned work both carry a time that may move; the state
-    // itself never changes here, so a planned publication stays planned.
+    // Scheduled and planned work both carry a time that may move, and a planned
+    // publication stays planned. The only failed one that comes this far missed its
+    // time (SPEC-033): it is scheduled again, with the work it already had.
     const reschedulePublicationStatement = sql.statement<
         { changes: number },
         [
@@ -72,12 +75,14 @@ export function createPublicationSchedulingStore(
     >(`
         update publications
         set scheduled_at = ?1,
+            state = case when state = 'failed' then 'scheduled' else state end,
+            error_message = null,
             scheduled_by_actor_id = ?2,
             state_changed_by_actor_id = ?3,
             updated_at = ?4
         where project_id = ?5
           and id = ?6
-          and state in ('scheduled', 'planned')
+          and state in ('scheduled', 'planned', 'failed')
           and updated_at = ?7
     `)
     // "This occurrence only": pin the successor's cadence to the time before
@@ -97,13 +102,15 @@ export function createPublicationSchedulingStore(
     >(`
         update publications
         set scheduled_at = ?1,
+            state = case when state = 'failed' then 'scheduled' else state end,
+            error_message = null,
             scheduled_by_actor_id = ?2,
             state_changed_by_actor_id = ?3,
             updated_at = ?4,
             recurrence_anchor_at = case when recurrence_active = 1 then ?5 else recurrence_anchor_at end
         where project_id = ?6
           and id = ?7
-          and state in ('scheduled', 'planned')
+          and state in ('scheduled', 'planned', 'failed')
           and updated_at = ?8
     `)
     // "This and following occurrences": the chain follows the new time.
@@ -121,14 +128,47 @@ export function createPublicationSchedulingStore(
     >(`
         update publications
         set scheduled_at = ?1,
+            state = case when state = 'failed' then 'scheduled' else state end,
+            error_message = null,
             scheduled_by_actor_id = ?2,
             state_changed_by_actor_id = ?3,
             updated_at = ?4,
             recurrence_anchor_at = null
         where project_id = ?5
           and id = ?6
-          and state in ('scheduled', 'planned')
+          and state in ('scheduled', 'planned', 'failed')
           and updated_at = ?7
+    `)
+
+    const resumeLateJobStatement = sql.statement<
+        { changes: number },
+        [
+            runAt: number,
+            updatedAt: number,
+            projectId: string,
+            publicationId: string,
+            errorMessage: string,
+        ]
+    >(`
+        update jobs
+        set state = 'pending',
+            run_at = ?1,
+            claimed_by_actor_id = null,
+            claimed_at = null,
+            effect_started_at = null,
+            started_at = null,
+            completed_at = null,
+            error_message = null,
+            updated_at = ?2
+        where id = (
+            select id from jobs
+            where project_id = ?3
+              and publication_id = ?4
+              and state = 'failed'
+              and error_message = ?5
+            order by completed_at desc, id desc
+            limit 1
+        )
     `)
 
     const reschedulePublicationsTransaction = defineTransaction(
@@ -229,6 +269,20 @@ export function createPublicationSchedulingStore(
                     )
                 }
 
+                if (isLatePost(current)) {
+                    const resumed = await resumeLateJobStatement.run(
+                        next.scheduledAt as number,
+                        timestamp,
+                        input.projectId,
+                        next.id,
+                        latePostErrorMessage
+                    )
+                    if (resumed.changes !== 1)
+                        throw new DomainInvariantError(
+                            'claim_mismatch',
+                            `Could not schedule late publication ${next.id} again`
+                        )
+                }
                 if (candidate.activeJob !== null) {
                     if (
                         !(await options.updatePendingJob(

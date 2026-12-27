@@ -437,7 +437,8 @@ encryption key, API keys and provider connections. Only names change:
   `postdot_webhook` contract mode; update receivers that verify the old headers.
 - **API keys.** Keys issued earlier keep their `postbot_pat_` prefix and continue
   to work. New keys start with `postdot_pat_`.
-- **Shell scripts.** The CLI and the agent skill still read `POSTBOT_URL` and
-  `POSTBOT_API_KEY` when the `POSTDOT_` names are unset.
+- **Shell scripts.** The agent skill still reads `POSTBOT_URL` and
+  `POSTBOT_API_KEY` when the `POSTDOT_` names are unset. The CLI reads
+  `POSTDOT_URL` and `POSTDOT_API_KEY`.
 
 Back up the database and media before updating, as for any release.

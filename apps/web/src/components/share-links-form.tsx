@@ -276,7 +276,7 @@ export function ShareLinksForm({
                 </div>
             )}
             {error === null ? null : (
-                <p className="text-xs text-destructive" role="alert">
+                <p className="text-xs text-destructive-foreground" role="alert">
                     {error}
                 </p>
             )}

@@ -1,4 +1,10 @@
 import type { PostdotClient, UserApiKeyCapability } from '@postdot/client'
+import {
+    agentAutonomyLevels,
+    summarizeAutonomy,
+    type AgentAutonomy,
+    type AutonomySummary,
+} from '@postdot/core/agent-autonomy'
 import { InvalidArgumentError, Option, type Command } from 'commander'
 
 import { resolveConnection } from './configuration'
@@ -19,8 +25,10 @@ const allCapabilities = [
     'project:read',
     'project:manage',
     'project:permanently_delete',
+    'publication:draft',
     'publication:manage',
     'publication:dispatch',
+    'publication:record',
     'publication:delete',
     'publication:permanently_delete',
     'publication:remove_remote',
@@ -48,11 +56,49 @@ const allCapabilities = [
     'browser:read',
     'browser:write',
     'browser:manage',
+    'browser:lend',
     'automation:read',
     'automation:write',
 ] as const satisfies readonly UserApiKeyCapability[]
 
 const capabilitySet = new Set<string>(allCapabilities)
+
+const autonomyWords = {
+    read: 'read only',
+    other: 'selected actions',
+    drafts: 'drafts only',
+    asks: 'prepares and asks',
+    full: 'plans and publishes',
+} as const satisfies Record<AutonomySummary['autonomy'], string>
+
+/** What a key amounts to, in a few words. */
+export function describeAutonomy(actionAccess: 'all' | readonly string[]): string {
+    const { administration, autonomy } = summarizeAutonomy(actionAccess)
+    return autonomyWords[autonomy] + (administration ? ', with administration' : '')
+}
+
+const autonomyOption = () =>
+    new Option(
+        '--autonomy <level>',
+        'How far the key goes on its own: drafts (writes drafts), asks (also asks for approval, the default) or full (plans and publishes)'
+    ).choices(agentAutonomyLevels)
+
+function chosenRights(options: {
+    readonly actions?: UserApiKeyCapability[]
+    readonly allActions?: boolean
+    readonly autonomy?: AgentAutonomy
+    readonly administration?: boolean
+}) {
+    const ways = [options.actions, options.allActions, options.autonomy].filter(Boolean)
+    if (ways.length > 1)
+        throw new CliError('Use one of --autonomy, --actions or --all-actions.', 'invalid_input', 2)
+    if (options.administration && options.autonomy === undefined)
+        throw new CliError('Use --administration together with --autonomy.', 'invalid_input', 2)
+    if (options.actions !== undefined) return { actionAccess: options.actions }
+    if (options.allActions) return { actionAccess: null }
+    if (options.autonomy === undefined) return {}
+    return { autonomy: options.autonomy, administration: options.administration === true }
+}
 
 /** Keeps one TSV cell on one line, whatever a stored name or client contains. */
 function sanitizeTsvCell(value: string): string {
@@ -500,7 +546,7 @@ export function registerAdminCommands(program: Command) {
                 body.keys
                     .map(
                         k =>
-                            `${k.id}\t${sanitizeTsvCell(k.name)}\t${k.tokenPrefix}\t${k.projectAccess === 'all' ? 'all-projects' : k.projectAccess.join(',')}\t${sanitizeTsvCell(k.lastClient ?? '-')}\t${k.lastUsedAt === null ? 'never' : new Date(k.lastUsedAt).toISOString()}`
+                            `${k.id}\t${sanitizeTsvCell(k.name)}\t${k.tokenPrefix}\t${k.projectAccess === 'all' ? 'all-projects' : k.projectAccess.join(',')}\t${sanitizeTsvCell(k.lastClient ?? '-')}\t${k.lastUsedAt === null ? 'never' : new Date(k.lastUsedAt).toISOString()}\t${describeAutonomy(k.actionAccess)}`
                     )
                     .join('\n') || 'No API keys.',
                 options
@@ -514,7 +560,12 @@ export function registerAdminCommands(program: Command) {
         .option('--projects <ids>', 'Comma-separated project IDs', commaSeparatedIds)
         .option('--all-projects', 'Grant access across all accessible projects')
         .option('--actions <capabilities>', 'Comma-separated capabilities', parseCapabilities)
-        .option('--all-actions', 'Inherit all actions available to the calling key/user')
+        .addOption(autonomyOption())
+        .option(
+            '--administration',
+            'With --autonomy, also grant rights over people, API keys, workspaces, installation settings and deleting for good'
+        )
+        .option('--all-actions', 'Grant every action, administration included')
         .option(
             '--expires-at <epochMs>',
             'Expiration timestamp in milliseconds',
@@ -528,6 +579,8 @@ export function registerAdminCommands(program: Command) {
                     allProjects?: boolean
                     actions?: UserApiKeyCapability[]
                     allActions?: boolean
+                    autonomy?: AgentAutonomy
+                    administration?: boolean
                     expiresAt?: number
                 }
             >()
@@ -538,28 +591,18 @@ export function registerAdminCommands(program: Command) {
                     2
                 )
             }
-            if (options.actions && options.allActions) {
-                throw new CliError(
-                    'Use either --actions or --all-actions, not both.',
-                    'invalid_input',
-                    2
-                )
-            }
+            const rights = chosenRights(options)
             const body = await result(
                 connection(options).api['api-keys'].post({
                     ...(options.name ? { name: options.name } : {}),
                     projectIds: options.projects ?? null,
-                    ...(options.actions !== undefined
-                        ? { actionAccess: options.actions }
-                        : options.allActions
-                          ? { actionAccess: null }
-                          : {}),
+                    ...rights,
                     ...(options.expiresAt !== undefined ? { expiresAt: options.expiresAt } : {}),
                 })
             )
             output(
                 body,
-                `Created API key "${body.key.name}". Copy it now; it will not be shown again:\n\n${body.token}`,
+                `Created API key "${body.key.name}" (${describeAutonomy(body.key.actionAccess)}). Copy it now; it will not be shown again:\n\n${body.token}`,
                 options
             )
         })
@@ -572,7 +615,12 @@ export function registerAdminCommands(program: Command) {
         .option('--projects <ids>', 'Comma-separated project IDs', commaSeparatedIds)
         .option('--all-projects', 'Grant access across all accessible projects')
         .option('--actions <capabilities>', 'Comma-separated capabilities', parseCapabilities)
-        .option('--all-actions', 'Grant all capabilities allowed for the caller')
+        .addOption(autonomyOption())
+        .option(
+            '--administration',
+            'With --autonomy, also grant rights over people, API keys, workspaces, installation settings and deleting for good'
+        )
+        .option('--all-actions', 'Grant every action, administration included')
         .option(
             '--expires-at <epochMs>',
             'Expiration timestamp in milliseconds',
@@ -588,6 +636,8 @@ export function registerAdminCommands(program: Command) {
                     allProjects?: boolean
                     actions?: UserApiKeyCapability[]
                     allActions?: boolean
+                    autonomy?: AgentAutonomy
+                    administration?: boolean
                     expiresAt?: number
                     expiry?: boolean
                 }
@@ -599,13 +649,7 @@ export function registerAdminCommands(program: Command) {
                     2
                 )
             }
-            if (options.actions && options.allActions) {
-                throw new CliError(
-                    'Use either --actions or --all-actions, not both.',
-                    'invalid_input',
-                    2
-                )
-            }
+            const rights = chosenRights(options)
             if (options.expiresAt !== undefined && options.expiry === false) {
                 throw new CliError(
                     'Use either --expires-at or --no-expiry, not both.',
@@ -623,11 +667,7 @@ export function registerAdminCommands(program: Command) {
                     : options.allProjects
                       ? { projectIds: null }
                       : {}),
-                ...(options.actions !== undefined
-                    ? { actionAccess: options.actions }
-                    : options.allActions
-                      ? { actionAccess: null }
-                      : {}),
+                ...rights,
                 ...(options.expiresAt !== undefined
                     ? { expiresAt: options.expiresAt }
                     : options.expiry === false
@@ -640,7 +680,11 @@ export function registerAdminCommands(program: Command) {
             const body = await result(
                 connection(options).api['api-keys']({ keyId: options.keyId }).patch(patch)
             )
-            output(body, `Updated API key ${body.key.id}.`, options)
+            output(
+                body,
+                `Updated API key ${body.key.id} (${describeAutonomy(body.key.actionAccess)}).`,
+                options
+            )
         })
 
     apiKeys
@@ -1381,7 +1425,11 @@ export function registerAdminCommands(program: Command) {
             const route = connection(options).api.settings.labs
             if (level === undefined) {
                 const body = await result(route.get())
-                output(body, `Project browser access: ${body.browserAccess.label}.`, options)
+                output(
+                    { browserAccess: body.browserAccess },
+                    `Project browser access: ${body.browserAccess.label}.`,
+                    options
+                )
                 return
             }
             const normalized = level.trim().toLowerCase()
@@ -1399,7 +1447,11 @@ export function registerAdminCommands(program: Command) {
                 )
             }
             const body = await result(route.put({ features: [], browserAccess: access }))
-            output(body, `Project browser access: ${body.browserAccess.label}.`, options)
+            output(
+                { browserAccess: body.browserAccess },
+                `Project browser access: ${body.browserAccess.label}.`,
+                options
+            )
         })
 
     const singleSignOn = settings
@@ -1498,7 +1550,24 @@ export function registerAdminCommands(program: Command) {
     const assistant = settings
         .command('assistant')
         .description('Inspect and configure the Studio assistant: model provider and limits.')
-    const providers = ['openai-compatible', 'openai', 'anthropic', 'google', 'openrouter'] as const
+    const providers = [
+        'openai-compatible',
+        'openai',
+        'anthropic',
+        'google',
+        'openrouter',
+        'opencode',
+        'opencode-go',
+        'mistral',
+        'meta',
+        'deepseek',
+        'groq',
+        'minimax',
+        'moonshotai',
+        'vercel-ai-gateway',
+        'xai',
+        'zai',
+    ] as const
     type AssistantProvider = (typeof providers)[number]
     const parseProvider = (value: string): AssistantProvider => {
         if (!(providers as readonly string[]).includes(value))
@@ -1878,9 +1947,20 @@ export function registerAdminCommands(program: Command) {
                     ? 'No catalog for this provider: type the model name your server lists.'
                     : body.models
                           .map(model =>
-                              model.reasoningLevels && model.reasoningLevels.length > 0
-                                  ? `${model.id}\t${model.contextWindow}\t${model.reasoningLevels.join(',')}`
-                                  : `${model.id}\t${model.contextWindow}`
+                              [
+                                  model.id,
+                                  model.contextWindow,
+                                  ...(model.reasoningLevels?.length
+                                      ? [model.reasoningLevels.join(',')]
+                                      : []),
+                                  ...(model.free
+                                      ? ['free']
+                                      : model.price
+                                        ? [`$${model.price.input}/$${model.price.output}`]
+                                        : []),
+                                  ...(model.trainsOnData ? ['may train on your data'] : []),
+                                  ...(model.limitedRegions ? ['not in every country'] : []),
+                              ].join('\t')
                           )
                           .join('\n'),
                 options
@@ -1930,7 +2010,10 @@ export function registerAdminCommands(program: Command) {
         .description('Add a new assistant provider connection.')
         .requiredOption('--provider <name>', `One of ${providers.join(', ')}`, parseProvider)
         .option('--label <name>', 'Optional display label for this connection')
-        .option('--server-url <url>', 'Address of an OpenAI-compatible server, ending in /v1')
+        .option(
+            '--server-url <url>',
+            'Address of an OpenAI-compatible server, ending in /v1, or the address in China of minimax, moonshotai or zai'
+        )
         .option('--model <name>', 'Single model ID to enable when --models is not passed')
         .option(
             '--models <json>',
@@ -1988,7 +2071,10 @@ export function registerAdminCommands(program: Command) {
         )
         .option('--provider <name>', `One of ${providers.join(', ')}`, parseProvider)
         .option('--label <name>', 'Optional display label for this connection')
-        .option('--server-url <url>', 'Address of an OpenAI-compatible server, ending in /v1')
+        .option(
+            '--server-url <url>',
+            'Address of an OpenAI-compatible server, ending in /v1, or the address in China of minimax, moonshotai or zai'
+        )
         .option(
             '--models <json>',
             'Replace enabled models with a JSON array of objects with id, optional note and optional images (true when an OpenAI-compatible model accepts images)'
@@ -2035,7 +2121,11 @@ export function registerAdminCommands(program: Command) {
                     .put({
                         provider: options.provider ?? current.provider,
                         label: options.label ?? current.label,
-                        baseUrl: options.serverUrl ?? current.baseUrl,
+                        baseUrl:
+                            options.serverUrl ??
+                            ((options.provider ?? current.provider) === current.provider
+                                ? current.baseUrl
+                                : ''),
                         enabled: options.disable ? false : options.enable ? true : current.enabled,
                         models:
                             options.models === undefined
@@ -2063,7 +2153,10 @@ export function registerAdminCommands(program: Command) {
             'Check that a provider connection answers without saving. Pass an ID to test a saved connection.'
         )
         .option('--provider <name>', `One of ${providers.join(', ')}`, parseProvider)
-        .option('--server-url <url>', 'Address of an OpenAI-compatible server, ending in /v1')
+        .option(
+            '--server-url <url>',
+            'Address of an OpenAI-compatible server, ending in /v1, or the address in China of minimax, moonshotai or zai'
+        )
         .option('--model <name>', 'Model ID to test')
         .option('--context-window <tokens>', 'Context budget in tokens', parseCount)
         .option('--api-key-file <path>', 'Read the provider API key from a file')
@@ -2110,7 +2203,9 @@ export function registerAdminCommands(program: Command) {
                 connection(options).api.settings.assistant.connections.test.post({
                     ...(id === undefined ? {} : { connectionId: id }),
                     provider,
-                    baseUrl: options.serverUrl ?? existing?.baseUrl ?? '',
+                    baseUrl:
+                        options.serverUrl ??
+                        (provider === existing?.provider ? existing.baseUrl : ''),
                     model,
                     ...(options.contextWindow === undefined
                         ? {}
@@ -2209,7 +2304,11 @@ export function registerAdminCommands(program: Command) {
         return {
             enabled: options.disable ? false : options.enable ? true : current.enabled,
             provider: options.provider ?? current.provider,
-            baseUrl: options.serverUrl ?? current.baseUrl,
+            baseUrl:
+                options.serverUrl ??
+                ((options.provider ?? current.provider) === current.provider
+                    ? current.baseUrl
+                    : ''),
             model: options.model ?? current.model,
             maxSeconds: options.maxSeconds ?? current.maxSeconds,
             ...(options.removeApiKey

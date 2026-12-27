@@ -2,6 +2,7 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto'
 
 import { identityImageSources, requireNonBlank, type IdentityImageSource } from '@postdot/core'
 
+import { createAuditEventWriter } from './acting-through'
 import type { DatabaseHandle } from './client'
 import { defineTransaction, recordDatabaseCommitProject } from './client'
 import { nowMillisSql } from './sql/dialect'
@@ -1329,31 +1330,7 @@ export function createAccessStore(database: DatabaseHandle, options: AccessStore
           and revoked_at is null
           and decision is null
     `)
-    const insertAuditEventStatement = sql.statement<
-        void,
-        [
-            id: string,
-            projectId: string,
-            actorId: string,
-            action: string,
-            entityType: string,
-            entityId: string,
-            metadataJson: string | null,
-            createdAt: number,
-        ]
-    >(`
-        insert into audit_events (
-            id,
-            project_id,
-            actor_id,
-            action,
-            entity_type,
-            entity_id,
-            metadata_json,
-            created_at
-        )
-        values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
-    `)
+    const insertAuditEventStatement = createAuditEventWriter(sql)
     const loadUserNameStatement = sql.statement<{ readonly name: string }, [userId: string]>(
         'select name from "user" where id = ?1'
     )
@@ -2666,6 +2643,69 @@ export function createAccessStore(database: DatabaseHandle, options: AccessStore
                             left.createdAt - right.createdAt || left.id.localeCompare(right.id)
                     )
                     .map(toProjectMembership)
+            }, 'deferred')
+        },
+
+        /**
+         * Batch form of `listProjectMemberships` for a set of projects. Reads
+         * user and team grants in bounded `IN` chunks so multi-project search
+         * does not issue a pair of queries per project.
+         */
+        async listProjectMembershipsForProjects(
+            projectIds: readonly string[]
+        ): Promise<Map<string, AccessProjectMembership[]>> {
+            return database.sql.transaction(async () => {
+                const requested: string[] = []
+                const seen = new Set<string>()
+                for (const value of projectIds) {
+                    const projectId = value.trim()
+                    if (projectId.length === 0 || seen.has(projectId)) continue
+                    seen.add(projectId)
+                    requested.push(projectId)
+                }
+                const byProject = new Map<string, Map<string, ProjectMembershipRow>>()
+                for (const projectId of requested) byProject.set(projectId, new Map())
+                for (const chunk of chunksOf(requested)) {
+                    const placeholders = chunk.map((_, index) => `?${index + 1}`).join(', ')
+                    const candidates = [
+                        ...(await sql
+                            .statement<ProjectMembershipRow, string[]>(`
+                                ${projectUserGrantMembershipSelect}
+                                where projects.id in (${placeholders})
+                                  and ${projectUserGrantWorkspaceMembership}
+                            `)
+                            .all(...chunk)),
+                        ...(await sql
+                            .statement<ProjectMembershipRow, string[]>(`
+                                ${projectTeamGrantMembershipSelect}
+                                where projects.id in (${placeholders})
+                            `)
+                            .all(...chunk)),
+                    ]
+                    for (const candidate of candidates) {
+                        const byUser = byProject.get(candidate.projectId)
+                        if (byUser === undefined) continue
+                        const selected = selectBestProjectMembership([
+                            byUser.get(candidate.userId) ?? null,
+                            candidate,
+                        ])
+                        if (selected !== null) byUser.set(candidate.userId, selected)
+                    }
+                }
+                const result = new Map<string, AccessProjectMembership[]>()
+                for (const [projectId, byUser] of byProject) {
+                    result.set(
+                        projectId,
+                        [...byUser.values()]
+                            .sort(
+                                (left, right) =>
+                                    left.createdAt - right.createdAt ||
+                                    left.id.localeCompare(right.id)
+                            )
+                            .map(toProjectMembership)
+                    )
+                }
+                return result
             }, 'deferred')
         },
 

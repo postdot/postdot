@@ -64,7 +64,7 @@ export default function QuoteControl({
                     {m.quote_target_hint()}
                 </p>
                 {error ? (
-                    <p id={errorId} className="text-xs text-destructive">
+                    <p id={errorId} className="text-xs text-destructive-foreground">
                         {error}
                     </p>
                 ) : null}

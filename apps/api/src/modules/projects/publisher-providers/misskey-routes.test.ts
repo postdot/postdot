@@ -174,6 +174,15 @@ describe('Misskey publisher connection routes', () => {
             expect(badSite.status).toBe(400)
             expect(await badSite.json()).toMatchObject({ error: { code: 'invalid_site_url' } })
 
+            const withPath = await jsonRequest(app, path, cookie, {
+                method: 'POST',
+                body: connectBody({ siteUrl: 'https://social.example.test/misskey' }),
+            })
+            expect(withPath.status).toBe(400)
+            expect(await withPath.json()).toMatchObject({
+                error: { code: 'endpoint_path_not_supported' },
+            })
+
             const badToken = await jsonRequest(app, path, cookie, {
                 method: 'POST',
                 body: connectBody({ accessToken: 'has space' }),

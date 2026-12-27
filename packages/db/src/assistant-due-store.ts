@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 
 import type { AssistantBrowserAutonomyMode } from '@postdot/core'
 
+import { createAuditEventWriter } from './acting-through'
 import type { DatabaseHandle } from './client'
 
 export interface AssistantChannelInstruction {
@@ -504,14 +505,7 @@ export function createAssistantDueStore({ sql }: DatabaseHandle, now = Date.now)
         insert into actors (id, project_id, kind, subject_id, display_name, created_at, updated_at)
         values (?1, ?2, 'human', ?3, ?4, ?5, ?6)
     `)
-    const insertAuditEvent = sql.statement<
-        void,
-        [string, string, string, string, string, string, string, number]
-    >(`
-        insert into audit_events
-            (id, project_id, actor_id, action, entity_type, entity_id, metadata_json, created_at)
-        values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
-    `)
+    const insertAuditEvent = createAuditEventWriter(sql)
     return {
         async read(
             projectId: string,

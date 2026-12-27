@@ -5,7 +5,7 @@ import { join } from 'node:path'
 
 import { createAuth } from '@postdot/auth'
 import { createAccessStore, createMediaAssetStore, createManualStore } from '@postdot/db'
-import { closeTestDatabase, openTestDatabase } from '@postdot/db/testing'
+import { closeTestDatabase, countingDatabaseHandle, openTestDatabase } from '@postdot/db/testing'
 import { createLocalMediaStore } from '@postdot/media'
 
 import { createApp } from '../../app'
@@ -19,16 +19,17 @@ const publisherEncryptionKey = new Uint8Array(32).fill(9)
 
 async function createFixture() {
     const database = (await openTestDatabase()).database
+    const { counter, handle } = countingDatabaseHandle(database)
     const mediaRoot = mkdtempSync(join(tmpdir(), 'search-383-media-'))
     const media = createMediaAssetStore(
-        database,
+        handle,
         createLocalMediaStore({
             storeId: 'search-383-local',
             rootDirectory: mediaRoot,
             maxObjectBytes: 10_000_000,
         })
     )
-    const publisher = createPublisherRuntime(database, {
+    const publisher = createPublisherRuntime(handle, {
         apiOrigin: baseURL,
         webOrigin: 'http://localhost:5173',
         publisherEncryptionKey,
@@ -38,17 +39,17 @@ async function createFixture() {
             handleResolver: 'https://bsky.social',
         },
     })
-    const access = createAccessStore(database, { now: () => now })
-    const auth = createAuth(database, { baseURL, secret, access, allowAdditionalSignups: true })
+    const access = createAccessStore(handle, { now: () => now })
+    const auth = createAuth(handle, { baseURL, secret, access, allowAdditionalSignups: true })
     const app = createApp({
         auth,
         access,
-        database,
+        database: handle,
         publisher,
         media,
         manualStore: { now: () => now },
     })
-    return { access, app, database, mediaRoot }
+    return { access, app, counter, database, mediaRoot }
 }
 
 async function signUp(
@@ -378,6 +379,49 @@ describe('global dashboard search', () => {
             const bounded = await people({ cookie: owner }, 'bounded-')
             expect(bounded).toHaveLength(10)
             expect(await people({ cookie: owner }, 'bounded-')).toEqual(bounded)
+        } finally {
+            await closeTestDatabase(database)
+            rmSync(mediaRoot, { recursive: true, force: true })
+        }
+    })
+
+    it('keeps search statement count flat as projects are added', async () => {
+        const { app, access, counter, database, mediaRoot } = await createFixture()
+        try {
+            const ownerCookie = await signUp(app, 'flat-owner@postdot.local', 'Flat Owner')
+            const workspace = await access.getDefaultWorkspace()
+            if (workspace === null) throw new Error('The default workspace was not created')
+            const ownerRow = await database.sql
+                .statement<{ id: string }, [string]>('select id from "user" where email = ?1')
+                .get('flat-owner@postdot.local')
+            if (ownerRow === null) throw new Error('Owner user was not created')
+            const manualStore = createManualStore(database, { now: () => now })
+
+            await manualStore.createProject({
+                name: 'Flat Project 0',
+                subjectId: ownerRow.id,
+                displayName: 'Flat Owner',
+                workspaceId: workspace.id,
+            })
+
+            counter.statements = 0
+            const first = await sessionRequest(app, '/api/search?q=harbor', ownerCookie)
+            expect(first.status).toBe(200)
+            const oneProjectStatements = counter.statements
+
+            for (let index = 1; index < 6; index += 1) {
+                await manualStore.createProject({
+                    name: `Flat Project ${index}`,
+                    subjectId: ownerRow.id,
+                    displayName: 'Flat Owner',
+                    workspaceId: workspace.id,
+                })
+            }
+
+            counter.statements = 0
+            const many = await sessionRequest(app, '/api/search?q=harbor', ownerCookie)
+            expect(many.status).toBe(200)
+            expect(counter.statements).toBe(oneProjectStatements)
         } finally {
             await closeTestDatabase(database)
             rmSync(mediaRoot, { recursive: true, force: true })

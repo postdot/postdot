@@ -382,6 +382,35 @@ export function computeContextUsageMetrics(usage: AssistantUsage): ContextUsageM
     return { ratio: clamped, percent, tone }
 }
 
-/** The service refused for a reason that passes, or no longer has the model: say what to do. */
-export const assistantModelUnavailable = (failure: string) =>
-    /^model_error: (?:404|408|429|5\d\d)\b/u.test(failure)
+/** An empty account, as each service words it, some under 429 or 403. */
+const BALANCE =
+    /balance is (?:empty|insufficient)|insufficient[_ ](?:credits?|balance|funds)|exceeded_current_quota|have any credits|余额不足/i
+
+/** Different model protocols put the HTTP status first or after the provider name. */
+export function assistantFailureKind(failure: string) {
+    if (failure === 'model_length') return 'length'
+    if (!failure.startsWith('model_error: ')) return 'unknown'
+    const detail = failure.slice('model_error: '.length)
+    const status = /^(?:[\w-]+ API error \()?(\d{3})\b/i.exec(detail)?.[1]
+    if (/FreeUsageLimitError|Free models work in OpenCode/i.test(detail)) return 'free'
+    if (BALANCE.test(detail)) return 'balance'
+    if (status === '401' || /(?:incorrect|invalid) api key/i.test(detail)) return 'key'
+    if (status === '402') return 'billing'
+    if (status === '403') return 'access'
+    if (status === '404' || /model_not_found|unknown model\b/i.test(detail)) return 'missing'
+    if (status === '408' || /timed out|timeout/i.test(detail)) return 'timeout'
+    if (status === '429' && /per[-_ ]day|daily|\bTPD\b/i.test(detail)) return 'daily'
+    if (status === '429' || status?.startsWith('5')) return 'temporary'
+    if (/^Connection error|ECONNREFUSED|ENOTFOUND|Unable to connect/i.test(detail))
+        return 'unreachable'
+    return 'unknown'
+}
+
+/** The account has no requests left today, whichever of the provider's models is asked. */
+export const assistantDailyLimit = (failure: string) => assistantFailureKind(failure) === 'daily'
+
+/** Whether changing providers could get the person an answer. */
+export const assistantModelUnavailable = (failure: string) => {
+    const kind = assistantFailureKind(failure)
+    return kind !== 'unknown' && kind !== 'length'
+}

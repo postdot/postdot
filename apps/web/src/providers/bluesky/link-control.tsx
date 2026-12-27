@@ -85,7 +85,10 @@ export function BlueskyLinkControl({
                 </div>
             ) : null}
             {error ? (
-                <p id={`${fieldId}-error`} role="alert" className="text-sm text-destructive">
+                <p
+                    id={`${fieldId}-error`}
+                    role="alert"
+                    className="text-sm text-destructive-foreground">
                     {error}
                 </p>
             ) : null}

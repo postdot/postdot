@@ -1,7 +1,8 @@
-// cspell:ignore mistralai
+// cspell:ignore mistralai kimi
 import { expect, test } from 'bun:test'
 
 import {
+    assistantAlternatives,
     filterAssistantModels,
     modelLabel,
     modelMarkName,
@@ -36,6 +37,7 @@ test('shows the free badge only for OpenRouter IDs with the exact :free variant'
     expect(showsFreeBadge('local/model:free', 'openai-compatible')).toBe(false)
     expect(showsFreeBadge('openai/gpt-5:free', 'openai')).toBe(false)
     expect(showsFreeBadge(undefined, 'openrouter')).toBe(false)
+    expect(showsFreeBadge('beam-contributor', 'opencode-go', true)).toBe(true)
 })
 
 test('maps OpenRouter authors and falls back to the connection mark', () => {
@@ -55,6 +57,18 @@ test('maps OpenRouter authors and falls back to the connection mark', () => {
     ).toBe('ollama')
     expect(modelMarkName({ ...router, provider: 'openai-compatible' }, 'local')).toBeUndefined()
     expect(modelMarkName({ ...router, provider: 'google' }, 'mistralai/model')).toBe('google')
+    expect(modelMarkName({ ...router, provider: 'mistral' }, 'zai-glm-5-4')).toBe('mistral')
+    expect(modelMarkName({ ...router, provider: 'meta' }, 'muse-spark-1.3')).toBe('meta')
+    const openCode = { ...router, provider: 'opencode-go' as const }
+    expect(modelMarkName(openCode, 'claude-haiku-5-5')).toBe('anthropic')
+    expect(modelMarkName(openCode, 'kimi-k3')).toBe('moonshotai')
+    expect(modelMarkName(openCode, 'beam')).toBe('opencode')
+    const vercel = { ...router, provider: 'vercel-ai-gateway' as const }
+    expect(modelMarkName(vercel, 'spacexai/grok-4.7')).toBe('x-ai')
+    expect(modelMarkName(vercel, 'tencent/hy4')).toBe('vercel-ai-gateway')
+    expect(modelMarkName({ ...router, provider: 'groq' }, 'qwen/qwen3.8-27b')).toBe('qwen')
+    expect(modelMarkName({ ...router, provider: 'xai' }, 'grok-4.7')).toBe('x-ai')
+    expect(modelMarkName(openCode, undefined)).toBe('opencode')
 })
 
 test('finds a model by its name, its note or its connection, in one connection or in all', () => {
@@ -86,4 +100,24 @@ test('finds a model by its name, its note or its connection, in one connection o
     expect(found('WORK')).toEqual(['gpt-6'])
     expect(found('', 'b')).toEqual(['gpt-6'])
     expect(found('qwen', 'b')).toEqual([])
+})
+
+test('offers a model of each other connection when a provider cannot answer', () => {
+    const connection = (id: string, ...models: string[]) => ({
+        id,
+        provider: 'mistral' as const,
+        label: id,
+        models: models.map(model => ({ id: model })),
+    })
+    const connections = [
+        connection('free', 'a', 'b'),
+        connection('paid', 'c', 'd'),
+        connection('empty'),
+    ]
+    expect(
+        assistantAlternatives(connections, 'free').map(({ connectionId, model }) => [
+            connectionId,
+            model.id,
+        ])
+    ).toEqual([['paid', 'c']])
 })

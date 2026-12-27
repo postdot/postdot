@@ -13,6 +13,7 @@ export type IconName =
     | 'menu'
     | 'microphone'
     | 'arrowUp'
+    | 'arrowLeft'
     | 'stop'
     | 'pin'
     | 'objectLeft'
@@ -44,6 +45,7 @@ export type IconName =
     | 'copy'
     | 'undoLeft'
     | 'restart'
+    | 'keyboard'
     | 'dots'
     | 'plus'
     | 'chat'
@@ -391,6 +393,9 @@ const glyphs: Record<IconName, IconGlyph> = {
     },
     line: {
         paths: ['M4.5 19.5L19.5 4.5'],
+    },
+    arrowLeft: {
+        paths: ['M20 12H4M10 18L4 12L10 6'],
     },
     arrow: {
         paths: ['M4.5 19.5L19.5 4.5M10 4.5H19.5V14'],
@@ -766,6 +771,22 @@ const glyphs: Record<IconName, IconGlyph> = {
     },
     plus: {
         paths: ['M12 4.75V19.25', 'M4.75 12H19.25'],
+    },
+    keyboard: {
+        paths: [
+            'M8 19H16C18.8284 19 20.2426 19 21.1213 18.1213C22 17.2426 22 15.8284 22 13V11C22 8.17157 22 6.75736 21.1213 5.87868C20.2426 5 18.8284 5 16 5H8C5.17157 5 3.75736 5 2.87868 5.87868C2 6.75736 2 8.17157 2 11V13C2 15.8284 2 17.2426 2.87868 18.1213C3.75736 19 5.17157 19 8 19Z',
+            'M7 16H17',
+            'M6 9H6.0001',
+            'M9 9H9.0001',
+            'M12 9H12.0001',
+            'M15 9H15.0001',
+            'M18 9H18.0001',
+            'M18 12H18.0001',
+            'M15 12H15.0001',
+            'M12 12H12.0001',
+            'M9 12H9.0001',
+            'M6 12H6.0001',
+        ],
     },
     restart: {
         paths: [

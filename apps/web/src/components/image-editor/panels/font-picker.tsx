@@ -1,3 +1,4 @@
+import { foldSearchText } from '@postdot/core/settings-search'
 import { type Font, type FontGroup, fontOf, FONTS } from '@postdot/image-model'
 import { Input } from '@postdot/ui/components/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@postdot/ui/components/popover'
@@ -27,8 +28,8 @@ export function FontPicker({
 }) {
     const [query, setQuery] = useState('')
     const list = useRef<HTMLDivElement>(null)
-    const wanted = query.trim().toLocaleLowerCase()
-    const found = FONTS.filter(font => font.name.toLocaleLowerCase().includes(wanted))
+    const wanted = foldSearchText(query.trim())
+    const found = FONTS.filter(font => foldSearchText(font.name).includes(wanted))
     const groups = GROUPS.map(
         ([group, label]) => [label(), found.filter(font => font.group === group)] as const
     ).filter(([, fonts]) => fonts.length > 0)

@@ -229,7 +229,7 @@ export function MediaAssetCard({
                             data-media-selection-toggle="true"
                             disabled={interactionDisabled || asset.asset.state !== 'ready'}
                             onClick={() => onToggle(asset)}
-                            className={`flex min-w-0 flex-1 gap-3 text-start disabled:cursor-not-allowed disabled:opacity-50 ${isGrid ? 'items-start' : 'items-center'}`}>
+                            className={`flex min-w-0 flex-1 gap-3 rounded-sm text-start outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 ${isGrid ? 'items-start' : 'items-center'}`}>
                             <AssetDetails
                                 asset={asset}
                                 locale={locale}

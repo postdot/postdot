@@ -352,7 +352,7 @@ function ProblemsSection() {
                         ) : null}
                     </div>
                     {pageError !== null ? (
-                        <p role="alert" className="mt-2 text-sm text-destructive">
+                        <p role="alert" className="mt-2 text-sm text-destructive-foreground">
                             {formatApiError(pageError)}
                         </p>
                     ) : null}
@@ -406,7 +406,7 @@ function ReportSection() {
                             {m.diagnostics_report_building()}
                         </p>
                     ) : report.isError ? (
-                        <p role="alert" className="text-sm text-destructive">
+                        <p role="alert" className="text-sm text-destructive-foreground">
                             {formatApiError(report.error)}
                         </p>
                     ) : (

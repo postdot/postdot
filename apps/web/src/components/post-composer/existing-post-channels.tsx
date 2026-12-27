@@ -1,3 +1,4 @@
+import { isLatePost } from '@postdot/core'
 import { Button } from '@postdot/ui/components/button'
 import { Field, FieldLabel } from '@postdot/ui/components/field'
 import { IconButton } from '@postdot/ui/components/icon-button'
@@ -168,6 +169,7 @@ export function ExistingPostChannels({
                             ) : (
                                 <PublicationStatus
                                     due={isManualPublicationDue(editor.publication)}
+                                    late={isLatePost(editor.publication)}
                                     state={editor.publication.state}
                                 />
                             )}

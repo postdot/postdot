@@ -317,3 +317,7 @@ selftext
 subattachments
 totalpages
 unshimmed
+fbclid
+gclid
+igshid
+serviceworker

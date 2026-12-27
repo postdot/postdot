@@ -1,3 +1,4 @@
+import { isLatePost } from '@postdot/core'
 import { Button } from '@postdot/ui/components/button'
 import {
     Dialog,
@@ -42,6 +43,7 @@ import {
     RemoteRemovalMenuItem,
     usePublicationRemoteRemoval,
 } from '@/components/publication-remote-removal-dialog'
+import { ReconnectChannelLink, useFailedForConnection } from '@/components/reconnect-channel-link'
 import {
     api,
     formatApiError,
@@ -190,6 +192,7 @@ export function PublicationCalendarPreview({
                                 <IconButton
                                     label={m.common_close()}
                                     size="icon-sm"
+                                    tooltip={false}
                                     variant="ghost"
                                 />
                             }>
@@ -247,6 +250,7 @@ export function PublicationCalendarPreview({
                                         </span>
                                         <PublicationStatus
                                             due={due}
+                                            late={isLatePost(item)}
                                             state={item.state}
                                             variant="chip"
                                         />
@@ -280,8 +284,9 @@ export function PublicationCalendarPreview({
                             })}
                         </ul>
                         <div
-                            className="min-h-0 flex-1 overflow-y-auto bg-surface-canvas px-5 py-4"
-                            data-calendar-preview-body="true">
+                            className="min-h-0 flex-1 overflow-y-auto bg-surface-canvas px-5 py-4 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                            data-calendar-preview-body="true"
+                            tabIndex={0}>
                             {['scheduled', 'ready'].includes(publication.state) &&
                             publication.deliveryMode === 'automatic' ? (
                                 <PublicationCadenceStatus
@@ -395,6 +400,9 @@ function ProjectPrimaryAction({
     readonly publication: PublicationSummary
 }) {
     const actions = useProjectPublicationActions()
+    const reconnect = useFailedForConnection(publication)
+    if (kind === 'retry' && reconnect)
+        return <ReconnectChannelLink publication={publication} variant="default" />
     return (
         <Button
             data-calendar-preview-primary={kind}
@@ -410,7 +418,11 @@ function ProjectPrimaryAction({
             ) : (
                 <RestartIcon aria-hidden="true" />
             )}
-            {kind === 'publish' ? m.publication_record_published() : m.publication_retry_delivery()}
+            {kind === 'publish'
+                ? m.publication_record_published()
+                : isLatePost(publication)
+                  ? m.composer_publish_now_label()
+                  : m.publication_retry_delivery()}
         </Button>
     )
 }
@@ -423,6 +435,7 @@ function MenuTrigger() {
                     data-calendar-preview-menu="true"
                     label={m.post_actions()}
                     size="icon-sm"
+                    tooltip={false}
                     variant="ghost">
                     <MenuDotsVerticalIcon aria-hidden="true" />
                 </IconButton>

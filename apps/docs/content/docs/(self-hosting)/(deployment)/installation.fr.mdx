@@ -345,7 +345,7 @@ de chiffrement, vos clés API et vos connexions de fournisseurs. Seuls les noms 
   `postdot_webhook`. Mettez à jour les récepteurs qui vérifient les anciens en-têtes.
 - **Clés API.** Les clés émises plus tôt gardent leur préfixe `postbot_pat_` et continuent de fonctionner.
   Les nouvelles clés commencent par `postdot_pat_`.
-- **Scripts shell.** Le CLI et la compétence d’agent lisent toujours `POSTBOT_URL` et `POSTBOT_API_KEY`
-  quand les noms `POSTDOT_` ne sont pas définis.
+- **Scripts shell.** La compétence d’agent lit toujours `POSTBOT_URL` et `POSTBOT_API_KEY`
+  quand les noms `POSTDOT_` ne sont pas définis. Le CLI lit `POSTDOT_URL` et `POSTDOT_API_KEY`.
 
 Sauvegardez la base de données et les médias avant la mise à jour, comme pour toute version.

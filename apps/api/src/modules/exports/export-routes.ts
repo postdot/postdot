@@ -508,6 +508,13 @@ export function registerExportRoutes<const Routes extends Record<string, unknown
                         now,
                         ...(name === undefined ? {} : { name }),
                     })
+                    // As when a project is created: without it, nobody could open the project.
+                    const owner = await options.access.ensureProjectOwnerMembership({
+                        projectId: result.projectId,
+                        userId: user.id,
+                    })
+                    if (owner === null)
+                        throw new Error('The project owner membership could not be created')
                     return status(201, {
                         projectId: result.projectId,
                         counts: { ...result.counts },

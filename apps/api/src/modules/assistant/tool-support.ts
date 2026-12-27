@@ -50,6 +50,29 @@ export const projectParameter = {
     description: 'The project name or id.',
 }
 
+/**
+ * Drops optional arguments a model filled with nothing: an empty text where the tool needs one, or
+ * null where null means nothing. Small models fill in every field, and the call would be refused.
+ */
+export function withoutEmptyOptions(args: unknown, parameters: Json): unknown {
+    if (!isRecord(args) || !isRecord(parameters.properties)) return args
+    const required = Array.isArray(parameters.required) ? parameters.required : []
+    const properties = parameters.properties
+    return Object.fromEntries(
+        Object.entries(args).filter(([name, value]) => {
+            const schema = properties[name]
+            if (required.includes(name) || !isRecord(schema)) return true
+            if (value === null) return schema.type === undefined || Array.isArray(schema.type)
+            if (typeof value === 'string' && value.trim() === '') return schema.type !== 'string'
+            return !(
+                Array.isArray(value) &&
+                value.length === 0 &&
+                typeof schema.minItems === 'number'
+            )
+        })
+    )
+}
+
 export function errorMessage(body: unknown, status: number): string {
     if (isRecord(body) && isRecord(body.error) && typeof body.error.message === 'string')
         return body.error.message

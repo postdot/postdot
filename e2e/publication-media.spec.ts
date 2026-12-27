@@ -282,7 +282,7 @@ test('keeps dashboard and composer media journeys reliable', async ({ page, requ
         '[data-slot="event-calendar-month-cell"][data-today="true"]'
     )
     await todayCell.hover()
-    await todayCell.getByRole('button', { name: 'New post', exact: true }).click()
+    await todayCell.getByRole('button', { name: /^New post:/ }).click()
     await expect(page).toHaveURL(
         /\/dashboard\/projects\/[^/]+\/publications\/new\?date=\d{4}-\d{2}-\d{2}&time=\d{2}%3A\d{2}$/
     )

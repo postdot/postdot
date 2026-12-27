@@ -83,7 +83,7 @@ export function GenerateAltTextButton({
                 {m.composer_assist_generate_alt_text()}
             </Button>
             {failed ? (
-                <span role="alert" className="text-xs text-destructive">
+                <span role="alert" className="text-xs text-destructive-foreground">
                     {m.composer_assist_failed()}
                 </span>
             ) : null}

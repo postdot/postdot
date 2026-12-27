@@ -82,8 +82,15 @@
         --flap: min(46px, calc((100vw - 96px) / 15 - 4px));
     }
     .home-footer-nav {
-        grid-template-columns: repeat(4, max-content);
+        grid-template-columns: repeat(4, minmax(0, max-content));
         justify-content: space-between;
+        gap: 40px 32px;
+    }
+}
+@media (max-width: 860px) {
+    .home-footer-nav {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 36px 24px;
     }
 }
 @media (max-width: 720px) {
@@ -96,10 +103,6 @@
     }
     .departure-board > div {
         gap: 3px;
-    }
-    .home-footer-nav {
-        grid-template-columns: repeat(2, 1fr);
-        gap: 36px 24px;
     }
     .home-footer-bottom {
         margin-top: 40px;

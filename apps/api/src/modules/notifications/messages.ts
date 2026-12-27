@@ -54,6 +54,8 @@ export interface LocaleText {
     readonly actionLabel: string
     readonly approval_waiting: KindText
     readonly publication_failed: KindText
+    /** A failure of its own: nothing went wrong, the time had passed. */
+    readonly publication_late: KindText
     readonly manual_due: KindText
     readonly client_review_decided: ReviewDecisionText
     readonly post_comment_mention: KindText
@@ -105,6 +107,7 @@ export function personalNotificationText(input: {
     readonly reviewer?: string | null
     readonly decision?: 'approved' | 'changes_requested' | null
     readonly attention?: ConnectionAttentionKind | null
+    readonly late?: boolean
 }): PersonalNotificationCopy {
     const text = catalog[input.locale ?? 'en'] ?? catalog.en!
     const values = {
@@ -124,7 +127,10 @@ export function personalNotificationText(input: {
             input.decision === 'changes_requested' ? decision.changesRequested : decision.approved
         return { title: kind.title, ...fillKindText(kind, values) }
     }
-    const kind = text[input.kind]
+    const kind =
+        input.kind === 'publication_failed' && input.late === true
+            ? text.publication_late
+            : text[input.kind]
     return { title: kind.title, ...fillKindText(kind, values) }
 }
 

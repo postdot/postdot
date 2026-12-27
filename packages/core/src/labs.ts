@@ -49,6 +49,13 @@ export const labsFeatures = [
         status: 'experimental',
     },
     {
+        id: 'assistant-lent-tab',
+        name: 'Assistant in your own tab',
+        description:
+            'With the browser extension, the Studio assistant works in the pages of a person’s own browser, signed in as them, and does what they ask, publishing included. What it reads goes to the AI model. Turning this on accepts that risk.',
+        status: 'experimental',
+    },
+    {
         id: 'assistant-media-generation',
         name: 'Assistant image generation',
         description:

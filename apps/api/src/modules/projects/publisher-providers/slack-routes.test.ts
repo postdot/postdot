@@ -189,7 +189,7 @@ describe('Slack publisher connection routes', () => {
             })
             expect(badToken.status).toBe(400)
             expect(await badToken.json()).toMatchObject({
-                error: { code: 'invalid_connection' },
+                error: { code: 'invalid_token' },
             })
 
             const badChannel = await jsonRequest(app, path, cookie, {

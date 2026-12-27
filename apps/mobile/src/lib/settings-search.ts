@@ -291,6 +291,10 @@ const pages: readonly PlacePage[] = [
             { title: studioKey('gif_settings_title') },
             { title: studioKey('usage_telemetry_title') },
             {
+                title: studioKey('error_reporting_title'),
+                keywords: studioKey('error_reporting_dsn'),
+            },
+            {
                 title: studioKey('release_title'),
                 keywords: studioKey('search_aliases_section_release'),
             },

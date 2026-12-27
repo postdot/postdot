@@ -9,6 +9,7 @@ import { CheckMark } from './queue/CheckMark'
 /** One thing to have or not, with its box. */
 export function ChoiceRow({
     label,
+    note,
     mark,
     checked,
     disabled = false,
@@ -16,6 +17,8 @@ export function ChoiceRow({
     onPress,
 }: {
     readonly label: string
+    /** What choosing it means, in a few words. */
+    readonly note?: string
     /** A small picture that tells it from its neighbors. */
     readonly mark?: ReactNode
     readonly checked: boolean
@@ -28,7 +31,7 @@ export function ChoiceRow({
     return (
         <Pressable
             accessibilityRole={only ? 'radio' : 'checkbox'}
-            accessibilityLabel={label}
+            accessibilityLabel={note === undefined ? label : `${label}. ${note}`}
             accessibilityState={{ checked, disabled }}
             disabled={disabled}
             onPress={onPress}
@@ -52,6 +55,9 @@ export function ChoiceRow({
                     ...contentTextStyle(label),
                 }}>
                 {label}
+                {note === undefined ? null : (
+                    <Text style={{ color: theme.muted, fontSize: 13 }}>{`\n${note}`}</Text>
+                )}
             </Text>
         </Pressable>
     )

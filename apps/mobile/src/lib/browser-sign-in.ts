@@ -1,6 +1,7 @@
+import { normalizeServerUrl } from '@postdot/core/server-url'
+
 import { fetchWithTimeout, finishBrowserSignIn, REQUEST_TIMEOUT_MS } from './api'
 import type { EmailSignInResult } from './api'
-import { normalizeServerUrl } from './server-url'
 
 /**
  * Passkeys and single sign-on, through the browser of the phone (SPEC-015).

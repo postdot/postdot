@@ -20,6 +20,7 @@ import {
     setDatabaseCommitObserver,
     type DatabaseHandle,
 } from './client'
+import { createManualStore } from './manual-store'
 import { runMigrations } from './migrations'
 import { createResourceLifecycleStore } from './resource-lifecycle-store'
 import type { SqlDatabase, SqlParams } from './sql/port'
@@ -251,7 +252,10 @@ describe('workflow store', () => {
                     leaseExpiresAt: dueAt + 60_000,
                 })
             ).toBeNull()
-            expect(await createWorkflowStore(database).getNextEventAt()).toBeNull()
+            // Only the late limit still watches it, to say that it did not leave.
+            expect(await createWorkflowStore(database).getNextEventAt()).toBe(
+                dueAt + 6 * 60 * 60_000 + 1
+            )
         } finally {
             await closeTestDatabase(database)
         }
@@ -269,7 +273,7 @@ describe('workflow store', () => {
                 .run('disabled', fixture.profileVersionId)
 
             const store = createWorkflowStore(database)
-            expect(await store.getNextEventAt()).toBeNull()
+            expect(await store.getNextEventAt()).toBe(dueAt + 6 * 60 * 60_000 + 1)
             expect(
                 await store.claimNextDueJob({
                     actorId: fixture.systemActorId,
@@ -351,6 +355,45 @@ describe('workflow store', () => {
                         .all(fixture.publicationId)
                 ).map(row => fromDbRow<TestRow>(row, { profileAssessmentIssuesJson: 'json' }))
             ).toEqual([expect.objectContaining({ state: 'scheduled' })])
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    it('leaves no replacement channel when a bulk edit cannot cancel a claimed publication', async () => {
+        const { database } = await openTestDatabase()
+        try {
+            const { projectId, systemActorId, humanActorId } = await seedDueJob(database)
+            await database.sql
+                .statement("update actors set subject_id = 'editor' where id = ?1")
+                .run(humanActorId)
+            const store = createManualStore(database, { now: () => dueAt })
+            const replacement = await store.createChannel({
+                projectId,
+                subjectId: 'editor',
+                name: 'Replacement',
+            })
+            const worker = createWorkflowStore(database)
+            expect(
+                await worker.claimNextDueJob({
+                    actorId: systemActorId,
+                    claimToken: 'active',
+                    now: dueAt,
+                    leaseExpiresAt: dueAt + 60000,
+                })
+            ).not.toBeNull()
+            const result = await store.bulkEditPublications({
+                projectId,
+                subjectId: 'editor',
+                postIds: ['post-one'],
+                addChannelIds: [replacement!.id],
+                removeChannelIds: ['channel-one'],
+            })
+            expect(result?.refused).toEqual([{ postId: 'post-one', code: 'invalid_state' }])
+            const rows = await database.sql
+                .statement<{ id: string }>('select id from publications where project_id = ?1')
+                .all(projectId)
+            expect(rows).toEqual([{ id: 'publication-one' }])
         } finally {
             await closeTestDatabase(database)
         }
@@ -1329,7 +1372,8 @@ it('discovery and claim agree on retained profile, publisher and destination eli
                 leaseExpiresAt: dueAt + 60_000,
             })
         const expectBlocked = async () => {
-            expect(await store.getNextEventAt()).toBeNull()
+            // Only the late limit still watches it.
+            expect(await store.getNextEventAt()).toBe(dueAt + 6 * 60 * 60_000 + 1)
             expect(await claim()).toBeNull()
         }
         expect(await store.getNextEventAt()).toBe(dueAt)

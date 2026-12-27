@@ -1,3 +1,4 @@
+import { foldSearchText } from '@postdot/core/settings-search'
 import { Avatar, AvatarFallback } from '@postdot/ui/components/avatar'
 import { Button } from '@postdot/ui/components/button'
 import {
@@ -11,6 +12,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMemo, useRef, useState } from 'react'
 
 import { ActionTooltip } from '@/components/action-tooltip'
+import { actedByLabel } from '@/components/agent-autonomy-choice'
 import { ListErrorNote } from '@/components/query-error-state'
 import { api, type PostComment } from '@/lib/api'
 import { formatProjectDateTime } from '@/lib/date-time'
@@ -189,9 +191,9 @@ export function PostCommentThread({
         mentionQuery === null
             ? []
             : candidates.filter(candidate =>
-                  candidate.name
-                      .toLocaleLowerCase(locale)
-                      .startsWith(mentionQuery.toLocaleLowerCase(locale))
+                  foldSearchText(candidate.name.toLocaleLowerCase(locale)).startsWith(
+                      foldSearchText(mentionQuery.toLocaleLowerCase(locale))
+                  )
               )
 
     function submitDraft() {
@@ -360,7 +362,7 @@ export function PostCommentThread({
                 </div>
             ) : null}
             {mutationError !== null ? (
-                <p role="alert" className="mt-2 text-sm text-destructive">
+                <p role="alert" className="mt-2 text-sm text-destructive-foreground">
                     {mutationError instanceof Error ? mutationError.message : String(mutationError)}
                 </p>
             ) : null}
@@ -417,7 +419,7 @@ function CommentRow({
             <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                     <span className="text-sm font-semibold" dir="auto">
-                        {comment.authorName}
+                        {actedByLabel(comment.authorName, comment.authorVia)}
                     </span>
                     {comment.authorKind === 'external' ? (
                         <span className="text-xs text-muted-foreground">

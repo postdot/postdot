@@ -100,6 +100,7 @@ export function AuthForm({
     const emailErrorId = `${emailId}-error`
     const passwordErrorId = `${passwordId}-error`
     const bootstrapTokenErrorId = `${bootstrapTokenId}-error`
+    const formErrorId = `auth-error-${formId}`
     const resolvedModeToggleLabels = modeToggleLabels ?? {
         signIn: m.auth_setup_postdot(),
         signUp: m.auth_back_to_sign_in(),
@@ -174,6 +175,20 @@ export function AuthForm({
 
     const emailRejected = credentialsRejected || fieldErrors.email !== undefined
     const credentialsBlamed = credentialsRejected || fieldErrors.password !== undefined
+    const emailDescribedBy =
+        [
+            fieldErrors.email !== undefined ? emailErrorId : null,
+            credentialsRejected && error ? formErrorId : null,
+        ]
+            .filter(Boolean)
+            .join(' ') || undefined
+    const passwordDescribedBy =
+        [
+            fieldErrors.password !== undefined ? passwordErrorId : null,
+            credentialsRejected && error ? formErrorId : null,
+        ]
+            .filter(Boolean)
+            .join(' ') || undefined
 
     return (
         <div>
@@ -215,9 +230,7 @@ export function AuthForm({
                 <Field data-invalid={emailRejected || undefined}>
                     <FieldLabel htmlFor={emailId}>{m.auth_email()}</FieldLabel>
                     <Input
-                        aria-describedby={
-                            fieldErrors.email !== undefined ? emailErrorId : undefined
-                        }
+                        aria-describedby={emailDescribedBy}
                         aria-invalid={emailRejected || undefined}
                         autoComplete="email"
                         className="h-11 bg-surface-raised px-3.5"
@@ -241,9 +254,7 @@ export function AuthForm({
                     <FieldLabel htmlFor={passwordId}>{m.auth_password()}</FieldLabel>
                     <div className="relative">
                         <Input
-                            aria-describedby={
-                                fieldErrors.password !== undefined ? passwordErrorId : undefined
-                            }
+                            aria-describedby={passwordDescribedBy}
                             aria-invalid={credentialsBlamed || undefined}
                             autoComplete={isSignUp ? 'new-password' : 'current-password'}
                             className="h-11 bg-surface-raised px-3.5 pe-10"
@@ -358,6 +369,7 @@ export function AuthForm({
                 {error ? (
                     <div
                         className="-mt-1 rounded-[3px] bg-state-failed/10 px-3 py-2 text-sm text-state-failed shadow-field"
+                        id={formErrorId}
                         role="alert">
                         {error}
                     </div>

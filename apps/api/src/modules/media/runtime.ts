@@ -5,6 +5,17 @@ import type { PostdotConfig } from '../../config'
 
 const defaultMediaReconciliationIntervalMs = 60_000
 
+function createConfiguredS3Client(s3: NonNullable<PostdotConfig['media']['s3']>): Bun.S3Client {
+    return new Bun.S3Client({
+        bucket: s3.bucket,
+        accessKeyId: s3.accessKeyId,
+        secretAccessKey: s3.secretAccessKey,
+        ...(s3.region === undefined ? {} : { region: s3.region }),
+        ...(s3.endpoint === undefined ? {} : { endpoint: s3.endpoint }),
+        ...(s3.sessionToken === undefined ? {} : { sessionToken: s3.sessionToken }),
+    })
+}
+
 export function createConfiguredMediaStore(config: PostdotConfig['media']): MediaStore {
     if (config.driver === 'local') {
         return createLocalMediaStore({
@@ -18,14 +29,7 @@ export function createConfiguredMediaStore(config: PostdotConfig['media']): Medi
         throw new Error('S3 media storage configuration is missing')
     }
 
-    const client = new Bun.S3Client({
-        bucket: config.s3.bucket,
-        accessKeyId: config.s3.accessKeyId,
-        secretAccessKey: config.s3.secretAccessKey,
-        ...(config.s3.region === undefined ? {} : { region: config.s3.region }),
-        ...(config.s3.endpoint === undefined ? {} : { endpoint: config.s3.endpoint }),
-        ...(config.s3.sessionToken === undefined ? {} : { sessionToken: config.s3.sessionToken }),
-    })
+    const client = createConfiguredS3Client(config.s3)
 
     return createS3MediaStore({
         storeId: config.storeId,
@@ -33,6 +37,24 @@ export function createConfiguredMediaStore(config: PostdotConfig['media']): Medi
         client,
         prefix: config.s3.prefix,
     })
+}
+
+/**
+ * Sends a read-only HEAD request (`stat`) for a probe key to check whether the
+ * S3 endpoint is reachable at startup. Uses the same object-read permission as
+ * `S3MediaStore` (no ListBucket permission, no write to the bucket). Any HTTP
+ * response from S3 (including NoSuchKey or AccessDenied) means the endpoint is
+ * reachable; only connection-level errors trigger the startup wait.
+ */
+export async function probeConfiguredS3MediaStore(config: PostdotConfig['media']): Promise<void> {
+    if (config.driver !== 's3') return
+    if (config.s3 === undefined) {
+        throw new Error('S3 media storage configuration is missing')
+    }
+    const client = createConfiguredS3Client(config.s3)
+    const prefix = config.s3.prefix?.replace(/^\/+|\/+$/g, '')
+    const key = prefix ? `${prefix}/.postdot-startup-probe` : '.postdot-startup-probe'
+    await client.file(key).stat()
 }
 
 export type MediaReconciliationRuntimeState =

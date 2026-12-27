@@ -128,9 +128,13 @@ from the conversation composer without changing installation settings.
 
 1. **`assistant_provider_connections`** stores one row per configured provider connection:
    `id` (text primary key), `provider` (`openai-compatible`, `openai`, `anthropic`, `google`,
-   `openrouter`), `label` (optional display name, up to 80 characters), `base_url` (for
-   `openai-compatible` only), `enabled` (0 or 1), `models_json` (JSON array of up to 50
-   `{ id, note? }` entries with unique nonempty IDs per connection), `context_window` (nullable
+   `openrouter`, and since migration 0112 `opencode`,
+   `opencode-go`, `mistral` and `meta`, and since migration 0113 `deepseek`, `groq`, `minimax`,
+   `moonshotai`, `vercel-ai-gateway`, `xai` and `zai`), `label` (optional display name, up to 80
+   characters), `base_url` (for `openai-compatible`, and for the platform in China of `minimax`,
+   `moonshotai` and `zai`), `enabled`
+   (0 or 1), `models_json` (JSON array of up to 50 `{ id, note? }` entries with unique nonempty
+   IDs per connection), `context_window` (nullable
    integer), per-connection encrypted API key (`encryption_version`, `encryption_key_id`,
    `api_key_nonce`, `api_key_ciphertext`), `created_at` and `updated_at`.
    Each API key is encrypted with `SecretCipher` using AAD bound to the connection ID
@@ -142,6 +146,65 @@ from the conversation composer without changing installation settings.
    columns: `connection_id` (text, default `''`) and `reasoning_level` (nullable text, one of
    `off`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max`). A composite `(connection_id, model)`
    identifies a model unambiguously even when two connections enable the same model ID.
+
+### OpenCode Models and OpenCode Go
+
+Read on 26 December 2026 in OpenCode's documentation (console/models, console/go,
+console/harnesses, console/api). "Zen" is the former name of OpenCode Models.
+
+- **What other clients may do:** call every paid model and every model of Go, with an API key,
+  their own user agent and one stable `x-opencode-session` per conversation. The free models of
+  the pay-as-you-go list answer 403 outside OpenCode. Postdot says `postdot/<version>`, never
+  presents itself as OpenCode, leaves those models out and refuses one typed by hand when the
+  connection is tested or saved (`assistant_refused_model`).
+- **The list** comes from the two public addresses, without the key, once an hour at most. If
+  the service is silent, the last list serves, or the models `pi-ai` knows. Only chat models that
+  accept tools are kept. Addresses written in the list are ignored: the key goes only where
+  `pi-ai` says.
+- **The session** is a hash of the conversation identifier, the same for its title and summaries.
+- **Two models of Go cost data instead of money.** They are marked free, with "May train on what you
+  send" in the form and in the model picker, and "Not offered in every country" when it is so.
+- **No sign-in with an OpenCode account.** Its authorization server is documented for the Console
+  MCP server; for models, other applications are only told to use an API key.
+- **Open point:** the Go page describes the plan as made for "OpenCode and other coding agents that
+  produce similar types of requests". The Assistant is an agent with tools, not a coding agent.
+
+### Mistral and Meta
+
+Read on 26 December 2026. Principle for every provider: offer only what its rules allow, and tell the
+person before they put their account at risk.
+
+- **Mistral** (docs.mistral.ai, billing and subscriptions): Pro, Max and Team include two monthly
+  allowances, one for Vibe and one for the API. Third-party tools count on the API one, so an API key
+  is the way. The Vibe sign-in is not reused.
+- **Meta** (Model API terms, 3.2): the key of a Muse Code subscription "is for use only with the coding
+  harness". Postdot offers the pay-as-you-go key only, says so under the key field, and never calls
+  the subscription sign-in that `pi-ai` also ships.
+
+### DeepSeek, Groq, Kimi, MiniMax, Vercel AI Gateway, xAI and Z.ai
+
+Terms opened on 27 December 2026. All seven allow a self-hosted server that calls the API with the
+person's own key, and all are offered with a pay-as-you-go API key only.
+
+| Service                                         | What its terms say                                                                                                                      | To know                                                                                                   |
+| ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| DeepSeek (open platform terms, 1.1)             | "integrate the capabilities of the DeepSeek models into various downstream systems, applications" for "internal and external end users" | Nothing found on training with API inputs                                                                 |
+| Groq (services agreement, 3.1)                  | "integrate the Cloud Services [...] into your Customer Application"                                                                     | No training on inputs (4.2)                                                                               |
+| Kimi (platform.kimi.ai, model use agreement, 1) | "integrate the Services into your own applications" and offer them to end users                                                         | Content may be used to improve the service (4). Kimi Code is another product                              |
+| MiniMax (terms of service)                      | "exclusively for your own products or projects"; applications and their end users are foreseen                                          | Identity check of the account. M Plan is "for individual, interactive developer use"                      |
+| Vercel AI Gateway (AI product terms, 2 and 8.3) | Internal business use, and applications under the customer's responsibility                                                             | The terms of each model's maker apply as well                                                             |
+| xAI (enterprise terms, 1.1)                     | "develop integrations between the Services and Customer's own products"                                                                 | No training on content, subject to the account's settings. The SuperGrok sign-in of `pi-ai` is never used |
+| Z.ai (additional terms for API services)        | "use Z.ai's API to integrate the Services into your applications"                                                                       | No training on API content. The GLM Coding Plan is closed to other apps                                   |
+
+- **The `zai` provider of `pi-ai` calls the address of the GLM Coding Plan**
+  (`/api/coding/paas/v4`). Postdot replaces it with the address of the API (`/api/paas/v4`), for
+  every model, known or not. A test holds it.
+- **Two platforms:** MiniMax, Kimi and GLM have one for China and one for the rest of the world, and a
+  key works only on the one that issued it. The connection keeps the address in China, or none; the
+  server refuses any other address, and a stored key never follows to the other platform. The Chinese
+  terms allow the same use.
+- **Lists:** batch jobs, moderation, voice and drawing models are left out, with the unreleased
+  models of Vercel (their makers may train on what is sent) and Kimi K2, retired this month.
 
 ### Migration and rollback safety
 
@@ -242,3 +305,20 @@ from the conversation composer without changing installation settings.
   conversation's connection or model was removed or disabled, Studio shows `assistant_model_disabled`,
   offers one-click fallback to the installation default when available, and keeps the picker
   open to choose any other available model.
+
+## Amendment: editing drafts, and tools that wait (2026-12-26, ASSIST-EVAL)
+
+- **`edit_draft`** changes the text of a draft or a scheduled post, on every channel or on the
+  named ones. It always asks: the card shows the complete new text and the channels it changes,
+  and the call fails closed if any of them changed meanwhile. A scheduled publication keeps its
+  time and gets the new text. Automations may not use it, since nobody sees the card.
+- **`create_draft` takes `versions`**, the channels whose text differs from the shared one.
+- **Tools wait by subject.** A model reads every offered tool before each answer; some providers
+  refuse more than 64. A private conversation offers the everyday tools and `open_tools`, which adds
+  one subject (tags, signatures, campaigns, client review...) to the conversation for good. The
+  list is in `tool-loading.ts`. A new tool that is not needed every day belongs there. Waiting only
+  hides a tool from the model: it stays registered, so a card already waiting still runs. Shared
+  conversations keep the whole list, because their turns keep no state between requests.
+- **Ids are forgiving, writes are not.** Where a tool needs a post it accepts the id of one of its
+  publications or its exact title. An action on the whole post (cancel, delete) refuses both when
+  the post is on several channels, and says how to reach one channel or all.

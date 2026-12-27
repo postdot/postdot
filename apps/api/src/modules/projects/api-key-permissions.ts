@@ -7,8 +7,10 @@ export const postdotApiKeyCapabilities = [
     'project:read',
     'project:manage',
     'project:permanently_delete',
+    'publication:draft',
     'publication:manage',
     'publication:dispatch',
+    'publication:record',
     'publication:delete',
     'publication:permanently_delete',
     'publication:remove_remote',
@@ -36,6 +38,7 @@ export const postdotApiKeyCapabilities = [
     'browser:read',
     'browser:write',
     'browser:manage',
+    'browser:lend',
     'automation:read',
     'automation:write',
 ] as const
@@ -50,6 +53,12 @@ export function apiKeyHasCapability(
     if (permissions === null) return true
 
     if (capability === 'guidelines:read' && permissions.project?.includes('read')) return true
+    // Writing drafts is the part of managing posts that asks nobody and shares nothing outside.
+    if (capability === 'publication:draft' && permissions.publication?.includes('manage'))
+        return true
+    // Whoever may publish may say that a person did.
+    if (capability === 'publication:record' && permissions.publication?.includes('dispatch'))
+        return true
     const [resource, action] = capabilityStatements[capability]
     return permissions[resource]?.includes(action) ?? false
 }
@@ -58,8 +67,10 @@ const capabilityStatements: Record<PostdotApiKeyCapability, readonly [string, st
     'project:read': ['project', 'read'],
     'project:manage': ['project', 'manage'],
     'project:permanently_delete': ['project', 'permanently_delete'],
+    'publication:draft': ['publication', 'draft'],
     'publication:manage': ['publication', 'manage'],
     'publication:dispatch': ['publication', 'dispatch'],
+    'publication:record': ['publication', 'record'],
     'publication:delete': ['publication', 'delete'],
     'publication:permanently_delete': ['publication', 'permanently_delete'],
     'publication:remove_remote': ['publication', 'remove_remote'],
@@ -87,6 +98,7 @@ const capabilityStatements: Record<PostdotApiKeyCapability, readonly [string, st
     'browser:read': ['browser', 'read'],
     'browser:write': ['browser', 'write'],
     'browser:manage': ['browser', 'manage'],
+    'browser:lend': ['browser', 'lend'],
     'automation:read': ['automation', 'read'],
     'automation:write': ['automation', 'write'],
 }
@@ -288,9 +300,15 @@ export function requiredApiKeyCapability(
         return null
     }
 
+    // The browser extension asks to show Studio in its panel (SPEC-031).
+    if (segments[1] === 'extension')
+        return segments[2] === 'studio-frame' && normalizedMethod === 'POST' ? 'browser:lend' : null
+
     if (segments[1] === 'assistant') {
         if (segments.length === 3 && segments[2] === 'search' && normalizedMethod === 'GET')
             return 'conversation:read'
+        // The browser extension answers for the tab its person lent (SPEC-031, step 3).
+        if (segments[2] === 'lent-tab') return 'browser:lend'
         // Shared Assistant conversations (SPEC-021 step 4). Private conversation routes stay
         // closed to keys: only the shared contract is exposed here.
         if (segments[2] === 'shared') {
@@ -1014,7 +1032,7 @@ export function requiredApiKeyCapability(
     // Ideas: reading the backlog is project data; capturing one manages posts.
     if (resource === 'ideas' && detail.length === 0) {
         if (normalizedMethod === 'GET') return 'project:read'
-        return normalizedMethod === 'POST' ? 'publication:manage' : null
+        return normalizedMethod === 'POST' ? 'publication:draft' : null
     }
 
     if (resource === 'publishers' && detail.length === 0 && normalizedMethod === 'GET') {
@@ -1023,15 +1041,15 @@ export function requiredApiKeyCapability(
 
     if (resource === 'publication-composer-draft' && detail.length === 0) {
         if (normalizedMethod === 'GET') return 'project:read'
-        return ['PUT', 'DELETE'].includes(normalizedMethod) ? 'publication:manage' : null
+        return ['PUT', 'DELETE'].includes(normalizedMethod) ? 'publication:draft' : null
     }
 
     if (resource === 'posts') {
         if (detail.length === 2 && detail[1] === 'composition' && normalizedMethod === 'PUT')
-            return 'publication:manage'
-        if (detail.length === 0 && normalizedMethod === 'POST') return 'publication:manage'
+            return 'publication:draft'
+        if (detail.length === 0 && normalizedMethod === 'POST') return 'publication:draft'
         if (detail.length === 1 && detail[0] === 'import-csv' && normalizedMethod === 'POST')
-            return 'publication:manage'
+            return 'publication:draft'
         if (
             detail.length === 2 &&
             detail[0] === 'import' &&
@@ -1040,21 +1058,21 @@ export function requiredApiKeyCapability(
         )
             return 'project:read'
         if (detail.length === 1 && normalizedMethod === 'GET') return 'project:read'
-        if (detail.length === 1 && normalizedMethod === 'PATCH') return 'publication:manage'
+        if (detail.length === 1 && normalizedMethod === 'PATCH') return 'publication:draft'
         if (detail.length === 2 && detail[1] === 'destinations' && normalizedMethod === 'POST')
-            return 'publication:manage'
+            return 'publication:draft'
         if (detail.length === 2 && detail[1] === 'pending-quotes') {
             if (normalizedMethod === 'GET') return 'project:read'
-            return normalizedMethod === 'POST' ? 'publication:manage' : null
+            return normalizedMethod === 'POST' ? 'publication:draft' : null
         }
         // Comment threads: reading is project data; writing (including
         // deleting your own comment) is publication management.
         if (detail.length === 2 && detail[1] === 'comments') {
             if (normalizedMethod === 'GET') return 'project:read'
-            return normalizedMethod === 'POST' ? 'publication:manage' : null
+            return normalizedMethod === 'POST' ? 'publication:draft' : null
         }
         if (detail.length === 3 && detail[1] === 'comments') {
-            return ['PATCH', 'DELETE'].includes(normalizedMethod) ? 'publication:manage' : null
+            return ['PATCH', 'DELETE'].includes(normalizedMethod) ? 'publication:draft' : null
         }
         if (
             detail.length === 4 &&
@@ -1062,21 +1080,21 @@ export function requiredApiKeyCapability(
             detail[3] === 'resolution' &&
             normalizedMethod === 'POST'
         ) {
-            return 'publication:manage'
+            return 'publication:draft'
         }
         // Assignment is post management under the same capability.
         if (detail.length === 2 && detail[1] === 'assignee' && normalizedMethod === 'PUT') {
-            return 'publication:manage'
+            return 'publication:draft'
         }
         // Campaign assignment on a post follows the same ceiling; reading is project data.
         if (detail.length === 2 && detail[1] === 'marketing') {
             if (normalizedMethod === 'GET') return 'project:read'
-            return normalizedMethod === 'PATCH' ? 'publication:manage' : null
+            return normalizedMethod === 'PATCH' ? 'publication:draft' : null
         }
         if (detail.length === 3 && detail[1] === 'pending-quotes' && normalizedMethod === 'DELETE')
-            return 'publication:manage'
+            return 'publication:draft'
         if (detail.length === 2 && detail[1] === 'duplicate' && normalizedMethod === 'POST')
-            return 'publication:manage'
+            return 'publication:draft'
         if (detail.length === 2 && detail[1] === 'cancel' && normalizedMethod === 'POST')
             return 'publication:dispatch'
         // Moving to the trash and restoring are recoverable; deleting forever has its own capability (ADR-107).
@@ -1196,11 +1214,11 @@ export function requiredApiKeyCapability(
         }
         // Restoring a cancelled publication only makes a draft again.
         if (detail.length === 1 && detail[0] === 'restore' && normalizedMethod === 'PATCH')
-            return 'publication:manage'
-        if (detail.length === 1 && normalizedMethod === 'DELETE') return 'publication:manage'
+            return 'publication:draft'
+        if (detail.length === 1 && normalizedMethod === 'DELETE') return 'publication:draft'
         if (detail[1] === 'tags' && detail.length === 2) {
             if (normalizedMethod === 'GET') return 'project:read'
-            return normalizedMethod === 'PUT' ? 'publication:manage' : null
+            return normalizedMethod === 'PUT' ? 'publication:draft' : null
         }
         if (
             detail.length === 3 &&
@@ -1217,31 +1235,34 @@ export function requiredApiKeyCapability(
             return 'project:read'
         }
         if (detail.length === 2 && detail[1] === 'duplicate' && normalizedMethod === 'POST') {
-            return 'publication:manage'
+            return 'publication:draft'
         }
         if (detail[1] === 'draft' && detail.length === 2 && normalizedMethod === 'PATCH') {
-            return 'publication:manage'
+            return 'publication:draft'
         }
         if (detail[1] === 'draft' && detail.length === 3 && normalizedMethod === 'POST') {
             if (['rebase', 'adopt-profile', 'assess-adoption'].includes(detail[2] ?? ''))
-                return 'publication:manage'
+                return 'publication:draft'
             if (detail[2] === 'promote') return 'publication:dispatch'
         }
         if (
             detail.length === 2 &&
-            ['publish', 'retry', 'reconcile', 'confirm-destination'].includes(detail[1] ?? '') &&
+            ['retry', 'reconcile', 'confirm-destination'].includes(detail[1] ?? '') &&
             normalizedMethod === 'POST'
         ) {
             return 'publication:dispatch'
         }
-        // Undoing a manual "published" record is the same authority as recording it.
+        // It sends nothing: it records what a person published by hand (SPEC-031).
+        if (detail.length === 2 && detail[1] === 'publish' && normalizedMethod === 'POST')
+            return 'publication:record'
+        // Undoing that record is the same authority as making it.
         if (
             detail.length === 3 &&
             detail[1] === 'publish' &&
             detail[2] === 'undo' &&
             normalizedMethod === 'POST'
         ) {
-            return 'publication:dispatch'
+            return 'publication:record'
         }
         return null
     }
@@ -1257,10 +1278,10 @@ export function requiredApiKeyCapability(
     if (resource === 'campaigns') {
         if (detail.length === 0) {
             if (normalizedMethod === 'GET') return 'project:read'
-            return normalizedMethod === 'POST' ? 'publication:manage' : null
+            return normalizedMethod === 'POST' ? 'publication:draft' : null
         }
         if (detail.length === 1 && ['PATCH', 'DELETE'].includes(normalizedMethod))
-            return 'publication:manage'
+            return 'publication:draft'
         return null
     }
     if (resource === 'utm-preview') {
@@ -1390,19 +1411,19 @@ export function requiredApiKeyCapability(
     }
 
     if (resource === 'category') {
-        return normalizedMethod === 'PATCH' ? 'publication:manage' : null
+        return normalizedMethod === 'PATCH' ? 'publication:draft' : null
     }
 
     if (resource === 'tags') {
         if (detail.length === 0 && normalizedMethod === 'GET') return 'project:read'
-        if (detail.length === 0 && normalizedMethod === 'POST') return 'publication:manage'
-        if (detail.length === 1 && normalizedMethod === 'PATCH') return 'publication:manage'
+        if (detail.length === 0 && normalizedMethod === 'POST') return 'publication:draft'
+        if (detail.length === 1 && normalizedMethod === 'PATCH') return 'publication:draft'
         if (
             detail.length === 2 &&
             ['archive', 'restore'].includes(detail[1] ?? '') &&
             normalizedMethod === 'POST'
         ) {
-            return 'publication:manage'
+            return 'publication:draft'
         }
         return null
     }
@@ -1543,4 +1564,32 @@ export function canApiKeyAccessRequest(
     }
 
     return apiKeyHasCapability(permissions, required)
+}
+
+/** What an agent is told when a right is missing: which one, and who can give it. */
+export function missingCapabilityMessage(capability: PostdotApiKeyCapability | null): string {
+    return capability === null
+        ? 'No API key can do this: a person does it signed in to Postdot'
+        : `This API key does not have the right ${capability}. Its owner can add it in Settings, API keys`
+}
+
+export function missingCapabilityResponse(capability: PostdotApiKeyCapability) {
+    return {
+        error: {
+            code: 'insufficient_api_key_permissions',
+            message: missingCapabilityMessage(capability),
+        },
+    }
+}
+
+/** Why a request with this key was refused before its handler ran. */
+export function explainApiKeyRefusal(
+    method: string,
+    requestPath: string,
+    permissions: PostdotApiKeyPermissions
+): string {
+    const required = requiredApiKeyCapability(method, requestPath)
+    return required !== null && apiKeyHasCapability(permissions, required)
+        ? 'This API key is limited to some projects, and this needs a key for all projects'
+        : missingCapabilityMessage(required)
 }

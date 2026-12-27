@@ -162,6 +162,29 @@ describe('shared approvals', () => {
         expect(view!.publishedCopies).toBe(false)
     })
 
+    it('says which control of which site a browser action presses', () => {
+        const view = readSharedApproval(
+            JSON.stringify({
+                display: {
+                    project: { id: 'p1', name: 'Field Notes' },
+                    targets: [],
+                    browserSubmit: {
+                        profile: '@lent-tab',
+                        url: null,
+                        origin: 'https://forum.example',
+                        summary: 'Answer Mallory',
+                        targetLabel: 'Post answer',
+                    },
+                },
+            })
+        )
+        expect(view!.summaryLines).toEqual([
+            'Answer Mallory',
+            'Post answer',
+            'https://forum.example',
+        ])
+    })
+
     it('flags a schedule over the channel limit and a post with published copies', () => {
         const overLimit = readSharedApproval(
             JSON.stringify({

@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 
 import { assistantMemoryLimitRanges } from '@postdot/core'
+import { assistantRegions } from '@postdot/core/assistant-models'
 import {
     defaultAssistantMemoryInstallationConfig,
     type AssistantConnectionRecord,
@@ -27,6 +28,17 @@ export const assistantProviderKinds = [
     'anthropic',
     'google',
     'openrouter',
+    'opencode',
+    'opencode-go',
+    'mistral',
+    'meta',
+    'deepseek',
+    'groq',
+    'minimax',
+    'moonshotai',
+    'vercel-ai-gateway',
+    'xai',
+    'zai',
 ] as const
 export type AssistantProviderKind = (typeof assistantProviderKinds)[number]
 
@@ -78,6 +90,17 @@ export const assistantProviderKindSchema = Type.Union([
     Type.Literal('anthropic'),
     Type.Literal('google'),
     Type.Literal('openrouter'),
+    Type.Literal('opencode'),
+    Type.Literal('opencode-go'),
+    Type.Literal('mistral'),
+    Type.Literal('meta'),
+    Type.Literal('deepseek'),
+    Type.Literal('groq'),
+    Type.Literal('minimax'),
+    Type.Literal('moonshotai'),
+    Type.Literal('vercel-ai-gateway'),
+    Type.Literal('xai'),
+    Type.Literal('zai'),
 ])
 
 export const assistantModelSchema = Type.Object({
@@ -293,6 +316,8 @@ export class AssistantSettingsError extends Error {
             | 'missing_fields'
             | 'invalid_base_url'
             | 'missing_api_key'
+            | 'refused_model'
+            | 'unsupported_model'
             | 'connection_missing'
             | 'too_many_connections',
         message: string
@@ -305,6 +330,14 @@ export class AssistantSettingsError extends Error {
 /** Providers reached through their own catalog; only an OpenAI-compatible server needs an address. */
 export function providerNeedsBaseUrl(provider: AssistantProviderKind): boolean {
     return provider === 'openai-compatible'
+}
+
+/** The address kept for a connection: a server's own, or the platform of China where there are two. */
+function connectionAddress(provider: AssistantProviderKind, baseUrl = ''): string {
+    if (providerNeedsBaseUrl(provider)) return baseUrl.trim()
+    const region = assistantRegions[provider]
+    const address = region === undefined ? '' : baseUrl.trim().replace(/\/+$/, '')
+    return address === region?.international ? '' : address
 }
 
 export function isAssistantReasoningLevel(value: unknown): value is AssistantReasoningLevel {
@@ -452,6 +485,12 @@ function validateConnection(
     } else if (connection.enabled && connection.apiKey === undefined) {
         throw new AssistantSettingsError('missing_api_key', 'This provider needs an API key')
     }
+    const region = assistantRegions[connection.provider]
+    if (region !== undefined && connection.baseUrl !== '' && connection.baseUrl !== region.china)
+        throw new AssistantSettingsError(
+            'invalid_base_url',
+            `Use ${region.china} for a key from China, or no address for an international key`
+        )
     if ((connection.enabled || options.requireModel) && connection.models.length === 0) {
         throw new AssistantSettingsError(
             'missing_fields',
@@ -470,7 +509,9 @@ function resolveApiKey(
     if (existing === undefined) return undefined
     const sameDestination =
         existing.provider === nextProvider &&
-        (!providerNeedsBaseUrl(nextProvider) || sameOrigin(existing.baseUrl, nextBaseUrl))
+        (providerNeedsBaseUrl(nextProvider)
+            ? sameOrigin(existing.baseUrl, nextBaseUrl)
+            : existing.baseUrl === nextBaseUrl)
     return sameDestination ? existing.apiKey : undefined
 }
 
@@ -575,7 +616,7 @@ export async function createAssistantSettingsService(options: {
                 ...(item.note?.trim() ? { note: item.note.trim() } : {}),
             }))
             .filter(item => item.id !== '')
-        const baseUrl = providerNeedsBaseUrl(legacy.provider) ? legacy.baseUrl.trim() : ''
+        const baseUrl = connectionAddress(legacy.provider, legacy.baseUrl)
         const hasConnection =
             models.length > 0 || legacy.apiKey !== undefined || baseUrl !== '' || legacy.enabled
         const defaultModel = legacy.model.trim() || models[0]?.id || ''
@@ -631,9 +672,7 @@ export async function createAssistantSettingsService(options: {
         | undefined {
         if (options.initial === undefined) return undefined
         const timestamp = now()
-        const baseUrl = providerNeedsBaseUrl(options.initial.provider)
-            ? (options.initial.baseUrl ?? '').trim()
-            : ''
+        const baseUrl = connectionAddress(options.initial.provider, options.initial.baseUrl)
         const connection: InternalConnection = {
             id: 'deployment',
             provider: options.initial.provider,
@@ -784,7 +823,7 @@ export async function createAssistantSettingsService(options: {
         const model = input.model.trim()
         if (model === '')
             throw new AssistantSettingsError('missing_fields', 'Choose a model to test')
-        const baseUrl = providerNeedsBaseUrl(input.provider) ? (input.baseUrl ?? '').trim() : ''
+        const baseUrl = connectionAddress(input.provider, input.baseUrl)
         const existing =
             input.connectionId === undefined
                 ? undefined
@@ -1007,9 +1046,7 @@ export async function createAssistantSettingsService(options: {
                     )
                 }
                 const enabled = input.enabled ?? true
-                const baseUrl = providerNeedsBaseUrl(input.provider)
-                    ? (input.baseUrl ?? '').trim()
-                    : ''
+                const baseUrl = connectionAddress(input.provider, input.baseUrl)
                 const models = normalizeModels(input.models)
                 const apiKey = input.apiKey ?? undefined
                 const timestamp = now()
@@ -1095,9 +1132,7 @@ export async function createAssistantSettingsService(options: {
                         'This provider connection was not found'
                     )
                 }
-                const baseUrl = providerNeedsBaseUrl(input.provider)
-                    ? (input.baseUrl ?? '').trim()
-                    : ''
+                const baseUrl = connectionAddress(input.provider, input.baseUrl)
                 const models = normalizeModels(input.models)
                 const apiKey = resolveApiKey(input.apiKey, existing, input.provider, baseUrl)
                 const timestamp = now()

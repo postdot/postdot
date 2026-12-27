@@ -220,7 +220,7 @@ export function DateTimePicker({
                         className={cn(
                             'h-10 w-full justify-between bg-surface-field px-3 text-start font-normal text-foreground shadow-none hover:bg-surface-field-hover aria-expanded:bg-surface-field-hover',
                             !formattedValue && 'text-muted-foreground',
-                            ariaInvalid && 'bg-destructive/5 text-destructive'
+                            ariaInvalid && 'bg-destructive/5 text-destructive-foreground'
                         )}>
                         <span className="min-w-0 truncate">{formattedValue || placeholder}</span>
                         <CalendarMinimalisticIcon aria-hidden="true" className="size-4" />

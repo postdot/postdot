@@ -56,6 +56,7 @@ describe('assistant tools', () => {
             'rename_client',
             'delete_client',
             'assign_client',
+            'edit_draft',
             'attach_media',
             'schedule_publications',
             'cancel_publications',
@@ -142,7 +143,7 @@ describe('assistant tools', () => {
         })
         const text = await tool('list_publications').run({ project: 'launch' }, api)
         expect(text).toContain(
-            'pub1 | Release notes | Newsletter, by hand | scheduled | 2026-11-25 10:00'
+            'pub1 | Release notes | Newsletter | by hand | scheduled | 2026-11-25 10:00'
         )
         expect(text).toContain('Europe/Paris')
         expect(calls[1]!.path).toContain('sort=scheduled_asc')

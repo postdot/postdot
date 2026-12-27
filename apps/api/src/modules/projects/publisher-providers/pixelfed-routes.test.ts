@@ -171,7 +171,6 @@ describe('Pixelfed publisher connection routes', () => {
 
             for (const invalidInstanceUrl of [
                 'http://photos.example.test',
-                'https://photos.example.test/p/postdot',
                 'https://user:secret@photos.example.test',
                 'https://169.254.169.254',
                 'https://metadata.google.internal',
@@ -185,6 +184,15 @@ describe('Pixelfed publisher connection routes', () => {
                     error: { code: 'invalid_instance_url' },
                 })
             }
+
+            const withPath = await jsonRequest(app, path, cookie, {
+                method: 'POST',
+                body: connectBody({ instanceUrl: 'https://photos.example.test/p/postdot' }),
+            })
+            expect(withPath.status).toBe(400)
+            expect(await withPath.json()).toMatchObject({
+                error: { code: 'endpoint_path_not_supported' },
+            })
 
             const badToken = await jsonRequest(app, path, cookie, {
                 method: 'POST',

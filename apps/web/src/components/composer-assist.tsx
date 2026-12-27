@@ -446,7 +446,7 @@ export function ComposerAssistProposalCard({
                     ))}
                 </ul>
                 {error !== null ? (
-                    <p role="alert" className="mt-2 text-xs text-destructive">
+                    <p role="alert" className="mt-2 text-xs text-destructive-foreground">
                         {error}
                     </p>
                 ) : null}
@@ -513,7 +513,7 @@ export function ComposerAssistProposalCard({
             )}
             <WarningList warnings={proposal.warnings} />
             {error !== null ? (
-                <p role="alert" className="mt-2 text-xs text-destructive">
+                <p role="alert" className="mt-2 text-xs text-destructive-foreground">
                     {error}
                 </p>
             ) : null}

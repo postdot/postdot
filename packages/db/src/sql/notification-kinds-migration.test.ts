@@ -1,10 +1,8 @@
 import { expect, test } from 'bun:test'
 
 import { createAccessStore } from '../access-store'
-import { createEventJournalStore } from '../event-journal-store'
-import { createManualStore } from '../manual-store'
 import { createNotificationStore } from '../notification-store'
-import { seedTestWorkspace } from '../testing'
+import { insertRow, seedTestProject } from '../testing'
 import { loadPortableMigrations, runPortableMigrations } from './migrator'
 import { testEngines } from './test-engines'
 
@@ -26,10 +24,7 @@ for (const engine of testEngines) {
                 migrations.filter(migration => migration.id <= 100)
             )
             const { sql } = database
-            const { project, actor } = await createManualStore(database, {
-                now: () => at,
-            }).createProject({
-                workspaceId: await seedTestWorkspace(database),
+            const { project, actor } = await seedTestProject(database, {
                 name: 'Field Notes',
                 subjectId: 'reader',
                 displayName: 'Reader',
@@ -49,21 +44,34 @@ for (const engine of testEngines) {
                 projectId: project.id,
                 userId: 'reader',
             })
-            const journal = createEventJournalStore(database)
             const append = (id: string, name: string, type: string, actorId: string) =>
-                journal.append({
+                insertRow(database, 'audit_events', {
                     id,
                     projectId: project.id,
                     actorId,
-                    name,
-                    version: 1,
-                    subject: { type, id: `${type}-${id}` },
-                    occurredAt: at,
-                    payload: { assigneeUserId: 'reader', postId: 'post' },
+                    action: name,
+                    entityType: type,
+                    entityId: `${type}-${id}`,
+                    metadataJson: JSON.stringify({ assigneeUserId: 'reader', postId: 'post' }),
+                    createdAt: at,
                 })
-            const notifications = createNotificationStore(database, { now: () => at })
+            const notify = (id: string, kind: string) =>
+                insertRow(database, 'notifications', {
+                    id: `notice-${id}`,
+                    projectId: project.id,
+                    recipientUserId: 'reader',
+                    recipientActorId: actor.id,
+                    sourceEventId: id,
+                    kind,
+                    severity: 'error',
+                    subjectType: 'publication',
+                    subjectId: `publication-${id}`,
+                    title: 'Title',
+                    body: 'Body',
+                    createdAt: at,
+                })
             await append('before', 'publication.execution.failed', 'publication', actor.id)
-            await notifications.project(project.id)
+            await notify('before', 'publication_failed')
             await sql.exec(`
                 insert into user_notification_preferences
                     (id, user_id, event_kind, channel, enabled, created_at, updated_at)
@@ -82,7 +90,8 @@ for (const engine of testEngines) {
 
             await append('assigned', 'post.assigned', 'post', 'colleague')
             await append('after', 'publication.execution.failed', 'publication', actor.id)
-            await expect(notifications.project(project.id)).rejects.toThrow()
+            // The schema of that time refused the kind, which is what stopped the project.
+            await expect(notify('assigned', 'post_assigned')).rejects.toThrow()
 
             const contents = async () =>
                 Promise.all(

@@ -342,7 +342,7 @@ API-sleutels en aanbiederverbindingen. Alleen namen veranderen:
   ontvangers bij die de oude headers verifiëren.
 - **API-sleutels.** Sleutels die eerder zijn uitgegeven, behouden hun voorvoegsel `postbot_pat_` en blijven
   werken. Nieuwe sleutels beginnen met `postdot_pat_`.
-- **Shellscripts.** De CLI en de agentskill lezen nog steeds `POSTBOT_URL` en `POSTBOT_API_KEY` wanneer de
-  namen `POSTDOT_` leeg zijn.
+- **Shellscripts.** De agentskill leest nog steeds `POSTBOT_URL` en `POSTBOT_API_KEY` wanneer de
+  namen `POSTDOT_` leeg zijn. De CLI leest `POSTDOT_URL` en `POSTDOT_API_KEY`.
 
 Maak vóór het bijwerken een back-up van de database en media, zoals voor elke release.

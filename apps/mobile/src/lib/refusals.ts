@@ -4,9 +4,18 @@ import { studioKey, type StudioMessageKey } from './studio-messages'
 /** What each refusal of the server means, in Studio's words (`apiErrorMessage` there). */
 const reasons: Readonly<Record<string, StudioMessageKey>> = {
     credential_exists: studioKey('api_credential_exists'),
+    endpoint_path_not_supported: studioKey('api_endpoint_path_not_supported'),
     forbidden: studioKey('api_forbidden'),
+    invalid_access_token: studioKey('api_invalid_token'),
+    invalid_admin_api_key: studioKey('api_invalid_api_key'),
+    invalid_authentication: studioKey('api_invalid_authentication'),
     invalid_connection: studioKey('api_invalid_connection'),
+    invalid_endpoint_url: studioKey('api_invalid_endpoint_url'),
+    invalid_homeserver_url: studioKey('api_invalid_endpoint_url'),
     invalid_input: studioKey('api_invalid_input'),
+    invalid_instance_url: studioKey('api_invalid_endpoint_url'),
+    invalid_site_url: studioKey('api_invalid_endpoint_url'),
+    invalid_token: studioKey('api_invalid_token'),
     network_policy_denied: studioKey('api_network_policy_denied'),
     network_resolution_failed: studioKey('api_network_resolution_failed'),
     not_found: studioKey('api_not_found'),

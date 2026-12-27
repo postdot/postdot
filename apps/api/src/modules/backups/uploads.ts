@@ -4,7 +4,13 @@ import { join } from 'node:path'
 import { readBackupAbout } from '@postdot/db'
 
 import { backupBaseName, freeBackupName, type BackupFolder } from './files'
-import { BackupRefusedError, diskReserve, outOfSpace, type DiskSpace } from './problems'
+import {
+    BackupRefusedError,
+    hasEnoughDiskSpace,
+    outOfSpace,
+    requiredDiskBytes,
+    type DiskSpace,
+} from './problems'
 
 /** Small enough for the proxies people put in front of Postdot, large enough to be quick. */
 export const uploadChunkBytes = 8 * 1024 * 1024
@@ -65,8 +71,8 @@ export function createBackupUploads(options: BackupUploadsOptions) {
                     await drop(upload)
             await mkdir(files.directory, { recursive: true, mode: 0o700 })
             const disk = await options.readDisk(files.directory)
-            const neededBytes = Math.ceil(size + disk.totalBytes * diskReserve)
-            if (disk.freeBytes < neededBytes) throw outOfSpace({ ...disk, neededBytes })
+            const neededBytes = requiredDiskBytes(size, disk)
+            if (!hasEnoughDiskSpace(disk, neededBytes)) throw outOfSpace({ ...disk, neededBytes })
             const id = crypto.randomUUID()
             const path = join(files.directory, `.upload-${id}.partial`)
             await (await open(path, 'wx', 0o600)).close()

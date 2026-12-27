@@ -1,4 +1,3 @@
-import { Alert, AlertAction, AlertDescription, AlertTitle } from '@postdot/ui/components/alert'
 import { Button } from '@postdot/ui/components/button'
 import {
     Dialog,
@@ -15,6 +14,7 @@ import {
     MediaAssetCollection,
     mediaAttachmentGridClass,
 } from '@/components/media/media-asset-collection'
+import { MediaErrorAlert } from '@/components/media/media-error-alert'
 import {
     MediaLibraryToolbar,
     type MediaLibraryFeatureOptions,
@@ -58,6 +58,7 @@ export interface MediaAttachmentLibraryDialogProps {
     readonly onUpload: () => void
     readonly onLoadMore: () => void | Promise<void>
     readonly onRetry?: () => void
+    readonly onDismiss?: () => void
     readonly onToggle: (asset: MediaReference) => void
     readonly onConfirm: () => void
     readonly onSearchQueryChange: (query: string) => void
@@ -94,6 +95,7 @@ export function MediaAttachmentLibraryDialog({
     onUpload,
     onLoadMore,
     onRetry,
+    onDismiss,
     onToggle,
     onConfirm,
     onSearchQueryChange,
@@ -150,24 +152,13 @@ export function MediaAttachmentLibraryDialog({
                     totalAssets={totalAssets}
                 />
 
-                {error !== null ? (
-                    <Alert variant="destructive" className="rounded-md">
-                        <AlertTitle>{m.media_action_failed()}</AlertTitle>
-                        <AlertDescription>{error}</AlertDescription>
-                        {onRetry !== undefined ? (
-                            <AlertAction>
-                                <Button
-                                    type="button"
-                                    size="sm"
-                                    variant="outline"
-                                    disabled={interactionDisabled}
-                                    onClick={onRetry}>
-                                    {m.common_retry()}
-                                </Button>
-                            </AlertAction>
-                        ) : null}
-                    </Alert>
-                ) : null}
+                <MediaErrorAlert
+                    error={error}
+                    className="rounded-md"
+                    onRetry={onRetry}
+                    onDismiss={onDismiss}
+                    disabled={interactionDisabled}
+                />
 
                 <div
                     ref={scrollRef}

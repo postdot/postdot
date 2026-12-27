@@ -3,7 +3,7 @@ import { Pressable, RefreshControl, ScrollView, SectionList, Text, View } from '
 
 import { Page } from '../components/PageState'
 import { EmptyState, ErrorBanner, LoadingRow } from '../components/ui'
-import { groupActivity, type ActivityEntry, type ActivityGroup } from '../lib/activity'
+import { actedBy, groupActivity, type ActivityEntry, type ActivityGroup } from '../lib/activity'
 import { formatDay, formatLocaleNumber, formatTimeOnly } from '../lib/dates'
 import { formatList } from '../lib/list-format'
 import { listActivity, type ActivityKind } from '../lib/project-care'
@@ -22,6 +22,7 @@ interface History {
 /** Who did what in the project, the latest first. */
 export function ActivityScreen({ onClose }: { readonly onClose: () => void }) {
     const { say, t, theme, locale, client, projectId, projectTimeZone, openPublication } = useApp()
+    const who = ({ actorName, via }: ActivityGroup) => actedBy(say, actorName, via)
     const [kind, setKind] = useState<'all' | ActivityKind>('all')
     const [more, setMore] = useState<'loading' | 'failed' | null>(null)
     const key = projectId === null ? null : queryKeys.activity(projectId, kind)
@@ -188,9 +189,9 @@ export function ActivityScreen({ onClose }: { readonly onClose: () => void }) {
                                             color: theme.ink,
                                             fontFamily: fontFor(600, locale),
                                             fontSize: 14,
-                                            ...contentTextStyle(item.subject ?? item.actorName),
+                                            ...contentTextStyle(item.subject ?? who(item)),
                                         }}>
-                                        {item.subject ?? item.actorName}
+                                        {item.subject ?? who(item)}
                                     </Text>
                                     <Text
                                         style={{
@@ -208,9 +209,9 @@ export function ActivityScreen({ onClose }: { readonly onClose: () => void }) {
                                             color: theme.muted,
                                             fontFamily: fontFor(400, locale),
                                             fontSize: 13,
-                                            ...contentTextStyle(item.actorName),
+                                            ...contentTextStyle(who(item)),
                                         }}>
-                                        {item.actorName}
+                                        {who(item)}
                                     </Text>
                                 )}
                                 {item.steps.map(({ name, channels, count }) => (

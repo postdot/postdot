@@ -2,6 +2,7 @@ import type { PostComment } from '@postdot/client'
 import { useEffect, useState } from 'react'
 import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native'
 
+import { actedBy } from '../lib/activity'
 import {
     createPostComment,
     deletePostComment,
@@ -304,7 +305,8 @@ function CommentItem({
     readonly onDelete: () => void
     readonly onToggleResolved: () => void
 }) {
-    const { t, theme, locale } = useApp()
+    const { say, t, theme, locale } = useApp()
+    const author = actedBy(say, comment.authorName, comment.authorVia)
     const resolved = comment.resolvedAt !== null
     const when = formatScheduledDateTime(locale, comment.createdAt, timeZone)
     const quiet = { color: theme.muted, fontFamily: fontFor(400, locale), fontSize: 13 }
@@ -340,9 +342,9 @@ function CommentItem({
                         color: theme.ink,
                         fontFamily: fontFor(600, locale),
                         fontSize: 14,
-                        ...contentTextStyle(comment.authorName),
+                        ...contentTextStyle(author),
                     }}>
-                    {comment.authorName}
+                    {author}
                 </Text>
                 <Text style={quiet}>
                     {[

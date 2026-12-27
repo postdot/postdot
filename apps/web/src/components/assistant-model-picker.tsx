@@ -1,20 +1,25 @@
-// cspell:ignore deepseek
+// cspell:ignore deepseek opencode
 import anthropic from '@iconify-icons/logos/anthropic-icon'
 import deepseek from '@iconify-icons/logos/deepseek-icon'
 import google from '@iconify-icons/logos/google-icon'
 import grok from '@iconify-icons/logos/grok-icon'
+import kimi from '@iconify-icons/logos/kimi-icon-clean'
 import meta from '@iconify-icons/logos/meta-icon'
+import minimax from '@iconify-icons/logos/minimax-icon'
 import mistral from '@iconify-icons/logos/mistral-ai-icon'
 import ollama from '@iconify-icons/logos/ollama'
 import openai from '@iconify-icons/logos/openai-icon'
 import openrouter from '@iconify-icons/logos/openrouter-icon-mono'
 import qwen from '@iconify-icons/logos/qwen-icon'
+import vercel from '@iconify-icons/logos/vercel-icon'
+import zai from '@iconify-icons/logos/z-ai'
 import { Icon } from '@iconify/react'
 import {
     assistantConnectionDisplayName,
     filterAssistantModels,
     modelLabel,
     modelMarkName,
+    openCodeMark,
     showsFreeBadge,
     type AssistantModel,
     type AssistantPickerConnection,
@@ -87,8 +92,13 @@ const modelMarks = {
     ollama: themedMark(ollama),
     openai: themedMark(openai),
     openrouter: themedMark(openrouter, '#03080a'),
+    opencode: openCodeMark,
     qwen,
+    minimax: minimax,
+    moonshotai: kimi,
+    'vercel-ai-gateway': themedMark(vercel),
     'x-ai': themedMark(grok),
+    zai: zai,
 }
 
 function ModelMark({
@@ -341,7 +351,7 @@ export function AssistantModelPicker({
                 <span className="sr-only @[460px]/composer:not-sr-only @[460px]/composer:min-w-0 @[460px]/composer:truncate">
                     {triggerModelLabel}
                 </span>
-                {showsFreeBadge(modelId, currentConnection?.provider) ? (
+                {showsFreeBadge(modelId, currentConnection?.provider, currentModel?.free) ? (
                     <FreeBadge className="sr-only @[460px]/composer:not-sr-only @[460px]/composer:inline-flex" />
                 ) : null}
                 {activeReasoningSuffix ? (
@@ -552,6 +562,11 @@ export function AssistantModelPicker({
                                                                 group.connection.provider
                                                             )}
                                                         </span>
+                                                        {model.trainsOnData ? (
+                                                            <span className="block truncate text-xs text-muted-foreground">
+                                                                {m.assistant_model_trains_label()}
+                                                            </span>
+                                                        ) : null}
                                                         {model.note ? (
                                                             <span className="block truncate text-xs text-muted-foreground">
                                                                 {model.note}
@@ -560,7 +575,8 @@ export function AssistantModelPicker({
                                                     </span>
                                                     {showsFreeBadge(
                                                         model.id,
-                                                        group.connection.provider
+                                                        group.connection.provider,
+                                                        model.free
                                                     ) ? (
                                                         <FreeBadge />
                                                     ) : null}
@@ -663,7 +679,9 @@ export function AssistantModelPicker({
                                     </p>
                                 ) : null}
                                 {settings.isError ? (
-                                    <p role="alert" className="p-2 text-xs text-destructive">
+                                    <p
+                                        role="alert"
+                                        className="p-2 text-xs text-destructive-foreground">
                                         {m.assistant_manage_models_failed()}
                                     </p>
                                 ) : null}

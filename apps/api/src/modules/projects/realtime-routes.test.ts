@@ -31,6 +31,7 @@ function journalEntry(input: {
         correlationId: 'correlation-secret-context',
         causationId: 'causation-secret-context',
         cursor: parseEventJournalCursor(`event-sequence:${input.sequence}`),
+        via: { kind: 'agent', name: 'name-that-is-not-streamed' },
     }
 }
 

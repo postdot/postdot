@@ -159,10 +159,13 @@ export function createImageDesignService({
     async function refreshPreview(userId: string, projectId: string, id: string) {
         if ((await rendererNow()) === undefined) return
         try {
-            const { bytes } = await picture(userId, projectId, id, { format: 'webp', edge: 480 })
+            const { bytes, design } = await picture(userId, projectId, id, {
+                format: 'webp',
+                edge: 480,
+            })
             const preview = Buffer.from(bytes).toString('base64')
             if (preview.length <= imageDesignPreviewMaxLength)
-                await store.setPreview(projectId, id, preview)
+                await store.setPreview(projectId, id, preview, design.revision)
         } catch (error) {
             if (!(error instanceof ImageDesignError)) throw error
         }

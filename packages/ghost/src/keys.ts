@@ -80,9 +80,11 @@ export async function createGhostAdminToken(
 }
 
 /**
- * Normalize a Ghost site URL to its origin. HTTPS is required, except for
- * loopback HTTP used by local development: callers still route the request
- * through Postdot's outbound fetcher, which governs private destinations.
+ * Normalize a Ghost site URL. HTTPS is required, except for loopback HTTP used
+ * by local development: callers still route the request through Postdot's
+ * outbound fetcher, which governs private destinations. Trailing slashes are
+ * stripped so callers can append `/ghost/api/admin/...`; an optional
+ * installation path below the origin is preserved.
  */
 export function normalizeGhostSiteUrl(value: string): string {
     const exact = value.trim()
@@ -100,13 +102,13 @@ export function normalizeGhostSiteUrl(value: string): string {
         (url.protocol !== 'https:' && !(url.protocol === 'http:' && isLoopback)) ||
         url.username.length > 0 ||
         url.password.length > 0 ||
-        url.pathname !== '/' ||
         url.search.length > 0 ||
         url.hash.length > 0
     ) {
-        throw new TypeError('Ghost site URL must be an HTTPS origin')
+        throw new TypeError('Ghost site URL must be an HTTPS address without credentials')
     }
-    return url.origin
+    const path = url.pathname.replace(/\/+$/, '')
+    return `${url.origin}${path}`
 }
 
 export function isGhostSiteUrl(value: string): boolean {

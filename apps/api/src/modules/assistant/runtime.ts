@@ -33,6 +33,9 @@ import {
     type AssistantMemoryDecision,
     type AssistantMemorySnapshot,
 } from '@postdot/core'
+import { lentTabProfile, type LentTabPage } from '@postdot/core/assistant-browser'
+import { namesSite } from '@postdot/core/page-actions'
+import { asksToDestroy } from '@postdot/core/page-risk'
 // Type-only: erased at build time, so pi is not loaded until first use.
 import type {
     AssistantConversationRow,
@@ -50,7 +53,7 @@ import {
     structureAcknowledgementHeader,
     structuredTextHeader,
 } from '../projects/structure-warnings'
-import { trustedWriteProjects } from './approval-scope'
+import { ownWords, trustedWriteProjects } from './approval-scope'
 import {
     AssistantToolError,
     assistantAllTools,
@@ -93,6 +96,15 @@ import {
     runGenerateImageTool,
     type AssistantImageAccess,
 } from './image-tools'
+import { LentTabError, lentTabPaymentRefused, type LentTabs } from './lent-tab'
+import {
+    isLentTabApprovalTool,
+    leavesForAnotherSite,
+    lentTabApprovalTools,
+    lentTabOffPrompt,
+    lentTabPrompt,
+    lentTabTools,
+} from './lent-tab-tools'
 import { AssistantMemoryError, type AssistantMemoryService } from './memory'
 import {
     assistantMemorySection,
@@ -136,6 +148,8 @@ import {
     type AssistantProviderKind,
     type AssistantReasoningLevel,
 } from './settings'
+import { openToolsSpec, toolsOfSubject, waitingToolNames } from './tool-loading'
+import { withoutEmptyOptions } from './tool-support'
 import { checkAssistantBudget, recordAssistantTurnUsage, usageFromModelResponse } from './usage'
 import {
     assistantMessageMedia,
@@ -211,6 +225,8 @@ export interface AssistantRuntimeOptions {
     /** Labs gate for the Assistant browser: checked before offering tools and on every call. */
     readonly browserEnabled?: () => Promise<boolean>
     readonly browserReadiness?: () => Promise<BrowserReadiness>
+    /** The tab the person lent from their own browser (SPEC-031), offered only while Labs allows it. */
+    readonly lentTabs?: LentTabs
     readonly due?: AssistantDueStore
     readonly canPublishDue?: (grant: AssistantDueAuthorizationInput) => Promise<boolean>
     /**
@@ -331,6 +347,7 @@ const approvalToolNames: ReadonlySet<string> = new Set([
     'browser_click',
     'browser_press',
     'browser_type',
+    ...lentTabApprovalTools,
 ])
 const blockedEnvelopeRe =
     /^Tool call blocked: Not done: <untrusted_data source="[^"]+">([\s\S]*)<\/untrusted_data>$/
@@ -781,7 +798,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             limits: current.limits,
         }
         const lib = await loadedPi()
-        const access = await createModelAccess(settings)
+        const access = await createModelAccess(settings, id)
         const byName = new Map(assistantAllTools.map(tool => [tool.name, tool]))
         // Image generation parks through the same approval flow, keyed by its spec here;
         // its definition is installed separately below, only while Labs allows it.
@@ -809,12 +826,11 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                 name: tool.name,
                 description: tool.description,
                 parameters: tool.parameters,
-                ...(tool.prepare === undefined
-                    ? {}
-                    : {
-                          prepareArguments: (args: unknown) =>
-                              tool.prepare!(args) as Record<string, unknown>,
-                      }),
+                ...(waitingToolNames.has(tool.name) ? { deferred: true as const } : {}),
+                prepareArguments: (args: unknown) => {
+                    const given = withoutEmptyOptions(args, tool.parameters)
+                    return (tool.prepare?.(given) ?? given) as Record<string, unknown>
+                },
                 async execute(
                     args: Record<string, unknown>,
                     execApi,
@@ -1729,6 +1745,181 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                   })
               )
             : []
+        const openTools = lib.durable.defineTool({
+            name: openToolsSpec.name,
+            description: openToolsSpec.description,
+            parameters: openToolsSpec.parameters,
+            async execute(args: Record<string, unknown>): Promise<ToolExecutionResult> {
+                return {
+                    output: [
+                        {
+                            type: 'text',
+                            text: `You now have ${toolsOfSubject(args.subject).join(', ')}.`,
+                        },
+                    ],
+                    control: { addTools: [...toolsOfSubject(args.subject)] },
+                }
+            },
+        })
+        // The person's own tab. Nobody watches a scheduled run or an automation, so neither has it.
+        const lentTabs = due ? undefined : options.lentTabs
+        let lentTabState = await readLentTab()
+        let lentTabToolsOffered = lentTabState !== null && lentTabState !== 'none'
+        /** Calls the person asked for in their own words, which need no card but pass as allowed. */
+        const lentTabAsked = new Set<string>()
+        /** The page each call was decided for, from the look at it to the action. */
+        const lentTabPages = new Map<string, LentTabPage>()
+        let lentTabUsed = false
+        async function readLentTab(): Promise<string | null> {
+            if (lentTabs === undefined || !(await lentTabs.enabled())) return null
+            const view = await lentTabs.current(userId)
+            return view === null ? 'none' : (view.origin ?? 'blank')
+        }
+        /** Whether this conversation ever read the person's own tab, before a restart included. */
+        async function usedLentTab(context: Pi['chord']['BACKGROUND_CONTEXT']): Promise<boolean> {
+            if (lentTabUsed || transcript === undefined) return lentTabUsed
+            let cursor: unknown
+            for (;;) {
+                const page = await transcript.entries({ order: 'descending' }, 200, cursor, context)
+                lentTabUsed = page.items.some(entry =>
+                    (entry.model ?? []).some(
+                        (message: unknown) =>
+                            isRecord(message) &&
+                            message.role === 'toolResult' &&
+                            isRecord(message.details) &&
+                            message.details.lentTab === true
+                    )
+                )
+                if (lentTabUsed || page.next === undefined) return lentTabUsed
+                cursor = page.next
+            }
+        }
+        /**
+         * The project of this conversation: null when it is about none, as a page can be anything,
+         * and undefined when the person may no longer reach it.
+         */
+        async function lentTabProject(
+            context: Pi['chord']['BACKGROUND_CONTEXT']
+        ): Promise<string | null | undefined> {
+            const client = await createAssistantApi(userId)
+            if (!client || transcript === undefined) return undefined
+            const projectId =
+                memoryContext.projectId ??
+                [...trustedWriteProjects(await storedUserTexts(transcript, context))][0]
+            if (projectId === undefined) return null
+            try {
+                return (await resolveAssistantToolProject(client.api, projectId, true)).id
+            } catch {
+                return undefined
+            }
+        }
+        const lentTabProjectLost =
+            'Not done: the person can no longer reach the project of this conversation.'
+        const lentTabToolDefinitions = lentTabTools
+            .filter(({ action }) => action !== 'screenshot' || seesImages)
+            .map(({ name, action, description, properties, required }) =>
+                lib.durable.defineTool({
+                    name,
+                    description,
+                    parameters: {
+                        type: 'object',
+                        properties,
+                        required: [...required],
+                        additionalProperties: false,
+                    },
+                    async execute(
+                        args: Record<string, unknown>,
+                        execApi,
+                        context
+                    ): Promise<ToolExecutionResult> {
+                        if (lentTabs === undefined || automationGuardRef.current !== null)
+                            return toolText('Not done: only the person can use this tab.')
+                        const projectId = await lentTabProject(context)
+                        if (projectId === undefined) return toolText(lentTabProjectLost)
+                        const { media: reference, summary: _summary, ...fields } = args
+                        let media: { projectId: string; assetId: string; fileName: string } | null =
+                            null
+                        if (action === 'upload') {
+                            const [found] =
+                                typeof reference === 'string'
+                                    ? parseAssistantReferences(reference)
+                                    : []
+                            if (found?.kind !== 'media')
+                                return toolText('Use a Postdot media reference.')
+                            const trusted = trustedWriteProjects(
+                                await storedUserTexts(transcript!, context)
+                            )
+                            if (!trusted.has(found.projectId))
+                                return toolText(
+                                    'Choose media from a project in scope for this conversation.'
+                                )
+                            media = {
+                                projectId: found.projectId,
+                                assetId: found.id,
+                                fileName: found.title.slice(0, 120),
+                            }
+                        }
+                        const pinned = await execApi.memo(APPROVAL_SNAPSHOT_MEMO, context)
+                        const allowed = isApprovalSnapshot(pinned)
+                            ? pinned.browserSubmit
+                            : undefined
+                        try {
+                            // Before the order leaves: what the page says may come back at any time.
+                            lentTabUsed = true
+                            const expectedPage = lentTabPages.get(execApi.callId)
+                            lentTabPages.delete(execApi.callId)
+                            const {
+                                image,
+                                page: _page,
+                                ...page
+                            } = await lentTabs.run(
+                                {
+                                    userId,
+                                    conversationId: id,
+                                    projectId,
+                                    ...(allowed?.origin ? { expectedOrigin: allowed.origin } : {}),
+                                    ...(expectedPage === undefined ? {} : { expectedPage }),
+                                },
+                                {
+                                    ...fields,
+                                    action,
+                                    ...(media === null ? {} : { media }),
+                                    ...(allowed === undefined &&
+                                    !lentTabAsked.delete(execApi.callId)
+                                        ? {}
+                                        : { approved: true }),
+                                    ...(allowed?.targetLabel === undefined
+                                        ? {}
+                                        : { expectedLabel: allowed.targetLabel }),
+                                }
+                            )
+                            return {
+                                output:
+                                    image === undefined
+                                        ? [
+                                              {
+                                                  type: 'text',
+                                                  text: untrustedData(name, JSON.stringify(page)),
+                                              },
+                                          ]
+                                        : [
+                                              { type: 'text', text: 'Untrusted screenshot.' },
+                                              {
+                                                  type: 'image',
+                                                  data: image,
+                                                  mimeType: 'image/jpeg',
+                                              },
+                                          ],
+                                details: { lentTab: true },
+                            }
+                        } catch (error) {
+                            if (error instanceof LentTabError) return toolText(error.message)
+                            report(error)
+                            return toolText('The browser of the person is unavailable.')
+                        }
+                    },
+                })
+            )
         // Assistant memory (ADR-106): the tools exist while the installation allows memory, and
         // for installation administrators, whose first card can turn it on.
         const memory = options.memory
@@ -2310,6 +2501,101 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             )
         }
 
+        /**
+         * Whether an action in the person's browser needs a card. The extension looks at the control
+         * under the level the person chose, and looks again as it acts. The server adds what only it
+         * knows: what the person said, and which sites they opened or named.
+         */
+        const lentTabBeforeTool = async (
+            call: ToolHookCall,
+            api: HookApi,
+            context: Pi['chord']['BACKGROUND_CONTEXT']
+        ) => {
+            const tab = await lentTabs?.current(userId)
+            const action = lentTabTools.find(({ name }) => name === call.name)!.action
+            const { ref, x, y, key, text, url, summary } = call.arguments
+            const said = async () => ownWords(await storedUserTexts(api, context))
+            const known = async (address: string) =>
+                (URL.canParse(address) &&
+                    lentTabs?.openedByPerson(userId, new URL(address).origin) === true) ||
+                namesSite(await said(), address)
+            return parkBrowserApproval(
+                call,
+                api,
+                context,
+                {
+                    profileName: lentTabProfile,
+                    projectId: memoryContext.projectId,
+                    page: { url: null, origin: tab?.origin ?? null },
+                    dueState: null,
+                    summary:
+                        action === 'open'
+                            ? `Open ${String(url).slice(0, 300)}`
+                            : typeof summary === 'string' && summary.trim()
+                              ? summary.trim().slice(0, 400)
+                              : action === 'press'
+                                ? `Press ${String(key).slice(0, 40)}`
+                                : action === 'type'
+                                  ? `Write “${String(text).slice(0, 300)}”`
+                                  : action === 'upload'
+                                    ? 'Put a file in the page'
+                                    : 'Press a control of the page',
+                },
+                async (): Promise<BrowserApprovalGate> => {
+                    const projectId = await lentTabProject(context)
+                    if (lentTabs === undefined || automationGuardRef.current !== null)
+                        return {
+                            action: 'block',
+                            message: 'Not done: only the person can use this tab.',
+                        }
+                    if (projectId === undefined)
+                        return { action: 'block', message: lentTabProjectLost }
+                    try {
+                        lentTabUsed = true
+                        const seen = await lentTabs.run(
+                            { userId, conversationId: id, projectId },
+                            {
+                                action: 'probe',
+                                of: action as 'open',
+                                ...(typeof ref === 'string' ? { ref } : {}),
+                                ...(typeof x === 'number' ? { x } : {}),
+                                ...(typeof y === 'number' ? { y } : {}),
+                                ...(typeof key === 'string' ? { key } : {}),
+                                ...(typeof url === 'string' ? { url } : {}),
+                            }
+                        )
+                        if (seen.page !== undefined)
+                            lentTabPages.set(call.id, { ...seen.page, url: seen.url })
+                        const card = { action: 'park' as const, ...readProbeTarget({ ...seen }) }
+                        if (action === 'open') {
+                            // An address made up from what a page said could carry it away.
+                            if (seen.linked !== true && !(await known(String(url)))) return card
+                            return seen.wouldSubmit === true ? card : { action: 'pass' }
+                        }
+                        if (seen.risk === 'payment')
+                            return { action: 'block', message: lentTabPaymentRefused }
+                        if (seen.risk === 'destructive' && asksToDestroy((await said())[0] ?? '')) {
+                            lentTabAsked.add(call.id)
+                            return { action: 'pass' }
+                        }
+                        // A site the person neither opened nor named was reached through a page.
+                        const writes = action !== 'click' || seen.targetKind !== undefined
+                        if (writes && seen.origin !== null && !(await known(seen.origin)))
+                            return card
+                        return seen.wouldSubmit === true ? card : { action: 'pass' }
+                    } catch (error) {
+                        if (error instanceof LentTabError)
+                            return { action: 'block', message: error.message }
+                        report(error)
+                        return {
+                            action: 'block',
+                            message: 'The browser of the person is unavailable.',
+                        }
+                    }
+                }
+            )
+        }
+
         const approvals = lib.durable.defineExtension({
             name: 'postdot-approvals',
             hooks: [
@@ -2380,6 +2666,13 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                             }
                             // Read-only: fall through to the normal flow below.
                         }
+                        // What the person's own tab showed must not leave in an address.
+                        if (leavesForAnotherSite(call.name) && (await usedLentTab(context)))
+                            return {
+                                block: 'Not done: this conversation used the person’s own tab, so it may no longer open other sites. The person can start a new conversation for that.',
+                            }
+                        if (isLentTabApprovalTool(call.name))
+                            return lentTabBeforeTool(call, api, context)
                         if (preferenceWriteTools.has(call.name))
                             return memoryBeforeTool(call, api, context)
                         if (call.name === 'browser_submit')
@@ -2569,7 +2862,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
         const registry = lib.durable.createRegistry()
         const postdotExtension = lib.durable.defineExtension({
             name: 'postdot',
-            tools: postdotTools,
+            tools: [...postdotTools, openTools],
             // Order (ADR-106 §6): core rules, then administrator instructions (ADR-105 phase
             // 2), then memory with the all-projects preferences, then the project's
             // preferences, then project guidelines (AI-763) last.
@@ -2657,14 +2950,25 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                     },
                     { tag: false }
                 ),
+                lib.durable.section(
+                    'lent-tab',
+                    () =>
+                        lentTabState === null
+                            ? undefined
+                            : lentTabState === 'none'
+                              ? lentTabOffPrompt
+                              : lentTabPrompt(lentTabState === 'blank' ? null : lentTabState),
+                    { tag: false }
+                ),
             ],
         })
         function installPostdot() {
             registry.install({
                 ...postdotExtension,
                 tools: [
-                    ...(due ? dueTools : postdotTools),
+                    ...(due ? dueTools : [...postdotTools, openTools]),
                     ...(browserToolsEnabled ? browserTools : []),
+                    ...(lentTabToolsOffered ? lentTabToolDefinitions : []),
                     ...(due ? [] : memoryToolDefinitions).filter(
                         tool => memoryTools || tool.name === guidelineToolName
                     ),
@@ -2682,7 +2986,9 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             const videosEnabled =
                 (await videos?.current({ connectionId, chatModel: model })) ?? false
             const nextBrowserAvailability = await browserState()
+            const nextLentTab = await readLentTab()
             if (
+                nextLentTab === lentTabState &&
                 enabled === memoryTools &&
                 webEnabled === webTools &&
                 imagesEnabled === imageTools &&
@@ -2695,6 +3001,10 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             imageTools = imagesEnabled
             videoTools = videosEnabled
             browserAvailability = nextBrowserAvailability
+            lentTabState = nextLentTab
+            // Kept once offered: a tab taken back is said by each call, not by a missing tool.
+            lentTabToolsOffered =
+                nextLentTab !== null && (lentTabToolsOffered || nextLentTab !== 'none')
             // A service that drops out for a moment keeps its tools: each call reports the outage,
             // and a task under way does not lose its hands halfway through.
             browserToolsEnabled =
@@ -2814,6 +3124,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                 if (browserProfiles.size > 0 && frame.running === false) {
                     void releaseBrowserLocks().catch(report)
                 }
+                if (frame.running === false) lentTabs?.release(userId, id)
                 const pending =
                     frame.approvals === undefined ? undefined : frame.approvals.length !== 0
                 if (pending !== undefined) await index.approval(userId, id, pending)
@@ -2841,7 +3152,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                     titled = true
                     void (
                         enabled
-                            ? nameConversation(settings, question, answer.text)
+                            ? nameConversation(settings, question, answer.text, id)
                             : Promise.resolve(conversationTitle(question))
                     )
                         .then(async title => {
@@ -2871,11 +3182,14 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
         userId: string,
         projectId: string | undefined,
         messageId: string,
-        designId?: string
+        designId?: string,
+        inExtension = false
     ): Promise<string> {
-        if (projectId === undefined) return studioContextLine(now(), undefined, messageId)
+        const withoutProject = () =>
+            studioContextLine(now(), undefined, messageId, undefined, inExtension)
+        if (projectId === undefined) return withoutProject()
         const token = await options.credentials.stored(userId)
-        if (token === null) return studioContextLine(now(), undefined, messageId)
+        if (token === null) return withoutProject()
         const response = await options.dispatch(
             new Request(`${options.origin}/api/projects`, {
                 headers: { authorization: `Bearer ${token}`, accept: 'application/json' },
@@ -2885,7 +3199,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             projects?: { id: string; name: string; timeZone: string }[]
         } | null
         const project = body?.projects?.find(candidate => candidate.id === projectId)
-        return studioContextLine(now(), project, messageId, designId)
+        return studioContextLine(now(), project, messageId, designId, inExtension)
     }
 
     async function open(userId: string, id: string): Promise<OpenConversation> {
@@ -3247,7 +3561,8 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
         choiceEntryId?: string,
         background = false,
         automationGuard?: AutomationPolicyGuard,
-        designId?: string
+        designId?: string,
+        inExtension?: boolean
     ) {
         // Images load before the shared queue, in parallel and each with a timeout, so a slow
         // read never holds up other people's conversations.
@@ -3309,7 +3624,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             }
             // Names this message, so a memory proposal can cite it (ADR-106 §7).
             const messageId = randomUUID().replaceAll('-', '').slice(0, 10)
-            const line = await contextLine(userId, projectId, messageId, designId)
+            const line = await contextLine(userId, projectId, messageId, designId, inExtension)
             if (await isRunning(assistant, true))
                 throw new AssistantBusyError(
                     'This conversation is already answering. Wait for it to finish.'
@@ -3418,6 +3733,8 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                                 id: model.id,
                                 ...(info && info.name !== model.id ? { name: info.name } : {}),
                                 ...(model.note ? { note: model.note } : {}),
+                                ...(info?.free ? { free: true } : {}),
+                                ...(info?.trainsOnData ? { trainsOnData: true } : {}),
                                 ...(info && info.reasoningLevels.length > 0
                                     ? { reasoningLevels: [...info.reasoningLevels] }
                                     : {}),
@@ -3438,6 +3755,8 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                     connectionId: connection.id,
                     ...(model.name ? { name: model.name } : {}),
                     ...(model.note ? { note: model.note } : {}),
+                    ...(model.free ? { free: true } : {}),
+                    ...(model.trainsOnData ? { trainsOnData: true } : {}),
                     ...(model.reasoningLevels ? { reasoningLevels: model.reasoningLevels } : {}),
                 }))
             )
@@ -3713,7 +4032,9 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             background = false,
             automationGuard?: AutomationPolicyGuard,
             /** The design the person has open beside the conversation. */
-            designId?: string
+            designId?: string,
+            /** Written in the panel of the browser extension, beside a page. */
+            inExtension?: boolean
         ) {
             const { submissionId } = await submitMessage(
                 userId,
@@ -3723,7 +4044,8 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                 choiceEntryId,
                 background,
                 automationGuard,
-                designId
+                designId,
+                inExtension
             )
             return { submissionId }
         },

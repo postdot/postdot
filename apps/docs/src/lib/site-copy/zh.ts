@@ -167,7 +167,8 @@ const copy: SiteCopy = {
             description: '随身携带你的工作区。',
         },
         note: {
-            mobilePlanned: '移动客户端正在规划中。',
+            mobileNote:
+                'Android 应用随每个 GitHub 版本以 APK 提供。尚未上架应用商店，暂无 iPhone 应用。',
         },
     },
     capabilities: {

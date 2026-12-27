@@ -10,6 +10,7 @@ import {
     type ProjectTag,
 } from '@postdot/core'
 
+import { createAuditEventWriter } from './acting-through'
 import { defineTransaction, recordDatabaseCommitProject, type DatabaseHandle } from './client'
 import { toProject } from './manual-store/project-channel-mappers'
 import type { ProjectRow } from './manual-store/rows'
@@ -445,30 +446,7 @@ export function createTaxonomyStore(database: DatabaseHandle, options: TaxonomyS
         insert into publication_tags (project_id, publication_id, tag_id, created_at)
         values (?1, ?2, ?3, ?4)
     `)
-    const insertAuditEventStatement = sql.statement<
-        void,
-        [
-            id: string,
-            projectId: string,
-            actorId: string,
-            action: string,
-            entityType: string,
-            entityId: string,
-            metadataJson: string | null,
-            createdAt: number,
-        ]
-    >(`
-        insert into audit_events (
-            id,
-            project_id,
-            actor_id,
-            action,
-            entity_type,
-            entity_id,
-            metadata_json,
-            created_at
-        ) values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
-    `)
+    const insertAuditEventStatement = createAuditEventWriter(sql)
 
     const createCategoryTransaction = defineTransaction(
         database,

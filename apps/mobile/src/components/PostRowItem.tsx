@@ -1,3 +1,4 @@
+import { isLatePost } from '@postdot/core/late-posts'
 import * as Haptics from 'expo-haptics'
 import { Image } from 'expo-image'
 import { memo } from 'react'
@@ -24,6 +25,7 @@ const stateWords: Partial<Record<string, StudioMessageKey>> = {
 /** What a post waits for, in the words of the Overview. */
 function waitingWord(row: PostRow): StudioMessageKey {
     const { lead } = row
+    if (isLatePost(lead)) return studioKey('post_late_label')
     return (
         stateWords[lead.state] ??
         (lead.draftReviewState === 'review_required'

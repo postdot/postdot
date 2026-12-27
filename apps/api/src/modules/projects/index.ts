@@ -114,6 +114,8 @@ import {
     type InboxAssistComplete,
 } from '../assistant/inbox-assist'
 import { registerProjectInboxAssistRoutes } from '../assistant/inbox-assist-routes'
+import type { LentTabs } from '../assistant/lent-tab'
+import { registerLentTabRoutes } from '../assistant/lent-tab-routes'
 import type { AssistantMemoryService } from '../assistant/memory'
 import { registerAssistantMemoryRoutes } from '../assistant/memory-routes'
 import { getCatalogModelInfo } from '../assistant/provider'
@@ -135,6 +137,7 @@ import type { EmailSettingsService } from '../email/settings'
 import { registerEmailSettingsRoutes } from '../email/settings-routes'
 import { registerErrorReportingRoutes } from '../error-reporting/routes'
 import { registerExportRoutes } from '../exports/export-routes'
+import { registerExtensionRoutes, type ExtensionRoutesOptions } from '../extension/routes'
 import { registerFeedRoutes } from '../feeds/feed-routes'
 import { registerChannelGifRoutes } from '../gif/channel-routes'
 import { createGiphyClient } from '../gif/giphy'
@@ -173,7 +176,11 @@ import type { WebhookEventSender } from '../webhooks/runtime'
 import { registerProjectAccessGrantRoutes } from './access-grant-routes'
 import { registerAnalyticsInsightRoutes } from './analytics-insight-routes'
 import { registerAnalyticsRoutes } from './analytics-routes'
-import { canApiKeyAccessRequest, requiredApiKeyCapability } from './api-key-permissions'
+import {
+    canApiKeyAccessRequest,
+    explainApiKeyRefusal,
+    requiredApiKeyCapability,
+} from './api-key-permissions'
 import { registerAuditEventRoutes } from './audit-event-routes'
 import { registerBestTimeRoutes } from './best-time-routes'
 import type { ProjectBrowserAccessGate } from './browser-access'
@@ -397,6 +404,9 @@ export interface ProjectModuleOptions extends ProjectProviderOptions {
     readonly onAnalyticsCollection?: (runtime: AnalyticsCollectionRuntime) => void
     readonly onConnectionHealth?: (runtime: ConnectionHealthRuntime) => void
     readonly bestTime?: BestTimeStore
+    /** The tabs people lend to the Assistant from their own browser (SPEC-031). */
+    readonly lentTabs: LentTabs
+    readonly extension: ExtensionRoutesOptions
     readonly publicationFirstComments: PublicationFirstCommentService
     readonly publicationReplies: PublicationRepliesService
     readonly publicationRemoteEdit: PublicationRemoteEditService
@@ -512,6 +522,7 @@ export function createProjectModule(input: ProjectModuleOptions) {
             onFirstUse: options.onApiKeyFirstUse,
         }),
         authorizeUserApiKeyRequest: canApiKeyAccessRequest,
+        explainApiKeyRefusal,
         isInTrash: (projectId, requestPath, method) =>
             isTrashedPostRequest(options.manualStore, projectId, requestPath, method),
         // One shared decision for sessions and API keys: live project access
@@ -920,8 +931,16 @@ export function createProjectModule(input: ProjectModuleOptions) {
         widenAuthenticatedElysia(linksPageRoutes),
         options.pastPosts
     )
-    const searchRoutes = registerSearchRoutes(
+    const lentTabRoutes = registerLentTabRoutes(
         widenAuthenticatedElysia(pastPostsRoutes),
+        options.lentTabs
+    )
+    const extensionRoutes = registerExtensionRoutes(
+        widenAuthenticatedElysia(lentTabRoutes),
+        options.extension
+    )
+    const searchRoutes = registerSearchRoutes(
+        widenAuthenticatedElysia(extensionRoutes),
         options.manualStore,
         options.access,
         options.auth,
@@ -1357,6 +1376,7 @@ export function createProjectModule(input: ProjectModuleOptions) {
                 (typeof imageDesignRoutes)['~Routes'] &
                 (typeof linksPageRoutes)['~Routes'] &
                 (typeof pastPostsRoutes)['~Routes'] &
+                (typeof lentTabRoutes)['~Routes'] &
                 (typeof searchRoutes)['~Routes'] &
                 (typeof projectMemberRoutes)['~Routes'] &
                 (typeof projectAccessGrantRoutes)['~Routes'] &

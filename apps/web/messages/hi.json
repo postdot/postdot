@@ -86,6 +86,7 @@
     "common_archived": "आर्काइव किया गया",
     "common_manual": "हाथ से",
     "common_automatic": "स्वचालित",
+    "common_none": "कोई नहीं",
     "date_time_picker_date": "तारीख़",
     "date_time_picker_time_zone": "टाइम ज़ोन: {timeZone}",
     "date_time_picker_time": "समय",
@@ -1843,7 +1844,7 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "1 प्रोजेक्ट",
+                "countPlural=one": "{c} प्रोजेक्ट",
                 "countPlural=other": "{c} प्रोजेक्ट"
             }
         }
@@ -1858,7 +1859,7 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "1 प्रोजेक्ट: {projects}",
+                "countPlural=one": "{c} प्रोजेक्ट: {projects}",
                 "countPlural=other": "{c} प्रोजेक्ट: {projects}"
             }
         }
@@ -1872,34 +1873,18 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "1 प्रोजेक्ट",
+                "countPlural=one": "{c} प्रोजेक्ट",
                 "countPlural=other": "{c} प्रोजेक्ट"
             }
         }
     ],
-    "api_keys_capability_all_chip": "सभी क्रियाएँ",
-    "api_keys_capability_limited_chip": [
-        {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural",
-                "local c = count: number numberingSystem=latn"
-            ],
-            "selectors": ["countPlural"],
-            "match": {
-                "countPlural=one": "1 क्रिया",
-                "countPlural=other": "{c} क्रियाएँ"
-            }
-        }
-    ],
-    "api_keys_action_access": "क्रियाएँ",
-    "api_keys_action_access_all": "मेरे खाते को उपलब्ध सभी क्रियाएँ",
     "api_keys_action_access_selected": "सिर्फ़ चुनी गई क्रियाएँ",
     "api_keys_action_access_summary": "सीमित: {actions}",
     "api_keys_action_read_project": "प्रोजेक्ट डेटा पढ़ें",
     "api_keys_action_manage_publications": "पब्लिकेशन तैयार करें और प्रबंधित करें",
     "api_keys_action_approve_publications": "पब्लिकेशन मंज़ूर या अस्वीकार करें",
     "api_keys_action_dispatch_publications": "पब्लिकेशन शेड्यूल करें और डिलीवरी नियंत्रित करें",
+    "api_keys_action_record_publications": "हाथ से प्रकाशित पोस्ट चिह्नित करें",
     "api_keys_action_share_channels": "चैनल दूसरे प्रोजेक्ट के साथ साझा करें",
     "api_keys_action_manage_channels": "चैनल और कंटेंट नियम प्रबंधित करें",
     "api_keys_action_manage_media": "मीडिया अपलोड, आयात और प्रबंधित करें",
@@ -1948,9 +1933,8 @@
     "oauth_consent_revoke_hint": "आप यह कनेक्शन कभी भी वापस ले सकते हैं यहाँ",
     "oauth_consent_projects": "प्रोजेक्ट",
     "oauth_consent_projects_help": "कम से कम एक प्रोजेक्ट चुनें।",
+    "oauth_consent_project_refused_error": "आप {project} के सदस्य नहीं हैं। कोई दूसरा प्रोजेक्ट चुनें।",
     "oauth_consent_actions": "चुने गए प्रोजेक्ट की क्रियाएँ",
-    "oauth_consent_publish": "आपकी ओर से प्रकाशित करने दें",
-    "oauth_consent_publish_description": "डिफ़ॉल्ट रूप से बंद। यह कनेक्शन प्रोजेक्ट पढ़ और ड्राफ़्ट तैयार व संपादित कर सकता है। इसे चालू करने तक यह प्रकाशित, शेड्यूल या शेड्यूल किया काम नहीं खिसका सकता।",
     "oauth_consent_approve": "कनेक्शन की अनुमति दें",
     "oauth_consent_deny": "मना करें",
     "oauth_consent_unavailable_title": "यह अनुरोध अब उपलब्ध नहीं",
@@ -1994,8 +1978,6 @@
     "agent_connect_description": "किसी सहायक को लगभग एक मिनट में Postdot से जोड़ें।",
     "agent_connect_pick_agent": "अपना एजेंट चुनें",
     "agent_connect_choose_first": "जारी रखने के लिए कोई एजेंट चुनें।",
-    "agent_connect_allow_publishing": "उन्नत: आपकी ओर से प्रकाशित करने दें",
-    "agent_connect_allow_publishing_description": "डिफ़ॉल्ट रूप से बंद। यह कुंजी प्रोजेक्ट पढ़ और ड्राफ़्ट तैयार व संपादित कर सकती है, लेकिन इसे चालू करने तक प्रकाशित, शेड्यूल या शेड्यूल किया काम नहीं खिसका सकती।",
     "agent_connect_prompt_label": "इसे अपने एजेंट में पेस्ट करें",
     "agent_connect_show_full_prompt": "पूरा प्रॉम्प्ट दिखाएँ",
     "agent_connect_hide_full_prompt": "कुंजी छिपाएँ",
@@ -2277,7 +2259,7 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "1 और",
+                "countPlural=one": "{c} और",
                 "countPlural=other": "{c} और"
             }
         }
@@ -2426,6 +2408,9 @@
     "api_publisher_exists": "इस चैनल पर पहले से प्रकाशक कनेक्शन है।",
     "api_credential_exists": "इस चैनल पर पहले से क्रेडेंशियल हैं।",
     "api_invalid_connection": "प्रकाशक कनेक्शन मान्य नहीं है।",
+    "api_endpoint_path_not_supported": "यह सेवा URL में पथ की अनुमति नहीं देती। केवल साइट का पता दर्ज करें, जैसे https://example.com।",
+    "api_invalid_endpoint_url": "सर्वर URL मान्य नहीं है। क्रेडेंशियल, क्वेरी या फ्रैगमेंट के बिना एक मान्य HTTPS पता दर्ज करें।",
+    "api_invalid_authentication": "प्रमाणीकरण सेटिंग्स मान्य नहीं हैं। तरीका और हेडर कॉन्फ़िगरेशन जाँचें।",
     "api_invalid_provider_application": "प्लैटफ़ॉर्म सेटअप मान्य नहीं है।",
     "api_invalid_destination": "इस चैनल का खाता मान्य नहीं है।",
     "api_invalid_token": "टोकन मान्य नहीं है।",
@@ -2889,7 +2874,7 @@
         }
     ],
     "post_duplicate_as_draft": "ड्राफ़्ट के रूप में डुप्लिकेट करें",
-    "post_all_cancelled_notice": "यह पोस्ट हर चैनल पर रद्द हुआ, इसलिए कुछ प्रकाशित नहीं होगा।",
+    "post_all_cancelled_notice": "यह पोस्ट हर चैनल पर रद्द हुई, इसलिए कुछ प्रकाशित नहीं होगा।",
     "post_source_leave": "पोस्ट के बदलाव सहेजे बिना छोड़ें?",
     "queue_view_label": "क्यू दृश्य",
     "queue_view_queue": "चैनल के अनुसार",
@@ -3866,7 +3851,7 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "1 और",
+                "countPlural=one": "{c} और",
                 "countPlural=other": "{c} और"
             }
         }
@@ -4357,6 +4342,10 @@
     "assistant_suggest_attention_label": "किस पर मुझे ध्यान देना है?",
     "assistant_suggest_best_label": "इस महीने कौन सी पोस्ट सबसे अच्छी रहीं?",
     "assistant_suggest_draft_label": "मेरे ताज़ा विचार से ड्राफ़्ट लिखें",
+    "assistant_empty_page_title": "मैं {site} पर क्या करूँ?",
+    "assistant_suggest_page_write_label": "इस पेज पर एक पोस्ट लिखें",
+    "assistant_suggest_page_reply_label": "यहाँ आख़िरी संदेश का जवाब दें",
+    "assistant_suggest_page_draft_label": "इस पेज से एक ड्राफ़्ट बनाएँ",
     "assistant_suggestions_label": "सुझाव",
     "assistant_placeholder": "संदेश लिखें",
     "assistant_send": "भेजें",
@@ -4377,6 +4366,13 @@
     "assistant_new_time": "नया समय: {time}",
     "assistant_failure": "सहायक बिना उत्तर दिए रुक गया।",
     "assistant_model_unavailable_error": "मॉडल अभी उपलब्ध नहीं है। कुछ देर में फिर कोशिश करें या कोई दूसरा चुनें।",
+    "assistant_model_key_error": "प्रदाता ने API कुंजी अस्वीकार कर दी। कुंजी जाँचें।",
+    "assistant_model_access_error": "ऐक्सेस नहीं मिला। सदस्यता और कुंजी की अनुमतियाँ जाँचें।",
+    "assistant_model_balance_error": "बैलेंस खत्म हो गया है। क्रेडिट जोड़ें या प्रदाता बदलें।",
+    "assistant_model_missing_error": "यह मॉडल उपलब्ध नहीं है। दूसरा मॉडल चुनें।",
+    "assistant_model_timeout_error": "मॉडल ने जवाब देने में बहुत समय लिया। फिर कोशिश करें या मॉडल बदलें।",
+    "assistant_model_length_error": "जवाब अधूरा रह गया। सहायक से आगे जारी रखने को कहें।",
+    "assistant_daily_limit_error": "प्रदाता की दैनिक सीमा पूरी हो गई है। कल फिर कोशिश करें, या किसी दूसरे प्रदाता का मॉडल चुनें।",
     "assistant_send_failed": "संदेश नहीं भेजा गया। थोड़ी देर में फिर कोशिश करें।",
     "assistant_action_list_projects": "प्रोजेक्ट",
     "assistant_action_search": "खोज",
@@ -4417,9 +4413,17 @@
     "assistant_settings_api_key_saved": "सहेजा गया, रखने के लिए खाली छोड़ें",
     "assistant_settings_api_key_hint": "एन्क्रिप्ट करके रखा जाता है और फिर नहीं दिखता।",
     "assistant_settings_api_key_hint_server": "केवल अगर आपका सर्वर माँगे।",
+    "assistant_settings_mistral_key_hint": "Mistral के Pro, Max और Team प्लान में हर महीने का API कोटा शामिल है, और Postdot वही इस्तेमाल करता है।",
+    "assistant_settings_meta_key_hint": "इस्तेमाल के हिसाब से भुगतान वाली कुंजी लगाएँ। Meta, Muse Code सदस्यता की कुंजी केवल Muse Code के लिए रखता है।",
+    "assistant_settings_plan_key_hint": "इस्तेमाल के हिसाब से भुगतान वाली API कुंजी इस्तेमाल करें। {plan} की सदस्यता यहाँ इस्तेमाल नहीं हो सकती।",
+    "assistant_settings_region_label": "क्षेत्र",
+    "assistant_settings_region_international_label": "अंतरराष्ट्रीय",
+    "assistant_settings_region_china_label": "चीन",
+    "assistant_settings_region_hint": "कुंजी सिर्फ़ उसी प्लेटफ़ॉर्म पर काम करती है जिसने उसे जारी किया है।",
     "assistant_settings_api_key_remove": "सहेजी कुंजी हटाएँ",
     "assistant_settings_context": "कॉन्टेक्स्ट बजट (टोकन)",
     "assistant_settings_context_hint": "लंबी बातचीत इसके भीतर रहने के लिए सारांशित होती है। 32,000 इस्तेमाल करने के लिए खाली छोड़ें।",
+    "assistant_settings_context_model_hint": "लंबी बातचीत इसके भीतर रहने के लिए सारांशित होती है। मॉडल जितनी अनुमति देता है, उतना पूरा इस्तेमाल करने के लिए खाली छोड़ें।",
     "assistant_settings_limits": "सीमाएँ",
     "assistant_settings_max_running": "एक साथ बातचीत",
     "assistant_settings_max_running_hint": "अगर सारी जगह भरी है, थोड़ी देर में फिर कोशिश करें। स्वीकृति की प्रतीक्षा वाली बातचीत नहीं गिनी जाती।",
@@ -4439,6 +4443,7 @@
     "assistant_settings_error_model": "सहायक कौन सा मॉडल इस्तेमाल करे, चुनें।",
     "assistant_settings_error_base_url": "पूरा सर्वर पता दर्ज करें, जैसे http://ollama:11434/v1.",
     "assistant_settings_error_api_key": "इस प्रोवाइडर को API कुंजी चाहिए।",
+    "assistant_settings_error_opencode_free": "OpenCode अपने मुफ़्त मॉडल केवल अपने ऐप के लिए रखता है। कोई सशुल्क मॉडल चुनें या OpenCode Go इस्तेमाल करें।",
     "assistant_action_mark_published": "प्रकाशित के रूप में चिह्नित करें",
     "assistant_action_retry_failed": "विफल प्रकाशन फिर आज़माएँ",
     "assistant_action_delete_draft": "ड्राफ़्ट हटाएँ",
@@ -4476,6 +4481,8 @@
     "assistant_current_conversation": "बातचीत",
     "assistant_reference_media": "मीडिया",
     "assistant_action_attach_media": "पोस्ट में मीडिया जोड़ें",
+    "assistant_action_edit_draft_label": "पोस्ट का टेक्स्ट बदलें",
+    "assistant_action_open_tools_label": "इस काम के टूल लें",
     "assistant_action_edit_design_label": "डिज़ाइन बनाएँ या बदलें",
     "assistant_action_export_design_label": "डिज़ाइन को लाइब्रेरी में जोड़ें",
     "assistant_action_see_design_label": "डिज़ाइन देखें",
@@ -4624,6 +4631,9 @@
     "assistant_search_models": "मॉडल खोजें",
     "assistant_models_no_results": "कोई मिलता मॉडल नहीं",
     "assistant_model_free": "मुफ़्त",
+    "assistant_model_trains_label": "आपकी भेजी सामग्री से प्रशिक्षण हो सकता है",
+    "assistant_model_regions_label": "हर देश में उपलब्ध नहीं",
+    "assistant_model_price_label": "प्रति दस लाख टोकन {input} इनपुट, {output} आउटपुट",
     "assistant_manage_models": "मॉडल प्रबंधित करें",
     "assistant_add_connection": "कनेक्शन जोड़ें",
     "assistant_manage_models_failed": "प्रोवाइडर कनेक्शन लोड नहीं हो सके।",
@@ -4828,6 +4838,7 @@
     "api_keys_action_read_memory": "अपनी सहायक स्मृति पढ़ें",
     "api_keys_action_read_browser": "प्रोजेक्ट ब्राउज़र की साइन-इन स्थिति पढ़ें",
     "api_keys_action_write_browser": "प्रोजेक्ट ब्राउज़र के टैब खोलें, सक्रिय करें और बंद करें",
+    "api_keys_action_lend_tab": "सहायक को ब्राउज़र का टैब उधार देना",
     "api_keys_action_manage_browser": "प्रोजेक्ट ब्राउज़र से साइन आउट करें",
     "api_keys_action_write_memory": "अपनी सहायक स्मृति बदलें",
     "webhook_event_post_deleted": "पोस्ट हटाया गया",
@@ -4962,7 +4973,7 @@
     "media_settings_retention": "अस्थायी वीडियो रखें",
     "media_settings_retention_description": "चिह्नित वीडियो डिलीवरी के बाद कितने समय लाइब्रेरी में रहते हैं।",
     "media_settings_draw_designs_label": "सर्वर पर डिज़ाइन बनाएँ",
-    "media_settings_draw_designs_description": "इससे असिस्टेंट, एजेंट और कमांड लाइन डिज़ाइन देख और निर्यात कर सकते हैं। मेमोरी केवल बनाते समय लगती है। इमेज एडिटर को इसकी ज़रूरत नहीं है।",
+    "media_settings_draw_designs_description": "इससे असिस्टेंट, एजेंट और कमांड लाइन डिज़ाइन देख और निर्यात कर सकते हैं। मेमोरी केवल बनाते समय लगती है।",
     "media_settings_saved": "मीडिया संग्रहण सेटिंग्स सहेजी गईं।",
     "media_settings_load_failed": "मीडिया संग्रहण सेटिंग्स लोड नहीं हो सकीं।",
     "media_settings_invalid_budget": "शून्य से बड़ा आकार दर्ज करें, या बजट खाली छोड़ें।",
@@ -5254,6 +5265,8 @@
     "labs_feature_assistant_browser_description": "वेबसाइट देखें, सहेजे सत्र दोबारा इस्तेमाल करें, शेड्यूल पर प्रकाशित करें। पेज भरोसेमंद नहीं होते। चालू करने का अर्थ यह जोखिम स्वीकार करना है।",
     "labs_feature_image_generation_title": "सहायक द्वारा छवि निर्माण",
     "labs_feature_image_generation_description": "मीडिया लाइब्रेरी में छवियाँ बनाएँ। आप हर एक को मंज़ूरी देते हैं और इससे प्रदाता क्रेडिट खर्च होते हैं।",
+    "labs_feature_lent_tab_title": "आपके अपने टैब में सहायक",
+    "labs_feature_lent_tab_description": "एक्सटेंशन के साथ वह आपकी ओर से आपके पेजों पर आपका कहा काम करता है। AI मॉडल उन्हें देखता है।",
     "labs_feature_page_tools_title": "ब्राउज़र के एजेंट के लिए Studio",
     "labs_feature_page_tools_description": "ब्राउज़र में बने एजेंट को खोजने, पेज खोलने, नई पोस्ट भरने और विचार सहेजने दें (WebMCP)। वह प्रकाशित नहीं कर सकता।",
     "labs_browser_connected": "ब्राउज़र सेवा जुड़ी है",
@@ -5326,6 +5339,10 @@
     "assistant_action_browser_click": "ब्राउज़र में क्लिक करें",
     "assistant_action_browser_press": "ब्राउज़र में कोई कुंजी दबाएँ",
     "assistant_action_browser_type": "ब्राउज़र में टाइप करें",
+    "assistant_action_tab_read_label": "पेज पढ़ना",
+    "assistant_action_tab_open_label": "साइट का पेज खोलना",
+    "assistant_action_tab_write_label": "पेज पर लिखना",
+    "assistant_action_tab_press_label": "पेज का बटन दबाना",
     "assistant_browser_target_submit_button": "सबमिट बटन",
     "assistant_browser_target_submit_input": "सबमिट इनपुट",
     "assistant_browser_target_enter_form": "फ़ॉर्म फ़ील्ड में Enter",
@@ -5356,6 +5373,7 @@
     "browser_auto_open": "जब सहायक इसका उपयोग करे तो ब्राउज़र खोलें",
     "browser_keyboard_hint": "टाइप या क्लिक करने के लिए पेज पर फ़ोकस करें। Tab पेज से बाहर जाता है। Escape नियंत्रण लौटाता है।",
     "browser_loading_page": "पेज लोड हो रहा है",
+    "browser_keyboard_label": "कीबोर्ड",
     "browser_state_starting": "ब्राउज़र शुरू हो रहा है",
     "browser_state_queued": "ब्राउज़र शुरू हो रहा है, स्थान {position}",
     "browser_state_queue_cancelled": "ब्राउज़र शुरू होना रद्द हुआ",
@@ -5409,6 +5427,7 @@
     "assistant_due_autonomy_autonomous_description": "बिना पुष्टि रुके प्रकाशित करता है। वेब पेज भरोसेमंद नहीं होते। इसे केवल उन साइटों पर इस्तेमाल करें जिन्हें आप नियंत्रित करते हैं।",
     "assistant_due_allowed_domains": "अनुमत डोमेन (वैकल्पिक)",
     "assistant_due_allowed_domains_hint": "प्रति पंक्ति एक होस्टनाम या कॉमा से अलग। किसी भी सार्वजनिक साइट की अनुमति देने के लिए खाली छोड़ें।",
+    "assistant_approval_lent_tab_label": "आपका अपना टैब",
     "assistant_approval_browser_session": "ब्राउज़र सत्र",
     "shared_labs_name": "साझा सहायक बातचीत",
     "shared_labs_description": "प्रोजेक्ट सदस्यों को सहायक इतिहास साझा करने दें। नए सदस्य अपने दायरे में रखे संदेश पढ़ सकते हैं।",
@@ -5437,7 +5456,7 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "1 प्रोजेक्ट",
+                "countPlural=one": "{c} प्रोजेक्ट",
                 "countPlural=other": "{c} प्रोजेक्ट"
             }
         }
@@ -5465,7 +5484,7 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{m} में से 1 प्रोजेक्ट चुना",
+                "countPlural=one": "{m} में से {c} प्रोजेक्ट चुना",
                 "countPlural=other": "{m} में से {c} प्रोजेक्ट चुने"
             }
         }
@@ -5515,7 +5534,20 @@
     "checklist_action_draft": "पोस्ट लिखें",
     "checklist_action_schedule": "शेड्यूल करें",
     "checklist_action_connect": "कनेक्ट करें",
-    "projects_home_summary_projects": "{count} प्रोजेक्ट",
+    "projects_home_summary_projects": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} प्रोजेक्ट",
+                "countPlural=other": "{c} प्रोजेक्ट"
+            }
+        }
+    ],
     "projects_home_summary_published_week": "इस सप्ताह {count} प्रकाशित",
     "projects_home_summary_attention_clear": "किसी पर ध्यान देने की ज़रूरत नहीं",
     "projects_home_summary_attention": "{count} देखने हैं",
@@ -5804,7 +5836,7 @@
     "publication_gif_omitted_note": "इस चैनल में GIF शामिल नहीं है।",
     "publication_gif_omitted_opt_in_note": "इस चैनल में GIF शामिल नहीं है: इस चैनल ने यह विकल्प चालू नहीं किया है।",
     "image_editor_title": "छवि संपादक",
-    "image_editor_description": "कैनवास पर शीर्षक, स्टिकर और चित्र रखें।",
+    "image_editor_description": "कैनवास पर कैप्शन, स्टिकर और चित्र रखें।",
     "image_add_image": "चित्र जोड़ें",
     "image_add_emoji": "इमोजी जोड़ें",
     "image_text_placeholder": "अपना शीर्षक लिखें",
@@ -6330,7 +6362,7 @@
     "image_designs_search_label": "डिज़ाइन खोजें",
     "image_designs_no_results": "कोई डिज़ाइन नहीं मिला।",
     "image_designs_empty_title": "अभी कोई डिज़ाइन नहीं",
-    "image_designs_empty_description": "डिज़ाइन के टेक्स्ट, चित्र और आकृतियाँ बाद में भी बदली जा सकती हैं। पोस्ट में इस्तेमाल करने के लिए इसे एक्सपोर्ट करें।",
+    "image_designs_empty_description": "डिज़ाइन के टेक्स्ट, चित्र और आकृतियाँ बाद में भी बदली जा सकती हैं। पोस्ट में इस्तेमाल करने के लिए इसे निर्यात करें।",
     "image_design_untitled": "शीर्षक रहित",
     "image_design_name_label": "डिज़ाइन का नाम",
     "image_design_keep_label": "डिज़ाइन सहेजें",
@@ -6533,9 +6565,29 @@
     "past_posts_remove_action": "आयात की गई पोस्ट हटाएँ",
     "past_posts_remove_title": "{channel} की आयात की गई पोस्ट हटाएँ?",
     "past_posts_remove_count_label": "Postdot से हटेंगी",
-    "past_posts_remove_keeps_label": "रहेंगी: इन पर किसी ने काम किया है",
+    "past_posts_remove_keeps_label": "रहेंगी: इन्हें किसी ने संपादित किया है",
     "past_posts_remove_network_message": "{network} से कुछ भी नहीं हटता।",
     "past_posts_removed_label": "आयात की गई पोस्ट हटा दी गईं",
     "past_posts_imported_label": "आयातित",
-    "activity_past_posts_imported_message": "पुरानी पोस्ट लाई गईं: {count}"
+    "activity_past_posts_imported_message": "पुरानी पोस्ट लाई गईं: {count}",
+    "agent_autonomy_label": "यह कहाँ तक जा सकता है",
+    "agent_autonomy_drafts_label": "केवल ड्राफ़्ट",
+    "agent_autonomy_drafts_description": "ड्राफ़्ट लिखता है। बाकी आप पर है।",
+    "agent_autonomy_asks_label": "तैयार करता है और पूछता है",
+    "agent_autonomy_asks_description": "ड्राफ़्ट लिखता है और मंज़ूरी माँगता है। उसके बिना कुछ शेड्यूल नहीं होता।",
+    "agent_autonomy_full_label": "शेड्यूल और प्रकाशित करता है",
+    "agent_autonomy_full_description": "बिना पूछे सब कुछ करता है।",
+    "agent_autonomy_read_label": "केवल पढ़ना",
+    "agent_administration_label": "प्रशासन",
+    "agent_administration_description": "लोग, API कुंजियाँ, वर्कस्पेस, इंस्टॉलेशन सेटिंग और हमेशा के लिए हटाना।",
+    "api_keys_action_write_drafts_label": "ड्राफ़्ट लिखें",
+    "activity_agent_for_person_label": "{agent}, {person} के लिए",
+    "approval_requests_asked_by_label": "अनुरोधकर्ता: {name}",
+    "project_policy_late_label": "देर हुई पोस्ट",
+    "project_policy_late_description": "अपने समय के कितनी देर बाद भी पोस्ट जा सकती है, जैसे जब सर्वर बंद था। उससे ज़्यादा देर होने पर वह आपका इंतज़ार करती है।",
+    "project_policy_late_always_label": "हमेशा प्रकाशित करें",
+    "post_late_label": "बहुत देर",
+    "post_late_message": "इसका समय इस प्रोजेक्ट की सीमा से ज़्यादा पहले निकल चुका था। अभी प्रकाशित करें, नया समय चुनें या रद्द करें।",
+    "post_late_title": "पोस्ट प्रकाशित नहीं हुई, बहुत देर",
+    "notifications_late_label": "बहुत देर: {channels}"
 }

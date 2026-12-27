@@ -15,6 +15,8 @@ const names: Readonly<Record<string, StudioMessageKey>> = {
     list_signatures: studioKey('assistant_action_list_signatures_label'),
     list_clients: studioKey('assistant_action_list_clients_label'),
     create_draft: studioKey('assistant_action_create_draft'),
+    edit_draft: studioKey('assistant_action_edit_draft_label'),
+    open_tools: studioKey('assistant_action_open_tools_label'),
     attach_media: studioKey('assistant_action_attach_media'),
     schedule_publications: studioKey('assistant_action_schedule_publications'),
     cancel_publications: studioKey('assistant_action_cancel_publications'),
@@ -54,6 +56,15 @@ const names: Readonly<Record<string, StudioMessageKey>> = {
     list_review_links: studioKey('assistant_action_list_review_links'),
     create_review_link: studioKey('assistant_action_create_review_link'),
     revoke_review_link: studioKey('assistant_action_revoke_review_link'),
+    tab_read: studioKey('assistant_action_tab_read_label'),
+    tab_open: studioKey('assistant_action_tab_open_label'),
+    tab_upload: studioKey('assistant_action_tab_write_label'),
+    tab_wait: studioKey('assistant_action_tab_read_label'),
+    tab_screenshot: studioKey('assistant_action_tab_read_label'),
+    tab_type: studioKey('assistant_action_tab_write_label'),
+    tab_submit: studioKey('assistant_action_tab_press_label'),
+    tab_click: studioKey('assistant_action_tab_press_label'),
+    tab_press: studioKey('assistant_action_tab_press_label'),
     browser_submit: studioKey('assistant_action_browser_submit'),
     browser_click: studioKey('assistant_action_browser_click'),
     browser_press: studioKey('assistant_action_browser_press'),
@@ -64,7 +75,7 @@ const names: Readonly<Record<string, StudioMessageKey>> = {
     list_memories: studioKey('assistant_action_list_memories'),
 }
 
-const others = new Set(['search', 'see_design', 'read_reference'])
+const others = new Set(['search', 'see_design', 'read_reference', 'open_tools'])
 
 /** Whether it only looks something up. */
 export const isReadAction = (tool: string) => /^(?:list|read)_/u.test(tool) || others.has(tool)

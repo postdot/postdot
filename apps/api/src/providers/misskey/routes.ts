@@ -19,6 +19,7 @@ import {
 import { errorResponse } from '../../modules/projects/models'
 import type { PublisherRuntime } from '../../modules/publishers/runtime'
 import type { AuthenticatedElysia } from '../../plugins/auth'
+import { hasUnsupportedEndpointPath } from '../endpoint-url'
 import { misskeyConnectionBody, misskeyConnectionResponse } from './models'
 
 export function registerMisskeyPublisherRoutes<const Routes extends Record<string, unknown>>(
@@ -104,6 +105,15 @@ export function registerMisskeyPublisherRoutes<const Routes extends Record<strin
             try {
                 siteUrl = normalizeMisskeySiteUrl(body.siteUrl)
             } catch {
+                if (hasUnsupportedEndpointPath(body.siteUrl, normalizeMisskeySiteUrl)) {
+                    return status(400, {
+                        error: {
+                            code: 'endpoint_path_not_supported',
+                            message:
+                                'Misskey does not support a path in the server URL; enter only the site origin',
+                        },
+                    })
+                }
                 return status(400, {
                     error: {
                         code: 'invalid_site_url',

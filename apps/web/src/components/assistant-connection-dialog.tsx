@@ -1,18 +1,23 @@
 import {
+    assistantClosedPlans,
     assistantConnectionInput,
     assistantConnectionKeepsKey,
     assistantConnectionStart,
     assistantLocalServers,
     assistantProviders,
     connectionModels,
+    hidesOwnFreeModels,
     maxConnectionModels,
     withCatalogModel,
+    type AssistantCatalogEntry,
     type AssistantConnectionForm,
 } from '@postdot/core/assistant-connection-form'
 import {
     assistantProviderDisplayName,
+    assistantRegions,
     type AssistantProviderKind,
 } from '@postdot/core/assistant-models'
+import { foldSearchText } from '@postdot/core/settings-search'
 import { Button } from '@postdot/ui/components/button'
 import { Checkbox } from '@postdot/ui/components/checkbox'
 import {
@@ -93,15 +98,22 @@ export function AssistantConnectionDialog({
     )
 
     const keyKept = assistantConnectionKeepsKey(form, editing)
+    const region = assistantRegions[form.provider]
+    const closedPlan = assistantClosedPlans[form.provider]
+    const regionItems = {
+        international: m.assistant_settings_region_international_label(),
+        china: m.assistant_settings_region_china_label(),
+    }
 
     const filteredCatalog = useMemo(() => {
         const list = catalog.data?.models ?? []
-        const query = catalogSearch.trim().toLowerCase()
+        const query = foldSearchText(catalogSearch.trim())
         if (query === '') return list.slice(0, 12)
         return list
             .filter(
                 item =>
-                    item.id.toLowerCase().includes(query) || item.name.toLowerCase().includes(query)
+                    foldSearchText(item.id).includes(query) ||
+                    foldSearchText(item.name).includes(query)
             )
             .slice(0, 20)
     }, [catalog.data?.models, catalogSearch])
@@ -243,6 +255,41 @@ export function AssistantConnectionDialog({
                                 />
                             </Field>
 
+                            {region ? (
+                                <Field>
+                                    <FieldLabel htmlFor={`${idPrefix}-region`}>
+                                        {m.assistant_settings_region_label()}
+                                    </FieldLabel>
+                                    <Select
+                                        items={regionItems}
+                                        value={
+                                            form.baseUrl === region.china
+                                                ? 'china'
+                                                : 'international'
+                                        }
+                                        onValueChange={value =>
+                                            update({
+                                                baseUrl: value === 'china' ? region.china : '',
+                                            })
+                                        }>
+                                        <SelectTrigger id={`${idPrefix}-region`}>
+                                            <SelectValue />
+                                        </SelectTrigger>
+                                        <SelectContent align="start">
+                                            <SelectItem value="international">
+                                                {regionItems.international}
+                                            </SelectItem>
+                                            <SelectItem value="china">
+                                                {regionItems.china}
+                                            </SelectItem>
+                                        </SelectContent>
+                                    </Select>
+                                    <FieldDescription>
+                                        {m.assistant_settings_region_hint()}
+                                    </FieldDescription>
+                                </Field>
+                            ) : null}
+
                             {form.provider === 'openai-compatible' ? (
                                 <Field>
                                     <FieldLabel htmlFor={`${idPrefix}-base-url`}>
@@ -310,6 +357,20 @@ export function AssistantConnectionDialog({
                                             ? m.assistant_settings_api_key_hint_server()
                                             : m.assistant_settings_api_key_hint()}
                                     </FieldDescription>
+                                    {form.provider === 'mistral' || form.provider === 'meta' ? (
+                                        <FieldDescription>
+                                            {form.provider === 'mistral'
+                                                ? m.assistant_settings_mistral_key_hint()
+                                                : m.assistant_settings_meta_key_hint()}
+                                        </FieldDescription>
+                                    ) : null}
+                                    {closedPlan ? (
+                                        <FieldDescription>
+                                            {m.assistant_settings_plan_key_hint({
+                                                plan: closedPlan,
+                                            })}
+                                        </FieldDescription>
+                                    ) : null}
                                 </Field>
                                 {keyKept ? (
                                     <Button
@@ -344,22 +405,25 @@ export function AssistantConnectionDialog({
                                             value={catalogSearch}
                                             onChange={event => setCatalogSearch(event.target.value)}
                                         />
-                                        <div className="max-h-36 space-y-1 overflow-y-auto">
+                                        <div className="max-h-56 space-y-1 overflow-y-auto">
                                             {filteredCatalog.map(model => {
                                                 const added = existingModelIds.has(model.id)
                                                 return (
                                                     <div
                                                         key={model.id}
                                                         className="flex items-center justify-between gap-2 rounded-md px-2 py-1 text-xs hover:bg-surface-hover">
-                                                        <span className="min-w-0 flex-1 truncate">
-                                                            <span className="font-medium text-foreground">
-                                                                {model.id}
-                                                            </span>
-                                                            {model.name !== model.id ? (
-                                                                <span className="ms-1.5 text-muted-foreground">
-                                                                    {model.name}
+                                                        <span className="min-w-0 flex-1">
+                                                            <span className="block truncate">
+                                                                <span className="font-medium text-foreground">
+                                                                    {model.id}
                                                                 </span>
-                                                            ) : null}
+                                                                {model.name !== model.id ? (
+                                                                    <span className="ms-1.5 text-muted-foreground">
+                                                                        {model.name}
+                                                                    </span>
+                                                                ) : null}
+                                                            </span>
+                                                            <CatalogFacts model={model} />
                                                         </span>
                                                         <Button
                                                             type="button"
@@ -382,6 +446,11 @@ export function AssistantConnectionDialog({
                                                 )
                                             })}
                                         </div>
+                                        {hidesOwnFreeModels(form.provider) ? (
+                                            <FieldDescription>
+                                                {m.assistant_settings_error_opencode_free()}
+                                            </FieldDescription>
+                                        ) : null}
                                     </div>
                                 ) : null}
 
@@ -517,7 +586,9 @@ export function AssistantConnectionDialog({
                                     }
                                 />
                                 <FieldDescription>
-                                    {m.assistant_settings_context_hint()}
+                                    {form.provider === 'openai-compatible'
+                                        ? m.assistant_settings_context_hint()
+                                        : m.assistant_settings_context_model_hint()}
                                 </FieldDescription>
                             </Field>
 
@@ -535,7 +606,7 @@ export function AssistantConnectionDialog({
                             </div>
 
                             {error ? (
-                                <p role="alert" className="text-sm text-destructive">
+                                <p role="alert" className="text-sm text-destructive-foreground">
                                     {error}
                                 </p>
                             ) : null}
@@ -576,6 +647,29 @@ export function AssistantConnectionDialog({
     )
 }
 
+/** What a model costs, in money or in data, when its service tells it. */
+function CatalogFacts({ model }: { readonly model: AssistantCatalogEntry }) {
+    const facts = [
+        model.free
+            ? m.assistant_model_free()
+            : model.price
+              ? m.assistant_model_price_label({
+                    input: `$${formatMessageNumber(model.price.input)}`,
+                    output: `$${formatMessageNumber(model.price.output)}`,
+                })
+              : null,
+        model.trainsOnData ? m.assistant_model_trains_label() : null,
+        model.limitedRegions ? m.assistant_model_regions_label() : null,
+    ].filter(fact => fact !== null)
+    return facts.length === 0 ? null : (
+        <span className="flex flex-wrap gap-x-3 text-muted-foreground">
+            {facts.map(fact => (
+                <span key={fact}>{fact}</span>
+            ))}
+        </span>
+    )
+}
+
 export function connectionFailure(caught: unknown): string {
     if (caught instanceof ApiError) {
         switch (caught.code) {
@@ -585,6 +679,10 @@ export function connectionFailure(caught: unknown): string {
                 return m.assistant_settings_error_base_url()
             case 'assistant_missing_api_key':
                 return m.assistant_settings_error_api_key()
+            case 'assistant_unsupported_model':
+                return m.assistant_model_missing_error()
+            case 'assistant_refused_model':
+                return m.assistant_settings_error_opencode_free()
             case 'assistant_too_many_connections':
                 return m.assistant_connection_error_too_many()
         }

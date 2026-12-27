@@ -253,4 +253,21 @@ describe('Ghost publisher', () => {
             }),
         })
     })
+
+    it('preserves a subdirectory path on Ghost site URLs', async () => {
+        const { calls, fetcher } = recordingFetcher([
+            Response.json({
+                site: { title: 'Subdir Blog', url: 'https://example.test/blog/' },
+            }),
+        ])
+        const result = await createGhostPublisher({ fetcher }).verifySite({
+            siteUrl: 'https://example.test/blog/',
+            adminApiKey: API_KEY,
+        })
+        expect(result).toEqual({
+            kind: 'success',
+            value: { title: 'Subdir Blog', url: 'https://example.test/blog/' },
+        })
+        expect(calls[0]!.url).toBe('https://example.test/blog/ghost/api/admin/site/')
+    })
 })

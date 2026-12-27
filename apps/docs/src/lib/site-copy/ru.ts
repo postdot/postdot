@@ -172,7 +172,8 @@ const copy: SiteCopy = {
             description: 'Рабочее пространство всегда с собой.',
         },
         note: {
-            mobilePlanned: 'Мобильный клиент в планах.',
+            mobileNote:
+                'Приложение для Android доступно в виде файла APK в каждом выпуске на GitHub. В магазинах приложений его пока нет, и приложения для iPhone нет.',
         },
     },
     capabilities: {

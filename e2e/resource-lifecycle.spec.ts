@@ -384,5 +384,23 @@ test('lets owners open published post removal to editors', async ({ page }) => {
     await toggle.click()
     await expect(toggle).toBeChecked()
     const policy = await page.request.get(`/api/projects/${project.id}/policy`)
-    expect((await policy.json()).policy).toEqual({ editorsCanRemovePublishedPosts: true })
+    expect((await policy.json()).policy).toEqual({
+        editorsCanRemovePublishedPosts: true,
+        latePostLimitMinutes: 360,
+    })
+
+    // How late a post may still leave sits in the same policy, and changes alone.
+    const limit = page.locator('#project-policy-late')
+    await expect(limit).toHaveText('6 hours')
+    await limit.click()
+    await page.getByRole('option', { name: 'Always publish', exact: true }).click()
+    await expect(limit).toHaveText('Always publish')
+    await expect
+        .poll(
+            async () =>
+                (await (await page.request.get(`/api/projects/${project.id}/policy`)).json()).policy
+        )
+        .toEqual({ editorsCanRemovePublishedPosts: true, latePostLimitMinutes: null })
+    await page.reload()
+    await expect(limit).toHaveText('Always publish')
 })

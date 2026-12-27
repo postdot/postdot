@@ -585,6 +585,42 @@ describe('assistant settings', () => {
         }
     })
 
+    test('a service with two platforms takes only their addresses, and a key stays with its own', async () => {
+        const { database, service, connectionsStore } = await openService()
+        const china = 'https://api.moonshot.cn/v1'
+        const kimi = {
+            provider: 'moonshotai' as const,
+            enabled: true,
+            models: [{ id: 'kimi-k3' }],
+        }
+        try {
+            for (const baseUrl of [
+                'https://elsewhere.test/v1',
+                'https://api.minimaxi.com/anthropic',
+            ])
+                await expect(
+                    service.createConnection({ ...kimi, baseUrl, apiKey: 'sk-kimi' })
+                ).rejects.toMatchObject({ reason: 'invalid_base_url' })
+            const created = await service.createConnection({
+                ...kimi,
+                baseUrl: 'https://api.moonshot.ai/v1/',
+                apiKey: 'sk-kimi',
+            })
+            const id = created.connection.id
+            expect(created.connection.baseUrl).toBe('')
+            await expect(
+                service.updateConnection(id, { ...kimi, baseUrl: china })
+            ).rejects.toMatchObject({ reason: 'missing_api_key' })
+            await service.updateConnection(id, { ...kimi, baseUrl: china, apiKey: 'sk-cn' })
+            expect(await connectionsStore.readConnection(id)).toMatchObject({
+                baseUrl: china,
+                apiKey: 'sk-cn',
+            })
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
     test('validates server addresses and required fields on connections', async () => {
         const { database, service } = await openService()
         try {

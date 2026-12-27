@@ -1,3 +1,4 @@
+import { isLatePost } from '@postdot/core'
 import { Button } from '@postdot/ui/components/button'
 import { Checkbox } from '@postdot/ui/components/checkbox'
 import {
@@ -326,7 +327,10 @@ export function PublicationRow({
                         {due ? (
                             <PublicationDueIndicator />
                         ) : (
-                            <PublicationStatus state={publication.state} />
+                            <PublicationStatus
+                                late={isLatePost(publication)}
+                                state={publication.state}
+                            />
                         )}
                         <PublicationRecurrenceMark publication={publication} />
                         {publication.unresolvedCommentCount > 0 ? (
@@ -464,19 +468,22 @@ const StatusWordRoll = lazy(() =>
 
 export function PublicationStatus({
     due = false,
+    late = false,
     state,
     variant,
     roll = false,
 }: {
     readonly due?: boolean
+    /** It missed its time and waits for a person: nothing went wrong on the platform. */
+    readonly late?: boolean
     readonly state: PublicationState
     readonly variant?: 'text' | 'chip'
     /** M3: the word rolls into its slot when the state changes (queue rows). */
     readonly roll?: boolean
 }) {
     useLanguage()
-    const tone = due ? 'attention' : publicationStatusTone(state)
-    const label = due ? dueStateLabel() : publicationStateLabel(state)
+    const tone = due || late ? 'attention' : publicationStatusTone(state)
+    const label = due ? dueStateLabel() : late ? m.post_late_label() : publicationStateLabel(state)
     if (roll) {
         return (
             <Suspense

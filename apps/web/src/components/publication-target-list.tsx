@@ -938,7 +938,7 @@ export function PublicationChannelSettings({
                             <p
                                 id="publication-default-schedule-error"
                                 role="alert"
-                                className="text-xs text-destructive">
+                                className="text-xs text-destructive-foreground">
                                 {m.composer_schedule_past()}
                             </p>
                         ) : null}
@@ -1062,7 +1062,7 @@ export function PublicationChannelSettings({
                                     <p
                                         id={`publication-target-${activeTarget.id}-schedule-error`}
                                         role="alert"
-                                        className="text-xs text-destructive">
+                                        className="text-xs text-destructive-foreground">
                                         {m.composer_schedule_past()}
                                     </p>
                                 ) : null}

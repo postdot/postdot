@@ -1,5 +1,16 @@
+import type * as PiAi from '@earendil-works/pi-ai'
 import type { Api, Model, Models, Provider } from '@earendil-works/pi-ai'
+import { assistantFailureKind } from '@postdot/core/assistant-conversation'
+import { assistantRegions } from '@postdot/core/assistant-models'
 
+import {
+    isOpenCode,
+    openCodeCatalog,
+    openCodeProvider,
+    openCodeSession,
+    openCodeUserAgent,
+    withOpenCodeSession,
+} from './opencode'
 import { timeReasoning } from './reasoning-timer'
 import type {
     AssistantProviderConfig,
@@ -24,9 +35,16 @@ export interface AssistantCatalogModel {
     readonly reasoningLevels: readonly AssistantReasoningLevel[]
     /** The catalog lists image input for this model. */
     readonly images: boolean
+    /** Told by OpenCode only: dollars per million tokens, and what a model asks in return. */
+    readonly price?: { readonly input: number; readonly output: number }
+    readonly free?: boolean
+    readonly trainsOnData?: boolean
+    readonly limitedRegions?: boolean
 }
 
-async function catalogProvider(kind: Exclude<AssistantProviderKind, 'openai-compatible'>) {
+type CatalogKind = Exclude<AssistantProviderKind, 'openai-compatible' | 'opencode' | 'opencode-go'>
+
+async function catalogProvider(kind: CatalogKind) {
     switch (kind) {
         case 'openai':
             return (await import('@earendil-works/pi-ai/providers/openai')).openaiProvider()
@@ -36,17 +54,78 @@ async function catalogProvider(kind: Exclude<AssistantProviderKind, 'openai-comp
             return (await import('@earendil-works/pi-ai/providers/google')).googleProvider()
         case 'openrouter':
             return (await import('@earendil-works/pi-ai/providers/openrouter')).openrouterProvider()
+        case 'mistral':
+            return (await import('@earendil-works/pi-ai/providers/mistral')).mistralProvider()
+        // Meta's sign-in for a Muse Code subscription is never used: its key is for Muse Code only.
+        case 'meta':
+            return (await import('@earendil-works/pi-ai/providers/meta')).metaProvider()
+        case 'deepseek':
+            return (await import('@earendil-works/pi-ai/providers/deepseek')).deepseekProvider()
+        case 'groq':
+            return (await import('@earendil-works/pi-ai/providers/groq')).groqProvider()
+        case 'minimax':
+            return (await import('@earendil-works/pi-ai/providers/minimax')).minimaxProvider()
+        case 'moonshotai':
+            return (await import('@earendil-works/pi-ai/providers/moonshotai')).moonshotaiProvider()
+        case 'vercel-ai-gateway':
+            return (
+                await import('@earendil-works/pi-ai/providers/vercel-ai-gateway')
+            ).vercelAIGatewayProvider()
+        // Its sign-in for a SuperGrok or X Premium subscription is never used.
+        case 'xai':
+            return (await import('@earendil-works/pi-ai/providers/xai')).xaiProvider()
+        case 'zai':
+            return (await import('@earendil-works/pi-ai/providers/zai')).zaiProvider()
     }
 }
 
-const catalogCache = new Map<
-    Exclude<AssistantProviderKind, 'openai-compatible'>,
-    Promise<ReadonlyMap<string, AssistantCatalogModel>>
->()
+type Pi = typeof PiAi
+
+/**
+ * Models of the catalog that the lists leave out: batch jobs, moderation, voice and drawing models,
+ * unreleased models whose maker may train on what is sent, and Kimi K2, retired in December 2026.
+ */
+const notOffered: Partial<Record<AssistantProviderKind, RegExp>> = {
+    groq: /safeguard/,
+    moonshotai: /^kimi-k2/,
+    'vercel-ai-gateway': /-batch$|safeguard|voice|^quiverai\/|^stealth\/|-contributor$/,
+}
+
+/** Where the key of a service with two platforms is sent. Undefined for the others. */
+function regionAddress(config: AssistantProviderConfig): string | undefined {
+    const region = assistantRegions[config.provider]
+    return config.baseUrl === region?.china ? region?.china : region?.international
+}
+
+function reasoningLevelsOf(ai: Pi, model: Model<Api>): readonly AssistantReasoningLevel[] {
+    const supported = model.reasoning ? ai.getSupportedThinkingLevels(model) : []
+    return supported.length > 1 ? (supported as AssistantReasoningLevel[]) : []
+}
+
+function catalogModel(ai: Pi, model: Model<Api>): AssistantCatalogModel {
+    return {
+        id: model.id,
+        name: model.name,
+        contextWindow: model.contextWindow,
+        reasoningLevels: reasoningLevelsOf(ai, model),
+        images: model.input.includes('image'),
+    }
+}
+
+const catalogCache = new Map<CatalogKind, Promise<ReadonlyMap<string, AssistantCatalogModel>>>()
 
 async function catalogMap(
     kind: Exclude<AssistantProviderKind, 'openai-compatible'>
 ): Promise<ReadonlyMap<string, AssistantCatalogModel>> {
+    if (isOpenCode(kind)) {
+        const ai = await import('@earendil-works/pi-ai')
+        return new Map(
+            (await openCodeCatalog.models(kind)).map(({ model, ...told }) => [
+                model.id,
+                { ...catalogModel(ai, model), ...told },
+            ])
+        )
+    }
     let cached = catalogCache.get(kind)
     if (cached === undefined) {
         cached = (async () => {
@@ -55,18 +134,8 @@ async function catalogMap(
             const provider = await catalogProvider(kind)
             models.setProvider(provider)
             const map = new Map<string, AssistantCatalogModel>()
-            for (const model of models.getModels(provider.id)) {
-                const supported = model.reasoning ? ai.getSupportedThinkingLevels(model) : []
-                const reasoningLevels =
-                    supported.length > 1 ? (supported as AssistantReasoningLevel[]) : []
-                map.set(model.id, {
-                    id: model.id,
-                    name: model.name,
-                    contextWindow: model.contextWindow,
-                    reasoningLevels,
-                    images: model.input.includes('image'),
-                })
-            }
+            for (const model of models.getModels(provider.id))
+                if (!notOffered[kind]?.test(model.id)) map.set(model.id, catalogModel(ai, model))
             return map
         })()
         catalogCache.set(kind, cached)
@@ -99,6 +168,8 @@ export async function getModelReasoningLevels(
 export async function modelAcceptsImages(config: AssistantProviderConfig): Promise<boolean> {
     if (config.provider === 'openai-compatible')
         return config.models?.find(item => item.id === config.model)?.images === true
+    if (isOpenCode(config.provider))
+        return (await openCodeCatalog.model(config.provider, config.model)).input.includes('image')
     const catalog = await catalogMap(config.provider)
     return (catalog.get(config.model) ?? catalog.values().next().value)?.images ?? false
 }
@@ -114,11 +185,19 @@ export interface AssistantModelAccess {
 }
 
 export async function createModelAccess(
-    config: AssistantProviderConfig
+    config: AssistantProviderConfig,
+    /** The conversation this serves, for a service that asks for one session per conversation. */
+    conversationId?: string
 ): Promise<AssistantModelAccess> {
     const ai = await import('@earendil-works/pi-ai')
     const credentials = new ai.InMemoryCredentialStore()
-    const models = ai.createModels({ credentials, authContext: closedAuth, identity })
+    const models = ai.createModels({
+        credentials,
+        authContext: closedAuth,
+        identity: isOpenCode(config.provider)
+            ? { userAgent: { custom: openCodeUserAgent() }, attribution: null }
+            : identity,
+    })
     const streamSimple = models.streamSimple.bind(models)
     models.streamSimple = (model, context, options) =>
         timeReasoning(streamSimple(model, context, options))
@@ -169,28 +248,46 @@ export async function createModelAccess(
     }
 
     // The catalog providers differ only in their wire protocol, which the model carries.
-    const provider = (await catalogProvider(config.provider)) as unknown as Provider<Api>
+    const openCode = isOpenCode(config.provider)
+        ? {
+              provider: await openCodeProvider(config.provider),
+              model: await openCodeCatalog.model(config.provider, config.model),
+              session: openCodeSession(conversationId),
+          }
+        : undefined
+    const provider =
+        openCode?.provider ??
+        ((await catalogProvider(config.provider as CatalogKind)) as unknown as Provider<Api>)
     models.setProvider(provider)
     if (config.apiKey !== undefined) {
         const key = config.apiKey
         await credentials.modify(provider.id, async () => ({ type: 'api_key', key }))
     }
-    const known = models.getModel(provider.id, config.model)
+    const known = openCode?.model ?? models.getModel(provider.id, config.model)
     // A model newer than the bundled catalog: same wire protocol as the provider's first model.
     const template = known ?? models.getModels(provider.id)[0]
     if (template === undefined) throw new Error(`No model is known for ${config.provider}`)
-    const contextWindow = config.contextWindow ?? template.contextWindow
+    const contextWindow =
+        known && config.contextWindow !== null
+            ? Math.min(config.contextWindow, known.contextWindow)
+            : (config.contextWindow ?? template.contextWindow)
+    const address = regionAddress(config)
     const model: Model<Api> = {
         ...template,
+        ...(address === undefined ? {} : { baseUrl: address }),
         id: config.model,
         name: known?.name ?? config.model,
         reasoning: known?.reasoning ?? false,
         contextWindow,
         maxTokens: Math.min(template.maxTokens, Math.floor(contextWindow / 4)),
     }
-    const supported = known?.reasoning ? ai.getSupportedThinkingLevels(known) : []
-    const reasoningLevels = supported.length > 1 ? (supported as AssistantReasoningLevel[]) : []
-    if (known === undefined || contextWindow !== known.contextWindow)
+    const reasoningLevels = known === undefined ? [] : reasoningLevelsOf(ai, known)
+    if (
+        openCode !== undefined ||
+        address !== undefined ||
+        known === undefined ||
+        contextWindow !== known.contextWindow
+    )
         models.setProvider(
             ai.createProvider({
                 id: provider.id,
@@ -198,9 +295,18 @@ export async function createModelAccess(
                 auth: provider.auth,
                 models: [model],
                 api: {
-                    stream: (m, context, options) => provider.stream(m, context, options),
+                    stream: (m, context, options) =>
+                        provider.stream(
+                            m,
+                            context,
+                            openCode ? withOpenCodeSession(options, openCode.session) : options
+                        ),
                     streamSimple: (m, context, options) =>
-                        provider.streamSimple(m, context, options),
+                        provider.streamSimple(
+                            m,
+                            context,
+                            openCode ? withOpenCodeSession(options, openCode.session) : options
+                        ),
                 },
             })
         )
@@ -208,7 +314,7 @@ export async function createModelAccess(
         models,
         model,
         contextWindow,
-        knownContextWindow: config.contextWindow ?? known?.contextWindow ?? null,
+        knownContextWindow: known ? contextWindow : config.contextWindow,
         reasoningLevels,
     }
 }
@@ -223,11 +329,47 @@ export async function listCatalogModels(
     )
 }
 
+/** Whose unexpected errors are shown as they are written. */
+const showsOwnWords: ReadonlySet<AssistantProviderKind> = new Set([
+    'openai-compatible',
+    'openai',
+    'anthropic',
+    'google',
+    'openrouter',
+])
+
 /** Provider error text without the key, in case a provider echoes it. */
 function safeMessage(text: string, config: AssistantProviderConfig): string {
-    const key = config.apiKey
-    const cleaned = key === undefined || key.length < 8 ? text : text.split(key).join('[key]')
-    return cleaned.slice(0, 300)
+    switch (assistantFailureKind(`model_error: ${text}`)) {
+        case 'free':
+            return 'OpenCode keeps its free models for its own app. Choose a paid model or use OpenCode Go.'
+        case 'billing':
+            return 'The provider requires payment (402). Check your billing settings or choose another provider.'
+        case 'balance':
+            return 'The provider balance is empty. Add credit or choose another provider.'
+        case 'access':
+            return config.provider === 'opencode-go'
+                ? 'OpenCode Go denied access. Check your subscription and API key.'
+                : 'The provider denied access. Check the permissions of your API key.'
+        case 'key':
+            return 'The provider rejected the API key. Check the key and try again.'
+        case 'missing':
+            return 'The provider could not find this model. Choose another model.'
+        case 'daily':
+            return 'You reached the daily limit. Choose another provider or wait for the limit to reset.'
+        case 'timeout':
+            return 'The provider took too long to answer. Try again or choose another model.'
+        case 'temporary':
+            return 'The provider is temporarily unavailable. Try again later or choose another model.'
+        default: {
+            if (!showsOwnWords.has(config.provider))
+                return 'The provider did not return an answer. Check the connection and model.'
+            const key = config.apiKey
+            const cleaned =
+                key === undefined || key.length < 8 ? text : text.split(key).join('[key]')
+            return cleaned.slice(0, 300)
+        }
+    }
 }
 
 export type AssistantConnectionResult =
@@ -256,10 +398,25 @@ export async function testConnection(
             },
             { signal, maxTokens: 20 }
         )
+        if (reply.stopReason === 'length')
+            return {
+                ok: false,
+                message: 'The reply was cut short at the output limit. Try another model.',
+            }
         if (reply.stopReason === 'error' || reply.stopReason === 'aborted')
             return {
                 ok: false,
-                message: safeMessage(reply.errorMessage ?? 'The provider did not answer', config),
+                message: safeMessage(
+                    signal.aborted
+                        ? 'Timeout'
+                        : (reply.errorMessage ?? 'The provider did not answer'),
+                    config
+                ),
+            }
+        if (!reply.content.some(part => part.type === 'text' && part.text.trim()))
+            return {
+                ok: false,
+                message: 'The provider returned no text. Check the model and try again.',
             }
         return {
             ok: true,
@@ -280,12 +437,13 @@ export async function testConnection(
 export async function nameConversation(
     config: AssistantProviderConfig,
     question: string,
-    answer: string
+    answer: string,
+    conversationId?: string
 ): Promise<string> {
     const { conversationTitle } = await import('./conversation-title')
     const fallback = conversationTitle(question)
     try {
-        const access = await createModelAccess(config)
+        const access = await createModelAccess(config, conversationId)
         const result = await access.models.completeSimple(
             access.model,
             {

@@ -118,6 +118,11 @@ describe('post cancellation and duplication', () => {
             await expect(restore([first!, draft!])).rejects.toMatchObject({
                 code: 'invalid_transition',
             })
+            expect(await restore([first!, 'missing'])).toBeNull()
+            expect(
+                (await store.getPublicationEditorState(projectId, first!, 'user-1'))?.publication
+                    .state
+            ).toBe('cancelled')
             const restored = await restore([first!])
             expect(restored).toMatchObject([{ id: first, state: 'draft', scheduledAt: null }])
 

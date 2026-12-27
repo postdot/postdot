@@ -1,13 +1,8 @@
 import type { PostdotAuthServerActions } from '@postdot/auth'
-import type { AccessStore, ResourceLifecycleStore } from '@postdot/db'
+import type { AccessStore, AccessWorkspaceRole, ResourceLifecycleStore } from '@postdot/db'
 import { Type, type Static } from 'typebox'
 
 import type { PostdotAuthenticationMethod } from '../../plugins/auth'
-import {
-    canManageProjectInvitations,
-    canViewProjectAccess,
-    hasWorkspaceRole,
-} from '../access/people-access'
 import { canApiKeyAccessRequest, type PostdotApiKeyPermissions } from './api-key-permissions'
 
 type Scope = { readonly id: string; readonly name: string }
@@ -34,6 +29,7 @@ export async function searchPeople({
     apiKeyProjectIds,
     projects,
     workspaces,
+    includeWorkspaces = true,
     query,
 }: {
     access: AccessStore
@@ -43,8 +39,12 @@ export async function searchPeople({
     authMethod: PostdotAuthenticationMethod
     apiKeyPermissions?: PostdotApiKeyPermissions
     apiKeyProjectIds: readonly string[] | null
-    projects: readonly Scope[]
-    workspaces: readonly (Scope & { readonly organizationId: string })[]
+    projects: readonly (Scope & { readonly workspaceId: string | null })[]
+    workspaces: readonly (Scope & {
+        readonly organizationId: string
+        readonly role: AccessWorkspaceRole
+    })[]
+    includeWorkspaces?: boolean
     query: string
 }): Promise<PersonSearchResult[]> {
     const needle = query.trim().toLowerCase()
@@ -102,37 +102,85 @@ export async function searchPeople({
         })
     }
 
-    for (const project of projects) {
+    const instanceEnabled = (await access.getInstanceMembership(userId))?.state === 'enabled'
+    const managedWorkspaceIds = instanceEnabled
+        ? new Set(
+              workspaces
+                  .filter(workspace => workspace.role === 'owner' || workspace.role === 'admin')
+                  .map(workspace => workspace.id)
+          )
+        : new Set<string>()
+    const organizationByWorkspace = new Map(
+        workspaces.map(workspace => [workspace.id, workspace.organizationId])
+    )
+    const projectStates = lifecycle
+        ? await lifecycle.states(
+              'project',
+              projects.map(project => project.id)
+          )
+        : null
+    const allWorkspaceIds = [
+        ...new Set([
+            ...workspaces.map(workspace => workspace.id),
+            ...projects
+                .map(project => project.workspaceId)
+                .filter((id): id is string => id !== null),
+        ]),
+    ]
+    const workspaceStates =
+        lifecycle && allWorkspaceIds.length > 0
+            ? await lifecycle.states('workspace', allWorkspaceIds)
+            : null
+
+    const readableProjects = projects.filter(project => {
+        const path = `/api/projects/${encodeURIComponent(project.id)}`
+        if (!canRead(`${path}/members`)) return false
+        if (projectStates !== null && (projectStates.get(project.id) ?? 'active') !== 'active')
+            return false
+        if (
+            workspaceStates !== null &&
+            project.workspaceId !== null &&
+            (workspaceStates.get(project.workspaceId) ?? 'active') !== 'active'
+        )
+            return false
+        return true
+    })
+
+    const membershipsByProject =
+        readableProjects.length > 0
+            ? await access.listProjectMembershipsForProjects(
+                  readableProjects.map(project => project.id)
+              )
+            : new Map()
+
+    for (const project of readableProjects) {
         if (results.length === limit) return results
         const path = `/api/projects/${encodeURIComponent(project.id)}`
-        if (
-            !canRead(`${path}/members`) ||
-            !(await canViewProjectAccess(project.id, access, userId)) ||
-            (lifecycle && (await lifecycle.projectState(project.id)) !== 'active')
-        )
-            continue
-
-        for (const member of await access.listProjectMemberships(project.id)) {
+        for (const member of membershipsByProject.get(project.id) ?? []) {
             if (results.length === limit) return results
             add('project', project, 'member', member.id, member.name, member.email)
         }
         if (
             results.length < limit &&
             canRead(`${path}/invitations`) &&
-            (await canManageProjectInvitations(project.id, access, userId))
+            project.workspaceId !== null &&
+            managedWorkspaceIds.has(project.workspaceId)
         ) {
-            const organizationId = await access.getProjectWorkspaceOrganizationId(project.id)
+            const organizationId = organizationByWorkspace.get(project.workspaceId) ?? null
             if (organizationId !== null) await addInvitations('project', project, organizationId)
         }
     }
+
+    if (!includeWorkspaces) return results
 
     for (const workspace of workspaces) {
         if (results.length === limit) return results
         const path = `/api/workspaces/${encodeURIComponent(workspace.id)}`
         if (
             !canRead(path) ||
-            !(await hasWorkspaceRole(access, workspace.id, userId, 'admin')) ||
-            (lifecycle && (await lifecycle.state('workspace', workspace.id)) !== 'active')
+            !managedWorkspaceIds.has(workspace.id) ||
+            (workspaceStates !== null &&
+                (workspaceStates.get(workspace.id) ?? 'active') !== 'active')
         )
             continue
 

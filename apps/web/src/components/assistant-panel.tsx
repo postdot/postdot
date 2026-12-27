@@ -1,11 +1,17 @@
 import { displayAssistantReferences, type AssistantReference } from '@postdot/core'
 import {
+    assistantDailyLimit,
+    assistantFailureKind,
     assistantModelUnavailable,
     assistantProjectChanges,
     assistantTranscriptRows,
     type EntryView,
 } from '@postdot/core/assistant-conversation'
-import type { AssistantReasoningLevel } from '@postdot/core/assistant-models'
+import {
+    assistantAlternatives,
+    modelLabel,
+    type AssistantReasoningLevel,
+} from '@postdot/core/assistant-models'
 import { Button } from '@postdot/ui/components/button'
 import {
     DropdownMenu,
@@ -29,6 +35,7 @@ import { UploadIcon } from '@solar-icons/react/linear/upload'
 import {
     Fragment,
     useEffect,
+    useEffectEvent,
     useLayoutEffect,
     useMemo,
     useRef,
@@ -77,9 +84,38 @@ import {
 import { copyToClipboard } from '@/lib/clipboard'
 import { composerBridgeCandidateText } from '@/lib/composer-assistant-bridge'
 import { useDashboardGlobal, useIsLabsFeatureEnabled } from '@/lib/dashboard-context'
+import {
+    isInExtensionPanel,
+    pictureName,
+    takeHandover,
+    usePanelHandover,
+    usePanelStops,
+    usePanelTab,
+} from '@/lib/extension-panel'
 import { formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
+import { withSharedText } from '@/lib/incoming-share'
 import * as m from '@/paraglide/messages.js'
+
+const failureMessages: Partial<Record<ReturnType<typeof assistantFailureKind>, () => string>> = {
+    key: m.assistant_model_key_error,
+    access: m.assistant_model_access_error,
+    billing: m.assistant_model_access_error,
+    balance: m.assistant_model_balance_error,
+    missing: m.assistant_model_missing_error,
+    timeout: m.assistant_model_timeout_error,
+    length: m.assistant_model_length_error,
+    free: m.assistant_settings_error_opencode_free,
+}
+
+function failureMessage(failure: string) {
+    const specific = failureMessages[assistantFailureKind(failure)]
+    if (specific) return specific()
+    if (assistantDailyLimit(failure)) return m.assistant_daily_limit_error()
+    return assistantModelUnavailable(failure)
+        ? m.assistant_model_unavailable_error()
+        : m.assistant_failure()
+}
 
 const actionLabels: Record<string, () => string> = {
     read_reference: m.assistant_references,
@@ -94,6 +130,8 @@ const actionLabels: Record<string, () => string> = {
     list_signatures: m.assistant_action_list_signatures_label,
     list_clients: m.assistant_action_list_clients_label,
     create_draft: m.assistant_action_create_draft,
+    edit_draft: m.assistant_action_edit_draft_label,
+    open_tools: m.assistant_action_open_tools_label,
     attach_media: m.assistant_action_attach_media,
     schedule_publications: m.assistant_action_schedule_publications,
     cancel_publications: m.assistant_action_cancel_publications,
@@ -133,6 +171,15 @@ const actionLabels: Record<string, () => string> = {
     list_review_links: m.assistant_action_list_review_links,
     create_review_link: m.assistant_action_create_review_link,
     revoke_review_link: m.assistant_action_revoke_review_link,
+    tab_read: m.assistant_action_tab_read_label,
+    tab_open: m.assistant_action_tab_open_label,
+    tab_upload: m.assistant_action_tab_write_label,
+    tab_wait: m.assistant_action_tab_read_label,
+    tab_screenshot: m.assistant_action_tab_read_label,
+    tab_type: m.assistant_action_tab_write_label,
+    tab_submit: m.assistant_action_tab_press_label,
+    tab_click: m.assistant_action_tab_press_label,
+    tab_press: m.assistant_action_tab_press_label,
     browser_submit: m.assistant_action_browser_submit,
     browser_click: m.assistant_action_browser_click,
     browser_press: m.assistant_action_browser_press,
@@ -163,6 +210,7 @@ const readTools = new Set([
     'list_review_links',
     'read_designs',
     'see_design',
+    'open_tools',
 ])
 
 async function post(path: string, body?: unknown, method: 'POST' | 'DELETE' = 'POST') {
@@ -289,8 +337,10 @@ export function AssistantConversation({
             } else {
                 await workspace.createConversation(selection)
             }
+            return true
         } catch {
             setSendError(m.assistant_history_error())
+            return false
         } finally {
             setChangingModel(false)
         }
@@ -314,6 +364,28 @@ export function AssistantConversation({
             setChangingModel(false)
         }
     }
+    const stops = usePanelStops()
+    const stopAnswer = useEffectEvent(() => {
+        if (stops === 0 || !state.running) return
+        stopped.current = true
+        void post(scoped('/api/assistant/stop'))
+    })
+    useEffect(() => stopAnswer(), [stops])
+    const handover = usePanelHandover()
+    useEffect(() => {
+        if (handover?.to !== 'assistant' || !visible) return
+        takeHandover(handover)
+        const { picture, text } = handover
+        setDraft(withSharedText(draft, text))
+        // Once the words are in the editor, or they would replace the picture.
+        if (picture !== null && projectId !== null)
+            requestAnimationFrame(() =>
+                composerRef.current?.uploadFiles([
+                    new File([picture], pictureName(picture.type), { type: picture.type }),
+                ])
+            )
+        composerRef.current?.focus()
+    }, [handover, visible, draft, projectId, setDraft])
     const [sending, setSending] = useState(false)
     const [acceptedChoice, setAcceptedChoice] = useState<{
         conversationId: string
@@ -380,6 +452,7 @@ export function AssistantConversation({
                 ...(choice ? { choiceEntryId: choice.entryId } : {}),
                 ...(projectId === null ? {} : { projectId }),
                 ...(designId === undefined ? {} : { designId }),
+                ...(isInExtensionPanel() ? { inExtension: true } : {}),
             })
             if (response.ok) {
                 readingPosition.current = Infinity
@@ -497,7 +570,7 @@ export function AssistantConversation({
                     </div>
                 ) : null}
                 {showUsageWidget && state.usage ? (
-                    <div className="flex shrink-0 items-center">
+                    <div className="flex shrink-0 items-center @max-[300px]/composer:hidden">
                         <AssistantContextWidget usage={state.usage} />
                     </div>
                 ) : null}
@@ -565,8 +638,22 @@ export function AssistantConversation({
                             <h1 className="min-w-0 truncate text-sm font-semibold">
                                 {active?.title || m.assistant_title()}
                             </h1>
-                            {showBrowser || controls ? (
+                            {showBrowser || controls || isInExtensionPanel() ? (
                                 <div className="flex shrink-0 items-center gap-1">
+                                    {/* The list of conversations is behind the menu there. */}
+                                    {isInExtensionPanel() && state.entries.length > 0 ? (
+                                        <IconButton
+                                            type="button"
+                                            variant="ghost"
+                                            size="icon-sm"
+                                            label={m.assistant_new_conversation()}
+                                            onClick={() => {
+                                                workspace.startConversation()
+                                                composerRef.current?.focus()
+                                            }}>
+                                            <AddIcon aria-hidden="true" />
+                                        </IconButton>
+                                    ) : null}
                                     {showBrowser && visible && projectId !== null ? (
                                         workspace.tablet && workspace.assistant ? (
                                             <div
@@ -797,14 +884,12 @@ export function AssistantConversation({
                                 {state.failure === null || state.running ? null : (
                                     <div className="mt-3 flex flex-wrap items-center gap-3">
                                         <AssistantGesture gesture="failed" className="-me-0.5" />
-                                        <p className="text-sm text-destructive">
-                                            {assistantModelUnavailable(state.failure)
-                                                ? m.assistant_model_unavailable_error()
-                                                : m.assistant_failure()}
+                                        <p className="text-sm text-destructive-foreground">
+                                            {failureMessage(state.failure)}
                                         </p>
                                         {lastQuestion === undefined ? null : (
                                             <Button
-                                                disabled={sending || disabledModel}
+                                                disabled={sending || changingModel || disabledModel}
                                                 onClick={() =>
                                                     void send(undefined, undefined, lastQuestion)
                                                 }
@@ -814,6 +899,37 @@ export function AssistantConversation({
                                                 {m.common_retry()}
                                             </Button>
                                         )}
+                                        {/* The question again, to somebody who can answer it. */}
+                                        {lastQuestion === undefined ||
+                                        !assistantModelUnavailable(state.failure)
+                                            ? null
+                                            : assistantAlternatives(
+                                                  connections,
+                                                  activeConnectionId
+                                              ).map(({ connectionId, provider, model }) => (
+                                                  <Button
+                                                      key={connectionId}
+                                                      disabled={sending || changingModel}
+                                                      onClick={() =>
+                                                          void pickModel({
+                                                              connectionId,
+                                                              model: model.id,
+                                                          }).then(picked =>
+                                                              picked
+                                                                  ? send(
+                                                                        undefined,
+                                                                        undefined,
+                                                                        lastQuestion
+                                                                    )
+                                                                  : undefined
+                                                          )
+                                                      }
+                                                      size="sm"
+                                                      type="button"
+                                                      variant="outline">
+                                                      <bdi>{modelLabel(model, provider)}</bdi>
+                                                  </Button>
+                                              ))}
                                     </div>
                                 )}
                             </div>
@@ -960,7 +1076,9 @@ export function AssistantConversation({
                                     footer={composerToolbar}
                                 />
                                 {sendError || dictationError || mediaError ? (
-                                    <p role="alert" className="mt-2 px-1 text-sm text-destructive">
+                                    <p
+                                        role="alert"
+                                        className="mt-2 px-1 text-sm text-destructive-foreground">
                                         {mediaError ?? dictationError ?? sendError}
                                     </p>
                                 ) : null}
@@ -1047,7 +1165,7 @@ function EntryRow({
     }
     if (entry.role === 'tool')
         return entry.isError === true ? (
-            <motion.li layout className="text-xs text-destructive">
+            <motion.li layout className="text-xs text-destructive-foreground">
                 {m.assistant_action_failed({ action: entry.text.slice(0, 120) })}
             </motion.li>
         ) : null
@@ -1089,16 +1207,28 @@ function CopyAnswerButton({ text }: { readonly text: string }) {
 
 /** An empty conversation shows what can be asked. A press writes it; the person sends it. */
 function AssistantWelcome({ onSuggest }: { readonly onSuggest: (text: string) => void }) {
-    const suggestions = [
-        m.assistant_suggest_week_label(),
-        m.assistant_suggest_attention_label(),
-        m.assistant_suggest_best_label(),
-        m.assistant_suggest_draft_label(),
-    ]
+    const tab = usePanelTab()
+    const suggestions =
+        tab === null
+            ? [
+                  m.assistant_suggest_week_label(),
+                  m.assistant_suggest_attention_label(),
+                  m.assistant_suggest_best_label(),
+                  m.assistant_suggest_draft_label(),
+              ]
+            : [
+                  m.assistant_suggest_page_write_label(),
+                  m.assistant_suggest_page_reply_label(),
+                  m.assistant_suggest_page_draft_label(),
+              ]
     return (
         <div className="flex min-h-[min(60dvh,30rem)] flex-col items-center justify-center gap-6 text-center">
             <BotIcon aria-hidden="true" className="size-8 text-muted-foreground" />
-            <p className="font-heading text-xl font-semibold text-balance">{m.assistant_empty()}</p>
+            <p className="font-heading text-xl font-semibold text-balance">
+                {tab === null
+                    ? m.assistant_empty()
+                    : m.assistant_empty_page_title({ site: tab.host })}
+            </p>
             <ul
                 aria-label={m.assistant_suggestions_label()}
                 className="flex max-w-lg flex-wrap justify-center gap-2">
@@ -1176,7 +1306,9 @@ function placeAssistantActions(origin: string) {
 function AssistantMarkdown({ text }: { readonly text: string }) {
     const workspace = useAssistantWorkspace()
     return (
-        <div className="min-w-0 break-words text-sm leading-6 [&_p+p]:mt-3 [&_ul]:list-disc [&_ol]:list-decimal [&_ol,&_ul]:ps-5 [&_pre]:my-2 [&_pre]:overflow-x-auto [&_pre]:rounded-md [&_pre]:bg-muted [&_pre]:p-3 [&_code]:font-mono [&_blockquote]:my-3 [&_blockquote]:rounded-md [&_blockquote]:bg-surface-inset/60 [&_blockquote]:px-4 [&_blockquote]:py-2.5 [&_li+li]:mt-1 [&_ol]:my-3 [&_ul]:my-3 [&_:is(h1,h2,h3,h4)]:mt-5 [&_:is(h1,h2,h3,h4)]:mb-2 [&_:is(h1,h2,h3,h4)]:font-semibold [&>:first-child]:mt-0">
+        <div
+            dir="auto"
+            className="min-w-0 break-words text-sm leading-6 [&_p+p]:mt-3 [&_ul]:list-disc [&_ol]:list-decimal [&_ol,&_ul]:ps-5 [&_pre]:my-2 [&_pre]:overflow-x-auto [&_pre]:rounded-md [&_pre]:bg-muted [&_pre]:p-3 [&_code]:font-mono [&_blockquote]:my-3 [&_blockquote]:rounded-md [&_blockquote]:bg-surface-inset/60 [&_blockquote]:px-4 [&_blockquote]:py-2.5 [&_li+li]:mt-1 [&_ol]:my-3 [&_ul]:my-3 [&_:is(h1,h2,h3,h4)]:mt-5 [&_:is(h1,h2,h3,h4)]:mb-2 [&_:is(h1,h2,h3,h4)]:font-semibold [&>:first-child]:mt-0">
             <Markdown
                 {...assistantMarkdownOptions}
                 rehypePlugins={[[placeAssistantActions, window.location.origin]]}

@@ -1081,7 +1081,7 @@ export function PostComposer({
                                                 className={cn(
                                                     'px-4 text-xs',
                                                     headlineCount.invalid
-                                                        ? 'text-destructive'
+                                                        ? 'text-destructive-foreground'
                                                         : 'text-muted-foreground'
                                                 )}>
                                                 {m.composer_character_count({
@@ -1395,7 +1395,7 @@ export function PostComposer({
                                 }
                             />
                         ) : assistError !== null ? (
-                            <p role="alert" className="mt-2 text-xs text-destructive">
+                            <p role="alert" className="mt-2 text-xs text-destructive-foreground">
                                 {assistError}
                             </p>
                         ) : null}

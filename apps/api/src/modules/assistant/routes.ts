@@ -262,7 +262,8 @@ export function createAssistantRoutes(options: AssistantRoutesOptions) {
                     choiceEntryId,
                     false,
                     undefined,
-                    designId
+                    designId,
+                    body?.inExtension === true
                 )
             })
         )

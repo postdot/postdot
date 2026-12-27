@@ -176,7 +176,7 @@ export function AssistantToolRow({
             <motion.li
                 layout
                 data-assistant-tool-status="failed"
-                className="flex min-w-0 items-center gap-1.5 text-xs text-destructive">
+                className="flex min-w-0 items-center gap-1.5 text-xs text-destructive-foreground">
                 <DangerTriangleIcon aria-hidden="true" className="size-3.5 shrink-0" />
                 <span className="min-w-0 break-words">
                     {text}

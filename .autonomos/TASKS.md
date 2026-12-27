@@ -5,12 +5,16 @@
 > **Complexity:** [S] Small (1h), [M] Medium (4h), [L] Large (1-2 days), [XL] Huge (Planning req.)
 > **Status:** [ ] Todo, [/] In Progress, [x] Done, [!] Blocked
 
+- [x] **[STUDIO-LEFT]** Say to reconnect where a retry cannot work, and agree Arabic counts. [Worklog](worklogs/2026-12-27-STUDIO-LEFT.md)
+- [x] **[ASSIST-PROVIDERS]** Explain model errors and honor provider limits. [Worklog](worklogs/2026-12-27-ASSIST-PROVIDERS.md)
+- [x] **[LATE-REPORTS]** Count late posts in project reports. [Worklog](worklogs/2026-12-27-LATE-REPORTS.md)
+
 - [/] **[RELEASE-1006]** Publish Postdot 0.13.0 `Priority: 🔴` `Complexity: M`
   [Worklog](worklogs/2026-12-26-RELEASE-1006.md)
 
 - [/] **[MOBILE-013]** The phone app close to Studio, installed from an APK, with what only a phone can do; order and gaps in [SPEC-025](specs/SPEC-025-release-0-13.md) `Priority: 🔴` `Complexity: XL`
 
-- [ ] **[ASSIST-EVAL]** After 0.12.0: compare free models on real Studio tasks (tool choice, drafts, languages, speed) and check the shortened instructions; free models only `Priority: 🔵` `Complexity: M`
+- [/] **[ASSIST-EVAL]** Free models on real Studio tasks: tools and instructions corrected, one model recommended; left to measure when the free quota allows: the models that were refusing and `tab_read` against `browser_read`. [Evaluation](reviews/2026-12-26-assistant-free-models.md) `Priority: 🔵` `Complexity: M`
 
 - [ ] **[STUDIO-COLOR]** Give Studio more color and warmth without noise; start with mockups for the owner, who finds it correct but austere `Priority: 🔵` `Complexity: L`
 

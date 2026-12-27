@@ -1,3 +1,4 @@
+import { errorReportingDsnMaxLength, parseErrorReportingDsn } from '@postdot/browser-errors/dsn'
 import type { PostdotClient } from '@postdot/client'
 import { useRouter } from 'expo-router'
 import { RefreshControl } from 'react-native'
@@ -20,6 +21,7 @@ import {
     readInstallation,
     resumeAfterRestore,
     setBrowserAccess,
+    setErrorReporting,
     setFeeds,
     setGifPicker,
     setLabsFeature,
@@ -28,6 +30,7 @@ import {
     setTrashDays,
     setUpdateCheck,
     typedBudget,
+    type ErrorReporting,
     type GifPicker,
     type Installation,
     type MediaRules,
@@ -163,6 +166,8 @@ function Blocks({ data, client, busy, run }: BlockProps & { readonly data: Insta
                 />
             </GroupedSection>
 
+            <ErrorsBlock errors={data.errorReporting} client={client} busy={busy} run={run} />
+
             <Block note={say('trash_settings_retention_description')}>
                 <GroupedSection title={say('trash_settings_title')}>
                     <DaysRow
@@ -275,6 +280,61 @@ function DaysRow({
     )
 }
 
+function ErrorsBlock({
+    errors,
+    client,
+    busy,
+    run,
+}: BlockProps & { readonly errors: ErrorReporting }) {
+    const { say } = useApp()
+    const askTracker = (enabled: boolean) =>
+        askName(
+            {
+                title: say('error_reporting_dsn'),
+                detail: say('error_reporting_invalid'),
+                value: errors.dsn ?? '',
+                allowEmpty: errors.dsn !== null && !enabled,
+                keyboardType: 'url',
+                maxLength: errorReportingDsnMaxLength,
+                yes: say('common_save'),
+                no: say('common_cancel'),
+                validate: typed =>
+                    typed === '' || parseErrorReportingDsn(typed) !== null
+                        ? null
+                        : say('error_reporting_invalid'),
+            },
+            typed => run(() => setErrorReporting(client, { enabled, dsn: typed || null }))
+        )
+    return (
+        <Block note={say('error_reporting_reload')}>
+            <GroupedSection title={say('error_reporting_title')}>
+                <SwitchRow
+                    label={say('error_reporting_enable')}
+                    hint={say('error_reporting_description')}
+                    value={errors.enabled}
+                    disabled={busy}
+                    onChange={on =>
+                        // Nothing can be sent without a tracker: turning it on asks for one.
+                        on && errors.dsn === null
+                            ? askTracker(true)
+                            : run(() => setErrorReporting(client, { ...errors, enabled: on }))
+                    }
+                />
+                <SettingsRow
+                    label={say('error_reporting_dsn')}
+                    value={trackerName(errors.dsn)}
+                    disabled={busy}
+                    onPress={() => askTracker(errors.enabled)}
+                />
+            </GroupedSection>
+        </Block>
+    )
+}
+
+/** The server a tracker is on: the rest of its address says nothing to a person. */
+const trackerName = (dsn: string | null) =>
+    dsn === null ? '' : (parseErrorReportingDsn(dsn)?.origin.replace(/^https?:\/\//u, '') ?? dsn)
+
 function MediaBlock({ rules, client, busy, run }: BlockProps & { readonly rules: MediaRules }) {
     const { say } = useApp()
     const askDays = useAskDays()
@@ -288,7 +348,7 @@ function MediaBlock({ rules, client, busy, run }: BlockProps & { readonly rules:
                     label={say('media_settings_budget')}
                     value={
                         budget === ''
-                            ? say('image_filter_none')
+                            ? say('common_none')
                             : `${budget} ${say('media_settings_budget_unit')}`
                     }
                     disabled={busy}

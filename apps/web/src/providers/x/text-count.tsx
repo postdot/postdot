@@ -19,7 +19,7 @@ export function XWeightedTextCount({
         <p
             id={id}
             data-weighted-count="true"
-            className={`text-xs ${invalid ? 'text-destructive' : 'text-muted-foreground'}`}>
+            className={`text-xs ${invalid ? 'text-destructive-foreground' : 'text-muted-foreground'}`}>
             {result.weightedLength === null
                 ? m.editor_x_weighted_count_invalid({
                       limit: formatNumber(X_MAX_WEIGHTED_POST_LENGTH, locale),

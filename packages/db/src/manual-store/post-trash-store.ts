@@ -84,12 +84,16 @@ export interface TrashedPost {
 
 export interface ProjectPostPolicy {
     readonly editorsCanRemovePublishedPosts: boolean
+    /** Minutes after its time during which a post still leaves; null when it always leaves. */
+    readonly latePostLimitMinutes: number | null
 }
 
 export interface UpdateProjectPostPolicyInput {
     readonly projectId: string
     readonly subjectId: string
-    readonly editorsCanRemovePublishedPosts: boolean
+    /** What is left out stays as it is. */
+    readonly editorsCanRemovePublishedPosts?: boolean
+    readonly latePostLimitMinutes?: number | null
 }
 
 interface ActiveJobRow {
@@ -404,19 +408,24 @@ export function createPostTrashStore(database: DatabaseHandle, options: PostTras
           and id = ?2
     `)
     const loadProjectPolicyStatement = sql.statement<
-        { readonly editorsRemovePublishedPosts: number },
+        {
+            readonly editorsRemovePublishedPosts: number
+            readonly latePostLimitMinutes: number | null
+        },
         [projectId: string]
     >(`
-        select editors_remove_published_posts as editorsRemovePublishedPosts
+        select editors_remove_published_posts as editorsRemovePublishedPosts,
+               late_post_limit_minutes as latePostLimitMinutes
         from projects
         where id = ?1
     `)
     const updateProjectPolicyStatement = sql.statement<
         { changes: number },
-        [value: number, updatedAt: number, projectId: string]
+        [value: number, updatedAt: number, projectId: string, lateLimit: number | null]
     >(`
         update projects
         set editors_remove_published_posts = ?1,
+            late_post_limit_minutes = ?4,
             updated_at = ?2
         where id = ?3
     `)
@@ -738,32 +747,47 @@ export function createPostTrashStore(database: DatabaseHandle, options: PostTras
             const auditActorId =
                 actorRow?.id ?? (await loadSystemActorStatement.get(input.projectId))?.id ?? null
             if (auditActorId === null) return null
-            const before = currentPolicy.editorsRemovePublishedPosts === 1
-            if (before === input.editorsCanRemovePublishedPosts)
-                return { editorsCanRemovePublishedPosts: before }
+            const before = toPolicy(currentPolicy)
+            const after: ProjectPostPolicy = {
+                editorsCanRemovePublishedPosts:
+                    input.editorsCanRemovePublishedPosts ?? before.editorsCanRemovePublishedPosts,
+                latePostLimitMinutes:
+                    input.latePostLimitMinutes === undefined
+                        ? before.latePostLimitMinutes
+                        : input.latePostLimitMinutes,
+            }
+            const changes = (
+                [
+                    ['editors_remove_published_posts', 'editorsCanRemovePublishedPosts'],
+                    ['late_post_limit_minutes', 'latePostLimitMinutes'],
+                ] as const
+            ).filter(([, field]) => before[field] !== after[field])
+            if (changes.length === 0) return before
             const timestamp = requireTimestamp(options.now(), 'now')
             const updated = await updateProjectPolicyStatement.run(
-                input.editorsCanRemovePublishedPosts ? 1 : 0,
+                after.editorsCanRemovePublishedPosts ? 1 : 0,
                 timestamp,
-                input.projectId
+                input.projectId,
+                after.latePostLimitMinutes
             )
             if (updated.changes !== 1) return null
-            await options.insertAuditEvent({
-                id: options.createId(),
-                projectId: input.projectId,
-                actorId: auditActorId,
-                action: 'project.policy.updated',
-                entityType: 'project',
-                entityId: input.projectId,
-                metadataJson: JSON.stringify({
-                    setting: 'editors_remove_published_posts',
-                    from: before,
-                    to: input.editorsCanRemovePublishedPosts,
-                    ...(actorRow === null ? { actorSubjectId: input.subjectId } : {}),
-                }),
-                createdAt: timestamp,
-            })
-            return { editorsCanRemovePublishedPosts: input.editorsCanRemovePublishedPosts }
+            for (const [setting, field] of changes)
+                await options.insertAuditEvent({
+                    id: options.createId(),
+                    projectId: input.projectId,
+                    actorId: auditActorId,
+                    action: 'project.policy.updated',
+                    entityType: 'project',
+                    entityId: input.projectId,
+                    metadataJson: JSON.stringify({
+                        setting,
+                        from: before[field],
+                        to: after[field],
+                        ...(actorRow === null ? { actorSubjectId: input.subjectId } : {}),
+                    }),
+                    createdAt: timestamp,
+                })
+            return after
         }
     )
 
@@ -853,9 +877,7 @@ export function createPostTrashStore(database: DatabaseHandle, options: PostTras
             const row = await loadProjectPolicyStatement.get(
                 requireNonBlank(projectId, 'projectId')
             )
-            return row === null
-                ? null
-                : { editorsCanRemovePublishedPosts: row.editorsRemovePublishedPosts === 1 }
+            return row === null ? null : toPolicy(row)
         },
 
         async updateProjectPostPolicy(
@@ -867,6 +889,17 @@ export function createPostTrashStore(database: DatabaseHandle, options: PostTras
                 subjectId: requireNonBlank(input.subjectId, 'subjectId'),
             })
         },
+    }
+}
+
+function toPolicy(row: {
+    readonly editorsRemovePublishedPosts: number
+    readonly latePostLimitMinutes: number | null
+}): ProjectPostPolicy {
+    return {
+        editorsCanRemovePublishedPosts: row.editorsRemovePublishedPosts === 1,
+        latePostLimitMinutes:
+            row.latePostLimitMinutes === null ? null : Number(row.latePostLimitMinutes),
     }
 }
 

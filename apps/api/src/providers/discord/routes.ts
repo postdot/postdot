@@ -123,7 +123,7 @@ export function registerDiscordPublisherRoutes<const Routes extends Record<strin
             } catch {
                 return status(400, {
                     error: {
-                        code: 'invalid_connection',
+                        code: 'invalid_token',
                         message: 'The Discord Bot token is invalid',
                     },
                 })

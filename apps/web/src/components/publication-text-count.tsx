@@ -42,7 +42,7 @@ export function PublicationTextCount({
                 data-composer-text-count="true"
                 className={cn(
                     'text-xs tabular-nums',
-                    result.invalid ? 'text-destructive' : 'text-muted-foreground'
+                    result.invalid ? 'text-destructive-foreground' : 'text-muted-foreground'
                 )}>
                 {channelName === undefined
                     ? m.composer_character_count({

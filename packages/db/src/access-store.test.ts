@@ -4,6 +4,7 @@ import { createAccessStore, setDatabaseCommitObserver } from './index'
 import { createManualStore } from './manual-store'
 import {
     closeTestDatabase,
+    countingDatabaseHandle,
     dropRejectingTrigger,
     installRejectingTrigger,
     openTestDatabase,
@@ -651,6 +652,59 @@ describe('instance access store', () => {
             expect((await access.getInstanceMembership('ban-manager'))?.state).toBe('disabled')
             expect(await access.canManageWorkspace(workspace.id, 'ban-manager')).toBe(false)
             expect(await access.manageableResources(requests, 'ban-manager')).toEqual(new Set())
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    it('batches project memberships across projects without scaling statements per project', async () => {
+        const database = (await openTestDatabase()).database
+
+        try {
+            await database.sql.exec(`
+                insert into "user" (id, name, email, email_verified, created_at, updated_at)
+                values
+                    ('batch-owner', 'Batch Owner', 'batch-owner@postdot.local', 0, 1, 1),
+                    ('batch-member', 'Batch Member', 'batch-member@postdot.local', 0, 2, 2)
+            `)
+            const { counter, handle } = countingDatabaseHandle(database)
+            const access = createAccessStore(handle, { now: () => 1_800_000_000_000 })
+            await access.claimFirstAccount({ userId: 'batch-owner' })
+            const workspace = await access.getDefaultWorkspace()
+            if (workspace === null) throw new Error('The default workspace was not created')
+            await database.sql.exec(`
+                insert into member (id, organization_id, user_id, role, created_at)
+                values ('workspace-member:batch-member', '${workspace.organizationId}', 'batch-member', 'member', 2)
+            `)
+            const manualStore = createManualStore(database, { now: () => 1_800_000_000_000 })
+            const projectIds: string[] = []
+            for (let index = 0; index < 5; index += 1) {
+                const created = await manualStore.createProject({
+                    name: `Batch Project ${index}`,
+                    subjectId: 'batch-owner',
+                    displayName: 'Batch Owner',
+                    workspaceId: workspace.id,
+                })
+                await access.grantProjectUserAccess({
+                    projectId: created.project.id,
+                    userId: 'batch-member',
+                    role: 'editor',
+                })
+                projectIds.push(created.project.id)
+            }
+
+            counter.statements = 0
+            const one = await access.listProjectMembershipsForProjects([projectIds[0]!])
+            const oneProjectStatements = counter.statements
+
+            counter.statements = 0
+            const all = await access.listProjectMembershipsForProjects(projectIds)
+            expect(counter.statements).toBe(oneProjectStatements)
+
+            for (const projectId of projectIds) {
+                expect(all.get(projectId)).toEqual(await access.listProjectMemberships(projectId))
+            }
+            expect(one.get(projectIds[0]!)).toEqual(all.get(projectIds[0]!))
         } finally {
             await closeTestDatabase(database)
         }

@@ -41,6 +41,8 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
     [
         'fr',
         new Set([
+            'assistant_settings_region_international_label', // The same word as in English.
+            'agent_administration_label', // French "Administration".
             'links_page_orange_label', // Orange is spelled the same in French.
             'assistant_suggestions_label', // The same word in this locale.
             'planning_title', // The same word in this locale.
@@ -199,6 +201,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
     [
         'es',
         new Set([
+            'assistant_settings_region_china_label', // The same word as in English.
             'project_settings_general_tab', // The same word in this locale.
             'image_color_label', // The same word in this locale.
             'csv_import_mapping_date_format_iso_label', // ISO and its example date are the same in this locale.
@@ -291,8 +294,12 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
     [
         'de',
         new Set([
+            'assistant_settings_region_china_label', // The same word as in English.
+            'assistant_settings_region_international_label', // The same word as in English.
+            'assistant_settings_region_label', // The same word as in English.
             'backups_bucket_region', // Region is also the German noun.
             'links_page_orange_label', // Orange is spelled the same in German.
+            'links_page_links_heading', // Links is the native word in German too.
             'image_position_label', // The same word in this locale.
             'image_text_label', // The same word in this locale.
             'csv_import_mapping_date_format_iso_label', // ISO and its example date are the same in this locale.
@@ -558,6 +565,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
         'pt',
         // Brand names, URLs, units and words spelled the same in Portuguese.
         new Set([
+            'assistant_settings_region_china_label', // The same word as in English.
             'installation_backups_title', // Brazilian Portuguese says backups.
             'home_day_posts', // The same word in this locale.
             'image_blur_pixels_label', // The same word in this locale.
@@ -672,6 +680,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
         'nl',
         // Brand names, URLs, units and words spelled the same in Dutch.
         new Set([
+            'assistant_settings_region_china_label', // The same word as in English.
             'image_pen_label', // The same word in this locale.
             'image_filters_label', // Filters is also the Dutch plural.
             'planning_title', // The same word in this locale.
@@ -821,6 +830,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
         'pl',
         // Brand names, URLs, units and words spelled the same in Polish.
         new Set([
+            'assistant_settings_region_label', // The same word as in English.
             'backups_bucket_folder_label', // Folder is also the Polish noun.
             'backups_bucket_region', // Region is also the Polish noun.
             'csv_import_mapping_date_format_iso_label', // ISO and its example date are the same in this locale.
@@ -1645,6 +1655,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
     [
         'pt-pt',
         new Set([
+            'assistant_settings_region_china_label', // The same word as in English.
             'csv_import_mapping_date_format_iso_label', // ISO and its example date are the same in this locale.
             'csv_import_mapping_preset_label', // Preset is the loanword this locale uses too.
             'csv_import_mapping_date_format_us_label', // US and its example date keep the English abbreviation here.

@@ -119,6 +119,25 @@ describe('loadApprovalDetails', () => {
 })
 
 describe('ApprovalCard', () => {
+    test('shows the whole new text of an edited draft, with the channels it changes', () => {
+        const post = { id: 'post1', title: 'Launch', sourceRevision: 3 }
+        const text = `First line.\n\n${'Long. '.repeat(100)}The end.`
+        const edited = { project, targets: [target('a')], post, summaryLines: [text] }
+        const html = render('edit_draft', edited)
+        expect(html).toContain('First line.')
+        expect(html).toContain('The end.')
+        expect(html).toContain('Channel a')
+        expect(html).not.toContain('disabled=""')
+        // Without the text there is nothing to agree to.
+        expect(
+            loadApprovalDetails({
+                name: 'edit_draft',
+                arguments: {},
+                snapshot: { project, targets: [target('a')], post },
+            })?.canApprove
+        ).toBe(false)
+    })
+
     test('renders the pinned project, not the name the model sent', () => {
         const html = render(
             'cancel_publications',

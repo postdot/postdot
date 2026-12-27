@@ -146,7 +146,7 @@ people who publish.
 ### Store the key
 
 Open **Settings**, **General** and fill in the **GIF picker** section, or use the
-same setting elsewhere: `PUT /api/settings/gif` on the API, `saveGifSettings` in
+same setting elsewhere: `PUT /api/settings/gif` on the API, `save_gif_settings` in
 MCP, `postdot settings gif key` in the CLI. The key is stored encrypted beside
 the other installation secrets, and no surface returns it.
 
@@ -198,11 +198,8 @@ than an abstraction.
 
 **The risk is yours, as the key holder.** Klipy can revoke a key it believes
 breaks its terms, and turning this switch on is what a reviewer would look at
-first.
-
-**The risk is yours, as the key holder.** Klipy can revoke a key it believes
-breaks its terms. Keep the key to yourself, do not share it across installations,
-and turn the picker off if you would rather not carry that.
+first. Keep the key to yourself, do not share it across installations, and turn
+the picker off if you would rather not carry that.
 
 Supply a key before you turn the setting on; the API refuses the pair the other
 way round. Unless an administrator saves settings, nothing reaches Klipy.

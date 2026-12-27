@@ -3,6 +3,9 @@ import { expect, test } from 'bun:test'
 import {
     applyFrame,
     applyStreamFrame,
+    assistantDailyLimit,
+    assistantFailureKind,
+    assistantModelUnavailable,
     assistantProjectChanges,
     assistantTranscriptRows,
     emptyState,
@@ -273,4 +276,29 @@ test('a call written wrong then right is one quiet step; a refused action still 
     expect(
         rows.map(row => ('call' in row ? row.status : 'entry' in row && row.entry.text))
     ).toEqual(['done', 'failed', 'Not done: the channel is archived.', 'done', 'failed'])
+})
+
+test('tells a daily limit from a refusal that passes', () => {
+    const daily = 'model_error: 429: {"message":"Rate limit exceeded: free-models-per-day. "}'
+    const passing = 'model_error: 429: {"message":"Temporarily rate-limited upstream"}'
+    expect([daily, passing].map(assistantDailyLimit)).toEqual([true, false])
+    expect(assistantModelUnavailable(passing)).toBe(true)
+    expect([daily, passing].map(assistantFailureKind)).toEqual(['daily', 'temporary'])
+    expect(assistantFailureKind('model_error: Mistral API error (429): Daily limit exceeded')).toBe(
+        'daily'
+    )
+    expect(assistantFailureKind('model_error: meta API error (404): Model removed')).toBe('missing')
+    expect(
+        assistantFailureKind(
+            'model_error: 429: {"type":"FreeUsageLimitError","message":"Free models work in OpenCode"}'
+        )
+    ).toBe('free')
+    expect(assistantFailureKind('model_error: 400 Your balance is empty')).toBe('balance')
+    expect(assistantFailureKind('model_error: 403 permission_error')).toBe('access')
+    expect(assistantFailureKind('model_error: 401')).toBe('key')
+    expect(assistantFailureKind('model_error: Request timed out.')).toBe('timeout')
+    const gone = 'model_error: Connection error.: ECONNREFUSED: Unable to connect.'
+    expect(assistantFailureKind(gone)).toBe('unreachable')
+    expect(assistantModelUnavailable(gone)).toBe(true)
+    expect(assistantFailureKind('model_length')).toBe('length')
 })

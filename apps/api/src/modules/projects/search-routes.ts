@@ -1,6 +1,5 @@
 import { createPostdotAuthServerActions, type PostdotAuth } from '@postdot/auth'
 import type { AccessStore, ResourceLifecycleStore } from '@postdot/db'
-import { filterSequential } from '@postdot/db'
 import { Type, type Static } from 'typebox'
 
 import { errorResponse } from './models'
@@ -71,13 +70,16 @@ export function registerSearchRoutes<const Routes extends Record<string, unknown
                 authMethod === 'user_api_key' && apiKeyProjectIds != null
                     ? new Set(apiKeyProjectIds)
                     : null
-            const projects = await filterSequential(
-                [...candidates.values()],
-                async project =>
+            const scopedCandidates = [...candidates.values()].filter(
+                project =>
                     (allowedProjectIds === null || allowedProjectIds.has(project.id)) &&
-                    (await access.canAccessProject(project.id, user.id)) &&
                     (query.projectId === undefined || project.id === query.projectId)
             )
+            const accessible = await access.canAccessProjects(
+                scopedCandidates.map(project => project.id),
+                user.id
+            )
+            const projects = scopedCandidates.filter(project => accessible.get(project.id) === true)
             const results =
                 query.kind === 'person'
                     ? []
@@ -102,7 +104,8 @@ export function registerSearchRoutes<const Routes extends Record<string, unknown
                 apiKeyPermissions,
                 apiKeyProjectIds: apiKeyProjectIds ?? null,
                 projects,
-                workspaces: query.projectId === undefined ? workspaces : [],
+                workspaces,
+                includeWorkspaces: query.projectId === undefined,
                 query: query.q,
             })
             return { results: [...results, ...people] }
