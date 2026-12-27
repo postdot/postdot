@@ -51,8 +51,8 @@ version: '3.8'
 services:
     postdot:
         # For reproducible pinning, use:
-        # ghcr.io/postdot/postdot@sha256:20cc8135ca7dbcb6b525354e984a1df1e29d929d93cb722cff85630060eee977
-        image: ghcr.io/postdot/postdot:0.13.0
+        # ghcr.io/postdot/postdot@sha256:a9504cec275e5a41e40f90bebd291b4e4be39d743cd910000cd8ef5c8ff9ee01
+        image: ghcr.io/postdot/postdot:0.14.0
         environment:
             - NODE_ENV=production
             - PORT=3000
@@ -215,7 +215,7 @@ EOF
 # Run one-off bootstrap container mounting the volume
 docker run --rm -i \
   -v postdot-data:/data \
-  ghcr.io/postdot/postdot:0.13.0 \
+  ghcr.io/postdot/postdot:0.14.0 \
   account bootstrap --database /data/postdot.sqlite --input /dev/stdin < bootstrap.json
 
 rm -f bootstrap.json

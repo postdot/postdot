@@ -9,9 +9,9 @@
 # nothing on the host, and asks for no administrator right beyond the use of Docker.
 set -eu
 
-VERSION=0.13.0
-IMAGE=ghcr.io/postdot/postdot:0.13.0@sha256:20cc8135ca7dbcb6b525354e984a1df1e29d929d93cb722cff85630060eee977
-POSTDOT_SOURCE=8721be13af44dc37ce2b790f946bbb48cfbc58ae
+VERSION=0.14.0
+IMAGE=ghcr.io/postdot/postdot:0.14.0@sha256:a9504cec275e5a41e40f90bebd291b4e4be39d743cd910000cd8ef5c8ff9ee01
+POSTDOT_SOURCE=a810830aaf5ea2e8b9447dc605341e5be788cfd5
 FILES="https://raw.githubusercontent.com/postdot/postdot/$POSTDOT_SOURCE"
 GUIDE=https://postdot.app/docs/installation
 
