@@ -74,6 +74,7 @@ import {
     PublicationClientReviewMark,
 } from '@/components/publication-client-review'
 import type { ReviewLinkDestination } from '@/components/publication-review-link-dialog'
+import { ReconnectChannelLink, useFailedForConnection } from '@/components/reconnect-channel-link'
 import { StatusText, statusDotClass } from '@/components/status-text'
 import { api, type Channel, type PublicationSummary } from '@/lib/api'
 import {
@@ -1308,6 +1309,18 @@ function RowWork({
     readonly work: NonNullable<ReturnType<typeof leadingWork>>
 }) {
     const { kind, publication } = work
+    const reconnect = useFailedForConnection(publication)
+    if (kind === 'retry' && reconnect)
+        return (
+            <ReconnectChannelLink
+                publication={publication}
+                aria-label={
+                    many
+                        ? `${m.publication_reconnect_channel()}: ${publication.channelName}`
+                        : undefined
+                }
+            />
+        )
     if (kind === 'review')
         return (
             <Button

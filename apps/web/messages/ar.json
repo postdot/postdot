@@ -72,7 +72,7 @@
                 "countPlural=two": "{cA} منشوران",
                 "countPlural=few": "{cA} منشورات",
                 "countPlural=many": "{cA} منشور",
-                "countPlural=other": "{cA} منشورات"
+                "countPlural=other": "{cA} منشور"
             }
         }
     ],
@@ -113,7 +113,7 @@
                 "countPlural=two": "{cA} إصداران",
                 "countPlural=few": "{cA} إصدارات",
                 "countPlural=many": "{cA} إصدار",
-                "countPlural=other": "{cA} إصدارات"
+                "countPlural=other": "{cA} إصدار"
             }
         }
     ],
@@ -149,7 +149,7 @@
                 "countPlural=two": "{cA} قناتان",
                 "countPlural=few": "{cA} قنوات",
                 "countPlural=many": "{cA} قناة",
-                "countPlural=other": "{cA} قنوات"
+                "countPlural=other": "{cA} قناة"
             }
         }
     ],
@@ -167,7 +167,7 @@
                 "countPlural=two": "{cA} رمزان",
                 "countPlural=few": "{cA} رموز",
                 "countPlural=many": "{cA} رمز",
-                "countPlural=other": "{cA} رموز"
+                "countPlural=other": "{cA} رمز"
             }
         }
     ],
@@ -648,7 +648,7 @@
                 "countPlural=two": "استيراد منشورين",
                 "countPlural=few": "استيراد {cA} منشورات",
                 "countPlural=many": "استيراد {cA} منشور",
-                "countPlural=other": "استيراد {cA} منشورات"
+                "countPlural=other": "استيراد {cA} منشور"
             }
         }
     ],
@@ -668,7 +668,7 @@
                 "countPlural=two": "استُورد منشوران",
                 "countPlural=few": "استُوردت {cA} منشورات",
                 "countPlural=many": "استُورد {cA} منشور",
-                "countPlural=other": "استُوردت {cA} منشورات"
+                "countPlural=other": "استُورد {cA} منشور"
             }
         }
     ],
@@ -686,7 +686,7 @@
                 "countPlural=two": "فشل صفان",
                 "countPlural=few": "فشلت {cA} صفوف",
                 "countPlural=many": "فشل {cA} صف",
-                "countPlural=other": "فشلت {cA} صفوف"
+                "countPlural=other": "فشل {cA} صف"
             }
         }
     ],
@@ -822,7 +822,7 @@
     "queue_bulk_edit_summary_add_message": "إضافة: {items}",
     "queue_bulk_edit_summary_remove_message": "إزالة: {items}",
     "queue_bulk_edit_summary_shift_message": "إزاحة: {shift}",
-    "queue_bulk_edit_title": "تعديل {count} منشورات",
+    "queue_bulk_edit_title": "تعديل المنشورات ({count})",
     "queue_bulk_edit_tags_label": "وسوم",
     "queue_bulk_edit_channels_label": "القنوات",
     "queue_bulk_edit_shift_label": "إزاحة الأوقات",
@@ -889,7 +889,7 @@
                 "countPlural=two": "إعادة جدولة منشورين",
                 "countPlural=few": "إعادة جدولة {cA} منشورات",
                 "countPlural=many": "إعادة جدولة {cA} منشور",
-                "countPlural=other": "إعادة جدولة {cA} منشورات"
+                "countPlural=other": "إعادة جدولة {cA} منشور"
             }
         }
     ],
@@ -907,7 +907,7 @@
                 "countPlural=two": "إصدارا قناتين يتحركان معًا",
                 "countPlural=few": "{cA} إصدارات قناة تتحرك معًا",
                 "countPlural=many": "{cA} إصدار قناة يتحرك مع الباقي",
-                "countPlural=other": "{cA} إصدارات قناة تتحرك معًا"
+                "countPlural=other": "{cA} إصدار قناة يتحرك مع الباقي"
             }
         }
     ],
@@ -930,7 +930,7 @@
                 "countPlural=two": "إلغاء إصدارين",
                 "countPlural=few": "إلغاء {cA} إصدارات",
                 "countPlural=many": "إلغاء {cA} إصدار",
-                "countPlural=other": "إلغاء {cA} إصدارات"
+                "countPlural=other": "إلغاء {cA} إصدار"
             }
         }
     ],
@@ -1402,7 +1402,7 @@
                 "countPlural=two": "تم استرداد ملفين.",
                 "countPlural=few": "تم استرداد {cA} ملفات.",
                 "countPlural=many": "تم استرداد {cA} ملف.",
-                "countPlural=other": "تم استرداد {cA} ملفات."
+                "countPlural=other": "تم استرداد {cA} ملف."
             }
         }
     ],
@@ -1420,7 +1420,7 @@
                 "countPlural=two": "يجب اختيار ملفين مرة أخرى.",
                 "countPlural=few": "يجب اختيار {cA} ملفات مرة أخرى.",
                 "countPlural=many": "يجب اختيار {cA} ملف مرة أخرى.",
-                "countPlural=other": "يجب اختيار {cA} ملفات مرة أخرى."
+                "countPlural=other": "يجب اختيار {cA} ملف مرة أخرى."
             }
         }
     ],
@@ -1489,7 +1489,7 @@
                 "countPlural=two": "{cA} إصداران نشطان",
                 "countPlural=few": "{cA} إصدارات نشطة",
                 "countPlural=many": "{cA} إصدار نشط",
-                "countPlural=other": "{cA} إصدارات نشطة"
+                "countPlural=other": "{cA} إصدار نشط"
             }
         }
     ],
@@ -1507,7 +1507,7 @@
                 "countPlural=two": "{cA} إصداران في السجل",
                 "countPlural=few": "{cA} إصدارات في السجل",
                 "countPlural=many": "{cA} إصدار في السجل",
-                "countPlural=other": "{cA} إصدارات في السجل"
+                "countPlural=other": "{cA} إصدار في السجل"
             }
         }
     ],
@@ -1525,7 +1525,7 @@
                 "countPlural=two": "{cA} إدخالان في سجل المشروع",
                 "countPlural=few": "{cA} إدخالات في سجل المشروع",
                 "countPlural=many": "{cA} إدخال في سجل المشروع",
-                "countPlural=other": "{cA} إدخالات في سجل المشروع"
+                "countPlural=other": "{cA} إدخال في سجل المشروع"
             }
         }
     ],
@@ -1556,7 +1556,7 @@
                 "countPlural=two": "{cA} محددان",
                 "countPlural=few": "{cA} محددة",
                 "countPlural=many": "{cA} محدد",
-                "countPlural=other": "{cA} محددة"
+                "countPlural=other": "{cA} محدد"
             }
         }
     ],
@@ -1575,7 +1575,7 @@
                 "countPlural=two": "حذف هذين الملفين؟",
                 "countPlural=few": "حذف {cA} ملفات؟",
                 "countPlural=many": "حذف {cA} ملف؟",
-                "countPlural=other": "حذف {cA} ملفات؟"
+                "countPlural=other": "حذف {cA} ملف؟"
             }
         }
     ],
@@ -1608,7 +1608,7 @@
                 "countPlural=two": "يُحذف ملفان نهائيًا دون إمكانية الاستعادة.",
                 "countPlural=few": "تُحذف {cA} ملفات نهائيًا دون إمكانية الاستعادة.",
                 "countPlural=many": "يُحذف {cA} ملف نهائيًا دون إمكانية الاستعادة.",
-                "countPlural=other": "تُحذف {cA} ملفات نهائيًا دون إمكانية الاستعادة."
+                "countPlural=other": "يُحذف {cA} ملف نهائيًا دون إمكانية الاستعادة."
             }
         }
     ],
@@ -1626,7 +1626,7 @@
                 "countPlural=two": "التحقق من مكان استخدام هذين الملفين…",
                 "countPlural=few": "التحقق من مكان استخدام هذه {cA} ملفات…",
                 "countPlural=many": "التحقق من مكان استخدام {cA} ملف…",
-                "countPlural=other": "التحقق من مكان استخدام هذه {cA} ملفات…"
+                "countPlural=other": "التحقق من مكان استخدام {cA} ملف…"
             }
         }
     ],
@@ -1644,7 +1644,7 @@
                 "countPlural=two": "تعذّر التحقق من استخدام ملفين.",
                 "countPlural=few": "تعذّر التحقق من استخدام {cA} ملفات.",
                 "countPlural=many": "تعذّر التحقق من استخدام {cA} ملف.",
-                "countPlural=other": "تعذّر التحقق من استخدام {cA} ملفات."
+                "countPlural=other": "تعذّر التحقق من استخدام {cA} ملف."
             }
         }
     ],
@@ -1662,7 +1662,7 @@
                 "countPlural=two": "ملفان محددان لا يزالان مستخدمين.",
                 "countPlural=few": "{cA} ملفات محددة لا تزال مستخدمة.",
                 "countPlural=many": "{cA} ملف محدد لا يزال مستخدمًا.",
-                "countPlural=other": "{cA} ملفات محددة لا تزال مستخدمة."
+                "countPlural=other": "{cA} ملف محدد لا يزال مستخدمًا."
             }
         }
     ],
@@ -1680,7 +1680,7 @@
                 "countPlural=two": "ملفان آخران محظوران.",
                 "countPlural=few": "{cA} ملفات أخرى محظورة.",
                 "countPlural=many": "{cA} ملف آخر محظور.",
-                "countPlural=other": "{cA} ملفات أخرى محظورة."
+                "countPlural=other": "{cA} ملف آخر محظور."
             }
         }
     ],
@@ -1700,7 +1700,7 @@
                 "countPlural=two": "تعذّر حذف ملفين. ربما تغيّر استخدامهما.",
                 "countPlural=few": "تعذّر حذف {cA} ملفات. ربما تغيّر استخدامها.",
                 "countPlural=many": "تعذّر حذف {cA} ملف. ربما تغيّر استخدامه.",
-                "countPlural=other": "تعذّر حذف {cA} ملفات. ربما تغيّر استخدامها."
+                "countPlural=other": "تعذّر حذف {cA} ملف. ربما تغيّر استخدامه."
             }
         }
     ],
@@ -1753,8 +1753,8 @@
                 "countPlural=one": "نُقل الملف إلى المهملات.",
                 "countPlural=two": "نُقل ملفان إلى المهملات.",
                 "countPlural=few": "نُقلت {cA} ملفات إلى المهملات.",
-                "countPlural=many": "نُقل الملف إلى المهملات.",
-                "countPlural=other": "نُقلت {cA} ملفات إلى المهملات."
+                "countPlural=many": "نُقل {cA} ملف إلى المهملات.",
+                "countPlural=other": "نُقل {cA} ملف إلى المهملات."
             }
         }
     ],
@@ -1922,7 +1922,7 @@
                 "countPlural=two": "{cA} رفعان فاشلان",
                 "countPlural=few": "{cA} عمليات رفع فاشلة",
                 "countPlural=many": "{cA} رفع فاشل",
-                "countPlural=other": "{cA} عمليات رفع فاشلة"
+                "countPlural=other": "{cA} رفع فاشل"
             }
         }
     ],
@@ -2009,7 +2009,7 @@
                 "countPlural=two": "مشروعان",
                 "countPlural=few": "{cA} مشاريع",
                 "countPlural=many": "{cA} مشروع",
-                "countPlural=other": "{cA} مشاريع"
+                "countPlural=other": "{cA} مشروع"
             }
         }
     ],
@@ -2028,7 +2028,7 @@
                 "countPlural=two": "مشروعان: {projects}",
                 "countPlural=few": "{cA} مشاريع: {projects}",
                 "countPlural=many": "{cA} مشروع: {projects}",
-                "countPlural=other": "{cA} مشاريع: {projects}"
+                "countPlural=other": "{cA} مشروع: {projects}"
             }
         }
     ],
@@ -2046,7 +2046,7 @@
                 "countPlural=two": "مشروعان",
                 "countPlural=few": "{cA} مشاريع",
                 "countPlural=many": "{cA} مشروع",
-                "countPlural=other": "{cA} مشاريع"
+                "countPlural=other": "{cA} مشروع"
             }
         }
     ],
@@ -2255,7 +2255,7 @@
     "access_workspace_group_remove_member_label": "إزالة {name} من هذه المجموعة",
     "access_workspace_group_created": "أُنشئت المجموعة.",
     "access_workspace_group_updated": "حُدّثت المجموعة.",
-    "access_workspace_group_delete_project_count_description": "ينتهي وصولها إلى {count} مشاريع.",
+    "access_workspace_group_delete_project_count_description": "ينتهي وصولها إلى المشاريع. العدد: {count}.",
     "access_workspace_group_delete_projects_description": "ينتهي وصولها إلى {projects}.",
     "access_workspace_group_delete_title": "حذف هذه المجموعة؟",
     "access_workspace_group_delete_description": "ستُزال “{name}” وعضوياتها. يبقى الأشخاص في مساحة العمل.",
@@ -2274,7 +2274,7 @@
                 "countPlural=two": "{tA} دعوتان معلّقتان تسمّيان هذه المجموعة. ستنضمان إلى مساحة العمل دون مجموعة.",
                 "countPlural=few": "{tA} دعوات معلّقة تسمّي هذه المجموعة. ستنضم إلى مساحة العمل دون مجموعة.",
                 "countPlural=many": "{tA} دعوة معلّقة تسمّي هذه المجموعة. ستنضم إلى مساحة العمل دون مجموعة.",
-                "countPlural=other": "{tA} دعوات معلّقة تسمّي هذه المجموعة. ستنضم إلى مساحة العمل دون مجموعة."
+                "countPlural=other": "{tA} دعوة معلّقة تسمّي هذه المجموعة. ستنضم إلى مساحة العمل دون مجموعة."
             },
             "selectors": ["countPlural"]
         }
@@ -2424,7 +2424,7 @@
                 "countPlural=two": "{cA} إصداران",
                 "countPlural=few": "{cA} إصدارات",
                 "countPlural=many": "{cA} إصدار",
-                "countPlural=other": "{cA} إصدارات"
+                "countPlural=other": "{cA} إصدار"
             }
         }
     ],
@@ -2474,7 +2474,7 @@
                 "countPlural=two": "{cA} يومان",
                 "countPlural=few": "{cA} أيام",
                 "countPlural=many": "{cA} يوم",
-                "countPlural=other": "{cA} أيام"
+                "countPlural=other": "{cA} يوم"
             }
         }
     ],
@@ -2533,7 +2533,7 @@
                 "countPlural=two": "جدولة على قناتين",
                 "countPlural=few": "جدولة على {cA} قنوات",
                 "countPlural=many": "جدولة على {cA} قناة",
-                "countPlural=other": "جدولة على {cA} قنوات"
+                "countPlural=other": "جدولة على {cA} قناة"
             }
         }
     ],
@@ -2563,11 +2563,11 @@
     "editor_target_list_strings_only": "تحتوي هذه القائمة قيمًا لا يمكن تحريرها كنص، لذا تُبقى كما هي.",
     "editor_target_item": "عنصر {label} {index}",
     "editor_target_remove_item": "إزالة عنصر {label} {index}",
-    "editor_constraint_characters_range": "{min}-{max} حرفًا",
-    "editor_constraint_up_to_characters": "حتى {count} حرفًا",
-    "editor_x_weighted_count": "{count} / {limit} حرفًا",
-    "editor_x_weighted_count_invalid": "غير صالح / {limit} حرفًا",
-    "editor_constraint_at_least_characters": "{count} حرفًا على الأقل",
+    "editor_constraint_characters_range": "{min}-{max} حرف",
+    "editor_constraint_up_to_characters": "حتى {count} حرف",
+    "editor_x_weighted_count": "{count} / {limit} حرف",
+    "editor_x_weighted_count_invalid": "غير صالح / {limit} حرف",
+    "editor_constraint_at_least_characters": "{count} حرف على الأقل",
     "editor_constraint_values_range": "{min}-{max} قيمة",
     "editor_constraint_up_to_values": "حتى {count} قيمة",
     "editor_constraint_at_least_values": "{count} قيمة على الأقل",
@@ -2720,7 +2720,7 @@
     "editor_image_invalid": "استخدم رابط صورة عامًا عبر HTTP أو HTTPS.",
     "editor_field_required": "أدخل {field}.",
     "editor_field_min_length": "استخدم {count} أحرف على الأقل.",
-    "editor_field_max_length": "استخدم {count} حرفًا كحد أقصى.",
+    "editor_field_max_length": "استخدم {count} حرف كحد أقصى.",
     "editor_field_minimum": "أدخل قيمة لا تقل عن {count}.",
     "editor_field_devto_canonical_url": "أدخل رابط HTTP أو HTTPS صالحًا دون بيانات اعتماد مضمّنة.",
     "editor_field_devto_tag": "يجب أن تحتوي وسوم DEV.to على ١ إلى ٣٠ حرفًا أو رقمًا.",
@@ -2789,7 +2789,7 @@
                 "countPlural=two": "حدّد عنصرين على الأقل.",
                 "countPlural=few": "حدّد {cA} عناصر على الأقل.",
                 "countPlural=many": "حدّد {cA} عنصر على الأقل.",
-                "countPlural=other": "حدّد {cA} عناصر على الأقل."
+                "countPlural=other": "حدّد {cA} عنصر على الأقل."
             }
         }
     ],
@@ -2807,7 +2807,7 @@
                 "countPlural=two": "حدّد عنصرين كحد أقصى.",
                 "countPlural=few": "حدّد {cA} عناصر كحد أقصى.",
                 "countPlural=many": "حدّد {cA} عنصر كحد أقصى.",
-                "countPlural=other": "حدّد {cA} عناصر كحد أقصى."
+                "countPlural=other": "حدّد {cA} عنصر كحد أقصى."
             }
         }
     ],
@@ -2965,7 +2965,7 @@
                 "countPlural=two": "تغيّر المنشور. ما زالت قناتان تستخدمان النسخة السابقة.",
                 "countPlural=few": "تغيّر المنشور. ما زالت {cA} قنوات تستخدم النسخة السابقة.",
                 "countPlural=many": "تغيّر المنشور. ما زالت {cA} قناة تستخدم النسخة السابقة.",
-                "countPlural=other": "تغيّر المنشور. ما زالت {cA} قنوات تستخدم النسخة السابقة."
+                "countPlural=other": "تغيّر المنشور. ما زالت {cA} قناة تستخدم النسخة السابقة."
             }
         }
     ],
@@ -2983,7 +2983,7 @@
                 "countPlural=two": "تحديث قناتين",
                 "countPlural=few": "تحديث {cA} قنوات",
                 "countPlural=many": "تحديث {cA} قناة",
-                "countPlural=other": "تحديث {cA} قنوات"
+                "countPlural=other": "تحديث {cA} قناة"
             }
         }
     ],
@@ -3012,7 +3012,7 @@
                 "countPlural=two": "{cA} ملفا وسائط",
                 "countPlural=few": "{cA} ملفات وسائط",
                 "countPlural=many": "{cA} ملف وسائط",
-                "countPlural=other": "{cA} ملفات وسائط"
+                "countPlural=other": "{cA} ملف وسائط"
             }
         }
     ],
@@ -3046,7 +3046,7 @@
                 "countPlural=two": "إلغاء القناتين المجدولتين؟",
                 "countPlural=few": "إلغاء {cA} قنوات مجدولة؟",
                 "countPlural=many": "إلغاء {cA} قناة مجدولة؟",
-                "countPlural=other": "إلغاء {cA} قنوات مجدولة؟"
+                "countPlural=other": "إلغاء {cA} قناة مجدولة؟"
             }
         }
     ],
@@ -3078,7 +3078,7 @@
                 "countPlural=two": "إلغاء قناتين",
                 "countPlural=few": "إلغاء {cA} قنوات",
                 "countPlural=many": "إلغاء {cA} قناة",
-                "countPlural=other": "إلغاء {cA} قنوات"
+                "countPlural=other": "إلغاء {cA} قناة"
             }
         }
     ],
@@ -3097,7 +3097,7 @@
                 "countPlural=two": "أُلغيت قناتان.",
                 "countPlural=few": "أُلغيت {cA} قنوات.",
                 "countPlural=many": "أُلغيت {cA} قناة.",
-                "countPlural=other": "أُلغيت {cA} قنوات."
+                "countPlural=other": "أُلغيت {cA} قناة."
             }
         }
     ],
@@ -3375,10 +3375,10 @@
     "poll_invalid": "أدخل ٢-4 خيارات مختلفة حتى ٥٠ حرفًا ومدة مدعومة.",
     "poll_preview": "معاينة الاستطلاع",
     "poll_closes_after": "يُغلق بعد {duration} من النشر",
-    "poll_days": "{count} أيام",
-    "poll_hours": "{count} ساعات",
-    "poll_minutes": "{count} دقائق",
-    "poll_seconds": "{count} ثوانٍ",
+    "poll_days": "الأيام: {count}",
+    "poll_hours": "الساعات: {count}",
+    "poll_minutes": "الدقائق: {count}",
+    "poll_seconds": "الثواني: {count}",
     "poll_one_day": "يوم واحد",
     "poll_one_hour": "ساعة واحدة",
     "telegram_poll_question_hint": "نص الرسالة هو سؤال الاستطلاع.",
@@ -3395,7 +3395,7 @@
     "first_comment_text_label": "نص التعليق",
     "first_comment_text_placeholder": "مثل: شكرًا لمتابعتك، هذا هو التفصيل الذي وعدناك به.",
     "first_comment_text_empty": "أدخل نص التعليق.",
-    "first_comment_text_too_long": "يجب ألا يتجاوز التعليق {limit} حرفًا.",
+    "first_comment_text_too_long": "يجب ألا يتجاوز التعليق {limit} حرف.",
     "first_comment_text_too_long_units": "التعليق طويل جدًا على Bluesky (حتى {limit} حرف).",
     "first_comment_delay_label": "الإرسال بعد",
     "first_comment_delay_immediate": "فورًا",
@@ -3567,8 +3567,8 @@
     "publication_recurrence_invalid_ends_message": "أدخل تاريخ انتهاء في المستقبل، أو اتركه فارغًا.",
     "publication_recurrence_invalid_variants_message": "أضف نسختين على الأقل، أو امسح كل النسخ للإبقاء على نص واحد.",
     "publication_recurrence_save": "حفظ التكرار",
-    "publication_recurrence_summary": "يتكرر كل {days} أيام",
-    "publication_recurrence_summary_max": "يتكرر كل {days} أيام، حتى {maxRuns} منشور إجمالًا",
+    "publication_recurrence_summary": "التكرار بالأيام: كل {days}",
+    "publication_recurrence_summary_max": "التكرار بالأيام: كل {days}، حتى {maxRuns} منشور إجمالًا",
     "publication_recurrence_invalid": "أدخل عدد أيام صحيحًا بين ٧ و365.",
     "publication_recurrence_invalid_max": "أدخل عدد تكرارات صحيحًا، أو اترك الحقل فارغًا.",
     "workspace_channels_loading": "جارٍ تحميل قنوات مساحة العمل…",
@@ -3665,7 +3665,7 @@
     "thread_message_invalid": "أبقِ النص ضمن حد الأحرف لهذه القناة.",
     "thread_count": "{count} / {limit}",
     "thread_limit": "حتى {limit} رسالة لكل سلسلة في Postdot.",
-    "thread_progress": "{count} رسائل سلسلة مؤكدة",
+    "thread_progress": "رسائل السلسلة المؤكدة: {count}",
     "thread_progress_help": "الرسائل المؤكدة منشورة بالفعل ولا تُعاد إرسالًا أبدًا عند إعادة المحاولة. تحتاج رسالة غير مؤكدة إلى انتباه قبل متابعة النشر.",
     "thread_uncertain": "تحتاج إلى مراجعة",
     "thread_pending": "معلّقة",
@@ -3682,7 +3682,7 @@
     "thread_split_reply_last": "يصبح الرسالة الأخيرة: لا تعليق أول لهذه القناة هنا.",
     "thread_split_quote": "ليس ضمن هذه السلسلة",
     "thread_split_quote_help": "“{label}” مخصص لحساب آخر. يبقى على هذا المنشور كاقتباس معلّق، ليُنشر من ذلك الحساب بعد نشر هذا المنشور.",
-    "thread_split_done": "قُسّمت إلى {count} رسائل",
+    "thread_split_done": "قُسّمت. عدد الرسائل: {count}",
     "thread_split_comment_failed": "قُسّمت السلسلة، لكن لم يُحفظ التعليق الأول.",
     "thread_split_quote_kept": "يبقى الاقتباس على المنشور حتى تنشره.",
     "thread_split_quote_failed": "لم يتغير شيء: تعذّر إبقاء الاقتباس على المنشور.",
@@ -3698,7 +3698,7 @@
     "thread_media_empty": "لا وسائط في الرسالة {number} بعد",
     "thread_overflow_hint": "هذا النص أطول من رسالة واحدة هنا.",
     "thread_overflow_action": "قسّم إلى سلسلة",
-    "thread_overflow_done": "قُسّم إلى {count} رسائل",
+    "thread_overflow_done": "قُسّم. عدد الرسائل: {count}",
     "thread_overflow_done_help": "يصبح كل جزء رسالة في هذه السلسلة. حرّرها قبل النشر.",
     "thread_overflow_limit": "بلغت هذه السلسلة حدّ الرسائل في Postdot، والتقسيم لا يتسع.",
     "pending_quote_title": [
@@ -3710,7 +3710,7 @@
                 "countPlural=one": "اقتباس معلّق",
                 "countPlural=two": "اقتباسان معلّقان",
                 "countPlural=few": "اقتباسات معلّقة",
-                "countPlural=many": "اقتباس معلّق",
+                "countPlural=many": "اقتباسات معلّقة",
                 "countPlural=other": "اقتباسات معلّقة"
             }
         }
@@ -3724,7 +3724,7 @@
     "pending_quote_remove_failed": "تعذّرت إزالة الاقتباس المعلّق.",
     "delivery_title": "النشر",
     "delivery_period": "فترة التسليم",
-    "delivery_period_days": "آخر {days} أيام",
+    "delivery_period_days": "الأيام الـ{days} الأخيرة",
     "delivery_destination": "القناة",
     "delivery_all_destinations": "كل القنوات",
     "delivery_retired_destination": "قناة مُزالة",
@@ -3747,8 +3747,8 @@
     "engagement_history_scope": "تشير التواريخ إلى القراءات المحفوظة. القيم غير المتاحة فجوات، وليست أصفارًا أبدًا. فتح السجل يقرأ البيانات المحفوظة.",
     "engagement_history_empty": "لا قراءات محفوظة لهذا المقياس بعد.",
     "engagement_history_changed": "تغيّر المنشور أو طريقة قياسه في هذه الفترة، لذا قد يقفز الاتجاه.",
-    "engagement_chart_scope": "{metric}: {count} قراءات محفوظة في هذه الصفحة",
-    "engagement_chart_readings": "{metric}: {count} قراءات محفوظة",
+    "engagement_chart_scope": "{metric}: القراءات المحفوظة {count} في هذه الصفحة",
+    "engagement_chart_readings": "{metric}: القراءات المحفوظة {count}",
     "engagement_single_snapshot": "قراءة واحدة محفوظة. يلزم قراءة أخرى قابلة للمقارنة لإظهار التغيّر.",
     "engagement_snapshot_table": "قراءات التفاعل المحفوظة",
     "engagement_saved_at": "حُفظ في",
@@ -3834,7 +3834,7 @@
     "channels_projects_title": "مشاريع {channel}",
     "workspace_channels_show_archived": "عرض المؤرشفة ({count})",
     "workspace_channels_hide_archived": "إخفاء المؤرشفة",
-    "channels_used_by_count": "تستخدمها {count} مشاريع",
+    "channels_used_by_count": "المشاريع التي تستخدمها: {count}",
     "calendar_move_by": "النقل بمقدار…",
     "calendar_move_amount": "المقدار",
     "calendar_move_unit": "الوحدة",
@@ -3849,7 +3849,7 @@
     "calendar_filter_states": "الحالة",
     "calendar_move_action": "نقل",
     "calendar_move_submit_one": "نقل منشور واحد",
-    "calendar_move_submit_many": "نقل {count} منشورات",
+    "calendar_move_submit_many": "نقل المنشورات ({count})",
     "people_actions": "إجراءات {name}",
     "people_change_role": "تغيير الدور إلى {role}",
     "people_invited": "مدعو",
@@ -3877,7 +3877,7 @@
                 "countPlural=two": "سيُلغى إصداران مجدولان.",
                 "countPlural=few": "ستُلغى {tA} إصدارات مجدولة.",
                 "countPlural=many": "سيُلغى {tA} إصدار مجدول.",
-                "countPlural=other": "ستُلغى {tA} إصدارات مجدولة."
+                "countPlural=other": "سيُلغى {tA} إصدار مجدول."
             },
             "selectors": ["countPlural"]
         }
@@ -3896,7 +3896,7 @@
                 "countPlural=two": "يبقى إصداران مجدولان كما هما حتى تحدد المربع أدناه.",
                 "countPlural=few": "تبقى {tA} إصدارات مجدولة كما هي حتى تحدد المربع أدناه.",
                 "countPlural=many": "يبقى {tA} إصدار مجدول كما هو حتى تحدد المربع أدناه.",
-                "countPlural=other": "تبقى {tA} إصدارات مجدولة كما هي حتى تحدد المربع أدناه."
+                "countPlural=other": "يبقى {tA} إصدار مجدول كما هو حتى تحدد المربع أدناه."
             },
             "selectors": ["countPlural"]
         }
@@ -3915,7 +3915,7 @@
                 "countPlural=two": "سيُفصل قناتان عن المشروع. تبقيان متاحتين في مساحة العمل.",
                 "countPlural=few": "ستُفصل {tA} قنوات عن المشروع. تبقى متاحة في مساحة العمل.",
                 "countPlural=many": "سيُفصل {tA} قناة عن المشروع. تبقى متاحة في مساحة العمل.",
-                "countPlural=other": "ستُفصل {tA} قنوات عن المشروع. تبقى متاحة في مساحة العمل."
+                "countPlural=other": "سيُفصل {tA} قناة عن المشروع. تبقى متاحة في مساحة العمل."
             },
             "selectors": ["countPlural"]
         }
@@ -3934,7 +3934,7 @@
                 "countPlural=two": "سيُحذف قناتان نهائيًا في كل المشاريع.",
                 "countPlural=few": "ستُحذف {tA} قنوات نهائيًا في كل المشاريع.",
                 "countPlural=many": "سيُحذف {tA} قناة نهائيًا في كل المشاريع.",
-                "countPlural=other": "ستُحذف {tA} قنوات نهائيًا في كل المشاريع."
+                "countPlural=other": "سيُحذف {tA} قناة نهائيًا في كل المشاريع."
             },
             "selectors": ["countPlural"]
         }
@@ -3953,7 +3953,7 @@
                 "countPlural=two": "ستتوقف قناتان عن النشر في هذا المشروع.",
                 "countPlural=few": "ستتوقف {tA} قنوات عن النشر في هذا المشروع.",
                 "countPlural=many": "ستتوقف {tA} قناة عن النشر في هذا المشروع.",
-                "countPlural=other": "ستتوقف {tA} قنوات عن النشر في هذا المشروع."
+                "countPlural=other": "ستتوقف {tA} قناة عن النشر في هذا المشروع."
             },
             "selectors": ["countPlural"]
         }
@@ -3972,7 +3972,7 @@
                 "countPlural=two": "ستتوقف قناتان عن النشر في كل المشاريع.",
                 "countPlural=few": "ستتوقف {tA} قنوات عن النشر في كل المشاريع.",
                 "countPlural=many": "ستتوقف {tA} قناة عن النشر في كل المشاريع.",
-                "countPlural=other": "ستتوقف {tA} قنوات عن النشر في كل المشاريع."
+                "countPlural=other": "ستتوقف {tA} قناة عن النشر في كل المشاريع."
             },
             "selectors": ["countPlural"]
         }
@@ -3991,7 +3991,7 @@
                 "countPlural=two": "سيُحذف ملفان وسائط وكل المنشورات المحلية نهائيًا. تبقى المنشورات المنشورة متاحة.",
                 "countPlural=few": "ستُحذف {tA} ملفات وسائط وكل المنشورات المحلية نهائيًا. تبقى المنشورات المنشورة متاحة.",
                 "countPlural=many": "سيُحذف {tA} ملف وسائط وكل المنشورات المحلية نهائيًا. تبقى المنشورات المنشورة متاحة.",
-                "countPlural=other": "ستُحذف {tA} ملفات وسائط وكل المنشورات المحلية نهائيًا. تبقى المنشورات المنشورة متاحة."
+                "countPlural=other": "سيُحذف {tA} ملف وسائط وكل المنشورات المحلية نهائيًا. تبقى المنشورات المنشورة متاحة."
             },
             "selectors": ["countPlural"]
         }
@@ -4010,7 +4010,7 @@
                 "countPlural=two": "سيُحتفظ بـ ملفين وسائط وكل المنشورات للاستعادة.",
                 "countPlural=few": "سيُحتفظ بـ {tA} ملفات وسائط وكل المنشورات للاستعادة.",
                 "countPlural=many": "سيُحتفظ بـ {tA} ملف وسائط وكل المنشورات للاستعادة.",
-                "countPlural=other": "سيُحتفظ بـ {tA} ملفات وسائط وكل المنشورات للاستعادة."
+                "countPlural=other": "سيُحتفظ بـ {tA} ملف وسائط وكل المنشورات للاستعادة."
             },
             "selectors": ["countPlural"]
         }
@@ -4160,8 +4160,8 @@
     "calendar_moved": "نُقل إلى {time}",
     "calendar_published_move_warning": "لا يمكن نقل المنشورات المنشورة. افتح المنشور لترى ما نُشر.",
     "calendar_drag_preview_time": "الوقت الجديد: {time}",
-    "calendar_drag_cadence_daily_message": "تجاوزت الحد على {channel}: {count} منشورات في اليوم، والحد الأقصى {maximum}.",
-    "calendar_drag_cadence_weekly_message": "تجاوزت الحد على {channel}: {count} منشورات في الأسبوع، والحد الأقصى {maximum}.",
+    "calendar_drag_cadence_daily_message": "تجاوزت الحد على {channel}: المنشورات: {count} في اليوم، والحد الأقصى {maximum}.",
+    "calendar_drag_cadence_weekly_message": "تجاوزت الحد على {channel}: المنشورات: {count} في الأسبوع، والحد الأقصى {maximum}.",
     "calendar_drag_slot_hint": "موعد في قائمة الانتظار على {channel}: {time}.",
     "calendar_drag_planned_hint": "يبقى بانتظار التأكيد حتى يتم تأكيده.",
     "calendar_drag_recurring_hint": "منشور متكرر: سيُطلب منك عند الإفلات ما الذي سيتغير.",
@@ -4171,7 +4171,7 @@
     "calendar_move_to_planned_hint": "تبقى المنشورات بانتظار التأكيد كما هي بعد النقل.",
     "calendar_move_to_submit": "نقل",
     "calendar_recur_move_title": "نقل هذا المنشور المتكرر؟",
-    "calendar_recur_move_description": "يتكرر كل {days} أيام. سينتقل إلى {time}.",
+    "calendar_recur_move_description": "التكرار بالأيام: كل {days}. سينتقل إلى {time}.",
     "calendar_recur_move_weekday_description": "يُعاد نشر هذا المنشور أسبوعيًا كل {weekday} الساعة {time}. نقله إلى {newTime} يغيّر هذه النسخة.",
     "calendar_recur_occurrence_label": "هذه المرة فقط",
     "calendar_recur_occurrence_description": "ستبقى المرات التالية على تواريخها الأصلية.",
@@ -4487,7 +4487,7 @@
                 "countPlural=two": "فشل فحصان.",
                 "countPlural=few": "فشلت {cA} فحوص.",
                 "countPlural=many": "فشل {cA} فحص.",
-                "countPlural=other": "فشلت {cA} فحوص."
+                "countPlural=other": "فشل {cA} فحص."
             }
         }
     ],
@@ -4505,7 +4505,7 @@
                 "countPlural=two": "يحتاج فحصان إلى انتباه.",
                 "countPlural=few": "تحتاج {cA} فحوص إلى انتباه.",
                 "countPlural=many": "يحتاج {cA} فحص إلى انتباه.",
-                "countPlural=other": "تحتاج {cA} فحوص إلى انتباه."
+                "countPlural=other": "يحتاج {cA} فحص إلى انتباه."
             }
         }
     ],
@@ -4584,7 +4584,7 @@
                 "countPlural=two": "{cA} قناتان تغيّرتا",
                 "countPlural=few": "{cA} قنوات تغيّرت",
                 "countPlural=many": "{cA} قناة تغيّرت",
-                "countPlural=other": "{cA} قنوات تغيّرت"
+                "countPlural=other": "{cA} قناة تغيّرت"
             }
         }
     ],
@@ -4851,13 +4851,13 @@
     "provider_apps_disable_usage_failed": "تعذّر فحص القنوات التي تستخدم هذا التطبيق.",
     "provider_apps_disable_confirm_unused": "لا قناة تستخدم هذا التطبيق، فلا شيء يتأثر الآن. لن تتمكن الاتصالات الجديدة من استخدامه حتى تعيد تفعيله.",
     "provider_apps_disable_impact_one": "قناة واحدة تستخدم هذا التطبيق.",
-    "provider_apps_disable_impact_other": "{count} قنوات تستخدم هذا التطبيق.",
+    "provider_apps_disable_impact_other": "القنوات التي تستخدم هذا التطبيق: {count}.",
     "provider_apps_disable_impact_one_named": "قناة واحدة تستخدم هذا التطبيق في {projects}.",
-    "provider_apps_disable_impact_other_named": "{count} قنوات تستخدم هذا التطبيق في {projects}.",
+    "provider_apps_disable_impact_other_named": "القنوات التي تستخدم هذا التطبيق في {projects}: {count}.",
     "provider_apps_disable_impact_one_project_one": "قناة واحدة تستخدم هذا التطبيق في مشروع واحد.",
-    "provider_apps_disable_impact_other_project_one": "{count} قنوات تستخدم هذا التطبيق في مشروع واحد.",
-    "provider_apps_disable_impact_one_projects": "قناة واحدة تستخدم هذا التطبيق في {projectCount} مشاريع.",
-    "provider_apps_disable_impact_other_projects": "{count} قنوات تستخدم هذا التطبيق في {projectCount} مشاريع.",
+    "provider_apps_disable_impact_other_project_one": "القنوات التي تستخدم هذا التطبيق في مشروع واحد: {count}.",
+    "provider_apps_disable_impact_one_projects": "قناة واحدة تستخدم هذا التطبيق. المشاريع: {projectCount}.",
+    "provider_apps_disable_impact_other_projects": "القنوات التي تستخدم هذا التطبيق: {count}. المشاريع: {projectCount}.",
     "provider_apps_disable_confirm_consequence_one": "قد تتوقف هذه القناة عن النشر ولن تتمكن من إعادة الاتصال أثناء تعطيله.",
     "provider_apps_disable_confirm_consequence": "قد تتوقف هذه القنوات عن النشر ولن تتمكن من إعادة الاتصال أثناء تعطيله.",
     "provider_apps_disable_confirm_undo": "أعد تفعيله هنا لاستعادة النشر وإعادة الاتصال.",
@@ -4885,7 +4885,7 @@
                 "countPlural=two": "{cA} نموذجان",
                 "countPlural=few": "{cA} نماذج",
                 "countPlural=many": "{cA} نموذج",
-                "countPlural=other": "{cA} نماذج"
+                "countPlural=other": "{cA} نموذج"
             }
         }
     ],
@@ -4907,7 +4907,7 @@
                 "countPlural=two": "تستخدم محادثتان هذا المزوّد. تحتفظان بسجلّهما وتطلبان اختيار نموذج آخر قبل المتابعة. سيُحذف مفتاح API المخزّن.",
                 "countPlural=few": "تستخدم {cA} محادثات هذا المزوّد. تحتفظ بسجلها وتطلب اختيار نموذج آخر قبل المتابعة. سيُحذف مفتاح API المخزّن.",
                 "countPlural=many": "تستخدم {cA} محادثة هذا المزوّد. تحتفظ بسجلها وتطلب اختيار نموذج آخر قبل المتابعة. سيُحذف مفتاح API المخزّن.",
-                "countPlural=other": "تستخدم {cA} محادثات هذا المزوّد. تحتفظ بسجلها وتطلب اختيار نموذج آخر قبل المتابعة. سيُحذف مفتاح API المخزّن."
+                "countPlural=other": "تستخدم {cA} محادثة هذا المزوّد. تحتفظ بسجلها وتطلب اختيار نموذج آخر قبل المتابعة. سيُحذف مفتاح API المخزّن."
             }
         }
     ],
@@ -4926,7 +4926,7 @@
                 "countPlural=two": "تستخدم محادثتان هذا المزوّد. ستطلبان اختيار نموذج آخر قبل المتابعة. أعد تفعيل هذا المزوّد لاستعادته.",
                 "countPlural=few": "تستخدم {cA} محادثات هذا المزوّد. ستطلب اختيار نموذج آخر قبل المتابعة. أعد تفعيل هذا المزوّد لاستعادته.",
                 "countPlural=many": "تستخدم {cA} محادثة هذا المزوّد. ستطلب اختيار نموذج آخر قبل المتابعة. أعد تفعيل هذا المزوّد لاستعادته.",
-                "countPlural=other": "تستخدم {cA} محادثات هذا المزوّد. ستطلب اختيار نموذج آخر قبل المتابعة. أعد تفعيل هذا المزوّد لاستعادته."
+                "countPlural=other": "تستخدم {cA} محادثة هذا المزوّد. ستطلب اختيار نموذج آخر قبل المتابعة. أعد تفعيل هذا المزوّد لاستعادته."
             }
         }
     ],
@@ -5047,7 +5047,7 @@
                 "countPlural=two": "يحذف هذا تفضيلان دفعة واحدة. لا يمكن التراجع عنهما.",
                 "countPlural=few": "يحذف هذا {cA} تفضيلات دفعة واحدة. لا يمكن التراجع عنه.",
                 "countPlural=many": "يحذف هذا {cA} تفضيل دفعة واحدة. لا يمكن التراجع عنه.",
-                "countPlural=other": "يحذف هذا {cA} تفضيلات دفعة واحدة. لا يمكن التراجع عنه."
+                "countPlural=other": "يحذف هذا {cA} تفضيل دفعة واحدة. لا يمكن التراجع عنه."
             }
         }
     ],
@@ -5082,7 +5082,7 @@
                 "countPlural=two": "{cA} تفضيلان محفوظان في هذا التثبيت",
                 "countPlural=few": "{cA} تفضيلات محفوظة في هذا التثبيت",
                 "countPlural=many": "{cA} تفضيل محفوظ في هذا التثبيت",
-                "countPlural=other": "{cA} تفضيلات محفوظة في هذا التثبيت"
+                "countPlural=other": "{cA} تفضيل محفوظ في هذا التثبيت"
             }
         }
     ],
@@ -5102,7 +5102,7 @@
                 "countPlural=two": "يحذف هذا تفضيلان محفوظان لكل عضو دفعة واحدة. لا يمكن التراجع عنهما.",
                 "countPlural=few": "يحذف هذا {cA} تفضيلات محفوظة لكل عضو دفعة واحدة. لا يمكن التراجع عنه.",
                 "countPlural=many": "يحذف هذا {cA} تفضيل محفوظ لكل عضو دفعة واحدة. لا يمكن التراجع عنه.",
-                "countPlural=other": "يحذف هذا {cA} تفضيلات محفوظة لكل عضو دفعة واحدة. لا يمكن التراجع عنه."
+                "countPlural=other": "يحذف هذا {cA} تفضيل محفوظ لكل عضو دفعة واحدة. لا يمكن التراجع عنه."
             }
         }
     ],
@@ -5121,7 +5121,7 @@
                 "countPlural=two": "{cA} تفضيلان محفوظان للمساعد",
                 "countPlural=few": "{cA} تفضيلات محفوظة للمساعد",
                 "countPlural=many": "{cA} تفضيل محفوظ للمساعد",
-                "countPlural=other": "{cA} تفضيلات محفوظة للمساعد"
+                "countPlural=other": "{cA} تفضيل محفوظ للمساعد"
             }
         }
     ],
@@ -5141,7 +5141,7 @@
                 "countPlural=two": "يحذف هذا تفضيلان محفوظان. لا ترى نصّيهما أبدًا.",
                 "countPlural=few": "يحذف هذا {cA} تفضيلات محفوظة. لا ترى نصوصها أبدًا.",
                 "countPlural=many": "يحذف هذا {cA} تفضيل محفوظ. لا ترى نصه أبدًا.",
-                "countPlural=other": "يحذف هذا {cA} تفضيلات محفوظة. لا ترى نصوصها أبدًا."
+                "countPlural=other": "يحذف هذا {cA} تفضيل محفوظ. لا ترى نصه أبدًا."
             }
         }
     ],
@@ -5192,7 +5192,7 @@
                 "daysPlural=two": "يبقى في المهملات يومين، ثم يُحذف نهائيًا. يمكنك استعادته حتى ذلك الحين.",
                 "daysPlural=few": "يبقى في المهملات {dA} أيام، ثم يُحذف نهائيًا. يمكنك استعادته حتى ذلك الحين.",
                 "daysPlural=many": "يبقى في المهملات {dA} يوم، ثم يُحذف نهائيًا. يمكنك استعادته حتى ذلك الحين.",
-                "daysPlural=other": "يبقى في المهملات {dA} أيام، ثم يُحذف نهائيًا. يمكنك استعادته حتى ذلك الحين."
+                "daysPlural=other": "يبقى في المهملات {dA} يوم، ثم يُحذف نهائيًا. يمكنك استعادته حتى ذلك الحين."
             }
         }
     ],
@@ -5211,7 +5211,7 @@
                 "countPlural=two": "تُلغى هاتان القناتان المجدولتان:",
                 "countPlural=few": "تُلغى هذه {cA} قنوات المجدولة:",
                 "countPlural=many": "تُلغى هذه {cA} قناة مجدولة:",
-                "countPlural=other": "تُلغى هذه {cA} قنوات المجدولة:"
+                "countPlural=other": "تُلغى هذه {cA} قناة مجدولة:"
             }
         }
     ],
@@ -5229,7 +5229,7 @@
                 "countPlural=two": "منشور على هاتين القناتين:",
                 "countPlural=few": "منشور على هذه {cA} قنوات:",
                 "countPlural=many": "منشور على هذه {cA} قناة:",
-                "countPlural=other": "منشور على هذه {cA} قنوات:"
+                "countPlural=other": "منشور على هذه {cA} قناة:"
             }
         }
     ],
@@ -5259,7 +5259,7 @@
                 "countPlural=two": "نُشر على قناتين: يبقى على هاتين المنصتين.",
                 "countPlural=few": "نُشر على {cA} قنوات: يبقى على تلك المنصات.",
                 "countPlural=many": "نُشر على {cA} قناة: يبقى على تلك المنصة.",
-                "countPlural=other": "نُشر على {cA} قنوات: يبقى على تلك المنصات."
+                "countPlural=other": "نُشر على {cA} قناة: يبقى على تلك المنصة."
             }
         }
     ],
@@ -5280,7 +5280,7 @@
                 "daysPlural=two": "تبقى المنشورات المحذوفة هنا يومين قبل حذفها نهائيًا.",
                 "daysPlural=few": "تبقى المنشورات المحذوفة هنا {dA} أيام قبل حذفها نهائيًا.",
                 "daysPlural=many": "تبقى المنشورات المحذوفة هنا {dA} يوم قبل حذفها نهائيًا.",
-                "daysPlural=other": "تبقى المنشورات المحذوفة هنا {dA} أيام قبل حذفها نهائيًا."
+                "daysPlural=other": "تبقى المنشورات المحذوفة هنا {dA} يوم قبل حذفها نهائيًا."
             }
         }
     ],
@@ -5298,7 +5298,7 @@
                 "daysPlural=two": "تبقى المنشورات المحذوفة هنا يومين. استعد أحدها لإعادته كما كان. تبقى القنوات الملغاة ملغاة.",
                 "daysPlural=few": "تبقى المنشورات المحذوفة هنا {dA} أيام. استعد أحدها لإعادته كما كان. تبقى القنوات الملغاة ملغاة.",
                 "daysPlural=many": "تبقى المنشورات المحذوفة هنا {dA} يوم. استعد أحدها لإعادته كما كان. تبقى القنوات الملغاة ملغاة.",
-                "daysPlural=other": "تبقى المنشورات المحذوفة هنا {dA} أيام. استعد أحدها لإعادته كما كان. تبقى القنوات الملغاة ملغاة."
+                "daysPlural=other": "تبقى المنشورات المحذوفة هنا {dA} يوم. استعد أحدها لإعادته كما كان. تبقى القنوات الملغاة ملغاة."
             }
         }
     ],
@@ -5374,8 +5374,8 @@
     "youtube_connection_incomplete_description": "أعد الاتصال بحساب Google لديه قناة YouTube وامنح الأذونات المطلوبة.",
     "media_video_retention_title": "الاحتفاظ بالفيديوهات",
     "media_video_retention_temporary": "النقل إلى المهملات بعد النشر",
-    "media_video_retention_hint": "بعد تأكيد التسليم، يحتفظ Postdot بالملف {days} أيام قبل نقله إلى المهملات. تبقى الملفات المشتركة والمنشورات غير المكتملة متاحة.",
-    "media_video_retention_scheduled": "سيُنقل إلى المهملات بعد {days} أيام من النشر.",
+    "media_video_retention_hint": "بعد تأكيد التسليم، يحتفظ Postdot بالملف مدةً محددة (بالأيام: {days}) قبل نقله إلى المهملات. تبقى الملفات المشتركة والمنشورات غير المكتملة متاحة.",
+    "media_video_retention_scheduled": "سيُنقل إلى المهملات بعد مدة من النشر، بالأيام: {days}.",
     "media_video_retention_date": "سيُنقل إلى المهملات في {date}.",
     "media_video_retention_cancel": "الاحتفاظ في المكتبة",
     "media_video_retention_error": "تعذّر تحديث إعداد الاحتفاظ بالفيديوهات.",
@@ -5815,7 +5815,7 @@
                 "countPlural=two": "مشروعان",
                 "countPlural=few": "{cA} مشاريع",
                 "countPlural=many": "{cA} مشروع",
-                "countPlural=other": "{cA} مشاريع"
+                "countPlural=other": "{cA} مشروع"
             }
         }
     ],
@@ -5847,7 +5847,7 @@
                 "countPlural=two": "مشروعان من {mA} محددان",
                 "countPlural=few": "{cA} من {mA} مشاريع محددة",
                 "countPlural=many": "{cA} مشروع من {mA} محدد",
-                "countPlural=other": "{cA} من {mA} مشاريع محددة"
+                "countPlural=other": "{cA} مشروع من {mA} محدد"
             }
         }
     ],
@@ -5910,7 +5910,7 @@
                 "countPlural=two": "مشروعان",
                 "countPlural=few": "{cA} مشاريع",
                 "countPlural=many": "{cA} مشروع",
-                "countPlural=other": "{cA} مشاريع"
+                "countPlural=other": "{cA} مشروع"
             }
         }
     ],
@@ -6034,7 +6034,7 @@
     "checklist_step_not_done": "لم يتم بعد",
     "composer_character_count_channel": "{channel}: {count} / {limit} حرف",
     "composer_content_refused_message": "لم يقبل أحد القنوات هذا النص. اختصره ثم أعد المحاولة.",
-    "composer_content_too_long_message": "يسمح {channel} بـ {limit} حرفًا. اختصر النص أو اختصر نسخة هذا القناة.",
+    "composer_content_too_long_message": "يسمح {channel} بـ {limit} حرف. اختصر النص أو اختصر نسخة هذا القناة.",
     "composer_title_too_long_message": "يسمح {channel} بعنوان حتى {limit} حرف. اختصر العنوان.",
     "composer_schedule_past": "هذا الوقت مضى. اختر وقتًا لاحقًا.",
     "composer_publish_now_label": "انشر الآن",
@@ -6090,7 +6090,7 @@
     "publication_activity_changed_options_label": "الخيارات",
     "publication_activity_changed_channels_label": "القنوات",
     "preview_left_out_label": "لن يُنشر:",
-    "preview_left_out_text": "{count} حرفًا فوق حد {limit} حرفًا",
+    "preview_left_out_text": "{count} حرف فوق حد {limit} حرف",
     "preview_left_out_media": "{count} صورة فوق حد {limit} صورة",
     "preview_left_out_format": "{count} عنصرًا بصيغة لا تقبلها هذه القناة",
     "preview_left_out_media_message": "في الرسالة {number} صور تتجاوز حدّ {limit} صور بمقدار {count}",
@@ -6279,7 +6279,7 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "{cA} تعليق غير محلول",
-                "countPlural=other": "{cA} تعليقات غير محلولة",
+                "countPlural=other": "{cA} تعليق غير محلول",
                 "countPlural=zero": "{cA} تعليقات غير محلولة",
                 "countPlural=two": "{cA} تعليقان غير محلولين",
                 "countPlural=few": "{cA} تعليقات غير محلولة",
@@ -6498,7 +6498,7 @@
                 "countPlural=two": "استُورد منشوران",
                 "countPlural=few": "استُوردت {cA} منشورات",
                 "countPlural=many": "استُورد {cA} منشور",
-                "countPlural=other": "استُوردت {cA} منشورات"
+                "countPlural=other": "استُورد {cA} منشور"
             }
         }
     ],
@@ -6515,8 +6515,8 @@
                 "countPlural=one": "استُورد {cA} وسم",
                 "countPlural=two": "استُوردت {cA} وسوم",
                 "countPlural=few": "استُوردت {cA} وسوم",
-                "countPlural=many": "استُوردت {cA} وسوم",
-                "countPlural=other": "استُوردت {cA} وسوم"
+                "countPlural=many": "استُورد {cA} وسم",
+                "countPlural=other": "استُورد {cA} وسم"
             }
         }
     ],
@@ -6533,8 +6533,8 @@
                 "countPlural=one": "استُورد {cA} توقيع",
                 "countPlural=two": "استُوردت {cA} توقيعات",
                 "countPlural=few": "استُوردت {cA} توقيعات",
-                "countPlural=many": "استُوردت {cA} توقيعات",
-                "countPlural=other": "استُوردت {cA} توقيعات"
+                "countPlural=many": "استُورد {cA} توقيع",
+                "countPlural=other": "استُورد {cA} توقيع"
             }
         }
     ],

@@ -43,6 +43,7 @@ import {
     RemoteRemovalMenuItem,
     usePublicationRemoteRemoval,
 } from '@/components/publication-remote-removal-dialog'
+import { ReconnectChannelLink, useFailedForConnection } from '@/components/reconnect-channel-link'
 import {
     api,
     formatApiError,
@@ -399,6 +400,9 @@ function ProjectPrimaryAction({
     readonly publication: PublicationSummary
 }) {
     const actions = useProjectPublicationActions()
+    const reconnect = useFailedForConnection(publication)
+    if (kind === 'retry' && reconnect)
+        return <ReconnectChannelLink publication={publication} variant="default" />
     return (
         <Button
             data-calendar-preview-primary={kind}

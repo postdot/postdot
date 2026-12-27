@@ -11,7 +11,10 @@ import { Link } from '@tanstack/react-router'
 import { useMemo, useState } from 'react'
 
 import { actedByLabel } from '@/components/agent-autonomy-choice'
-import { publicationActivityEntry } from '@/components/publication-activity-timeline'
+import {
+    activityErrorText,
+    publicationActivityEntry,
+} from '@/components/publication-activity-timeline'
 import { QueryErrorState } from '@/components/query-error-state'
 import { groupActivity, mergeActivityLines, type ActivityGroup } from '@/lib/activity-groups'
 import { api } from '@/lib/api'
@@ -213,7 +216,12 @@ function ActivityFeedGroup({
                 },
                 { timeZone, locale }
             )
-            return { text: title, details, channel: entry.channelName }
+            const error = activityErrorText(entry.metadata)
+            return {
+                text: title,
+                details: error === null ? details : [...details, error],
+                channel: entry.channelName,
+            }
         })
     )
     return (
@@ -245,7 +253,7 @@ function ActivityFeedGroup({
                             ) : null}
                             {line.details.length > 0 ? (
                                 <span className="block w-fit text-xs" dir="auto">
-                                    {line.details.join(' ')}
+                                    {line.details.join(', ')}
                                 </span>
                             ) : null}
                         </li>

@@ -21,7 +21,8 @@ export const composerBestTimeQueryKey = (projectId: string, channelId: string) =
 
 /** The channels a set of drafts posts to, in one stable order for a shared cache key. */
 export function composerChannelIds(targets: readonly { readonly channelId: string }[]): string[] {
-    return [...new Set(targets.map(target => target.channelId))].sort()
+    // A project without a channel still opens the composer, on a version that has none yet.
+    return [...new Set(targets.map(target => target.channelId))].filter(id => id !== '').sort()
 }
 
 const quarterMs = 15 * 60_000
