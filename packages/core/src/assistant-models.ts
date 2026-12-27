@@ -82,7 +82,10 @@ export function showsFreeBadge(
 export function modelLabel(model: AssistantModel, provider: AssistantPickerConnection['provider']) {
     const bareId = showsFreeBadge(model.id, provider) ? model.id.slice(0, -5) : model.id
     const name =
-        provider === 'openrouter' ? model.name?.replace(/\s*\(free\)\s*$/i, '') : model.name
+        provider === 'openrouter'
+            ? // The mark in front of it says who made it.
+              model.name?.replace(/\s*\(free\)\s*$/i, '').replace(/^[^:]{1,40}:\s+(?=\S)/, '')
+            : model.name
     if (name && name !== bareId && name !== model.id) return name
     if (provider !== 'openrouter' || !bareId.includes('/')) return bareId
     return (bareId.split('/')[1] ?? bareId)
@@ -94,6 +97,18 @@ export function modelLabel(model: AssistantModel, provider: AssistantPickerConne
                     ? word.toUpperCase()
                     : word[0]!.toUpperCase() + word.slice(1)
         )
+}
+
+/** The first words of a name, where there is room for about eight letters: `Gemma 4`. */
+export function shortModelLabel(name: string): string {
+    const bare = (name.split('/').at(-1) ?? name).replace(/^claude[\s-]+(?=\S)/i, '')
+    const [first = '', ...others] = bare.split(/(?=[\s:-])/u)
+    let short = first
+    for (const word of others) {
+        if (short.length + word.length > 10) break
+        short += word
+    }
+    return short
 }
 
 const authorAliases = new Map([
@@ -241,6 +256,7 @@ export function filterAssistantModels<
             models: connection.models.filter(model =>
                 [
                     model.id,
+                    model.name ?? '',
                     modelLabel(model, connection.provider),
                     model.note ?? '',
                     connection.displayName,

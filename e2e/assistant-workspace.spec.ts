@@ -2520,7 +2520,7 @@ test('renders light markdown live, preserves markdown on send, and keeps a singl
     const usageButton = composer.getByRole('button', { name: en.assistant_usage_title })
 
     await expect(draft).toBeVisible()
-    await expect(modelTrigger).toContainText('Google: Gemma 4 31B')
+    await expect(modelTrigger).toContainText('Gemma 4 31B')
     await expect(modelTrigger).toContainText(en.assistant_model_free)
     await expect(modelTrigger).toContainText(en.assistant_reasoning_medium)
     await expect(usageButton).toBeVisible()

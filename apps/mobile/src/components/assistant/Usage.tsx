@@ -2,12 +2,12 @@ import {
     computeContextUsageMetrics,
     type AssistantUsage,
 } from '@postdot/core/assistant-conversation'
-import { Text, View } from 'react-native'
+import { StyleSheet, Text, View } from 'react-native'
 import Svg, { Circle } from 'react-native-svg'
 
-import { formatDateTime, formatLocaleNumber } from '../../lib/dates'
+import { formatDateTime, formatLocaleNumber, localeTag } from '../../lib/dates'
 import { useApp } from '../../lib/state'
-import { circle, fontFor, RADIUS } from '../../lib/theme'
+import { circle, fontFor } from '../../lib/theme'
 import { Popover } from '../primitives/Popover'
 
 const RING = 7.5
@@ -15,10 +15,14 @@ const AROUND = 2 * Math.PI * RING
 
 /** How full the memory of the model is, as a ring; a press opens the counts. */
 export function UsageKey({ usage }: { readonly usage: AssistantUsage }) {
-    const { say, theme, locale } = useApp()
+    const { say, t, theme, locale } = useApp()
     const { ratio, percent, tone } = computeContextUsageMetrics(usage)
     const color = { normal: theme.accent, attention: theme.attention, critical: theme.danger }[tone]
     const count = (value: number) => formatLocaleNumber(locale, value)
+    const share =
+        percent === null
+            ? ''
+            : new Intl.NumberFormat(localeTag(locale), { style: 'percent' }).format(percent / 100)
     const fill =
         ratio === null
             ? null
@@ -26,12 +30,13 @@ export function UsageKey({ usage }: { readonly usage: AssistantUsage }) {
                   used: count(usage.contextTokens ?? 0),
                   limit: count(usage.contextWindow ?? 0),
               })
-    const line = (label: string, value: number, strong = false) => (
+    const line = (label: string, value: string, strong = false, name = strong) => (
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
             <Text
                 style={{
-                    color: strong ? theme.ink : theme.muted,
-                    fontFamily: fontFor(strong ? 500 : 400, locale),
+                    flex: 1,
+                    color: name ? theme.ink : theme.muted,
+                    fontFamily: fontFor(name ? 600 : 400, locale),
                     fontSize: 15,
                 }}>
                 {label}
@@ -39,11 +44,11 @@ export function UsageKey({ usage }: { readonly usage: AssistantUsage }) {
             <Text
                 style={{
                     color: theme.ink,
-                    fontFamily: fontFor(strong ? 500 : 400, locale),
+                    fontFamily: fontFor(strong ? 600 : 400, locale),
                     fontSize: 15,
                     fontVariant: ['tabular-nums'],
                 }}>
-                {count(value)}
+                {value}
             </Text>
         </View>
     )
@@ -89,22 +94,22 @@ export function UsageKey({ usage }: { readonly usage: AssistantUsage }) {
             }>
             {percent === null || ratio === null ? null : (
                 <View style={{ gap: 8 }}>
-                    {line(say('assistant_usage_context'), usage.contextTokens ?? 0)}
+                    {line(t('assistant_context_used'), share, true, false)}
                     <View
                         accessibilityRole="progressbar"
-                        accessibilityLabel={say('assistant_usage_context')}
+                        accessibilityLabel={t('assistant_context_used')}
                         accessibilityValue={{ min: 0, max: 100, now: percent }}
                         style={{
-                            height: 6,
-                            borderRadius: circle(6),
+                            height: 4,
+                            borderRadius: circle(4),
                             overflow: 'hidden',
                             backgroundColor: theme.recessed,
                         }}>
                         <View
                             style={{
                                 width: `${Math.max(ratio * 100, ratio > 0 ? 2 : 0)}%`,
-                                height: 6,
-                                borderRadius: circle(6),
+                                height: 4,
+                                borderRadius: circle(4),
                                 backgroundColor: color,
                             }}
                         />
@@ -122,13 +127,17 @@ export function UsageKey({ usage }: { readonly usage: AssistantUsage }) {
             <View
                 style={{
                     gap: 10,
-                    padding: 14,
-                    borderRadius: RADIUS,
-                    backgroundColor: theme.recessed,
+                    ...(percent === null
+                        ? {}
+                        : {
+                              paddingTop: 12,
+                              borderTopWidth: StyleSheet.hairlineWidth,
+                              borderTopColor: theme.border,
+                          }),
                 }}>
-                {line(say('assistant_usage_input'), usage.input)}
-                {line(say('assistant_usage_output'), usage.output)}
-                {line(say('assistant_usage_total'), usage.total, true)}
+                {line(say('assistant_usage_input'), count(usage.input))}
+                {line(say('assistant_usage_output'), count(usage.output))}
+                {line(say('assistant_usage_total'), count(usage.total), true)}
             </View>
             {usage.compactedAt === null ? null : (
                 <Text

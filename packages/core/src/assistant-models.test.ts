@@ -6,25 +6,37 @@ import {
     filterAssistantModels,
     modelLabel,
     modelMarkName,
+    shortModelLabel,
     showsFreeBadge,
     type AssistantPickerConnection,
 } from './assistant-models'
 
 test('uses catalog names and falls back to readable OpenRouter model IDs', () => {
     expect(modelLabel({ id: 'qwen/qwen-3:free', name: 'Qwen: Qwen 3 (free)' }, 'openrouter')).toBe(
-        'Qwen: Qwen 3'
+        'Qwen 3'
     )
     expect(
         modelLabel(
             { id: 'google/gemma-4-26b-a4b-it:free', name: 'Google: Gemma 4 26B A4B  (free)' },
             'openrouter'
         )
-    ).toBe('Google: Gemma 4 26B A4B')
+    ).toBe('Gemma 4 26B A4B')
     expect(modelLabel({ id: 'meta-llama/llama-3-instruct:free' }, 'openrouter')).toBe(
         'Llama 3 Instruct'
     )
     expect(modelLabel({ id: 'openai/gpt-5-mini' }, 'openrouter')).toBe('GPT 5 Mini')
     expect(modelLabel({ id: 'local/model:free' }, 'openai-compatible')).toBe('local/model:free')
+})
+
+test('shortens a model name to its first words', () => {
+    const short = (name: string) => shortModelLabel(name)
+    expect(short('Gemma 4 26B A4B')).toBe('Gemma 4')
+    expect(short('Mistral 5 Flash')).toBe('Mistral 5')
+    expect(short('ERNIE 5.5 Flash Preview')).toBe('ERNIE 5.5')
+    expect(short('Claude Opus 5.6')).toBe('Opus 5.6')
+    expect(short('gpt-6-mini')).toBe('gpt-6-mini')
+    expect(short('openai/gpt-oss-120b')).toBe('gpt-oss')
+    expect(short('Supercalifragilistic')).toBe('Supercalifragilistic')
 })
 
 test('shows the free badge only for OpenRouter IDs with the exact :free variant', () => {
