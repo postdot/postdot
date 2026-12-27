@@ -204,7 +204,9 @@ export function DashboardSidebar({
                     />
                 ) : null}
             </SidebarHeader>
-            <div className="hidden md:contents">
+            {/* One list at a time, on a phone as on a desktop: the switch leads from the
+                conversations to the destinations without leaving the drawer. */}
+            <div className="px-3 pb-2 md:contents">
                 <AssistantModeSwitch />
                 <CollapsedAssistantModeSwitch />
             </div>
@@ -227,7 +229,7 @@ export function DashboardSidebar({
             {!isSettingsShell && selectedProjectId !== null && canEditProject ? (
                 <div
                     className={
-                        assistant && !phonePage && !isMobile
+                        assistant && !phonePage
                             ? 'hidden'
                             : 'px-3 pb-1 group-data-[collapsible=icon]:flex group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-2'
                     }>
@@ -256,10 +258,7 @@ export function DashboardSidebar({
                 </div>
             ) : null}
 
-            {/* In Assistant mode the desktop rail gives its content to the
-                conversation history, but the phone drawer is the only way
-                around on a narrow screen, so it keeps the destinations. */}
-            <SidebarContent className={assistant && !phonePage && !isMobile ? 'hidden' : undefined}>
+            <SidebarContent className={assistant && !phonePage ? 'hidden' : undefined}>
                 {isSettingsShell ? (
                     <>
                         <SidebarGroup className="px-3 pb-2 group-data-[collapsible=icon]:px-2">
@@ -634,7 +633,7 @@ export function DashboardSidebar({
 
             {isSettingsShell ? null : (
                 <SidebarFooter
-                    hidden={assistant && !phonePage && !isMobile}
+                    hidden={assistant && !phonePage}
                     className="gap-3 p-3 group-data-[collapsible=icon]:p-2">
                     <AgentConnectPill />
                     {/* The foot of the sidebar carries the two things a person looks for
