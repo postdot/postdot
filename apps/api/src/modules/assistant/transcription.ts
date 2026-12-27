@@ -124,10 +124,14 @@ export class TranscriptionSettingsError extends Error {
 const maxTranscriptionResponseBytes = 1024 * 1024
 
 function isMetadataHost(hostname: string): boolean {
-    const host = hostname.replace(/^\[|\]$/g, '').toLowerCase()
+    const host = hostname
+        .replace(/^\[|\]$/g, '')
+        .replace(/\.+$/g, '')
+        .toLowerCase()
     return (
         host === '169.254.169.254' ||
         host === '169.254.170.2' ||
+        host === '168.63.129.16' ||
         host === '100.100.100.200' ||
         host === 'fd00:ec2::254' ||
         host === 'fd00:ec2::253' ||

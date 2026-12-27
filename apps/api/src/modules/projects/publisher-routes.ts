@@ -60,7 +60,7 @@ export function registerPublisherRoutes<const Routes extends Record<string, unkn
                     tags: ['Channels'],
                 },
             },
-            async ({ params, status, user }) => {
+            async ({ authMethod, params, status, user }) => {
                 const connections = await publisherStore.listPublisherConnections(
                     params.projectId,
                     user.id
@@ -70,9 +70,29 @@ export function registerPublisherRoutes<const Routes extends Record<string, unkn
                         error: { code: 'not_found', message: 'Project not found' },
                     })
                 }
+                const canEdit = await canAccessProjectRole({
+                    access: options.access,
+                    authMethod,
+                    minimumRole: 'editor',
+                    projectId: params.projectId,
+                    userId: user.id,
+                })
+                const presented = canEdit
+                    ? connections
+                    : connections.map(connection => {
+                          if (connection.endpointUrl === null) return connection
+                          try {
+                              return {
+                                  ...connection,
+                                  endpointUrl: new URL(connection.endpointUrl).origin,
+                              }
+                          } catch {
+                              return { ...connection, endpointUrl: null }
+                          }
+                      })
 
                 return {
-                    connections,
+                    connections: presented,
                     oauthReadiness: await readOAuthReadiness(publisher),
                 }
             }

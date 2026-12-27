@@ -101,9 +101,16 @@ export async function createEmailSettingsService(options: {
         },
         async save(input: EmailSettingsInput) {
             const operation = tail.then(async () => {
+                const previous = configured()
+                const sameDestination =
+                    previous !== undefined &&
+                    previous.host.trim().toLowerCase() === input.host.trim().toLowerCase() &&
+                    (previous.username ?? '') === input.username
                 const password =
                     input.password === undefined
-                        ? configured()?.password
+                        ? sameDestination
+                            ? previous.password
+                            : undefined
                         : (input.password ?? undefined)
                 if (Boolean(input.username) !== Boolean(password))
                     throw new Error('SMTP username and password must be supplied together')

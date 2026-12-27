@@ -1921,9 +1921,9 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                                     !lentTabAsked.delete(execApi.callId)
                                         ? {}
                                         : { approved: true }),
-                                    ...(allowed?.targetLabel === undefined
+                                    ...(allowed === undefined
                                         ? {}
-                                        : { expectedLabel: allowed.targetLabel }),
+                                        : { expectedLabel: allowed.targetLabel ?? '' }),
                                 }
                             )
                             return {

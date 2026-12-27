@@ -64,6 +64,8 @@ export interface ComposerAssistRoutesOptions {
     readonly auth: PostdotAuth
     /** Absent when the assistant is not configured at all: every route answers as off. */
     readonly service?: ComposerAssistService
+    /** When true, this cookie-authenticated person must set up two-factor first. */
+    readonly requiresTwoFactorSetup?: (userId: string) => Promise<boolean>
 }
 
 export function createComposerAssistRoutes(options: ComposerAssistRoutesOptions) {
@@ -77,6 +79,12 @@ export function createComposerAssistRoutes(options: ComposerAssistRoutesOptions)
     ): Promise<Response> {
         const userId = await assistantUserId(auth, request)
         if (userId === null) return assistantUnauthorized()
+        if (await options.requiresTwoFactorSetup?.(userId))
+            return problem(
+                403,
+                'two_factor_setup_required',
+                'Two-factor authentication must be set up before accessing Postdot'
+            )
         if (service === undefined) return off()
         return await run(userId, service)
     }

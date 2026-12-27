@@ -48,6 +48,9 @@ export const everySite: chrome.permissions.Permissions = {
 /** Why the Assistant does not work on a page, or null when it does. */
 export type Closed = 'nothing' | 'postdot' | 'network' | 'site' | 'permission'
 
+/** A final dot in a host name leads to the same server. */
+const hostOf = (address: string) => new URL(address).hostname.replace(/\.+$/, '')
+
 export function closedBySettings(
     address: string | undefined,
     settings: Settings,
@@ -55,10 +58,10 @@ export function closedBySettings(
 ): Exclude<Closed, 'permission'> | null {
     const known = webAddress(address)
     if (known === '') return 'nothing'
-    const { hostname, origin } = new URL(known)
+    const { origin } = new URL(known)
+    const host = hostOf(known)
     // In the person's own Postdot, the Assistant could allow itself what it asks.
-    if ([connection.origin, connection.studio].some(own => new URL(own).hostname === hostname))
-        return 'postdot'
+    if ([connection.origin, connection.studio].some(own => hostOf(own) === host)) return 'postdot'
     const network = optInNetwork(known)
     if (network !== null && !settings.networks.includes(network)) return 'network'
     return settings.sites === 'all' || settings.sites.includes(origin) ? null : 'site'

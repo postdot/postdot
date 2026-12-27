@@ -326,8 +326,11 @@ function classifyAddress(value: string): AddressClassification {
     if (
         isIpv6InPrefix(normalized, '::', 128) ||
         isIpv6InPrefix(normalized, '::1', 128) ||
+        isIpv6InPrefix(normalized, '64:ff9b:1::', 48) ||
+        isIpv6InPrefix(normalized, '100::', 64) ||
         isIpv6InPrefix(normalized, 'fc00::', 7) ||
         isIpv6InPrefix(normalized, 'fe80::', 10) ||
+        isIpv6InPrefix(normalized, 'fec0::', 10) ||
         isIpv6InPrefix(normalized, 'ff00::', 8) ||
         isIpv6InPrefix(normalized, '2001:db8::', 32) ||
         isIpv6InPrefix(normalized, '2001::', 32) ||
@@ -353,6 +356,7 @@ function classifyIpv4(value: string): AddressClassification {
             second === 254 &&
             (third === 169 || third === 170) &&
             (fourth === 254 || fourth === 2)) ||
+        (first === 168 && second === 63 && third === 129 && fourth === 16) ||
         (first === 100 && second === 100 && third === 100 && fourth === 200)
     ) {
         return 'metadata'

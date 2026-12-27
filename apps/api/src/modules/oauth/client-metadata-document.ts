@@ -117,7 +117,10 @@ export function isAllowedRedirectUri(value: string): boolean {
 }
 
 function isBlockedHost(hostname: string): boolean {
-    const host = hostname.toLowerCase().replace(/^\[|\]$/gu, '')
+    const host = hostname
+        .toLowerCase()
+        .replace(/^\[|\]$/gu, '')
+        .replace(/\.+$/u, '')
     if (blockedHostNames.has(host)) return true
     if (blockedHostSuffixes.some(suffix => host.endsWith(suffix))) return true
     // Any IP literal: a client document is published on a named host in practice,

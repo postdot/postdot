@@ -1285,3 +1285,105 @@ it('delivers a realtime wakeup to a mentioned reader on the user stream', async 
         await fixtureApp.close()
     }
 })
+
+it('closes an open shared conversation event stream when the caller session is revoked', async () => {
+    const fixtureApp = await fixture()
+    try {
+        const { app, access, manual, database } = fixtureApp
+        const owner = await signUp(app, 'owner-stream@postdot.local', 'Owner')
+        const reader = await signUp(app, 'reader-stream@postdot.local', 'Reader')
+        const workspace = (await access.getDefaultWorkspace())!
+        const ownerId = (await database.sql
+            .statement<{ id: string }, [string]>('select id from "user" where email = ?')
+            .get('owner-stream@postdot.local'))!.id
+        const readerId = (await database.sql
+            .statement<{ id: string }, [string]>('select id from "user" where email = ?')
+            .get('reader-stream@postdot.local'))!.id
+        const project = await manual.createProject({
+            name: 'Stream Revoke',
+            subjectId: ownerId,
+            displayName: 'Owner',
+            workspaceId: workspace.id,
+        })
+        await access.ensureProjectOwnerMembership({
+            projectId: project.project.id,
+            userId: ownerId,
+        })
+        await access.grantProjectUserAccess({
+            projectId: project.project.id,
+            userId: readerId,
+            role: 'viewer',
+            actorUserId: ownerId,
+        })
+        await fixtureApp.toggle(true)
+
+        const created = await app.handle(
+            new Request(`${baseURL}/api/assistant/shared/conversations`, {
+                method: 'POST',
+                headers: { cookie: owner, 'content-type': 'application/json' },
+                body: JSON.stringify({
+                    title: 'Secret plan',
+                    connectionId: 'connection',
+                    model: 'model',
+                    projectId: project.project.id,
+                }),
+            })
+        )
+        expect(created.status).toBe(201)
+        const { conversation } = (await created.json()) as { conversation: { id: string } }
+
+        const stream = await app.handle(
+            new Request(
+                `${baseURL}/api/assistant/shared/conversations/${conversation.id}/events?cursor=0`,
+                { headers: { cookie: reader } }
+            )
+        )
+        expect(stream.status).toBe(200)
+        const streamReader = stream.body!.getReader()
+        const decoder = new TextDecoder()
+
+        // Read the initial connected comment.
+        const initial = await streamReader.read()
+        expect(initial.done).toBe(false)
+
+        // Revoke the reader's session (sign out).
+        const signOut = await app.handle(
+            new Request(`${baseURL}/api/auth/sign-out`, {
+                method: 'POST',
+                headers: { cookie: reader, origin: baseURL, 'content-type': 'application/json' },
+                body: JSON.stringify({}),
+            })
+        )
+        expect(signOut.status).toBe(200)
+
+        // Owner posts a new message after reader signed out.
+        const sent = await app.handle(
+            new Request(
+                `${baseURL}/api/assistant/shared/conversations/${conversation.id}/messages`,
+                {
+                    method: 'POST',
+                    headers: { cookie: owner, 'content-type': 'application/json' },
+                    body: JSON.stringify({ sendId: 'send-after-signout', content: 'Confidential' }),
+                }
+            )
+        )
+        expect(sent.status).toBe(201)
+
+        // Stream must close without delivering the post-revocation turn event.
+        let received = ''
+        const closed = await Promise.race([
+            (async () => {
+                while (true) {
+                    const chunk = await streamReader.read()
+                    if (chunk.done) return true
+                    received += decoder.decode(chunk.value, { stream: true })
+                }
+            })(),
+            new Promise<boolean>(resolve => setTimeout(() => resolve(false), 2_500)),
+        ])
+        expect(closed).toBe(true)
+        expect(received).not.toContain('event: turn')
+    } finally {
+        await fixtureApp.close()
+    }
+})

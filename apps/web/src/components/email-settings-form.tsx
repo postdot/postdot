@@ -74,6 +74,11 @@ function EmailSettingsFields({
     const [notice, setNotice] = useTransientStatus()
     const [error, setError] = useState<string | null>(null)
     const [saveError, setSaveError] = useState<string | null>(null)
+    // The saved password belongs to one server and one user name.
+    const keepsPassword =
+        saved.hasPassword &&
+        form.host.trim().toLowerCase() === saved.host.trim().toLowerCase() &&
+        form.username === saved.username
     const [disableConfirmOpen, setDisableConfirmOpen] = useState(false)
     function update(patch: Partial<EmailSettingsInput>) {
         setForm(previous => ({ ...previous, ...patch }))
@@ -218,10 +223,13 @@ function EmailSettingsFields({
                                                 })
                                             }
                                             autoComplete="new-password"
+                                            required={
+                                                form.username !== '' &&
+                                                saved.hasPassword &&
+                                                !keepsPassword
+                                            }
                                             placeholder={
-                                                saved.hasPassword
-                                                    ? m.smtp_password_saved()
-                                                    : undefined
+                                                keepsPassword ? m.smtp_password_saved() : undefined
                                             }
                                         />
                                     </Field>

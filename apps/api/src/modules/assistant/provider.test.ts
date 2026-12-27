@@ -4,7 +4,7 @@ import { createModels } from '@earendil-works/pi-ai'
 import { openrouterProvider } from '@earendil-works/pi-ai/providers/openrouter'
 import { assistantRegions } from '@postdot/core/assistant-models'
 
-import { listCatalogModels, testConnection } from './provider'
+import { createModelAccess, listCatalogModels, testConnection } from './provider'
 import { defaultAssistantLimits, type AssistantProviderKind } from './settings'
 
 const closedAuth = { env: async () => undefined, fileExists: async () => false }
@@ -227,4 +227,35 @@ describe('services with an API key', () => {
         expect(kimi).toContain('kimi-k3.1-pro')
         expect(kimi.some(id => id.startsWith('kimi-k2'))).toBe(false)
     })
+})
+
+test('a refusal that repeats the key is kept without it, in the events and in the result', async () => {
+    const apiKey = 'sk-repeated-by-the-provider'
+    const upstream = Bun.serve({
+        port: 0,
+        fetch: () => Response.json({ error: { message: `Bad key ${apiKey}` } }, { status: 401 }),
+    })
+    try {
+        const access = await createModelAccess({
+            provider: 'openai-compatible',
+            baseUrl: `http://127.0.0.1:${upstream.port}/v1`,
+            model: 'any',
+            apiKey,
+            contextWindow: null,
+            limits: defaultAssistantLimits,
+        })
+        const ask = () =>
+            access.models.streamSimple(
+                access.model,
+                { messages: [{ role: 'user', content: 'Hello', timestamp: 0 }] },
+                { maxRetries: 0 }
+            )
+        const events: unknown[] = []
+        for await (const event of ask()) events.push(event)
+        const result = await ask().result()
+        expect(result.errorMessage).toContain('[key]')
+        expect(JSON.stringify([events, result])).not.toContain(apiKey)
+    } finally {
+        await upstream.stop(true)
+    }
 })

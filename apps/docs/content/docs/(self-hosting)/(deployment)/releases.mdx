@@ -156,6 +156,15 @@ Packages shipped with this release: `@postdot/cli` `0.14.0` and
 - **Fixed:** a backup no longer asks for a tenth of a large disk to be free, and the server waits for
   PostgreSQL to answer when both start together ([#780](https://github.com/postdot/postdot/pull/780)).
 
+### Sessions, keys and secrets
+
+- Session and key rules are applied the same way everywhere: after a password reset, which signs out every
+  device, after a member is disabled, when two-factor authentication is required, and on pages that stay open.
+- The health of connections and the list of API keys follow the projects of the person or key that asks.
+  Changing the mail server or the backup bucket asks for its password or secret again.
+- Traces no longer contain the path of outgoing requests, download links are hidden in them, and the checks of
+  outgoing addresses are stricter. The Assistant's browser on the server opens only ports 80 and 443.
+
 ### Not tried
 
 - The phone app on an iPhone. The Android app was tried on an emulator, and only looked at on a phone.

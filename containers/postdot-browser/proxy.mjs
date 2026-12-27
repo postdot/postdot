@@ -139,6 +139,8 @@ export function createProxy(options = {}) {
         try {
             const url = new URL(incoming.url)
             if (url.protocol !== 'http:') throw new Error('Expected HTTP')
+            const port = Number(url.port || 80)
+            if (!isAllowedConnectPort(port)) throw new Error('Disallowed port')
             const headers = { ...incoming.headers, host: url.host }
             delete headers['proxy-authorization']
             delete headers['proxy-connection']

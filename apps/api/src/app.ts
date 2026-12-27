@@ -1990,6 +1990,7 @@ export function createApp({
                 authenticateToken: createAgentTokenAuthenticator({
                     auth,
                     oauth: resolvedOAuth,
+                    access: assistantAccess,
                     usage: apiKeyUsage ?? createApiKeyUsageStore(database),
                     now: manualStoreOptions?.now,
                     onFirstUse: onApiKeyFirstUse,
@@ -2001,6 +2002,8 @@ export function createApp({
                 auth,
                 runtime: () => leadership?.current() ?? localAssistant,
                 configured,
+                requiresTwoFactorSetup: userId =>
+                    assistantSecuritySettings.requiresTwoFactorSetup(userId),
                 browserEnabled: async () =>
                     assistant?.browser !== undefined &&
                     (await browserLabsEnabled()) &&
@@ -2013,6 +2016,8 @@ export function createApp({
         .use(
             createComposerAssistRoutes({
                 auth,
+                requiresTwoFactorSetup: userId =>
+                    assistantSecuritySettings.requiresTwoFactorSetup(userId),
                 ...(assistantSettingsService === undefined
                     ? {}
                     : {

@@ -96,8 +96,8 @@ public addresses.
 Only search terms go to the search service. The Assistant is told never to put draft text,
 names of people in the conversation, or project, channel or account details in a query, and
 Postdot refuses queries longer than 300 characters. Postdot does not log queries. When you turn
-on [OpenTelemetry tracing](/docs/opentelemetry), outbound request spans record the host and path
-of each page read, never a query string.
+on [OpenTelemetry tracing](/docs/opentelemetry), outbound request spans record the host
+of each page read, never its path or a query string.
 
 To read a page, your Postdot server fetches it directly, so the site sees your server's IP
 address. There is no browser: Postdot reads the page's HTML or text and turns it into plain text

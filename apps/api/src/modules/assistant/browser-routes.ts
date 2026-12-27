@@ -418,6 +418,11 @@ export function createAssistantBrowserRoutes(options: {
                         profile: pending.profile,
                         ...(pending.locale ? { locale: pending.locale } : {}),
                         reauthorize: async () => {
+                            if (
+                                (await assistantUserId(options.auth, ws.request)) !== pending.userId
+                            ) {
+                                return false
+                            }
                             if (await options.requiresTwoFactorSetup(pending.userId)) {
                                 return false
                             }

@@ -296,6 +296,10 @@ export function UploadBackupDialog({
     )
 }
 
+/** The server compares the two addresses the same way. */
+const sameAddress = (one: string, other: string) =>
+    one.replace(/\/$/, '').toLowerCase() === other.replace(/\/$/, '').toLowerCase()
+
 export function BackupBucketDialog({
     confirmation,
     initial,
@@ -320,10 +324,15 @@ export function BackupBucketDialog({
     const [error, setError] = useState<string | null>(null)
     const change = (field: keyof typeof form) => (value: string) =>
         setForm(previous => ({ ...previous, [field]: value.trim() }))
+    // The saved secret belongs to one address and one access key.
+    const keepsSecret =
+        initial?.hasSecret === true &&
+        sameAddress(form.endpoint, initial.endpoint) &&
+        form.accessKeyId === initial.accessKeyId
     const complete =
         form.bucket !== '' &&
         form.accessKeyId !== '' &&
-        (form.secretAccessKey !== '' || initial?.hasSecret === true) &&
+        (form.secretAccessKey !== '' || keepsSecret) &&
         (confirmation !== 'password' || password !== '')
 
     async function submit(event: FormEvent) {
@@ -401,9 +410,7 @@ export function BackupBucketDialog({
                             onChange={change('secretAccessKey')}
                             secret
                             value={form.secretAccessKey}
-                            {...(initial?.hasSecret
-                                ? { hint: m.backups_bucket_secret_saved() }
-                                : {})}
+                            {...(keepsSecret ? { hint: m.backups_bucket_secret_saved() } : {})}
                         />
                     </div>
                     <PasswordField

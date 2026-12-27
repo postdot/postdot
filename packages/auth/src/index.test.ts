@@ -856,4 +856,88 @@ describe('Postdot authentication', () => {
             await closeTestDatabase(database)
         }
     })
+
+    it('revokes existing sessions on password reset and rejects reused reset tokens', async () => {
+        let capturedToken: string | null = null
+        const opened = await openTestDatabase()
+        const database = opened.database
+        const access = createAccessStore(database)
+        const auth = createAuth(database, {
+            baseURL,
+            secret,
+            access,
+            sendPasswordResetEmail: async ({ token }) => {
+                capturedToken = token
+            },
+        })
+        const headers = {
+            'content-type': 'application/json',
+            origin: baseURL,
+        }
+
+        try {
+            const signUp = await auth.handler(
+                new Request(`${baseURL}/api/auth/sign-up/email`, {
+                    method: 'POST',
+                    headers,
+                    body: JSON.stringify({
+                        email: 'reset-victim@postdot.local',
+                        name: 'Reset Victim',
+                        password: 'correct-horse-battery-staple',
+                    }),
+                })
+            )
+            expect(signUp.status).toBe(200)
+            const oldCookie = signUp.headers.get('set-cookie')?.split(';', 1)[0] ?? ''
+            expect(
+                await auth.api.getSession({ headers: new Headers({ cookie: oldCookie }) })
+            ).not.toBeNull()
+
+            const requestReset = await auth.handler(
+                new Request(`${baseURL}/api/auth/request-password-reset`, {
+                    method: 'POST',
+                    headers,
+                    body: JSON.stringify({
+                        email: 'reset-victim@postdot.local',
+                        redirectTo: `${baseURL}/reset-password`,
+                    }),
+                })
+            )
+            expect(requestReset.status).toBe(200)
+            expect(capturedToken).not.toBeNull()
+
+            const reset = await auth.handler(
+                new Request(`${baseURL}/api/auth/reset-password`, {
+                    method: 'POST',
+                    headers,
+                    body: JSON.stringify({
+                        token: capturedToken,
+                        newPassword: 'brand-new-secure-passphrase',
+                    }),
+                })
+            )
+            expect(reset.status).toBe(200)
+
+            // Existing session from before password reset must be revoked.
+            const sessionAfterReset = await auth.api.getSession({
+                headers: new Headers({ cookie: oldCookie }),
+            })
+            expect(sessionAfterReset).toBeNull()
+
+            // Reusing the same reset token must fail.
+            const replay = await auth.handler(
+                new Request(`${baseURL}/api/auth/reset-password`, {
+                    method: 'POST',
+                    headers,
+                    body: JSON.stringify({
+                        token: capturedToken,
+                        newPassword: 'another-new-secure-passphrase',
+                    }),
+                })
+            )
+            expect(replay.ok).toBe(false)
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
 })

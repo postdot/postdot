@@ -174,6 +174,34 @@ export async function modelAcceptsImages(config: AssistantProviderConfig): Promi
     return (catalog.get(config.model) ?? catalog.values().next().value)?.images ?? false
 }
 
+/** A provider can repeat the key in its refusal; what is kept, shown or logged never holds it. */
+export function withoutKey(
+    stream: PiAi.AssistantMessageEventStream,
+    key: string | undefined
+): PiAi.AssistantMessageEventStream {
+    if (key === undefined || key.length < 8) return stream
+    const clean = (message: PiAi.AssistantMessage) => {
+        if (message.errorMessage?.includes(key))
+            message.errorMessage = message.errorMessage.split(key).join('[key]')
+        return message
+    }
+    const events = stream[Symbol.asyncIterator].bind(stream)
+    const result = stream.result.bind(stream)
+    Object.defineProperties(stream, {
+        [Symbol.asyncIterator]: {
+            configurable: true,
+            value: async function* () {
+                for await (const event of { [Symbol.asyncIterator]: events }) {
+                    if (event.type === 'error') clean(event.error)
+                    yield event
+                }
+            },
+        },
+        result: { configurable: true, value: async () => clean(await result()) },
+    })
+    return stream
+}
+
 export interface AssistantModelAccess {
     readonly models: Models
     readonly model: Model<Api>
@@ -200,7 +228,7 @@ export async function createModelAccess(
     })
     const streamSimple = models.streamSimple.bind(models)
     models.streamSimple = (model, context, options) =>
-        timeReasoning(streamSimple(model, context, options))
+        withoutKey(timeReasoning(streamSimple(model, context, options)), config.apiKey)
 
     if (config.provider === 'openai-compatible') {
         const { openAICompletionsApi } =

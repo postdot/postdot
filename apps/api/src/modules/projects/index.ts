@@ -518,6 +518,7 @@ export function createProjectModule(input: ProjectModuleOptions) {
         authenticateBetterAuthProjectApiKey: createAgentTokenAuthenticator({
             auth: options.auth,
             oauth: options.oauth ?? createOAuthStore(options.database),
+            access: options.access,
             usage: options.apiKeyUsage,
             now: options.now,
             onFirstUse: options.onApiKeyFirstUse,
@@ -709,6 +710,9 @@ export function createProjectModule(input: ProjectModuleOptions) {
             labsSettings: options.labsSettings,
             configured: () => options.assistantSettings?.current() !== undefined,
             defaultSelection,
+            isSessionActive: async (request, userId) =>
+                (await options.auth.api.getSession({ headers: request.headers }))?.user.id ===
+                userId,
             ...(options.sharedAssistant === undefined ? {} : options.sharedAssistant),
         }
     )

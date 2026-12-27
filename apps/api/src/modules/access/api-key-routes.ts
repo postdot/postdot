@@ -406,17 +406,26 @@ export function registerUserApiKeyRoutes<const Routes extends Record<string, unk
                     tags: ['Access'],
                 },
             },
-            async ({ user }) => {
+            async ({ apiKeyPermissions, apiKeyProjectIds, authMethod, user }) => {
                 const listed = await serverActions.listUserApiKeys({
                     userId: user.id,
                     configId: postdotUserApiKeyConfigId,
                 })
+                const visible = listed.filter(
+                    key =>
+                        !existingKeyExceedsCaller({
+                            authMethod,
+                            callerProjectIds: apiKeyProjectIds,
+                            callerPermissions: apiKeyPermissions,
+                            existing: key,
+                        })
+                )
                 const usageByKey =
                     usage === undefined
                         ? new Map<string, ApiKeyUsageRecord>()
-                        : await usage.readUsage(listed.map(key => key.id))
+                        : await usage.readUsage(visible.map(key => key.id))
                 return {
-                    keys: listed
+                    keys: visible
                         .map(key => toUserApiKey(key, usageByKey.get(key.id) ?? null))
                         .filter(key => key.projectAccess === 'all' || key.projectAccess.length > 0),
                 }

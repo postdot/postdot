@@ -61,6 +61,8 @@ export type SharedRouteOptions = {
     readonly approvals?: SharedAssistantApprovalStore
     /** Asks the shared Assistant worker to poll now, after a turn or approval lands. */
     readonly wake?: () => void
+    /** Rechecks that the caller's session is still valid while an event stream stays open. */
+    readonly isSessionActive?: (request: Request, userId: string) => Promise<boolean>
 }
 
 export function registerSharedAssistantRoutes<const Routes extends Record<string, unknown>>(
@@ -910,8 +912,19 @@ export function registerSharedAssistantRoutes<const Routes extends Record<string
                             abort.abort()
                             controller.close()
                         }
+                        const sessionStillActive = async () => {
+                            if (options.isSessionActive === undefined) return true
+                            return await options
+                                .isSessionActive(request, user.id)
+                                .catch(() => false)
+                        }
                         write(': shared-assistant\n\n')
-                        heartbeat = setInterval(() => write(': heartbeat\n\n'), 15_000)
+                        heartbeat = setInterval(() => {
+                            void sessionStillActive().then(active => {
+                                if (active) write(': heartbeat\n\n')
+                                else close()
+                            })
+                        }, 15_000)
                         abort.signal.addEventListener('abort', () => clearInterval(heartbeat), {
                             once: true,
                         })
@@ -919,6 +932,7 @@ export function registerSharedAssistantRoutes<const Routes extends Record<string
                             try {
                                 for await (const batch of events(abort.signal)) {
                                     if (abort.signal.aborted) return
+                                    if (!(await sessionStillActive())) return
                                     for (const event of batch)
                                         write(`event: turn\ndata: ${JSON.stringify(event)}\n\n`)
                                 }

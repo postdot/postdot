@@ -66,9 +66,16 @@ const userAgent = 'Postdot-Assistant (+https://postdot.app/docs)'
 const textTypes = new Set(['text/plain', 'text/markdown', 'text/x-markdown'])
 const htmlTypes = new Set(['text/html', 'application/xhtml+xml'])
 
+function normalizeHost(hostname: string): string {
+    return hostname
+        .replace(/^\[|\]$/g, '')
+        .replace(/\.+$/, '')
+        .toLowerCase()
+}
+
 function hostOf(origin: string): string | null {
     try {
-        return new URL(origin).hostname.replace(/^\[|\]$/g, '').toLowerCase()
+        return normalizeHost(new URL(origin).hostname)
     } catch {
         return null
     }
@@ -149,7 +156,7 @@ export function createWebPageFetcher(options: {
     let running = 0
 
     async function hop(url: URL, signal: AbortSignal) {
-        if (ownHosts.has(url.hostname.replace(/^\[|\]$/g, '').toLowerCase()))
+        if (ownHosts.has(normalizeHost(url.hostname)))
             throw new WebFetchError(
                 'blocked',
                 'The Assistant does not read this Postdot installation.'
