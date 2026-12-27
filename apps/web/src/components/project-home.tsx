@@ -1,3 +1,4 @@
+import { isLatePost } from '@postdot/core'
 import { Button } from '@postdot/ui/components/button'
 import { cn } from '@postdot/ui/lib/utils'
 import { AddIcon } from '@solar-icons/react/linear/add'
@@ -382,6 +383,9 @@ function PostLine({
     const lead = item.publications[0]
     if (lead === undefined) return null
     const state = queueRowState(item.publications, dueIds)
+    const late =
+        state === 'failed' &&
+        item.publications.every(one => one.state !== 'failed' || isLatePost(one))
     const marks = item.publications.slice(0, 4)
     return (
         <li>
@@ -403,12 +407,14 @@ function PostLine({
                     </span>
                 </span>
                 {withState && state !== null ? (
-                    <StatusText tone={state === 'failed' ? 'critical' : 'attention'}>
+                    <StatusText tone={state === 'failed' && !late ? 'critical' : 'attention'}>
                         {state === 'due'
                             ? m.home_due_label()
                             : state === 'review_required'
                               ? m.home_review_label()
-                              : publicationStateLabel(state)}
+                              : late
+                                ? m.post_late_label()
+                                : publicationStateLabel(state)}
                     </StatusText>
                 ) : item.time === null ? null : (
                     <time
