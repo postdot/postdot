@@ -471,7 +471,13 @@ async function takeOrders(id: string, connection: Connection) {
             try {
                 response = await callAsPerson(
                     `/api/assistant/lent-tab/${id}/next`,
-                    send(report === undefined ? {} : { report }, over.signal)
+                    send(
+                        {
+                            ...(report === undefined ? {} : { report }),
+                            autonomy: (await savedSettings()).autonomy,
+                        },
+                        over.signal
+                    )
                 )
                 if (response.status >= 502 && response.status <= 504)
                     throw new ConnectionError('offline')
@@ -581,6 +587,18 @@ async function lookInFront(windowId: number, connection: Connection) {
     return { tab, closed, address }
 }
 
+/** The level holds in Postdot too, where the server applies it: it hears of a change at once. */
+async function tellLevel(): Promise<void> {
+    const loan = await savedLentTab()
+    if (loan === null) return
+    const { autonomy } = await savedSettings()
+    // Should this fail, the next request for an order says it too.
+    await callAsPerson(`/api/assistant/lent-tab/${loan.id}/autonomy`, {
+        ...send({ autonomy }),
+        method: 'PUT',
+    }).catch(() => undefined)
+}
+
 /** The change of page under way, which an order that arrives meanwhile waits for. */
 let moving: Promise<void> = Promise.resolve()
 
@@ -623,7 +641,8 @@ async function followNow(): Promise<void> {
         title: usable ? (tab.title ?? '').slice(0, 300) : '',
         tabs: usable ? [tab.id!] : [],
     }
-    const page = { url: seen.address?.slice(0, 4_096) ?? null, title: seen.title }
+    const { autonomy } = await savedSettings()
+    const page = { url: seen.address?.slice(0, 4_096) ?? null, title: seen.title, autonomy }
     if (loan !== null) {
         const same = loan.tabId === seen.tabId && loan.address === seen.address
         if (!same || loan.title !== seen.title || loan.windowId !== windowId) {
@@ -736,6 +755,7 @@ export function followBrowser() {
         // Resume is a wish to have it here.
         if (area === 'session' && changes[pausedKey]?.oldValue === true) claimed = true
         if (own.some(key => key in changes)) follow()
+        if (area === 'local' && 'settings' in changes) void tellLevel()
     })
     chrome.permissions.onAdded.addListener(follow)
     chrome.permissions.onRemoved.addListener(follow)

@@ -1,4 +1,5 @@
 import { lentTabRefusals } from '@postdot/core/assistant-browser'
+import { pageAutonomies } from '@postdot/core/page-actions'
 import { Type } from 'typebox'
 
 import type { AuthenticatedElysia } from '../../plugins/auth'
@@ -73,10 +74,13 @@ const reportSchema = Type.Object({
     ),
 })
 
+const autonomySchema = Type.Union(pageAutonomies.map(level => Type.Literal(level)))
+
 const pageSchema = Type.Object({
     url: Type.Union([Type.String({ maxLength: 4_096 }), Type.Null()]),
     title: Type.String({ maxLength: 300 }),
     claim: Type.Optional(Type.Boolean()),
+    autonomy: Type.Optional(autonomySchema),
 })
 
 const tabSchema = Type.Object({
@@ -166,7 +170,10 @@ export function registerLentTabRoutes<const Routes extends Record<string, unknow
             {
                 auth: true,
                 params: Type.Object({ id: Type.String({ maxLength: 64 }) }),
-                body: Type.Object({ report: Type.Optional(reportSchema) }),
+                body: Type.Object({
+                    report: Type.Optional(reportSchema),
+                    autonomy: Type.Optional(autonomySchema),
+                }),
                 response: {
                     200: Type.Object({
                         order: Type.Union([Type.Any(), Type.Null()]),
@@ -186,7 +193,8 @@ export function registerLentTabRoutes<const Routes extends Record<string, unknow
                     { userId: user.id, connectionId: apiKeyId },
                     params.id,
                     body.report,
-                    request.signal
+                    request.signal,
+                    body.autonomy
                 )
                 return (
                     next ??
@@ -197,6 +205,28 @@ export function registerLentTabRoutes<const Routes extends Record<string, unknow
                             : ended
                     )
                 )
+            }
+        )
+        .put(
+            '/api/assistant/lent-tab/:id/autonomy',
+            {
+                auth: true,
+                params: Type.Object({ id: Type.String({ maxLength: 64 }) }),
+                body: Type.Object({ autonomy: autonomySchema }),
+                response: {
+                    200: Type.Object({ autonomy: autonomySchema }),
+                    401: errorResponse,
+                    403: labsForbidden,
+                    410: errorResponse,
+                },
+                detail,
+            },
+            ({ user, apiKeyId, params, body, status }) => {
+                if (apiKeyId === undefined) return status(403, onlyExtension)
+                const holder = { userId: user.id, connectionId: apiKeyId }
+                return lentTabs.choose(holder, params.id, body.autonomy)
+                    ? { autonomy: body.autonomy }
+                    : status(410, ended)
             }
         )
         .delete(

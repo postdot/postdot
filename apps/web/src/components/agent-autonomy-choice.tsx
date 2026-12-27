@@ -1,4 +1,5 @@
 import {
+    isStudioAssistant,
     summarizeAutonomy,
     type ActedThrough,
     type AgentAutonomy,
@@ -46,7 +47,9 @@ function autonomyDescription(autonomy: AgentAutonomy): string {
 
 /** A person as history names them: alone, or with the agent that acted for them. */
 export function actedByLabel(person: string, via: ActedThrough | null | undefined): string {
-    return via == null ? person : m.activity_agent_for_person_label({ agent: via.name, person })
+    if (via == null) return person
+    const agent = isStudioAssistant(via) ? m.assistant_title() : via.name
+    return m.activity_agent_for_person_label({ agent, person })
 }
 
 function ChoiceRow({

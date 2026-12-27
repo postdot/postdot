@@ -104,6 +104,7 @@ import {
     lentTabOffPrompt,
     lentTabPrompt,
     lentTabTools,
+    readsOutside,
 } from './lent-tab-tools'
 import { AssistantMemoryError, type AssistantMemoryService } from './memory'
 import {
@@ -121,6 +122,7 @@ import {
     readAssistantMemoryUndo,
     runAssistantMemoryTool,
 } from './memory-tools'
+import { goesAlone, makesPublications, writtenInPanel } from './panel-level'
 import type { PostActionTransaction } from './post-action-transaction'
 import {
     assistantSystemPrompt,
@@ -1813,6 +1815,37 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                 return undefined
             }
         }
+        /** The level chosen in the panel, when that is where the person wrote; null anywhere else. */
+        async function panelLevel(newest: string | undefined, projectId: string) {
+            if (lentTabs === undefined || newest === undefined || !writtenInPanel(newest))
+                return null
+            return (await lentTabs.enabled()) ? lentTabs.autonomy(userId, projectId) : null
+        }
+        /** What this conversation read from outside since the person last wrote, and what it made. */
+        async function panelWork(context: Pi['chord']['BACKGROUND_CONTEXT']) {
+            let readOutside = false
+            let answered = false
+            const made: string[] = []
+            let cursor: unknown
+            for (;;) {
+                if (transcript === undefined) return { readOutside: true, made: '' }
+                const page = await transcript.entries({ order: 'descending' }, 200, cursor, context)
+                for (const entry of page.items) {
+                    const text = entryUserText(entry)
+                    // A choice pressed goes on with the request before it.
+                    if (text !== null && ownWords([text]).length > 0) answered = true
+                    for (const message of entry.model ?? []) {
+                        if (!isRecord(message) || message.role !== 'toolResult') continue
+                        const name = String(message.toolName)
+                        if (!answered && readsOutside(name)) readOutside = true
+                        if (makesPublications.has(name) && message.isError !== true)
+                            made.push(JSON.stringify(message.content))
+                    }
+                }
+                if (page.next === undefined) return { readOutside, made: made.join('\n') }
+                cursor = page.next
+            }
+        }
         const lentTabProjectLost =
             'Not done: the person can no longer reach the project of this conversation.'
         const lentTabToolDefinitions = lentTabTools
@@ -2574,7 +2607,11 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                         }
                         if (seen.risk === 'payment')
                             return { action: 'block', message: lentTabPaymentRefused }
-                        if (seen.risk === 'destructive' && asksToDestroy((await said())[0] ?? '')) {
+                        if (
+                            seen.risk === 'destructive' &&
+                            lentTabs.level(userId) !== 'each' &&
+                            asksToDestroy((await said())[0] ?? '')
+                        ) {
                             lentTabAsked.add(call.id)
                             return { action: 'pass' }
                         }
@@ -2699,6 +2736,8 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                             return undefined
                         }
                         const existing = await api.memo(APPROVAL_SNAPSHOT_MEMO, context)
+                        // Decided before a restart: it goes on, without a card.
+                        if (isApprovalSnapshot(existing) && 'alone' in existing) return undefined
                         if (isApprovalSnapshot(existing))
                             return waitForApproval(api, lib.Approval.key(call.id))
                         const client = await createAssistantApi(userId)
@@ -2714,7 +2753,13 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                             const userTexts = await storedUserTexts(api, context)
                             const trusted = trustedWriteProjects(userTexts)
                             const crossProject = !trusted.has(project.id)
-                            if (!spec.approval && !crossProject) {
+                            const level = await panelLevel(userTexts[0], project.id)
+                            if (
+                                !spec.approval &&
+                                !crossProject &&
+                                level !== 'each' &&
+                                (level === null || spec.name !== 'submit_for_approval')
+                            ) {
                                 return {
                                     arguments: {
                                         ...call.arguments,
@@ -2731,6 +2776,32 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                                 postActionTools.has(spec.name) && options.postActionTransaction
                                     ? await options.postActionTransaction(capture)
                                     : await capture()
+                            if (level !== null) {
+                                const work = await panelWork(context)
+                                // Read again at the last moment: the person may have changed it.
+                                const now = await panelLevel(userTexts[0], project.id)
+                                if (
+                                    now !== null &&
+                                    goesAlone({
+                                        level: now,
+                                        tool: spec.name,
+                                        said: ownWords(userTexts)[0] ?? '',
+                                        snapshot,
+                                        ...work,
+                                        now: client.api.now(),
+                                    })
+                                ) {
+                                    // Held to what was looked at here, as after a card.
+                                    await api.memo(
+                                        APPROVAL_SNAPSHOT_MEMO,
+                                        { ...snapshot, alone: true } as unknown as JsonValue,
+                                        context
+                                    )
+                                    return {
+                                        arguments: { ...call.arguments, project: project.id },
+                                    }
+                                }
+                            }
                             await api.memo(
                                 APPROVAL_SNAPSHOT_MEMO,
                                 snapshot as unknown as JsonValue,

@@ -3,6 +3,7 @@ import {
     postdotUserApiKeyConfigId,
     type PostdotAuth,
 } from '@postdot/auth'
+import { studioAssistantKeyName } from '@postdot/core'
 import type { AssistantPeopleStore } from '@postdot/db'
 
 import { metadataForProjectAccess } from '../access/api-key-routes'
@@ -24,7 +25,7 @@ function sameCapabilities(
 }
 
 /** The name people see in their API key list. */
-export const assistantApiKeyName = 'Studio assistant'
+export const assistantApiKeyName = studioAssistantKeyName
 
 /**
  * Each person's assistant acts through their own API key, named "Studio assistant": the same

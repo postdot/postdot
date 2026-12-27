@@ -1751,6 +1751,57 @@ export async function captureApprovalSnapshot(
                 ],
             }
         }
+        case 'add_post_comment':
+        case 'assign_post':
+        case 'set_post_campaign': {
+            const postId = await resolvePostId(api, project, input.post)
+            const { post } = await ok(
+                api,
+                'GET',
+                `/api/projects/${encode(project.id)}/posts/${encode(postId)}`
+            )
+            const title = isRecord(post) && typeof post.title === 'string' ? post.title : ''
+            const row = { ...newOrganizerTarget(title), id: postId }
+            if (name === 'add_post_comment')
+                return { project, ...cross, targets: [row], summaryLines: [String(input.body)] }
+            if (name === 'assign_post') {
+                if (input.assignee === null) return { project, ...cross, targets: [row] }
+                const wanted = String(input.assignee)
+                const found = await api.call('GET', `/api/projects/${encode(project.id)}/members`)
+                const member = records(isRecord(found.body) ? found.body.members : []).find(
+                    item => item.userId === wanted
+                )
+                return {
+                    project,
+                    ...cross,
+                    targets: [row],
+                    summaryLines: [typeof member?.name === 'string' ? member.name : wanted],
+                }
+            }
+            const wanted = requiredText(input.campaign, 'a campaign')
+            if (wanted.toLowerCase() === 'none') return { project, ...cross, targets: [row] }
+            const campaign = findOrganizerRecord(
+                await listCampaigns(api, project),
+                wanted,
+                'campaign'
+            )
+            return {
+                project,
+                ...cross,
+                targets: [organizerTarget(campaign)],
+                summaryLines: [title || postId],
+            }
+        }
+        case 'capture_idea': {
+            const text = requiredText(input.text, 'the idea')
+            const title = typeof input.title === 'string' ? input.title.trim() : ''
+            return {
+                project,
+                ...cross,
+                targets: [newOrganizerTarget(title || text.slice(0, 80))],
+                ...(title === '' ? {} : { summaryLines: [text] }),
+            }
+        }
         default: {
             const design = await designApprovalSnapshot(name, input, api, project)
             if (design !== null) return { project, ...cross, ...design }
