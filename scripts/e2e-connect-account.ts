@@ -1,7 +1,7 @@
 import { blueskyPublisherConnectionPolicy } from '../apps/api/src/providers/bluesky/connection-policy'
-import { quoteProfile as blueskyProfile } from '../apps/api/src/providers/bluesky/quote'
 import { mastodonPublisherConnectionPolicy } from '../apps/api/src/providers/mastodon/connection-policy'
 import { quoteProfile as mastodonProfile } from '../apps/api/src/providers/mastodon/quote'
+import { blueskyGalleryChannelProfile as blueskyProfile } from '../packages/bluesky/src'
 import {
     closeDatabase,
     createDatabase,
