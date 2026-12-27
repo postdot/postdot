@@ -1254,8 +1254,8 @@ test.describe('on a touch screen', () => {
             await expect(field).toBeFocused()
 
             // A touch keyboard replaces the whole word when it corrects it.
-            await field.fill(' helo')
-            await field.fill(' hello')
+            await field.fill(' word')
+            await field.fill(' world')
             await field.press('Enter')
 
             const written = () =>
@@ -1266,7 +1266,7 @@ test.describe('on a touch screen', () => {
                           ? [m.key]
                           : []
                 )
-            await expect.poll(written).toEqual(['helo', 'Backspace', 'lo', 'Enter'])
+            await expect.poll(written).toEqual(['word', 'Backspace', 'ld', 'Enter'])
             if (process.env.POSTDOT_ASSISTANT_SCREENSHOTS)
                 await page.screenshot({
                     path: `${process.env.POSTDOT_ASSISTANT_SCREENSHOTS}/browser-keyboard.png`,
