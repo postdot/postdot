@@ -6,14 +6,16 @@ const tracer = trace.getTracer('postdot-http-client')
  * Runs an outgoing HTTP call inside an OpenTelemetry client span. Without a registered
  * tracer provider (export off) the API's no-op tracer makes this a near-free call.
  *
- * Only the method, host and path are recorded: never the query string, headers, body or
- * credentials. No `traceparent` header is sent, so platforms and webhook receivers never
- * see Postdot's trace identifiers.
+ * Safe by default: only the method and host (`server.address`) are recorded — never the
+ * path (which may carry a webhook secret, bot token, or custom HTTP path secret), query
+ * string, headers, body, or credentials. No `traceparent` header is sent, so platforms
+ * and webhook receivers never see Postdot's trace identifiers.
  */
 export function withHttpClientSpan<T extends { readonly status: number }>(
     method: string,
     url: URL,
-    run: () => Promise<T>
+    run: () => Promise<T>,
+    options?: { readonly safePath?: string }
 ): Promise<T> {
     return tracer.startActiveSpan(
         `${method} ${url.hostname}`,
@@ -22,7 +24,7 @@ export function withHttpClientSpan<T extends { readonly status: number }>(
             attributes: {
                 'http.request.method': method,
                 'server.address': url.hostname,
-                'url.path': url.pathname,
+                ...(options?.safePath === undefined ? {} : { 'url.path': options.safePath }),
             },
         },
         async span => {

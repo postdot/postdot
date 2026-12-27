@@ -347,8 +347,8 @@
         {
             "name": "nodemailer",
             "from": "10.6.11",
-            "to": "11.4.0",
-            "reason": "v11 refuses malformed addresses that v10 repaired: an installation whose saved sender is one would stop sending every email, password resets included, so the settings must check the sender first. 11.4.0 came out on 2026-12-26, the sixth 11.x release since 22 December. 10.6.11 has the address fixes, and the connection URL flaw fixed in 11.3.1 (GHSA-7pv9-32cg-2c45) does not apply: Postdot never passes a URL."
+            "to": "11.4.1",
+            "reason": "v11 refuses malformed addresses that v10 repaired: an installation whose saved sender is one would stop sending every email, password resets included, so the settings must check the sender first. 11.4.1 came out on 2026-12-27, the tenth 11.x release, and corrects how addresses are read once more. 10.6.11 has the address fixes, and the connection URL flaw fixed in 11.3.1 (GHSA-7pv9-32cg-2c45) does not apply: Postdot never passes a URL."
         },
         {
             "name": "openapi-types",

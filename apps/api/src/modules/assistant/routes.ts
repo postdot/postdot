@@ -41,6 +41,8 @@ export interface AssistantRoutesOptions {
     readonly transcription?: { current(): TranscriptionConfig | undefined }
     /** Replaces the network call to the transcription model in tests. */
     readonly transcriptionFetch?: typeof fetch
+    /** When true, this cookie-authenticated person must set up two-factor first. */
+    readonly requiresTwoFactorSetup?: (userId: string) => Promise<boolean>
 }
 
 const hidden = { detail: { hide: true } }
@@ -77,6 +79,12 @@ export function createAssistantRoutes(options: AssistantRoutesOptions) {
     ): Promise<Response | object> {
         const userId = await assistantUserId(auth, request)
         if (userId === null) return assistantUnauthorized()
+        if (await options.requiresTwoFactorSetup?.(userId))
+            return problem(
+                403,
+                'two_factor_setup_required',
+                'Two-factor authentication must be set up before accessing Postdot'
+            )
         const runtime = current()
         if (runtime === undefined) return unavailable()
         if (!runtime.healthy()) return assistantUnavailable('runtime_unavailable')
@@ -120,6 +128,12 @@ export function createAssistantRoutes(options: AssistantRoutesOptions) {
         .get('/api/assistant', hidden, async ({ request }) => {
             const userId = await assistantUserId(auth, request)
             if (userId === null) return assistantUnauthorized()
+            if (await options.requiresTwoFactorSetup?.(userId))
+                return problem(
+                    403,
+                    'two_factor_setup_required',
+                    'Two-factor authentication must be set up before accessing Postdot'
+                )
             const runtime = current()
             if (runtime === undefined)
                 return options.configured?.()
@@ -419,7 +433,12 @@ export function createAssistantRoutes(options: AssistantRoutesOptions) {
                         // signing out, a revoked session or a ban also ends an open stream.
                         const beat = async () => {
                             const current = await assistantUserId(auth, request).catch(() => null)
-                            if (current === userId) write(heartbeatFrame)
+                            const twoFactorPending =
+                                current === userId &&
+                                (await options
+                                    .requiresTwoFactorSetup?.(userId)
+                                    .catch(() => true)) === true
+                            if (current === userId && !twoFactorPending) write(heartbeatFrame)
                             else close()
                         }
                         heartbeat = setInterval(() => void beat(), heartbeatMs)

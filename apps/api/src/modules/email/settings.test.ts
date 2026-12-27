@@ -50,12 +50,13 @@ it('encrypts settings, preserves or removes passwords explicitly, and reloads wi
         await service.save({
             ...initial,
             enabled: true,
-            host: 'second.example.test',
+            host: 'smtp.example.test',
+            port: 465,
             username: 'mailer',
         })
         expect(service.current()?.password).toBe('FAKE_SMTP_SECRET_355')
         await service.test('admin@example.test')
-        expect(sent[0]?.host).toBe('second.example.test')
+        expect(sent[0]?.host).toBe('smtp.example.test')
         expect(sent[0]?.message.to).toBe('admin@example.test')
         await service.save({ ...initial, enabled: false, username: '', password: null })
         expect(service.current()).toBeUndefined()
@@ -196,6 +197,42 @@ it('blocks all SMTP delivery during recovery without contacting the transport', 
         held = false
         await service.test('admin@example.test')
         expect(sends).toBe(1)
+    } finally {
+        await closeTestDatabase(database)
+    }
+})
+
+it('does not reuse the stored SMTP password when the host changes', async () => {
+    const database = (await openTestDatabase()).database
+    try {
+        const service = await createEmailSettingsService({
+            store: createInstallationEmailSettingsStore(
+                database,
+                createSecretCipher({
+                    domain: 'postdot.installation-email',
+                    keyId: 'test',
+                    key: new Uint8Array(32).fill(7),
+                })
+            ),
+            initial: {
+                host: 'smtp.original.test',
+                port: 587,
+                secure: false,
+                from: 'sender@example.test',
+                username: 'postdot',
+                password: 'super-secret-smtp-password',
+            },
+        })
+        await expect(
+            service.save({
+                enabled: true,
+                host: 'smtp.other.test',
+                port: 587,
+                secure: false,
+                from: 'sender@example.test',
+                username: 'postdot',
+            })
+        ).rejects.toThrow()
     } finally {
         await closeTestDatabase(database)
     }

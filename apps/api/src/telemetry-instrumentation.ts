@@ -19,6 +19,8 @@ const tokenPathPrefixes = [
     '/api/media/public/',
     '/api/access/invitations/',
     '/api/auth/reset-password/',
+    '/api/project-exports/',
+    '/api/settings/backups/downloads/',
     '/review/',
     '/share/',
     '/connect/',

@@ -179,6 +179,10 @@ export function UploadSheet({
     )
 }
 
+/** The server compares the two addresses the same way. */
+const sameAddress = (one: string, other: string) =>
+    one.replace(/\/$/, '').toLowerCase() === other.replace(/\/$/, '').toLowerCase()
+
 export function BucketSheet({
     bucket,
     confirmation,
@@ -207,10 +211,15 @@ export function BucketSheet({
         ltr: true,
         onChangeText: (typed: string) => setForm(now => ({ ...now, [key]: typed.trim() })),
     })
+    // The saved secret belongs to one address and one access key.
+    const keepsSecret =
+        bucket?.hasSecret === true &&
+        sameAddress(form.endpoint, bucket.endpoint) &&
+        form.accessKeyId === bucket.accessKeyId
     const complete =
         form.bucket !== '' &&
         form.accessKeyId !== '' &&
-        (form.secretAccessKey !== '' || bucket?.hasSecret === true) &&
+        (form.secretAccessKey !== '' || keepsSecret) &&
         (confirmation !== 'password' || password !== '')
     return (
         <SubPage
@@ -248,7 +257,7 @@ export function BucketSheet({
                             setForm(now => ({ ...now, secretAccessKey: typed.trim() }))
                         }
                     />
-                    {bucket?.hasSecret === true ? (
+                    {keepsSecret ? (
                         <MutedText>{say('backups_bucket_secret_saved')}</MutedText>
                     ) : null}
                 </View>

@@ -10,6 +10,180 @@ installation before you upgrade. The [stability page](/docs/stability) explains 
 each version number promises and how we test upgrades. So far, we've shipped about
 one release a week.
 
+## 0.14.0
+
+[GitHub Release and installation files](https://github.com/postdot/postdot/releases/tag/v0.14.0)
+
+- Released: December 27, 2026
+- Image: `ghcr.io/postdot/postdot:0.14.0`
+- Manifest digest: `sha256:a9504cec275e5a41e40f90bebd291b4e4be39d743cd910000cd8ef5c8ff9ee01`
+- Platforms: Linux AMD64 and ARM64, with verified anonymous registry access.
+- Studio archive: `postdot-studio-0.14.0.tar.gz`, listed in `SHA256SUMS`.
+- Android app: `postdot-android-0.14.0.apk`, with its own `.sha256` file.
+- [Matching source](https://github.com/postdot/postdot/tree/a810830aaf5ea2e8b9447dc605341e5be788cfd5).
+- [Publication and native acceptance](https://github.com/postdot/postdot/actions/runs/52067251086).
+- [Source integration CI](https://github.com/postdot/postdot/actions/runs/52064916317).
+
+With this release you choose how far each agent may go and read in the history which one acted. A
+planned post that is too late waits for you, the Assistant can work in your own browser, and the phone
+app covers what was still left to Studio.
+
+### Upgrade from 0.13.0
+
+**Before you upgrade, check your scripts that create API keys.** A key created without a level or a list
+of actions now prepares drafts and asks for approval. It used to receive every right. A script that
+publishes with such a key must ask for it: `"autonomy": "full"` in the API,
+`postdot api-keys create --autonomy full` in the CLI. Keys that already exist do not change.
+
+Back up the database and media and preserve your deployment secrets. This release applies five
+migrations, `0109` to `0113`, on start:
+
+- `0109` adds an index that makes Planning faster.
+- `0110` adds the name of the agent that acted to the history, approval requests and team comments.
+- `0111` adds the limit for late posts to projects.
+- `0112` and `0113` allow the new providers of the Assistant. They rebuild the table of its
+  connections on SQLite, with its rows.
+
+Upgrading from 0.12.0 applies migrations `0102` to `0113`, and from 0.11.1 or 0.11.0 `0099` to `0113`.
+
+What else changes for people and clients:
+
+- **A planned post that is more than 6 hours late no longer leaves by itself**, in existing projects
+  too. It gets the state `failed`, appears in **Needs you** as **Too late**, and waits. Change the limit or
+  choose **Always publish** in the [project policy](/docs/projects#late-posts).
+- **An agent no longer decides a request of its own person.** A key cannot approve what that person or
+  another of their keys submitted. The person decides it, signed in to Postdot.
+- **If you use the Assistant's browser, update its service too.** Rebuild `postdot-browser` from the
+  source of this release, as the [browser service guide](/docs/browser-service#update-the-service) shows.
+  The live page keeps flickering until you do.
+- `postdot settings browser-access --json` prints `browserAccess` alone, without the other Labs settings.
+- `postdot doctor` tells what the key itself may do, not what its owner may do.
+
+Packages shipped with this release: `@postdot/cli` `0.14.0` and
+`@postdot/n8n-nodes-postdot` `0.1.1`.
+
+### Agents
+
+- Three levels for a key or a connected agent: **Drafts only**, **Prepares and asks**, or **Plans and
+  publishes**. Administration is a separate choice, off at first. A refused request names the missing
+  right ([#804](https://github.com/postdot/postdot/pull/804)).
+- The history says who acted for whom, such as "Claude, for Hakim", in Studio, the phone app, the API, the
+  CLI and MCP. Older entries stay as they were, and nothing is added to what you publish
+  ([#804](https://github.com/postdot/postdot/pull/804)).
+- You can approve what your own agent submitted, unless your posts need somebody else's approval
+  ([#804](https://github.com/postdot/postdot/pull/804)).
+
+### Late posts
+
+- After a server was off, planned posts still leave up to 6 hours after their time. Later, you publish
+  now, choose a new time or cancel. The limit goes from 5 minutes to 30 days
+  ([#805](https://github.com/postdot/postdot/pull/805),
+  [#810](https://github.com/postdot/postdot/pull/810)).
+- A repeating post goes on with its next date. A retry already under way is not cut
+  ([#805](https://github.com/postdot/postdot/pull/805)).
+
+### The Assistant in your own browser
+
+- **Labs:** a [browser extension](/docs/browser-extension) keeps Studio beside the page you are on. The
+  Assistant reads that page, writes and publishes there as you
+  ([#806](https://github.com/postdot/postdot/pull/806),
+  [#809](https://github.com/postdot/postdot/pull/809),
+  [#815](https://github.com/postdot/postdot/pull/815),
+  [#820](https://github.com/postdot/postdot/pull/820)).
+- You choose the sites, and one of three levels: everything you ask, asks before publishing or sending, or
+  asks before each action. The level also holds for what it does in Postdot from the panel. It never pays
+  and never fills in passwords ([#809](https://github.com/postdot/postdot/pull/809),
+  [#825](https://github.com/postdot/postdot/pull/825)).
+- X and LinkedIn are off until you turn each one on, because their rules forbid automated actions.
+- It works in Chrome and other Chromium browsers, Firefox 140 or later, Zen and LibreWolf. It is in no store
+  yet: the [guide](/docs/browser-extension#install-it) shows how to build and load it.
+
+### Assistant
+
+- Eleven more connections for models: DeepSeek, Groq, Kimi, Meta, MiniMax, Mistral, OpenCode Go, OpenCode
+  Models, Vercel AI Gateway, xAI and Z.ai. The [guide](/docs/assistant-setup) says which key each one takes
+  ([#807](https://github.com/postdot/postdot/pull/807),
+  [#808](https://github.com/postdot/postdot/pull/808),
+  [#817](https://github.com/postdot/postdot/pull/817)).
+- It corrects the text of a draft or a scheduled post, and writes a different text for each channel
+  ([#799](https://github.com/postdot/postdot/pull/799)).
+- When a model does not answer, Studio and the app say why: a wrong key, an empty balance or a daily limit
+  ([#811](https://github.com/postdot/postdot/pull/811),
+  [#817](https://github.com/postdot/postdot/pull/817)).
+- Its browser on the server takes less memory and serves six people at once instead of four
+  ([#788](https://github.com/postdot/postdot/pull/788)).
+- **Fixed:** the live page of that browser no longer flickers or moves out of place while it rests
+  ([#822](https://github.com/postdot/postdot/pull/822)).
+
+### Postdot on your phone
+
+- Sign in with a passkey or single sign-on, and recover a password
+  ([#776](https://github.com/postdot/postdot/pull/776)).
+- Accept an invitation, create the first account of a new installation, or create a workspace
+  ([#777](https://github.com/postdot/postdot/pull/777)).
+- The full performance report, project archives, error reporting and exact path points in the image editor
+  ([#778](https://github.com/postdot/postdot/pull/778)).
+- The Assistant's browser, live, with your hands on it when you take control
+  ([#789](https://github.com/postdot/postdot/pull/789)).
+- In a conversation, the model sits beside your message. The page of models stays open while you choose one
+  and how much it reasons ([#827](https://github.com/postdot/postdot/pull/827)).
+- A post that waits for approval is approved on its own page, and a channel whose access ended offers to
+  reconnect ([#812](https://github.com/postdot/postdot/pull/812),
+  [#818](https://github.com/postdot/postdot/pull/818)).
+- **Fixed:** **Edit image** in Media opens the editor ([#821](https://github.com/postdot/postdot/pull/821)).
+
+### Studio and publishing
+
+- Planning opens faster on large installations: with 20,000 posts, a month took 0.4 seconds instead of 2.9
+  on PostgreSQL ([#796](https://github.com/postdot/postdot/pull/796)).
+- The list of models stays open after a choice, with the reasoning on one line below
+  ([#827](https://github.com/postdot/postdot/pull/827)).
+- Studio can be used from the keyboard, with clearer focus, contrast and words for screen readers
+  ([#791](https://github.com/postdot/postdot/pull/791)).
+- Custom HTTP, Ghost and Matrix accept a server address with a path
+  ([#781](https://github.com/postdot/postdot/pull/781)).
+- The wording was reviewed in the 20 other languages of Studio
+  ([#783](https://github.com/postdot/postdot/pull/783),
+  [#784](https://github.com/postdot/postdot/pull/784),
+  [#785](https://github.com/postdot/postdot/pull/785)).
+- **Fixed:** a post for X with photos and a GIF leaves the GIF out, since X takes one or the other
+  ([#823](https://github.com/postdot/postdot/pull/823)).
+- **Fixed:** a project imported from an archive had no owner, so nobody could open it. Projects imported
+  before this release are not repaired: import the archive again
+  ([#778](https://github.com/postdot/postdot/pull/778)).
+- **Fixed:** a refused bulk edit no longer leaves part of its changes, and automations and daily backups run
+  once when the clocks change ([#793](https://github.com/postdot/postdot/pull/793),
+  [#795](https://github.com/postdot/postdot/pull/795)).
+- **Fixed:** a backup no longer asks for a tenth of a large disk to be free, and the server waits for
+  PostgreSQL to answer when both start together ([#780](https://github.com/postdot/postdot/pull/780)).
+
+### Sessions, keys and secrets
+
+- Session and key rules are applied the same way everywhere: after a password reset, which signs out every
+  device, after a member is disabled, when two-factor authentication is required, and on pages that stay open.
+- The health of connections and the list of API keys follow the projects of the person or key that asks.
+  Changing the mail server or the backup bucket asks for its password or secret again.
+- Traces no longer contain the path of outgoing requests, download links are hidden in them, and the checks of
+  outgoing addresses are stricter. The Assistant's browser on the server opens only ports 80 and 443.
+
+### Not tried
+
+- The phone app on an iPhone. The Android app was tried on an emulator, and only looked at on a phone.
+- Publishing with real accounts on most networks, X with photos and a GIF among them. Those paths follow the
+  documentation of each network and are tested against local servers.
+- A real conversation with DeepSeek, Groq, Kimi, MiniMax, Vercel AI Gateway, xAI and Z.ai, for want of a key.
+- The extension on X or LinkedIn with a signed-in account.
+
+### Known issue
+
+- Zod 3 copies remain under `@atproto/*` and under `@n8n/*` in `integrations/`, affected by
+  [GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5): an oversized input
+  can exhaust memory. Only an authenticated client or a server you connect can send one. Tracked
+  in [#78](https://github.com/postdot/postdot/issues/78).
+- The phone app carries advisories of `css-what` and `domutils` through `react-native-svg`. They
+  concern deeply nested or hostile documents. The server uses a fixed `domutils`. Tracked in
+  [#78](https://github.com/postdot/postdot/issues/78).
+
 ## 0.13.0
 
 [GitHub Release and installation files](https://github.com/postdot/postdot/releases/tag/v0.13.0)

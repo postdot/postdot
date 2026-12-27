@@ -60,7 +60,7 @@ The shared report only says "on" or "off", never the address.
 - One span per background delivery: `postdot.publication.deliver`,
   `postdot.webhook.deliver` and `postdot.email.send`.
 - One span per call to a platform or webhook receiver, as a child of the delivery or
-  request that made it, with the method, host, path and status.
+  request that made it, with the method, host and status.
 
 **Logs**
 

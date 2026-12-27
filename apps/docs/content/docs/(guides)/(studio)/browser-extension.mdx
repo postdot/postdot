@@ -1,0 +1,118 @@
+---
+title: Browser extension
+description: Keep Studio beside the page you are on, and let the Assistant write and act there as you.
+---
+
+{/* cspell:ignore librewolf LibreWolf */}
+
+The extension opens your own Studio in a panel beside any page, on the Assistant. Ask it to answer
+a message, fill in a form or publish on a site that Postdot does not connect to: it reads the page in front
+of you and does it there, signed in as you.
+
+It works in Chrome, Edge, Brave and other Chromium browsers, in Firefox 140 or later, and in Zen and LibreWolf.
+It talks only to your Postdot server.
+
+## Before you start
+
+- Your server runs Postdot 0.14 or later and serves Studio itself. Studio on
+  [static hosting](/docs/cloudflare-studio) cannot open in the panel.
+- The [Assistant is set up](/docs/assistant-setup) with a model that can use tools.
+- An installation administrator turned on **Assistant in your own tab** in **Settings → Installation →
+  General → Labs**. It is a [Labs](/docs/stability) feature and starts off.
+- Your installation runs one Postdot server process. With several, working on pages stays off.
+
+## Install it
+
+The extension is not in the Chrome Web Store or on Firefox Add-ons yet. For now you build it from the source,
+which needs [Git](https://git-scm.com) and [Bun](https://bun.sh). Use the tag of the version your server runs:
+
+```sh
+git clone --depth 1 --branch v0.14.0 https://github.com/postdot/postdot.git
+cd postdot
+bun install
+```
+
+**Chrome, Edge, Brave and other Chromium browsers**
+
+1. Run `bun run --cwd apps/extension build`.
+2. Open `chrome://extensions` and turn on **Developer mode**.
+3. Choose **Load unpacked** and pick the folder `apps/extension/dist`.
+
+**Firefox, Zen and LibreWolf**
+
+1. Run `bun run --cwd apps/extension build:firefox`.
+2. Open `about:debugging#/runtime/this-firefox`.
+3. Choose **Load Temporary Add-on** and pick `apps/extension/dist-firefox/manifest.json`.
+
+These browsers forget a temporary add-on when they close: load it again the next time.
+
+To update the extension, build it again from the new tag, then reload it on the same page of your browser.
+
+## Connect it
+
+1. Press the Postdot icon. The panel opens.
+2. Enter the address where you open Studio.
+3. Under **Where may the Assistant work?**, choose **Every site** or **Only the sites I choose**.
+4. Press **Connect**, accept the question of your browser, then approve in the Postdot window that opens and choose the projects.
+
+No password is typed in the extension. The connection appears in **Settings → API keys** under
+**Connected agents**, where you can revoke it. **Disconnect**, in the menu of the panel, ends it too.
+
+## Ask for something
+
+While the panel is open, the Assistant sees the page in front of you. "Answer this message and say we open on
+Monday" is enough. It works in its own tab, opens another site beside it, and says what it saw change on
+the page. When nothing confirms that a text was saved or sent, it tells you so.
+
+**Stop**, in the bar above Studio, ends the answer and its hold on the page at once. **Resume** gives the page back.
+
+Right-click a page, a selection or a picture for two more entries: **Ask the Assistant about this** and
+**New post from this**. Nothing is sent or saved before you do it.
+
+## Choose how far it goes
+
+The menu of the bar has three levels. You can change them at any moment, even during an answer.
+
+| Level                                 | What waits for your approval                                    |
+| ------------------------------------- | --------------------------------------------------------------- |
+| **Everything you ask**                | Nothing you asked for, publishing included. This is the default |
+| **Asks before publishing or sending** | Whatever could publish or send, so every control of a page      |
+| **Asks before each action**           | Everything except reading                                       |
+
+The level holds for what the Assistant does on pages, and for what it does in Postdot from the panel: writing,
+planning, publishing, editing and deleting. Your role, the approvals your project requires and its rules still apply.
+Conversations outside the panel do not change.
+
+At every level:
+
+- It asks before it deletes something, closes an account or changes a password on a page, unless your own message asks for it.
+- It asks before it opens an address that neither you nor the page gave, or writes on a site it reached through a page.
+- In Postdot, it asks before it approves or rejects somebody's post, makes a review link, or spends money.
+- It never pays, and never reads or fills in passwords, codes and card numbers. You do that part.
+
+A page can contain text that tries to give orders to the Assistant. That text is never treated as your request, and
+the rules above hold even if a model follows it. A model that does could still write something you did not ask
+for on the site in front. Choose a stricter level on sites where that matters.
+
+## X and LinkedIn
+
+Both are off until you turn each one on. Their rules forbid automated actions and they may suspend your account.
+Open the site, read the warning in the bar, and press **Work on X anyway** if you accept that risk. To
+publish on them without it, [connect the account](/docs/channels) to Postdot.
+
+## What it cannot do
+
+- Read or act inside a frame of a page, such as an embedded form. It tells you how many there are.
+- Work in a PDF or on the pages your browser keeps for itself, such as its settings.
+- Act in your own Postdot pages, where it could approve its own requests.
+- Work in shared conversations, scheduled posts and automations.
+- Work in two browsers at once. **Bring it here** moves it to the browser you are using.
+
+In Firefox and its relatives, clicks come from a script, and some sites ignore them. In Chromium the browser makes
+them, and shows a notice while the Assistant works.
+
+## What leaves your browser
+
+The text and address of the pages the Assistant reads, and a picture when it needs one, go to your Postdot server and
+to the AI model it uses. Nothing goes to the makers of Postdot. Once a conversation has used your browser, it can no
+longer read other web pages from the server or open the server's [browser](/docs/browser). Start a new conversation for that.

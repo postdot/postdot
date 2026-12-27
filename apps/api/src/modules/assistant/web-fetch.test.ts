@@ -214,6 +214,22 @@ describe('web_fetch only reaches public addresses', () => {
         expect(redirect.connections).toHaveLength(1)
     })
 
+    test('refuses the installation own origin with a trailing DNS dot', async () => {
+        const fake = network({
+            'https://postdot.example.org./api/instance/status': { body: article },
+        })
+        expect(
+            (
+                await failure(
+                    fetcher(fake, ['https://postdot.example.org']).fetch(
+                        'https://postdot.example.org./api/instance/status'
+                    )
+                )
+            ).code
+        ).toBe('blocked')
+        expect(fake.connections).toEqual([])
+    })
+
     test('rejects other schemes, credentials and non-standard ports before any lookup', async () => {
         const fake = network({})
         for (const address of [

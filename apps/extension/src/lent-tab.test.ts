@@ -212,6 +212,7 @@ test('works everywhere but where the person said no, or never decided', () => {
     expect(closed('https://forum.example/')).toBeNull()
     expect(closed('about:config')).toBe('nothing')
     expect(closed(`${origin}/dashboard`)).toBe('postdot')
+    expect(closed(`${origin.replace(/(:\d+)?$/, '.$1')}/dashboard`)).toBe('postdot')
     expect(closed('https://studio.example.com:8443/')).toBe('postdot')
     expect(closed('https://x.com/home')).toBe('network')
     expect(closed('https://x.com/home', { networks: ['x'] })).toBeNull()

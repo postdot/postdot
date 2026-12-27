@@ -476,7 +476,14 @@ export function createBackupService(options: BackupServiceOptions) {
         async saveBucket(input: BackupBucketInput, actor: InstallationEventActor): Promise<void> {
             requireFolder()
             await openBucket()
-            const secretAccessKey = input.secretAccessKey ?? bucket?.settings.secretAccessKey
+            const saved = bucket?.settings
+            const sameDestination =
+                saved !== undefined &&
+                saved.endpoint.replace(/\/$/, '').toLowerCase() ===
+                    input.endpoint.replace(/\/$/, '').toLowerCase() &&
+                saved.accessKeyId === input.accessKeyId
+            const secretAccessKey =
+                input.secretAccessKey ?? (sameDestination ? saved.secretAccessKey : undefined)
             const settings = { ...input, secretAccessKey }
             if (!Value.Check(backupBucketSchema, settings))
                 throw new BackupRefusedError('invalid', 'The bucket settings are incomplete')

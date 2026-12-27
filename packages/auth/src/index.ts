@@ -562,6 +562,7 @@ export function createAuth(
         },
         emailAndPassword: {
             enabled: true,
+            revokeSessionsOnPasswordReset: true,
             minPasswordLength: postdotPasswordPolicy.minimumLength,
             maxPasswordLength: postdotPasswordPolicy.maximumLength,
             ...(sendPasswordResetEmail === undefined

@@ -1,6 +1,6 @@
 import type { PostdotAuth } from '@postdot/auth'
 import { apiKeyClientName } from '@postdot/core'
-import type { ApiKeyUsageStore, OAuthStore } from '@postdot/db'
+import type { AccessStore, ApiKeyUsageStore, OAuthStore } from '@postdot/db'
 
 import {
     createUserApiKeyAuthenticator,
@@ -71,6 +71,8 @@ export function createOAuthTokenAuthenticator(
 export interface AgentTokenAuthenticatorOptions extends UserApiKeyAuthenticatorOptions {
     readonly auth: PostdotAuth
     readonly oauth: OAuthStore
+    /** When provided, tokens belonging to a disabled installation member are rejected. */
+    readonly access?: Pick<AccessStore, 'getInstanceMembership'>
 }
 
 /** One authenticator for Bearer tokens: OAuth grants first by prefix, then API keys. */
@@ -85,8 +87,15 @@ export function createAgentTokenAuthenticator(options: AgentTokenAuthenticatorOp
             readonly viaMcp?: boolean
         } = {}
     ): Promise<AuthenticatedUserApiKey | null> => {
-        if (token.startsWith(oauthAccessTokenPrefix)) return oauthAuthenticate(token, context)
-        return apiKeyAuthenticate(token, context)
+        const authenticated = token.startsWith(oauthAccessTokenPrefix)
+            ? await oauthAuthenticate(token, context)
+            : await apiKeyAuthenticate(token, context)
+        if (authenticated === null) return null
+        if (options.access !== undefined) {
+            const membership = await options.access.getInstanceMembership(authenticated.ownerUserId)
+            if (membership !== null && membership.state !== 'enabled') return null
+        }
+        return authenticated
     }
 }
 

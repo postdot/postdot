@@ -657,7 +657,7 @@ export function createPageActions() {
         if (
             approved === true &&
             expectedLabel !== undefined &&
-            expectedLabel !== effect.targetLabel
+            expectedLabel !== (effect.targetLabel ?? '')
         )
             throw new Refusal('changed')
         if (needsCard(order, effect) && approved !== true) throw new Refusal('needs_approval')

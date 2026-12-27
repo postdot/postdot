@@ -39,9 +39,11 @@ Android sẽ hỏi một lần xem trình duyệt có được phép cài ứng 
 
 ### Kết nối tới Postdot của bạn
 
-Nhập địa chỉ bản cài đặt, chẳng hạn `postdot.example.com`, rồi đăng nhập bằng email và mật khẩu, hoặc bằng [khóa API cá nhân](/vi/docs/reference/authentication#use-an-api-key). Sau đó chọn một dự án. Nếu tài khoản bật xác thực hai yếu tố, ứng dụng sẽ hỏi mã sau khi nhập mật khẩu.
+Nhập địa chỉ bản cài đặt, chẳng hạn `postdot.example.com`, rồi đăng nhập bằng email và mật khẩu. Nếu tài khoản bật xác thực hai yếu tố, ứng dụng sẽ hỏi mã sau khi nhập mật khẩu. **Quên mật khẩu?** gửi cho bạn liên kết đặt lại.
 
-Nên dùng mật khẩu thay cho khóa API: Assistant và tính năng hỗ trợ viết chỉ hoạt động đầy đủ khi đăng nhập bằng tài khoản.
+Bạn cũng có thể dùng khóa truy cập, hoặc tài khoản công ty nếu quản trị viên đã thiết lập [đăng nhập một lần](/vi/docs/sign-in-and-security). Cả hai đều mở trình duyệt: khóa truy cập gắn với địa chỉ bản cài đặt của bạn, và chỉ trình duyệt mới dùng được khóa ở đó. Hãy đăng nhập trên trang đó, trang sẽ đưa bạn trở lại ứng dụng.
+
+[Khóa API cá nhân](/vi/docs/reference/authentication#use-an-api-key) cũng dùng được, nhưng Assistant và tính năng hỗ trợ viết cần tài khoản đã đăng nhập.
 
 </Step>
 </Steps>
@@ -49,6 +51,14 @@ Nên dùng mật khẩu thay cho khóa API: Assistant và tính năng hỗ trợ
 Để cập nhật, hãy cài tệp APK của bản phát hành tiếp theo đè lên ứng dụng. Bạn vẫn giữ trạng thái đăng nhập, và các bản nháp chưa gửi vẫn nằm trên điện thoại.
 
 Địa chỉ `http://` chỉ hoạt động trong mạng nội bộ của bạn, và ứng dụng sẽ báo rằng kết nối không được mã hóa. Nếu máy chủ dùng chứng chỉ từ tổ chức cấp phát riêng, hãy thêm chứng chỉ đó vào điện thoại trước.
+
+## Tham gia một nhóm, hoặc lập nhóm mới
+
+**Bạn nhận được lời mời.** Mở liên kết trên điện thoại và chọn **Tiếp tục trong ứng dụng**, hoặc dán liên kết vào chỗ ứng dụng hỏi địa chỉ máy chủ. Nếu đã đăng nhập, hãy chia sẻ liên kết tới Postdot hoặc chọn **Chấp nhận lời mời** trong menu của **Thêm → Không gian làm việc**. Không có gì được chấp nhận trước khi bạn nhấn nút bên dưới tên máy chủ và tài khoản của bạn.
+
+**Bản cài đặt của bạn còn mới.** Ứng dụng đề nghị tạo tài khoản đầu tiên, tài khoản này trở thành quản trị viên. Nhập token khởi tạo nếu được hỏi, hoặc dán liên kết thiết lập mà trình cài đặt đã in ra. Sau đó tạo dự án đầu tiên.
+
+**Bạn cần thêm một không gian làm việc.** Mở **Thêm → Không gian làm việc**, rồi menu ở trên cùng, và chọn **Tạo không gian làm việc**.
 
 ## Làm quen giao diện
 
@@ -88,18 +98,11 @@ Bản thân Studio cũng có thể được cài từ Chrome hoặc Edge trên m
 
 Studio đã cài sẽ mở trong cửa sổ riêng và xuất hiện trong danh sách chia sẻ của hệ thống. Chia sẻ liên kết, văn bản, ảnh hoặc video tới **Postdot**, chọn dự án nếu có nhiều dự án, rồi chọn **Bài đăng mới** hoặc **Ý tưởng mới**. Tệp chỉ được thêm vào thư viện phương tiện của dự án khi bạn chọn, và không có gì bị đăng đi. Nội dung chia sẻ chưa dùng sẽ lưu trên thiết bị trong một ngày để bạn đăng nhập trước. Safari và Firefox không hỗ trợ trang web làm đích chia sẻ.
 
-## Những gì vẫn ở trong Studio
+## Khi nào trình duyệt mở ra
 
-Ứng dụng cũng có phần cài đặt của dự án, của không gian làm việc và, với quản trị viên, của bản cài đặt. Một vài việc vẫn cần Studio trong trình duyệt:
+Trình duyệt của Assistant, nếu quản trị viên đã bật, mở từ một cuộc trò chuyện hoặc từ **Thêm → Trình duyệt**. Hãy xem nó làm việc, chọn **Nhận quyền điều khiển** để đăng nhập hoặc tự hoàn tất một việc, rồi chọn **Trả quyền điều khiển**. [Hướng dẫn về trình duyệt](/docs/browser) cho biết ai được mở và trình duyệt lưu lại những gì.
 
-- **Tài khoản của bạn:** tạo tài khoản đầu tiên của bản cài đặt, chấp nhận lời mời, đặt lại mật khẩu đã quên và thêm khóa truy cập. Ứng dụng không hỗ trợ đăng nhập bằng khóa truy cập hay đăng nhập một lần: hãy dùng khóa API.
-- **Không gian làm việc và dự án:** tạo không gian làm việc, xuất hoặc nhập bản lưu trữ dự án.
-- **Hiệu quả:** báo cáo chi tiết, với mọi số liệu đã ghi và phần so sánh theo thẻ.
-- **Trợ lý:** trình duyệt riêng của Trợ lý, nếu quản trị viên đã bật.
-- **Trình chỉnh sửa ảnh:** nhập vị trí chính xác của một điểm trên đường vẽ, hoặc di chuyển nhiều điểm cùng lúc.
-- **Bản cài đặt:** phần cài đặt báo cáo lỗi.
-
-Một số mạng cũng mở trình duyệt khi bạn kết nối tài khoản. Hãy hoàn tất ở đó rồi quay lại ứng dụng.
+Trình duyệt của điện thoại mở ra khi dùng khóa truy cập, đăng nhập một lần và kết nối tài khoản trên một số mạng. Hãy hoàn tất ở đó rồi quay lại ứng dụng.
 
 ## Đăng xuất hoặc mất điện thoại
 

@@ -19,7 +19,7 @@ Buka **Hubungkan agen Anda** di Studio. Temukan di menu akun Anda, di **Pengatur
 
 OAuth didahulukan untuk klien yang mendukungnya. Studio menampilkan alamat MCP instalasi Anda dan langkah penyiapan untuk agen Anda. Claude Code, Codex, ChatGPT, dan Claude menggunakan masuk lewat browser. Klien MCP lain dapat melakukannya jika mendukung OAuth. Tidak perlu kunci. Jalankan `/mcp` di Claude Code atau `codex mcp login postdot` di Codex untuk menyelesaikan masuk setelah menambahkan server. Di browser, pilih proyek dan tindakan yang dapat digunakan koneksi. Penerbitan tetap nonaktif sampai Anda mengizinkannya.
 
-Untuk agen yang menggunakan kunci API, Studio membuat kunci khusus untuk agen ini dan menulis prompt penyiapan singkat di sekitarnya. Secara default kunci dapat membaca proyek Anda dan menyiapkan draf untuk ditinjau Anda. Kunci tidak dapat menerbitkan, menjadwalkan, memindahkan pekerjaan terjadwal, atau menghapus apa pun. Aktifkan **Lanjutan: biarkan menerbitkan untuk Anda** hanya saat Anda ingin agen menerbitkan dan menjadwalkan atas permintaan Anda.
+Untuk agen yang menggunakan kunci API, Studio membuat kunci khusus untuk agen ini dan menulis prompt penyiapan singkat di sekitarnya. Pilih sejauh mana ia boleh bertindak: **Hanya draf**, **Menyiapkan dan bertanya** sebagai pilihan awal, atau **Menjadwalkan dan memublikasikan**. Saat ia meminta persetujuan, Anda diberi tahu lalu menyetujui atau menolak di perencanaan. Riwayat menyebut agen di samping Anda: “Claude, untuk Hakim”.
 
 Untuk jalur kunci, salin prompt dan tempelkan ke agen Anda. Agen menyimpan kunci di konfigurasi aman atau lingkungannya sendiri, melakukan satu panggilan bukti yang tidak berbahaya yang mencantumkan proyek Anda, dan melaporkan kembali.
 

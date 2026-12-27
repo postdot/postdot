@@ -46,9 +46,8 @@ with a key limited to drafting ([setup guide](https://postdot.app/docs/mcp)).
   [agent skills](skills/) and [n8n](integrations/n8n/).
 - **Assistant:** find posts, ask for drafts, attach library media or paste images,
   optionally dictate messages and review schedules in private conversations alongside
-  Studio. Switch between the providers and models your administrator connects (OpenAI,
-  Anthropic, Google Gemini, OpenRouter or your own server) from the conversation. Changes
-  to delivery, media added to existing posts and changes in other projects wait for your
+  Studio. Switch between the models your administrator connects, from about fifteen services
+  or your own server, in the conversation. Changes to delivery, media added to existing posts and changes in other projects wait for your
   approval
   ([guide](https://postdot.app/docs/assistant)).
 - **Phone:** an Android app for your own installation, as an APK on each

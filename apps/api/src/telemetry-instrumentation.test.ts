@@ -176,7 +176,8 @@ describe('outgoing calls and background work', () => {
         const client = finished.find(span => span.kind === SpanKind.CLIENT)
         const work = finished.find(span => span.name === 'postdot.publication.deliver')
         expect(client?.name).toBe('POST mastodon.example')
-        expect(client?.attributes['url.path']).toBe('/api/v1/statuses')
+        expect(client?.attributes['server.address']).toBe('mastodon.example')
+        expect(client?.attributes['url.path']).toBeUndefined()
         expect(client?.attributes['http.response.status_code']).toBe(201)
         expect(JSON.stringify(client?.attributes)).not.toContain('secret')
         expect(client?.parentSpanContext?.spanId).toBe(work?.spanContext().spanId)
@@ -269,5 +270,37 @@ describe('readTelemetryStatus', () => {
             protocol: 'http/json',
             serviceName: 'postdot-eu',
         })
+    })
+})
+
+describe('secret path redaction in telemetry', () => {
+    test('redacts export download tokens and backup download tickets from server paths', () => {
+        expect(requestPathForTelemetry('/api/project-exports/export-secret-token')).toBe(
+            '/api/project-exports/:token'
+        )
+        expect(requestPathForTelemetry('/api/settings/backups/downloads/backup-ticket-123')).toBe(
+            '/api/settings/backups/downloads/:token'
+        )
+    })
+
+    test('omits arbitrary secret URL paths from outbound client spans by default', async () => {
+        const fakeFetch = tracedFetcher(async () => new Response('ok', { status: 200 }))
+        const urls = [
+            'https://api.telegram.org/bot123456:TG_SECRET_TOKEN/sendMessage',
+            'https://discord.com/api/webhooks/123456789/DISCORD_SECRET_TOKEN',
+            'https://hooks.slack.com/services/T000/B000/SLACK_SECRET_TOKEN',
+            'https://hooks.example.com/custom/CUSTOM_PATH_SECRET/publish',
+        ]
+        for (const url of urls) {
+            await fakeFetch(url, { method: 'POST' })
+        }
+        const serialized = JSON.stringify(spans.getFinishedSpans().map(span => span.attributes))
+        expect(serialized).not.toContain('TG_SECRET_TOKEN')
+        expect(serialized).not.toContain('DISCORD_SECRET_TOKEN')
+        expect(serialized).not.toContain('SLACK_SECRET_TOKEN')
+        expect(serialized).not.toContain('CUSTOM_PATH_SECRET')
+        for (const span of spans.getFinishedSpans()) {
+            expect(span.attributes['url.path']).toBeUndefined()
+        }
     })
 })

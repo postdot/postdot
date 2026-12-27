@@ -68,6 +68,10 @@ function EmailFields({
     const [refused, setRefused] = useState<string | null>(null)
     const dirty = JSON.stringify(form) !== JSON.stringify(emailForm(saved))
     useUnsavedBack({ dirty, busy, onClose, setGuard })
+    // The saved password belongs to one server and one user name.
+    const keepsPassword =
+        form.host.trim().toLowerCase() === saved.host.trim().toLowerCase() &&
+        form.username === saved.username
     const update = (change: Partial<EmailForm>) => {
         setForm(now => ({ ...now, ...change }))
         setRefused(null)
@@ -179,7 +183,9 @@ function EmailFields({
                         />
                         {saved.hasPassword && form.password === undefined ? (
                             <>
-                                <MutedText>{say('smtp_password_saved')}</MutedText>
+                                {keepsPassword ? (
+                                    <MutedText>{say('smtp_password_saved')}</MutedText>
+                                ) : null}
                                 <ActionButton
                                     variant="secondary"
                                     label={say('smtp_clear_password')}

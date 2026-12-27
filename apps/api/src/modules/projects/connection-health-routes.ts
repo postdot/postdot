@@ -7,6 +7,7 @@ import { createConnectionHealthStore, type AccessStore } from '@postdot/db'
 import { Type } from 'typebox'
 
 import { providerConnectionHealthPolicy } from '../../providers/registry'
+import { createChannelAccessPolicy } from './channel-access-policy'
 import { errorResponse } from './models'
 import type { AuthenticatedElysia } from './types'
 
@@ -101,16 +102,35 @@ export function registerConnectionHealthRoutes<const Routes extends Record<strin
                 tags: ['Channels'],
             },
         },
-        async ({ params, user, status }) => {
+        async ({ params, user, authMethod, apiKeyPermissions, apiKeyProjectIds, status }) => {
             if (!(await options.access.canAccessWorkspace(params.workspaceId, user.id))) {
                 return status(404, {
                     error: { code: 'not_found', message: 'Workspace not found' },
                 })
             }
+            const channelAccess = createChannelAccessPolicy({
+                access: options.access,
+                userId: user.id,
+                authMethod,
+                apiKeyPermissions,
+                apiKeyProjectIds,
+            })
             const at = now()
             const records = await store.listWorkspaceConnectionHealth(params.workspaceId)
+            const readable = await channelAccess.authorizeProjects(
+                [...new Set(records.flatMap(record => record.projectIds))],
+                'read_channels'
+            )
+            const canManageWorkspace = await channelAccess.authorizeWorkspace(
+                params.workspaceId,
+                'manage_channels'
+            )
             const channels = []
             for (const record of records) {
+                const visibleProjectIds = record.projectIds.filter(
+                    projectId => readable.get(projectId) === true
+                )
+                if (visibleProjectIds.length === 0 && !canManageWorkspace) continue
                 const policy = policyOf(record.providerId)
                 const facts: ConnectionHealthFacts = {
                     providerId: record.providerId,
@@ -130,7 +150,7 @@ export function registerConnectionHealthRoutes<const Routes extends Record<strin
                     channelId: record.channelId,
                     name: record.channelName,
                     archived: record.channelArchived,
-                    projectIds: [...record.projectIds],
+                    projectIds: visibleProjectIds,
                     connectionState: record.connectionState,
                     health,
                 })
