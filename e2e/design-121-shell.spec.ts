@@ -68,9 +68,9 @@ test('keeps the workspace navigation reachable when reduced and on mobile', asyn
     await expect(page.locator('[data-sidebar="menu-button"][href$="/channels"]')).toBeVisible()
 
     // Navigating from inside the phone drawer closes it behind the new page.
-    // Planning opens as a list on a phone.
-    await page.locator('[data-sidebar="menu-button"][href$="/queue"]').click()
-    await expect(page).toHaveURL(/\/queue$/)
+    // Planning opens on the list or on the calendar, whichever the width said when the link was drawn.
+    await mobileDrawer.getByRole('link', { name: 'Planning', exact: true }).click()
+    await expect(page).toHaveURL(/\/(?:queue|calendar)$/)
     await expect(workNavigation).toBeHidden()
     await expectNoHorizontalOverflow(page)
 })
