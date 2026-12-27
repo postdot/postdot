@@ -14,6 +14,7 @@ const workspaces: Workspace[] = [
 
 const specs = [
     'e2e/access-219-password-reset.spec.ts',
+    'e2e/extension.spec.ts',
     'e2e/publication-remote-actions.spec.ts',
     'e2e/web-314-editor-access-state.spec.ts',
 ]
