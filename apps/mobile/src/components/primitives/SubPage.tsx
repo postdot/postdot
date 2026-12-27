@@ -1,5 +1,5 @@
 import { useNavigation, useRouter } from 'expo-router'
-import { usePreventRemove } from 'expo-router/react-navigation'
+import { usePreventRemove, useRoute } from 'expo-router/react-navigation'
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { ScrollView } from 'react-native'
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller'
@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 
 import { useApp } from '../../lib/state'
 import { ScreenHeader } from '../ScreenHeader'
+import { leavePage } from './leave-page'
 import { subPages, useSubPage } from './sub-page-store'
 
 /**
@@ -56,6 +57,7 @@ export function SubPage({
 export function SubPageScreen({ id }: { readonly id: string }) {
     const { theme } = useApp()
     const navigation = useNavigation()
+    const { key } = useRoute()
     const page = useSubPage(id)
     // What was there stays to be seen while the page slides away.
     const [last, setLast] = useState(page)
@@ -67,8 +69,9 @@ export function SubPageScreen({ id }: { readonly id: string }) {
         close.current = page?.onClose ?? null
     }, [page])
     useEffect(() => {
-        if (gone) navigation.goBack()
-    }, [gone, navigation])
+        const stack = navigation.getState()?.key
+        if (gone && stack !== undefined) navigation.dispatch(leavePage(key, stack))
+    }, [gone, navigation, key])
     // Left by the person: the one that opened it is told.
     useEffect(() => () => close.current?.(), [])
     // Something else takes the page away, such as signing out: the hold is lifted, then it goes.

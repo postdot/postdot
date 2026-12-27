@@ -1077,7 +1077,7 @@ function PublicationDetail({
         const detail =
             activeScheduledAt !== null
                 ? `${channelName}, ${formatScheduledDateTime(locale, activeScheduledAt, projectTimeZone)}\n${t('pub_cancel_confirm')}`
-                : t('pub_cancel_confirm')
+                : `${channelName}\n${t('pub_cancel_confirm')}`
         askBefore(
             {
                 title: say('publication_cancel_submit'),
@@ -2314,6 +2314,7 @@ function PublicationDetail({
 
                     {approvalOpen && actions.canSubmitForApproval ? (
                         <SubmitApprovalPanel
+                            channelName={channelName}
                             civil={approvalCivil}
                             onChangeCivil={setApprovalCivil}
                             busy={busy === 'approval'}
