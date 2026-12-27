@@ -19,6 +19,19 @@ import {
 
 export const defaultAckTimeoutMs = 2_000
 export const defaultSettleMs = 350
+// The stream carries the page at the size it believes it has, the still at the panel's own
+// density. A page at rest that changes now and then, for a caret that blinks or a letter typed,
+// is shown by another still: going through a coarser frame and back made all its text flicker.
+// More changes than this within the window, or a scroll, is motion, which the stream shows.
+export const stillChangesMax = 3
+export const stillChangesWindowMs = 300
+const heldStillMs = 20
+// Longer than half a blink of a caret. A page that goes back and forth between pictures the viewer
+// has already seen is shown again only once it stays on one: the caret stands still, for free.
+const steadyMs = 700
+const scrollMotionMs = 500
+// A caret has two pictures. A few more cover a small control that comes and goes.
+const keptStills = 4
 export const resizeCoalesceMs = 150
 export const resizeMinIntervalMs = 500
 // Moving frames are capped at 30 fps by arrival time (SPEC-022): faster
@@ -91,15 +104,19 @@ export function computeStreamGeometry(input = {}) {
     const viewportWidth = mobile ? Math.round(width) : Math.round(clamp(width, 800, 1600))
     const viewportHeight = mobile ? Math.round(height) : Math.round(clamp(height, 600, 1000))
     // The server picks the scale: the panel dpr, capped so device pixels
-    // stay within the 1600x1200 frame caps.
+    // stay within the 1600x1200 frame caps, or 1200x1600 for a phone held upright.
+    const upright = mobile && viewportHeight > viewportWidth
+    const [widest, tallest] = upright ? [1200, 1600] : [1600, 1200]
     const deviceScaleFactor = clamp(
-        Math.min(dprInput, 1600 / viewportWidth, 1200 / viewportHeight),
+        Math.min(dprInput, widest / viewportWidth, tallest / viewportHeight),
         1,
         2
     )
-    const captureWidth = Math.round(clamp(Math.round(viewportWidth * deviceScaleFactor), 320, 1600))
+    const captureWidth = Math.round(
+        clamp(Math.round(viewportWidth * deviceScaleFactor), 320, widest)
+    )
     const captureHeight = Math.round(
-        clamp(Math.round(viewportHeight * deviceScaleFactor), 240, 1200)
+        clamp(Math.round(viewportHeight * deviceScaleFactor), 240, tallest)
     )
     // Moving frames use the spec quality 62; the settled still stays at
     // 90 so reading text stays crisp.
@@ -776,17 +793,79 @@ export function createStreamHub(options = {}) {
         return true
     }
 
-    function scheduleSettle(session) {
+    function resetStill(session) {
+        session.stillSent = false
+        session.stillStale = false
+        session.stillEchoPending = false
+        session.stillHash = null
+        session.echoHash = null
+        session.stillChanges = []
+        session.stillReturns = 0
+        session.stills.clear()
+    }
+
+    /**
+     * What a stream frame means while the viewer sees a still. True when it is dealt with here;
+     * false when the page is in motion, and the frame goes out as it is.
+     */
+    function coveredByStill(session, frameHash, arrivedAt) {
+        if (frameHash === session.stillHash) {
+            session.stillStale = false
+            session.stillEchoPending = false
+            return true
+        }
+        const kept = session.stills.get(frameHash)
+        if (kept !== undefined) {
+            session.stillEchoPending = false
+            session.stillReturns += 1
+            if (session.stillReturns > 1) {
+                session.stillStale = true
+                scheduleSettle(session, steadyMs)
+                return true
+            }
+            session.stillStale = !deliverFrame(session, { ...kept, seq: ++session.seq })
+            if (session.stillStale) scheduleSettle(session)
+            else session.stillHash = frameHash
+            return true
+        }
+        if (session.stillEchoPending) {
+            // Capturing a still makes the compositor repaint: a transitional frame, then the
+            // original one again on this build. When the original does not follow, the page may
+            // have changed for real, and one more still tells; the same echo twice says no more.
+            session.stillEchoPending = false
+            if (frameHash === session.echoHash) return true
+            session.echoHash = frameHash
+            session.stillStale = true
+            scheduleSettle(session)
+            return true
+        }
+        if (session.lastWheelAt !== null && arrivedAt - session.lastWheelAt < scrollMotionMs)
+            return false
+        session.stillChanges = session.stillChanges.filter(
+            at => arrivedAt - at < stillChangesWindowMs
+        )
+        session.stillChanges.push(arrivedAt)
+        if (session.stillChanges.length > stillChangesMax) return false
+        session.stillReturns = 0
+        session.stillStale = true
+        scheduleSettle(session, heldStillMs)
+        return true
+    }
+
+    function scheduleSettle(session, delay = settleMs) {
         if (session.settleTimer) clearTimeout(session.settleTimer)
         session.settleTimer = setTimeout(() => {
             session.settleTimer = null
             void maybeSendStill(session)
-        }, settleMs)
+        }, delay)
         session.settleTimer.unref?.()
     }
 
     async function maybeSendStill(session) {
-        if (session.closed || !session.socket || session.stillSent || session.stillInFlight) {
+        if (session.closed || !session.socket || (session.stillSent && !session.stillStale)) return
+        if (session.stillInFlight) {
+            // What changed during a capture gets its own, once that one is over.
+            if (session.stillStale) scheduleSettle(session, heldStillMs)
             return
         }
         if (session.pending) {
@@ -799,33 +878,30 @@ export function createStreamHub(options = {}) {
             scheduleSettle(session)
             return
         }
-        const seqAtCaptureStart = session.seq
+        const changeAtCaptureStart = session.pageChange
+        const depicted = session.streamHash
         session.stillInFlight = true
         try {
+            // Without a clip: one moves and enlarges the page for the time of the capture, which
+            // the stream shows, and counts from the top of the document, so that a scrolled page
+            // came back displaced.
             const shot = await session.cdp.send('Page.captureScreenshot', {
                 format: 'jpeg',
                 quality: 90,
                 captureBeyondViewport: false,
-                clip: {
-                    x: 0,
-                    y: 0,
-                    width: session.geometry.viewportWidth,
-                    height: session.geometry.viewportHeight,
-                    scale: session.geometry.deviceScaleFactor,
-                },
             })
             if (session.closed || !shot?.data) return
-            if (session.seq !== seqAtCaptureStart) {
+            if (session.pageChange !== changeAtCaptureStart) {
                 // The page moved while capturing, so this still is stale.
                 // Drop it and let the next settle capture a fresh one.
-                scheduleSettle(session)
+                scheduleSettle(session, session.stillStale ? heldStillMs : settleMs)
                 return
             }
             const bytes = Buffer.from(shot.data, 'base64')
             // The next screencast start happens on a quiet page: use the
             // idle quality until motion resumes and adaptation lowers it.
             if (session.adaptiveQuality < 62) session.adaptiveQuality = 62
-            const sent = deliverFrame(session, {
+            const still = {
                 seq: ++session.seq,
                 kind: 'still',
                 width: Math.round(
@@ -835,11 +911,21 @@ export function createStreamHub(options = {}) {
                     session.geometry.viewportHeight * session.geometry.deviceScaleFactor
                 ),
                 bytes,
-            })
+            }
+            const sent = deliverFrame(session, still)
             // Only latch the still when it reached the panel: a drop
             // under backpressure retries once the buffer drains.
             session.stillSent = sent
             session.stillEchoPending = sent
+            session.stillStale = false
+            if (!sent) return
+            session.stillHash = depicted
+            if (depicted !== null) {
+                session.stills.delete(depicted)
+                session.stills.set(depicted, still)
+                if (session.stills.size > keptStills)
+                    session.stills.delete(session.stills.keys().next().value)
+            }
         } catch {
             // A failed still is not fatal: the next screencast frame wins.
         } finally {
@@ -850,6 +936,23 @@ export function createStreamHub(options = {}) {
     function onScreencastFrame(session, event) {
         if (session.closed || !event?.data) return
         if (session.pending) clearPending(session, true)
+        const bytes = Buffer.from(event.data, 'base64')
+        const frameHash = createHash('sha256').update(bytes).digest('hex')
+        if (frameHash !== session.streamHash) session.pageChange += 1
+        session.streamHash = frameHash
+        if (session.stillSent) {
+            const arrivedAt = now()
+            if (coveredByStill(session, frameHash, arrivedAt)) {
+                ackCdpFrame(session, { cdpSessionId: event.sessionId })
+                touch(session)
+                session.lastFrameAt = arrivedAt
+                return
+            }
+            session.stillSent = false
+            session.stillStale = false
+            session.stillChanges = []
+            session.stillReturns = 0
+        }
         // 30 fps cap: a frame arriving less than one interval after the
         // last delivered frame is acknowledged and dropped, never queued.
         const arrivedAtGate = now()
@@ -863,7 +966,6 @@ export function createStreamHub(options = {}) {
             return
         }
         session.lastDeliveredAt = arrivedAtGate
-        const bytes = Buffer.from(event.data, 'base64')
         const frame = {
             seq: ++session.seq,
             kind: 'screencast',
@@ -876,23 +978,6 @@ export function createStreamHub(options = {}) {
                     ? event.metadata.deviceHeight
                     : session.geometry.captureHeight,
             bytes,
-        }
-        // Capturing a still makes the compositor emit repaint frames of
-        // the same content (a transitional frame, then the original frame
-        // again on this build). The first frame after the still is always
-        // an echo; later frames count as echoes only while identical to a
-        // recent frame. Anything else is genuine activity.
-        const frameHash = createHash('sha256').update(bytes).digest('hex')
-        if (session.stillEchoPending) {
-            session.stillEchoPending = false
-        } else if (session.stillSent && session.recentScreencastHashes.includes(frameHash)) {
-            // Repeat echo of an unchanged page: keep the still flag.
-        } else {
-            session.stillSent = false
-        }
-        session.recentScreencastHashes.push(frameHash)
-        if (session.recentScreencastHashes.length > 3) {
-            session.recentScreencastHashes.shift()
         }
         scheduleSettle(session)
         touch(session)
@@ -1225,9 +1310,7 @@ export function createStreamHub(options = {}) {
                 clearTimeout(session.settleTimer)
                 session.settleTimer = null
             }
-            session.stillSent = false
-            session.stillEchoPending = false
-            session.recentScreencastHashes = []
+            resetStill(session)
             session.lastDeliveredAt = null
             session.touchEnabled = false
             session.mainFrameId = null
@@ -1333,9 +1416,17 @@ export function createStreamHub(options = {}) {
             typing: null,
             typingTimer: null,
             stillSent: false,
+            stillStale: false,
             stillInFlight: false,
             stillEchoPending: false,
-            recentScreencastHashes: [],
+            stillHash: null,
+            echoHash: null,
+            stillChanges: [],
+            stills: new Map(),
+            stillReturns: 0,
+            streamHash: null,
+            pageChange: 0,
+            lastWheelAt: null,
             adaptiveQuality: 62,
             ackLatencies: [],
             lastQualityDropAt: 0,
@@ -1857,6 +1948,8 @@ export function createStreamHub(options = {}) {
                 if (generation !== session.resizeGeneration) return
             }
             session.geometry = geometry
+            // A still at the former size says nothing about this one.
+            if (captureChanged || viewportChanged) resetStill(session)
             if (explicitQuality !== null) session.adaptiveQuality = explicitQuality
             session.lastResizeAppliedAt = now()
             control.resize(session.id)
@@ -1973,6 +2066,7 @@ export function createStreamHub(options = {}) {
                     return
                 case 'wheel':
                     if (session.pageSwitchInProgress) return
+                    session.lastWheelAt = now()
                     await handleWheel(session, message)
                     session.lastInputAt = now()
                     session.lastInputFromHolder = true
@@ -2107,9 +2201,7 @@ export function createStreamHub(options = {}) {
             unsubscribeSessionTracker(session)
             removeCloseHandlers(session)
             session.lastFrame = null
-            session.stillSent = false
-            session.stillEchoPending = false
-            session.recentScreencastHashes = []
+            resetStill(session)
             session.lastDeliveredAt = null
             subscribeSessionTracker(session)
             const page = await profile.getPage()

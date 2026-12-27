@@ -193,12 +193,20 @@ receipt, before decoding, so transport credit never waits on paint; decoding is 
 dropped by sequence). The sidecar still acks CDP per frame (`maxFramesInFlight` is one) and the
 API gateway holds one credit per viewer, resending the last frame if a viewer never acks.
 
+A frame of the stream has the size the page believes it has; the settled still has the panel's
+density. While a still is shown, a page that changes now and then (a caret, a letter typed) is
+shown by another still and never by a coarser frame: going back and forth between the two made
+all the text of the page flicker, most visibly on a phone. More than three changes in 300 ms, or a
+scroll, is motion and goes out as the stream. A caret that only blinks is left standing after its
+first pictures and sends nothing more. The still is captured without a clip: a clip counts from the
+top of the document, so a scrolled page came back displaced, and it moves the page while it lasts.
+
 A resize sends `resize` with the panel's CSS box, device pixel ratio, and surface. On desktop
 and tablet the sidecar applies the box to the Chromium viewport with
 `Emulation.setDeviceMetricsOverride`, bounded to 800 to 1600 px wide and 600 to 1000 px high,
 and sets `maxWidth` and `maxHeight` to the same box times the server scale, capped at
 1600x1200. On the phone surface the viewport follows the screen like a real mobile browser
-(the pane CSS size at the device pixel ratio, capped by the same 1600 px rule), with mobile
+(the pane CSS size at the device pixel ratio, capped at 1200x1600 when it is held upright), with mobile
 emulation, touch events, and a mobile user agent, so pages render their mobile layout at
 native scale. The change is debounced by 150 ms and bumps the epoch on every surface, so an
 agent action after a resize needs a fresh read. Restarting is cheaper than scaling a large
