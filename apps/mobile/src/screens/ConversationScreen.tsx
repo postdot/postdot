@@ -32,6 +32,7 @@ import {
     setSharedConversationState,
     stopSharedTurn,
     updateSharedConversation,
+    readInstallationAccess,
 } from '../lib/api'
 import { askBefore, askName } from '../lib/ask'
 import {
@@ -456,6 +457,9 @@ export function ConversationScreen({
     const dictatedAt = useRef(0)
     const chat = useCachedQuery(connection === null ? null : queryKeys.chatStatus(), () =>
         readChatStatus(connection!)
+    )
+    const access = useCachedQuery(connection === null ? null : queryKeys.access(), signal =>
+        readInstallationAccess(connection!, signal)
     )
     const dictation = useDictation({
         connection,
@@ -940,6 +944,9 @@ export function ConversationScreen({
                                   conversation.reasoningLevel as ModelChoice['reasoningLevel'],
                           }
                 }
+                {...(access.data?.isAdmin === true
+                    ? { onManage: () => router.push('/assistant/settings') }
+                    : {})}
                 onClose={() => setModelOpen(false)}
                 onChoose={next => void chooseModel({ ...next, reasoningLevel: null })}
                 onChooseReasoning={reasoningLevel => void chooseModel({ reasoningLevel })}
