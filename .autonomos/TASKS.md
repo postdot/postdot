@@ -5,9 +5,8 @@
 > **Complexity:** [S] Small (1h), [M] Medium (4h), [L] Large (1-2 days), [XL] Huge (Planning req.)
 > **Status:** [ ] Todo, [/] In Progress, [x] Done, [!] Blocked
 
-- [x] **[STUDIO-LEFT]** Say to reconnect where a retry cannot work, and agree Arabic counts. [Worklog](worklogs/2026-12-27-STUDIO-LEFT.md)
-- [x] **[ASSIST-PROVIDERS]** Explain model errors and honor provider limits. [Worklog](worklogs/2026-12-27-ASSIST-PROVIDERS.md)
-- [x] **[LATE-REPORTS]** Count late posts in project reports. [Worklog](worklogs/2026-12-27-LATE-REPORTS.md)
+- [/] **[RELEASE-1007]** Prepare Postdot 0.14.0 and stop before publishing `Priority: 🔴` `Complexity: M`
+  [Worklog](worklogs/2026-12-27-RELEASE-1007.md)
 
 - [/] **[RELEASE-1006]** Publish Postdot 0.13.0 `Priority: 🔴` `Complexity: M`
   [Worklog](worklogs/2026-12-26-RELEASE-1006.md)
