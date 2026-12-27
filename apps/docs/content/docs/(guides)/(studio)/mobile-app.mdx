@@ -43,12 +43,16 @@ Android asks once whether your browser may install apps. Allow it, then open the
 ### Connect to your Postdot
 
 Enter the address of your installation, such as `postdot.example.com`, and sign in with your
-email and password, or with a [personal API key](/docs/reference/authentication#use-an-api-key).
-Then choose a project. If your account has two-factor authentication, the app asks for your code
-after the password.
+email and password. If your account has two-factor authentication, the app asks for your code
+after the password. **Forgot password?** sends you a reset link.
 
-Prefer your password to an API key: Assistant and help with writing work fully only with a
-signed-in account.
+You can also use a passkey, or your company account when your administrator set up
+[single sign-on](/docs/sign-in-and-security). Both open your browser: a passkey belongs to the address
+of your installation, and only a browser can use it there. Sign in on that page, and it brings
+you back to the app.
+
+A [personal API key](/docs/reference/authentication#use-an-api-key) works too, but Assistant and
+help with writing need a signed-in account.
 
 </Step>
 </Steps>
@@ -58,6 +62,20 @@ did not send stay on the phone.
 
 An address with `http://` works only on your own network, and the app tells you that the connection
 is not encrypted. If your server uses a private certificate authority, add it to the phone first.
+
+## Join a team, or start one
+
+**You received an invitation.** Open its link on your phone and choose **Continue in the app**, or
+paste the link where the app asks for the server address. When you are already signed in, share the
+link to Postdot, or choose **Accept invitation** in the menu of **More → Workspace**. Nothing is accepted before you
+press the button under the name of the server and your account.
+
+**Your installation is new.** The app offers to create its first account, which becomes the
+administrator. Enter the bootstrap token when it asks for one, or paste the setup link that the
+installer printed. Then create your first project.
+
+**You need another workspace.** Open **More → Workspace**, then the menu at the top, and choose
+**Create workspace**.
 
 ## Find your way
 
@@ -114,22 +132,12 @@ link, a text, pictures or videos to **Postdot**, choose the project when you hav
 nothing is published. A share you do not use stays on the device for one day, so you can sign in
 first. Safari and Firefox do not offer websites as a place to share to.
 
-## What stays in Studio
+## When a browser opens
 
-The app also has the settings of your project, of your workspace and, for administrators, of the
-installation. A few things still need Studio in a browser:
+The browser of Assistant, when your administrator turned it on, opens from a conversation or from **More → Browser**. Watch it work, choose **Take control** to sign in or to finish something yourself, then **Return control**. The [browser guide](/docs/browser) says who may open it and what it keeps.
 
-- **Your account:** create the first account of an installation, accept an invitation, reset a
-  forgotten password and add a passkey. The app does not sign in with a passkey or single sign-on:
-  use an API key instead.
-- **Workspaces and projects:** create a workspace, and export or import a project archive.
-- **Performance:** the detailed report, with every reading and the comparison by tag.
-- **Assistant:** its own browser, when your administrator turned it on.
-- **Image editor:** type the exact position of a point on a path, or move several points at once.
-- **Installation:** the error reporting settings.
-
-Some networks also open your browser while you connect an account. Finish there, then come back to
-the app.
+Your phone's browser opens for a passkey, for single sign-on, and to connect an account on some
+networks. Finish there, then come back to the app.
 
 ## Sign out or lose a phone
 

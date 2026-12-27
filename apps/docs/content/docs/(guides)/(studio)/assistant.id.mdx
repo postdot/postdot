@@ -45,6 +45,7 @@ Asisten dapat membaca lintas proyek Anda. Perubahan di luar proyek yang terbuka 
 | Baca teks publikasi dan versi channel                     | Batalkan publikasi terjadwal atau coba lagi publikasi yang gagal |
 | Buat draf belum terjadwal pada channel yang Anda sebutkan | Tandai publikasi manual sebagai diterbitkan                      |
 | Lampirkan media ke draf baru                              | Hapus draf atau lampirkan media ke post yang ada                 |
+| Menulis teks berbeda untuk setiap kanal pada draf         | Mengubah teks draf atau postingan terjadwal                      |
 
 Kartu persetujuan menyebutkan proyek dan menampilkan post serta channel yang terpengaruh. Periksa waktu terjadwal, media, atau URL terbitan, lalu pilih **Setujui** atau **Tolak**. Perubahan pada post, publikasi, atau channel antara permintaan dan persetujuan Anda menghentikan tindakan dan meminta Anda meninjaunya lagi. Kartu tetap ada sampai Anda memutuskan, termasuk lintas restart.
 
@@ -63,6 +64,7 @@ Pilih **Percakapan baru** di sidebar Asisten. Model menamainya setelah pertukara
 Cari percakapan Anda dari CLI dengan `postdot assistant search "spring newsletter"`, melalui [API pencarian Asisten](/id/docs/reference/assistant/searchAssistantConversations), atau dengan alat MCP `search_assistant_conversations`.
 
 Pilih model di samping composer. Jika beberapa provider terhubung, filter berdasarkan provider atau cari berdasarkan nama model. Saat tersedia, pilih tingkat penalaran. Pilihan Anda disimpan per percakapan; percakapan baru menggunakan default instalasi. Jika provider atau model nanti dinonaktifkan, pilih model lain yang tersedia atau **Lanjutkan dengan [model]** untuk beralih ke default. ID model OpenRouter yang berakhiran `:free` membawa lencana **Gratis**. Di pemilih, administrator instalasi dapat memilih **Kelola model** atau **Tambah koneksi**, atau [hubungkan provider dan model di Pengaturan](/id/docs/assistant-setup#set-it-up).
+Model gratis memiliki batas harian dari penyedia, dan satu pertanyaan memakai beberapa permintaan.
 
 Buka **Penggunaan token** di header percakapan untuk melihat token masukan, keluaran, dan total yang dilaporkan model. Jika batas konteks diketahui, panel menampilkan berapa banyak yang digunakan balasan terakhir dan kapan Postdot terakhir meringkas pesan lama. Transkrip mempertahankan pesan asli.
 

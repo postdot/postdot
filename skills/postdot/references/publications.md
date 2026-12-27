@@ -8,16 +8,18 @@ Create a JSON file `draft.json` with the selected channel ID:
 
 ```json
 {
-  "title": "Release announcement",
-  "sourceContent": {
-    "body": { "text": "The release is ready.", "format": "plain_text" },
-    "media": []
-  },
-  "publications": [{
-    "channelId": "REPLACE_WITH_CHANNEL_ID",
-    "deliveryMode": "manual",
-    "targetContent": { "body": "The release is ready.", "media": [] }
-  }]
+    "title": "Release announcement",
+    "sourceContent": {
+        "body": { "text": "The release is ready.", "format": "plain_text" },
+        "media": []
+    },
+    "publications": [
+        {
+            "channelId": "REPLACE_WITH_CHANNEL_ID",
+            "deliveryMode": "manual",
+            "targetContent": { "body": "The release is ready.", "media": [] }
+        }
+    ]
 }
 ```
 
@@ -82,8 +84,8 @@ A `publication:manage` key can submit this request. It remains a draft with an
 inert proposal: no worker job or executable schedule exists. Report "requested
 review", not "scheduled". Approving or rejecting the request requires a human
 session with project approval authority or an API key carrying the separate
-`publication:approve` capability. Keeping `publication:approve` off a
-draft-preparation key prevents it from approving its own proposals. Editing the
+`publication:approve` capability. From 0.14 a key never decides a request made by the
+person it acts for: they decide it signed in to Postdot. Editing the
 draft supersedes a pending request. An overdue proposal does not automatically
 publish.
 

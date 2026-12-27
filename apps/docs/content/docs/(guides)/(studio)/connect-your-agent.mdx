@@ -32,12 +32,7 @@ No key is needed. Run `/mcp` in Claude Code or `codex mcp login postdot` in Code
 to finish sign-in after adding the server. In the browser, choose the projects
 and actions the connection can use. Publishing stays off until you allow it.
 
-For agents that use an API key, Studio creates a key made for this agent and
-writes a short setup prompt around it. By default the key can read
-your projects and prepare drafts for your review. It cannot publish,
-schedule, move scheduled work, or delete anything. Turn on **Advanced: let
-it publish for you** only when you want the agent to publish and schedule at
-your request.
+For agents that use an API key, Studio creates a key made for this agent and writes a short setup prompt around it. Choose how far it may go: **Drafts only**, **Prepares and asks**, the default, or **Plans and publishes**. When it asks, you are notified, and you approve or reject in Planning. The history names the agent beside you: “Claude, for Hakim”.
 
 For the key path, copy the prompt and paste it into your agent. The agent
 stores the key in its own secure configuration or environment, makes one
