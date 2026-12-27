@@ -1,5 +1,5 @@
 {
-    "reviewed": "2026-12-26",
+    "reviewed": "2026-12-27",
     "issue": 78,
     "deferred": [
         {
@@ -311,25 +311,25 @@
         {
             "name": "fumadocs-core",
             "from": "16.20.5",
-            "to": "17.0.6",
+            "to": "17.0.7",
             "reason": "The docs stack moves as one major: fumadocs-core 17, fumadocs-ui 17 and fumadocs-openapi 13 rewrite the source pipeline (source.config.ts, the generated MDX tree and the search integration), so they need their own docs review rather than the release baseline refresh."
         },
         {
             "name": "fumadocs-mdx",
             "from": "15.6.6",
-            "to": "16.1.6",
+            "to": "16.1.7",
             "reason": "Ships with fumadocs-core 17: the MDX major rewrites the config pipeline and generated tree, so the docs build needs its own review."
         },
         {
             "name": "fumadocs-openapi",
             "from": "12.6.14",
-            "to": "13.0.2",
+            "to": "13.0.3",
             "reason": "Moves with fumadocs-core 17: the OpenAPI page generator tracks the fumadocs-core major and its generated output."
         },
         {
             "name": "fumadocs-ui@npm:@fumadocs/base-ui",
             "from": "16.20.5",
-            "to": "17.0.6",
+            "to": "17.0.7",
             "reason": "Moves with fumadocs-core 17: the layout, navigation and search components of the Base UI entry point change with the same docs review."
         },
         {
@@ -347,8 +347,8 @@
         {
             "name": "nodemailer",
             "from": "10.6.11",
-            "to": "11.3.0",
-            "reason": "A new major of the package that sends every email of an installation: it needs its own check against real SMTP servers, with STARTTLS, implicit TLS and OAuth, before it rides a release."
+            "to": "11.4.0",
+            "reason": "v11 refuses malformed addresses that v10 repaired: an installation whose saved sender is one would stop sending every email, password resets included, so the settings must check the sender first. 11.4.0 came out on 2026-12-26, the sixth 11.x release since 22 December. 10.6.11 has the address fixes, and the connection URL flaw fixed in 11.3.1 (GHSA-7pv9-32cg-2c45) does not apply: Postdot never passes a URL."
         },
         {
             "name": "openapi-types",
@@ -426,19 +426,15 @@
     "advisoriesAccepted": [
         {
             "id": "GHSA-mrhx-c7xc-m3w5",
-            "summary": "Zod below 4.6.6 can exhaust memory validating oversized constrained collections (high). The production Zod 4 copy resolves 4.6.7, and the exact 4.6.6 pin in miniflare (wrangler 4.176.0) sits at the fixed boundary. Remaining copies are Zod 3.25.76 under @atproto/* (the deferred @atproto/api bump still ships Zod 3) and under @n8n/* in integrations, where n8n-workflow 2.49.6 pins Zod 3 ranges and npm's only suggested fix is a breaking @n8n/node-cli bump. Accepted for 0.9.0 under the pre-1.0 rule in RELEASING.md; tracked in #78."
-        },
-        {
-            "id": "GHSA-25mm-r35j-6hgm and the node-tar 7.x series",
-            "summary": "node-tar 7.5.24 highs via @expo/cli in the mobile prototype (development tooling only; the fix needs tar 8 over @expo/cli 54's tar 7 range). Moves with the deferred Expo SDK train."
-        },
-        {
-            "id": "GHSA-qr28-fpjm-wq7f",
-            "summary": "decode-uri-component denial of service via expo-router > query-string in the mobile prototype. Moves with the Expo SDK train."
+            "summary": "Zod below 4.6.6 can exhaust memory validating oversized constrained collections (high). The production Zod 4 copy is 4.6.7 and miniflare pins the fixed 4.6.6. What remains is Zod 3: 3.25.76 under @atproto/* (the latest @atproto/api, 0.34.3, still requires ^3.23.8), 3.24.1 under @autonomos/cli (development only) and the n8n development tooling in integrations. Zod 3 has no fixed version. Accepted since 0.9.0 under the pre-1.0 rule in RELEASING.md; tracked in #78."
         },
         {
             "id": "GHSA-4x64-245j-54h4 and the css-what series",
-            "summary": "css-what selector injection and stack exhaustion (moderate) via react-native-svg > css-select in the mobile prototype. Moves with the Expo SDK train."
+            "summary": "css-what selector injection and stack exhaustion (three, moderate) via react-native-svg > css-select. react-native-svg reaches css-select only from its /css entry, which the app does not import. Moves with the Expo SDK train."
+        },
+        {
+            "id": "GHSA-42h4-gpjh-8xhf, GHSA-67qx-9g9r-35qr and the domutils 3 series",
+            "summary": "domutils 3.2.2 spends too much CPU or stack on deeply nested documents (two high, four moderate). The feed reader, which parses pages from outside, uses the fixed 4.1.2. The old copy comes with react-native-svg > css-select (its /css entry, which the app does not import) and with @react-email/render > html-to-text > htmlparser2, which only reads Postdot's own email templates. Neither parent has a release on domutils 4."
         }
     ]
 }

@@ -253,7 +253,7 @@ export function AssistantHistory({ projectId }: { readonly projectId: string | n
                     {!searching ? (
                         <SidebarGroupLabel>{m.shared_history()}</SidebarGroupLabel>
                     ) : null}
-                    <ul className="grid gap-1">
+                    <ul className="grid grid-cols-1 gap-1">
                         {(searching ? workspace.sharedSearchResults : workspace.sharedHistory).map(
                             hit => {
                                 const active = workspace.sharedSelection?.id === hit.id
@@ -279,10 +279,12 @@ export function AssistantHistory({ projectId }: { readonly projectId: string | n
                                                 </span>
                                             ) : null}
                                         </button>
-                                        <div className="px-2 pb-1 text-xs text-muted-foreground">
+                                        <div className="flex min-w-0 px-2 pb-1 text-xs text-muted-foreground">
                                             <SharedScopeLabel scope={hit.scope} />
                                             {'state' in hit && hit.state === 'archived' ? (
-                                                <span>, {m.shared_archived_label()}</span>
+                                                <span className="shrink-0">
+                                                    , {m.shared_archived_label()}
+                                                </span>
                                             ) : null}
                                         </div>
                                     </li>
