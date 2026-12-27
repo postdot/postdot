@@ -805,7 +805,8 @@ test('two browsers of one person do not take the Assistant from each other', asy
             return ((await answer.json()) as { tab: { origin: string; lentAt: number } | null }).tab
         }
         const one = await open(first, 'https://forum.example/')
-        expect((await loan())?.origin).toBe('https://forum.example')
+        // The bar takes the site from the page in front, a moment before the server records the tab.
+        await expect.poll(async () => (await loan())?.origin).toBe('https://forum.example')
 
         // The person goes on in their other browser: the first one says so, and leaves it alone.
         const two = await open(second, 'https://news.example/')
