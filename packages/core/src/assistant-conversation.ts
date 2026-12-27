@@ -382,10 +382,29 @@ export function computeContextUsageMetrics(usage: AssistantUsage): ContextUsageM
     return { ratio: clamped, percent, tone }
 }
 
-/** The account has no requests left today, whichever of the provider's models is asked. */
-export const assistantDailyLimit = (failure: string) =>
-    /^model_error: 429\b.*(?:per[-_ ]day|daily)/isu.test(failure)
+/** Different model protocols put the HTTP status first or after the provider name. */
+export function assistantFailureKind(failure: string) {
+    if (failure === 'model_length') return 'length'
+    if (!failure.startsWith('model_error: ')) return 'unknown'
+    const detail = failure.slice('model_error: '.length)
+    const status = /^(?:[\w-]+ API error \()?(\d{3})\b/i.exec(detail)?.[1]
+    if (/FreeUsageLimitError|Free models work in OpenCode/i.test(detail)) return 'free'
+    if (/balance is empty|insufficient[_ ]credits/i.test(detail)) return 'balance'
+    if (status === '401') return 'key'
+    if (status === '402') return 'billing'
+    if (status === '403') return 'access'
+    if (status === '404' || /model_not_found/i.test(detail)) return 'missing'
+    if (status === '408' || /timed out|timeout/i.test(detail)) return 'timeout'
+    if (status === '429' && /per[-_ ]day|daily/i.test(detail)) return 'daily'
+    if (status === '429' || status?.startsWith('5')) return 'temporary'
+    return 'unknown'
+}
 
-/** The service refused for a reason that passes, or no longer has the model: say what to do. */
-export const assistantModelUnavailable = (failure: string) =>
-    /^model_error: (?:404|408|429|5\d\d)\b/u.test(failure)
+/** The account has no requests left today, whichever of the provider's models is asked. */
+export const assistantDailyLimit = (failure: string) => assistantFailureKind(failure) === 'daily'
+
+/** Whether changing providers could get the person an answer. */
+export const assistantModelUnavailable = (failure: string) => {
+    const kind = assistantFailureKind(failure)
+    return kind !== 'unknown' && kind !== 'length'
+}

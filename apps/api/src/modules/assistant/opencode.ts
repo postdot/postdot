@@ -79,6 +79,7 @@ interface OpenCodeList {
     readonly models: ReadonlyMap<string, OpenCodeModel>
     /** Free models of the pay-as-you-go list, which answer only to OpenCode itself. */
     readonly refused: ReadonlySet<string>
+    readonly unsupported: ReadonlySet<string>
 }
 
 const wireProtocols: Readonly<Record<string, Api>> = {
@@ -105,9 +106,7 @@ function newerModel(bundled: readonly Model<Api>[], listed: ListedModel): Model<
         id: listed.id,
         name: listed.name ?? listed.id,
         reasoning: false,
-        input: listed.modalities?.input.some(kind => kind.startsWith('image'))
-            ? ['text', 'image']
-            : ['text'],
+        input: ['text'],
         cost: {
             input: listed.cost?.text?.input.price ?? 0,
             output: listed.cost?.text?.output.price ?? 0,
@@ -128,14 +127,20 @@ export function readOpenCodeList(
     const known = new Map(bundled.map(model => [model.id, model]))
     const models = new Map<string, OpenCodeModel>()
     const refused = new Set<string>()
+    const unsupported = new Set<string>()
     const listed: readonly ListedModel[] =
         data?.filter(item => Value.Check(listedModelSchema, item)) ??
         bundled.map(({ id }) => ({ id }))
     for (const item of listed) {
         const bundledModel = known.get(item.id)
-        if (item.type === undefined ? bundledModel === undefined : item.type !== 'chat') continue
-        // The Assistant works through tools.
-        if (item.capabilities?.tools?.supported === false) continue
+        if (item.type === undefined && bundledModel === undefined) continue
+        if (
+            (item.type !== undefined && item.type !== 'chat') ||
+            item.capabilities?.tools?.supported === false
+        ) {
+            unsupported.add(item.id)
+            continue
+        }
         const model = bundledModel ?? newerModel(bundled, item)
         const price = {
             input: item.cost?.text?.input.price ?? model.cost.input,
@@ -149,6 +154,13 @@ export function readOpenCodeList(
         models.set(item.id, {
             model: {
                 ...model,
+                input:
+                    item.modalities === undefined
+                        ? model.input
+                        : item.modalities.input.some(kind => kind.startsWith('image'))
+                          ? ['text', 'image']
+                          : ['text'],
+                maxTokens: Math.min(model.maxTokens, item.limit?.output ?? model.maxTokens),
                 contextWindow: Math.min(
                     model.contextWindow,
                     item.limit?.context ?? model.contextWindow
@@ -161,7 +173,7 @@ export function readOpenCodeList(
             limitedRegions: item.go?.limited_regions ?? false,
         })
     }
-    return { models, refused }
+    return { models, refused, unsupported }
 }
 
 export function createOpenCodeCatalog(
@@ -238,6 +250,11 @@ export function createOpenCodeCatalog(
         ): Promise<string | undefined> {
             const { refused } = await list(kind)
             return ids.find(id => refused.has(id) || (kind === 'opencode' && id.endsWith('-free')))
+        },
+
+        async unsupportedModel(kind: OpenCodeKind, ids: readonly string[]) {
+            const { unsupported } = await list(kind)
+            return ids.find(id => unsupported.has(id))
         },
 
         /** The model to call; one the list no longer names still goes to the service, which decides. */

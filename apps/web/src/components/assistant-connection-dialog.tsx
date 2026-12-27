@@ -627,6 +627,8 @@ export function connectionFailure(caught: unknown): string {
                 return m.assistant_settings_error_base_url()
             case 'assistant_missing_api_key':
                 return m.assistant_settings_error_api_key()
+            case 'assistant_unsupported_model':
+                return m.assistant_model_missing_error()
             case 'assistant_refused_model':
                 return m.assistant_settings_error_opencode_free()
             case 'assistant_too_many_connections':

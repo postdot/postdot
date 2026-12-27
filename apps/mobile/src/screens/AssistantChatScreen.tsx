@@ -6,8 +6,7 @@ import {
 import { detectAssistantSlashQuery } from '@postdot/core/assistant-commands'
 import {
     applyStreamFrame,
-    assistantDailyLimit,
-    assistantModelUnavailable,
+    assistantFailureKind,
     assistantProjectChanges,
     assistantTranscriptRows,
     emptyState,
@@ -79,6 +78,20 @@ import { contentTextStyle } from '../lib/text-direction'
 import { circle, fontFor, RADIUS } from '../lib/theme'
 import { useCachedQuery } from '../lib/use-query'
 import { MediaLibraryPickerSheet } from './MediaScreen'
+
+const failureMessages = {
+    key: studioKey('assistant_model_key_error'),
+    access: studioKey('assistant_model_access_error'),
+    billing: studioKey('assistant_model_access_error'),
+    balance: studioKey('assistant_model_balance_error'),
+    missing: studioKey('assistant_model_missing_error'),
+    timeout: studioKey('assistant_model_timeout_error'),
+    length: studioKey('assistant_model_length_error'),
+    daily: studioKey('assistant_daily_limit_error'),
+    temporary: studioKey('assistant_model_unavailable_error'),
+    free: studioKey('assistant_settings_error_opencode_free'),
+    unknown: studioKey('assistant_failure'),
+}
 
 const RETRY_MS = 1500
 const NOTHING: readonly never[] = []
@@ -902,13 +915,11 @@ export function AssistantChatScreen({
                                                 mark={
                                                     <Gesture gesture="failed" on={theme.surface} />
                                                 }
-                                                message={
-                                                    assistantDailyLimit(state.failure)
-                                                        ? say('assistant_daily_limit_error')
-                                                        : assistantModelUnavailable(state.failure)
-                                                          ? say('assistant_model_unavailable_error')
-                                                          : say('assistant_failure')
-                                                }
+                                                message={say(
+                                                    failureMessages[
+                                                        assistantFailureKind(state.failure)
+                                                    ]
+                                                )}
                                                 {...(lastQuestion === undefined
                                                     ? {}
                                                     : { onRetry: () => void send(lastQuestion) })}

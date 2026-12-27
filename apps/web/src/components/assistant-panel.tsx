@@ -1,6 +1,7 @@
 import { displayAssistantReferences, type AssistantReference } from '@postdot/core'
 import {
     assistantDailyLimit,
+    assistantFailureKind,
     assistantModelUnavailable,
     assistantProjectChanges,
     assistantTranscriptRows,
@@ -95,6 +96,26 @@ import { formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import { withSharedText } from '@/lib/incoming-share'
 import * as m from '@/paraglide/messages.js'
+
+const failureMessages: Partial<Record<ReturnType<typeof assistantFailureKind>, () => string>> = {
+    key: m.assistant_model_key_error,
+    access: m.assistant_model_access_error,
+    billing: m.assistant_model_access_error,
+    balance: m.assistant_model_balance_error,
+    missing: m.assistant_model_missing_error,
+    timeout: m.assistant_model_timeout_error,
+    length: m.assistant_model_length_error,
+    free: m.assistant_settings_error_opencode_free,
+}
+
+function failureMessage(failure: string) {
+    const specific = failureMessages[assistantFailureKind(failure)]
+    if (specific) return specific()
+    if (assistantDailyLimit(failure)) return m.assistant_daily_limit_error()
+    return assistantModelUnavailable(failure)
+        ? m.assistant_model_unavailable_error()
+        : m.assistant_failure()
+}
 
 const actionLabels: Record<string, () => string> = {
     read_reference: m.assistant_references,
@@ -864,11 +885,7 @@ export function AssistantConversation({
                                     <div className="mt-3 flex flex-wrap items-center gap-3">
                                         <AssistantGesture gesture="failed" className="-me-0.5" />
                                         <p className="text-sm text-destructive-foreground">
-                                            {assistantDailyLimit(state.failure)
-                                                ? m.assistant_daily_limit_error()
-                                                : assistantModelUnavailable(state.failure)
-                                                  ? m.assistant_model_unavailable_error()
-                                                  : m.assistant_failure()}
+                                            {failureMessage(state.failure)}
                                         </p>
                                         {lastQuestion === undefined ? null : (
                                             <Button

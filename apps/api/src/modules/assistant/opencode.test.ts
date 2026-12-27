@@ -37,7 +37,10 @@ const lists = {
         { object: 'model' },
     ],
     go: [
-        chat('kimi-k3', { go: { training: false, limited_regions: false } }),
+        chat('kimi-k3', {
+            limit: { context: 16_000, output: 512 },
+            go: { training: false, limited_regions: false },
+        }),
         chat('beam-contributor', { cost: nothing, go: { training: true, limited_regions: true } }),
     ],
 }
@@ -247,6 +250,89 @@ describe('how Postdot calls OpenCode', () => {
             expect(call!.headers.get('x-opencode-client')).toBeNull()
             expect(JSON.stringify([...call!.headers])).toContain('oc_sk_only_for_this_test')
         })
+
+    test('a model listed as text only does not get pictures from an earlier turn', async () => {
+        const calls = fakeOpenCode()
+        const access = await createModelAccess(config('opencode-go', 'kimi-k3'))
+        await access.models.completeSimple(access.model, {
+            messages: [
+                {
+                    role: 'user',
+                    timestamp: 0,
+                    content: [
+                        { type: 'text', text: 'Question' },
+                        { type: 'image', mimeType: 'image/png', data: 'aGVsbG8=' },
+                    ],
+                },
+            ],
+        })
+        expect(calls[0]?.body).toContain('Question')
+        expect(calls[0]?.body).not.toContain('aGVsbG8=')
+    })
+
+    test('the service can lower both limits of a bundled model', async () => {
+        fakeOpenCode()
+        const access = await createModelAccess({
+            ...config('opencode-go', 'kimi-k3'),
+            contextWindow: 64_000,
+        })
+        expect(access.model.maxTokens).toBeLessThanOrEqual(512)
+        expect(access.contextWindow).toBe(16_000)
+        expect(access.knownContextWindow).toBe(16_000)
+    })
+
+    for (const [provider, model, status, type, message, advice] of [
+        [
+            'opencode',
+            'gpt-6.2-sol',
+            429,
+            'FreeUsageLimitError',
+            'Free models work in OpenCode',
+            /paid/i,
+        ],
+        [
+            'opencode',
+            'claude-haiku-5-5',
+            400,
+            'invalid_request_error',
+            'Your balance is empty',
+            /credit|fund/i,
+        ],
+        ['opencode-go', 'kimi-k3', 403, 'permission_error', 'Permission denied', /subscription/i],
+        ['opencode-go', 'kimi-k3', 401, 'authentication_error', 'Unauthorized', /key/i],
+        ['opencode-go', 'kimi-k3', 404, 'model_not_found', 'Model removed', /another model/i],
+        ['opencode-go', 'kimi-k3', 429, 'rate_limit_error', 'Daily limit exceeded', /daily/i],
+    ] as const)
+        test(`${provider} explains ${type} without showing a response body`, async () => {
+            const settings = config(provider, model)
+            const list = provider === 'opencode' ? lists.zen : lists.go
+            globalThis.fetch = (async (input: string) =>
+                String(input).endsWith('/models')
+                    ? Response.json({ data: list })
+                    : Response.json(
+                          { error: { type, message } },
+                          { status }
+                      )) as unknown as typeof fetch
+            const result = await testConnection(settings)
+            expect(result.ok).toBe(false)
+            if (!result.ok) {
+                expect(result.message).not.toContain('{')
+                expect(result.message).toMatch(advice)
+            }
+        })
+
+    test('a reply cut off at the output limit is not a successful check', async () => {
+        globalThis.fetch = (async (input: string) =>
+            String(input).endsWith('/models')
+                ? Response.json({ data: lists.go })
+                : new Response(answer('/chat/completions').replace('"stop"', '"length"'), {
+                      headers: { 'content-type': 'text/event-stream' },
+                  })) as unknown as typeof fetch
+        expect(await testConnection(config('opencode-go', 'kimi-k3'))).toMatchObject({
+            ok: false,
+            message: expect.stringMatching(/cut|limit/i),
+        })
+    })
 
     test('a conversation keeps one session, title included, and never tells its identifier', async () => {
         const calls = fakeOpenCode()

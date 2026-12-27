@@ -1,5 +1,6 @@
 import type * as PiAi from '@earendil-works/pi-ai'
 import type { Api, Model, Models, Provider } from '@earendil-works/pi-ai'
+import { assistantFailureKind } from '@postdot/core/assistant-conversation'
 
 import {
     isOpenCode,
@@ -149,14 +150,6 @@ export interface AssistantModelAccess {
     readonly reasoningLevels: readonly AssistantReasoningLevel[]
 }
 
-/** The first of these models that the service refuses to Postdot, whatever the key. */
-export async function refusedModel(
-    kind: AssistantProviderKind,
-    ids: readonly string[]
-): Promise<string | undefined> {
-    return isOpenCode(kind) ? openCodeCatalog.refusedModel(kind, ids) : undefined
-}
-
 export async function createModelAccess(
     config: AssistantProviderConfig,
     /** The conversation this serves, for a service that asks for one session per conversation. */
@@ -240,7 +233,10 @@ export async function createModelAccess(
     // A model newer than the bundled catalog: same wire protocol as the provider's first model.
     const template = known ?? models.getModels(provider.id)[0]
     if (template === undefined) throw new Error(`No model is known for ${config.provider}`)
-    const contextWindow = config.contextWindow ?? template.contextWindow
+    const contextWindow =
+        known && config.contextWindow !== null
+            ? Math.min(config.contextWindow, known.contextWindow)
+            : (config.contextWindow ?? template.contextWindow)
     const model: Model<Api> = {
         ...template,
         id: config.model,
@@ -277,7 +273,7 @@ export async function createModelAccess(
         models,
         model,
         contextWindow,
-        knownContextWindow: config.contextWindow ?? known?.contextWindow ?? null,
+        knownContextWindow: known ? contextWindow : config.contextWindow,
         reasoningLevels,
     }
 }
@@ -294,9 +290,40 @@ export async function listCatalogModels(
 
 /** Provider error text without the key, in case a provider echoes it. */
 function safeMessage(text: string, config: AssistantProviderConfig): string {
-    const key = config.apiKey
-    const cleaned = key === undefined || key.length < 8 ? text : text.split(key).join('[key]')
-    return cleaned.slice(0, 300)
+    switch (assistantFailureKind(`model_error: ${text}`)) {
+        case 'free':
+            return 'OpenCode keeps its free models for its own app. Choose a paid model or use OpenCode Go.'
+        case 'billing':
+            return 'The provider requires payment (402). Check your billing settings or choose another provider.'
+        case 'balance':
+            return 'The provider balance is empty. Add credit or choose another provider.'
+        case 'access':
+            return config.provider === 'opencode-go'
+                ? 'OpenCode Go denied access. Check your subscription and API key.'
+                : 'The provider denied access. Check the permissions of your API key.'
+        case 'key':
+            return 'The provider rejected the API key. Check the key and try again.'
+        case 'missing':
+            return 'The provider could not find this model. Choose another model.'
+        case 'daily':
+            return 'You reached the daily limit. Choose another provider or wait for the limit to reset.'
+        case 'timeout':
+            return 'The provider took too long to answer. Try again or choose another model.'
+        case 'temporary':
+            return 'The provider is temporarily unavailable. Try again later or choose another model.'
+        default: {
+            if (
+                isOpenCode(config.provider) ||
+                config.provider === 'meta' ||
+                config.provider === 'mistral'
+            )
+                return 'The provider did not return an answer. Check the connection and model.'
+            const key = config.apiKey
+            const cleaned =
+                key === undefined || key.length < 8 ? text : text.split(key).join('[key]')
+            return cleaned.slice(0, 300)
+        }
+    }
 }
 
 export type AssistantConnectionResult =
@@ -325,10 +352,25 @@ export async function testConnection(
             },
             { signal, maxTokens: 20 }
         )
+        if (reply.stopReason === 'length')
+            return {
+                ok: false,
+                message: 'The reply was cut short at the output limit. Try another model.',
+            }
         if (reply.stopReason === 'error' || reply.stopReason === 'aborted')
             return {
                 ok: false,
-                message: safeMessage(reply.errorMessage ?? 'The provider did not answer', config),
+                message: safeMessage(
+                    signal.aborted
+                        ? 'Timeout'
+                        : (reply.errorMessage ?? 'The provider did not answer'),
+                    config
+                ),
+            }
+        if (!reply.content.some(part => part.type === 'text' && part.text.trim()))
+            return {
+                ok: false,
+                message: 'The provider returned no text. Check the model and try again.',
             }
         return {
             ok: true,

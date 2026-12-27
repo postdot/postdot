@@ -70,6 +70,12 @@ describe('assistant settings routes', () => {
             Response.json({
                 data: [
                     { id: 'big-pickle', type: 'chat', cost: price(0) },
+                    {
+                        id: 'no-tools-1',
+                        type: 'chat',
+                        cost: price(2),
+                        capabilities: { tools: { supported: false } },
+                    },
                     { id: 'gpt-6.2-sol', type: 'chat', cost: price(2) },
                 ],
             })) as unknown as typeof fetch
@@ -97,6 +103,7 @@ describe('assistant settings routes', () => {
             expect(await refused.json()).toMatchObject({
                 error: { code: 'assistant_refused_model' },
             })
+            expect((await add('no-tools-1')).status).toBe(400)
             const listed = await app.handle(
                 new Request(baseURL + '/api/settings/assistant/connections')
             )
