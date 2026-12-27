@@ -253,12 +253,12 @@ export async function disconnect(): Promise<void> {
     ).catch(() => undefined)
     await forgetRegistration(connection)
     await forgetConnection()
-    // The browser takes back every site too, the server's own included.
-    const { origins = [] } = await chrome.permissions.getAll().catch(() => ({ origins: [] }))
-    if (origins.length > 0) await chrome.permissions.remove({ origins }).catch(() => undefined)
 }
 
-/** Nothing of a connection outlives it: the tab, what was handed over, the sites allowed. */
+/**
+ * Nothing of a connection outlives it: the tab, what was handed over, the sites allowed. The worker
+ * hears of it and gives the sites back to the browser, once the frame of the page is gone.
+ */
 async function forgetConnection(): Promise<void> {
     await chrome.storage.local.remove([connectionKey, settingsKey])
     const kept = Object.keys(await chrome.storage.session.get(null))

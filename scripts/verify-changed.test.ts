@@ -112,6 +112,17 @@ describe('verify:changed path classification', () => {
         expect(result.deferred).toContain('the other browser scenarios (e2e jobs)')
     })
 
+    test('runs the extension scenario by its own command, without Studio alone', () => {
+        const commands = (paths: string[]) => plan(paths).steps.map(step => step.command.join(' '))
+        const alone = commands(['e2e/extension.spec.ts'])
+        expect(alone).toContain('bun run test:e2e:extension')
+        expect(alone.some(command => command.startsWith('bunx playwright'))).toBe(false)
+        const both = commands(['e2e/extension.spec.ts', 'e2e/publication-remote-actions.spec.ts'])
+        expect(both).toContain(
+            'bunx playwright test --workers=1 e2e/publication-remote-actions.spec.ts'
+        )
+    })
+
     test('a changed spec runs itself on one worker against the production build', () => {
         const result = plan(['e2e/publication-remote-actions.spec.ts'])
         expect(commands(result)).toContain('bun run --cwd apps/web build')

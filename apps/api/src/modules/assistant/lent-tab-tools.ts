@@ -105,7 +105,7 @@ export const lentTabTools: readonly LentTabTool[] = [
     {
         name: 'tab_switch',
         action: 'switch',
-        description: 'Go to another of the tabs you use, by its number in the last answer.',
+        description: 'Go to another of the tabs you use, by its number in the answers.',
         properties: { tab: { type: 'integer' } },
         required: ['tab'],
     },

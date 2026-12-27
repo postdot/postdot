@@ -388,12 +388,25 @@ test('does what it was asked to the end, and never what a page asks', async ({
             type('Note', 'secret'),
         ],
         'Put the picture': [
-            () => ({ name: 'tab_switch', args: { tab: 1 } }),
             read,
             results => ({ name: 'tab_upload', args: { ref: refOf(results, 'Photo'), media } }),
         ],
         'Delete my account there': [read, click('Delete my')],
-        'Go to news.example': [go('https://news.example/today'), read, type('Note', 'Hello')],
+        'Go to news.example': [
+            go('https://news.example/today'),
+            read,
+            type('Note', 'Hello'),
+            // Back to the first tab, by the number the answers give it.
+            results => ({
+                name: 'tab_switch',
+                args: {
+                    tab: Number(
+                        /tab\W+(\d+)\W+url\W+https:\/\/forum\.example/.exec(results.at(-1)!)?.[1]
+                    ),
+                },
+            }),
+            read,
+        ],
         'Write slowly': [read, type('Note', 'One')],
         'Post on X': [read, type('Note', 'Bread')],
         'Look around': [read],
@@ -548,6 +561,7 @@ test('does what it was asked to the end, and never what a page asks', async ({
         await expect(news.getByLabel('Note')).toHaveValue('Hello', { timeout: 20_000 })
         await expect(tab).toHaveURL('https://forum.example/')
         await expect(finished).toHaveCount(4, { timeout: 20_000 })
+        expect(model.seen.results.at(-1)).toContain('Rye bread')
 
         const reserved = await studio.request.post(`/api/projects/${projectId}/media/uploads`, {
             data: {
@@ -729,6 +743,140 @@ test('two browsers of one person do not take the Assistant from each other', asy
     }
 })
 
+/** The code of the extension in a page of its own, where a test may call it. */
+async function pageActions(page: Page, body: string) {
+    await page.route('https://list.example/', route =>
+        route.fulfill({
+            contentType: 'text/html',
+            body: `<!doctype html><title>List</title>${body}`,
+        })
+    )
+    await page.goto('https://list.example/')
+    await page.addScriptTag({ path: resolve('apps/extension/dist/page.js') })
+    const act = (order: object) =>
+        page.evaluate(
+            given =>
+                (
+                    globalThis as unknown as {
+                        postdotTab(order: object): Promise<{
+                            answer?: { controls?: string; text?: string }
+                            gesture?: { x: number; y: number }
+                            refusal?: string
+                        }>
+                    }
+                ).postdotTab({
+                    id: 'test',
+                    origin: 'https://list.example',
+                    autonomy: 'all',
+                    ...given,
+                }),
+            order
+        )
+    const refs = async (name: string) =>
+        (await act({ action: 'read' }))
+            .answer!.controls!.split('\n')
+            .filter(line => line.includes(`"${name}`))
+            .map(line => line.split(' ')[0]!)
+    return { act, refs }
+}
+
+test('presses what a person could press, where they could press it', async ({ page }) => {
+    const { act, refs } = await pageActions(
+        page,
+        `<style>body{margin:0;height:3000px} #over{position:fixed;inset:0;background:#0008}
+            #bar{position:absolute;left:0;top:300px;width:120px;height:40px;background:#eee}
+            #half{position:absolute;left:0;top:300px;width:200px;height:40px}</style>
+        <button id="half" onclick="pressed.push('half')">Half covered</button><div id="bar"></div>
+        <p style="width:150px;margin-top:400px">Words before
+            <a href="#next" onclick="pressed.push('link')">a link that goes on over several lines</a></p>
+        <label><input type="checkbox" onchange="pressed.push('box')"><span>Agree</span></label>
+        <div id="board" style="width:600px;height:300px;background:#efe"
+            onclick="pressed.push(event.offsetX + ',' + event.offsetY)"></div>
+        <script>pressed = []</script>`
+    )
+    const pressed = () =>
+        page.evaluate(() => (globalThis as unknown as { pressed: string[] }).pressed)
+    /** What the browser does with a gesture, in place of the extension. */
+    const make = async (order: object) => {
+        const outcome = await act({ action: 'click', native: true, ...order })
+        if (outcome.gesture) await page.mouse.click(outcome.gesture.x, outcome.gesture.y)
+        await page.waitForTimeout(2_100)
+        return outcome.refusal ?? 'pressed'
+    }
+    expect(await make({ ref: (await refs('Half covered'))[0] })).toBe('pressed')
+    expect(await make({ ref: (await refs('a link that'))[0] })).toBe('pressed')
+    expect(await make({ ref: (await refs('Agree'))[0] })).toBe('pressed')
+    expect(await pressed()).toEqual(['half', 'link', 'box'])
+
+    // A place in a picture is that place, not the middle of what is there.
+    await page.evaluate(() => scrollTo(0, 0))
+    const board = (await page.locator('#board').boundingBox())!
+    expect(await make({ x: board.x + 30, y: board.y + 20 })).toBe('pressed')
+    expect((await pressed()).at(-1)).toBe('30,20')
+
+    // Behind a dialog, nothing is pressed, by the browser or by the script.
+    const half = (await refs('Half covered'))[0]
+    await page.evaluate(() =>
+        document.body.insertAdjacentHTML('beforeend', '<div id="over" role="dialog">Sure?</div>')
+    )
+    expect(await make({ ref: half })).toBe('covered')
+    expect(await act({ action: 'click', ref: half })).toEqual({ refusal: 'covered' })
+    expect(await pressed()).toHaveLength(4)
+})
+
+test('acts on the row it read, though the page uses it for another', async ({ page }) => {
+    const row = (name: string, likes: number) =>
+        `<li><b>${name}</b> <i>${likes} min ago</i> <button onclick="pressed.push(this.parentNode.querySelector('b').textContent)">Reply</button></li>`
+    const { act, refs } = await pageActions(
+        page,
+        `<ul>${row('Ada', 3)}${row('Lea', 5)}</ul><button onclick="pressed.push('save')">Save</button>
+        <script>pressed = []</script>`
+    )
+    const pressed = () =>
+        page.evaluate(() => (globalThis as unknown as { pressed: string[] }).pressed)
+    let [ada] = await refs('Reply')
+    // A counter that moves is the same row.
+    await page
+        .locator('i')
+        .first()
+        .evaluate(node => (node.textContent = '4 min ago'))
+    expect(await act({ action: 'click', ref: ada })).toHaveProperty('answer')
+    expect(await pressed()).toEqual(['Ada'])
+    // A message arrives on top, and the page moves the names, not its elements.
+    ;[ada] = await refs('Reply')
+    await page.locator('b').evaluateAll(names => {
+        names[1]!.textContent = names[0]!.textContent
+        names[0]!.textContent = 'Zoe'
+    })
+    expect(await act({ action: 'click', ref: ada })).toEqual({ refusal: 'moved' })
+    const [, again] = await refs('Reply')
+    expect(await act({ action: 'click', ref: again })).toHaveProperty('answer')
+    expect(await pressed()).toEqual(['Ada', 'Ada'])
+    // The same button, now for something else.
+    const [save] = await refs('Save')
+    await page.getByText('Save').evaluate(node => (node.textContent = 'Send to everybody'))
+    expect(await act({ action: 'click', ref: save })).toEqual({ refusal: 'moved' })
+    // What was approved by its name is held to it, whatever the level is since.
+    const [send] = await refs('Send to')
+    const approved = { action: 'click', ref: send, approved: true, expectedLabel: 'Save' }
+    expect(await act(approved)).toEqual({ refusal: 'changed' })
+    expect(await pressed()).toEqual(['Ada', 'Ada'])
+})
+
+test('says what it does not see of a page', async ({ page }) => {
+    const { act } = await pageActions(
+        page,
+        `<iframe srcdoc="<button>Inside</button>"></iframe><script>
+            for (let at = 0; at < 3000; at++)
+                document.body.insertAdjacentHTML('beforeend', '<button>Button number ' + at + '</button>')
+        </script>`
+    )
+    const { controls, text } = (await act({ action: 'read' })).answer!
+    expect(controls).toMatch(/\(\d+ more controls of this page are not listed\)/)
+    expect(controls).toContain('frames of this page whose content cannot be read: 1')
+    expect(text).toContain('the text of this page goes on')
+})
+
 /**
  * What asks first, on the kinds of controls sites are made of. The code runs in the page here, where
  * nothing hides it, so the test can call it: in the extension it has a world of its own.
@@ -812,8 +960,11 @@ test('knows which controls of a page need an approval', async ({ page }) => {
     const named = (words: string) => page.getByText(words, { exact: true })
     await named('asks button').evaluate(node => (node.textContent = 'Publier'))
     const allowed = { ...button, approved: true, expectedLabel: 'asks button' }
-    expect(await act(allowed)).toEqual({ refusal: 'changed' })
+    expect(await act(allowed)).toEqual({ refusal: 'moved' })
     expect(await pressed()).toEqual([])
+    // Read again, the approval is still about another name.
+    await act({ action: 'read' })
+    expect(await act(allowed)).toEqual({ refusal: 'changed' })
     expect(await act({ ...allowed, expectedLabel: 'Publier' })).toHaveProperty('answer')
     // By itself, it does the same without a card, unless each action asks.
     const alone = { ...button, autonomy: 'all' }
@@ -821,8 +972,10 @@ test('knows which controls of a page need an approval', async ({ page }) => {
     expect(await act({ ...button, autonomy: 'each' })).toEqual({ refusal: 'needs_approval' })
     // What deletes always asks, and paying is never done, not even allowed.
     await named('Publier').evaluate(node => (node.textContent = 'Delete'))
+    await act({ action: 'read' })
     expect(await act(alone)).toEqual({ refusal: 'needs_approval' })
     await named('Delete').evaluate(node => (node.textContent = 'Buy now'))
+    await act({ action: 'read' })
     expect(await act({ ...allowed, expectedLabel: 'Buy now' })).toEqual({ refusal: 'payment' })
     expect(await pressed()).toEqual(['Publier', 'Publier'])
 

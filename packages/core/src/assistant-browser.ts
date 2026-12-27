@@ -387,7 +387,7 @@ export interface LentTabOrder {
     readonly text?: string
     readonly key?: string
     readonly url?: string
-    /** The number of a tab in the last answer. */
+    /** The number of a tab, as an answer gave it. */
     readonly tab?: number
     readonly media?: {
         readonly projectId: string
@@ -416,6 +416,7 @@ export const lentTabRefusals = [
     'payment',
     'no_page',
     'moved',
+    'covered',
     'failed',
 ] as const
 
