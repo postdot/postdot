@@ -3,11 +3,11 @@ import {
     type PanelState,
     type TranscriptRow,
 } from '@postdot/core/assistant-conversation'
-import { gestureOfTool } from '@postdot/core/assistant-gestures'
+import { gestureOfTool, isLookupTool } from '@postdot/core/assistant-gestures'
 import { useEffect, useRef, useState } from 'react'
 import { Pressable, ScrollView, Text, View } from 'react-native'
 
-import { actionName, isReadAction } from '../../lib/assistant-actions'
+import { actionName } from '../../lib/assistant-actions'
 import { formatLocaleNumber } from '../../lib/dates'
 import { useApp } from '../../lib/state'
 import { contentTextStyle } from '../../lib/text-direction'
@@ -118,7 +118,7 @@ export function ToolStep({ row }: { readonly row: ToolRow }) {
     const { say, theme, locale } = useApp()
     const { call, count, status } = row
     const action = actionName(call.name, say)
-    const reads = isReadAction(call.name)
+    const reads = isLookupTool(call.name)
     const running = status === 'running'
     const text = running
         ? reads

@@ -10,6 +10,8 @@ import { AccessibilityInfo, Linking, Pressable, ScrollView, Text, View } from 'r
 import { KeyboardAvoidingView, useKeyboardState } from 'react-native-keyboard-controller'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 
+import { approvalTimePassed } from '../components/approvals/approval-card'
+import { ApprovalDecision } from '../components/approvals/ApprovalDecision'
 import { ChannelTabs } from '../components/ChannelTabs'
 import { FirstCommentPanel } from '../components/first-comment-panel'
 import { SolarIcon } from '../components/Icon'
@@ -42,6 +44,7 @@ import {
     IconButton,
     LoadingRow,
 } from '../components/ui'
+import { actedBy } from '../lib/activity'
 import {
     cancelPublication,
     channelImageSource,
@@ -55,6 +58,7 @@ import {
     isCadenceConflict,
     isTimeoutError,
     lifecycleErrorKind,
+    listApprovalRequests,
     listChannels,
     listProjectTags,
     listPublicationsPage,
@@ -123,6 +127,7 @@ import { useApp } from '../lib/state'
 import { tagNamesFor } from '../lib/tags'
 import { contentTextStyle } from '../lib/text-direction'
 import { fontFor, RADIUS } from '../lib/theme'
+import { useConnectAgain } from '../lib/use-connect-again'
 import { useCachedQuery } from '../lib/use-query'
 
 const stateKeys: Record<string, MessageKey> = {
@@ -388,6 +393,7 @@ function PublicationDetail({
         expireSession,
     } = useApp()
     const router = useRouter()
+    const connectAgain = useConnectAgain()
     const navigation = useNavigation()
     const insets = useSafeAreaInsets()
     const typing = useKeyboardState(state => state.isVisible)
@@ -537,6 +543,23 @@ function PublicationDetail({
     }, [loadEditor])
 
     const activeState = editor?.publication.state ?? item.state
+    const loadRequests = useCallback(
+        async (signal: AbortSignal) => {
+            if (client === null || projectId === null) return []
+            return listApprovalRequests(client, projectId, signal)
+        },
+        [client, projectId]
+    )
+    const requestsQuery = useCachedQuery(
+        client === null || projectId === null || activeState !== 'draft'
+            ? null
+            : queryKeys.approvalRequests(projectId),
+        loadRequests
+    )
+    const approvalRequest =
+        activeState === 'draft'
+            ? (requestsQuery.data?.find(request => request.publicationId === item.id) ?? null)
+            : null
     const activeDeliveryMode = editor?.publication.deliveryMode ?? item.deliveryMode
     const activeScheduledAt = editor?.publication.scheduledAt ?? item.scheduledAt
     const activePublishedAt = editor?.publication.publishedAt ?? item.publishedAt
@@ -725,6 +748,9 @@ function PublicationDetail({
                 connectionScopes: channelConnection?.scopes,
                 pin: pinQuery.data ?? null,
                 quoteNeedsReview,
+                connectionNeedsRepair:
+                    channelConnection !== null && channelConnection.state !== 'active',
+                awaitingApproval: approvalRequest !== null,
             }),
         [
             role,
@@ -1530,7 +1556,9 @@ function PublicationDetail({
               ? `${t('pub_scheduled_for')} ${formatScheduledDateTime(locale, shownAt, projectTimeZone)}`
               : activeState === 'planned' && shownAt !== null
                 ? `${t('state_planned')}, ${formatScheduledDateTime(locale, shownAt, projectTimeZone)}`
-                : t(stateKey)
+                : approvalRequest !== null
+                  ? t('approval_requests_title')
+                  : t(stateKey)
     const undoOffered =
         notice === 'pub_marked_published' &&
         (publishedNow ||
@@ -1772,6 +1800,7 @@ function PublicationDetail({
         activeDeliveryMode === 'manual' ||
         (pinQuery.data?.pinned === true && liveOnPlatform) ||
         remoteRemovalLine !== null ||
+        approvalRequest !== null ||
         (activeState === 'draft' && editor?.movement?.requestedScheduledAt != null)
     const stateColor =
         failedReason !== null
@@ -1932,6 +1961,32 @@ function PublicationDetail({
                                 {t('pub_delivery_manual')}
                             </Text>
                         ) : null}
+                        {approvalRequest === null ? null : (
+                            <Text
+                                style={{
+                                    color: theme.muted,
+                                    fontFamily: fontFor(400, locale),
+                                    fontSize: 13,
+                                }}>
+                                {[
+                                    `${t('approval_proposed_for')} ${formatScheduledDateTime(locale, approvalRequest.proposedScheduledAt, projectTimeZone)}`,
+                                    ...(approvalTimePassed(approvalRequest.proposedScheduledAt)
+                                        ? [t('approval_time_passed')]
+                                        : []),
+                                    ...(approvalRequest.requestedByName
+                                        ? [
+                                              say('approval_requests_asked_by_label', {
+                                                  name: actedBy(
+                                                      say,
+                                                      approvalRequest.requestedByName,
+                                                      approvalRequest.requestedVia
+                                                  ),
+                                              }),
+                                          ]
+                                        : []),
+                                ].join('\n')}
+                            </Text>
+                        )}
                         {pinQuery.data?.pinned === true && liveOnPlatform ? (
                             <Text
                                 style={{
@@ -2328,7 +2383,17 @@ function PublicationDetail({
                             onSent={() => scroll.current?.scrollToEnd({ animated: true })}
                         />
                     )}
-                    {actions.primary !== null || bodyBlock !== null ? (
+                    {approvalRequest === null || editor === null ? null : (
+                        <ApprovalDecision
+                            key={approvalRequest.id}
+                            request={approvalRequest}
+                            channelName={item.channelName}
+                            subjectDetail={postTitle}
+                            onDecided={() => void refreshAfterAction(true)}
+                        />
+                    )}
+                    {actions.primary !== null ||
+                    (bodyBlock !== null && approvalRequest === null) ? (
                         <ButtonGroup>
                             {late && actions.primary === 'retry' ? (
                                 <ActionButton
@@ -2354,6 +2419,14 @@ function PublicationDetail({
                                             `/compose?postId=${encodeURIComponent(item.postId)}`
                                         )
                                     }}
+                                />
+                            ) : actions.primary === 'reconnect' ? (
+                                <ActionButton
+                                    label={say('publication_reconnect_channel')}
+                                    icon="plug"
+                                    disabled={busy !== null}
+                                    onPress={() => connectAgain(item.channelId)}
+                                    style={{ flex: 1 }}
                                 />
                             ) : actions.primary === 'retry' ? (
                                 <ActionButton

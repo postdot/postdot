@@ -8,6 +8,7 @@ import {
     createPublisherCredentialCipher,
     createPublisherCredentialStore,
     createPublisherStore,
+    createWorkflowStore,
 } from '@postdot/db'
 import { closeTestDatabase, openTestDatabase, seedTestWorkspace } from '@postdot/db/testing'
 
@@ -212,6 +213,7 @@ async function fixture(input: { readonly expiresAt: number | null }) {
                     },
                 },
                 store: healthStore,
+                systemActor: createWorkflowStore(database).ensureSystemActor,
             }),
             now,
         })
@@ -241,6 +243,16 @@ async function fixture(input: { readonly expiresAt: number | null }) {
         healthStore,
         runtime,
         healthRow,
+        attentionActors: async () =>
+            (
+                await database.sql
+                    .statement<{ readonly kind: string }, []>(
+                        `select actors.kind as kind from audit_events
+                         join actors on actors.id = audit_events.actor_id
+                         where audit_events.action = 'channel.connection.attention'`
+                    )
+                    .all()
+            ).map(row => row.kind),
         appends,
         setFailAppends: (value: boolean) => {
             failAppends = value
@@ -336,6 +348,8 @@ describe('connection health runtime against the real stores', () => {
             expect(report.failed).toBe(1)
             expect(report.notifications).toBe(1)
             expect(f.appends).toEqual([f.projectId])
+            // Postdot noticed it: the history does not name whoever connected the account.
+            expect(await f.attentionActors()).toEqual(['system'])
             expect(
                 (await f.credentialStore.getPublisherCredential(f.projectId, f.credentialId))?.state
             ).toBe('reconnect_required')

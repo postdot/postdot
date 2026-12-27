@@ -7,6 +7,7 @@ import {
     assistantTranscriptRows,
     type EntryView,
 } from '@postdot/core/assistant-conversation'
+import { isLookupTool } from '@postdot/core/assistant-gestures'
 import {
     assistantAlternatives,
     modelLabel,
@@ -75,6 +76,7 @@ import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
 import { ApplyToComposerButton } from '@/components/composer-assistant-actions'
 import { MediaAttachmentPicker, type MediaSelection } from '@/components/media-attachment-picker'
 import { SharedScopePill } from '@/components/shared-assistant-scope'
+import { assistantActionLabel } from '@/lib/assistant-action-labels'
 import { linkStudioPaths, studioAnswerLink } from '@/lib/assistant-layout'
 import {
     InsideAssistantProvider,
@@ -117,102 +119,7 @@ function failureMessage(failure: string) {
         : m.assistant_failure()
 }
 
-const actionLabels: Record<string, () => string> = {
-    read_reference: m.assistant_references,
-    list_projects: m.assistant_action_list_projects,
-    list_channels: m.assistant_action_list_channels,
-    list_publications: m.assistant_action_list_publications,
-    list_manual_due: m.assistant_action_list_manual_due,
-    read_publication: m.assistant_action_read_publication,
-    search: m.assistant_action_search,
-    list_tags: m.assistant_action_list_tags_label,
-    list_channel_sets: m.assistant_action_list_channel_sets_label,
-    list_signatures: m.assistant_action_list_signatures_label,
-    list_clients: m.assistant_action_list_clients_label,
-    create_draft: m.assistant_action_create_draft,
-    edit_draft: m.assistant_action_edit_draft_label,
-    open_tools: m.assistant_action_open_tools_label,
-    attach_media: m.assistant_action_attach_media,
-    schedule_publications: m.assistant_action_schedule_publications,
-    cancel_publications: m.assistant_action_cancel_publications,
-    restore_publications: m.publication_restore,
-    cancel_post: m.assistant_action_cancel_post,
-    duplicate_post: m.assistant_action_duplicate_post,
-    delete_post: m.assistant_action_delete_post,
-    restore_post: m.assistant_action_restore_post,
-    mark_published: m.assistant_action_mark_published,
-    retry_failed: m.assistant_action_retry_failed,
-    delete_draft: m.assistant_action_delete_draft,
-    set_publication_recurrence: m.publication_recurrence_title,
-    create_tag: m.assistant_action_create_tag_label,
-    rename_tag: m.assistant_action_rename_tag_label,
-    archive_tag: m.assistant_action_archive_tag_label,
-    assign_tags: m.assistant_action_assign_tags_label,
-    create_channel_set: m.assistant_action_create_channel_set_label,
-    rename_channel_set: m.assistant_action_rename_channel_set_label,
-    delete_channel_set: m.assistant_action_delete_channel_set_label,
-    create_signature: m.assistant_action_create_signature_label,
-    edit_signature: m.assistant_action_edit_signature_label,
-    delete_signature: m.assistant_action_delete_signature_label,
-    create_client: m.assistant_action_create_client_label,
-    rename_client: m.assistant_action_rename_client_label,
-    delete_client: m.assistant_action_delete_client_label,
-    assign_client: m.assistant_action_assign_client_label,
-    edit_design: m.assistant_action_edit_design_label,
-    export_design: m.assistant_action_export_design_label,
-    read_designs: m.image_designs_title,
-    see_design: m.assistant_action_see_design_label,
-    list_notifications: m.assistant_action_notifications_list,
-    mark_notifications_read: m.assistant_action_mark_notifications_read,
-    list_approval_requests: m.assistant_action_approval_requests_list,
-    submit_for_approval: m.assistant_action_submit_for_approval,
-    approve_publication_request: m.assistant_action_approve_publication_request,
-    reject_publication_request: m.assistant_action_reject_publication_request,
-    list_review_links: m.assistant_action_list_review_links,
-    create_review_link: m.assistant_action_create_review_link,
-    revoke_review_link: m.assistant_action_revoke_review_link,
-    tab_read: m.assistant_action_tab_read_label,
-    tab_open: m.assistant_action_tab_open_label,
-    tab_upload: m.assistant_action_tab_write_label,
-    tab_wait: m.assistant_action_tab_read_label,
-    tab_screenshot: m.assistant_action_tab_read_label,
-    tab_type: m.assistant_action_tab_write_label,
-    tab_submit: m.assistant_action_tab_press_label,
-    tab_click: m.assistant_action_tab_press_label,
-    tab_press: m.assistant_action_tab_press_label,
-    browser_submit: m.assistant_action_browser_submit,
-    browser_click: m.assistant_action_browser_click,
-    browser_press: m.assistant_action_browser_press,
-    browser_type: m.assistant_action_browser_type,
-    remember: m.assistant_action_remember,
-    propose_guideline: m.guideline_action,
-    forget: m.assistant_action_forget,
-    list_memories: m.assistant_action_list_memories,
-}
-
-const actionLabel = (name: string) => actionLabels[name]?.() ?? name
 const emptyMediaSelections: readonly MediaSelection[] = []
-const readTools = new Set([
-    'read_reference',
-    'list_projects',
-    'list_channels',
-    'list_publications',
-    'list_manual_due',
-    'read_publication',
-    'search',
-    'list_memories',
-    'list_tags',
-    'list_channel_sets',
-    'list_signatures',
-    'list_clients',
-    'list_notifications',
-    'list_approval_requests',
-    'list_review_links',
-    'read_designs',
-    'see_design',
-    'open_tools',
-])
-
 async function post(path: string, body?: unknown, method: 'POST' | 'DELETE' = 'POST') {
     return fetch(path, {
         method,
@@ -767,8 +674,8 @@ export function AssistantConversation({
                                                     // zero in every answer.
                                                     key={`${call.id}:${index}`}
                                                     name={call.name}
-                                                    label={actionLabel(call.name)}
-                                                    isReadTool={readTools.has(call.name)}
+                                                    label={assistantActionLabel(call.name)}
+                                                    isReadTool={isLookupTool(call.name)}
                                                     count={count}
                                                     formattedCount={formatNumber(count, locale)}
                                                     status={status}
@@ -869,7 +776,7 @@ export function AssistantConversation({
                                         <ApprovalCard
                                             key={approval.callId}
                                             approval={approval}
-                                            label={actionLabel(approval.name)}
+                                            label={assistantActionLabel(approval.name)}
                                             renderOpen={href => <AssistantOpenButton href={href} />}
                                             onDecide={allow =>
                                                 void post(scoped('/api/assistant/approvals'), {

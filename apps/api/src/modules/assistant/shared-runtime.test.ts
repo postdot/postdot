@@ -150,6 +150,7 @@ async function openFixture() {
     }
 
     const requests: SharedModelRequest[] = []
+    const offered: (readonly string[])[] = []
     const executed: {
         readonly name: string
         readonly arguments: Readonly<Record<string, unknown>>
@@ -174,8 +175,9 @@ async function openFixture() {
                 current: () => ('settings' in options ? options.settings : activeSettings),
             },
             model: {
-                async complete(request) {
+                async complete(request, _selection, _onPartial, _conversationId, openedTools) {
                     requests.push(request)
+                    offered.push([...openedTools])
                     return queue.shift() ?? { text: 'Here is the answer.' }
                 },
             },
@@ -233,6 +235,7 @@ async function openFixture() {
         conversation,
         seedPersonalState,
         requests,
+        offered,
         executed,
         runtime,
         advance: (elapsed: number) => {
@@ -350,6 +353,37 @@ it('fails cleanly without a provider request when the configured model is disabl
             )
             .get(conversationId)
         expect(status?.status).toBe('failed')
+    } finally {
+        await fixture.close()
+    }
+})
+
+it('gives the tools of a subject for the rest of the turn, without using up its steps', async () => {
+    const fixture = await openFixture()
+    try {
+        const conversationId = await fixture.conversation({
+            kind: 'project',
+            projectId: 'project-a',
+        })
+        const call = (name: string, args: Record<string, unknown>) => ({
+            text: '',
+            toolCalls: [{ callId: `call-${name}`, name, arguments: args }],
+        })
+        const runtime = fixture.runtime({
+            replies: [
+                call('open_tools', { subject: 'tags' }),
+                call('list_tags', { project: 'project-a' }),
+                call('list_channels', { project: 'project-a' }),
+                call('list_publications', { project: 'project-a' }),
+                call('list_ideas', { project: 'project-a' }),
+                { text: 'Done.' },
+            ],
+        })
+        await admit(fixture, conversationId, owner, 'Which tags do we use?')
+        expect(await runtime.run(conversationId)).toMatchObject({ text: 'Done.' })
+        expect(fixture.offered[0]).toEqual([])
+        expect(fixture.offered.at(-1)).toContain('list_tags')
+        expect(fixture.executed.map(({ name }) => name)).toContain('list_tags')
     } finally {
         await fixture.close()
     }

@@ -32,8 +32,10 @@ import {
     refusalText,
     rememberProjectRuleToolName,
     sharedToolIsEffect,
+    sharedToolsOfSubject,
     type SharedToolScope,
 } from './shared-tools'
+import { openToolsName } from './tool-loading'
 import { AssistantBudgetError, checkAssistantBudget, usageFromModelResponse } from './usage'
 
 /** How many tool rounds one shared answer may take before it is cut off. */
@@ -63,7 +65,9 @@ export interface SharedModelPort {
         request: SharedModelRequest,
         selection: AssistantProviderConfig,
         onPartial: (content: string) => Promise<boolean | null>,
-        conversationId: string
+        conversationId: string,
+        /** Waiting tools this turn asked for, by name. */
+        openedTools: ReadonlySet<string>
     ): Promise<SharedModelReply>
 }
 
@@ -496,7 +500,9 @@ export function createSharedAssistantRuntime(options: {
                 return { kind: 'stopped', conversationId }
             }
             const transcript = transcriptEntries(history)
-            for (let round = 0; round <= maxToolRounds; round += 1) {
+            const openedTools = new Set<string>()
+            let rounds = maxToolRounds
+            for (let round = 0; round <= rounds; round += 1) {
                 const request = await requestFor(
                     conversation,
                     projects,
@@ -513,7 +519,8 @@ export function createSharedAssistantRuntime(options: {
                             request,
                             selection,
                             text => options.turns.savePartial(run, text),
-                            conversationId
+                            conversationId,
+                            openedTools
                         )
                     )
                 } catch {
@@ -551,7 +558,20 @@ export function createSharedAssistantRuntime(options: {
                     return { kind: 'completed', conversationId, text }
                 }
                 const scope = scopeOf(conversation, projects)
+                const openedBefore = openedTools.size
                 for (const call of calls) {
+                    if (call.name === openToolsName) {
+                        const names = sharedToolsOfSubject(call.arguments.subject)
+                        for (const name of names) openedTools.add(name)
+                        toolResults.push({
+                            name: call.name,
+                            text:
+                                names.length === 0
+                                    ? refusalText('there are no tools for that subject here.')
+                                    : `You now have ${names.join(', ')}.`,
+                        })
+                        continue
+                    }
                     const effect = sharedToolIsEffect(call.name)
                     const decision = authorizeSharedTool(call.name, call.arguments, scope)
                     if (!decision.ok) {
@@ -668,6 +688,8 @@ export function createSharedAssistantRuntime(options: {
                     toolResults.push({ name: call.name, text: JSON.stringify(checked.value) })
                     ingestedToolResult = true
                 }
+                // Asking for tools is not a step of the work. It adds each subject once, so this ends.
+                if (openedTools.size > openedBefore) rounds += 1
             }
             const truncated =
                 'I stopped after several tool steps. Ask again with a narrower request.'

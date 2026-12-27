@@ -73,12 +73,44 @@ const names: Readonly<Record<string, StudioMessageKey>> = {
     propose_guideline: studioKey('guideline_action'),
     forget: studioKey('assistant_action_forget'),
     list_memories: studioKey('assistant_action_list_memories'),
+    list_top_publications: studioKey('nav_performance'),
+    read_best_time_matrix: studioKey('nav_performance'),
+    read_workspace_analytics: studioKey('nav_performance'),
+    read_feed_items: studioKey('feeds_title'),
+    list_post_comments: studioKey('post_comment_thread_title'),
+    add_post_comment: studioKey('post_comment_submit'),
+    assign_post: studioKey('post_assignee_label'),
+    capture_idea: studioKey('ideas_capture_label'),
+    list_ideas: studioKey('ideas_title'),
+    list_channel_health: studioKey('assistant_action_list_channels'),
+    list_campaigns: studioKey('campaigns_title'),
+    set_post_campaign: studioKey('post_campaign_label'),
+    read_campaign_results: studioKey('campaigns_title'),
+    show_post_preview: studioKey('publication_new_preview'),
+    show_publications: studioKey('assistant_action_list_publications'),
+    show_calendar: studioKey('nav_calendar'),
+    show_performance: studioKey('nav_performance'),
+    show_channels: studioKey('assistant_action_list_channels'),
+    show_analytics: studioKey('nav_performance'),
+    show_notifications: studioKey('notifications_title'),
+    show_choices: studioKey('assistant_suggestions_label'),
+    read_due_publication: studioKey('assistant_action_read_publication'),
+    publish_manual_publication: studioKey('assistant_action_mark_published'),
+    web_search: studioKey('web_search_settings_title'),
+    web_fetch: studioKey('assistant_action_tab_read_label'),
+    tab_switch: studioKey('assistant_action_tab_open_label'),
+    browser_open: studioKey('assistant_action_tab_open_label'),
+    browser_read: studioKey('assistant_action_tab_read_label'),
+    browser_wait: studioKey('assistant_action_tab_read_label'),
+    browser_screenshot: studioKey('assistant_action_tab_read_label'),
+    browser_upload: studioKey('assistant_action_tab_write_label'),
+    remember_project_rule: studioKey('guideline_action'),
 }
 
-const others = new Set(['search', 'see_design', 'read_reference', 'open_tools'])
-
-/** Whether it only looks something up. */
-export const isReadAction = (tool: string) => /^(?:list|read)_/u.test(tool) || others.has(tool)
+/** Named in the steps, but never allowed from the phone: its card does not show what it costs. */
+const stepsOnly: Readonly<Record<string, StudioMessageKey>> = {
+    generate_image: studioKey('assistant_slash_command_image_description'),
+}
 
 /**
  * A tool without a name here cannot be allowed on the phone: the card invites a decline instead of
@@ -87,6 +119,6 @@ export const isReadAction = (tool: string) => /^(?:list|read)_/u.test(tool) || o
 export const approvalActionKey = (tool: string): StudioMessageKey | null => names[tool] ?? null
 
 export function actionName(tool: string, say: (key: StudioMessageKey) => string): string {
-    const key = names[tool]
+    const key = names[tool] ?? stepsOnly[tool]
     return key === undefined ? tool : say(key)
 }

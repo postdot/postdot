@@ -77,6 +77,10 @@ export interface PublicationActionsInput {
     } | null
     /** True when an ambiguous publication is waiting on a quote review instead of outcome reconcile. */
     readonly quoteNeedsReview: boolean
+    /** The channel's account has to be connected again: another try can only fail again. */
+    readonly connectionNeedsRepair?: boolean
+    /** Somebody asked for this post to be approved, and nobody has answered yet. */
+    readonly awaitingApproval?: boolean
     readonly now?: number
 }
 
@@ -86,6 +90,7 @@ export interface PublicationActions {
     readonly primary:
         | 'edit_post'
         | 'retry'
+        | 'reconnect'
         | 'share_manual'
         | 'mark_published'
         | 'confirm_planned'
@@ -149,10 +154,11 @@ export function publicationSheetActions(input: PublicationActionsInput): Publica
         canWrite && publication.deliveryMode === 'manual' && state === 'published'
     const canReconcileAmbiguous = canWrite && state === 'ambiguous' && !input.quoteNeedsReview
 
+    const awaitingApproval = input.awaitingApproval === true && state === 'draft'
     let primary: PublicationActions['primary'] = null
     if (canWrite && !canReconcileAmbiguous) {
-        if (state === 'draft') primary = 'edit_post'
-        else if (canRetry) primary = 'retry'
+        if (state === 'draft') primary = awaitingApproval ? null : 'edit_post'
+        else if (canRetry) primary = input.connectionNeedsRepair === true ? 'reconnect' : 'retry'
         else if (canMarkPublished)
             primary = input.canShareOut && !input.handedOver ? 'share_manual' : 'mark_published'
         else if (canConfirmPlanned) primary = 'confirm_planned'
@@ -161,7 +167,8 @@ export function publicationSheetActions(input: PublicationActionsInput): Publica
         else if (canUndoPublish) primary = 'undo_publish'
     }
 
-    const canEditInMenu = canWrite && (state === 'scheduled' || state === 'planned')
+    const canEditInMenu =
+        canWrite && (state === 'scheduled' || state === 'planned' || awaitingApproval)
     const canDuplicatePost = canWrite
     const canShareForReview =
         canWrite &&
@@ -171,7 +178,11 @@ export function publicationSheetActions(input: PublicationActionsInput): Publica
     const canMarkPublishedInMenu = canMarkPublished && input.canShareOut && !input.handedOver
     const canDuplicateDraft = canWrite && state === 'draft'
     const canSubmitForApproval =
-        canWrite && state === 'draft' && publication.scheduledAt === null && !needsReview
+        canWrite &&
+        state === 'draft' &&
+        !awaitingApproval &&
+        publication.scheduledAt === null &&
+        !needsReview
     const canMoveChannel = canWrite && input.canMove && input.hasMoveTargets
 
     const liveOnPlatform =

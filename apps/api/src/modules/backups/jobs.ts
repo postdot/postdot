@@ -191,13 +191,13 @@ export function createChildBackupRunner(
                 else throw new BackupJobError(line.error.code, line.error.message)
             }
             await child.exited
+            // Stopped a moment after its last word: the work is done, and its file is whole.
+            if (result !== undefined) return result
             if (signal.aborted) throw new BackupJobError('stopped', 'The backup was stopped')
-            if (result === undefined)
-                throw new BackupJobError(
-                    'failed',
-                    `The backup process ended early (${child.signalCode ?? child.exitCode})`
-                )
-            return result
+            throw new BackupJobError(
+                'failed',
+                `The backup process ended early (${child.signalCode ?? child.exitCode})`
+            )
         } finally {
             signal.removeEventListener('abort', stop)
             child.kill('SIGKILL')

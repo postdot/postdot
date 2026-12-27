@@ -16,6 +16,7 @@ import {
     showsTabPage,
     tabTitle,
 } from '@postdot/core/assistant-browser'
+import type { TypedChange } from '@postdot/core/typed-text'
 import { Button } from '@postdot/ui/components/button'
 import {
     Dialog,
@@ -61,6 +62,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 
 import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
+import { BrowserPageKeyboard } from '@/components/browser-page-keyboard'
 import { createBrowserInputQueue, getBrowserTabClientId } from '@/lib/assistant-browser-queue'
 import { browserPanelLimits, clampBrowserWidth } from '@/lib/browser-panel'
 import { formatMessageNumber } from '@/lib/message-number'
@@ -1518,6 +1520,26 @@ export function BrowserPanel({
         })
     }
 
+    const pressKey = (key: 'Backspace' | 'Enter') => {
+        if (stillFrames) {
+            void inputQueueRef.current?.enqueue({ action: 'press', input: { key } }).catch(() => {})
+            return
+        }
+        for (const phase of ['down', 'up'] as const)
+            sendWs({ type: 'key', key, code: key, modifiers: 0, phase })
+    }
+
+    const insertText = (text: string) => {
+        if (stillFrames)
+            void inputQueueRef.current?.enqueue({ action: 'type', input: { text } }).catch(() => {})
+        else sendWs({ type: 'insert-text', text })
+    }
+
+    const typeFromKeyboard = ({ erase, write }: TypedChange) => {
+        for (let step = 0; step < erase; step += 1) pressKey('Backspace')
+        if (write !== '') insertText(write)
+    }
+
     const openLastPage = useCallback(async () => {
         const url = stillFrames ? fallbackState?.url : streamStateRef.current?.url
         if (!url || url === 'about:blank') return
@@ -2294,15 +2316,7 @@ export function BrowserPanel({
                                 event.preventDefault()
                                 const text = event.clipboardData.getData('text')
                                 if (!text) return
-                                const insert = () => {
-                                    if (stillFrames) {
-                                        void inputQueueRef.current
-                                            ?.enqueue({ action: 'type', input: { text } })
-                                            .catch(() => {})
-                                    } else {
-                                        sendWs({ type: 'insert-text', text })
-                                    }
-                                }
+                                const insert = () => insertText(text)
                                 if (!owned) {
                                     void takeImplicitly(insert)
                                     return
@@ -2496,14 +2510,20 @@ export function BrowserPanel({
                             {m.browser_start()}
                         </Button>
                     ) : phase === 'yours' || phase === 'paused-hold' ? (
-                        <Button
-                            ref={primaryButtonRef}
-                            type="button"
-                            size="sm"
-                            onClick={returnControl}>
-                            <HandIcon aria-hidden="true" className="size-4" />
-                            {m.assistant_browser_return()}
-                        </Button>
+                        <>
+                            <BrowserPageKeyboard
+                                onType={typeFromKeyboard}
+                                onEnter={() => pressKey('Enter')}
+                            />
+                            <Button
+                                ref={primaryButtonRef}
+                                type="button"
+                                size="sm"
+                                onClick={returnControl}>
+                                <HandIcon aria-hidden="true" className="size-4" />
+                                {m.assistant_browser_return()}
+                            </Button>
+                        </>
                     ) : phase === 'paused-expired' ? (
                         <>
                             <Button

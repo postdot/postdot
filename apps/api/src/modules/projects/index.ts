@@ -20,6 +20,7 @@ import {
     createProjectOverviewStore,
     type AgenticAutomationStore,
     type ResourceLifecycleStore,
+    createWorkflowStore,
 } from '@postdot/db'
 import type {
     InstallationUsageTelemetryStore,
@@ -1318,6 +1319,7 @@ export function createProjectModule(input: ProjectModuleOptions) {
         notifier: createConnectionAttentionNotifier({
             journal: options.eventJournal,
             store: connectionHealthStore,
+            systemActor: createWorkflowStore(options.database).ensureSystemActor,
         }),
         now: options.now,
         onError: (_error, { provider }) => {

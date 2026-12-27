@@ -8,6 +8,7 @@ import { invalidateProjectQueries } from '../../lib/query-cache'
 import { useApp } from '../../lib/state'
 import { providerLabel } from '../brand/provider-brand-marks'
 import { ProviderLogo } from '../brand/ProviderLogo'
+import { LoadError } from '../LoadError'
 import { SettingsRow } from '../primitives/SettingsRow'
 import { showToast } from '../Toast'
 import { ErrorBanner, LoadingRow, MutedText } from '../ui'
@@ -21,7 +22,7 @@ export function PlatformPanel({
     readonly channel: { readonly id: string; readonly name: string }
     readonly onDone: () => void
 }) {
-    const { say, t, theme, client, projectId, expireSession } = useApp()
+    const { say, theme, client, projectId, expireSession } = useApp()
     const networks = useNetworks()
     const [busy, setBusy] = useState(false)
     const [failed, setFailed] = useState(false)
@@ -48,10 +49,7 @@ export function PlatformPanel({
         return networks.error === null ? (
             <LoadingRow label={say('common_loading')} />
         ) : (
-            <ErrorBanner
-                message={t('api_request_failed')}
-                onRetry={() => void networks.refresh()}
-            />
+            <LoadError query={networks} />
         )
     const platforms = networks.data
         .flatMap(({ id }) => {

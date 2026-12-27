@@ -13,9 +13,11 @@ import {
     type ConnectionLink,
 } from '../../lib/channel-connect'
 import { invalidateProjectQueries, queryKeys } from '../../lib/query-cache'
+import { refusalWord } from '../../lib/refusals'
 import { useApp } from '../../lib/state'
 import { useCachedQuery } from '../../lib/use-query'
 import { providerLabel } from '../brand/provider-brand-marks'
+import { LoadError } from '../LoadError'
 import { ActionButton } from '../primitives/ActionButton'
 import { TextField } from '../primitives/TextField'
 import { showToast } from '../Toast'
@@ -105,10 +107,7 @@ export function ConnectPanel({
         return networks.error === null ? (
             <LoadingRow label={t('common_loading')} />
         ) : (
-            <ErrorBanner
-                message={t('api_request_failed')}
-                onRetry={() => void networks.refresh()}
-            />
+            <LoadError query={networks} />
         )
     if (form === null) return <MutedText>{say('channel_needs_connection')}</MutedText>
     if (!form.ready)
@@ -142,7 +141,7 @@ export function ConnectPanel({
                 setError(
                     caught instanceof MobileApiError && caught.status < 500
                         ? t('channel_connect_refused')
-                        : t('api_request_failed')
+                        : say(refusalWord(caught))
                 )
         } finally {
             setBusy(false)

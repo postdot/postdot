@@ -35,19 +35,36 @@ export const waitingToolNames: ReadonlySet<string> = new Set(Object.values(toolS
 
 export const openToolsName = 'open_tools'
 
-export const openToolsSpec = {
-    name: openToolsName,
-    description:
-        'Get the tools for a subject that your other tools do not cover: tags; channel_sets; signatures; clients of the workspace; campaigns; client_review (links for people outside); team_approval (send for approval, approve, reject, assign a post to a member); repeat (publish again on a rhythm); notifications; feeds (articles from followed sites); all_projects_analytics. Call it before you say that something cannot be done.',
-    parameters: {
-        type: 'object',
-        properties: {
-            subject: { type: 'string', enum: Object.keys(toolSubjects) },
-        },
-        required: ['subject'],
-        additionalProperties: false,
-    },
+/** A subject says more than its name only where the name is not enough. */
+const subjectNotes: Partial<Record<ToolSubject, string>> = {
+    clients: 'of the workspace',
+    client_review: '(links for people outside)',
+    team_approval: '(send for approval, approve, reject, assign a post to a member)',
+    repeat: '(publish again on a rhythm)',
+    feeds: '(articles from followed sites)',
 }
+
+/** `offers` says which tools this kind of conversation may use: a subject without one is left out. */
+export function openToolsSpecFor(offers: (tool: string) => boolean) {
+    const subjects = (Object.keys(toolSubjects) as ToolSubject[]).filter(subject =>
+        toolSubjects[subject].some(offers)
+    )
+    const listed = subjects.map(subject =>
+        [subject, subjectNotes[subject]].filter(word => word !== undefined).join(' ')
+    )
+    return {
+        name: openToolsName,
+        description: `Get the tools for a subject that your other tools do not cover: ${listed.join('; ')}. Call it before you say that something cannot be done.`,
+        parameters: {
+            type: 'object',
+            properties: { subject: { type: 'string', enum: subjects } },
+            required: ['subject'],
+            additionalProperties: false,
+        },
+    }
+}
+
+export const openToolsSpec = openToolsSpecFor(() => true)
 
 export function toolsOfSubject(subject: unknown): readonly string[] {
     return typeof subject === 'string' && Object.hasOwn(toolSubjects, subject)

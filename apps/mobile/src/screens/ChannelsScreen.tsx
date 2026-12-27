@@ -12,16 +12,16 @@ import { PlatformPanel } from '../components/channels/PlatformPanel'
 import { RhythmPanel } from '../components/channels/RhythmPanel'
 import { SharingPanel } from '../components/channels/SharingPanel'
 import { ToolsSections } from '../components/channels/ToolsSections'
+import { LoadError } from '../components/LoadError'
 import type { MenuItem, MenuProps } from '../components/primitives/menu-types'
 import { SubPage } from '../components/primitives/SubPage'
 import { ScreenHeader } from '../components/ScreenHeader'
 import { showToast } from '../components/Toast'
-import { EmptyState, ErrorBanner, LoadingRow } from '../components/ui'
+import { EmptyState, LoadingRow } from '../components/ui'
 import { useIdentityImage } from '../components/use-identity-image'
 import {
     getProjectMembership,
     isAuthenticationError,
-    isTimeoutError,
     listChannelHealth,
     listChannels,
     listPublisherConnections,
@@ -55,6 +55,7 @@ import {
     stopPastPosts,
 } from '../lib/past-posts'
 import { invalidateProjectQueries, queryKeys } from '../lib/query-cache'
+import { refusalWord } from '../lib/refusals'
 import { useApp } from '../lib/state'
 import { useCachedQuery } from '../lib/use-query'
 
@@ -88,14 +89,21 @@ interface CaredChannel {
  * Where the project publishes: whether each channel works, its name and how
  * often it posts.
  */
-export function ChannelsScreen({ onClose }: { readonly onClose: () => void }) {
+export function ChannelsScreen({
+    connect,
+    onClose,
+}: {
+    /** The channel whose account is to be connected again: its panel is open at once. */
+    readonly connect?: string
+    readonly onClose: () => void
+}) {
     const { say, t, theme, locale, client, connection, projectId, projects, expireSession } =
         useApp()
     const router = useRouter()
     const [opened, setOpened] = useState<{
         readonly id: string
         readonly panel: PanelKind
-    } | null>(null)
+    } | null>(connect === undefined ? null : { id: connect, panel: 'connect' })
     const [busy, setBusy] = useState(false)
     const identity = useIdentityImage()
     const workspaceId = projects.find(({ id }) => id === projectId)?.workspaceId ?? null
@@ -254,7 +262,7 @@ export function ChannelsScreen({ onClose }: { readonly onClose: () => void }) {
         const status = await getPastPosts(client, projectId, channel.id)
             .catch((caught: unknown) => {
                 if (isAuthenticationError(caught)) void expireSession()
-                else showToast(t('api_request_failed'))
+                else showToast(say(refusalWord(caught)))
                 return null
             })
             .finally(() => setBusy(false))
@@ -324,9 +332,12 @@ export function ChannelsScreen({ onClose }: { readonly onClose: () => void }) {
         if (client === null || projectId === null || busy) return
         setBusy(true)
         const status = await getPastPosts(client, projectId, channel.id)
-            .catch(() => null)
+            .catch((caught: unknown) => {
+                showToast(say(refusalWord(caught)))
+                return null
+            })
             .finally(() => setBusy(false))
-        if (status === null) return showToast(t('api_request_failed'))
+        if (status === null) return
         const counted = (count: number, label: string) =>
             `${formatLocaleNumber(locale, count)}  ${label}`
         askBefore(
@@ -690,14 +701,7 @@ export function ChannelsScreen({ onClose }: { readonly onClose: () => void }) {
                     {query.error === null ? (
                         <LoadingRow label={t('common_loading')} />
                     ) : (
-                        <ErrorBanner
-                            message={
-                                isTimeoutError(query.error)
-                                    ? t('request_timeout')
-                                    : t('api_request_failed')
-                            }
-                            onRetry={() => void query.refresh()}
-                        />
+                        <LoadError query={query} />
                     )}
                 </View>
             ) : (
@@ -733,7 +737,9 @@ export function ChannelsScreen({ onClose }: { readonly onClose: () => void }) {
                     )}
                 />
             )}
-            {opened === null || inPanel === null ? null : (
+            {opened === null ||
+            inPanel === null ||
+            (opened.panel === 'connect' && !inPanel.canManage) ? null : (
                 <ChannelPanel
                     key={`${opened.id}:${opened.panel}`}
                     panel={opened.panel}

@@ -3509,7 +3509,7 @@ export const assistantTools: readonly AssistantToolSpec[] = [
     {
         name: 'schedule_publications',
         description:
-            'Schedule drafts, publish them now, or move scheduled publications to a new time. The person approves it first.',
+            'Schedule drafts, confirm planned ones, publish them now, or move scheduled publications to a new time. The person approves it first.',
         parameters: {
             type: 'object',
             properties: {
@@ -3600,7 +3600,9 @@ export const assistantTools: readonly AssistantToolSpec[] = [
                 )
                 done.push(...scheduled)
             }
-            for (const id of ids.filter(id => states.get(id)?.state === 'draft')) {
+            for (const id of ids.filter(id =>
+                ['draft', 'planned'].includes(states.get(id)?.state ?? '')
+            )) {
                 let expectedRevision: number
                 if (snapshot) {
                     const pinned = snapshot.targets.find(target => target.id === id)

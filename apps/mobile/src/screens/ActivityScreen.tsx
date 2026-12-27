@@ -9,6 +9,7 @@ import { formatList } from '../lib/list-format'
 import { listActivity, type ActivityKind } from '../lib/project-care'
 import { queryCache, queryKeys } from '../lib/query-cache'
 import { dayKey } from '../lib/queue'
+import { refusalWord } from '../lib/refusals'
 import { useApp } from '../lib/state'
 import { contentTextStyle } from '../lib/text-direction'
 import { fontFor, RADIUS } from '../lib/theme'
@@ -24,7 +25,7 @@ export function ActivityScreen({ onClose }: { readonly onClose: () => void }) {
     const { say, t, theme, locale, client, projectId, projectTimeZone, openPublication } = useApp()
     const who = ({ actorName, via }: ActivityGroup) => actedBy(say, actorName, via)
     const [kind, setKind] = useState<'all' | ActivityKind>('all')
-    const [more, setMore] = useState<'loading' | 'failed' | null>(null)
+    const [more, setMore] = useState<'loading' | { readonly failed: unknown } | null>(null)
     const key = projectId === null ? null : queryKeys.activity(projectId, kind)
     const read = useCallback(
         async (cursor?: string): Promise<History> =>
@@ -72,8 +73,8 @@ export function ActivityScreen({ onClose }: { readonly onClose: () => void }) {
             if (queryCache.peek<History>(key) === current)
                 query.mutate({ ...next, entries: [...current.entries, ...next.entries] })
             setMore(null)
-        } catch {
-            setMore('failed')
+        } catch (caught) {
+            setMore({ failed: caught })
         }
     }
 
@@ -132,7 +133,7 @@ export function ActivityScreen({ onClose }: { readonly onClose: () => void }) {
                     }
                     onEndReachedThreshold={0.5}
                     onEndReached={() => {
-                        if (more !== 'failed') void readMore()
+                        if (more === null) void readMore()
                     }}
                     ListEmptyComponent={
                         <EmptyState icon="clock" title={say('activity_feed_empty')} />
@@ -144,7 +145,7 @@ export function ActivityScreen({ onClose }: { readonly onClose: () => void }) {
                                     <LoadingRow label={t('common_loading')} />
                                 ) : (
                                     <ErrorBanner
-                                        message={t('api_request_failed')}
+                                        message={say(refusalWord(more.failed))}
                                         onRetry={() => void readMore()}
                                     />
                                 )}

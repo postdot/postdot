@@ -11,6 +11,7 @@ import {
 import { Progress } from '../components/backups/Progress'
 import { Restoring } from '../components/backups/Restoring'
 import { FactRow } from '../components/FactRow'
+import { LoadError } from '../components/LoadError'
 import { Page } from '../components/PageState'
 import { ActionButton } from '../components/primitives/ActionButton'
 import { BottomSheet } from '../components/primitives/BottomSheet'
@@ -534,7 +535,7 @@ function History({ client }: { readonly client: PostdotClient }) {
         return query.error === null ? (
             <LoadingRow label={t('common_loading')} />
         ) : (
-            <ErrorBanner message={t('api_request_failed')} onRetry={() => void query.refresh()} />
+            <LoadError query={query} />
         )
     return (
         <GroupedSection>

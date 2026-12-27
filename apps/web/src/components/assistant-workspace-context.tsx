@@ -32,6 +32,7 @@ import {
     savePanePreferences,
     type PanePreferences,
 } from '@/lib/assistant-layout'
+import { assistantFilledBeforeReload, rememberAssistantFills } from '@/lib/assistant-reload'
 import {
     readBrowserPanelPreferences,
     saveBrowserPanelPreferences,
@@ -75,8 +76,9 @@ function useWorkspace(userId: string) {
     const statusKey = ['assistant-status', userId] as const
     const [mode, setMode] = useState<'studio' | 'assistant'>(
         // In the extension, the Assistant is what the person came for.
-        isInExtensionPanel() ? 'assistant' : 'studio'
+        isInExtensionPanel() || assistantFilledBeforeReload(userId) ? 'assistant' : 'studio'
     )
+    useEffect(() => rememberAssistantFills(userId, mode === 'assistant'), [userId, mode])
     const [paneOpen, setPaneOpen] = useState(false)
     const [lent, setLent] = useState(false)
     const lendConversation = useCallback(() => {
@@ -523,7 +525,7 @@ function useWorkspace(userId: string) {
         newConversation,
         conversationId,
     ])
-    const [visited, setVisited] = useState(isInExtensionPanel())
+    const [visited, setVisited] = useState(mode === 'assistant')
     const [pageVisible, setPageVisible] = useState(() => document.visibilityState === 'visible')
     useEffect(() => {
         let leaving: ReturnType<typeof setTimeout> | undefined

@@ -21,12 +21,13 @@ import { contentTextStyle } from '../../lib/text-direction'
 import { fontFor, RADIUS } from '../../lib/theme'
 import { useCachedQuery } from '../../lib/use-query'
 import { SolarIcon } from '../Icon'
+import { LoadError } from '../LoadError'
 import { ActionButton } from '../primitives/ActionButton'
 import { Menu } from '../primitives/Menu'
 import type { MenuProps } from '../primitives/menu-types'
 import { SearchField } from '../primitives/SearchField'
 import { showToast } from '../Toast'
-import { EmptyState, ErrorBanner, LoadingRow } from '../ui'
+import { EmptyState, LoadingRow } from '../ui'
 
 type Say = ReturnType<typeof useApp>['say']
 
@@ -245,10 +246,7 @@ export function DesignsLibrary() {
                     {query.isLoading || query.error === null ? (
                         <LoadingRow label={t('common_loading')} />
                     ) : (
-                        <ErrorBanner
-                            message={t('api_request_failed')}
-                            onRetry={() => void query.refresh()}
-                        />
+                        <LoadError query={query} />
                     )}
                 </View>
             ) : (

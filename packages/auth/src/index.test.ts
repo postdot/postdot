@@ -54,6 +54,18 @@ async function createFixture(
 }
 
 describe('Postdot authentication', () => {
+    it('keeps answering who is signed in to an office behind one address', async () => {
+        const { auth } = await createFixture({})
+        // Better Auth limits requests in production only.
+        ;(await auth.$context).rateLimit.enabled = true
+        const statuses = new Set<number>()
+        for (let index = 0; index < 120; index += 1)
+            statuses.add(
+                (await auth.handler(new Request(`${baseURL}/api/auth/get-session`))).status
+            )
+        expect([...statuses]).toEqual([200])
+    })
+
     for (const fixtureMode of [false, true]) {
         it(`keeps the production member cap while allowing the shared fixture population (fixture mode ${fixtureMode})`, async () => {
             const { auth, access, database } = await createFixture({
