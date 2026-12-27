@@ -2,7 +2,7 @@ import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/d
 import { useCallback, useEffect, useState } from 'react'
 import { Platform, Pressable, Text, TextInput, View } from 'react-native'
 
-import { isAuthenticationError, isTimeoutError } from '../../lib/api'
+import { isAuthenticationError } from '../../lib/api'
 import { getRhythm, saveRhythm, withSlot, type PostingRhythm } from '../../lib/channel-care'
 import { formatTimeOnly, localeTag, weekdayLabels } from '../../lib/dates'
 import { queryCache, queryKeys } from '../../lib/query-cache'
@@ -10,6 +10,7 @@ import { useApp } from '../../lib/state'
 import { fontFor, RADIUS } from '../../lib/theme'
 import { useCachedQuery } from '../../lib/use-query'
 import { SolarIcon } from '../Icon'
+import { LoadError } from '../LoadError'
 import { ActionButton } from '../primitives/ActionButton'
 import { showToast } from '../Toast'
 import { ErrorBanner, LoadingRow, MutedText } from '../ui'
@@ -61,12 +62,7 @@ export function RhythmPanel({
         return query.error === null ? (
             <LoadingRow label={say('cadence_loading')} />
         ) : (
-            <ErrorBanner
-                message={
-                    isTimeoutError(query.error) ? t('request_timeout') : t('api_request_failed')
-                }
-                onRetry={() => void query.refresh()}
-            />
+            <LoadError query={query} />
         )
     const locked = busy || query.data?.canManage !== true
     const change = (next: Partial<PostingRhythm>) => {

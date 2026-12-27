@@ -498,6 +498,9 @@ export function createAuth(
             // an installation refuses: a phone could not finish a two-step sign-in (0.12.91).
             disableOriginCheck: false,
         },
+        // Reading one's own session guesses nothing, and every page of Studio starts with it: an
+        // office behind one address reached the general limit and saw pages that could not load.
+        rateLimit: { customRules: { '/get-session': false } },
         database: postdotSqlAdapter(database),
         hooks: {
             before: async context => {

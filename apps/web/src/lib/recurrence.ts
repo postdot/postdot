@@ -55,6 +55,12 @@ export function recurrenceCadenceSummary(
                   maxRuns: formatMessageNumber(recurrence.maxRuns),
               })
     }
+    if (recurrence.cadence.intervalDays === 1)
+        return recurrence.maxRuns === null
+            ? m.publication_recurrence_daily_message()
+            : m.publication_recurrence_daily_max_message({
+                  maxRuns: formatMessageNumber(recurrence.maxRuns),
+              })
     return recurrence.maxRuns === null
         ? m.publication_recurrence_summary({
               days: formatMessageNumber(recurrence.cadence.intervalDays),

@@ -159,6 +159,8 @@ async function renewAccessTokenGrant(
 export function createConnectionAttentionNotifier(input: {
     readonly journal: Pick<EventJournalStore, 'append'>
     readonly store: Pick<ConnectionHealthStore, 'listChannelProjectsForCredential'>
+    /** Postdot itself noticed: the history must not name whoever connected the account. */
+    readonly systemActor: (projectId: string, at: number) => Promise<string | null>
 }): ConnectionAttentionNotifier {
     return {
         async notify({ record, channels, health, at }) {
@@ -174,7 +176,9 @@ export function createConnectionAttentionNotifier(input: {
                 try {
                     await input.journal.append({
                         projectId: channel.projectId,
-                        actorId: record.connectedByActorId,
+                        actorId:
+                            (await input.systemActor(channel.projectId, at)) ??
+                            record.connectedByActorId,
                         name: 'channel.connection.attention',
                         version: 1,
                         subject: { type: 'channel', id: channel.channelId },

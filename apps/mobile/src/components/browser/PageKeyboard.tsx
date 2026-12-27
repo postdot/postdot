@@ -1,10 +1,10 @@
 import type { BrowserTypingField } from '@postdot/core/assistant-browser'
+import { typedChange } from '@postdot/core/typed-text'
 import { useEffect, useImperativeHandle, useRef, type ComponentRef, type Ref } from 'react'
 import { TextInput, type KeyboardTypeOptions } from 'react-native'
 import { KeyboardEvents } from 'react-native-keyboard-controller'
 
 import type { BrowserView } from '../../lib/assistant-browser'
-import { typedChange } from '../../lib/typed-text'
 
 const KEYS: Partial<Record<BrowserTypingField, KeyboardTypeOptions>> = {
     email: 'email-address',

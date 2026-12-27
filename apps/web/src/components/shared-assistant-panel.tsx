@@ -42,6 +42,7 @@ import { EmptyState } from '@/components/empty-state'
 import { UserAvatar } from '@/components/identity-visuals'
 import { SharedScopeLabel, SharedScopePill, scopeReady } from '@/components/shared-assistant-scope'
 import { ApiError, client, unwrap } from '@/lib/api-transport'
+import { assistantActionLabels } from '@/lib/assistant-action-labels'
 import { randomId } from '@/lib/random-id'
 import {
     scopeBody,
@@ -75,43 +76,6 @@ async function readConversation(id: string, signal: AbortSignal) {
 type SharedDetail = Awaited<ReturnType<typeof readConversation>>
 type SharedAction = 'rename' | 'model' | 'archive' | 'delete'
 type Approval = SharedDetail['status']['approvals'][number]
-
-const actionLabels: Record<string, () => string> = {
-    create_draft: m.assistant_action_create_draft,
-    edit_draft: m.assistant_action_edit_draft_label,
-    attach_media: m.assistant_action_attach_media,
-    schedule_publications: m.assistant_action_schedule_publications,
-    cancel_publications: m.assistant_action_cancel_publications,
-    restore_publications: m.publication_restore,
-    cancel_post: m.assistant_action_cancel_post,
-    duplicate_post: m.assistant_action_duplicate_post,
-    delete_post: m.assistant_action_delete_post,
-    restore_post: m.assistant_action_restore_post,
-    mark_published: m.assistant_action_mark_published,
-    retry_failed: m.assistant_action_retry_failed,
-    delete_draft: m.assistant_action_delete_draft,
-    set_publication_recurrence: m.publication_recurrence_title,
-    create_tag: m.assistant_action_create_tag_label,
-    rename_tag: m.assistant_action_rename_tag_label,
-    archive_tag: m.assistant_action_archive_tag_label,
-    assign_tags: m.assistant_action_assign_tags_label,
-    create_channel_set: m.assistant_action_create_channel_set_label,
-    rename_channel_set: m.assistant_action_rename_channel_set_label,
-    delete_channel_set: m.assistant_action_delete_channel_set_label,
-    create_signature: m.assistant_action_create_signature_label,
-    edit_signature: m.assistant_action_edit_signature_label,
-    delete_signature: m.assistant_action_delete_signature_label,
-    edit_design: m.assistant_action_edit_design_label,
-    export_design: m.assistant_action_export_design_label,
-    list_approval_requests: m.assistant_action_approval_requests_list,
-    submit_for_approval: m.assistant_action_submit_for_approval,
-    approve_publication_request: m.assistant_action_approve_publication_request,
-    reject_publication_request: m.assistant_action_reject_publication_request,
-    list_review_links: m.assistant_action_list_review_links,
-    create_review_link: m.assistant_action_create_review_link,
-    revoke_review_link: m.assistant_action_revoke_review_link,
-    propose_guideline: m.guideline_action,
-}
 
 type ApprovalDetail = {
     readonly display?: AssistantApprovalSnapshot
@@ -152,7 +116,7 @@ function SharedApproval({
         ? m.shared_key_waiting({ name: author })
         : m.shared_approval_waiting({ name: author })
     if (!detail?.display) return <p className="px-3 text-sm text-muted-foreground">{notice}</p>
-    const label = actionLabels[approval.tool]
+    const label = assistantActionLabels[approval.tool]
     return (
         <ApprovalCard
             approval={{

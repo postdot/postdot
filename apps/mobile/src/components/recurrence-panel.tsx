@@ -42,7 +42,7 @@ export function RecurrencePanel({
     readonly publication: RecurrencePublication
     readonly onSaved: () => void
 }) {
-    const { t, theme, client, projectId, locale, projectTimeZone, expireSession } = useApp()
+    const { say, t, theme, client, projectId, locale, projectTimeZone, expireSession } = useApp()
     const recurrence = publication.recurrence ?? null
     const editable = editableStates.includes(publication.state)
     // Saved state, not the draft: the repeat switch stays locked until a
@@ -168,14 +168,20 @@ export function RecurrencePanel({
                                   time: recurrence.cadence.time,
                                   maxRuns: String(recurrence.maxRuns),
                               })
-                        : recurrence.maxRuns === null
-                          ? fillTrashTemplate(t('publication_recurrence_summary'), {
-                                days: String(recurrence.cadence.intervalDays),
-                            })
-                          : fillTrashTemplate(t('publication_recurrence_summary_max'), {
-                                days: String(recurrence.cadence.intervalDays),
-                                maxRuns: String(recurrence.maxRuns),
-                            })}
+                        : recurrence.cadence.intervalDays === 1
+                          ? recurrence.maxRuns === null
+                              ? say('publication_recurrence_daily_message')
+                              : say('publication_recurrence_daily_max_message', {
+                                    maxRuns: recurrence.maxRuns,
+                                })
+                          : recurrence.maxRuns === null
+                            ? fillTrashTemplate(t('publication_recurrence_summary'), {
+                                  days: String(recurrence.cadence.intervalDays),
+                              })
+                            : fillTrashTemplate(t('publication_recurrence_summary_max'), {
+                                  days: String(recurrence.cadence.intervalDays),
+                                  maxRuns: String(recurrence.maxRuns),
+                              })}
                 </Text>
             ) : null}
 

@@ -54,6 +54,7 @@ import {
 
 import { drawLine, layoutText } from './fonts'
 import { layerHeight } from './measure'
+import { circlesAsPaths } from './svg-shapes'
 
 export type ImageFor = (assetId: string) => SkImage | null
 
@@ -307,7 +308,7 @@ function readDrawing(svg: string) {
     const known = drawings.get(svg)
     if (known !== undefined) return known
     if (drawings.size > 64) drawings.clear()
-    const dom = Skia.SVG.MakeFromString(svg)
+    const dom = Skia.SVG.MakeFromString(circlesAsPaths(svg))
     // `cleanSvg` always writes them. The library's own answer changes once it has drawn.
     const side = (name: string) =>
         Number(new RegExp(`^<svg[^>]* ${name}="([^"]+)"`, 'u').exec(svg)?.[1])

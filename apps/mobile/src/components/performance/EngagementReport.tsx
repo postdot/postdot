@@ -1,6 +1,5 @@
 import type { Channel, PublicationSummary } from '@postdot/client'
 import { publicationTagFilterMaximumIds } from '@postdot/core'
-import { useRouter } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { Text, View } from 'react-native'
 
@@ -32,6 +31,7 @@ import { queryKeys } from '../../lib/query-cache'
 import { useApp } from '../../lib/state'
 import { contentTextStyle } from '../../lib/text-direction'
 import { fontFor } from '../../lib/theme'
+import { useConnectAgain } from '../../lib/use-connect-again'
 import { useOpenPublication } from '../../lib/use-open-publication'
 import { useCachedQuery } from '../../lib/use-query'
 import { ActionButton } from '../primitives/ActionButton'
@@ -153,7 +153,7 @@ function Accounts({
     readonly connected: readonly { readonly channelId: string }[]
 }) {
     const { say, t, client, projectId } = useApp()
-    const router = useRouter()
+    const connectAgain = useConnectAgain()
     const accounts = channels.flatMap(channel => {
         const provider = analyticsProvider(channel)
         return channel.state === 'active' &&
@@ -209,7 +209,7 @@ function Accounts({
                             reconnect={reconnects(channel.id, provider)}
                             subject={{ channelId: channel.id }}
                             canRefresh={canRefresh}
-                            onReconnect={() => router.push('/channels')}
+                            onReconnect={() => connectAgain(channel.id)}
                         />
                     )
                 })
@@ -264,7 +264,7 @@ function PostsPage({
     readonly onMore?: (cursor: string) => void
 }) {
     const { say, t, client, projectId, projectTimeZone, theme, locale } = useApp()
-    const router = useRouter()
+    const connectAgain = useConnectAgain()
     const open = useOpenPublication()
     const providerOf = (channelId: string) =>
         analyticsProvider(channels.find(({ id }) => id === channelId))
@@ -390,7 +390,7 @@ function PostsPage({
                                         }}
                                         canRefresh={canRefresh}
                                         onOpen={() => open({ lead: publication })}
-                                        onReconnect={() => router.push('/channels')}
+                                        onReconnect={() => connectAgain(publication.channelId)}
                                     />
                                 )
                             })}

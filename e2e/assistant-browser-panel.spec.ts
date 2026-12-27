@@ -1229,6 +1229,57 @@ test('pointer clicks land on the painted point at split, maximized and phone siz
     }
 })
 
+test.describe('on a touch screen', () => {
+    test.use({ hasTouch: true, isMobile: true, viewport: { width: 1440, height: 900 } })
+
+    test('a button opens the keyboard, and what it writes goes to the page', async ({ page }) => {
+        const { origin, project } = await signUpAndProject(page)
+        try {
+            await fakeAssistant(page)
+            const fake = await installFakeBrowser(page)
+            await page.goto(`/dashboard/projects/${project.id}/channels`)
+            await page.getByRole('button', { name: en.assistant_title, exact: true }).click()
+            await openPanelFromConversation(page)
+            const address = panel(page).getByLabel(en.browser_address)
+            await address.fill('blog.example/post')
+            await address.press('Enter')
+            await page.setViewportSize({ width: 390, height: 844 })
+            await panel(page)
+                .getByRole('button', { name: en.browser_keyboard_label, exact: true })
+                .click()
+            const field = panel(page).getByRole('textbox', {
+                name: en.browser_keyboard_label,
+                exact: true,
+            })
+            await expect(field).toBeFocused()
+
+            // A touch keyboard replaces the whole word when it corrects it.
+            await field.fill(' helo')
+            await field.fill(' hello')
+            await field.press('Enter')
+
+            const written = () =>
+                fake.received.flatMap(m =>
+                    m.type === 'insert-text'
+                        ? [m.text]
+                        : m.type === 'key' && m.phase === 'down'
+                          ? [m.key]
+                          : []
+                )
+            await expect.poll(written).toEqual(['helo', 'Backspace', 'lo', 'Enter'])
+            if (process.env.POSTDOT_ASSISTANT_SCREENSHOTS)
+                await page.screenshot({
+                    path: `${process.env.POSTDOT_ASSISTANT_SCREENSHOTS}/browser-keyboard.png`,
+                })
+        } finally {
+            await page.request.put('/api/settings/labs', {
+                headers: { origin },
+                data: { features: [{ id: 'assistant-browser', enabled: false }] },
+            })
+        }
+    })
+})
+
 test('still-frame fallback letterboxes by the real viewport and clicks map to page points', async ({
     page,
 }) => {

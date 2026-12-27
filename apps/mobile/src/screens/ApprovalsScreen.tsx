@@ -6,60 +6,31 @@ import { memo, useCallback, useEffect, useMemo, useState } from 'react'
 import { Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native'
 
 import {
-    approvalCanDecide,
     approvalCardText,
     approvalInspectorTarget,
     approvalMediaCount,
-    approvalNewTimeSeed,
-    approvalRequestedByCaller,
     approvalThumbnail,
     approvalTimePassed,
     hasApprovalThumbnail,
 } from '../components/approvals/approval-card'
+import { ApprovalDecision } from '../components/approvals/ApprovalDecision'
 import { channelAvatarSource } from '../components/brand/channel-avatar-source'
 import { ChannelAvatar } from '../components/brand/ChannelAvatar'
 import { SolarIcon } from '../components/Icon'
-import { ActionButton } from '../components/primitives/ActionButton'
-import { BottomSheet } from '../components/primitives/BottomSheet'
-import { ButtonGroup, IconButtonFace } from '../components/primitives/ButtonGroup'
-import { Menu } from '../components/primitives/Menu'
-import { TextField } from '../components/primitives/TextField'
 import { cardThumbnailSource } from '../components/queue/publication-card'
-import {
-    CadenceConfirm,
-    ConfirmSubject,
-    DateTimePickerFields,
-    ErrorBanner,
-    LoadingRow,
-    Screen,
-    StateChip,
-} from '../components/ui'
+import { ErrorBanner, LoadingRow, Screen, StateChip } from '../components/ui'
 import { actedBy } from '../lib/activity'
 import {
-    approveRequest,
     isAuthenticationError,
-    isCadenceConflict,
-    isInsufficientApiKeyError,
-    isSelfApprovalForbidden,
     isTimeoutError,
     listApprovalRequests,
     channelImageUrl,
     listChannels,
     listPublicationsPage,
-    MobileApiError,
-    rejectRequest,
-    type CadenceConflictError,
     type PendingApprovalRequest,
     type PublicationsPage,
 } from '../lib/api'
-import { hasDiscardableInput } from '../lib/compose-draft'
-import {
-    civilFromTimestamp,
-    formatScheduledDateTime,
-    scheduleErrorKey,
-    timestampFromCivil,
-    type CivilDateTime,
-} from '../lib/dates'
+import { formatScheduledDateTime } from '../lib/dates'
 import { invalidateProjectQueries, queryKeys } from '../lib/query-cache'
 import type { QueuePublication } from '../lib/queue'
 import { useApp } from '../lib/state'
@@ -73,14 +44,6 @@ interface ApprovalRow {
     readonly key: string
     readonly request: PendingApprovalRequest
     readonly publication: QueuePublication | undefined
-}
-
-function successTick() {
-    if (process.env.EXPO_OS !== 'web') {
-        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(
-            () => undefined
-        )
-    }
 }
 
 export function ApprovalsScreen() {
@@ -308,27 +271,8 @@ const ApprovalCard = memo(function ApprovalCard({
     readonly onDecided: () => void
     readonly onInspect: (item: QueuePublication) => void
 }) {
-    const { say, t, client, projectId, theme, locale, projectTimeZone, expireSession, connection } =
-        useApp()
-    const [note, setNote] = useState('')
-    const [busy, setBusy] = useState(false)
-    const [rejectOpen, setRejectOpen] = useState(false)
-    const [noteDiscardOpen, setNoteDiscardOpen] = useState(false)
-    const [message, setMessage] = useState<string | null>(null)
-    const [failed, setFailed] = useState(false)
-    const [selfForbidden, setSelfForbidden] = useState(false)
-    const [capabilityBlocked, setCapabilityBlocked] = useState(false)
+    const { say, t, projectId, theme, locale, projectTimeZone, connection } = useApp()
     const [imageFailed, setImageFailed] = useState(false)
-    const [cadence, setCadence] = useState<{
-        readonly conflict: CadenceConflictError
-        readonly input: {
-            readonly scheduledAt?: number
-            readonly publishNow?: boolean
-        }
-    } | null>(null)
-    const [civil, setCivil] = useState<CivilDateTime | null>(null)
-    const [scheduleError, setScheduleError] = useState<string | null>(null)
-
     const { title, excerpt } = approvalCardText(publication)
     const thumbnail = approvalThumbnail(publication)
     const mediaCount = approvalMediaCount(publication)
@@ -344,182 +288,9 @@ const ApprovalCard = memo(function ApprovalCard({
     const thumbnailUri = thumbnailSource?.uri ?? null
     const showImage = thumbnailSource !== null && !imageFailed
 
-    // LegendList recycles cards: a decision in flight, a typed note, or a
-    // thumbnail failure from the previous request must never leak into the
-    // next card that lands in this slot.
-    useEffect(() => {
-        setNote('')
-        setBusy(false)
-        setRejectOpen(false)
-        setNoteDiscardOpen(false)
-        setMessage(null)
-        setFailed(false)
-        setSelfForbidden(false)
-        setCapabilityBlocked(false)
-        setCadence(null)
-        setCivil(null)
-        setScheduleError(null)
-    }, [request.id])
     useEffect(() => {
         setImageFailed(false)
     }, [request.id, thumbnailUri])
-
-    async function performApprove(input: {
-        readonly scheduledAt?: number
-        readonly publishNow?: boolean
-        readonly cadenceConfirmation?: string
-    }): Promise<boolean> {
-        if (client === null || projectId === null) return false
-        setBusy(true)
-        setFailed(false)
-        setSelfForbidden(false)
-        setCapabilityBlocked(false)
-        setMessage(null)
-        try {
-            await approveRequest(client, projectId, request.publicationId, input)
-            successTick()
-            setMessage(t('approval_done_approved'))
-            setCadence(null)
-            setCivil(null)
-            setScheduleError(null)
-            onDecided()
-            return true
-        } catch (caught) {
-            if (isAuthenticationError(caught)) {
-                void expireSession()
-                return false
-            }
-            if (isCadenceConflict(caught)) {
-                setCadence({ conflict: caught, input })
-                return false
-            }
-            if (caught instanceof MobileApiError && caught.code === 'invalid_time') {
-                const nextHour = Math.ceil((Date.now() + 3_600_000) / 60_000) * 60_000
-                setCivil(civilFromTimestamp(nextHour, projectTimeZone))
-                setScheduleError(t('approval_time_invalid'))
-                return false
-            }
-            if (isInsufficientApiKeyError(caught)) {
-                setCapabilityBlocked(true)
-                return false
-            }
-            if (isSelfApprovalForbidden(caught)) {
-                setSelfForbidden(true)
-                return false
-            }
-            setFailed(true)
-            return false
-        } finally {
-            setBusy(false)
-        }
-    }
-
-    async function decide(action: 'approve' | 'publishNow') {
-        if (action === 'approve') {
-            await performApprove({ scheduledAt: request.proposedScheduledAt })
-            return
-        }
-        await performApprove({ publishNow: true })
-    }
-
-    async function submitReject() {
-        if (client === null || projectId === null) return
-        setBusy(true)
-        setFailed(false)
-        setSelfForbidden(false)
-        setCapabilityBlocked(false)
-        setMessage(null)
-        try {
-            await rejectRequest(client, projectId, request.publicationId, note)
-            setMessage(t('approval_done_rejected'))
-            setCivil(null)
-            setScheduleError(null)
-            setNoteDiscardOpen(false)
-            setRejectOpen(false)
-            onDecided()
-        } catch (caught) {
-            if (isAuthenticationError(caught)) {
-                void expireSession()
-                return
-            }
-            if (isInsufficientApiKeyError(caught)) {
-                setCapabilityBlocked(true)
-                return
-            }
-            if (isSelfApprovalForbidden(caught)) {
-                setSelfForbidden(true)
-                return
-            }
-            setFailed(true)
-        } finally {
-            setBusy(false)
-        }
-    }
-
-    function closeReject() {
-        if (busy) return
-        // A typed rejection note is worth asking about before it is lost:
-        // Cancel first cancels an open question, then asks.
-        if (noteDiscardOpen) {
-            setNoteDiscardOpen(false)
-            return
-        }
-        if (hasDiscardableInput(note)) {
-            setNoteDiscardOpen(true)
-            return
-        }
-        setRejectOpen(false)
-        setFailed(false)
-    }
-
-    function discardNoteAndClose() {
-        setNoteDiscardOpen(false)
-        setNote('')
-        setRejectOpen(false)
-        setFailed(false)
-    }
-
-    function openReject() {
-        setFailed(false)
-        setCapabilityBlocked(false)
-        setRejectOpen(true)
-    }
-
-    /**
-     * Approving at a new time without waiting for the server to refuse the
-     * proposed one: the picker opens on a time that can still be used.
-     */
-    function openNewTime() {
-        setFailed(false)
-        setCapabilityBlocked(false)
-        setScheduleError(null)
-        setCivil(
-            civilFromTimestamp(approvalNewTimeSeed(request.proposedScheduledAt), projectTimeZone)
-        )
-    }
-
-    async function scheduleWithNewTime() {
-        if (civil === null) return
-        const parsed = timestampFromCivil(civil, projectTimeZone)
-        if (typeof parsed !== 'number') {
-            setScheduleError(t(scheduleErrorKey(parsed)))
-            return
-        }
-        if (parsed <= Date.now()) {
-            setScheduleError(t('schedule_error_past'))
-            return
-        }
-        setScheduleError(null)
-        await performApprove({ scheduledAt: parsed })
-    }
-
-    async function confirmCadence() {
-        if (cadence === null) return
-        await performApprove({
-            ...cadence.input,
-            cadenceConfirmation: cadence.conflict.confirmation,
-        })
-    }
 
     function inspect() {
         const target = approvalInspectorTarget(publication)
@@ -543,7 +314,6 @@ const ApprovalCard = memo(function ApprovalCard({
 
     // A proposed time that has gone by cannot be approved as it stands, so the
     // card says so and its first action leads to a time that can be used.
-    const canDecide = approvalCanDecide(request)
     const proposedPassed = approvalTimePassed(request.proposedScheduledAt)
     const proposedText = `${t('approval_proposed_for')} ${formatScheduledDateTime(locale, request.proposedScheduledAt, projectTimeZone)}`
     const askedBy = request.requestedByName
@@ -551,10 +321,6 @@ const ApprovalCard = memo(function ApprovalCard({
               name: actedBy(say, request.requestedByName, request.requestedVia),
           })
         : null
-    const primaryLabel = proposedPassed
-        ? t('approval_schedule_new_time')
-        : t('approval_requests_approve')
-    const subjectDetail = title ?? excerpt ?? undefined
 
     return (
         <View
@@ -722,192 +488,13 @@ const ApprovalCard = memo(function ApprovalCard({
                 </View>
             </Pressable>
 
-            {message !== null ? (
-                <Text
-                    accessibilityLiveRegion="polite"
-                    style={{
-                        color: theme.ink,
-                        fontFamily: fontFor(400, locale),
-                        fontSize: 14,
-                    }}>
-                    {message}
-                </Text>
-            ) : null}
-            {failed && !rejectOpen ? <ErrorBanner message={t('approval_action_failed')} /> : null}
-            {selfForbidden && !rejectOpen ? (
-                <ErrorBanner message={t('approval_self_forbidden')} />
-            ) : null}
-            {capabilityBlocked && !rejectOpen ? (
-                <ErrorBanner message={t('approval_missing_capability')} />
-            ) : null}
-            {cadence !== null ? (
-                <CadenceConfirm
-                    warnings={cadence.conflict.warnings}
-                    busy={busy}
-                    onConfirm={() => void confirmCadence()}
-                    onCancel={() => setCadence(null)}
-                />
-            ) : null}
-            {!canDecide ? (
-                <Text
-                    style={{
-                        color: theme.muted,
-                        fontFamily: fontFor(400, locale),
-                        fontSize: 13,
-                    }}>
-                    {t(
-                        approvalRequestedByCaller(request)
-                            ? 'approval_self_forbidden'
-                            : 'approval_waiting_hint'
-                    )}
-                </Text>
-            ) : civil !== null ? (
-                <View style={{ gap: 8 }}>
-                    {scheduleError !== null ? <ErrorBanner message={scheduleError} /> : null}
-                    <DateTimePickerFields civil={civil} onChange={setCivil} disabled={busy} />
-                    <ActionButton
-                        label={t('approval_requests_approve')}
-                        icon="check"
-                        loading={busy}
-                        disabled={busy}
-                        onPress={() => void scheduleWithNewTime()}
-                    />
-                    <ActionButton
-                        label={t('approval_requests_reject')}
-                        variant="secondary"
-                        disabled={busy}
-                        onPress={openReject}
-                    />
-                    <ActionButton
-                        label={t('common_cancel')}
-                        variant="ghost"
-                        disabled={busy}
-                        onPress={() => {
-                            setCivil(null)
-                            setScheduleError(null)
-                        }}
-                    />
-                </View>
-            ) : (
-                <>
-                    <ButtonGroup>
-                        <ActionButton
-                            label={primaryLabel}
-                            icon="check"
-                            loading={busy}
-                            disabled={busy}
-                            style={{ flex: 1.55, paddingHorizontal: 12 }}
-                            onPress={() => {
-                                if (proposedPassed) openNewTime()
-                                else void decide('approve')
-                            }}
-                        />
-                        <ActionButton
-                            label={t('approval_requests_reject')}
-                            variant="secondary"
-                            disabled={busy}
-                            style={{ flex: 0.9 }}
-                            onPress={openReject}
-                        />
-                        <Menu
-                            label={t('approval_more_actions')}
-                            disabled={busy}
-                            groups={[
-                                [
-                                    {
-                                        id: 'now',
-                                        icon: 'upload',
-                                        label: t('approval_requests_publish_now'),
-                                        onPress: () => void decide('publishNow'),
-                                    },
-                                    ...(proposedPassed
-                                        ? []
-                                        : [
-                                              {
-                                                  id: 'time',
-                                                  icon: 'clock' as const,
-                                                  label: t('approval_change_time'),
-                                                  onPress: openNewTime,
-                                              },
-                                          ]),
-                                ],
-                            ]}>
-                            <IconButtonFace icon="dots" disabled={busy} />
-                        </Menu>
-                    </ButtonGroup>
-                </>
-            )}
-
-            <BottomSheet
-                visible={rejectOpen}
-                onClose={closeReject}
-                title={t('approval_reject_confirm')}
-                canDismiss={() => {
-                    // Drag, backdrop and Back pass here first: a typed note
-                    // holds the sheet back and asks instead of vanishing.
-                    if (busy) return false
-                    if (noteDiscardOpen) return false
-                    if (hasDiscardableInput(note)) {
-                        setNoteDiscardOpen(true)
-                        return false
-                    }
-                    return true
-                }}
-                onCloseRequest={() => {
-                    if (noteDiscardOpen) {
-                        setNoteDiscardOpen(false)
-                        return true
-                    }
-                    return false
-                }}
-                scrollToEndOnOpen={noteDiscardOpen}>
-                <ConfirmSubject title={channelName} detail={subjectDetail} />
-                <TextField
-                    label={t('approval_note_label')}
-                    value={note}
-                    onChangeText={setNote}
-                    hint={t('approval_note_hint')}
-                    editable={!busy}
-                />
-                {failed ? <ErrorBanner message={t('approval_action_failed')} /> : null}
-                {selfForbidden ? <ErrorBanner message={t('approval_self_forbidden')} /> : null}
-                {capabilityBlocked ? (
-                    <ErrorBanner message={t('approval_missing_capability')} />
-                ) : null}
-                {noteDiscardOpen ? (
-                    <View style={{ gap: 8 }}>
-                        <ConfirmSubject
-                            title={t('approval_discard_note_title')}
-                            detail={t('approval_discard_note_detail')}
-                        />
-                        <View style={{ gap: 10 }}>
-                            <ActionButton
-                                label={t('common_keep_editing')}
-                                variant="secondary"
-                                onPress={() => setNoteDiscardOpen(false)}
-                            />
-                            <ActionButton
-                                label={t('common_discard')}
-                                variant="destructive"
-                                onPress={discardNoteAndClose}
-                            />
-                        </View>
-                    </View>
-                ) : null}
-                <ActionButton
-                    label={t('approval_requests_reject')}
-                    variant="destructive"
-                    loading={busy}
-                    disabled={busy}
-                    onPress={() => void submitReject()}
-                />
-                <ActionButton
-                    label={t('common_cancel')}
-                    variant="ghost"
-                    disabled={busy}
-                    onPress={closeReject}
-                />
-            </BottomSheet>
+            <ApprovalDecision
+                key={request.id}
+                request={request}
+                channelName={channelName}
+                subjectDetail={title ?? excerpt ?? undefined}
+                onDecided={onDecided}
+            />
         </View>
     )
 })

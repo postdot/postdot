@@ -2,11 +2,11 @@ import type { ReactNode } from 'react'
 import { View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
-import { isTimeoutError } from '../lib/api'
 import { useApp } from '../lib/state'
 import type { CachedQuery } from '../lib/use-query'
+import { LoadError } from './LoadError'
 import { ScreenHeader } from './ScreenHeader'
-import { ErrorBanner, LoadingRow } from './ui'
+import { LoadingRow } from './ui'
 
 /** A page opened from another one: its title, then what it reads, or why it could not. */
 export function Page<T>({
@@ -44,14 +44,7 @@ export function Page<T>({
                     {error === null ? (
                         <LoadingRow label={t('common_loading')} />
                     ) : (
-                        <ErrorBanner
-                            message={
-                                isTimeoutError(error)
-                                    ? t('request_timeout')
-                                    : t('api_request_failed')
-                            }
-                            onRetry={() => void query.refresh()}
-                        />
+                        <LoadError query={query} />
                     )}
                 </View>
             )}

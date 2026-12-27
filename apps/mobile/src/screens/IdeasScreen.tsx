@@ -4,11 +4,12 @@ import { FlatList, Pressable, RefreshControl, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
 import { IdeaCaptureSheet } from '../components/idea-capture-sheet'
+import { LoadError } from '../components/LoadError'
 import { ActionButton } from '../components/primitives/ActionButton'
 import { ButtonGroup } from '../components/primitives/ButtonGroup'
 import { ScreenHeader } from '../components/ScreenHeader'
 import { showToast } from '../components/Toast'
-import { IconButton, EmptyState, ErrorBanner, LoadingRow } from '../components/ui'
+import { IconButton, EmptyState, LoadingRow } from '../components/ui'
 import {
     deletePost,
     isAuthenticationError,
@@ -147,10 +148,7 @@ export function IdeasScreen({ onClose }: { readonly onClose: () => void }) {
                     {query.isLoading || query.error === null ? (
                         <LoadingRow label={t('common_loading')} />
                     ) : (
-                        <ErrorBanner
-                            message={t('api_request_failed')}
-                            onRetry={() => void query.refresh()}
-                        />
+                        <LoadError query={query} />
                     )}
                 </View>
             ) : (

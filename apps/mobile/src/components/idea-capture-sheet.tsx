@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react'
 import { TextInput, View } from 'react-native'
 
 import { createIdea, isUnanswered } from '../lib/api'
+import { refusalWord } from '../lib/refusals'
 import { useApp } from '../lib/state'
+import type { StudioMessageKey } from '../lib/studio-messages'
 import { contentTextStyle } from '../lib/text-direction'
 import { fontFor, RADIUS } from '../lib/theme'
 import { ActionButton } from './primitives/ActionButton'
@@ -27,26 +29,26 @@ export function IdeaCaptureSheet({
     const { say, t, theme, client, projectId, locale, keepIdea } = useApp()
     const [text, setText] = useState(initialText)
     const [busy, setBusy] = useState(false)
-    const [failed, setFailed] = useState(false)
+    const [failed, setFailed] = useState<StudioMessageKey | null>(null)
 
     useEffect(() => {
         if (!visible) return
         setText(initialText)
-        setFailed(false)
+        setFailed(null)
     }, [visible, initialText])
 
     async function save() {
         const value = text.trim()
         if (value === '' || client === null || projectId === null || busy) return
         setBusy(true)
-        setFailed(false)
+        setFailed(null)
         try {
             await createIdea(client, projectId, value)
             showToast(t('ideas_saved_message'))
             onClose()
         } catch (caught) {
             // No answer is not a refusal: the idea is safe here until there is one.
-            if (!isUnanswered(caught)) setFailed(true)
+            if (!isUnanswered(caught)) setFailed(refusalWord(caught))
             else {
                 await keepIdea(value)
                 showToast(t('idea_kept_offline'))
@@ -83,7 +85,7 @@ export function IdeaCaptureSheet({
                         ...contentTextStyle(text || t('ideas_capture_placeholder')),
                     }}
                 />
-                {failed ? <ErrorBanner message={t('api_request_failed')} /> : null}
+                {failed !== null ? <ErrorBanner message={say(failed)} /> : null}
                 <ActionButton
                     label={say('common_save')}
                     disabled={text.trim() === '' || busy}

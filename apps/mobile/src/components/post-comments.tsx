@@ -15,7 +15,9 @@ import {
 import { askBefore } from '../lib/ask'
 import { formatScheduledDateTime } from '../lib/dates'
 import { queryKeys } from '../lib/query-cache'
+import { refusalWord } from '../lib/refusals'
 import { useApp } from '../lib/state'
+import type { StudioMessageKey } from '../lib/studio-messages'
 import { contentTextStyle } from '../lib/text-direction'
 import { fontFor, RADIUS } from '../lib/theme'
 import { useCachedQuery } from '../lib/use-query'
@@ -61,10 +63,11 @@ export function PostCommentField({
     readonly onUnsent: (unsent: boolean) => void
     readonly onSent: () => void
 }) {
-    const { t, theme, client, projectId, locale } = useApp()
+    const { say, t, theme, client, projectId, locale } = useApp()
     const { comments, canWrite, shown } = useThread(postId)
     const [draft, setDraft] = useState('')
-    const [state, setState] = useState<'idle' | 'busy' | 'failed'>('idle')
+    const [state, setState] = useState<'idle' | 'busy'>('idle')
+    const [refusal, setRefusal] = useState<StudioMessageKey | null>(null)
     const written = draft.trim() !== ''
     useEffect(() => onUnsent(written), [written, onUnsent])
     if (!canWrite || !shown) return null
@@ -72,24 +75,26 @@ export function PostCommentField({
     async function send() {
         if (client === null || projectId === null || !written || state === 'busy') return
         setState('busy')
+        setRefusal(null)
         try {
             await createPostComment(client, projectId, postId, publicationId, draft.trim())
             setDraft('')
-            setState('idle')
             await comments.refresh()
             onSent()
-        } catch {
-            setState('failed')
+        } catch (caught) {
+            setRefusal(refusalWord(caught))
+        } finally {
+            setState('idle')
         }
     }
 
     return (
         <View style={{ gap: 6 }}>
-            {state === 'failed' ? (
+            {refusal !== null ? (
                 <Text
                     accessibilityLiveRegion="polite"
                     style={{ color: theme.danger, fontFamily: fontFor(400, locale), fontSize: 13 }}>
-                    {t('api_request_failed')}
+                    {say(refusal)}
                 </Text>
             ) : null}
             <View
@@ -154,11 +159,11 @@ export function PostCommentField({
  * resolves comments. Writes gate on the editor role the server enforces.
  */
 export function PostComments({ postId }: { readonly postId: string }) {
-    const { t, theme, client, projectId, locale, projectTimeZone } = useApp()
+    const { say, t, theme, client, projectId, locale, projectTimeZone } = useApp()
     const [editingId, setEditingId] = useState<string | null>(null)
     const [editDraft, setEditDraft] = useState('')
     const [busy, setBusy] = useState(false)
-    const [failed, setFailed] = useState(false)
+    const [failed, setFailed] = useState<StudioMessageKey | null>(null)
 
     const { comments: commentsQuery, membership, canWrite, shown } = useThread(postId)
     const currentUserId = membership?.userId
@@ -168,13 +173,13 @@ export function PostComments({ postId }: { readonly postId: string }) {
     async function run(write: () => Promise<unknown>, after?: () => void) {
         if (client === null || projectId === null || busy) return
         setBusy(true)
-        setFailed(false)
+        setFailed(null)
         try {
             await write()
             after?.()
             await commentsQuery.refresh()
-        } catch {
-            setFailed(true)
+        } catch (caught) {
+            setFailed(refusalWord(caught))
         } finally {
             setBusy(false)
         }
@@ -265,11 +270,11 @@ export function PostComments({ postId }: { readonly postId: string }) {
                     ))}
                 </View>
             )}
-            {failed ? (
+            {failed !== null ? (
                 <Text
                     accessibilityLiveRegion="polite"
                     style={{ color: theme.danger, marginTop: 10 }}>
-                    {t('api_request_failed')}
+                    {say(failed)}
                 </Text>
             ) : null}
         </View>

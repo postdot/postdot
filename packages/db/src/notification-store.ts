@@ -179,6 +179,16 @@ export function createNotificationStore(
                            and t.publication_id = publications.id and t.project_id = publications.project_id
                            and t.delivery_mode = 'automatic'
                    )
+                   and not exists (
+                       select 1 from publishers pub
+                       join publisher_connections conn
+                           on conn.workspace_id = pub.workspace_id and conn.publisher_id = pub.id
+                       join publisher_credentials cred
+                           on cred.workspace_id = conn.workspace_id and cred.id = conn.credential_id
+                       where pub.workspace_id = projects.workspace_id
+                           and pub.channel_id = publications.channel_id
+                           and cred.state <> 'active'
+                   )
                    and exists (select 1 from jobs j where j.publication_id = publications.id and j.state = 'failed')
                    and not exists (select 1 from jobs j where j.publication_id = publications.id and j.state in ('pending', 'running'))
                    and not exists (select 1 from resource_lifecycles where ((kind = 'project' and resource_id = projects.id) or (kind = 'workspace' and resource_id = projects.workspace_id)) and state <> 'active')

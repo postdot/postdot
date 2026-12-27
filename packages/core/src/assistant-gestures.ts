@@ -488,6 +488,11 @@ export const assistantGestures: Readonly<Record<AssistantGesture, readonly Gestu
     ],
 }
 
+const looks = new Set(['search', 'see_design', 'open_tools'])
+
+/** Whether a tool only looks something up: its step then says so, and names what was looked up. */
+export const isLookupTool = (name: string) => /^(?:list|read|show)_/u.test(name) || looks.has(name)
+
 /** What the logo does while a tool runs: it searches, reads, or writes. */
 export function gestureOfTool(name: string, reads: boolean): AssistantGesture {
     if (/search|find/u.test(name)) return 'searching'

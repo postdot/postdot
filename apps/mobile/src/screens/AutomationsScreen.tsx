@@ -4,6 +4,7 @@ import { BackHandler, FlatList, Pressable, RefreshControl, Text, View } from 're
 
 import { PlanForm } from '../components/automations/PlanForm'
 import { SolarIcon } from '../components/Icon'
+import { LoadError } from '../components/LoadError'
 import { Page } from '../components/PageState'
 import { ActionButton } from '../components/primitives/ActionButton'
 import { SettingsRow } from '../components/primitives/SettingsRow'
@@ -358,10 +359,7 @@ function AutomationSheet({
                     runs.error === null ? (
                         <LoadingRow label={t('common_loading')} />
                     ) : (
-                        <ErrorBanner
-                            message={t('api_request_failed')}
-                            onRetry={() => void runs.refresh()}
-                        />
+                        <LoadError query={runs} />
                     )
                 ) : runs.data.length === 0 ? (
                     <MutedText>{say('automations_runs_empty')}</MutedText>

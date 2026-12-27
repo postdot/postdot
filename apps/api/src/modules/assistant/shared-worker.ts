@@ -37,15 +37,9 @@ import { designWriteToolNames } from './design-tools'
 import { createModelAccess } from './provider'
 import type { AssistantActiveConfig } from './settings'
 import { createSharedAssistantRuntime, type SharedEffectAuthor } from './shared-runtime'
-import { sharedEffectConfined, sharedToolProject, sharedToolSpecs } from './shared-tools'
+import { sharedEffectConfined, sharedToolProject, sharedToolsOffered } from './shared-tools'
 
 const feature = 'shared-assistant-conversations'
-/** The whole shared allowlist: Postdot tools inside the conversation set, plus project memory. */
-const sharedTools = sharedToolSpecs().map(({ name, description, parameters }) => ({
-    name,
-    description,
-    parameters,
-}))
 /** Capabilities a read tool needs from the author's original credential, when it is a key. */
 const readCapabilities = ['project:read'] as const
 /** Capabilities an effect needs: the author may change the project and approve their own effect. */
@@ -429,7 +423,7 @@ export function startSharedAssistantWorker(options: {
             },
         },
         model: {
-            async complete(request, selection, onPartial, conversationId) {
+            async complete(request, selection, onPartial, conversationId, opened) {
                 const access = await createModelAccess(selection, conversationId)
                 const abort = new AbortController()
                 const seconds = options.settings.current()?.limits.answerTimeoutSeconds ?? 60
@@ -447,7 +441,7 @@ export function startSharedAssistantWorker(options: {
                                       timestamp: Date.now(),
                                   }
                         ),
-                        tools: sharedTools,
+                        tools: sharedToolsOffered(opened),
                     },
                     {
                         signal: AbortSignal.any([

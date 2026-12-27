@@ -107,6 +107,26 @@ describe('edit_draft', () => {
         expect(after.selectedTarget?.content.body).toBe('New.')
     })
 
+    test('a planned post is confirmed by scheduling it', async () => {
+        const { run, approve, on, api, base } = await editorial()
+        await run('create_draft', { text: 'Planned.', channels: ['Blog'] })
+        const { id } = (await on('Blog')).publication
+        expect(
+            (
+                await api.call('POST', `${base}/publications/${id}/draft/promote`, {
+                    expectedRevision: 1,
+                    scheduledAt: now + 48 * hour,
+                    planned: true,
+                })
+            ).status
+        ).toBe(200)
+        expect((await on('Blog')).publication.state).toBe('planned')
+
+        await approve('schedule_publications', { publications: [id], time: '2027-02-01 10:00' })
+
+        expect((await on('Blog')).publication.state).toBe('scheduled')
+    })
+
     test('a planned post takes the new text and still waits for somebody to confirm it', async () => {
         const { run, approve, on, api, base } = await editorial()
         await run('create_draft', { text: 'Old.', channels: ['Blog'] })

@@ -536,7 +536,9 @@ export function AssistantConnectionDialog({
                                     }
                                 />
                                 <FieldDescription>
-                                    {m.assistant_settings_context_hint()}
+                                    {form.provider === 'openai-compatible'
+                                        ? m.assistant_settings_context_hint()
+                                        : m.assistant_settings_context_model_hint()}
                                 </FieldDescription>
                             </Field>
 

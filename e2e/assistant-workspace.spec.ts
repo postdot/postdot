@@ -395,6 +395,8 @@ test('opens the unconfigured assistant and enables it without reloading', async 
     await expect(mode).toBeVisible()
     await mode.click()
     await expect(page.getByText(en.assistant_unconfigured_admin)).toBeVisible()
+    await page.reload()
+    await expect(page.getByText(en.assistant_unconfigured_admin)).toBeVisible()
     await expect(page.getByRole('textbox', { name: en.assistant_placeholder })).toBeHidden()
     expect(workspaceStreamRequests).toEqual([])
     await captureUnconfigured(page, true)

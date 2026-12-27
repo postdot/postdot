@@ -11,8 +11,9 @@ import { useApp } from '../lib/state'
 import { fontFor } from '../lib/theme'
 import { useCachedQuery } from '../lib/use-query'
 import { SolarIcon } from './Icon'
+import { LoadError } from './LoadError'
 import { SettingsRow } from './primitives/SettingsRow'
-import { ErrorBanner, LoadingRow, MutedText } from './ui'
+import { LoadingRow, MutedText } from './ui'
 
 /** The history of the project is read back this far, by pages of sixty. */
 const PAGES = 5
@@ -57,10 +58,7 @@ export function PostHistory({ postId }: { readonly postId: string }) {
                         query.error === null ? (
                             <LoadingRow label={t('common_loading')} />
                         ) : (
-                            <ErrorBanner
-                                message={t('api_request_failed')}
-                                onRetry={() => void query.refresh()}
-                            />
+                            <LoadError query={query} />
                         )
                     ) : groups.length === 0 ? (
                         <MutedText>{say('activity_feed_empty')}</MutedText>

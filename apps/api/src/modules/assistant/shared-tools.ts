@@ -10,6 +10,7 @@ import { sharedProjectRuleTopics } from '@postdot/db'
 
 import { assistantAllTools, type AssistantToolSpec } from './assistant-tools'
 import { seeDesignToolName } from './design-tools'
+import { openToolsSpecFor, toolsOfSubject, waitingToolNames } from './tool-loading'
 
 /**
  * Author-bound tools of a shared conversation (SPEC-021).
@@ -136,6 +137,24 @@ export function sharedToolSpecs(): readonly AssistantToolSpec<unknown>[] {
         ...assistantAllTools.filter(tool => sharedToolAvailable(tool.name)),
         rememberProjectRuleSpec,
     ]
+}
+
+const sharedOpenToolsSpec = openToolsSpecFor(sharedToolAvailable)
+
+/** The tools of one subject that a shared conversation may use. */
+export function sharedToolsOfSubject(subject: unknown): readonly string[] {
+    return toolsOfSubject(subject).filter(sharedToolAvailable)
+}
+
+/**
+ * What the model is offered in one request: the everyday tools, the way to the others, and those
+ * this turn already opened. All of them together are more than some providers accept.
+ */
+export function sharedToolsOffered(opened: ReadonlySet<string>) {
+    return [
+        ...sharedToolSpecs().filter(({ name }) => !waitingToolNames.has(name) || opened.has(name)),
+        sharedOpenToolsSpec,
+    ].map(({ name, description, parameters }) => ({ name, description, parameters }))
 }
 
 /**

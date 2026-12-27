@@ -9,6 +9,8 @@ import {
     sharedEffectConfined,
     sharedExcludedToolNames,
     sharedToolAvailable,
+    sharedToolsOffered,
+    sharedToolsOfSubject,
     sharedToolSpecs,
     refusalText,
     type SharedToolScope,
@@ -66,6 +68,21 @@ it('offers no browser, web, event or personal memory tool to a shared turn', () 
     expect(offered.some(name => name.startsWith('browser_'))).toBe(false)
     expect(offered.some(name => name.startsWith('web_'))).toBe(false)
     expect(offered.some(name => name.startsWith('read_due_'))).toBe(false)
+})
+
+it('starts under the 64 tools some providers accept, and opens the others by subject', () => {
+    const offered = (opened: readonly string[]) =>
+        sharedToolsOffered(new Set(opened)).map(tool => tool.name)
+    // Room for every subject a turn may open, one after the other.
+    expect(offered([]).length).toBeLessThanOrEqual(42)
+    expect(offered([])).toContain('open_tools')
+    expect(offered([])).not.toContain('create_tag')
+    expect(offered(sharedToolsOfSubject('tags'))).toContain('create_tag')
+    // Clients belong to the workspace and the inbox to one person: neither can be opened here.
+    expect(sharedToolsOfSubject('clients')).toEqual([])
+    expect(sharedToolsOfSubject('notifications')).toEqual([])
+    const opener = sharedToolsOffered(new Set()).find(tool => tool.name === 'open_tools')
+    expect(JSON.stringify(opener)).not.toMatch(/clients|notifications/u)
 })
 
 it('refuses a project outside the conversation set, by id or by name', () => {

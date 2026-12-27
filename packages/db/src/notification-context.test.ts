@@ -6,6 +6,8 @@ import { createAccessStore } from './access-store'
 import { createEventJournalStore } from './event-journal-store'
 import { createManualStore } from './manual-store'
 import { createNotificationStore } from './notification-store'
+import { createPublisherCredentialCipher } from './publisher-credential-crypto'
+import { createPublisherCredentialStore } from './publisher-credential-store'
 import { closeTestDatabase, openTestDatabase } from './testing'
 
 const profile: ChannelProfileDefinition = {
@@ -102,6 +104,37 @@ test('resolves only requested recipient contexts and gates retry by live state a
         expect((await notifications.publicationContexts('reader', [])).size).toBe(0)
         expect((await notifications.publicationContexts('reader', ['not-loaded'])).size).toBe(0)
         expect((await notifications.publicationContexts('other-recipient', [id])).size).toBe(0)
+        const credentials = createPublisherCredentialStore(database, {
+            now: () => at,
+            cipher: createPublisherCredentialCipher({
+                key: new Uint8Array(32).fill(7),
+                keyId: 'test-v1',
+            }),
+        })
+        const credential = await credentials.createPublisherCredential({
+            projectId: project.id,
+            connectedByActorId: actor.id,
+            providerId: 'inbox-provider',
+            externalAccountId: 'account',
+            externalAccountName: 'Account',
+            scopes: [],
+            accessToken: 'token',
+        })
+        if (credential.kind !== 'created') throw new Error(credential.kind)
+        await database.sql
+            .statement(
+                `insert into publisher_connections (id, publisher_id, workspace_id, credential_id, connected_by_actor_id, created_at, updated_at)
+                 select 'inbox-connection', 'inbox-publisher', workspace_id, id, connected_by_actor_id, 1, 1
+                 from publisher_credentials where id = ?1`
+            )
+            .run(credential.credential.id)
+        expect(await read()).toMatchObject({ canRetry: true })
+        // Another try can only fail again until the account is connected again.
+        const connection = (state: string) =>
+            database.sql.statement(`update publisher_credentials set state = ?1`).run(state)
+        await connection('reconnect_required')
+        expect(await read()).toMatchObject({ canRetry: false })
+        await connection('active')
         await database.sql
             .statement(`update project_user_grants set role = 'viewer' where project_id = ?1`)
             .run(project.id)

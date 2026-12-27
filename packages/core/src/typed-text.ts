@@ -1,5 +1,5 @@
 /**
- * What the phone's keyboard did to a text, as keys and words for a page that only knows those.
+ * What a phone's keyboard did to a text, as keys and words for a page that only knows those.
  * A keyboard replaces, corrects and composes; the page is told to erase, then to write.
  */
 export interface TypedChange {

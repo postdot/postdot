@@ -574,7 +574,11 @@ function ConnectionForm({
 
                 <TextField
                     label={say('assistant_settings_context')}
-                    hint={say('assistant_settings_context_hint')}
+                    hint={
+                        own
+                            ? say('assistant_settings_context_hint')
+                            : say('assistant_settings_context_model_hint')
+                    }
                     keyboardType="number-pad"
                     value={form.contextWindow}
                     onChangeText={typed => update({ contextWindow: typed.replace(/\D/gu, '') })}

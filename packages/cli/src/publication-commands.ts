@@ -46,7 +46,23 @@ export function registerPublicationCommands(program: Command) {
         .requiredOption('--input <file|->', 'JSON object from a file or stdin, at most 1 MiB')
         .addHelpText(
             'after',
-            `\nExample:\n  postdot posts create --input post.json --json\nInspect channels profile before preparing destination content.\n${structuredTextHelp}`
+            `
+Example:
+  postdot posts create --input post.json --json
+
+post.json, a draft for one channel:
+  {
+    "sourceContent": {
+      "body": { "format": "plain_text", "text": "Hello" },
+      "media": []
+    },
+    "publications": [{ "channelId": "<channel id>" }]
+  }
+
+Each channel starts with the text and media of the post, in the form its network expects.
+Add targetContent to a publication only to write something else there, in the shape that
+channels profile gives for this channel; add scheduledAt (milliseconds) to schedule it.
+${structuredTextHelp}`
         )
         .action(async (_options, command: Command) => {
             const options = command.optsWithGlobals<Options & { input: string }>()

@@ -458,3 +458,22 @@ describe('composePostActions', () => {
         expect(owner.publishedPublicationIds).toEqual(['p2'])
     })
 })
+
+describe('publicationSheetActions — what has to happen first', () => {
+    const failed = { ...input().publication, state: 'failed' as const }
+
+    it('reconnects the channel before trying again', () => {
+        expect(publicationSheetActions(input({ publication: failed })).primary).toBe('retry')
+        expect(
+            publicationSheetActions(input({ publication: failed, connectionNeedsRepair: true }))
+                .primary
+        ).toBe('reconnect')
+    })
+
+    it('leaves the answer to a request in front, and editing in the menu', () => {
+        const actions = publicationSheetActions(input({ awaitingApproval: true }))
+        expect(actions.primary).toBeNull()
+        expect(actions.canEditInMenu).toBe(true)
+        expect(actions.canSubmitForApproval).toBe(false)
+    })
+})
