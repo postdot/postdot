@@ -6,6 +6,7 @@ import {
     assistantConnectionStart,
     withCatalogModel,
 } from './assistant-connection-form'
+import { assistantRegions } from './assistant-models'
 
 const stored = {
     provider: 'openai-compatible' as const,
@@ -48,4 +49,24 @@ test('a model of the catalog fills the empty line first and is never there twice
     const two = withCatalogModel(one, 'gpt-6-mini')
     expect(two.map(({ id }) => id)).toEqual(['gpt-6', 'gpt-6-mini'])
     expect(withCatalogModel(two, 'gpt-6')).toEqual(two)
+})
+
+test('a key follows neither to the other platform of a service nor back', () => {
+    const international = {
+        ...stored,
+        provider: 'moonshotai' as const,
+        baseUrl: '',
+        models: [{ id: 'kimi-k3' }],
+    }
+    const china = { ...international, baseUrl: assistantRegions.moonshotai!.china }
+    expect(assistantConnectionKeepsKey(assistantConnectionStart(international), china)).toBe(false)
+    expect(assistantConnectionKeepsKey(assistantConnectionStart(china), international)).toBe(false)
+    expect(assistantConnectionKeepsKey(assistantConnectionStart(china), china)).toBe(true)
+    expect(assistantConnectionInput(assistantConnectionStart(china)).baseUrl).toBe(china.baseUrl)
+})
+
+test('the address of a former choice is not sent to a service that has its own', () => {
+    const form = assistantConnectionStart(stored)
+    for (const provider of ['moonshotai', 'groq'] as const)
+        expect(assistantConnectionInput({ ...form, provider }).baseUrl).toBe('')
 })

@@ -1,4 +1,5 @@
 import {
+    assistantClosedPlans,
     assistantConnectionInput,
     assistantConnectionKeepsKey,
     assistantConnectionStart,
@@ -12,7 +13,7 @@ import {
     type AssistantConnectionForm,
     type AssistantConnectionModel,
 } from '@postdot/core/assistant-connection-form'
-import { assistantProviderDisplayName } from '@postdot/core/assistant-models'
+import { assistantProviderDisplayName, assistantRegions } from '@postdot/core/assistant-models'
 import { useMemo, useState, type ReactNode } from 'react'
 import { Pressable, ScrollView, Text, View } from 'react-native'
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller'
@@ -101,6 +102,8 @@ function ConnectionForm({
     const [problem, setProblem] = useState<string | null>(null)
     const [answered, setAnswered] = useState<string | null>(null)
     const own = form.provider === 'openai-compatible'
+    const region = assistantRegions[form.provider]
+    const closedPlan = assistantClosedPlans[form.provider]
     const catalog = useCachedQuery(
         server === null || own ? null : queryKeys.assistantCatalog(form.provider),
         () => listCatalog(server!, form.provider),
@@ -312,6 +315,33 @@ function ConnectionForm({
                     onChangeText={label => update({ label: label.slice(0, 80) })}
                 />
 
+                {region ? (
+                    <View style={{ gap: 8 }}>
+                        {heading(say('assistant_settings_region_label'))}
+                        <View
+                            accessibilityRole="radiogroup"
+                            style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                            {(['international', 'china'] as const).map(place => {
+                                const active =
+                                    (place === 'china') === (form.baseUrl === region.china)
+                                return chip(
+                                    place,
+                                    active,
+                                    () =>
+                                        update({ baseUrl: place === 'china' ? region.china : '' }),
+                                    chipText(
+                                        place === 'china'
+                                            ? say('assistant_settings_region_china_label')
+                                            : say('assistant_settings_region_international_label'),
+                                        active
+                                    )
+                                )
+                            })}
+                        </View>
+                        {note(say('assistant_settings_region_hint'))}
+                    </View>
+                ) : null}
+
                 {own ? (
                     <View style={{ gap: 10 }}>
                         <TextField
@@ -359,7 +389,9 @@ function ConnectionForm({
                         ? note(say('assistant_settings_mistral_key_hint'))
                         : form.provider === 'meta'
                           ? note(say('assistant_settings_meta_key_hint'))
-                          : null}
+                          : closedPlan
+                            ? note(say('assistant_settings_plan_key_hint', { plan: closedPlan }))
+                            : null}
                     {keyKept && form.apiKey === undefined ? (
                         <ActionButton
                             variant="ghost"
@@ -574,7 +606,11 @@ function ConnectionForm({
 
                 <TextField
                     label={say('assistant_settings_context')}
-                    hint={say('assistant_settings_context_hint')}
+                    hint={
+                        own
+                            ? say('assistant_settings_context_hint')
+                            : say('assistant_settings_context_model_hint')
+                    }
                     keyboardType="number-pad"
                     value={form.contextWindow}
                     onChangeText={typed => update({ contextWindow: typed.replace(/\D/gu, '') })}

@@ -1,4 +1,5 @@
 import {
+    assistantClosedPlans,
     assistantConnectionInput,
     assistantConnectionKeepsKey,
     assistantConnectionStart,
@@ -13,6 +14,7 @@ import {
 } from '@postdot/core/assistant-connection-form'
 import {
     assistantProviderDisplayName,
+    assistantRegions,
     type AssistantProviderKind,
 } from '@postdot/core/assistant-models'
 import { foldSearchText } from '@postdot/core/settings-search'
@@ -96,6 +98,12 @@ export function AssistantConnectionDialog({
     )
 
     const keyKept = assistantConnectionKeepsKey(form, editing)
+    const region = assistantRegions[form.provider]
+    const closedPlan = assistantClosedPlans[form.provider]
+    const regionItems = {
+        international: m.assistant_settings_region_international_label(),
+        china: m.assistant_settings_region_china_label(),
+    }
 
     const filteredCatalog = useMemo(() => {
         const list = catalog.data?.models ?? []
@@ -247,6 +255,41 @@ export function AssistantConnectionDialog({
                                 />
                             </Field>
 
+                            {region ? (
+                                <Field>
+                                    <FieldLabel htmlFor={`${idPrefix}-region`}>
+                                        {m.assistant_settings_region_label()}
+                                    </FieldLabel>
+                                    <Select
+                                        items={regionItems}
+                                        value={
+                                            form.baseUrl === region.china
+                                                ? 'china'
+                                                : 'international'
+                                        }
+                                        onValueChange={value =>
+                                            update({
+                                                baseUrl: value === 'china' ? region.china : '',
+                                            })
+                                        }>
+                                        <SelectTrigger id={`${idPrefix}-region`}>
+                                            <SelectValue />
+                                        </SelectTrigger>
+                                        <SelectContent align="start">
+                                            <SelectItem value="international">
+                                                {regionItems.international}
+                                            </SelectItem>
+                                            <SelectItem value="china">
+                                                {regionItems.china}
+                                            </SelectItem>
+                                        </SelectContent>
+                                    </Select>
+                                    <FieldDescription>
+                                        {m.assistant_settings_region_hint()}
+                                    </FieldDescription>
+                                </Field>
+                            ) : null}
+
                             {form.provider === 'openai-compatible' ? (
                                 <Field>
                                     <FieldLabel htmlFor={`${idPrefix}-base-url`}>
@@ -319,6 +362,13 @@ export function AssistantConnectionDialog({
                                             {form.provider === 'mistral'
                                                 ? m.assistant_settings_mistral_key_hint()
                                                 : m.assistant_settings_meta_key_hint()}
+                                        </FieldDescription>
+                                    ) : null}
+                                    {closedPlan ? (
+                                        <FieldDescription>
+                                            {m.assistant_settings_plan_key_hint({
+                                                plan: closedPlan,
+                                            })}
                                         </FieldDescription>
                                     ) : null}
                                 </Field>
@@ -536,7 +586,9 @@ export function AssistantConnectionDialog({
                                     }
                                 />
                                 <FieldDescription>
-                                    {m.assistant_settings_context_hint()}
+                                    {form.provider === 'openai-compatible'
+                                        ? m.assistant_settings_context_hint()
+                                        : m.assistant_settings_context_model_hint()}
                                 </FieldDescription>
                             </Field>
 

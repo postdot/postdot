@@ -12,6 +12,36 @@ export type AssistantProviderKind =
     | 'opencode-go'
     | 'mistral'
     | 'meta'
+    | 'deepseek'
+    | 'groq'
+    | 'minimax'
+    | 'moonshotai'
+    | 'vercel-ai-gateway'
+    | 'xai'
+    | 'zai'
+
+/**
+ * Services with one platform for China and one for the rest of the world: a key works only on the
+ * platform that issued it. The address of China is kept as the connection's address; an empty
+ * one means international.
+ */
+export const assistantRegions: Partial<
+    Record<AssistantProviderKind, { readonly international: string; readonly china: string }>
+> = {
+    minimax: {
+        international: 'https://api.minimax.io/anthropic',
+        china: 'https://api.minimaxi.com/anthropic',
+    },
+    moonshotai: {
+        international: 'https://api.moonshot.ai/v1',
+        china: 'https://api.moonshot.cn/v1',
+    },
+    // Never `/api/coding/paas/v4`: that address is the GLM Coding Plan, closed to other apps.
+    zai: {
+        international: 'https://api.z.ai/api/paas/v4',
+        china: 'https://open.bigmodel.cn/api/paas/v4',
+    },
+}
 
 export type AssistantReasoningLevel =
     | 'off'
@@ -69,6 +99,10 @@ export function modelLabel(model: AssistantModel, provider: AssistantPickerConne
 const authorAliases = new Map([
     ['meta-llama', 'meta'],
     ['mistralai', 'mistral'],
+    ['alibaba', 'qwen'],
+    ['spacexai', 'x-ai'],
+    ['xai', 'x-ai'],
+    ['z-ai', 'zai'],
 ])
 
 const modelAuthors = [
@@ -76,10 +110,13 @@ const modelAuthors = [
     'deepseek',
     'google',
     'meta',
+    'minimax',
     'mistral',
+    'moonshotai',
     'openai',
     'qwen',
     'x-ai',
+    'zai',
 ] as const
 
 /** OpenCode names models without their maker: `gpt-6.2-sol`, `qwen3.8-max`. */
@@ -89,6 +126,9 @@ const modelFamilies: readonly (readonly [RegExp, (typeof modelAuthors)[number]])
     [/^gemini/, 'google'],
     [/^muse/, 'meta'],
     [/^mistral/, 'mistral'],
+    [/^kimi/, 'moonshotai'],
+    [/^glm/, 'zai'],
+    [/^minimax/, 'minimax'],
     [/^gpt/, 'openai'],
     [/^qwen/, 'qwen'],
     [/^grok/, 'x-ai'],
@@ -99,7 +139,10 @@ export function modelMarkName(
     modelId: string | undefined
 ) {
     const provider = connection?.provider
-    if (provider === 'openrouter' && modelId?.includes('/')) {
+    if (
+        (provider === 'openrouter' || provider === 'vercel-ai-gateway' || provider === 'groq') &&
+        modelId?.includes('/')
+    ) {
         const slug = modelId.split('/', 1)[0]!.replace(/^~/, '').toLowerCase()
         const author = authorAliases.get(slug) ?? slug
         const mark = modelAuthors.find(name => name === author)
@@ -110,7 +153,9 @@ export function modelMarkName(
     if (provider === 'openai-compatible') {
         return /\bollama\b/i.test(connection?.label ?? '') ? 'ollama' : undefined
     }
-    return provider
+    // The only logo Groq publishes is its whole name, unreadable at this size.
+    if (provider === 'groq') return undefined
+    return provider === 'xai' ? 'x-ai' : provider
 }
 
 /** The OpenCode mark, which the icon set of the other makers does not have. */
@@ -142,6 +187,20 @@ export function assistantProviderDisplayName(
             return 'Mistral'
         case 'meta':
             return 'Meta (Muse)'
+        case 'deepseek':
+            return 'DeepSeek'
+        case 'groq':
+            return 'Groq'
+        case 'minimax':
+            return 'MiniMax'
+        case 'moonshotai':
+            return 'Kimi (Moonshot AI)'
+        case 'vercel-ai-gateway':
+            return 'Vercel AI Gateway'
+        case 'xai':
+            return 'xAI (Grok)'
+        case 'zai':
+            return 'Z.ai (GLM)'
         case 'openai-compatible':
             return compatibleLabel
     }

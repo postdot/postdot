@@ -1,6 +1,7 @@
 import type * as PiAi from '@earendil-works/pi-ai'
 import type { Api, Model, Models, Provider } from '@earendil-works/pi-ai'
 import { assistantFailureKind } from '@postdot/core/assistant-conversation'
+import { assistantRegions } from '@postdot/core/assistant-models'
 
 import {
     isOpenCode,
@@ -58,10 +59,43 @@ async function catalogProvider(kind: CatalogKind) {
         // Meta's sign-in for a Muse Code subscription is never used: its key is for Muse Code only.
         case 'meta':
             return (await import('@earendil-works/pi-ai/providers/meta')).metaProvider()
+        case 'deepseek':
+            return (await import('@earendil-works/pi-ai/providers/deepseek')).deepseekProvider()
+        case 'groq':
+            return (await import('@earendil-works/pi-ai/providers/groq')).groqProvider()
+        case 'minimax':
+            return (await import('@earendil-works/pi-ai/providers/minimax')).minimaxProvider()
+        case 'moonshotai':
+            return (await import('@earendil-works/pi-ai/providers/moonshotai')).moonshotaiProvider()
+        case 'vercel-ai-gateway':
+            return (
+                await import('@earendil-works/pi-ai/providers/vercel-ai-gateway')
+            ).vercelAIGatewayProvider()
+        // Its sign-in for a SuperGrok or X Premium subscription is never used.
+        case 'xai':
+            return (await import('@earendil-works/pi-ai/providers/xai')).xaiProvider()
+        case 'zai':
+            return (await import('@earendil-works/pi-ai/providers/zai')).zaiProvider()
     }
 }
 
 type Pi = typeof PiAi
+
+/**
+ * Models of the catalog that the lists leave out: batch jobs, moderation, voice and drawing models,
+ * unreleased models whose maker may train on what is sent, and Kimi K2, retired in December 2026.
+ */
+const notOffered: Partial<Record<AssistantProviderKind, RegExp>> = {
+    groq: /safeguard/,
+    moonshotai: /^kimi-k2/,
+    'vercel-ai-gateway': /-batch$|safeguard|voice|^quiverai\/|^stealth\/|-contributor$/,
+}
+
+/** Where the key of a service with two platforms is sent. Undefined for the others. */
+function regionAddress(config: AssistantProviderConfig): string | undefined {
+    const region = assistantRegions[config.provider]
+    return config.baseUrl === region?.china ? region?.china : region?.international
+}
 
 function reasoningLevelsOf(ai: Pi, model: Model<Api>): readonly AssistantReasoningLevel[] {
     const supported = model.reasoning ? ai.getSupportedThinkingLevels(model) : []
@@ -101,7 +135,7 @@ async function catalogMap(
             models.setProvider(provider)
             const map = new Map<string, AssistantCatalogModel>()
             for (const model of models.getModels(provider.id))
-                map.set(model.id, catalogModel(ai, model))
+                if (!notOffered[kind]?.test(model.id)) map.set(model.id, catalogModel(ai, model))
             return map
         })()
         catalogCache.set(kind, cached)
@@ -237,8 +271,10 @@ export async function createModelAccess(
         known && config.contextWindow !== null
             ? Math.min(config.contextWindow, known.contextWindow)
             : (config.contextWindow ?? template.contextWindow)
+    const address = regionAddress(config)
     const model: Model<Api> = {
         ...template,
+        ...(address === undefined ? {} : { baseUrl: address }),
         id: config.model,
         name: known?.name ?? config.model,
         reasoning: known?.reasoning ?? false,
@@ -246,7 +282,12 @@ export async function createModelAccess(
         maxTokens: Math.min(template.maxTokens, Math.floor(contextWindow / 4)),
     }
     const reasoningLevels = known === undefined ? [] : reasoningLevelsOf(ai, known)
-    if (openCode !== undefined || known === undefined || contextWindow !== known.contextWindow)
+    if (
+        openCode !== undefined ||
+        address !== undefined ||
+        known === undefined ||
+        contextWindow !== known.contextWindow
+    )
         models.setProvider(
             ai.createProvider({
                 id: provider.id,
@@ -288,6 +329,15 @@ export async function listCatalogModels(
     )
 }
 
+/** Whose unexpected errors are shown as they are written. */
+const showsOwnWords: ReadonlySet<AssistantProviderKind> = new Set([
+    'openai-compatible',
+    'openai',
+    'anthropic',
+    'google',
+    'openrouter',
+])
+
 /** Provider error text without the key, in case a provider echoes it. */
 function safeMessage(text: string, config: AssistantProviderConfig): string {
     switch (assistantFailureKind(`model_error: ${text}`)) {
@@ -312,11 +362,7 @@ function safeMessage(text: string, config: AssistantProviderConfig): string {
         case 'temporary':
             return 'The provider is temporarily unavailable. Try again later or choose another model.'
         default: {
-            if (
-                isOpenCode(config.provider) ||
-                config.provider === 'meta' ||
-                config.provider === 'mistral'
-            )
+            if (!showsOwnWords.has(config.provider))
                 return 'The provider did not return an answer. Check the connection and model.'
             const key = config.apiKey
             const cleaned =
