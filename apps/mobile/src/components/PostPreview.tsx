@@ -1,3 +1,4 @@
+import { mediaLimitOf } from '@postdot/core'
 import {
     blueskyGlyphs,
     firstPreviewLink,
@@ -267,11 +268,14 @@ function StripPicture({
 function Pictures({
     pictures,
     look,
+    limit,
     radius,
     colors,
 }: {
     readonly pictures: readonly PreviewPicture[]
     readonly look: PostLook | null
+    /** Pictures one message takes under the channel's own rules. */
+    readonly limit: number | null
     /** The corners of the frame, none for media drawn edge to edge. */
     readonly radius: number
     readonly colors: Colors
@@ -325,7 +329,7 @@ function Pictures({
             </View>
         )
 
-    const strip = pictureStrip(look, pictures.length)
+    const strip = pictureStrip(look, pictures.length, limit)
     if (strip !== null)
         return (
             // One row to swipe: every picture at the same height, in its own shape.
@@ -334,7 +338,7 @@ function Pictures({
                 nestedScrollEnabled
                 showsHorizontalScrollIndicator={false}
                 contentContainerStyle={{ gap: 6 }}>
-                {pictures.map((picture, index) => (
+                {pictures.slice(0, strip.shown).map((picture, index) => (
                     <StripPicture
                         key={picture.id}
                         picture={picture}
@@ -512,6 +516,7 @@ export function PostPreview({
         <Pictures
             pictures={pictures}
             look={look}
+            limit={mediaLimitOf(channel.profile)}
             radius={edgeToEdge ? 0 : corner}
             colors={colors}
         />
@@ -673,6 +678,7 @@ export function PostPreview({
                                 <Pictures
                                     pictures={threadPictures?.[index] ?? []}
                                     look={look}
+                                    limit={mediaLimitOf(channel.profile)}
                                     radius={corner}
                                     colors={colors}
                                 />,

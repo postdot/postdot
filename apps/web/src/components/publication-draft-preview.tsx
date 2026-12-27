@@ -1,4 +1,4 @@
-import { parseQuoteUrl, QUOTE_URL_PATH } from '@postdot/core'
+import { mediaLimitOf, parseQuoteUrl, QUOTE_URL_PATH } from '@postdot/core'
 import {
     firstPreviewLink,
     pictureStrip,
@@ -181,7 +181,7 @@ export function PublicationDraftPreview({
         // The feed shows a fixed number of images; the rest become a count or wait behind a
         // swipe, exactly as the platform draws them.
         const overlay = gallery?.countOverlay === true && hiddenMedia > 0
-        const strip = pictureStrip(definition?.preview, media.length)
+        const strip = pictureStrip(definition?.preview, media.length, mediaLimitOf(profile))
         if (strip !== null)
             return (
                 <PictureStrip
@@ -495,6 +495,7 @@ export function PublicationDraftPreview({
                                     <ThreadMedia
                                         media={threadMedia?.[index]}
                                         look={definition?.preview}
+                                        mediaLimit={mediaLimitOf(profile)}
                                     />
                                     <ThreadActions>{socialActions}</ThreadActions>
                                 </div>
@@ -661,7 +662,7 @@ function PictureStrip({
                 'flex min-w-0 snap-x gap-1.5 overflow-x-auto overscroll-x-contain [scrollbar-width:thin]',
                 className
             )}>
-            {media.map((asset, index) => {
+            {media.slice(0, strip.shown).map((asset, index) => {
                 const representation = readyRepresentation(asset)
                 return (
                     <li
@@ -706,12 +707,14 @@ function PictureStrip({
 function ThreadMedia({
     media,
     look,
+    mediaLimit,
 }: {
     readonly media: readonly MediaReference[] | undefined
     readonly look: Pick<PostLook, 'gallery'> | undefined
+    readonly mediaLimit: number | null
 }) {
     if (media === undefined || media.length === 0) return null
-    const strip = pictureStrip(look, media.length)
+    const strip = pictureStrip(look, media.length, mediaLimit)
     if (strip !== null)
         return (
             <PictureStrip

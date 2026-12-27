@@ -63,10 +63,18 @@ export interface PostLook {
     readonly linkCard?: 'card' | 'none'
 }
 
-/** The row a feed draws for this many pictures, or null when it draws them as tiles. */
-export function pictureStrip(look: Pick<PostLook, 'gallery'> | null | undefined, count: number) {
+/**
+ * The row a feed draws for this many pictures, or null when it draws them as tiles. What the
+ * channel's own rules leave out is never drawn, so an earlier limit of four stays four tiles.
+ */
+export function pictureStrip(
+    look: Pick<PostLook, 'gallery'> | null | undefined,
+    count: number,
+    limit: number | null
+) {
     const strip = look?.gallery?.strip
-    return strip !== undefined && count >= strip.from ? strip : null
+    const shown = Math.min(count, limit ?? count)
+    return strip !== undefined && shown >= strip.from ? { ...strip, shown } : null
 }
 
 /** A picture's shape in that row; one whose size is unknown reads as a square. */

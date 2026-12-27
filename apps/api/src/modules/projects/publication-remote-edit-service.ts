@@ -108,12 +108,6 @@ export function createPublicationRemoteEditService(options: {
                 message:
                     'This platform does not allow published posts to be edited through Postdot',
             } as const
-        if (
-            adapter.once &&
-            (now() >= (publication.publishedAt ?? 0) + adapter.once.withinMs ||
-                (await store.readLatest(input.projectId, input.publicationId)))
-        )
-            return { kind: 'unsupported', message: adapter.once.closed } as const
         // A channel version with several messages edits its first message, which holds the main content.
         const firstReceipt = editor.threadMessages?.find(message => message.position === 0)
         const source = {
@@ -132,6 +126,10 @@ export function createPublicationRemoteEditService(options: {
             if (loaded.kind !== 'loaded') return loaded
             await store.recover(now())
             const latest = await store.readLatest(input.projectId, input.publicationId)
+            // Said before anybody types; the platform is asked again when the edit is sent.
+            const { once } = loaded.adapter
+            if (once && (latest || now() >= (loaded.publication.publishedAt ?? 0) + once.withinMs))
+                return { kind: 'unsupported', message: once.closed } as const
             return {
                 kind: 'available',
                 description: {

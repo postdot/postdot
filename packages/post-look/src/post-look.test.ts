@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'bun:test'
 
-import { channelTextMeasure, firstPreviewLink, postLookFor, previewFidelity } from './index'
+import {
+    channelTextMeasure,
+    firstPreviewLink,
+    pictureStrip,
+    postLookFor,
+    previewFidelity,
+    stripRatio,
+} from './index'
 
 const profile = (capability: Record<string, unknown>) => ({
     fieldBindings: [{ id: 'text', path: '/text', semantic: 'primary_text' }],
@@ -57,4 +64,20 @@ it('reads the first link without the punctuation that follows it', () => {
         host: 'example.org',
         path: '/a?b=1',
     })
+})
+
+it('draws a row from the fifth picture, on the networks that do and under rules that allow it', () => {
+    const look = (contractId: string) => postLookFor({ kind: 'built_in', contractId })
+    expect(pictureStrip(look('x'), 21, 20)?.shown).toBe(20)
+    expect(pictureStrip(look('bluesky'), 5, 10)?.shown).toBe(5)
+    for (const [network, count, limit] of [
+        ['bluesky', 4, 10],
+        ['bluesky', 10, 4],
+        ['mastodon', 5, null],
+    ] as const)
+        expect(pictureStrip(look(network), count, limit)).toBeNull()
+
+    // A panorama is cropped to the widest shape, and an unknown size reads as a square.
+    const strip = pictureStrip(look('bluesky'), 5, 10)!
+    expect([stripRatio(strip, 4000, 1000), stripRatio(strip, null, null)]).toEqual([1.5, 1])
 })
