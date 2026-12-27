@@ -1306,7 +1306,9 @@ function placeAssistantActions(origin: string) {
 function AssistantMarkdown({ text }: { readonly text: string }) {
     const workspace = useAssistantWorkspace()
     return (
-        <div className="min-w-0 break-words text-sm leading-6 [&_p+p]:mt-3 [&_ul]:list-disc [&_ol]:list-decimal [&_ol,&_ul]:ps-5 [&_pre]:my-2 [&_pre]:overflow-x-auto [&_pre]:rounded-md [&_pre]:bg-muted [&_pre]:p-3 [&_code]:font-mono [&_blockquote]:my-3 [&_blockquote]:rounded-md [&_blockquote]:bg-surface-inset/60 [&_blockquote]:px-4 [&_blockquote]:py-2.5 [&_li+li]:mt-1 [&_ol]:my-3 [&_ul]:my-3 [&_:is(h1,h2,h3,h4)]:mt-5 [&_:is(h1,h2,h3,h4)]:mb-2 [&_:is(h1,h2,h3,h4)]:font-semibold [&>:first-child]:mt-0">
+        <div
+            dir="auto"
+            className="min-w-0 break-words text-sm leading-6 [&_p+p]:mt-3 [&_ul]:list-disc [&_ol]:list-decimal [&_ol,&_ul]:ps-5 [&_pre]:my-2 [&_pre]:overflow-x-auto [&_pre]:rounded-md [&_pre]:bg-muted [&_pre]:p-3 [&_code]:font-mono [&_blockquote]:my-3 [&_blockquote]:rounded-md [&_blockquote]:bg-surface-inset/60 [&_blockquote]:px-4 [&_blockquote]:py-2.5 [&_li+li]:mt-1 [&_ol]:my-3 [&_ul]:my-3 [&_:is(h1,h2,h3,h4)]:mt-5 [&_:is(h1,h2,h3,h4)]:mb-2 [&_:is(h1,h2,h3,h4)]:font-semibold [&>:first-child]:mt-0">
             <Markdown
                 {...assistantMarkdownOptions}
                 rehypePlugins={[[placeAssistantActions, window.location.origin]]}

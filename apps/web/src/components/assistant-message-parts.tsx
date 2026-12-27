@@ -226,6 +226,8 @@ export function AssistantUserMessage({ text }: { readonly text: string }) {
         <TooltipProvider delay={450}>
             <div
                 data-assistant-user-message="true"
+                // Written in the language of the person, which Studio's own may not be.
+                dir="auto"
                 className="space-y-1.5 rounded-lg bg-muted px-3 py-2 text-sm leading-relaxed break-words whitespace-pre-wrap group-data-[assistant-docked=true]/panel:bg-surface-raised">
                 {(doc.content ?? []).map((node, index) =>
                     renderUserNode(node, `n-${index}`, renderUserReference)
