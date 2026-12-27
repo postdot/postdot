@@ -20,6 +20,10 @@ Under **Models and providers**, connect a provider, then turn on **Enable the as
   turned on pay-as-you-go.
 - **Meta (Muse)** with a pay-as-you-go key. Do not use the key of a Muse Code subscription: Meta's
   terms reserve it for Muse Code.
+- **DeepSeek**, **Groq**, **Vercel AI Gateway**, or **xAI (Grok)** with an API key from the provider.
+- **Kimi (Moonshot AI)**, **MiniMax**, or **Z.ai (GLM)** with a pay-as-you-go API key. A Kimi Code,
+  MiniMax M Plan, or GLM Coding Plan subscription cannot be used. These three run one platform for
+  China and one for other countries: choose the **Region** that issued the key.
 - **OpenAI-compatible server** for Ollama, LM Studio, vLLM, or a gateway. Enter its server
   address, usually ending in `/v1`, such as `http://ollama:11434/v1` for Ollama in the same
   Compose project.
@@ -30,9 +34,13 @@ known models; you can also enter a newer model ID. On an OpenAI-compatible serve
 reported by their catalogs. Choose **Test the connection** to send a short request, then save
 the connection. Choose an enabled default model and save the installation settings.
 
+Your use of a provider follows its own terms, including what it may do with what you send. Moonshot AI,
+for example, may use it to improve its services. With Vercel AI Gateway, the terms of each model's
+maker apply as well.
+
 Postdot encrypts each connection's API key and never shows it again. Leave the key field empty
-to keep the saved key while the provider and server address stay the same. Changing either
-clears the key. If you disable or remove a connection used by a conversation, Postdot keeps the
+to keep the saved key while the provider and its server address or region stay the same. Changing any
+of them clears the key. If you disable or remove a connection used by a conversation, Postdot keeps the
 history and asks the person to choose another model before continuing.
 
 ### Use OpenCode

@@ -1159,6 +1159,10 @@ context window and supported reasoning levels. Pass provider keys with `--api-ke
 For `opencode` and `opencode-go`, the list comes from OpenCode and adds the price per million tokens
 (input/output), or `free` with what the model asks in return.
 
+For a key issued in China by `minimax`, `moonshotai`, or `zai`, pass the address of that platform with
+`--server-url`: `https://api.minimaxi.com/anthropic`, `https://api.moonshot.cn/v1`, or
+`https://open.bigmodel.cn/api/paas/v4`. Leave it out for an international key.
+
 From alpha.11, the address of an OpenAI-compatible model server is `--server-url`, for the
 assistant and for dictation; `--base-url` always names the Postdot server. Dictation commands
 (`settings assistant transcription`) need an alpha.11 server; see
