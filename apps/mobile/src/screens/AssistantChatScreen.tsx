@@ -89,6 +89,7 @@ const failureMessages = {
     length: studioKey('assistant_model_length_error'),
     daily: studioKey('assistant_daily_limit_error'),
     temporary: studioKey('assistant_model_unavailable_error'),
+    unreachable: studioKey('assistant_model_unavailable_error'),
     free: studioKey('assistant_settings_error_opencode_free'),
     unknown: studioKey('assistant_failure'),
 }

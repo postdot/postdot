@@ -151,7 +151,7 @@ export function AssistantLauncher({
             label={label}
             onClick={onOpen}
             size="icon-lg"
-            className="fixed right-[max(1rem,env(safe-area-inset-right))] bottom-[max(1rem,env(safe-area-inset-bottom))] z-20 size-11 rounded-md bg-action text-action-foreground shadow-overlay hover:bg-action/90 hover:text-action-foreground">
+            className="fixed end-[max(1rem,env(safe-area-inset-left),env(safe-area-inset-right))] bottom-[max(1rem,env(safe-area-inset-bottom))] z-20 size-11 rounded-md bg-action text-action-foreground shadow-overlay hover:bg-action/90 hover:text-action-foreground">
             <BotIcon aria-hidden="true" className="size-5" />
             {working ? (
                 <span

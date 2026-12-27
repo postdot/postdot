@@ -397,6 +397,8 @@ export function assistantFailureKind(failure: string) {
     if (status === '408' || /timed out|timeout/i.test(detail)) return 'timeout'
     if (status === '429' && /per[-_ ]day|daily/i.test(detail)) return 'daily'
     if (status === '429' || status?.startsWith('5')) return 'temporary'
+    if (/^Connection error|ECONNREFUSED|ENOTFOUND|Unable to connect/i.test(detail))
+        return 'unreachable'
     return 'unknown'
 }
 

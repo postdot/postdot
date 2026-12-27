@@ -1,6 +1,6 @@
 import { isLatePost } from '@postdot/core'
 
-import type { Publication } from '@/lib/api'
+import type { Publication, PublisherConnection } from '@/lib/api'
 import * as m from '@/paraglide/messages.js'
 
 /** Why a publication stopped: Postdot's own reason in the reader's words, else what the platform said. */
@@ -107,4 +107,14 @@ export function needsManualPublishConfirmation(
         publication.scheduledAt !== null &&
         publication.scheduledAt > now
     )
+}
+
+/** A failed automatic post whose account must be connected again before another try. */
+export function connectionNeedsRepair(
+    publication: Pick<Publication, 'channelId' | 'deliveryMode' | 'state'>,
+    connections: readonly Pick<PublisherConnection, 'channelId' | 'state'>[]
+): boolean {
+    if (publication.state !== 'failed' || publication.deliveryMode !== 'automatic') return false
+    const connection = connections.find(item => item.channelId === publication.channelId)
+    return connection !== undefined && connection.state !== 'active'
 }

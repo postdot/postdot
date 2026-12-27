@@ -283,7 +283,7 @@ function PublicationActivityDetails({
     readonly details: readonly string[]
 }) {
     const metadata = parseMetadata(event.metadataJson)
-    const errorMessage = readText(metadata.errorMessage)
+    const error = activityErrorText(metadata)
     const externalUrl = safeExternalUrl(readText(metadata.externalUrl))
 
     return (
@@ -298,14 +298,9 @@ function PublicationActivityDetails({
                     {actedByLabel(event.actorName, event.via)}
                 </p>
             ) : null}
-            {errorMessage !== null ? (
+            {error !== null ? (
                 <p className="mt-1 break-words text-xs text-state-failed" dir="auto">
-                    {m.publication_activity_error({
-                        message:
-                            errorMessage === latePostErrorMessage
-                                ? m.post_late_message()
-                                : errorMessage,
-                    })}
+                    {error}
                 </p>
             ) : null}
             {externalUrl !== null ? (
@@ -320,6 +315,15 @@ function PublicationActivityDetails({
             ) : null}
         </>
     )
+}
+
+/** Why a delivery failed, for every history that names the failure. */
+export function activityErrorText(metadata: Readonly<Record<string, unknown>>): string | null {
+    const message = readText(metadata.errorMessage)
+    if (message === null) return null
+    return m.publication_activity_error({
+        message: message === latePostErrorMessage ? m.post_late_message() : message,
+    })
 }
 
 const changedFieldOrder = ['text', 'media', 'schedule', 'options', 'channels'] as const
