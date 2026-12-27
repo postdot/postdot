@@ -5081,7 +5081,7 @@
     "publication_edit_manual": "Bu kanal elle yayınlandı. Değişiklikleri doğrudan platformda yapın.",
     "publication_edit_unsupported": "Bu platformun API’si yayınlanmış gönderileri Postdot’tan düzenlemeye izin vermiyor.",
     "publication_edit_once_notice": "{platform} yayınlandıktan sonraki beş dakika içinde tek bir düzenlemeye izin verir. Medya, bağlantılar ve etiketler aynı kalır.",
-    "publication_edit_once_closed": "{platform} artık değişiklik kabul etmiyor: yayınlandıktan sonraki beş dakika içinde tek bir düzenlemeye izin verir.",
+    "publication_edit_once_closed_hint": "{platform} artık değişiklik kabul etmiyor: yayınlandıktan sonraki beş dakika içinde tek bir düzenlemeye izin verir.",
     "publication_edit_clear_field": "Bu alanı temizle",
     "publication_edit_confirm": "Düzenlemeyi uygula",
     "publication_edit_review": "Değişiklikleri incele",

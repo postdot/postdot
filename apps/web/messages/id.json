@@ -5075,7 +5075,7 @@
     "publication_edit_manual": "Kanal ini dipublikasikan manual. Lakukan perubahan langsung di platform.",
     "publication_edit_unsupported": "API platform ini tidak mengizinkan pengeditan postingan terbit dari Postdot.",
     "publication_edit_once_notice": "{platform} menerima satu kali pengeditan, dalam lima menit setelah terbit. Media, tautan, dan tagar tetap sama.",
-    "publication_edit_once_closed": "{platform} tidak lagi menerima perubahan: hanya satu kali pengeditan, dalam lima menit setelah terbit.",
+    "publication_edit_once_closed_hint": "{platform} tidak lagi menerima perubahan: hanya satu kali pengeditan, dalam lima menit setelah terbit.",
     "publication_edit_clear_field": "Kosongkan kolom ini",
     "publication_edit_confirm": "Terapkan edit",
     "publication_edit_review": "Tinjau perubahan",

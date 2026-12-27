@@ -5171,7 +5171,7 @@
     "publication_edit_manual": "Este canal foi publicado à mão. Faça as alterações diretamente na plataforma.",
     "publication_edit_unsupported": "A API desta plataforma não permite editar publicações publicadas a partir do Postdot.",
     "publication_edit_once_notice": "{platform} aceita uma única edição, até cinco minutos após a publicação. Os ficheiros, as ligações e os hashtags não mudam.",
-    "publication_edit_once_closed": "{platform} já não aceita alterações: permite uma única edição, até cinco minutos após a publicação.",
+    "publication_edit_once_closed_hint": "{platform} já não aceita alterações: permite uma única edição, até cinco minutos após a publicação.",
     "publication_edit_clear_field": "Limpar este campo",
     "publication_edit_confirm": "Aplicar edição",
     "publication_edit_review": "Rever alterações",

@@ -4846,7 +4846,7 @@
     "publication_edit_manual": "Dit kanaal is handmatig gepubliceerd. Breng wijzigingen rechtstreeks op het platform aan.",
     "publication_edit_unsupported": "De API van dit platform staat het bewerken van gepubliceerde berichten vanuit Postdot niet toe.",
     "publication_edit_once_notice": "{platform} accepteert één bewerking, binnen vijf minuten na publicatie. Media, links en hashtags blijven zoals ze zijn.",
-    "publication_edit_once_closed": "{platform} accepteert geen wijziging meer: één bewerking is toegestaan, binnen vijf minuten na publicatie.",
+    "publication_edit_once_closed_hint": "{platform} accepteert geen wijziging meer: één bewerking is toegestaan, binnen vijf minuten na publicatie.",
     "publication_edit_clear_field": "Dit veld wissen",
     "publication_edit_confirm": "Bewerken toepassen",
     "publication_edit_review": "Wijzigingen controleren",

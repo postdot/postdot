@@ -5081,7 +5081,7 @@
     "publication_edit_manual": "Kênh này được đăng thủ công. Hãy sửa trực tiếp trên nền tảng.",
     "publication_edit_unsupported": "API của nền tảng này không cho sửa bài đã đăng từ Postdot.",
     "publication_edit_once_notice": "{platform} chỉ nhận một lần sửa, trong vòng năm phút sau khi đăng. Tệp đa phương tiện, liên kết và hashtag giữ nguyên.",
-    "publication_edit_once_closed": "{platform} không còn nhận thay đổi: chỉ được sửa một lần, trong vòng năm phút sau khi đăng.",
+    "publication_edit_once_closed_hint": "{platform} không còn nhận thay đổi: chỉ được sửa một lần, trong vòng năm phút sau khi đăng.",
     "publication_edit_clear_field": "Xóa ô này",
     "publication_edit_confirm": "Áp dụng chỉnh sửa",
     "publication_edit_review": "Kiểm tra thay đổi",

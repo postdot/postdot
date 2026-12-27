@@ -5075,7 +5075,7 @@
     "publication_edit_manual": "此渠道采用手动发布。请直接在平台上更改。",
     "publication_edit_unsupported": "此平台的 API 不支持从 Postdot 编辑已发布的帖子。",
     "publication_edit_once_notice": "{platform} 只接受一次编辑，且须在发布后五分钟内完成。媒体、链接和话题标签保持不变。",
-    "publication_edit_once_closed": "{platform} 已不再接受更改：只能在发布后五分钟内编辑一次。",
+    "publication_edit_once_closed_hint": "{platform} 已不再接受更改：只能在发布后五分钟内编辑一次。",
     "publication_edit_clear_field": "清空此字段",
     "publication_edit_confirm": "应用更改",
     "publication_edit_review": "查看更改",

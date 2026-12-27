@@ -5081,7 +5081,7 @@
     "publication_edit_manual": "یہ چینل ہاتھ سے شائع ہوا تھا۔ تبدیلیاں سیدھا پلیٹ فارم پر کریں۔",
     "publication_edit_unsupported": "اس پلیٹ فارم کی API Postdot سے شائع شدہ پوسٹیں بدلنے کی اجازت نہیں دیتی۔",
     "publication_edit_once_notice": "{platform} اشاعت کے پانچ منٹ کے اندر صرف ایک ترمیم قبول کرتا ہے۔ میڈیا، لنکس اور ہیش ٹیگ ویسے ہی رہتے ہیں۔",
-    "publication_edit_once_closed": "{platform} اب کوئی تبدیلی قبول نہیں کرتا: اشاعت کے پانچ منٹ کے اندر صرف ایک ترمیم کی اجازت ہے۔",
+    "publication_edit_once_closed_hint": "{platform} اب کوئی تبدیلی قبول نہیں کرتا: اشاعت کے پانچ منٹ کے اندر صرف ایک ترمیم کی اجازت ہے۔",
     "publication_edit_clear_field": "یہ خانہ صاف کریں",
     "publication_edit_confirm": "ترمیم لاگو کریں",
     "publication_edit_review": "تبدیلیاں دیکھیں",

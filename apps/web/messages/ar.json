@@ -5441,7 +5441,7 @@
     "publication_edit_manual": "نُشرت هذه القناة يدويًا. أجرِ أي تغييرات مباشرة على المنصة.",
     "publication_edit_unsupported": "لا تسمح API هذه المنصة بتحرير المنشورات المنشورة من Postdot.",
     "publication_edit_once_notice": "تقبل {platform} تعديلًا واحدًا خلال خمس دقائق من النشر. تبقى الوسائط والروابط والوسوم كما هي.",
-    "publication_edit_once_closed": "لم تعد {platform} تقبل أي تغيير: يُسمح بتعديل واحد خلال خمس دقائق من النشر.",
+    "publication_edit_once_closed_hint": "لم تعد {platform} تقبل أي تغيير: يُسمح بتعديل واحد خلال خمس دقائق من النشر.",
     "publication_edit_clear_field": "مسح هذا الحقل",
     "publication_edit_confirm": "تطبيق التحرير",
     "publication_edit_review": "مراجعة التغييرات",

@@ -28,7 +28,7 @@ export const blueskyProvider = {
     supportsRemoteEdit: true,
     remoteEditOnce: {
         withinMs: BLUESKY_EDIT_WINDOW_MS,
-        closed: () => m.publication_edit_once_closed({ platform: 'Bluesky' }),
+        closed: () => m.publication_edit_once_closed_hint({ platform: 'Bluesky' }),
     },
     fields: [
         threadField(

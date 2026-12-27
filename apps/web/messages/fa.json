@@ -5081,7 +5081,7 @@
     "publication_edit_manual": "این کانال دستی منتشر شده است. تغییرات را مستقیم در پلتفرم انجام دهید.",
     "publication_edit_unsupported": "API این پلتفرم اجازه ویرایش پست‌های منتشرشده از Postdot را نمی‌دهد.",
     "publication_edit_once_notice": "{platform} تنها یک ویرایش را، تا پنج دقیقه پس از انتشار، می‌پذیرد. رسانه‌ها، پیوندها و هشتگ‌ها همان‌طور می‌مانند.",
-    "publication_edit_once_closed": "{platform} دیگر تغییری نمی‌پذیرد: تنها یک ویرایش، تا پنج دقیقه پس از انتشار، مجاز است.",
+    "publication_edit_once_closed_hint": "{platform} دیگر تغییری نمی‌پذیرد: تنها یک ویرایش، تا پنج دقیقه پس از انتشار، مجاز است.",
     "publication_edit_clear_field": "پاک کردن این فیلد",
     "publication_edit_confirm": "اعمال ویرایش",
     "publication_edit_review": "بررسی تغییرات",

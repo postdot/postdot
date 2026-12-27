@@ -5075,7 +5075,7 @@
     "publication_edit_manual": "ช่องทางนี้เผยแพร่ด้วยตัวเอง แก้ไขบนแพลตฟอร์มโดยตรง",
     "publication_edit_unsupported": "API ของแพลตฟอร์มนี้ไม่อนุญาตให้แก้โพสต์ที่เผยแพร่แล้วจาก Postdot",
     "publication_edit_once_notice": "{platform} ให้แก้ไขได้ครั้งเดียว ภายในห้านาทีหลังเผยแพร่ สื่อ ลิงก์ และแฮชแท็กจะคงเดิม",
-    "publication_edit_once_closed": "{platform} ไม่รับการเปลี่ยนแปลงแล้ว แก้ไขได้ครั้งเดียว ภายในห้านาทีหลังเผยแพร่",
+    "publication_edit_once_closed_hint": "{platform} ไม่รับการเปลี่ยนแปลงแล้ว แก้ไขได้ครั้งเดียว ภายในห้านาทีหลังเผยแพร่",
     "publication_edit_clear_field": "ล้างช่องนี้",
     "publication_edit_confirm": "ใช้การแก้ไข",
     "publication_edit_review": "ตรวจการเปลี่ยนแปลง",

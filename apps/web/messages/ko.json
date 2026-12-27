@@ -5075,7 +5075,7 @@
     "publication_edit_manual": "이 채널은 직접 게시했습니다. 변경은 플랫폼에서 직접 하세요.",
     "publication_edit_unsupported": "이 플랫폼의 API에서는 Postdot에서 게시된 게시물을 편집할 수 없습니다.",
     "publication_edit_once_notice": "{platform}에서는 게시 후 5분 이내에 한 번만 편집할 수 있습니다. 미디어, 링크, 해시태그는 그대로 유지됩니다.",
-    "publication_edit_once_closed": "{platform}에서 더 이상 변경할 수 없습니다. 게시 후 5분 이내에 한 번만 편집할 수 있습니다.",
+    "publication_edit_once_closed_hint": "{platform}에서 더 이상 변경할 수 없습니다. 게시 후 5분 이내에 한 번만 편집할 수 있습니다.",
     "publication_edit_clear_field": "이 항목 비우기",
     "publication_edit_confirm": "편집 적용",
     "publication_edit_review": "변경 사항 검토",

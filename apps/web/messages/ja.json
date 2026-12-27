@@ -5075,7 +5075,7 @@
     "publication_edit_manual": "このチャンネルは手動で公開されました。変更はプラットフォーム上で直接行ってください。",
     "publication_edit_unsupported": "このプラットフォームのAPIでは、Postdotから公開済みの投稿を編集できません。",
     "publication_edit_once_notice": "{platform}で編集できるのは、公開から5分以内に1回だけです。メディア、リンク、ハッシュタグは変わりません。",
-    "publication_edit_once_closed": "{platform}ではもう変更できません。編集できるのは公開から5分以内に1回だけです。",
+    "publication_edit_once_closed_hint": "{platform}ではもう変更できません。編集できるのは公開から5分以内に1回だけです。",
     "publication_edit_clear_field": "この項目をクリア",
     "publication_edit_confirm": "編集を適用",
     "publication_edit_review": "変更を確認",

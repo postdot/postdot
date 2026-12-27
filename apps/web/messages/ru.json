@@ -5261,7 +5261,7 @@
     "publication_edit_manual": "Этот канал опубликован вручную. Вносите изменения прямо на платформе.",
     "publication_edit_unsupported": "API этой платформы не позволяет редактировать опубликованные посты из Postdot.",
     "publication_edit_once_notice": "{platform} принимает одну правку в течение пяти минут после публикации. Медиафайлы, ссылки и хештеги остаются прежними.",
-    "publication_edit_once_closed": "{platform} больше не принимает изменений: разрешена одна правка в течение пяти минут после публикации.",
+    "publication_edit_once_closed_hint": "{platform} больше не принимает изменений: разрешена одна правка в течение пяти минут после публикации.",
     "publication_edit_clear_field": "Очистить это поле",
     "publication_edit_confirm": "Применить изменение",
     "publication_edit_review": "Проверить изменения",

@@ -5081,7 +5081,7 @@
     "publication_edit_manual": "यह चैनल मैन्युअल रूप से प्रकाशित हुआ। बदलाव सीधे प्लैटफ़ॉर्म पर करें।",
     "publication_edit_unsupported": "इस प्लैटफ़ॉर्म का API Postdot से प्रकाशित पोस्ट संपादित करने की अनुमति नहीं देता।",
     "publication_edit_once_notice": "{platform} प्रकाशन के पाँच मिनट के भीतर केवल एक बदलाव स्वीकार करता है। मीडिया, लिंक और हैशटैग वैसे ही रहते हैं।",
-    "publication_edit_once_closed": "{platform} अब बदलाव स्वीकार नहीं करता: प्रकाशन के पाँच मिनट के भीतर केवल एक बदलाव की अनुमति है।",
+    "publication_edit_once_closed_hint": "{platform} अब बदलाव स्वीकार नहीं करता: प्रकाशन के पाँच मिनट के भीतर केवल एक बदलाव की अनुमति है।",
     "publication_edit_clear_field": "यह फ़ील्ड खाली करें",
     "publication_edit_confirm": "संपादन लागू करें",
     "publication_edit_review": "बदलाव देखें",
