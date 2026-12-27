@@ -507,9 +507,9 @@ test('opens the unconfigured assistant for a member on a phone', async ({ page, 
     await page.goto(`${base}/overview`)
     await page.getByRole('button', { name: en.assistant_title, exact: true }).click()
     const picker = page.getByRole('button', { name: new RegExp(en.assistant_pick_model) })
-    await expect(picker).toContainText('Qwen: Qwen 3')
+    await expect(picker).toContainText('Qwen 3')
     await picker.click()
-    await expect(page.getByRole('option', { name: /Meta: Llama 3/ })).toBeVisible()
+    await expect(page.getByRole('option', { name: /Llama 3/ })).toBeVisible()
     await expect(page.getByRole('button', { name: en.assistant_manage_models })).toHaveCount(0)
     await expect(page.getByRole('button', { name: en.assistant_add_connection })).toHaveCount(0)
 })
@@ -790,9 +790,10 @@ test('manages history and models and inserts references from the keyboard', asyn
     await modelDialog.getByRole('button', { name: en.common_save, exact: true }).click()
     await page.getByRole('option', { name: /compact/ }).click()
     await expect(picker).toContainText('compact')
-    await picker.click()
+    // It stays open after a choice.
     await page.getByRole('option', { name: /quick/ }).click()
     await expect(picker).toContainText('quick')
+    await page.keyboard.press('Escape')
     // A new conversation starts with the installation default.
     await create.click()
     await expect(picker).toContainText('editorial')
@@ -861,9 +862,9 @@ test('manages history and models and inserts references from the keyboard', asyn
     await planned.click()
     await picker.click()
     await capture(page, 'model-picker')
-    // On a phone the menu closes by tapping an option; a quick Escape can land before the open
-    // menu takes focus and leave it open.
+    // A quick Escape can land before the open menu takes focus: a choice in it comes first.
     await page.getByRole('option', { name: /quick/ }).click()
+    await page.keyboard.press('Escape')
     await expect(page.getByRole('option', { name: /editorial/ })).toBeHidden()
     await mention()
 
@@ -1012,16 +1013,11 @@ test('configures two provider connections, switches models and reasoning across 
     await searchInput.press('Enter')
     await expect(picker).toContainText(/gpt-5\.4/i)
 
-    // Reopen picker to choose reasoning level High and capture picker open screenshots.
-    await picker.click()
-    const reasoningGroup = page.getByRole('group', { name: en.assistant_reasoning_level })
-    await expect(reasoningGroup).toBeVisible()
-    await reasoningGroup
-        .getByRole('button', { name: en.assistant_reasoning_high, exact: true })
-        .click()
-    await expect(
-        reasoningGroup.getByRole('button', { name: en.assistant_reasoning_high, exact: true })
-    ).toHaveAttribute('aria-pressed', 'true')
+    // The picker stays open: the reasoning of the model is chosen right after it.
+    const reasoning = page.getByRole('combobox', { name: en.assistant_reasoning_level })
+    await reasoning.click()
+    await page.getByRole('option', { name: en.assistant_reasoning_high, exact: true }).click()
+    await expect(reasoning).toContainText(en.assistant_reasoning_high)
     await expect(picker).toContainText(en.assistant_reasoning_high)
 
     if (screenshots) {
@@ -1029,7 +1025,9 @@ test('configures two provider connections, switches models and reasoning across 
         await page.keyboard.press('Escape')
         await page.setViewportSize({ width: 390, height: 844 })
         await picker.click()
-        await expect(page.getByRole('group', { name: en.assistant_reasoning_level })).toBeVisible()
+        await expect(
+            page.getByRole('combobox', { name: en.assistant_reasoning_level })
+        ).toBeVisible()
         await capture(page, 'multi-provider-picker-en')
         await page.keyboard.press('Escape')
         await page.evaluate(() => localStorage.setItem('PARAGLIDE_LOCALE', 'fr'))
@@ -1037,12 +1035,16 @@ test('configures two provider connections, switches models and reasoning across 
         await page.getByRole('button', { name: fr.assistant_title, exact: true }).click()
         const frPicker = page.getByRole('button', { name: new RegExp(fr.assistant_pick_model) })
         await frPicker.click()
-        await expect(page.getByRole('group', { name: fr.assistant_reasoning_level })).toBeVisible()
+        await expect(
+            page.getByRole('combobox', { name: fr.assistant_reasoning_level })
+        ).toBeVisible()
         await capture(page, 'multi-provider-picker-fr')
         await page.keyboard.press('Escape')
         await page.setViewportSize({ width: 1440, height: 900 })
         await frPicker.click()
-        await expect(page.getByRole('group', { name: fr.assistant_reasoning_level })).toBeVisible()
+        await expect(
+            page.getByRole('combobox', { name: fr.assistant_reasoning_level })
+        ).toBeVisible()
         await capture(page, 'multi-provider-picker-fr')
         await page.keyboard.press('Escape')
         await page.evaluate(() => localStorage.setItem('PARAGLIDE_LOCALE', 'en'))
@@ -2520,7 +2522,7 @@ test('renders light markdown live, preserves markdown on send, and keeps a singl
     const usageButton = composer.getByRole('button', { name: en.assistant_usage_title })
 
     await expect(draft).toBeVisible()
-    await expect(modelTrigger).toContainText('Google: Gemma 4 31B')
+    await expect(modelTrigger).toContainText('Gemma 4 31B')
     await expect(modelTrigger).toContainText(en.assistant_model_free)
     await expect(modelTrigger).toContainText(en.assistant_reasoning_medium)
     await expect(usageButton).toBeVisible()

@@ -39,6 +39,11 @@ Agreed with the owner on 25 December 2026. Take the lightest that does the job:
 | set something with the page in view, or search a long list | a bottom sheet                   | `BottomSheet`          |
 | concentrate: write a post, retouch an image                | a screen of its own              | a route                |
 
+- A choice followed by another one, such as the Assistant's model then its reasoning, is a page that
+  stays open (`SubPage`, with its `footer` for what always stays in view).
+- The chosen row of a picker is filled (`fill` on a `Menu`), without a check mark: nothing beside it
+  moves.
+- A popover is held to the margins of the screen, not to its button (`popoverPlace`).
 - A sheet never holds two or three buttons, and never asks for a yes or a no.
 - A search narrows or covers the page it was opened from. It is not a place to go to.
 - Menus and dialogs are the phone's own, through `@expo/ui`: Compose on Android, SwiftUI and UIKit

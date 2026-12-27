@@ -10,7 +10,7 @@ import { AssistantApproval } from '../components/assistant-approval'
 import { AssistantBlocks } from '../components/assistant-blocks'
 import { Composer } from '../components/assistant/Composer'
 import { Markdown } from '../components/assistant/Markdown'
-import { ModelSheet } from '../components/assistant/ModelSheet'
+import { ModelPage, ModelPick } from '../components/assistant/ModelPage'
 import { useDictation } from '../components/assistant/use-dictation'
 import { useScopeChoice, useScopeName } from '../components/assistant/use-scope-choice'
 import { SolarIcon } from '../components/Icon'
@@ -32,6 +32,7 @@ import {
     setSharedConversationState,
     stopSharedTurn,
     updateSharedConversation,
+    readInstallationAccess,
 } from '../lib/api'
 import { askBefore, askName } from '../lib/ask'
 import {
@@ -72,7 +73,7 @@ const STREAM_RETRY_MS = 5000
 /**
  * One shared conversation: committed messages behind a durable cursor, live
  * turn state from the event stream (polling stays the fallback), a composer
- * that sends or stops the live turn, people mentions, the model sheet and the
+ * that sends or stops the live turn, people mentions, the page of the models and the
  * conversation actions the caller's permissions allow. Approval cards for
  * parked effects are decided here, from the snapshot the server pinned.
  */
@@ -385,7 +386,7 @@ export function ConversationScreen({
     }, [connection])
     useEffect(loadModels, [loadModels])
 
-    const openModelSheet = useCallback(() => {
+    const openModels = useCallback(() => {
         if (Array.isArray(models)) return setModelOpen(true)
         if (models === 'failed') loadModels()
         showToast(models === 'none' ? t('assistant_not_configured_title') : t('common_loading'))
@@ -398,13 +399,14 @@ export function ConversationScreen({
     async function chooseModel(choice: Partial<ModelChoice>) {
         if (connection === null || conversation === null || manageBusy) return
         setManageBusy(true)
+        // It shows at once: the page of the models stays open.
+        setConversation({ ...conversation, ...choice })
         try {
             const next = await updateSharedConversation(connection, conversationId, {
                 revision: conversation.revision,
                 ...choice,
             })
             setConversation(next)
-            if (choice.model !== undefined) setModelOpen(false)
         } catch (caught) {
             if (isAuthenticationError(caught)) {
                 void expireSession()
@@ -455,6 +457,9 @@ export function ConversationScreen({
     const dictatedAt = useRef(0)
     const chat = useCachedQuery(connection === null ? null : queryKeys.chatStatus(), () =>
         readChatStatus(connection!)
+    )
+    const access = useCachedQuery(connection === null ? null : queryKeys.access(), signal =>
+        readInstallationAccess(connection!, signal)
     )
     const dictation = useDictation({
         connection,
@@ -552,7 +557,7 @@ export function ConversationScreen({
                       id: 'model',
                       icon: 'cpu',
                       label: t('shared_change_model'),
-                      onPress: openModelSheet,
+                      onPress: openModels,
                   },
                   // A private conversation stays private: there is nothing to choose.
                   ...(current === null || current.kind === 'private'
@@ -644,31 +649,28 @@ export function ConversationScreen({
                             color: theme.ink,
                             fontFamily: fontFor(600, locale),
                             fontSize: 17,
+                            alignSelf: 'flex-start',
                             ...contentTextStyle(title),
                         }}>
                         {title}
                     </Text>
                     {conversation !== null ? (
-                        <Pressable
-                            accessibilityRole={canManage ? 'button' : undefined}
-                            accessibilityLabel={t('shared_change_model')}
-                            disabled={!canManage}
-                            onPress={openModelSheet}
-                            hitSlop={6}>
-                            <Text
-                                numberOfLines={1}
-                                style={{
-                                    color: theme.muted,
-                                    fontFamily: fontFor(400, locale),
-                                    fontSize: 12,
-                                    ...contentTextStyle(modelName ?? ''),
-                                }}>
-                                {formatList(locale, [
-                                    ...(modelName === undefined ? [] : [modelName]),
-                                    nameOf(conversation.scope),
-                                ])}
-                            </Text>
-                        </Pressable>
+                        <Text
+                            numberOfLines={1}
+                            style={{
+                                color: theme.muted,
+                                fontFamily: fontFor(400, locale),
+                                fontSize: 12,
+                                ...contentTextStyle(modelName ?? ''),
+                            }}>
+                            {formatList(locale, [
+                                // In the block of the message for who can change it.
+                                ...(modelName === undefined || (canManage && !archived)
+                                    ? []
+                                    : [modelName]),
+                                nameOf(conversation.scope),
+                            ])}
+                        </Text>
                     ) : null}
                     {participants.length === 0 ? null : (
                         <Text
@@ -684,6 +686,20 @@ export function ConversationScreen({
                         </Text>
                     )}
                 </View>
+                <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={t('assistant_new')}
+                    onPress={() => router.push('/assistant')}
+                    style={({ pressed }) => ({
+                        width: 48,
+                        height: 48,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        borderRadius: RADIUS,
+                        opacity: pressed ? 0.6 : 1,
+                    })}>
+                    <SolarIcon name="pen" color={theme.ink} size={22} />
+                </Pressable>
                 {showMenu ? (
                     <Menu
                         label={t('assistant_title')}
@@ -834,7 +850,7 @@ export function ConversationScreen({
                                             <ActionButton
                                                 variant="secondary"
                                                 label={t('shared_change_model')}
-                                                onPress={openModelSheet}
+                                                onPress={openModels}
                                             />
                                         ) : null}
                                     </View>
@@ -875,6 +891,23 @@ export function ConversationScreen({
                         <Composer
                             value={draft}
                             onChangeText={setDraft}
+                            {...(canManage && conversation !== null
+                                ? {
+                                      model: full => (
+                                          <ModelPick
+                                              connection={provider}
+                                              model={conversation.model}
+                                              name={modelName ?? conversation.model}
+                                              reasoningLevel={
+                                                  conversation.reasoningLevel as ModelChoice['reasoningLevel']
+                                              }
+                                              full={full}
+                                              disabled={busy}
+                                              onPress={openModels}
+                                          />
+                                      ),
+                                  }
+                                : {})}
                             placeholder={t('assistant_message_placeholder')}
                             running={busy}
                             sending={sending}
@@ -898,7 +931,7 @@ export function ConversationScreen({
                 </KeyboardAvoidingView>
             )}
 
-            <ModelSheet
+            <ModelPage
                 visible={modelOpen && choices.length > 0}
                 connections={choices}
                 chosen={
@@ -911,6 +944,9 @@ export function ConversationScreen({
                                   conversation.reasoningLevel as ModelChoice['reasoningLevel'],
                           }
                 }
+                {...(access.data?.isAdmin === true
+                    ? { onManage: () => router.push('/assistant/settings') }
+                    : {})}
                 onClose={() => setModelOpen(false)}
                 onChoose={next => void chooseModel({ ...next, reasoningLevel: null })}
                 onChooseReasoning={reasoningLevel => void chooseModel({ reasoningLevel })}

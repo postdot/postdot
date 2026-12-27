@@ -63,21 +63,24 @@ export function ModelMark({
     connection,
     model,
     size = 20,
+    ink,
 }: {
     readonly connection: AssistantPickerConnection | undefined
     readonly model: string | undefined
     readonly size?: number
+    /** On a filled row. */
+    readonly ink?: string
 }) {
     const { theme } = useApp()
     const name = modelMarkName(connection, model)
     return name === undefined ? (
-        <SolarIcon name="cpu" color={theme.muted} size={size} />
+        <SolarIcon name="cpu" color={ink ?? theme.muted} size={size} />
     ) : (
-        <SvgXml xml={marks[name]} width={size} height={size} color={theme.ink} />
+        <SvgXml xml={marks[name]} width={size} height={size} color={ink ?? theme.ink} />
     )
 }
 
-export function FreeBadge() {
+export function FreeBadge({ on = false }: { /** On a filled row. */ readonly on?: boolean }) {
     const { say, theme, locale } = useApp()
     return (
         <View
@@ -85,9 +88,14 @@ export function FreeBadge() {
                 paddingHorizontal: 6,
                 paddingVertical: 2,
                 borderRadius: RADIUS,
-                backgroundColor: theme.recessed,
+                backgroundColor: on ? `${theme.actionInk}26` : theme.recessed,
             }}>
-            <Text style={{ color: theme.muted, fontFamily: fontFor(500, locale), fontSize: 11 }}>
+            <Text
+                style={{
+                    color: on ? theme.actionInk : theme.muted,
+                    fontFamily: fontFor(500, locale),
+                    fontSize: 11,
+                }}>
                 {say('assistant_model_free')}
             </Text>
         </View>

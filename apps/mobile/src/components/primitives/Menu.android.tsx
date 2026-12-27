@@ -8,19 +8,27 @@ import {
     RNHostView,
     Text,
 } from '@expo/ui/jetpack-compose'
-import { defaultMinSize, fillMaxSize, padding } from '@expo/ui/jetpack-compose/modifiers'
+import {
+    background,
+    clip,
+    defaultMinSize,
+    fillMaxSize,
+    padding,
+    Shapes,
+} from '@expo/ui/jetpack-compose/modifiers'
 import * as Haptics from 'expo-haptics'
 import { Fragment, useEffect, useState } from 'react'
-import { BackHandler, Pressable, View } from 'react-native'
-import { KeyboardController, useKeyboardState } from 'react-native-keyboard-controller'
+import { Pressable, View } from 'react-native'
 
 import { shortValue, submenuAt } from '../../lib/menu-path'
 import { useApp } from '../../lib/state'
 import { fontFor, RADIUS } from '../../lib/theme'
 import { SolarIcon } from '../Icon'
+import { Bars } from './Bars'
 import { MENU_ICONS } from './menu-icons'
 import type { MenuItem, MenuProps } from './menu-types'
 import { CountBadge, MENU_MARK, MenuMark } from './MenuMark'
+import { useKeptKeyboard } from './use-kept-keyboard'
 
 const START: readonly string[] = []
 
@@ -44,6 +52,7 @@ export function Menu({
     groups,
     disabled = false,
     row: wide = false,
+    fill = false,
     style,
     children,
 }: MenuProps) {
@@ -54,9 +63,6 @@ export function Menu({
     // The submenus gone through, from the first.
     const [path, setPath] = useState<readonly string[]>(START)
     const goBack = () => setPath(before => before.slice(0, -1))
-    // A menu that took the focus would put the keyboard away, and the page would move under it.
-    const typing = useKeyboardState(state => state.isVisible)
-    const [keepsKeyboard, setKeepsKeyboard] = useState(false)
     const closeMenu = () => {
         setOpen(false)
         setPath(START)
@@ -66,20 +72,12 @@ export function Menu({
         const timer = setTimeout(() => setMounted(false), LEAVE_MS)
         return () => clearTimeout(timer)
     }, [open, mounted])
-    useEffect(() => {
-        if (!open || (!keepsKeyboard && path.length === 0)) return
-        const back = BackHandler.addEventListener('hardwareBackPress', () => {
-            if (path.length > 0) goBack()
-            else closeMenu()
-            return true
-        })
-        return () => back.remove()
-    }, [open, keepsKeyboard, path])
-
-    // The button moves down with the keyboard: a menu opened over it has lost its place.
-    useEffect(() => {
-        if (keepsKeyboard && !typing) closeMenu()
-    }, [keepsKeyboard, typing])
+    const { keepsKeyboard, onOpen } = useKeptKeyboard(
+        open,
+        () => (path.length > 0 ? goBack() : closeMenu()),
+        closeMenu,
+        path.length > 0
+    )
 
     const shown = groups.filter(items => items.length > 0)
     const submenu = submenuAt(shown, path)
@@ -95,17 +93,23 @@ export function Menu({
                 </Text>
             )
         const hasChildren = item.items !== undefined && item.items.length > 0
-        const color =
-            item.disabled === true
-                ? theme.muted
-                : item.destructive === true
-                  ? theme.danger
-                  : theme.ink
+        const filled = fill && item.selected === true
+        const color = filled
+            ? theme.actionInk
+            : item.disabled === true
+              ? theme.muted
+              : item.destructive === true
+                ? theme.danger
+                : theme.ink
         return (
             <DropdownMenuItem
                 key={item.id}
                 enabled={item.disabled !== true}
-                modifiers={[defaultMinSize({ minWidth: 200, minHeight: 48 })]}
+                modifiers={[
+                    ...(fill ? [padding(4, 0, 4, 0), clip(Shapes.RoundedCorner(RADIUS))] : []),
+                    ...(filled ? [background(theme.action)] : []),
+                    defaultMinSize({ minWidth: 200, minHeight: 48 }),
+                ]}
                 onClick={() => {
                     if (hasChildren) {
                         setPath(before => [...before, item.id])
@@ -115,7 +119,9 @@ export function Menu({
                     item.onPress?.()
                 }}>
                 <DropdownMenuItem.Text>
-                    <Text color={color} style={{ fontFamily: fontFor(500, locale), fontSize: 15 }}>
+                    <Text
+                        color={color}
+                        style={{ fontFamily: fontFor(filled ? 600 : 500, locale), fontSize: 15 }}>
                         {item.label}
                     </Text>
                 </DropdownMenuItem.Text>
@@ -124,6 +130,14 @@ export function Menu({
                         <RNHostView matchContents>
                             <View style={{ width: MENU_MARK, height: MENU_MARK }}>
                                 <MenuMark picture={item.picture} />
+                            </View>
+                        </RNHostView>
+                    </DropdownMenuItem.LeadingIcon>
+                ) : item.bars !== undefined ? (
+                    <DropdownMenuItem.LeadingIcon>
+                        <RNHostView matchContents>
+                            <View style={{ width: 18, height: 12, alignItems: 'center' }}>
+                                <Bars {...item.bars} color={color} />
                             </View>
                         </RNHostView>
                     </DropdownMenuItem.LeadingIcon>
@@ -150,7 +164,7 @@ export function Menu({
                             </View>
                         </RNHostView>
                     </DropdownMenuItem.TrailingIcon>
-                ) : item.selected === true ? (
+                ) : item.selected === true && !fill ? (
                     <DropdownMenuItem.TrailingIcon>
                         <Icon source={MENU_ICONS.check} size={20} tint={theme.ink} />
                     </DropdownMenuItem.TrailingIcon>
@@ -187,7 +201,7 @@ export function Menu({
                 }
                 onPress={() => {
                     void Haptics.selectionAsync().catch(() => undefined)
-                    setKeepsKeyboard(typing && KeyboardController.isVisible())
+                    onOpen()
                     setPath(START)
                     setMounted(true)
                     setOpen(true)

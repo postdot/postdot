@@ -30,8 +30,7 @@ import { Gesture } from '../components/assistant/Gesture'
 import { HistoryDrawer } from '../components/assistant/HistoryDrawer'
 import { Markdown } from '../components/assistant/Markdown'
 import { MemoryApproval, memorySnapshot } from '../components/assistant/MemoryApproval'
-import { ModelMark } from '../components/assistant/ModelMark'
-import { ModelSheet, reasoningName } from '../components/assistant/ModelSheet'
+import { ModelPage, ModelPick } from '../components/assistant/ModelPage'
 import { AnswerStep, LiveStep, ReasoningStep, ToolStep } from '../components/assistant/Steps'
 import { UsageKey } from '../components/assistant/Usage'
 import { useDictation } from '../components/assistant/use-dictation'
@@ -178,8 +177,8 @@ function Round({
 
 /**
  * The assistant, as the person has it in Studio: it opens ready to be written to, with the
- * earlier conversations in a drawer, the model on top and everything that goes in a message in
- * one place at the bottom. The image editor shows it beside a design, in a part of the screen.
+ * earlier conversations in a drawer, and everything that goes with a message, its model included,
+ * in one place at the bottom. The image editor shows it beside a design, in a part of the screen.
  */
 export function AssistantChatScreen({
     onClose,
@@ -285,6 +284,7 @@ export function AssistantChatScreen({
     const known = provider?.models.find(({ id }) => id === model?.model)
     const modelName =
         provider && known ? modelLabel(known, provider.provider) : (model?.model ?? undefined)
+    const title = conversation?.title || t('assistant_title')
     /** The model of this conversation was taken away since: another one has to be chosen. */
     const gone = conversation !== null && status.data !== undefined && provider === undefined
 
@@ -525,11 +525,6 @@ export function AssistantChatScreen({
         setMention(null)
     }
 
-    function leaveTo(path: '/assistant/settings' | '/assistant/connection') {
-        setSheet(null)
-        router.push(path)
-    }
-
     const attach = (kind: AssistantReference['kind'], id: string, title: string) =>
         setAttached(now =>
             projectId === null || now.some(item => item.id === id)
@@ -643,47 +638,20 @@ export function AssistantChatScreen({
                         label={say('assistant_search_conversations')}
                         onPress={() => setDrawer(true)}
                     />
-                    <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel={`${t('shared_change_model')}, ${modelName ?? ''}`}
-                        disabled={connections.length === 0 || state.running}
-                        onPress={() => setSheet('model')}
-                        style={({ pressed }) => ({
-                            flex: 1,
-                            minHeight: 48,
-                            flexDirection: 'row',
-                            alignItems: 'center',
-                            gap: 6,
-                            opacity: pressed ? 0.6 : 1,
-                        })}>
-                        {modelName === undefined ? null : (
-                            <ModelMark connection={provider} model={model?.model} size={18} />
-                        )}
+                    <View style={{ flex: 1 }}>
                         <Text
+                            accessibilityRole="header"
                             numberOfLines={1}
                             style={{
-                                flexShrink: 1,
+                                alignSelf: 'flex-start',
                                 color: theme.ink,
                                 fontFamily: fontFor(600, locale),
                                 fontSize: 16,
+                                ...contentTextStyle(title),
                             }}>
-                            {modelName ?? t('assistant_title')}
+                            {title}
                         </Text>
-                        {known?.reasoningLevels?.length && model?.reasoningLevel ? (
-                            <Text
-                                numberOfLines={1}
-                                style={{
-                                    color: theme.muted,
-                                    fontFamily: fontFor(400, locale),
-                                    fontSize: 14,
-                                }}>
-                                {say(reasoningName(model.reasoningLevel))}
-                            </Text>
-                        ) : null}
-                        {connections.length === 0 ? null : (
-                            <SolarIcon name="chevronDown" color={theme.muted} size={16} />
-                        )}
-                    </Pressable>
+                    </View>
                     {hasBrowser ? (
                         <Round
                             icon="globe"
@@ -692,9 +660,7 @@ export function AssistantChatScreen({
                             onPress={openBrowser}
                         />
                     ) : null}
-                    {started ? (
-                        <Round icon="pen" label={t('assistant_new')} onPress={() => open(null)} />
-                    ) : null}
+                    <Round icon="pen" label={t('assistant_new')} onPress={() => open(null)} />
                     <Round icon="close" label={t('common_close')} onPress={onClose} />
                 </View>
 
@@ -1063,6 +1029,21 @@ export function AssistantChatScreen({
                                 <UsageKey usage={state.usage} />
                             ) : null
                         }
+                        {...(connections.length === 0
+                            ? {}
+                            : {
+                                  model: full => (
+                                      <ModelPick
+                                          connection={provider}
+                                          model={model?.model}
+                                          name={modelName ?? ''}
+                                          reasoningLevel={model?.reasoningLevel}
+                                          full={full}
+                                          disabled={state.running}
+                                          onPress={() => setSheet('model')}
+                                      />
+                                  ),
+                              })}
                         placeholder={t('assistant_message_placeholder')}
                         running={state.running}
                         sending={sending}
@@ -1167,21 +1148,15 @@ export function AssistantChatScreen({
                     />
                 </KeyboardAvoidingView>
 
-                <ModelSheet
+                <ModelPage
                     visible={sheet === 'model'}
                     connections={connections}
                     chosen={model}
                     {...(access.data?.isAdmin === true
-                        ? {
-                              services: {
-                                  onManage: () => leaveTo('/assistant/settings'),
-                                  onAdd: () => leaveTo('/assistant/connection'),
-                              },
-                          }
+                        ? { onManage: () => router.push('/assistant/settings') }
                         : {})}
                     onClose={() => setSheet(null)}
                     onChoose={next => {
-                        setSheet(null)
                         // A level is the model's own: another one begins from its default.
                         void pick({ ...next, reasoningLevel: null })
                     }}
