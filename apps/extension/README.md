@@ -1,7 +1,7 @@
 # Postdot in the browser
 
-Your own Studio in a panel beside the page you are on, open on the Assistant. Let it work on the page and
-ask it to write there: it reads the page, writes as you, and asks before it presses a button. From the
+Your own Studio in a panel beside the page you are on, open on the Assistant. Ask it to answer, write or
+publish there: it does it as you, to the end. You choose how far it goes alone and on which sites. From the
 menu of a page you can also hand it a selection or a picture, or start a post from it. What the extension
 may do, and why, is in [SPEC-031](../../.autonomos/specs/SPEC-031-browser-extension.md).
 

@@ -2,6 +2,7 @@
 import { expect, test } from 'bun:test'
 
 import {
+    assistantAlternatives,
     filterAssistantModels,
     modelLabel,
     modelMarkName,
@@ -93,4 +94,24 @@ test('finds a model by its name, its note or its connection, in one connection o
     expect(found('WORK')).toEqual(['gpt-6'])
     expect(found('', 'b')).toEqual(['gpt-6'])
     expect(found('qwen', 'b')).toEqual([])
+})
+
+test('offers a model of each other connection when a provider cannot answer', () => {
+    const connection = (id: string, ...models: string[]) => ({
+        id,
+        provider: 'mistral' as const,
+        label: id,
+        models: models.map(model => ({ id: model })),
+    })
+    const connections = [
+        connection('free', 'a', 'b'),
+        connection('paid', 'c', 'd'),
+        connection('empty'),
+    ]
+    expect(
+        assistantAlternatives(connections, 'free').map(({ connectionId, model }) => [
+            connectionId,
+            model.id,
+        ])
+    ).toEqual([['paid', 'c']])
 })

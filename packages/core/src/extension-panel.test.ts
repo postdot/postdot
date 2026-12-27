@@ -14,6 +14,7 @@ test('reads what the panel says, and nothing else', () => {
     expect(
         readPanelMessage({ type: 'postdot:handover', handover: { ...handover, picture } })
     ).toMatchObject({ handover: { picture } })
+    expect(readPanelMessage({ type: 'postdot:stop' })).toEqual({ type: 'postdot:stop' })
     for (const wrong of [
         null,
         'postdot:tab',

@@ -1,8 +1,9 @@
-import { refusesScripts } from '@postdot/core/assistant-browser'
 import type { PanelHandover } from '@postdot/core/extension-panel'
+import { optInNetwork } from '@postdot/core/page-actions'
 
 import { captureText, pageCapture, readPage, webAddress } from './capture'
 import { dropPicture, keepPicture, keptPicture, readPicture } from './pictures'
+import { savedSettings } from './settings'
 
 /**
  * What the person hands to Studio from the menu of a page (SPEC-031). The worker leaves it here, and
@@ -23,7 +24,8 @@ export async function keepHandover(
 ): Promise<void> {
     const id = crypto.randomUUID()
     const target = { tabId: tab.id!, frameIds: [info.frameId ?? 0] }
-    const closed = refusesScripts(tab.url)
+    const network = optInNetwork(tab.url)
+    const closed = network !== null && !(await savedSettings()).networks.includes(network)
     const picture =
         info.srcUrl === undefined || closed ? null : await readPicture(target, info.srcUrl)
     if (picture !== null) await keepPicture(id, picture)

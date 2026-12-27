@@ -41,9 +41,9 @@ export function createManifest(
         version,
         icons,
         action: { default_title: '__MSG_action__', default_icon: icons },
-        // One address at a time, during a press: the person's own server, then in Firefox each site
-        // where they let the Assistant work.
-        optional_host_permissions: ['https://*/*', 'http://*/*'],
+        // Asked for once, when the person connects: every site, or their own server alone, then each
+        // site they choose.
+        optional_host_permissions: ['<all_urls>', 'https://*/*', 'http://*/*'],
         // The only frame is Studio, whose address is the person's own.
         content_security_policy: {
             extension_pages:
@@ -55,6 +55,8 @@ export function createManifest(
         return {
             ...common,
             permissions: [...permissions],
+            // Asked for with the sites: which page is in front.
+            optional_permissions: ['tabs'],
             background: { scripts: ['worker.js'], type: 'module' },
             sidebar_action: {
                 default_title: 'Postdot',
@@ -76,7 +78,8 @@ export function createManifest(
         }
     return {
         ...common,
-        permissions: [...permissions, 'sidePanel'],
+        // `debugger` cannot be optional. The browser announces it, and shows a bar while it serves.
+        permissions: [...permissions, 'debugger', 'sidePanel', 'tabs'],
         minimum_chrome_version: '120',
         background: { service_worker: 'worker.js', type: 'module' },
         side_panel: { default_path: 'panel.html' },

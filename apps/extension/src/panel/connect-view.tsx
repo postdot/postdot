@@ -5,6 +5,7 @@ import { PostdotLogo } from '@postdot/ui/components/postdot-logo'
 import { useEffect, useState } from 'react'
 
 import { addressKey, connect, ConnectionError, permissionFor, serverOrigin } from '../connection'
+import { changeSettings, everySite } from '../settings'
 import { say } from '../words'
 
 export function ConnectView({
@@ -16,6 +17,7 @@ export function ConnectView({
     readonly onConnected: () => void
 }) {
     const [address, setAddress] = useState('')
+    const [sites, setSites] = useState<'all' | 'chosen'>('all')
     const [waiting, setWaiting] = useState(false)
     const [problem, setProblem] = useState(ended ? say('session_ended') : '')
 
@@ -30,14 +32,21 @@ export function ConnectView({
         try {
             const origin = serverOrigin(address)
             // Before anything else is awaited: the browser only asks during the press itself.
-            const allowed = await chrome.permissions.request(permissionFor(origin))
+            // One question for everything, their own server included.
+            const allowed = await chrome.permissions.request({
+                ...(sites === 'all' ? everySite : permissionFor(origin)),
+                permissions: ['tabs'],
+            })
             if (!allowed) throw new ConnectionError('pair_permission')
             setWaiting(true)
             await connect(origin).catch(async (error: unknown) => {
                 // The browser keeps no access to a site that turned out not to be their Postdot.
-                await chrome.permissions.remove(permissionFor(origin)).catch(() => undefined)
+                const { origins = [] } = await chrome.permissions.getAll()
+                if (origins.length > 0)
+                    await chrome.permissions.remove({ origins }).catch(() => undefined)
                 throw error
             })
+            await changeSettings({ sites: sites === 'all' ? 'all' : [] })
             onConnected()
         } catch (error) {
             const known = error instanceof ConnectionError ? error : null
@@ -91,6 +100,22 @@ export function ConnectView({
                     {problem || (waiting ? say('pair_waiting') : '')}
                 </p>
             </div>
+            <fieldset className="grid gap-2" disabled={waiting}>
+                <legend className="mb-2 text-sm font-medium">{say('pair_sites')}</legend>
+                {(['all', 'chosen'] as const).map(choice => (
+                    <label key={choice} className="flex items-center gap-2.5 text-sm">
+                        <input
+                            type="radio"
+                            name="sites"
+                            className="size-4 accent-primary"
+                            checked={sites === choice}
+                            onChange={() => setSites(choice)}
+                        />
+                        {say(choice === 'all' ? 'sites_all' : 'sites_chosen')}
+                    </label>
+                ))}
+                <p className="text-sm text-muted-foreground">{say('pair_does')}</p>
+            </fieldset>
             <Button type="submit" size="lg" disabled={waiting || address.trim() === ''}>
                 {say('pair_button')}
             </Button>

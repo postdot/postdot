@@ -7,7 +7,11 @@ import {
     assistantTranscriptRows,
     type EntryView,
 } from '@postdot/core/assistant-conversation'
-import type { AssistantReasoningLevel } from '@postdot/core/assistant-models'
+import {
+    assistantAlternatives,
+    modelLabel,
+    type AssistantReasoningLevel,
+} from '@postdot/core/assistant-models'
 import { Button } from '@postdot/ui/components/button'
 import {
     DropdownMenu,
@@ -31,6 +35,7 @@ import { UploadIcon } from '@solar-icons/react/linear/upload'
 import {
     Fragment,
     useEffect,
+    useEffectEvent,
     useLayoutEffect,
     useMemo,
     useRef,
@@ -84,6 +89,7 @@ import {
     pictureName,
     takeHandover,
     usePanelHandover,
+    usePanelStops,
     usePanelTab,
 } from '@/lib/extension-panel'
 import { formatNumber } from '@/lib/format'
@@ -331,8 +337,10 @@ export function AssistantConversation({
             } else {
                 await workspace.createConversation(selection)
             }
+            return true
         } catch {
             setSendError(m.assistant_history_error())
+            return false
         } finally {
             setChangingModel(false)
         }
@@ -356,6 +364,13 @@ export function AssistantConversation({
             setChangingModel(false)
         }
     }
+    const stops = usePanelStops()
+    const stopAnswer = useEffectEvent(() => {
+        if (stops === 0 || !state.running) return
+        stopped.current = true
+        void post(scoped('/api/assistant/stop'))
+    })
+    useEffect(() => stopAnswer(), [stops])
     const handover = usePanelHandover()
     useEffect(() => {
         if (handover?.to !== 'assistant' || !visible) return
@@ -623,8 +638,22 @@ export function AssistantConversation({
                             <h1 className="min-w-0 truncate text-sm font-semibold">
                                 {active?.title || m.assistant_title()}
                             </h1>
-                            {showBrowser || controls ? (
+                            {showBrowser || controls || isInExtensionPanel() ? (
                                 <div className="flex shrink-0 items-center gap-1">
+                                    {/* The list of conversations is behind the menu there. */}
+                                    {isInExtensionPanel() && state.entries.length > 0 ? (
+                                        <IconButton
+                                            type="button"
+                                            variant="ghost"
+                                            size="icon-sm"
+                                            label={m.assistant_new_conversation()}
+                                            onClick={() => {
+                                                workspace.startConversation()
+                                                composerRef.current?.focus()
+                                            }}>
+                                            <AddIcon aria-hidden="true" />
+                                        </IconButton>
+                                    ) : null}
                                     {showBrowser && visible && projectId !== null ? (
                                         workspace.tablet && workspace.assistant ? (
                                             <div
@@ -860,7 +889,7 @@ export function AssistantConversation({
                                         </p>
                                         {lastQuestion === undefined ? null : (
                                             <Button
-                                                disabled={sending || disabledModel}
+                                                disabled={sending || changingModel || disabledModel}
                                                 onClick={() =>
                                                     void send(undefined, undefined, lastQuestion)
                                                 }
@@ -870,6 +899,37 @@ export function AssistantConversation({
                                                 {m.common_retry()}
                                             </Button>
                                         )}
+                                        {/* The question again, to somebody who can answer it. */}
+                                        {lastQuestion === undefined ||
+                                        !assistantModelUnavailable(state.failure)
+                                            ? null
+                                            : assistantAlternatives(
+                                                  connections,
+                                                  activeConnectionId
+                                              ).map(({ connectionId, provider, model }) => (
+                                                  <Button
+                                                      key={connectionId}
+                                                      disabled={sending || changingModel}
+                                                      onClick={() =>
+                                                          void pickModel({
+                                                              connectionId,
+                                                              model: model.id,
+                                                          }).then(picked =>
+                                                              picked
+                                                                  ? send(
+                                                                        undefined,
+                                                                        undefined,
+                                                                        lastQuestion
+                                                                    )
+                                                                  : undefined
+                                                          )
+                                                      }
+                                                      size="sm"
+                                                      type="button"
+                                                      variant="outline">
+                                                      <bdi>{modelLabel(model, provider)}</bdi>
+                                                  </Button>
+                                              ))}
                                     </div>
                                 )}
                             </div>
