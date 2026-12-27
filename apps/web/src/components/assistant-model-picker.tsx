@@ -3,12 +3,16 @@ import anthropic from '@iconify-icons/logos/anthropic-icon'
 import deepseek from '@iconify-icons/logos/deepseek-icon'
 import google from '@iconify-icons/logos/google-icon'
 import grok from '@iconify-icons/logos/grok-icon'
+import kimi from '@iconify-icons/logos/kimi-icon-clean'
 import meta from '@iconify-icons/logos/meta-icon'
+import minimax from '@iconify-icons/logos/minimax-icon'
 import mistral from '@iconify-icons/logos/mistral-ai-icon'
 import ollama from '@iconify-icons/logos/ollama'
 import openai from '@iconify-icons/logos/openai-icon'
 import openrouter from '@iconify-icons/logos/openrouter-icon-mono'
 import qwen from '@iconify-icons/logos/qwen-icon'
+import vercel from '@iconify-icons/logos/vercel-icon'
+import zai from '@iconify-icons/logos/z-ai'
 import { Icon } from '@iconify/react'
 import {
     assistantConnectionDisplayName,
@@ -90,7 +94,11 @@ const modelMarks = {
     openrouter: themedMark(openrouter, '#03080a'),
     opencode: openCodeMark,
     qwen,
+    minimax: minimax,
+    moonshotai: kimi,
+    'vercel-ai-gateway': themedMark(vercel),
     'x-ai': themedMark(grok),
+    zai: zai,
 }
 
 function ModelMark({

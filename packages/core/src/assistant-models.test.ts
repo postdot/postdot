@@ -61,7 +61,13 @@ test('maps OpenRouter authors and falls back to the connection mark', () => {
     expect(modelMarkName({ ...router, provider: 'meta' }, 'muse-spark-1.3')).toBe('meta')
     const openCode = { ...router, provider: 'opencode-go' as const }
     expect(modelMarkName(openCode, 'claude-haiku-5-5')).toBe('anthropic')
-    expect(modelMarkName(openCode, 'kimi-k3')).toBe('opencode')
+    expect(modelMarkName(openCode, 'kimi-k3')).toBe('moonshotai')
+    expect(modelMarkName(openCode, 'beam')).toBe('opencode')
+    const vercel = { ...router, provider: 'vercel-ai-gateway' as const }
+    expect(modelMarkName(vercel, 'spacexai/grok-4.7')).toBe('x-ai')
+    expect(modelMarkName(vercel, 'tencent/hy4')).toBe('vercel-ai-gateway')
+    expect(modelMarkName({ ...router, provider: 'groq' }, 'qwen/qwen3.8-27b')).toBe('qwen')
+    expect(modelMarkName({ ...router, provider: 'xai' }, 'grok-4.7')).toBe('x-ai')
     expect(modelMarkName(openCode, undefined)).toBe('opencode')
 })
 

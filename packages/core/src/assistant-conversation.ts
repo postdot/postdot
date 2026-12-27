@@ -382,6 +382,10 @@ export function computeContextUsageMetrics(usage: AssistantUsage): ContextUsageM
     return { ratio: clamped, percent, tone }
 }
 
+/** An empty account, as each service words it, some under 429 or 403. */
+const BALANCE =
+    /balance is (?:empty|insufficient)|insufficient[_ ](?:credits?|balance|funds)|exceeded_current_quota|have any credits|余额不足/i
+
 /** Different model protocols put the HTTP status first or after the provider name. */
 export function assistantFailureKind(failure: string) {
     if (failure === 'model_length') return 'length'
@@ -389,13 +393,13 @@ export function assistantFailureKind(failure: string) {
     const detail = failure.slice('model_error: '.length)
     const status = /^(?:[\w-]+ API error \()?(\d{3})\b/i.exec(detail)?.[1]
     if (/FreeUsageLimitError|Free models work in OpenCode/i.test(detail)) return 'free'
-    if (/balance is empty|insufficient[_ ]credits/i.test(detail)) return 'balance'
-    if (status === '401') return 'key'
+    if (BALANCE.test(detail)) return 'balance'
+    if (status === '401' || /(?:incorrect|invalid) api key/i.test(detail)) return 'key'
     if (status === '402') return 'billing'
     if (status === '403') return 'access'
-    if (status === '404' || /model_not_found/i.test(detail)) return 'missing'
+    if (status === '404' || /model_not_found|unknown model\b/i.test(detail)) return 'missing'
     if (status === '408' || /timed out|timeout/i.test(detail)) return 'timeout'
-    if (status === '429' && /per[-_ ]day|daily/i.test(detail)) return 'daily'
+    if (status === '429' && /per[-_ ]day|daily|\bTPD\b/i.test(detail)) return 'daily'
     if (status === '429' || status?.startsWith('5')) return 'temporary'
     if (/^Connection error|ECONNREFUSED|ENOTFOUND|Unable to connect/i.test(detail))
         return 'unreachable'

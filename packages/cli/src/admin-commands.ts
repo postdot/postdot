@@ -1560,6 +1560,13 @@ export function registerAdminCommands(program: Command) {
         'opencode-go',
         'mistral',
         'meta',
+        'deepseek',
+        'groq',
+        'minimax',
+        'moonshotai',
+        'vercel-ai-gateway',
+        'xai',
+        'zai',
     ] as const
     type AssistantProvider = (typeof providers)[number]
     const parseProvider = (value: string): AssistantProvider => {
@@ -2003,7 +2010,10 @@ export function registerAdminCommands(program: Command) {
         .description('Add a new assistant provider connection.')
         .requiredOption('--provider <name>', `One of ${providers.join(', ')}`, parseProvider)
         .option('--label <name>', 'Optional display label for this connection')
-        .option('--server-url <url>', 'Address of an OpenAI-compatible server, ending in /v1')
+        .option(
+            '--server-url <url>',
+            'Address of an OpenAI-compatible server, ending in /v1, or the address in China of minimax, moonshotai or zai'
+        )
         .option('--model <name>', 'Single model ID to enable when --models is not passed')
         .option(
             '--models <json>',
@@ -2061,7 +2071,10 @@ export function registerAdminCommands(program: Command) {
         )
         .option('--provider <name>', `One of ${providers.join(', ')}`, parseProvider)
         .option('--label <name>', 'Optional display label for this connection')
-        .option('--server-url <url>', 'Address of an OpenAI-compatible server, ending in /v1')
+        .option(
+            '--server-url <url>',
+            'Address of an OpenAI-compatible server, ending in /v1, or the address in China of minimax, moonshotai or zai'
+        )
         .option(
             '--models <json>',
             'Replace enabled models with a JSON array of objects with id, optional note and optional images (true when an OpenAI-compatible model accepts images)'
@@ -2108,7 +2121,11 @@ export function registerAdminCommands(program: Command) {
                     .put({
                         provider: options.provider ?? current.provider,
                         label: options.label ?? current.label,
-                        baseUrl: options.serverUrl ?? current.baseUrl,
+                        baseUrl:
+                            options.serverUrl ??
+                            ((options.provider ?? current.provider) === current.provider
+                                ? current.baseUrl
+                                : ''),
                         enabled: options.disable ? false : options.enable ? true : current.enabled,
                         models:
                             options.models === undefined
@@ -2136,7 +2153,10 @@ export function registerAdminCommands(program: Command) {
             'Check that a provider connection answers without saving. Pass an ID to test a saved connection.'
         )
         .option('--provider <name>', `One of ${providers.join(', ')}`, parseProvider)
-        .option('--server-url <url>', 'Address of an OpenAI-compatible server, ending in /v1')
+        .option(
+            '--server-url <url>',
+            'Address of an OpenAI-compatible server, ending in /v1, or the address in China of minimax, moonshotai or zai'
+        )
         .option('--model <name>', 'Model ID to test')
         .option('--context-window <tokens>', 'Context budget in tokens', parseCount)
         .option('--api-key-file <path>', 'Read the provider API key from a file')
@@ -2183,7 +2203,9 @@ export function registerAdminCommands(program: Command) {
                 connection(options).api.settings.assistant.connections.test.post({
                     ...(id === undefined ? {} : { connectionId: id }),
                     provider,
-                    baseUrl: options.serverUrl ?? existing?.baseUrl ?? '',
+                    baseUrl:
+                        options.serverUrl ??
+                        (provider === existing?.provider ? existing.baseUrl : ''),
                     model,
                     ...(options.contextWindow === undefined
                         ? {}
@@ -2282,7 +2304,11 @@ export function registerAdminCommands(program: Command) {
         return {
             enabled: options.disable ? false : options.enable ? true : current.enabled,
             provider: options.provider ?? current.provider,
-            baseUrl: options.serverUrl ?? current.baseUrl,
+            baseUrl:
+                options.serverUrl ??
+                ((options.provider ?? current.provider) === current.provider
+                    ? current.baseUrl
+                    : ''),
             model: options.model ?? current.model,
             maxSeconds: options.maxSeconds ?? current.maxSeconds,
             ...(options.removeApiKey

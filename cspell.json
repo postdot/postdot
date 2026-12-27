@@ -503,7 +503,13 @@
         "schnorr",
         "scure",
         "sslip",
-        "Okafor"
+        "Okafor",
+        "deepseek",
+        "kimi",
+        "moonshotai",
+        "paas",
+        "quiverai",
+        "spacexai"
     ],
     "ignoreWords": [
         "aede",
