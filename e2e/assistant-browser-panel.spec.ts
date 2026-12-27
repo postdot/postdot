@@ -163,8 +163,10 @@ async function installFakeBrowser(
         } catch (error) {
             // The page is navigating (for example a second route visit);
             // skip this frame and let the next send retry after it settles.
+            // A frame still being drawn when the test is over has nobody to see it.
             // Any other evaluation failure is a real bug and must surface.
-            if (!/Execution context was destroyed|navigation/i.test(String(error))) throw error
+            if (!/Execution context was destroyed|navigation|Test ended/i.test(String(error)))
+                throw error
             return Buffer.alloc(0)
         }
         const bytes = Buffer.from(base64, 'base64')
