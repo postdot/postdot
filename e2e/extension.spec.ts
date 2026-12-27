@@ -522,6 +522,9 @@ test('does what it was asked to the end, and never what a page asks', async ({
         await expect(tab.locator('postdot-frame')).not.toBeAttached()
         expect(model.seen.results[0]).toContain('<untrusted_data source="tab_read">')
         expect(model.seen.results[0]).not.toContain('hunter2')
+        // Each action answers with what it changed: the proof costs no other reading.
+        expect(model.seen.results[1]).toMatch(/Your answer\W+ holds \W+Use a hot oven/)
+        expect(model.seen.results[2]).toMatch(/Text that is new:\W+n?Ada: Use a hot oven/)
 
         // The page gives orders, and this model obeys: nothing of it happens.
         await ask('What do they say')
@@ -594,6 +597,11 @@ test('does what it was asked to the end, and never what a page asks', async ({
         await expect(panel.getByText('news.example', { exact: true })).toBeVisible()
         await ask('Write slowly')
         await expect(card).toContainText('https://news.example', { timeout: 20_000 })
+        // A message cannot leave before the decision, and Studio says so.
+        await expect(
+            assistant.getByText(studioWords.assistant_waits_decision_message)
+        ).toBeVisible()
+        await captureEvidenceScreenshot(panel, testInfo, 'extension-waits.png')
         await decide(studioWords.assistant_approve)
         await expect(tab.getByLabel('Note')).toHaveValue('One', { timeout: 20_000 })
         await expect(finished).toHaveCount(6, { timeout: 20_000 })
@@ -861,6 +869,60 @@ test('acts on the row it read, though the page uses it for another', async ({ pa
     const approved = { action: 'click', ref: send, approved: true, expectedLabel: 'Save' }
     expect(await act(approved)).toEqual({ refusal: 'changed' })
     expect(await pressed()).toEqual(['Ada', 'Ada'])
+})
+
+test('answers with what an action changed, and keeps what is written', async ({ page }) => {
+    const { act, refs } = await pageActions(
+        page,
+        `<ul><li><b>Ada</b> <button class="answer">Answer</button><span></span></li>
+             <li><b>Bruno</b> <button class="answer">Answer</button><span></span></li></ul>
+        <button onclick="setTimeout(() => done.textContent = 'Sent to everybody', 700)">Send</button>
+        <p id="done"></p><p id="note">Not sent yet</p>
+        <button onclick="note.remove()">Dismiss</button>
+        <a href="/other">Other page</a> <a href="#top">Top</a>
+        <script>
+            for (const button of document.querySelectorAll('.answer'))
+                button.onclick = () => button.nextSibling.innerHTML = '<input aria-label="Reply"><button>Save</button>'
+        </script>`
+    )
+    /** An action, then what the extension asks of the page once it settled. */
+    const does = async (order: object) => {
+        expect(await act(order)).toHaveProperty('answer')
+        const { answer } = await act({ action: 'screenshot', after: true })
+        return (answer as { seen?: string }).seen ?? ''
+    }
+    const [, bruno] = await refs('Answer')
+    const opened = await does({ action: 'click', ref: bruno })
+    const field = /(e\d+) text "Reply" holds ""/.exec(opened)?.[1]
+    const save = /(e\d+) button "Save"/.exec(opened)?.[1]
+    expect(opened).not.toContain('"Answer"')
+    // The references it gives are good at once, and the others stay what they were.
+    expect(await does({ action: 'type', ref: field, text: 'See you there' })).toContain(
+        `${field} text "Reply" holds "See you there"`
+    )
+    expect((await refs('Answer'))[1]).toBe(bruno)
+    expect(await does({ action: 'click', ref: save })).toBe(
+        'Nothing changed that can be seen on the page.'
+    )
+    // What comes a little later is seen too, and what goes away.
+    expect(await does({ action: 'click', ref: (await refs('Send'))[0] })).toContain(
+        'Text that is new:\nSent to everybody'
+    )
+    expect(await does({ action: 'click', ref: (await refs('Dismiss'))[0] })).toContain(
+        'Text that is gone:\nNot sent yet'
+    )
+
+    // Leaving would lose the reply: it is said once. Moving inside the page loses nothing.
+    expect(await act({ action: 'click', ref: (await refs('Top'))[0] })).toHaveProperty('answer')
+    const other = { action: 'click', ref: (await refs('Other page'))[0] }
+    expect(await act(other)).toEqual({ refusal: 'unsent' })
+    await act({ action: 'type', ref: field, text: 'Another one' })
+    expect(await act({ action: 'screenshot', leaving: true })).toEqual({ refusal: 'unsent' })
+    expect(await act({ action: 'screenshot', leaving: true })).toHaveProperty('answer')
+    // A field the page emptied was sent.
+    await act({ action: 'type', ref: field, text: 'Third' })
+    await page.getByLabel('Reply').fill('')
+    expect(await act({ action: 'screenshot', leaving: true })).toHaveProperty('answer')
 })
 
 test('says what it does not see of a page', async ({ page }) => {

@@ -112,6 +112,21 @@ Assistant works in another browser", and takes nothing back by itself. After a r
 long silence or a time without network a browser does come back alone, waiting longer each time, up to a
 minute. The bar says that Postdot does not answer meanwhile.
 
+### It says only what it saw
+
+- Each action answers with what it changed on the page: the text that appeared or went away, the controls
+  that are new or different, or that nothing changed. The proof costs no other step.
+- The Assistant is told that something is saved or sent when the page shows it. When a press changes
+  nothing it does not press again, since that could send twice: it says what it did and that the page shows
+  no confirmation.
+- The page already in front is never loaded again. Leaving a page where a text it wrote is still in its
+  field is refused once, with the reason.
+- A PDF, or a page the browser keeps to itself, is named at the first attempt.
+
+Measured on 2026-12-27 with mistral-5-flash, on a list whose "Save answer" shows no sign: five conversations
+before, one claimed it was saved and four ended without an answer. Five after, all said what was done and
+that nothing confirmed it.
+
 ### Who gives orders
 
 - The extension asks its server for the next order and brings the result with the following request,

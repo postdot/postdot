@@ -4359,6 +4359,7 @@
     "assistant_used": "Abgerufen: {action}",
     "assistant_action_failed": "Nicht gelungen: {action}",
     "assistant_approval_title": "Diese Aktion genehmigen?",
+    "assistant_waits_decision_message": "Wartet auf Ihre Entscheidung oben. Danach können Sie eine Nachricht senden.",
     "assistant_approval_more": "und {count} weitere",
     "assistant_approval_unavailable": "Die Details zu dieser Aktion sind nicht verfügbar. Sie können sie ablehnen und erneut fragen.",
     "assistant_approval_url": "URL des veröffentlichten Beitrags",

@@ -4351,6 +4351,7 @@
     "assistant_used": "查询：{action}",
     "assistant_action_failed": "未成功：{action}",
     "assistant_approval_title": "批准此操作？",
+    "assistant_waits_decision_message": "正在等待你在上方作出决定。之后可以发送消息。",
     "assistant_approval_more": "另有 {count} 项",
     "assistant_approval_unavailable": "无法获取此操作的详情。你可以拒绝后重新提问。",
     "assistant_approval_url": "已发布 URL",

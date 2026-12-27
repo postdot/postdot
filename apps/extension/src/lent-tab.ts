@@ -270,6 +270,18 @@ async function fileOf(
 const refusalOf = (closed: Closed): LentTabRefusal =>
     closed === 'nothing' ? 'no_page' : 'site_off'
 
+const alreadyOpen =
+    'This page was already open. It was not loaded again, and what is written in it is still there.'
+
+/** Whether the browser lets anything run in the page, once it is there. A PDF is not a page. */
+async function isReadable(tabId: number): Promise<boolean> {
+    await pageSettles(tabId)
+    return chrome.scripting.executeScript({ target: { tabId }, func: () => true }).then(
+        () => true,
+        () => false
+    )
+}
+
 /** One order, from the last check to what the page shows afterwards. */
 async function carryOut(
     id: string,
@@ -306,7 +318,10 @@ async function carryOut(
             (asked: PageOrder) => globalThis.postdotTab!(asked) as Promise<PageOutcome>,
             [given],
             begin
-        )
+        ).catch(async (error: unknown): Promise<PageOutcome> => {
+            if (error instanceof Stopped || (await isReadable(tabId))) throw error
+            return { refusal: /\.pdf$/i.test(new URL(url!).pathname) ? 'pdf' : 'unreadable' }
+        })
         if (outcome === undefined) return { refusal: 'failed' } as const
         if (!('answer' in outcome) || outcome.answer.page === undefined) return outcome
         const { document } = outcome.answer.page
@@ -317,7 +332,7 @@ async function carryOut(
     }
 
     /** Where things stand after an action. */
-    async function after(tabId: number): Promise<Outcome> {
+    async function after(tabId: number, acted = true): Promise<Outcome> {
         await pageSettles(tabId, signal)
         const now = await savedLentTab()
         if (signal.aborted || now?.id !== id) return { refusal: 'failed' }
@@ -327,7 +342,7 @@ async function carryOut(
         const { url, title } = await chrome.tabs.get(current)
         await change(id, { address: url ?? null, origin: new URL(url!).origin, title: title ?? '' })
         await mark(current, true, begin)
-        const seen = await ask(current, { id: order.id, action: 'screenshot' })
+        const seen = await ask(current, { id: order.id, action: 'screenshot', after: acted })
         if ('refusal' in seen) return seen
         if (!('answer' in seen)) return { refusal: 'failed' }
         return { answer: { ...seen.answer, ...(await named(now)) } }
@@ -357,6 +372,14 @@ async function carryOut(
         const { origin } = new URL(address)
         const here = loan!.tabId
         if (here !== null && loan!.origin === origin) {
+            const { url } = await chrome.tabs.get(here)
+            const wanted = new URL(address).href
+            const same = url !== undefined && isSameAddress(url, wanted)
+            const seen = await ask(here, { id: order.id, action: 'screenshot', leaving: !same })
+            if ('refusal' in seen) return seen
+            // Loading it again would lose what is written in it, and show nothing more.
+            if (url === wanted && 'answer' in seen)
+                return { answer: { ...seen.answer, seen: alreadyOpen } }
             await begin(() => chrome.tabs.update(here, { url: address }))
             return after(here)
         }
@@ -389,7 +412,7 @@ async function carryOut(
         await begin(() => chrome.tabs.update(wanted, { active: true }))
         await mark(tabId, false)
         await change(id, { tabId: wanted })
-        return after(wanted)
+        return after(wanted, false)
     }
     if (order.action === 'probe' && order.of === 'open') {
         const seen = tabId === null ? null : await ask(tabId, order)

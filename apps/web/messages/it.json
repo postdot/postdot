@@ -4433,6 +4433,7 @@
     "assistant_used": "Consultato: {action}",
     "assistant_action_failed": "Non ha funzionato: {action}",
     "assistant_approval_title": "Approvare questa azione?",
+    "assistant_waits_decision_message": "In attesa della tua decisione qui sopra. Dopo potrai inviare un messaggio.",
     "assistant_approval_more": "e altri {count}",
     "assistant_approval_unavailable": "I dettagli di questa azione non sono disponibili. Puoi rifiutarla e chiedere di nuovo.",
     "assistant_approval_url": "URL pubblicato",

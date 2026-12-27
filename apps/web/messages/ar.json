@@ -4661,6 +4661,7 @@
     "assistant_used": "بحث في: {action}",
     "assistant_action_failed": "لم ينجح: {action}",
     "assistant_approval_title": "موافقة على هذا الإجراء؟",
+    "assistant_waits_decision_message": "في انتظار قرارك أعلاه. يمكنك إرسال رسالة بعد ذلك.",
     "assistant_approval_more": "و{count} أخرى",
     "assistant_approval_unavailable": "تفاصيل هذا الإجراء غير متاحة. يمكنك رفضه وطلب مرة أخرى.",
     "assistant_approval_url": "رابط النشر",

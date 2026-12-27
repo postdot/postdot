@@ -148,6 +148,7 @@ export function ApprovalCard({
         ) : null
     return (
         <section
+            data-assistant-approval
             aria-label={m.assistant_approval_title()}
             className="mt-4 rounded-md border border-border bg-surface-raised p-3 [--gesture-hole:var(--surface-raised)]">
             <div className="flex min-h-9 items-center gap-2.5">

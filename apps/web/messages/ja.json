@@ -4351,6 +4351,7 @@
     "assistant_used": "参照：{action}",
     "assistant_action_failed": "失敗：{action}",
     "assistant_approval_title": "この操作を承認しますか",
+    "assistant_waits_decision_message": "上の確認への回答を待っています。その後にメッセージを送れます。",
     "assistant_approval_more": "他{count}件",
     "assistant_approval_unavailable": "この操作の詳細を取得できません。辞退して、もう一度依頼できます。",
     "assistant_approval_url": "公開されたURL",

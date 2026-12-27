@@ -417,6 +417,9 @@ export const lentTabRefusals = [
     'no_page',
     'moved',
     'covered',
+    'unsent',
+    'pdf',
+    'unreadable',
     'failed',
 ] as const
 
@@ -436,6 +439,8 @@ export interface LentTabAnswer {
     readonly risk?: 'destructive' | 'payment'
     /** A probe of an address: the page itself has a link to it. */
     readonly linked?: boolean
+    /** After an action: what it changed on the page, as far as can be seen. */
+    readonly seen?: string
     /** The page that answered; its address is `url`. */
     readonly page?: Omit<LentTabPage, 'url'>
     /** The tabs the Assistant may use, when there are several. */

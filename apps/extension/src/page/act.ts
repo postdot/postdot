@@ -26,6 +26,10 @@ export type PageOrder = Omit<LentTabOrder, 'media'> & {
     readonly autonomy: PageAutonomy
     /** The browser itself makes the clicks and the keys. */
     readonly native?: boolean
+    /** Say what the last action changed. */
+    readonly after?: boolean
+    /** The page is about to be left. */
+    readonly leaving?: boolean
     readonly file?: { readonly name: string; readonly type: string; readonly base64: string }
 }
 
@@ -347,6 +351,38 @@ const isStudio = () =>
     document.querySelector('head > meta[name="application-name"][content="Postdot Studio"]') !==
     null
 
+/** What a page shows at one moment. */
+interface Survey {
+    readonly controls: readonly {
+        readonly ref: string
+        readonly element: Element
+        readonly name: string
+        readonly line: string
+    }[]
+    readonly left: number
+    readonly text: string
+}
+
+const linesOf = (text: string) =>
+    text
+        .split('\n')
+        .map(line => line.trim())
+        .filter(line => line !== '')
+
+/** As many lines as fit, and how many do not. */
+function fitting(lines: readonly string[], longest: number): string {
+    const kept: string[] = []
+    let length = 0
+    for (const line of lines) {
+        const cut = line.slice(0, 500)
+        if (length + cut.length > longest) break
+        length += cut.length + 1
+        kept.push(cut)
+    }
+    const more = lines.length - kept.length
+    return [...kept, ...(more > 0 ? [`(${more} more)`] : [])].join('\n')
+}
+
 /** Words that say which row this is. Counters, dates and what somebody is writing do not. */
 function wordsOf(row: Element): string {
     const walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT)
@@ -390,6 +426,14 @@ function rowsOf(elements: readonly Element[]): Map<Element, Element> {
 export function createPageActions() {
     /** The controls of the last reading. The page cannot reach them, nor learn which are known. */
     let known = new Map<string, Known>()
+    /** A control keeps its reference from one reading to the next. */
+    const refs = new WeakMap<Element, string>()
+    let given = 0
+    /** The page just before the last action; null in a document where nothing was done yet. */
+    let before: Survey | null = null
+    /** What was written here, to notice a text that would be lost. */
+    let written: { readonly element: WeakRef<Element>; readonly text: string }[] = []
+    let warned = false
     /** The name of this document. An order for the one before it does nothing here. */
     const documentName = Array.from(crypto.getRandomValues(new Uint8Array(16)), byte =>
         byte.toString(16).padStart(2, '0')
@@ -406,10 +450,8 @@ export function createPageActions() {
             { capture: true, passive: true }
         )
 
-    function read(): LentTabAnswer {
-        known = new Map()
-        const lines: string[] = []
-        const seen: { ref: string; element: Element; name: string }[] = []
+    function survey(): Survey {
+        const controls: { ref: string; element: Element; name: string; line: string }[] = []
         let length = 0
         let left = 0
         const describe = (element: Element) => {
@@ -451,15 +493,15 @@ export function createPageActions() {
             if (ticked) details.push('ticked')
             if (element.matches(':disabled, [aria-disabled=true]')) details.push('disabled')
             if (name === '' && details.length === 0 && !file) return
-            const ref = `e${seen.length + 1}`
+            const ref = refs.get(element) ?? `e${++given}`
+            refs.set(element, ref)
             const line = [ref, role, JSON.stringify(name), ...details].join(' ')
             if (length + line.length > longestControls) {
                 left += 1
                 return
             }
             length += line.length + 1
-            seen.push({ ref, element, name: steadyName(element) })
-            lines.push(line)
+            controls.push({ ref, element, name: steadyName(element), line })
         }
         const walk = (root: Document | ShadowRoot) => {
             for (const element of root.querySelectorAll('*')) {
@@ -468,9 +510,16 @@ export function createPageActions() {
             }
         }
         walk(document)
-        for (const alike of Map.groupBy(seen, ({ name }) => name).values()) {
+        return { controls, left, text: document.body.innerText.replace(/\n{3,}/g, '\n\n') }
+    }
+
+    /** Remembers the controls the Assistant is told about, as they are now. */
+    function learn({ controls }: Survey, told: (ref: string) => boolean = () => true) {
+        for (const alike of Map.groupBy(controls, ({ name }) => name).values()) {
+            if (!alike.some(({ ref }) => told(ref))) continue
             const rows = alike.length > 1 ? rowsOf(alike.map(({ element }) => element)) : null
             for (const { ref, element, name } of alike) {
+                if (!told(ref)) continue
                 const row = rows?.get(element)
                 known.set(ref, {
                     element: new WeakRef(element),
@@ -481,11 +530,18 @@ export function createPageActions() {
                 })
             }
         }
+    }
+
+    function read(): LentTabAnswer {
+        const now = survey()
+        const { left, text } = now
+        const lines = now.controls.map(({ line }) => line)
+        known = new Map()
+        learn(now)
         // What is missing is said, or the Assistant would take the rest for the whole.
         if (left > 0) lines.push(`(${left} more controls of this page are not listed)`)
         const frames = [...document.querySelectorAll('iframe, frame')].filter(isVisible).length
         if (frames > 0) lines.push(`(frames of this page whose content cannot be read: ${frames})`)
-        const text = document.body.innerText.replace(/\n{3,}/g, '\n\n')
         return {
             ...here(),
             text:
@@ -494,6 +550,59 @@ export function createPageActions() {
                     : text,
             controls: lines.join('\n'),
         }
+    }
+
+    /** What the last action changed, so that the Assistant can say what it saw. */
+    async function changes(): Promise<string> {
+        const last = before
+        if (last === null)
+            return `Another page is shown now. It begins:\n${fitting(linesOf(document.body.innerText), 1_500)}`
+        const until = performance.now() + 1_500
+        for (;;) {
+            const now = survey()
+            const texts = new Set(linesOf(last.text))
+            const lines = new Map(last.controls.map(({ ref, line }) => [ref, line]))
+            const shown = linesOf(now.text)
+            const appeared = shown.filter(line => !texts.has(line))
+            const gone = [...texts].filter(line => !shown.includes(line))
+            const changed = now.controls.filter(({ ref, line }) => lines.get(ref) !== line)
+            if (appeared.length + gone.length + changed.length > 0) {
+                const told = new Set(changed.map(({ ref }) => ref))
+                learn(now, ref => told.has(ref))
+                return [
+                    ['Text that is new:', appeared, 1_500],
+                    ['Text that is gone:', gone, 500],
+                    ['Controls that are new or changed:', changed.map(({ line }) => line), 3_000],
+                ]
+                    .flatMap(([title, what, longest]) =>
+                        (what as string[]).length === 0
+                            ? []
+                            : [
+                                  `${title as string}\n${fitting(what as string[], longest as number)}`,
+                              ]
+                    )
+                    .join('\n')
+            }
+            // Many pages answer a little later.
+            if (performance.now() > until) return 'Nothing changed that can be seen on the page.'
+            await new Promise(resolve => setTimeout(resolve, 200))
+        }
+    }
+
+    /** Whether a text written here is still in its field: nobody sent it, as far as can be seen. */
+    const holdsText = () =>
+        written.some(({ element, text }) => {
+            const field = element.deref()
+            if (!field?.isConnected) return false
+            if (isTextField(field)) return field.value === text
+            return short(field.textContent, 5_000).includes(short(text, 80))
+        })
+
+    /** Says once that leaving loses a text. Asked again, it is what the Assistant wants. */
+    function leave() {
+        if (warned || !holdsText()) return
+        warned = true
+        throw new Refusal('unsent')
     }
 
     const here = () => ({
@@ -663,6 +772,10 @@ export function createPageActions() {
         const element = order.ref === undefined ? focused() : find(order)
         const text = order.text ?? ''
         if (element === null) throw new Refusal('not_found')
+        if (text !== '') {
+            written = [...written, { element: new WeakRef(element), text }].slice(-20)
+            warned = false
+        }
         if (isPrivate(element)) throw new Refusal('private_field')
         if (element instanceof HTMLSelectElement) {
             const wanted = short(text, 200).toLowerCase()
@@ -772,6 +885,8 @@ export function createPageActions() {
 
     async function carryOut(order: PageOrder): Promise<PageOutcome> {
         if (isStudio()) throw new Refusal('site_off')
+        // The viewer of the browser: its page holds none of the words.
+        if (document.contentType === 'application/pdf') throw new Refusal('pdf')
         if (location.origin !== order.origin) throw new Refusal('other_site')
         const { page } = order
         if (
@@ -782,6 +897,8 @@ export function createPageActions() {
             throw new Refusal('moved')
         const acts = !['read', 'wait', 'probe', 'screenshot'].includes(order.action)
         if (acts && performance.now() - personAt < personMs) throw new Refusal('person_active')
+        if (order.leaving) leave()
+        if (acts) before = survey()
         switch (order.action) {
             case 'read':
                 return { answer: read() }
@@ -807,6 +924,9 @@ export function createPageActions() {
                 permit(order, clickEffect(element))
                 const elsewhere = leads(element)
                 if (elsewhere !== null) return { open: elsewhere }
+                const link = linkOf(element)
+                if (link !== null && withoutFragment(link.href) !== withoutFragment(location.href))
+                    leave()
                 return made(
                     press(element, order.ref === undefined ? order : { native: order.native })
                 )
@@ -826,6 +946,7 @@ export function createPageActions() {
                 await appears(order.text ?? '')
                 break
             case 'screenshot':
+                if (order.after) return { answer: { ...here(), seen: await changes() } }
                 break
         }
         return { answer: here() }

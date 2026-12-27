@@ -4357,6 +4357,7 @@
     "assistant_used": "Đã tra: {action}",
     "assistant_action_failed": "Không thành công: {action}",
     "assistant_approval_title": "Duyệt hành động này?",
+    "assistant_waits_decision_message": "Đang chờ quyết định của bạn ở trên. Sau đó bạn có thể gửi tin nhắn.",
     "assistant_approval_more": "và thêm {count}",
     "assistant_approval_unavailable": "Không có chi tiết cho hành động này. Bạn có thể từ chối và hỏi lại.",
     "assistant_approval_url": "URL đã đăng",

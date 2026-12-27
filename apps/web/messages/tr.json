@@ -4357,6 +4357,7 @@
     "assistant_used": "Bakıldı: {action}",
     "assistant_action_failed": "İşe yaramadı: {action}",
     "assistant_approval_title": "Bu işlem onaylansın mı?",
+    "assistant_waits_decision_message": "Yukarıdaki kararınızı bekliyor. Sonra mesaj gönderebilirsiniz.",
     "assistant_approval_more": "ve {count} tane daha",
     "assistant_approval_unavailable": "Bu işlemin ayrıntıları kullanılamıyor. Reddedip yeniden sorabilirsiniz.",
     "assistant_approval_url": "Yayınlanan URL",

@@ -333,6 +333,11 @@ export function AssistantConversation({
     ) {
         event?.preventDefault()
         const text = choice?.option ?? again ?? draft.trim()
+        // Nothing can be sent before the card is answered: show it.
+        if (state.approvals.length > 0)
+            transcript.current
+                ?.querySelector('[data-assistant-approval]')
+                ?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
         if (
             text.length === 0 ||
             state.running ||
@@ -982,6 +987,13 @@ export function AssistantConversation({
                                     composerRef={composerRef}
                                     footer={composerToolbar}
                                 />
+                                {state.approvals.length > 0 ? (
+                                    <p
+                                        role="status"
+                                        className="mt-2 px-1 text-sm text-muted-foreground">
+                                        {m.assistant_waits_decision_message()}
+                                    </p>
+                                ) : null}
                                 {sendError || dictationError || mediaError ? (
                                     <p
                                         role="alert"

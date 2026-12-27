@@ -4357,6 +4357,7 @@
     "assistant_used": "देखा: {action}",
     "assistant_action_failed": "काम नहीं आया: {action}",
     "assistant_approval_title": "इस क्रिया को स्वीकृत करें?",
+    "assistant_waits_decision_message": "ऊपर आपके निर्णय की प्रतीक्षा है। उसके बाद आप संदेश भेज सकते हैं।",
     "assistant_approval_more": "और {count} ज़्यादा",
     "assistant_approval_unavailable": "इस क्रिया का विवरण उपलब्ध नहीं है। आप इसे अस्वीकार करके फिर पूछ सकते हैं।",
     "assistant_approval_url": "प्रकाशित URL",
