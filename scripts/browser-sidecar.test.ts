@@ -4827,38 +4827,19 @@ describe('postdot-browser screencast stream', () => {
             await new Promise(resolve => setTimeout(resolve, 200))
             expect(fixture.fakeCdp.calls('Page.captureScreenshot')).toHaveLength(1)
 
-            // The compositor echoes exactly one screencast frame after a
-            // still capture. Only that first frame is the echo: it must not
-            // trigger another still, but the next genuine frame must.
+            // The compositor repaints after a capture: a transitional frame, then the original
+            // again. The viewer keeps the still, and no other one is taken.
             fixture.fakeCdp.emitFrame(10, 'echo-frame')
-            await waitForCondition(() => client.frames.length === 3, 'echo frame')
-            client.send({ type: 'ack', seq: 3 })
-            await waitForCondition(
-                () => fixture.fakeCdp.ackedSessionIds.includes(10),
-                'echo frame ack'
-            )
+            fixture.fakeCdp.emitFrame(12, 'moving-frame')
+            await waitForCondition(() => fixture.fakeCdp.ackedSessionIds.includes(12), 'echo acks')
             await new Promise(resolve => setTimeout(resolve, 200))
+            expect(client.frames).toHaveLength(2)
             expect(fixture.fakeCdp.calls('Page.captureScreenshot')).toHaveLength(1)
 
-            // Some builds emit a second repaint of the identical frame.
-            // That repeat echo must not trigger a still either.
-            fixture.fakeCdp.emitFrame(12, 'echo-frame')
-            await waitForCondition(() => client.frames.length === 4, 'repeat echo frame')
-            client.send({ type: 'ack', seq: 4 })
-            await waitForCondition(
-                () => fixture.fakeCdp.ackedSessionIds.includes(12),
-                'repeat echo ack'
-            )
-            await new Promise(resolve => setTimeout(resolve, 200))
-            expect(fixture.fakeCdp.calls('Page.captureScreenshot')).toHaveLength(1)
-
+            // A real change of a page at rest comes as another still.
             fixture.fakeCdp.emitFrame(11, 'genuine-frame')
-            await waitForCondition(() => client.frames.length === 5, 'genuine frame')
-            client.send({ type: 'ack', seq: 5 })
-            await waitForCondition(
-                () => fixture.fakeCdp.calls('Page.captureScreenshot').length === 2,
-                'second still after genuine activity'
-            )
+            await waitForCondition(() => client.frames.length === 3, 'second still')
+            expect(client.frames[2]?.bytes.toString()).toBe('still-jpeg-bytes')
         } finally {
             await fixture.close()
         }
@@ -5439,14 +5420,9 @@ describe('postdot-browser screencast stream', () => {
                 captureBeyondViewport: false,
                 clip: { width: 1440, height: 900 },
             })
+            // A clip would displace the still of a scrolled page, and show in the stream.
             const capture = captures.find(call => call.params.quality === 90)
-            expect(capture?.params).toMatchObject({
-                clip: { width: 1440, height: 900 },
-            })
-            const clipScale = Number(
-                (capture?.params.clip as { scale?: unknown } | undefined)?.scale
-            )
-            expect(clipScale).toBeCloseTo(1600 / 1440, 6)
+            expect(capture?.params.clip).toBeUndefined()
         } finally {
             await fixture.close()
         }
@@ -5511,6 +5487,63 @@ describe('postdot-browser screencast stream', () => {
                 'lease retaken after teardown'
             )
             expect(second.texts.some(text => text.code === 'LEASE_HELD_BY_OTHER')).toBe(false)
+        } finally {
+            await fixture.close()
+        }
+    })
+
+    test('a phone held upright gets the pixels its screen can show', () => {
+        const phone = computeStreamGeometry({ width: 411, height: 718, dpr: 2.625, mobile: true })
+        expect([phone.captureWidth, phone.captureHeight]).toEqual([822, 1436])
+        const tall = computeStreamGeometry({ width: 500, height: 1100, dpr: 3, mobile: true })
+        expect(tall.captureHeight).toBeLessThanOrEqual(1600)
+    })
+
+    test('a caret that blinks does not bring back the coarse picture, then costs nothing', async () => {
+        const fixture = await startStreamFixture({ ackTimeoutMs: 5_000, settleMs: 40 })
+        try {
+            const client = await fixture.connectClient()
+            await fixture.attach(client)
+            let sessionId = 0
+            const blink = async (picture: string) => {
+                fixture.fakeCdp.emitFrame(++sessionId, picture)
+                await new Promise(resolve => setTimeout(resolve, 120))
+            }
+            await blink('caret-on')
+            client.send({ type: 'ack', seq: 1 })
+            await waitForCondition(() => client.frames.length === 2, 'first still')
+            await blink('repaint')
+            await blink('caret-on')
+            for (let index = 0; index < 6; index += 1) {
+                await blink('caret-off')
+                await blink('caret-on')
+            }
+            const kinds = client.texts.filter(text => text.type === 'frame').map(text => text.kind)
+            expect(kinds[0]).toBe('screencast')
+            expect(kinds.slice(1).every(kind => kind === 'still')).toBe(true)
+            const shown = client.frames.length
+            await blink('caret-off')
+            await blink('caret-on')
+            expect(client.frames).toHaveLength(shown)
+        } finally {
+            await fixture.close()
+        }
+    })
+
+    test('a page that starts moving goes back to the stream at once', async () => {
+        const fixture = await startStreamFixture({ ackTimeoutMs: 5_000, settleMs: 40 })
+        try {
+            const client = await fixture.connectClient()
+            await fixture.attach(client)
+            fixture.fakeCdp.emitFrame(1, 'at-rest')
+            client.send({ type: 'ack', seq: 1 })
+            await waitForCondition(() => client.frames.length === 2, 'still')
+            fixture.fakeCdp.emitFrame(2, 'at-rest')
+            for (let step = 3; step < 12; step += 1) fixture.fakeCdp.emitFrame(step, `move-${step}`)
+            await waitForCondition(
+                () => client.frames.some(frame => frame.bytes.toString().startsWith('move-')),
+                'moving frame'
+            )
         } finally {
             await fixture.close()
         }
