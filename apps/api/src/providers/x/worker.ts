@@ -238,6 +238,7 @@ async function executeXPublication(input: {
         reportGifOmission: execution.reportGifOmission,
         accessToken,
         publisher,
+        hasImages: mediaResult.mediaIds.length > 0,
     })
 
     let outcome: XPublishOutcome
@@ -276,9 +277,15 @@ export async function uploadXGif(input: {
     ) => Promise<void>
     readonly accessToken: string
     readonly publisher: XPublisher
+    /** X takes photos or one GIF, never both, and would refuse the whole post. */
+    readonly hasImages?: boolean
 }): Promise<readonly string[]> {
     const { gif } = input
     if (gif === undefined) return []
+    if (input.hasImages) {
+        await input.reportGifOmission?.('attachment_conflict')
+        return []
+    }
     if (!gifUploadAllowed(gif, xGifLimits)) {
         await input.reportGifOmission?.('reupload_failed')
         return []

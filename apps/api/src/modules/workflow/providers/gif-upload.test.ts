@@ -121,6 +121,29 @@ describe('X takes the GIF through its own media pipeline', () => {
         expect(store.calls).toEqual(['reupload_failed'])
     })
 
+    test('a post with photos goes out without the GIF, which X takes only alone', async () => {
+        let uploads = 0
+        const publisher = {
+            uploadMedia: async () => {
+                uploads += 1
+                return { type: 'uploaded', remoteMediaId: 'media-9', expiresAfterSecs: null }
+            },
+        } as unknown as XPublisher
+        const store = recordingStore()
+
+        const ids = await uploadXGif({
+            gif: providerGif,
+            reportGifOmission: store.report,
+            accessToken: 'token',
+            publisher,
+            hasImages: true,
+        })
+
+        expect(ids).toEqual([])
+        expect(uploads).toBe(0)
+        expect(store.calls).toEqual(['attachment_conflict'])
+    })
+
     test('a channel without the opt-in never reaches the uploader', async () => {
         let uploads = 0
         const publisher = {
