@@ -19,6 +19,7 @@ export interface PublicationRecoveryState {
     readonly publicationTagIds: string[]
     readonly defaultDeliveryMode: DeliveryMode
     readonly defaultScheduledAt: string
+    readonly publishNow?: boolean
     readonly customizedTargetIds: string[]
     readonly customizedContentTargetIds: string[]
     readonly activePublicationTabId: string
@@ -42,6 +43,7 @@ export interface PublicationRecoveryInput {
     readonly publicationTagIds: readonly string[]
     readonly defaultDeliveryMode: DeliveryMode
     readonly defaultScheduledAt: string
+    readonly publishNow?: boolean
     readonly customizedTargetIds: ReadonlySet<string>
     readonly customizedContentTargetIds: ReadonlySet<string>
     readonly activePublicationTabId: string
@@ -57,6 +59,15 @@ export function publicationRecoveryKey(projectId: string, userId: string) {
     return `postdot:publication-composer:v${recoveryVersion}:${encodeURIComponent(projectId)}:user:${encodeURIComponent(userId)}`
 }
 
+export function hasChannelDraftContent(targets: readonly PublicationTargetDraft[]) {
+    return targets.some(
+        target =>
+            target.content.trim() !== '' ||
+            target.thread?.some(message => message.text.trim() !== '') ||
+            Object.keys(target.fields ?? {}).length > 0
+    )
+}
+
 export function hasRecoverablePublicationContent(
     input: Pick<
         PublicationRecoveryInput,
@@ -68,7 +79,7 @@ export function hasRecoverablePublicationContent(
         input.postContent.trim() !== '' ||
         input.sourceMedia.length > 0 ||
         input.sourceGif != null ||
-        input.publicationTargets.some(target => target.content.trim() !== '')
+        hasChannelDraftContent(input.publicationTargets)
     )
 }
 
@@ -114,6 +125,7 @@ export function writePublicationRecovery(
         publicationTagIds: [...input.publicationTagIds],
         defaultDeliveryMode: input.defaultDeliveryMode,
         defaultScheduledAt: input.defaultScheduledAt,
+        ...(input.publishNow ? { publishNow: true } : {}),
         customizedTargetIds: [...input.customizedTargetIds],
         customizedContentTargetIds: [...input.customizedContentTargetIds],
         activePublicationTabId: input.activePublicationTabId,
@@ -140,7 +152,7 @@ export function clearPublicationRecovery(projectId: string, userId: string) {
     }
 }
 
-function recoveryStorages(): Storage[] {
+export function recoveryStorages(): Storage[] {
     if (typeof window === 'undefined') return []
     const storages: Storage[] = []
     try {
@@ -185,6 +197,7 @@ export function isPublicationComposerDraftContent(
         isStringArray(value.publicationTagIds) &&
         isDeliveryMode(value.defaultDeliveryMode) &&
         typeof value.defaultScheduledAt === 'string' &&
+        (value.publishNow === undefined || typeof value.publishNow === 'boolean') &&
         isStringArray(value.customizedTargetIds) &&
         isStringArray(value.customizedContentTargetIds) &&
         typeof value.activePublicationTabId === 'string' &&
@@ -192,7 +205,7 @@ export function isPublicationComposerDraftContent(
     )
 }
 
-function isGifReference(value: unknown): value is GifReference {
+export function isGifReference(value: unknown): value is GifReference {
     return (
         isRecord(value) &&
         gifProviders.some(provider => provider === value.provider) &&
@@ -263,6 +276,7 @@ export function recoveredComposerContent(
         customizedTargetIds: state.customizedTargetIds,
         defaultDeliveryMode: state.defaultDeliveryMode,
         defaultScheduledAt: state.defaultScheduledAt,
+        ...(state.publishNow ? { publishNow: true } : {}),
         postContent: state.postContent,
         postTitle: state.postTitle,
         publicationTagIds: state.publicationTagIds,

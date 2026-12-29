@@ -3454,7 +3454,6 @@
     "thread_split_quote": "Nicht in diesem Thread",
     "thread_split_quote_help": "„{label}“ ist für ein anderes Konto gedacht. Es bleibt als ausstehendes Zitat an diesem Beitrag, damit Sie es von diesem Konto aus posten, sobald dieser Beitrag veröffentlicht ist.",
     "thread_split_done": "In {count} Nachrichten aufgeteilt",
-    "thread_split_comment_failed": "Der Thread ist aufgeteilt, aber der erste Kommentar wurde nicht gespeichert.",
     "thread_split_quote_kept": "Das Zitat wartet am Beitrag, bis Sie es posten.",
     "thread_split_quote_failed": "Nichts wurde geändert: Das Zitat konnte nicht am Beitrag gespeichert werden.",
     "thread_split_post_text": "Markierungen auch aus dem Beitragstext entfernen",

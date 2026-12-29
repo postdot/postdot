@@ -1,9 +1,9 @@
 import { gifProviders, type GifReference } from '@postdot/core'
 
 import type { PickedMediaFile } from './api'
-import { parsePlans, type ChannelPlans } from './channel-plans'
+import { parsePlans, plansFor, type ChannelPlans } from './channel-plans'
 import { noChannelMedia, type ChannelMedia } from './compose-channel-media'
-import { parseVersions, type ChannelVersions } from './compose-versions'
+import { parseVersions, versionsFor, type ChannelVersions } from './compose-versions'
 import type { CivilDateTime } from './dates'
 import type { LibraryAttachment } from './media-library'
 import type { KeyValueStorage } from './storage'
@@ -37,6 +37,21 @@ export interface ComposeDraft {
     /** Unified display and publish order across local picks and library assets. */
     readonly mediaOrder?: readonly string[]
     readonly gif?: GifReference | null
+}
+
+export function draftChannels(
+    selected: ReadonlySet<string>,
+    pending: readonly string[] | null,
+    versions: ChannelVersions,
+    plans: ChannelPlans
+) {
+    // Until the catalog arrives, an empty selection does not mean the person removed every channel.
+    const channelIds = pending ?? [...selected]
+    return {
+        channelIds,
+        versions: versionsFor(versions, channelIds),
+        plans: plansFor(plans, channelIds),
+    }
 }
 
 export interface ComposeDraftScope {

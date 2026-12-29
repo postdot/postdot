@@ -33,6 +33,22 @@ describe('new publication recovery', () => {
         ).toBe(false)
     })
 
+    for (const [name, details] of Object.entries({
+        'thread replies': { thread: [{ text: 'Keep this reply' }] },
+        'channel fields': { fields: { '/title': 'Keep this headline' } },
+    })) {
+        test(`keeps a draft containing only ${name}`, () => {
+            expect(
+                hasRecoverablePublicationContent({
+                    postTitle: '',
+                    postContent: '',
+                    publicationTargets: [{ ...target(), ...details }],
+                    sourceMedia: [],
+                })
+            ).toBe(true)
+        })
+    }
+
     test('recognizes a title-only article as recoverable work', () => {
         expect(
             hasRecoverablePublicationContent({
@@ -148,6 +164,7 @@ test('keeps each tab recovery independent and strips version guards from the ser
         customizedContentTargetIds: new Set(['target-1']),
         activePublicationTabId: 'shared',
         activeContentScopeId: 'shared',
+        publishNow: true,
         serverDraftRevision: 3,
         serverDraftId: 'draft-A',
         conflict: true,
@@ -161,6 +178,7 @@ test('keeps each tab recovery independent and strips version guards from the ser
         expect(recovered.postContent).toBe('Tab A')
         expect(recovered.serverDraftRevision).toBe(3)
         const payload = recoveredComposerContent(recovered)
+        expect(payload.publishNow).toBe(true)
         expect(payload).not.toHaveProperty('conflict')
         expect(payload).not.toHaveProperty('serverDraftRevision')
         expect(payload).not.toHaveProperty('serverDraftId')

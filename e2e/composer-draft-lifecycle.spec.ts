@@ -311,8 +311,8 @@ test('a draft begun on the phone keeps its GIF and what it says for one network 
                 ],
                 publicationTagIds: [],
                 defaultDeliveryMode: 'manual',
-                defaultScheduledAt: '2099-01-07T09:00',
-                customizedTargetIds: [],
+                defaultScheduledAt: '2099-01-07T12:00',
+                customizedTargetIds: [`phone-${channel.id}`],
                 customizedContentTargetIds: [],
                 activePublicationTabId: `phone-${channel.id}`,
                 publishNow: true,
@@ -335,7 +335,25 @@ test('a draft begun on the phone keeps its GIF and what it says for one network 
             response.ok()
     )
     await editor.fill('Finished in Studio')
-    await written
+    const updated = await (await written).json()
+    expect(updated.draft.content).toMatchObject({
+        publishNow: true,
+        defaultScheduledAt: '2099-01-07T12:00',
+        customizedTargetIds: [`phone-${channel.id}`],
+        publicationTargets: [{ scheduledAt: '2099-01-07T09:00' }],
+    })
+
+    // An idea only carries the shared words. The channel's reply and poll still need the draft.
+    await page.getByRole('button', { name: en.composer_more_actions_label }).click()
+    await page.getByRole('menuitem', { name: new RegExp(en.composer_save_as_idea_label) }).click()
+    await expect(page).toHaveURL(/\/ideas$/)
+    const retained = await page.request.get(`${base}/publication-composer-draft`)
+    expect((await retained.json()).draft?.content.publicationTargets[0]).toMatchObject({
+        thread: [{ text: 'And a reply' }],
+        fields: { '/poll': poll },
+    })
+    await page.goto(`/dashboard/projects/${project.id}/publications/new`)
+    await expect(editor).toHaveText('Finished in Studio')
 
     const created = page.waitForResponse(
         response =>

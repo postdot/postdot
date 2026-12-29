@@ -3451,7 +3451,6 @@
     "thread_split_quote": "이 스레드에 포함되지 않음",
     "thread_split_quote_help": "“{label}”은 다른 계정용입니다. 이 게시물이 게시된 후 그 계정에서 게시할 수 있도록 보류 중인 인용으로 남습니다.",
     "thread_split_done": "{count}개 메시지로 나눴습니다",
-    "thread_split_comment_failed": "스레드는 나눴지만 첫 댓글을 저장하지 못했습니다.",
     "thread_split_quote_kept": "인용은 게시할 때까지 게시물에 대기합니다.",
     "thread_split_quote_failed": "변경된 내용이 없습니다. 인용을 게시물에 남기지 못했습니다.",
     "thread_split_post_text": "게시물 본문에서도 표시 제거",

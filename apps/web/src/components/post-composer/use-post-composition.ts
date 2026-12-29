@@ -44,6 +44,7 @@ export interface PostCompositionState {
     readonly publicationTargets: PostCompositionTarget[]
     readonly defaultDeliveryMode: DeliveryMode
     readonly defaultScheduledAt: string
+    readonly publishNow?: boolean
     /** Delivery overrides are independent of channel text customization. */
     readonly customizedTargetIds: Set<string>
     readonly activePublicationTabId: string
@@ -181,6 +182,16 @@ export function reducePostComposition(
         case 'changeTargets':
             return {
                 ...state,
+                publishNow:
+                    state.publishNow &&
+                    !action.targets.some(target =>
+                        state.publicationTargets.some(
+                            previous =>
+                                !previous.locked &&
+                                previous.id === target.id &&
+                                previous.scheduledAt !== target.scheduledAt
+                        )
+                    ),
                 publicationTargets: [
                     ...action.targets.map(target => {
                         const previous = state.publicationTargets.find(t => t.id === target.id)
@@ -223,6 +234,7 @@ export function reducePostComposition(
         case 'defaultSchedule':
             return {
                 ...state,
+                publishNow: false,
                 defaultScheduledAt: action.scheduledAt,
                 publicationTargets: state.publicationTargets.map(t =>
                     t.locked || state.customizedTargetIds.has(t.id)
@@ -320,10 +332,13 @@ export function usePostComposition(
             ),
         []
     )
-    const restoreComposition = useCallback(
-        (next: PostCompositionInitialState) => setState(initialPostComposition(next)),
-        []
-    )
+    const previousTargetIds = useRef(new Set(state.publicationTargets.map(t => t.id)))
+    const restoreComposition = useCallback((next: PostCompositionInitialState) => {
+        const restored = initialPostComposition(next)
+        // Restored channels already have a shared schedule and their own overrides.
+        previousTargetIds.current = new Set(restored.publicationTargets.map(target => target.id))
+        setState(restored)
+    }, [])
     const customizedContentTargetIds = useMemo(
         () => new Set(state.publicationTargets.filter(t => t.customized).map(t => t.id)),
         [state.publicationTargets]
@@ -337,7 +352,6 @@ export function usePostComposition(
         activeContentTarget === undefined ||
         (!activeContentTarget.customized && !activeContentTarget.locked)
     const activeText = postScopeText(state, resolvedActiveContentScopeId)
-    const previousTargetIds = useRef(new Set(state.publicationTargets.map(t => t.id)))
     useEffect(() => {
         const nextTargetIds = new Set(state.publicationTargets.map(t => t.id))
         const preserved = [...previousTargetIds.current].some(id => nextTargetIds.has(id))
@@ -347,6 +361,7 @@ export function usePostComposition(
                 ...current,
                 defaultDeliveryMode: first.deliveryMode,
                 defaultScheduledAt: first.scheduledAt,
+                publishNow: false,
                 customizedTargetIds: new Set(),
             }))
         else {

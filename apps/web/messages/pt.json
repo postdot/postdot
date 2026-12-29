@@ -3309,7 +3309,6 @@
     "thread_split_quote": "Fora deste tópico",
     "thread_split_quote_help": "“{label}” é para outra conta. Fica neste post como citação pendente, para postar daquela conta quando este for publicado.",
     "thread_split_done": "Dividido em {count} mensagens",
-    "thread_split_comment_failed": "O tópico foi dividido, mas o primeiro comentário não foi salvo.",
     "thread_split_quote_kept": "A citação aguarda neste post até ser postada.",
     "thread_split_quote_failed": "Nada mudou: a citação não pôde ser mantida neste post.",
     "thread_split_post_text": "Também remover os marcadores do texto do post",

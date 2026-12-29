@@ -3451,7 +3451,6 @@
     "thread_split_quote": "Tidak di utas ini",
     "thread_split_quote_help": "“{label}” ditujukan untuk akun lain. Kutipan ini tetap menunggu di postingan, untuk dipublikasikan dari akun itu setelah postingan ini terbit.",
     "thread_split_done": "Dipisah menjadi {count} pesan",
-    "thread_split_comment_failed": "Utas sudah dipisah, tetapi komentar pertama tidak tersimpan.",
     "thread_split_quote_kept": "Kutipan menunggu di postingan sampai Anda memublikasikannya.",
     "thread_split_quote_failed": "Tidak ada yang berubah: kutipan tidak dapat dipertahankan di postingan.",
     "thread_split_post_text": "Hapus juga penanda dari teks postingan",

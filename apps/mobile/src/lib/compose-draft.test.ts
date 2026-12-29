@@ -4,6 +4,7 @@ import {
     composeDraftKey,
     composeSnapshot,
     createComposeDraftStore,
+    draftChannels,
     credentialFingerprint,
     hasDiscardableInput,
     hasUnsavedComposeChanges,
@@ -120,6 +121,24 @@ describe('composeDraftKey', () => {
 })
 
 describe('compose draft store roundtrip', () => {
+    it('keeps restored channel text and plans when autosave runs before the catalog arrives', async () => {
+        const store = createComposeDraftStore(fakeStorage().storage)
+        const versions = { news: { text: 'Channel only', thread: ['Reply'] } }
+        const plans = { news: { civil } }
+        const pending = ['news']
+        await store.save(scope, draft({ text: '', channelIds: pending, versions, plans }))
+        store.saveDebounced(
+            scope,
+            draft({
+                text: '',
+                ...draftChannels(new Set(), pending, versions, plans),
+            })
+        )
+        await store.flush()
+        expect(await store.load(scope)).toMatchObject({ channelIds: pending, versions, plans })
+        expect(draftChannels(new Set(), null, versions, plans).versions).toEqual({})
+    })
+
     it('saves and loads text, channels, schedule and media references', async () => {
         const { storage } = fakeStorage()
         const store = createComposeDraftStore(storage)

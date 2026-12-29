@@ -3453,7 +3453,6 @@
     "thread_split_quote": "Bu konuda değil",
     "thread_split_quote_help": "“{label}” başka bir hesaba ait. Bu gönderide bekleyen alıntı olarak kalır, bu gönderi yayınlandıktan sonra o hesaptan paylaşılır.",
     "thread_split_done": "{count} mesaja bölündü",
-    "thread_split_comment_failed": "Konu bölündü, ama ilk yorum kaydedilmedi.",
     "thread_split_quote_kept": "Alıntı, siz paylaşana kadar gönderide bekler.",
     "thread_split_quote_failed": "Hiçbir şey değişmedi: alıntı gönderide tutulamadı.",
     "thread_split_post_text": "İşaretleri gönderi metninden de kaldır",

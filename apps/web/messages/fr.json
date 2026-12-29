@@ -3511,7 +3511,6 @@
     "thread_split_quote": "Hors de ce fil",
     "thread_split_quote_help": "« {label} » est destiné à un autre compte. Il reste sur ce post comme citation en attente, à publier depuis ce compte une fois celui-ci publié.",
     "thread_split_done": "Découpé en {count} messages",
-    "thread_split_comment_failed": "Le fil est découpé, mais le premier commentaire n’a pas été enregistré.",
     "thread_split_quote_kept": "La citation attend sur le post jusqu’à ce que vous la publiiez.",
     "thread_split_quote_failed": "Rien n’a changé : la citation n’a pas pu être gardée sur le post.",
     "thread_split_post_text": "Retirer aussi les repères du texte du post",

@@ -3451,7 +3451,6 @@
     "thread_split_quote": "このスレッドには含まれない",
     "thread_split_quote_help": "「{label}」は別のアカウント向けです。この投稿には保留中の引用として残り、この投稿の公開後にそのアカウントから投稿できます。",
     "thread_split_done": "{count}件のメッセージに分割しました",
-    "thread_split_comment_failed": "スレッドは分割されましたが、最初のコメントは保存されませんでした。",
     "thread_split_quote_kept": "引用は投稿するまでこの投稿に保留されます。",
     "thread_split_quote_failed": "変更はありません。引用を投稿に残せませんでした。",
     "thread_split_post_text": "投稿本文からもマーカーを削除",

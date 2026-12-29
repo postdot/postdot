@@ -3,6 +3,7 @@ import { describe, expect, it } from 'bun:test'
 import type { ComposeDraft } from './compose-draft'
 import {
     contentFromDraft,
+    draftForCreation,
     draftFromContent,
     EMPTY_BASE,
     parseBase,
@@ -158,6 +159,20 @@ describe('which side goes on', () => {
         it(`${name}: ${expected}`, () => {
             expect(resolveDrafts({ ...input, localOnly: false })).toBe(expected)
         })
+
+    it('stops an old submission when a newer Studio draft arrives while saving', () => {
+        const submitted = read(content)
+        expect(resolveDrafts({ local: content, localOnly: false, base, remote: moved })).toBe(
+            'remote'
+        )
+        const restored = read(moved.content)
+        expect(() => draftForCreation(submitted, restored, moved, false)).toThrow()
+        expect(draftForCreation(restored, restored, moved, false)).toEqual({
+            expectedRevision: 4,
+            expectedDraftId: 'd',
+        })
+        expect(draftForCreation(submitted, submitted, moved, true)).toBeUndefined()
+    })
 
     it('keeps a picture that is only on this phone', () => {
         const input = { local: content, localOnly: true, base }

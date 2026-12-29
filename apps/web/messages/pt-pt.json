@@ -3511,7 +3511,6 @@
     "thread_split_quote": "Fora deste fio",
     "thread_split_quote_help": "“{label}” destina-se a outra conta. Fica nesta publicação como citação pendente, para publicar a partir dessa conta quando esta for publicada.",
     "thread_split_done": "Dividido em {count} mensagens",
-    "thread_split_comment_failed": "O fio foi dividido, mas o primeiro comentário não foi guardado.",
     "thread_split_quote_kept": "A citação fica na publicação até a publicar.",
     "thread_split_quote_failed": "Nada mudou: não foi possível manter a citação na publicação.",
     "thread_split_post_text": "Remover também os marcadores do texto da publicação",

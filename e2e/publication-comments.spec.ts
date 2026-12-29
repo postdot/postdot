@@ -283,6 +283,8 @@ for (const provider of ['bluesky', 'mastodon'] as const) {
         await page.reload()
         await expect(text).toHaveValue(initialText)
         await text.fill('My unsaved edit must survive.')
+        await page.reload()
+        await expect(text).toHaveValue('My unsaved edit must survive.')
         const refreshed = page.waitForResponse(
             response => response.url().endsWith(path) && response.request().method() === 'GET'
         )

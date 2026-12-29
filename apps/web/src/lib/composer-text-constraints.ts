@@ -1,3 +1,5 @@
+import { providerForProfile } from '@/providers/registry'
+
 import { getTargetEditorFields } from './target-editor'
 
 export function getComposerTextFields(profile: unknown, target?: unknown) {
@@ -11,8 +13,12 @@ export function getComposerTextFields(profile: unknown, target?: unknown) {
         const capability = textFields.find(
             item => isRecord(item) && item.bindingId === field.bindingId
         )
+        const rule = providerForProfile(profile)?.text
         return {
             field,
+            ...(rule && rule.algorithm === field.weightedLengthAlgorithm
+                ? { parseWeighted: rule.parse }
+                : {}),
             maxGraphemes:
                 isRecord(capability) &&
                 typeof capability.maxGraphemes === 'number' &&
@@ -29,6 +35,7 @@ export function countComposerText(
     text: string,
     constraint: NonNullable<ReturnType<typeof getComposerTextFields>['body']>
 ) {
+    const weighted = constraint.parseWeighted?.(text).weightedLength
     const characters =
         constraint.field.textLengthUnit === 'utf16' ? text.length : Array.from(text).length
     const graphemes =
@@ -38,10 +45,14 @@ export function countComposerText(
                   .length
     return {
         characters,
+        ...(weighted == null ? {} : { weighted }),
         graphemes,
         invalid:
             text.length > 0 &&
-            ((constraint.field.maxLength !== null && characters > constraint.field.maxLength) ||
+            ((weighted != null &&
+                constraint.field.maxWeightedLength !== null &&
+                weighted > constraint.field.maxWeightedLength) ||
+                (constraint.field.maxLength !== null && characters > constraint.field.maxLength) ||
                 (constraint.field.minLength !== null && characters < constraint.field.minLength) ||
                 (constraint.maxGraphemes !== null &&
                     graphemes !== null &&

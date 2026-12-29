@@ -5,6 +5,11 @@ import {
     compositionSource,
     sourceHasContent,
 } from './existing-post-composition'
+import {
+    readPostRecoveries,
+    restorePostRecovery,
+    serializePostRecovery,
+} from './post-composition-recovery'
 import { initialPostComposition } from './use-post-composition'
 
 const gif = {
@@ -67,4 +72,16 @@ describe('the composer keeps a GIF as a reference, not as text', () => {
 
         expect(state.sourceGif).toBeNull()
     })
+})
+
+test('crash recovery restores both attaching and removing a GIF on an existing post', () => {
+    const plain = compositionFromPost(post(baseSource), [], 'UTC')
+    const attached = { ...plain, sourceGif: gif }
+    const reopen = (server: typeof plain, edited: typeof plain) => {
+        const raw = serializePostRecovery(edited, 'base', [], 'UTC')
+        const [copy] = readPostRecoveries({ getItem: () => raw }, 'key', 'UTC')
+        return restorePostRecovery(server, copy!)
+    }
+    expect(reopen(plain, attached).sourceGif).toEqual(gif)
+    expect(reopen(attached, plain).sourceGif).toBeNull()
 })

@@ -3453,7 +3453,6 @@
     "thread_split_quote": "در این رشته نیست",
     "thread_split_quote_help": "“{label}” برای حساب دیگری است. به عنوان نقل‌قول در انتظار روی این پست می‌ماند تا پس از انتشار این حساب، از آن حساب منتشر شود.",
     "thread_split_done": "به {count} پیام تقسیم شد",
-    "thread_split_comment_failed": "رشته تقسیم شد، اما نخستین نظر ذخیره نشد.",
     "thread_split_quote_kept": "نقل‌قول تا انتشار آن روی پست می‌ماند.",
     "thread_split_quote_failed": "چیزی تغییر نکرد: نقل‌قول روی پست نگه داشته نشد.",
     "thread_split_post_text": "همچنین نشانگرها را از متن پست بردارید",

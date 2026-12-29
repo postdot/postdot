@@ -3451,7 +3451,6 @@
     "thread_split_quote": "不加入此串",
     "thread_split_quote_help": "“{label}”属于其他账户。它会作为待发布引用留在帖子中，待本帖发布后由该账户发布。",
     "thread_split_done": "已拆分为 {count} 条消息",
-    "thread_split_comment_failed": "串已拆分，但首条评论未能保存。",
     "thread_split_quote_kept": "引用会留在帖子中，等你发布。",
     "thread_split_quote_failed": "未做任何更改：引用无法留在帖子中。",
     "thread_split_post_text": "同时从帖子文本中移除标记",

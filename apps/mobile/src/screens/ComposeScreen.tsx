@@ -109,7 +109,6 @@ import { askName } from '../lib/ask'
 import { forgetComposer, handToAssistant } from '../lib/assistant-handoff'
 import {
     channelTimes,
-    plansFor,
     plansFromPublications,
     planSummary,
     sameMinute,
@@ -131,6 +130,7 @@ import {
 import {
     composeSnapshot,
     createComposeDraftStore,
+    draftChannels,
     credentialFingerprint,
     hasUnsavedComposeChanges,
     isEmptyComposeDraft,
@@ -150,6 +150,7 @@ import {
 import {
     characterCounterState,
     composePrimaryAction,
+    composeTextEditable,
     formatCharacterCounter,
     formatScheduleSummary,
     resolvePreselectChannelIds,
@@ -406,7 +407,7 @@ export function ComposeScreen({
             civil: initialSchedule.civil,
         })
     )
-    const restoredChannelsRef = useRef<readonly string[] | null>(null)
+    const [pendingChannels, setPendingChannels] = useState<readonly string[] | null>(null)
     const preselectSeedRef = useRef<readonly string[]>([])
     // The screen leaves once the guard below has let go: a guard still held
     // would stop the very action that leaves.
@@ -608,7 +609,7 @@ export function ComposeScreen({
               : t('compose_load_failed')
 
     // Restore the autosaved draft for this account and project, once per
-    // scope. The restored channels wait in a ref for the catalog so the
+    // scope. The restored channels wait for the catalog so the
     // preselect below can limit them to channels that still exist; the
     // snapshot starts at the restored state, so reopening and closing
     // without edits never asks about discarding.
@@ -627,7 +628,7 @@ export function ComposeScreen({
             try {
                 const loadedDraft = await draftStore.load(draftScope)
                 if (live && loadedDraft !== null) {
-                    restoredChannelsRef.current = loadedDraft.channelIds
+                    setPendingChannels(loadedDraft.channelIds)
                     setSelectedTagIds(loadedDraft.tagIds ?? [])
                     setTitle(loadedDraft.title)
                     setShowTitle(loadedDraft.showTitle)
@@ -739,9 +740,10 @@ export function ComposeScreen({
                 storedPreselect?.projectId === projectId ? storedPreselect.channelIds : null,
         })
         preselectSeedRef.current = seed
-        if (restoredChannelsRef.current !== null) {
+        if (pendingChannels !== null) {
             const available = new Set(availableIds)
-            const restoredIds = restoredChannelsRef.current.filter(id => available.has(id))
+            const restoredIds = pendingChannels.filter(id => available.has(id))
+            setPendingChannels(null)
             setSelected(new Set(restoredIds))
             initialSnapshotRef.current = {
                 ...initialSnapshotRef.current,
@@ -751,7 +753,15 @@ export function ComposeScreen({
         }
         setSelected(new Set(seed))
         initialSnapshotRef.current = { ...initialSnapshotRef.current, channelIds: seed }
-    }, [catalog.data, projectId, storedLoaded, storedPreselect, initialChannelId, draftLoaded])
+    }, [
+        catalog.data,
+        projectId,
+        storedLoaded,
+        storedPreselect,
+        initialChannelId,
+        draftLoaded,
+        pendingChannels,
+    ])
 
     useEffect(() => {
         if (isAuthenticationError(catalog.error)) void expireSession()
@@ -762,12 +772,10 @@ export function ComposeScreen({
             title,
             showTitle,
             text: sharedText,
-            channelIds: [...selected],
-            versions: versionsFor(versions, selected),
+            ...draftChannels(selected, pendingChannels, versions, plans),
             tagIds: selectedTagIds,
             mode,
             civil,
-            plans: plansFor(plans, selected),
             byHand,
             media,
             libraryMedia,
@@ -780,6 +788,7 @@ export function ComposeScreen({
             sharedText,
             versions,
             selected,
+            pendingChannels,
             selectedTagIds,
             mode,
             civil,
@@ -802,7 +811,13 @@ export function ComposeScreen({
 
     const defaultSignature = signatures.data?.find(item => item.isDefault)?.text
     const sharedDraft = useSharedDraft({
-        ready: !editing && draftLoaded && catalog.data !== undefined && leaving === null,
+        ready:
+            !editing &&
+            draftLoaded &&
+            storedLoaded &&
+            pendingChannels === null &&
+            catalog.data !== undefined &&
+            leaving === null,
         scope: draftScope,
         draft: currentDraft,
         pristine:
@@ -1022,12 +1037,12 @@ export function ComposeScreen({
         media,
         libraryMedia,
         mediaOrder,
-        channelIds: selected,
-        versions: versionsFor(versions, selected),
+        channelIds: currentDraft.channelIds,
+        versions: currentDraft.versions,
         tagIds: selectedTagIds,
         mode,
         civil,
-        plans: plansFor(plans, selected),
+        plans: currentDraft.plans,
         gif,
         channelMedia,
     })
@@ -1551,7 +1566,7 @@ export function ComposeScreen({
     }
 
     function startEmpty() {
-        restoredChannelsRef.current = null
+        setPendingChannels(null)
         setRestored(false)
         setTitle('')
         setShowTitle(false)
@@ -2620,13 +2635,19 @@ export function ComposeScreen({
     const counterState = characterCounterState(textCount, textLimit)
     const counterColor = counterState === 'over' ? theme.danger : theme.muted
     const counterText = formatCharacterCounter(textCount, textLimit, locale)
+    const textEditable = composeTextEditable({
+        draftLoaded,
+        busy,
+        leaving: leaving !== null,
+        created: createdPublicationIdsRef.current !== null,
+    })
     const submitDisabled =
         busy || selected.size === 0 || emptyChannels.length > 0 || anyOver || fieldJumps.length > 0
     const primaryAction = composePrimaryAction(scheduled)
     const titleVisible =
         (showTitle || title.length > 0) && !(selected.size === 1 && activeChannelHasHeadline)
 
-    if (editing && !editLoaded) {
+    if (!draftLoaded || (editing && !editLoaded)) {
         return (
             <Screen>
                 <View style={{ paddingHorizontal: 16, paddingTop: 24 }}>
@@ -3156,7 +3177,11 @@ export function ComposeScreen({
                                             key={channel.id}
                                             accessibilityRole="checkbox"
                                             accessibilityLabel={channel.name}
-                                            accessibilityState={{ checked: isSelected }}
+                                            disabled={!textEditable}
+                                            accessibilityState={{
+                                                checked: isSelected,
+                                                disabled: !textEditable,
+                                            }}
                                             onPress={() => toggleChannel(channel.id)}
                                             style={({ pressed }) => ({
                                                 width: 76,
@@ -3231,7 +3256,7 @@ export function ComposeScreen({
                             <ChannelTabs
                                 inset={16}
                                 selected={scopeId ?? EVERY_CHANNEL}
-                                disabled={busy}
+                                disabled={!textEditable}
                                 tabs={[
                                     {
                                         id: EVERY_CHANNEL,
@@ -3293,6 +3318,7 @@ export function ComposeScreen({
                                     accessibilityLabel={t('compose_title_label')}
                                     value={title}
                                     onChangeText={setTitle}
+                                    editable={textEditable}
                                     placeholder={t('compose_title_label')}
                                     placeholderTextColor={theme.muted}
                                     autoCapitalize="sentences"
@@ -3314,6 +3340,7 @@ export function ComposeScreen({
                                 accessibilityLabel={t('compose_text_label')}
                                 value={text}
                                 onChangeText={setText}
+                                editable={textEditable}
                                 selection={bodySelection}
                                 onFocus={() => setReplyCaret(null)}
                                 onSelectionChange={event =>
@@ -3341,7 +3368,7 @@ export function ComposeScreen({
                                 <ThreadMessages
                                     messages={version.thread}
                                     measure={activeRules?.measure ?? null}
-                                    disabled={busy}
+                                    disabled={!textEditable}
                                     placed={
                                         replyCaret?.placed === true
                                             ? { index: replyCaret.index, caret: replyCaret.start }
@@ -3371,7 +3398,7 @@ export function ComposeScreen({
                                     <TextAction
                                         icon="layers"
                                         label={say('thread_overflow_action')}
-                                        disabled={busy}
+                                        disabled={!textEditable}
                                         strong
                                         onPress={splitTexts}
                                     />
@@ -3386,7 +3413,7 @@ export function ComposeScreen({
                                     <TextAction
                                         icon="plus"
                                         label={say('thread_add')}
-                                        disabled={busy}
+                                        disabled={!textEditable}
                                         onPress={() =>
                                             changeVersion({ thread: [...version.thread, ''] })
                                         }
@@ -3409,7 +3436,7 @@ export function ComposeScreen({
                                     <TextAction
                                         icon="history"
                                         label={say('channel_reset_to_post_text')}
-                                        disabled={busy}
+                                        disabled={!textEditable}
                                         onPress={() => changeVersion({ text: null })}
                                     />
                                 ) : null}
@@ -3438,7 +3465,7 @@ export function ComposeScreen({
                                     generatingKey={generatingAltKey}
                                     generateErrorKey={generateAltErrorKey}
                                     onGenerateAltText={item => void generateAltTextForItem(item)}
-                                    busy={busy}
+                                    busy={!textEditable}
                                     serverUrl={connection?.serverUrl ?? null}
                                     credentials={connection?.credentials ?? null}
                                     projectId={projectId}
@@ -3448,7 +3475,7 @@ export function ComposeScreen({
                                     <TextAction
                                         icon="history"
                                         label={t('compose_use_post_media')}
-                                        disabled={busy}
+                                        disabled={!textEditable}
                                         onPress={() =>
                                             dropUnused(withoutOwnMedia(channelMedia, mediaScope))
                                         }
@@ -3457,7 +3484,7 @@ export function ComposeScreen({
                                 {gif === null ? null : (
                                     <GifTile
                                         gif={gif}
-                                        disabled={busy}
+                                        disabled={!textEditable}
                                         onRemove={() => setGif(null)}
                                     />
                                 )}
@@ -3488,7 +3515,7 @@ export function ComposeScreen({
                                         item.kind === 'library' ? [item.attachment.assetId] : []
                                     )}
                                     consentMediaId={consentMediaId}
-                                    disabled={busy}
+                                    disabled={!textEditable}
                                     onChangeField={changeChannelField}
                                     onFieldLayout={(path, y) => {
                                         fieldOffsetsRef.current.set(path, y)

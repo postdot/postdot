@@ -3511,7 +3511,6 @@
     "thread_split_quote": "Non in questo thread",
     "thread_split_quote_help": "“{label}” è destinata a un altro account. Resta su questo post come citazione in sospeso, da pubblicare da quell’account una volta pubblicato questo.",
     "thread_split_done": "Diviso in {count} messaggi",
-    "thread_split_comment_failed": "Il thread è stato diviso, ma il primo commento non è stato salvato.",
     "thread_split_quote_kept": "La citazione resta in attesa sul post finché non la pubblichi.",
     "thread_split_quote_failed": "Non è cambiato nulla: non è stato possibile conservare la citazione sul post.",
     "thread_split_post_text": "Rimuovi i marcatori anche dal testo del post",

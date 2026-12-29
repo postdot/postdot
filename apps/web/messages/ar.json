@@ -3685,7 +3685,6 @@
     "thread_split_quote": "ليس ضمن هذه السلسلة",
     "thread_split_quote_help": "“{label}” مخصص لحساب آخر. يبقى على هذا المنشور كاقتباس معلّق، ليُنشر من ذلك الحساب بعد نشر هذا المنشور.",
     "thread_split_done": "قُسّمت. عدد الرسائل: {count}",
-    "thread_split_comment_failed": "قُسّمت السلسلة، لكن لم يُحفظ التعليق الأول.",
     "thread_split_quote_kept": "يبقى الاقتباس على المنشور حتى تنشره.",
     "thread_split_quote_failed": "لم يتغير شيء: تعذّر إبقاء الاقتباس على المنشور.",
     "thread_split_post_text": "إزالة العلامات من نص المنشور أيضًا",

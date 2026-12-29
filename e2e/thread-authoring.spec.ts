@@ -551,3 +551,46 @@ test('quotes a channel post picked from its published posts and previews the quo
     await expect(card).toHaveCount(0)
     await expect.poll(async () => (await draft()).content.quoteUrl ?? null).toBeNull()
 })
+
+test('a refused first comment leaves the original reply in the marked thread', async ({ page }) => {
+    await authenticateAsAdmin(page)
+    const { project } = await (
+        await page.request.post('/api/projects', { data: { name: 'Split with reply' } })
+    ).json()
+    const base = `/api/projects/${project.id}`
+    const { channel } = await (
+        await page.request.post(`${base}/channels`, {
+            data: { name: 'Community', profile: 'bluesky' },
+        })
+    ).json()
+    const text = '[Post 1/2]\nOpening\n\n[Post 2/2]\nClosing\n\n[Reply]\nThe promised detail'
+    const made = await page.request.post(`${base}/posts`, {
+        data: {
+            sourceContent: { body: { format: 'plain_text', text }, media: [] },
+            publications: [{ channelId: channel.id, deliveryMode: 'automatic' }],
+        },
+    })
+    expect(made.status()).toBe(201)
+    const { publications } = await made.json()
+    const path = `${base}/publications/${publications[0].id}/first-comment`
+    await page.route(
+        url => url.pathname === path,
+        route =>
+            route.request().method() === 'PUT'
+                ? route.fulfill({ status: 409, json: {} })
+                : route.continue()
+    )
+    await page.goto(`/dashboard/projects/${project.id}/publications/${publications[0].id}`)
+    await page.getByRole('button', { name: en.thread_split_action, exact: true }).click()
+    const dialog = page.getByRole('dialog', { name: en.thread_split_action })
+    await expect(dialog).toContainText(en.thread_split_reply_comment)
+    const refusal = page.waitForResponse(
+        response => new URL(response.url()).pathname === path && response.status() === 409
+    )
+    await dialog.getByRole('button', { name: en.thread_split_action }).click()
+    await refusal
+    await expect(dialog).toBeHidden()
+    await expect(page.getByRole('textbox', { name: 'Channel content', exact: true })).toContainText(
+        'The promised detail'
+    )
+})

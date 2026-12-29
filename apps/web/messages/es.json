@@ -3511,7 +3511,6 @@
     "thread_split_quote": "Fuera de este hilo",
     "thread_split_quote_help": "“{label}” es para otra cuenta. Queda en este post como cita pendiente, para publicarla desde esa cuenta cuando este se publique.",
     "thread_split_done": "Dividido en {count} mensajes",
-    "thread_split_comment_failed": "El hilo está dividido, pero el primer comentario no se guardó.",
     "thread_split_quote_kept": "La cita espera en el post hasta que la publiques.",
     "thread_split_quote_failed": "No ha cambiado nada: no se pudo guardar la cita en el post.",
     "thread_split_post_text": "Quitar también los marcadores del texto del post",

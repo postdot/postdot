@@ -3453,7 +3453,6 @@
     "thread_split_quote": "Not in this thread",
     "thread_split_quote_help": "“{label}” is meant for another account. It stays on this post as a pending quote, to post from that account once this one is published.",
     "thread_split_done": "Split into {count} messages",
-    "thread_split_comment_failed": "The thread is split, but the first comment was not saved.",
     "thread_split_quote_kept": "The quote waits on the post until you post it.",
     "thread_split_quote_failed": "Nothing changed: the quote could not be kept on the post.",
     "thread_split_post_text": "Also remove the markers from the post text",

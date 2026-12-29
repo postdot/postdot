@@ -3453,7 +3453,6 @@
     "thread_split_quote": "Không thuộc chuỗi này",
     "thread_split_quote_help": "“{label}” dành cho tài khoản khác. Nó ở lại bài đăng dưới dạng trích dẫn chờ, để đăng từ tài khoản đó khi bài này đã đăng.",
     "thread_split_done": "Đã tách thành {count} tin nhắn",
-    "thread_split_comment_failed": "Đã tách chuỗi, nhưng bình luận đầu tiên chưa được lưu.",
     "thread_split_quote_kept": "Trích dẫn chờ trong bài đăng cho đến khi bạn đăng nó.",
     "thread_split_quote_failed": "Không có gì thay đổi: không giữ được trích dẫn trong bài đăng.",
     "thread_split_post_text": "Cũng gỡ các dấu đánh dấu khỏi văn bản bài đăng",

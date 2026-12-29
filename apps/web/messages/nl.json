@@ -3251,7 +3251,6 @@
     "thread_split_quote": "Niet in deze draad",
     "thread_split_quote_help": "“{label}” is bedoeld voor een ander account. Het blijft op dit bericht als openstaand citaat, om later vanuit dat account te posten.",
     "thread_split_done": "Opgesplitst in {count} berichten",
-    "thread_split_comment_failed": "De draad is opgesplitst, maar de eerste reactie is niet opgeslagen.",
     "thread_split_quote_kept": "Het citaat wacht op het bericht tot je het post.",
     "thread_split_quote_failed": "Niets veranderd: het citaat kon niet op het bericht worden behouden.",
     "thread_split_post_text": "Verwijder ook de markeringen uit de berichttekst",

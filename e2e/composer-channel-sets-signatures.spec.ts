@@ -77,3 +77,54 @@ test('a new post starts with the default signature and a set selects its channel
     await page.getByRole('button', { name: secondSignature, exact: true }).click()
     await expect(editor).toHaveText(signatureText + secondSignature)
 })
+
+test('a default signature cannot replace a slow server draft', async ({ page }) => {
+    const { projectId } = await createAuthenticatedProject(page)
+    const base = `/api/projects/${projectId}`
+    const draft = `${base}/publication-composer-draft`
+    const saved = await page.request.put(draft, {
+        data: {
+            expectedRevision: 0,
+            content: {
+                postTitle: '',
+                postContent: 'Words from another device',
+                sourceMedia: [],
+                publicationTargets: [],
+                publicationTagIds: [],
+                defaultDeliveryMode: 'manual',
+                defaultScheduledAt: '',
+                customizedTargetIds: [],
+                customizedContentTargetIds: [],
+                activePublicationTabId: 'shared',
+            },
+        },
+    })
+    expect(saved.ok()).toBe(true)
+    const signature = await page.request.post(`${base}/signatures`, {
+        data: { text: '#weekly', isDefault: true },
+    })
+    expect(signature.ok()).toBe(true)
+    const signatures = page.waitForResponse(
+        response => new URL(response.url()).pathname === `${base}/signatures`
+    )
+    await page.route(
+        url => url.pathname === draft,
+        async route => {
+            if (route.request().method() === 'GET') {
+                await (await signatures).finished()
+                // Let the page render the signature before it receives the draft.
+                await page.evaluate(
+                    () =>
+                        new Promise<void>(resolve =>
+                            requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+                        )
+                )
+            }
+            await route.continue()
+        }
+    )
+    await page.goto(`/dashboard/projects/${projectId}/publications/new`)
+    await expect(
+        page.getByRole('textbox', { name: en.publication_new_source_content, exact: true })
+    ).toHaveText('Words from another device')
+})
