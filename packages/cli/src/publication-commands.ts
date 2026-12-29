@@ -105,6 +105,24 @@ ${structuredTextHelp}`
             (value: string, previous: string[] = []) => [...previous, value]
         )
         .option(
+            '--time-column <header>',
+            'Separate time column for mapped dates, or an empty string to ignore the preset time column'
+        )
+        .option('--time-zone <zone>', 'IANA time zone for mapped dates without an offset')
+        .option('--expected-user <id>', 'Import only as this user')
+        .option(
+            '--channel-map <name=id>',
+            'Map a CSV channel name to a channel id. Repeat for each name',
+            (entry: string, previous: Record<string, string> = {}) => {
+                const split = entry.lastIndexOf('=')
+                const name = entry.slice(0, split).trim()
+                const id = entry.slice(split + 1).trim()
+                if (split < 1 || !name || !id)
+                    throw new CliError('Use --channel-map name=id.', 'invalid_input', 2)
+                return { ...previous, [name]: id }
+            }
+        )
+        .option(
             '--import-id <id>',
             'Stable id for this import attempt. Resending the same file with the same id retries safely after a lost response instead of duplicating posts. Use a fresh id to import the same file again on purpose.'
         )
@@ -123,6 +141,10 @@ ${structuredTextHelp}`
                     dateFormat?: string
                     map?: string[]
                     importId?: string
+                    timeColumn?: string
+                    timeZone?: string
+                    expectedUser?: string
+                    channelMap?: Record<string, string>
                 }
             >()
             const dryRun = options.dryRun ?? false
@@ -190,6 +212,10 @@ ${structuredTextHelp}`
                     mapping: mapping as never,
                     dateFormat,
                     importId: options.importId,
+                    timeColumn: options.timeColumn === '' ? null : options.timeColumn,
+                    timeZone: options.timeZone,
+                    expectedUserId: options.expectedUser,
+                    channelNameToId: options.channelMap,
                 })
             )
             const failed = body.rows
@@ -299,13 +325,21 @@ ${structuredTextHelp}`
     posts
         .command('duplicate')
         .description('Start a new post with unscheduled drafts from an existing post.')
+        .option('--locale <code>', 'Language of the copy marker in the title')
         .option('--project <id>', 'Project identifier (or profile default)')
         .requiredOption('--post <id>', 'Post identifier')
         .action(async (_options, command: Command) => {
-            const options = command.optsWithGlobals<Options & { post: string }>()
+            const options = command.optsWithGlobals<Options & { post: string; locale?: string }>()
             const { client, projectId } = projectConnection(options)
+            const route = client.api
+                .projects({ projectId })
+                .posts({ postId: options.post }).duplicate
             const body = await result(
-                client.api.projects({ projectId }).posts({ postId: options.post }).duplicate.post()
+                route.post(
+                    options.locale === undefined
+                        ? undefined
+                        : ({ locale: options.locale } as Parameters<typeof route.post>[0])
+                )
             )
             output(
                 body,
@@ -656,7 +690,9 @@ ${structuredTextHelp}`
         .option('--cursor <cursor>', 'Next-page cursor')
         .option('--limit <n>', 'Page size', positiveInteger, 100)
         .option('--channel <id>', 'Channel identifier')
+        .option('--no-summary', 'Skip summary counts for this page')
         .option('--post <id>', 'Source post identifier')
+        .option('--campaign <id>', 'Campaign identifier')
         .option('--assignee <userId|me>', 'Only posts assigned to this member, or to you')
         .option('--tags <ids>', 'Comma-separated tag identifiers', commaSeparatedIds)
         .option('--from <epoch-ms>', 'Start of the schedule range', nonnegativeInteger)
@@ -673,21 +709,34 @@ ${structuredTextHelp}`
             ])
         )
         .addOption(
-            new Option('--state <state>', 'Only drafts, scheduled or published work').choices([
+            new Option('--state <state>', 'Filter by publication state').choices([
                 'draft',
+                'planned',
                 'scheduled',
                 'published',
+                'failed',
+                'ambiguous',
+                'cancelled',
             ])
         )
         .action(async (_options, command: Command) => {
             const options = command.optsWithGlobals<
                 Options & {
                     cursor?: string
-                    state?: 'draft' | 'scheduled' | 'published'
+                    state?:
+                        | 'draft'
+                        | 'planned'
+                        | 'scheduled'
+                        | 'published'
+                        | 'failed'
+                        | 'ambiguous'
+                        | 'cancelled'
                     limit: number
                     channel?: string
                     post?: string
+                    summary: boolean
                     assignee?: string
+                    campaign?: string
                     tags?: string[]
                     from?: number
                     to?: number
@@ -711,10 +760,12 @@ ${structuredTextHelp}`
                         channelId: options.channel,
                         postId: options.post,
                         assignee: options.assignee,
+                        campaignId: options.campaign,
                         tagIds: options.tags,
                         from: options.from,
                         to: options.to,
                         sort: options.sort,
+                        includeSummary: options.summary ? undefined : false,
                     },
                 })
             )
@@ -725,6 +776,7 @@ ${structuredTextHelp}`
         .addOption(
             new Option('--status <state>', 'Only publications in this state').choices([
                 'draft',
+                'planned',
                 'scheduled',
                 'ready',
                 'publishing',
@@ -1424,12 +1476,20 @@ ${structuredTextHelp}`
                 'Required when the verified outcome is published'
             ).conflicts('errorMessage')
         )
+        .option(
+            '--thread-message-position <n>',
+            'Position of the message in the thread, starting at zero',
+            nonnegativeInteger
+        )
+        .option('--external-cid <cid>', 'Content identifier of the verified thread message')
         .option('--external-url <url>', 'URL of the verified published content')
         .option('--error-message <text>', 'Required when the verified outcome is failed')
         .action(async (_options, command: Command) => {
             const options = command.optsWithGlobals<
                 PublicationOptions & {
                     resolution: 'published' | 'failed'
+                    threadMessagePosition?: number
+                    externalCid?: string
                     externalId?: string
                     externalUrl?: string
                     errorMessage?: string
@@ -1450,7 +1510,13 @@ ${structuredTextHelp}`
             const route = client.api
                 .projects({ projectId })
                 .publications({ publicationId: options.publication }).reconcile
-            const body = await result(route.post(input))
+            const body = await result(
+                route.post({
+                    ...input,
+                    threadMessagePosition: options.threadMessagePosition,
+                    externalCid: options.externalCid,
+                })
+            )
             output(body, `Publication reconciled as ${options.resolution}.`, options)
         })
 }

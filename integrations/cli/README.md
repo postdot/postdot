@@ -237,7 +237,12 @@ the publication and review the target before confirming a platform write.
 See the [CLI reference](https://postdot.app/docs/cli-reference/) for request IDs,
 quotes, project guidelines, Assistant memory and media retention.
 
-Use Studio for browser OAuth provider connections and audit log inspection.
+Run `postdot projects audit --limit 20` for the latest audit events. Use
+`postdot projects activity` to see who changed a post or channel.
+
+For a connection that needs browser approval, run
+`postdot channels connect-link --channel CHANNEL_ID` and give the link to the
+account owner. They approve access in their browser.
 For DEV Community, Telegram, Discord and custom HTTP connections, run
 `postdot publishers --help` and supply credentials via files or stdin.
 
@@ -356,17 +361,20 @@ postdot assistant conversation inbox --unread
 ```
 
 Commands cover `list`, `get`, `history`, `status`, `search`, `create`, `send`, `update`,
-`lifecycle`, `stop`, `decide`, `mentions`, `inbox`, `read-all` and `delete`. Destructive ones
-need `--confirm`. A key needs `conversation:read`, `conversation:write`,
-`conversation:manage` or `conversation:approve` for the matching command; a key limited to
-some projects uses the project-qualified route with `--project`.
+`lifecycle`, `stop`, `decide`, `join`, `leave`, `models`, `mentions`, `inbox`, `read`, `read-all`
+and `delete`. Use `read --conversation CONVERSATION_ID --position POSITION --confirm`
+to mark one mention as read. Use `read-all --confirm` for the whole inbox.
+
+A key needs `conversation:read`, `conversation:write`,
+`conversation:manage` or `conversation:approve` for the matching command. If the key covers
+only some projects, pass `--project` to `list` and `search`.
 
 ## Campaigns, feeds, archives, automations and budgets
 
 Marketing tools are opt-in per project. With them on (`postdot projects marketing set
 --enabled on --confirm`), `postdot projects campaigns list|create|update|delete` manages
 campaigns whose names feed `utm_campaign` at publish time, and `postdot projects utm-preview`
-previews a tracked link. `postdot feeds list|add|pause|resume|remove|items|switch` follows a
+previews a tracked link. `postdot feeds list|add|rename|pause|resume|remove|items|switch` follows a
 project's RSS and Atom feeds; new items become draft posts and nothing publishes on its own.
 `postdot exports list|start|get|download|import` exports a project as a zip archive or imports
 one as a new project.

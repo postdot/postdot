@@ -96,6 +96,22 @@ test('notifications unread lists what is still unread and nothing else', async (
     expect(run.requests).toEqual(['GET /api/notifications'])
     expect(run.output).toContain('Newsletter failed')
     expect(run.output).not.toContain('Blog live')
+    const json = await runAgainst(() => jsonResponse(page), ['notifications', 'unread', '--json'])
+    expect(JSON.parse(json.output)).toEqual({ ...page, notifications: [page.notifications[0]] })
+})
+
+test('notifications unread keeps the cursor on a page with no unread notices', async () => {
+    const empty = await runAgainst(
+        () => jsonResponse({ ...page, notifications: [page.notifications[1]] }),
+        ['notifications', 'unread']
+    )
+    expect(empty.output).toContain('cursor-2')
+    const next = await runAgainst(
+        () => jsonResponse(page),
+        ['notifications', 'unread', '--before', 'cursor-2']
+    )
+    expect(next.requests).toEqual(['GET /api/notifications?before=cursor-2'])
+    expect(next.output).toContain('Newsletter failed')
 })
 
 test('notifications read, archive and set-preference write through the CLI', async () => {

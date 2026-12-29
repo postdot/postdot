@@ -36,6 +36,13 @@ async function run(
     }
 }
 
+test('posts duplicate requests a localized copy title', async () => {
+    await run(['posts', 'duplicate', '--post', 'post', '--locale', 'ja'], (_, init) => {
+        expect(JSON.parse(String(init?.body))).toEqual({ locale: 'ja' })
+        return Response.json({ post: { id: 'copy' }, publications: [] })
+    })
+})
+
 test('posts delete moves a post to the trash with the reviewed published channels', async () => {
     const printed = await run(
         ['posts', 'delete', '--post', 'post', '--expected-published', 'first'],

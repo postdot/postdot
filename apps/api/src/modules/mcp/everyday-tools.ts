@@ -134,7 +134,7 @@ export const finderTools = [
         title: 'Run a tool',
         description:
             'Runs a tool find_tools gave, with the same rights and confirmations as a listed tool. ' +
-            'When its schema has confirm, ask the user first and put confirm:true in arguments.',
+            'When the tool requires confirmation, ask the user first and put confirm:true in arguments.',
         inputSchema: runInput,
         annotations: {
             title: 'Run a tool',

@@ -48,6 +48,7 @@ export const cliCoveredOperationIds: readonly string[] = [
     'assessPublicationDraftAdoption',
     'attachProjectChannel',
     'attachWorkspaceChannel',
+    'bootstrapInstance',
     'browserActivateTab',
     'browserBack',
     'browserCloseTab',
@@ -129,6 +130,7 @@ export const cliCoveredOperationIds: readonly string[] = [
     'createWorkspaceClient',
     'createWorkspaceInvitation',
     'createWorkspaceTeam',
+    'decideSharedAssistantEffect',
     'deleteAssistantConnection',
     'deleteAssistantMemory',
     'deleteChannelSet',
@@ -176,6 +178,7 @@ export const cliCoveredOperationIds: readonly string[] = [
     'getGifSettings',
     'getFacebookProviderAnalytics',
     'getHealth',
+    'getInstanceSetupStatus',
     'getInstagramProviderAnalytics',
     'getLabsSettings',
     'getLatestBlueskyProviderAnalytics',
@@ -194,6 +197,7 @@ export const cliCoveredOperationIds: readonly string[] = [
     'getProjectAnalytics',
     'getProjectChannelSharing',
     'getProjectGuidelineLimits',
+    'getProjectEngagement',
     'getProjectGuidelines',
     'getProjectLifecycleImpact',
     'getProjectLifecycleState',
@@ -421,6 +425,7 @@ export const cliCoveredOperationIds: readonly string[] = [
     'sendPublicationReply',
     'sendSharedAssistantMessage',
     'setChannelAssistantInstruction',
+    'setPersonalAccountLanguage',
     'setPersonalNotificationChannel',
     'setProjectChannelWebsite',
     'setProjectClient',
@@ -519,8 +524,6 @@ export const cliExcludedOperationIds: Readonly<Record<string, string>> = {
         'studio-only: the composer reads it to decide whether to offer its GIF tab.',
     searchGifs: 'studio-only: the GIF picker searches while a person types in the composer.',
     listTrendingGifs: 'studio-only: the GIF picker lists trending images while its panel is open.',
-    getProjectEngagement:
-        'studio-only: the Performance page reads it to draw its engagement charts, and the analytics reads already return the same readings one by one.',
     acceptAccessInvitation:
         'session-only: the invited person accepts in the browser where the link opened.',
     acceptWorkspaceInvitation:
@@ -529,7 +532,6 @@ export const cliExcludedOperationIds: Readonly<Record<string, string>> = {
         'session-only: the consent and device screens are answered by the signed-in person in a browser.',
     approveOAuthDeviceRequest:
         'session-only: the consent and device screens are answered by the signed-in person in a browser.',
-    bootstrapInstance: 'internal: the first-run setup form is served to a browser.',
     createComposerAssistProposal:
         'session-only: the Studio composer asks the configured model for a writing proposal while a person writes; the CLI has no open editor to propose into.',
     generateComposerAssistAltText:
@@ -565,8 +567,6 @@ export const cliExcludedOperationIds: Readonly<Record<string, string>> = {
         'session-only: the provider redirects the person’s browser back to this callback.',
     completeYouTubePublisherAuthorization:
         'session-only: the provider redirects the person’s browser back to this callback.',
-    decideSharedAssistantEffect:
-        'studio-only: the shared effect card is answered in the Studio conversation.',
     deleteApiAccountAvatar: 'studio-only: the account avatar is chosen and served in Studio.',
     deletePublicationComposerDraft:
         'studio-only: the composer keeps one unsaved draft per browser session.',
@@ -582,7 +582,6 @@ export const cliExcludedOperationIds: Readonly<Record<string, string>> = {
     getAgentOnboardingState: 'studio-only: onboarding progress and dismissals are Studio state.',
     getApiAccountAvatarsById: 'studio-only: the account avatar is chosen and served in Studio.',
     getIdentityImage: 'internal: binary image bytes, not a structured result.',
-    getInstanceSetupStatus: 'internal: the first-run setup form is served to a browser.',
     getOAuthConsentRequest:
         'session-only: the consent and device screens are answered by the signed-in person in a browser.',
     getOAuthDeviceRequest:
@@ -607,7 +606,6 @@ export const cliExcludedOperationIds: Readonly<Record<string, string>> = {
         'studio-only: onboarding progress and dismissals are Studio state.',
     setOnboardingChecklistDismissal:
         'studio-only: onboarding progress and dismissals are Studio state.',
-    setPersonalAccountLanguage: 'studio-only: the interface language is a Studio preference.',
     setProjectEmailAlerts: 'session-only: project email alerts stay a signed-in Studio preference.',
     startBlueskyPublisherConnection:
         'session-only: the connection begins as a browser redirect the person completes at the provider.',

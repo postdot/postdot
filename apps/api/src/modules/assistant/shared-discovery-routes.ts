@@ -221,6 +221,7 @@ export function registerSharedAssistantDiscoveryRoutes<
                 }),
                 response: {
                     200: Type.Object({ marked: Type.Integer({ minimum: 0 }) }),
+                    400: errorResponse,
                     401: errorResponse,
                     403: sharedForbidden,
                     503: errorResponse,
@@ -237,6 +238,14 @@ export function registerSharedAssistantDiscoveryRoutes<
                 const disabled = await gate()
                 if (disabled !== null) return status(403, disabled)
                 if (missing) return status(503, sharedUnavailable)
+                if ((body.conversationId === undefined) !== (body.position === undefined))
+                    return status(400, {
+                        error: {
+                            code: 'invalid_mention',
+                            message:
+                                'Send conversationId and position together for one mention, or omit both to mark all as read.',
+                        },
+                    })
                 const notice =
                     body.conversationId !== undefined && body.position !== undefined
                         ? { conversationId: body.conversationId, position: body.position }

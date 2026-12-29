@@ -32,11 +32,16 @@ export function registerChannelOperations(program: Command) {
             )
         )
         command.requiredOption('--channel <value>', 'Channel id')
+        command.option(
+            '--organization <id>',
+            'LinkedIn organization to connect instead of the member account'
+        )
         command.option('--handle <value>', 'Bluesky account handle')
         command.option('--instance-url <url>', 'Mastodon server address')
         command.option('--provider-application <value>', 'Saved provider application id')
         runOperation<{
             channel: string
+            organization?: string
             handle?: string
             instanceUrl?: string
             providerApplication?: string
@@ -45,6 +50,14 @@ export function registerChannelOperations(program: Command) {
                 .projects({ projectId })
                 .channels({ channelId: options.channel })
                 ['connection-links'].post({
+                    ...(options.organization === undefined
+                        ? {}
+                        : {
+                              destination: {
+                                  type: 'organization' as const,
+                                  id: options.organization,
+                              },
+                          }),
                     ...(options.handle === undefined ? {} : { handle: options.handle }),
                     ...(options.instanceUrl === undefined
                         ? {}

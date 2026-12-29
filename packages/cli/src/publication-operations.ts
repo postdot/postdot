@@ -112,8 +112,15 @@ export function registerPublicationOperations(program: Command) {
             commandAt(program, 'posts show', 'Read the current source post revision.')
         )
         command.requiredOption('--post <value>', 'Post id')
-        runOperation<{ post: string }>(command, 'project', ({ client, projectId, options }) =>
-            client.api.projects({ projectId }).posts({ postId: options.post }).get()
+        command.option('--include-publications', 'Include the publications of this post')
+        runOperation<{ post: string; includePublications?: boolean }>(
+            command,
+            'project',
+            ({ client, projectId, options }) =>
+                client.api
+                    .projects({ projectId })
+                    .posts({ postId: options.post })
+                    .get({ query: { includePublications: options.includePublications } })
         )
     }
     {
@@ -331,14 +338,20 @@ export function registerPublicationOperations(program: Command) {
             )
         )
         command.requiredOption('--publication <value>', 'Publication id')
-        runOperation<{ publication: string }>(
+        command.option('--locale <code>', 'Language of the copy marker in the title')
+        runOperation<{ publication: string; locale?: string }>(
             command,
             'project',
-            ({ client, projectId, options }) =>
-                client.api
+            ({ client, projectId, options }) => {
+                const route = client.api
                     .projects({ projectId })
-                    .publications({ publicationId: options.publication })
-                    .duplicate.post(undefined)
+                    .publications({ publicationId: options.publication }).duplicate
+                return route.post(
+                    options.locale === undefined
+                        ? undefined
+                        : ({ locale: options.locale } as Parameters<typeof route.post>[0])
+                )
+            }
         )
     }
     {

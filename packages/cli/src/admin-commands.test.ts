@@ -5,6 +5,7 @@ import { join } from 'node:path'
 
 import { completionCandidates } from './completion'
 import { mockCliApi } from './mock-cli-api'
+import { cliCoveredOperationIds } from './operation-parity'
 import { createProgram } from './program'
 
 function jsonResponse(body: unknown, status = 200) {
@@ -243,6 +244,9 @@ test('instance bootstrap reads secrets from files cleanly and sends X-Postdot-Bo
                         { from: 'user' }
                     )
                 )
+                expect(cliCoveredOperationIds).toEqual(
+                    expect.arrayContaining(['getInstanceSetupStatus', 'bootstrapInstance'])
+                )
                 expect(seen).toEqual([
                     {
                         path: '/api/instance/bootstrap',
@@ -334,6 +338,10 @@ test('admin commands operate access, api-keys, workspaces, and settings with Bea
                         },
                     })
                 }
+                if (request.method === 'GET' && url.pathname === '/api/workspaces') {
+                    expect(url.searchParams.get('includeArchived')).toBe('true')
+                    return jsonResponse({ workspaces: [] })
+                }
                 if (request.method === 'POST' && url.pathname === '/api/workspaces') {
                     return jsonResponse({ workspace: { id: 'ws-2', name: 'Ops' } }, 201)
                 }
@@ -361,6 +369,7 @@ test('admin commands operate access, api-keys, workspaces, and settings with Bea
                     'project:read,api_key:manage',
                     '--no-expiry',
                 ])
+                await run(['workspaces', 'list', '--include-archived'])
                 await run(['workspaces', 'create', '--name', 'Ops'])
                 await run([
                     'settings',
@@ -374,6 +383,7 @@ test('admin commands operate access, api-keys, workspaces, and settings with Bea
                     'GET /api/access',
                     'DELETE /api/access/invitations/inv-1',
                     'PATCH /api/api-keys/key-1',
+                    'GET /api/workspaces',
                     'POST /api/workspaces',
                     'POST /api/settings/recovery/resume',
                 ])

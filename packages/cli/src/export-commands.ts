@@ -59,8 +59,10 @@ export async function writeDownloadedArchive(
         await writeFile(path, bytes, { flag: options.force === true ? 'w' : 'wx' })
     } catch (error) {
         if ((error as NodeJS.ErrnoException).code === 'EEXIST')
-            throw new Error(
-                `Refusing to overwrite the existing file ${path}; pass --force to overwrite it.`
+            throw new CliError(
+                `Refusing to overwrite the existing file ${path}. Pass --force to overwrite it.`,
+                'invalid_input',
+                2
             )
         throw error
     }

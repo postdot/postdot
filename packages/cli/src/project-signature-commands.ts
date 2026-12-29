@@ -1,5 +1,7 @@
 import { type Command } from 'commander'
 
+import { CliError } from './errors'
+import { positiveInteger } from './input'
 import { commandAt, requireConfirmation, runOperation, useProject } from './operation-commands'
 
 type SignatureOptions = {
@@ -41,7 +43,7 @@ export function registerProjectSignatureCommands(program: Command) {
         .option('--default <boolean>', 'Whether this signature is the default', value => {
             if (value === 'true') return true
             if (value === 'false') return false
-            throw new Error('--default takes true or false')
+            throw new CliError('--default takes true or false', 'invalid_input', 2)
         })
     runOperation<SignatureOptions>(edit, 'project', ({ client, projectId, options }) =>
         client.api
@@ -57,11 +59,19 @@ export function registerProjectSignatureCommands(program: Command) {
     const remove = useProject(
         commandAt(program, 'projects signatures remove', 'Delete a project signature.')
     ).requiredOption('--id <id>', 'Signature identifier')
+    remove.option(
+        '--revision <number>',
+        'Delete only if this revision is still current',
+        positiveInteger
+    )
     requireConfirmation(remove)
-    runOperation<Pick<SignatureOptions, 'id'>>(
+    runOperation<{ id: string; revision?: number }>(
         remove,
         'project',
         ({ client, projectId, options }) =>
-            client.api.projects({ projectId }).signatures({ signatureId: options.id }).delete()
+            client.api
+                .projects({ projectId })
+                .signatures({ signatureId: options.id })
+                .delete(undefined, { query: { revision: options.revision } })
     )
 }

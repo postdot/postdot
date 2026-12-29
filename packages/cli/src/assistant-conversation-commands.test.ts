@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import { mockCliApi } from './mock-cli-api'
+import { cliCoveredOperationIds } from './operation-parity'
 import { createProgram } from './program'
 
 /**
@@ -46,12 +47,14 @@ const fixtures: readonly [readonly string[], string, Record<string, string>, unk
             'c1',
             '--revision',
             '3',
+            '--reasoning-level',
+            'default',
             '--project-ids',
             'p1,p2',
         ],
         'PATCH /api/assistant/shared/conversations/c1',
         {},
-        { revision: 3, projectIds: ['p1', 'p2'] },
+        { revision: 3, reasoningLevel: null, projectIds: ['p1', 'p2'] },
     ],
     [
         ['assistant', 'conversation', 'search', '--query', 'almanac', '--channel', 'ch-1'],
@@ -89,12 +92,20 @@ const fixtures: readonly [readonly string[], string, Record<string, string>, unk
             'conn-1',
             '--model',
             'm1',
+            '--reasoning-level',
+            'low',
             '--project-ids',
             'p1,p2',
         ],
         'POST /api/assistant/shared/conversations',
         {},
-        { title: 'Launch plan', connectionId: 'conn-1', model: 'm1', projectIds: ['p1', 'p2'] },
+        {
+            title: 'Launch plan',
+            connectionId: 'conn-1',
+            model: 'm1',
+            reasoningLevel: 'low',
+            projectIds: ['p1', 'p2'],
+        },
     ],
     [
         [
@@ -183,6 +194,8 @@ for (const [args, route, query, body] of fixtures) {
         expect(received[0]?.route).toBe(route)
         expect(Object.fromEntries(received[0]!.query)).toEqual(query)
         if (body !== null) expect(received[0]?.body).toEqual(body)
+        if (args[2] === 'decide')
+            expect(cliCoveredOperationIds).toContain('decideSharedAssistantEffect')
     })
 }
 

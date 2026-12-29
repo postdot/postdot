@@ -26,7 +26,7 @@ export interface McpToolEntry {
     readonly destructive?: boolean
     /** Override readOnlyHint for non-GET read-only operations such as live diagnostic probes. */
     readonly readOnly?: boolean
-    /** Body field → tool input name, for fields that would collide with a path parameter. */
+    /** Query or body field → tool input name, to avoid collisions with path parameters or confirm. */
     readonly rename?: Readonly<Record<string, string>>
 }
 
@@ -349,10 +349,11 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
     },
     {
         operationId: 'deleteSharedAssistantConversation',
+        rename: { confirm: 'confirmConversationId' },
         destructive: true,
         confirm: true,
         guidance:
-            'Permanently deletes an archived shared conversation, its search text and its notices.',
+            'Permanently deletes an archived shared conversation, its search text and its notices. Repeat conversationId in confirmConversationId.',
     },
     {
         operationId: 'listAssistantMemoryCounts',
@@ -1028,7 +1029,7 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
     {
         operationId: 'createPost',
         confirm: schedulesDelivery,
-        guidance: `Without automatic delivery or a time it only creates drafts. Pass confirm:true to schedule, or to publish at once with publishNow:true instead of scheduledAt. Set planned:true with scheduledAt to create a Planned publication that never publishes until confirmed. ${structuredText}`,
+        guidance: `Without automatic delivery or a time it only creates drafts. Pass confirm:true for automatic delivery, a scheduledAt time or immediate publication with publishNow:true. Set planned:true with scheduledAt to create a Planned publication that never publishes until confirmed. ${structuredText}`,
     },
     { operationId: 'savePostSource', guidance: structuredText },
     {
@@ -1463,6 +1464,7 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
     // Analytics
     ...providerAnalyticsReadTools,
     { operationId: 'getProjectAnalytics' },
+    { operationId: 'getProjectEngagement' },
     { operationId: 'getChannelBestTime' },
     {
         operationId: 'listProjectTopPublications',

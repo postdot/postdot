@@ -1,6 +1,6 @@
 import { type Command } from 'commander'
 
-import { commaSeparatedIds } from './input'
+import { commaSeparatedIds, positiveInteger } from './input'
 import { commandAt, requireConfirmation, runOperation, useProject } from './operation-commands'
 
 type SetOptions = {
@@ -56,8 +56,19 @@ export function registerProjectChannelSetCommands(program: Command) {
     const remove = useProject(
         commandAt(program, 'projects channel-sets remove', 'Delete a project channel set.')
     ).requiredOption('--id <id>', 'Set identifier')
+    remove.option(
+        '--revision <number>',
+        'Delete only if this revision is still current',
+        positiveInteger
+    )
     requireConfirmation(remove)
-    runOperation<Pick<SetOptions, 'id'>>(remove, 'project', ({ client, projectId, options }) =>
-        client.api.projects({ projectId })['channel-sets']({ setId: options.id }).delete()
+    runOperation<{ id: string; revision?: number }>(
+        remove,
+        'project',
+        ({ client, projectId, options }) =>
+            client.api
+                .projects({ projectId })
+                ['channel-sets']({ setId: options.id })
+                .delete(undefined, { query: { revision: options.revision } })
     )
 }

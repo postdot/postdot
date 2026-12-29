@@ -55,42 +55,45 @@ function csvResponse() {
     })
 }
 
-test('publications export-csv writes the document to stdout', async () => {
-    await withProfile(async ({ run }) => {
-        const { requests, fetcher } = serveCsv()
-        const write = spyOn(process.stdout, 'write').mockImplementation(() => true)
-        try {
-            await run([
-                'publications',
-                'export-csv',
-                '--status',
-                'published',
-                '--channel',
-                'channel-1',
-                '--from',
-                '2026-01-01',
-                '--to',
-                '2026-02-01T00:00:00Z',
-                '--limit',
-                '250',
-            ])
-            expect(requests).toHaveLength(1)
-            const url = new URL(requests[0]!)
-            expect(url.pathname).toBe('/api/projects/project/publications/export.csv')
-            expect(Object.fromEntries(url.searchParams)).toEqual({
-                status: 'published',
-                channelId: 'channel-1',
-                from: '2026-01-01',
-                to: '2026-02-01T00:00:00Z',
-                limit: '250',
-            })
-            expect(write.mock.calls.map(call => String(call[0])).join('')).toBe(csv)
-        } finally {
-            fetcher.mockRestore()
-            write.mockRestore()
-        }
-    })
-})
+test.each(['published', 'planned'])(
+    'publications export-csv writes %s rows to stdout',
+    async status => {
+        await withProfile(async ({ run }) => {
+            const { requests, fetcher } = serveCsv()
+            const write = spyOn(process.stdout, 'write').mockImplementation(() => true)
+            try {
+                await run([
+                    'publications',
+                    'export-csv',
+                    '--status',
+                    status,
+                    '--channel',
+                    'channel-1',
+                    '--from',
+                    '2026-01-01',
+                    '--to',
+                    '2026-02-01T00:00:00Z',
+                    '--limit',
+                    '250',
+                ])
+                expect(requests).toHaveLength(1)
+                const url = new URL(requests[0]!)
+                expect(url.pathname).toBe('/api/projects/project/publications/export.csv')
+                expect(Object.fromEntries(url.searchParams)).toEqual({
+                    status,
+                    channelId: 'channel-1',
+                    from: '2026-01-01',
+                    to: '2026-02-01T00:00:00Z',
+                    limit: '250',
+                })
+                expect(write.mock.calls.map(call => String(call[0])).join('')).toBe(csv)
+            } finally {
+                fetcher.mockRestore()
+                write.mockRestore()
+            }
+        })
+    }
+)
 
 test('publications export-csv --output writes the file and names the filename', async () => {
     await withProfile(async ({ directory, run }) => {

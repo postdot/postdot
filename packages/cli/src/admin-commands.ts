@@ -707,9 +707,14 @@ export function registerAdminCommands(program: Command) {
     workspaces
         .command('list')
         .description('List accessible workspaces.')
+        .option('--include-archived', 'Include archived workspaces')
         .action(async (_options, command: Command) => {
-            const options = command.optsWithGlobals<Options>()
-            const body = await result(connection(options).api.workspaces.get())
+            const options = command.optsWithGlobals<Options & { includeArchived?: boolean }>()
+            const body = await result(
+                connection(options).api.workspaces.get({
+                    query: { includeArchived: options.includeArchived },
+                })
+            )
             output(
                 body,
                 body.workspaces.map(w => `${w.id}\t${w.name}`).join('\n') || 'No workspaces.',
@@ -951,7 +956,7 @@ export function registerAdminCommands(program: Command) {
         .action(async (_options, command: Command) => {
             const options = command.optsWithGlobals<Options & { enabled: string; dsn?: string }>()
             if (options.enabled !== 'true' && options.enabled !== 'false')
-                throw new Error('--enabled must be true or false.')
+                throw new CliError('--enabled must be true or false.', 'invalid_input', 2)
             const body = await result(
                 connection(options).api.settings['error-reporting'].put({
                     enabled: options.enabled === 'true',
@@ -981,7 +986,7 @@ export function registerAdminCommands(program: Command) {
         .action(async (_options, command: Command) => {
             const options = command.optsWithGlobals<Options & { enabled: string }>()
             if (options.enabled !== 'true' && options.enabled !== 'false')
-                throw new Error('--enabled must be true or false.')
+                throw new CliError('--enabled must be true or false.', 'invalid_input', 2)
             const body = await result(
                 connection(options).api.settings['composer-assist'].put({
                     enabled: options.enabled === 'true',

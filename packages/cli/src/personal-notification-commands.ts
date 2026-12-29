@@ -135,10 +135,9 @@ const noticeState = (notice: InboxNotice) =>
 
 /** One line per notice, so a terminal reads like the Studio inbox panel. */
 function summarizeInbox(page: InboxPage, onlyUnread: boolean): string {
-    const notices = onlyUnread
-        ? page.notifications.filter(notice => notice.readAt === null && notice.archivedAt === null)
-        : page.notifications
-    if (notices.length === 0) return onlyUnread ? 'Nothing unread.' : 'No notices.'
+    const notices = page.notifications
+    if (notices.length === 0 && page.nextCursor === null)
+        return onlyUnread ? 'No unread notices on this page.' : 'No notices.'
     const header = `${page.notifications.length} notices, ${page.totalUnreadCount} unread in total.`
     const rows = notices.map(notice => {
         const time = new Date(notice.createdAt).toISOString().slice(0, 16).replace('T', ' ')
@@ -182,13 +181,20 @@ export function registerPersonalNotificationCommands(program: Command) {
 
     notifications
         .command('unread')
-        .description('Read only what is still unread in your inbox.')
+        .description('List unread notices on one inbox page.')
+        .option('--before <cursor>', 'Continue after the cursor the previous page returned')
         .option('--project <id>', 'Only notices about this project')
         .option('--limit <count>', 'Notices per page, 1 to 100', positiveInteger)
         .action(async (_local, command: Command) => {
             const options = command.optsWithGlobals<InboxOptions>()
             const page = await readInbox(options)
-            output(page, summarizeInbox(page, true), options)
+            const unread = {
+                ...page,
+                notifications: page.notifications.filter(
+                    notice => notice.readAt === null && notice.archivedAt === null
+                ),
+            }
+            output(unread, summarizeInbox(unread, true), options)
         })
 
     notifications
@@ -273,6 +279,19 @@ export function registerPersonalNotificationCommands(program: Command) {
                               .patch({ inAppEnabled: enabled })
                       )
             output(body, `${parsed} in the inbox is ${body.inAppEnabled ? 'on' : 'off'}.`, options)
+        })
+
+    notifications
+        .command('language <locale>')
+        .description('Set the language for personal alerts, or use default to reset it.')
+        .action(async (locale: string, _local, command: Command) => {
+            const options = command.optsWithGlobals<Options>()
+            const body = await result(
+                connection(options).api.user['notification-settings'].language.put({
+                    language: locale === 'default' ? null : locale,
+                })
+            )
+            output(body, body.language ?? 'Default', options)
         })
 
     notifications

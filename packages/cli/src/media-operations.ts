@@ -154,6 +154,7 @@ export function registerMediaOperations(program: Command) {
         command.option('--from <value>', 'From', nonnegativeInteger)
         command.option('--to <value>', 'To', nonnegativeInteger)
         command.option('--channel-id <value>', 'Channel id')
+        command.option('--campaign <id>', 'Campaign identifier')
         command.option('--provider <value>', 'Provider')
         command.addOption(
             new Option('--delivery-mode <value>', 'Delivery mode').choices(['manual', 'automatic'])
@@ -163,6 +164,7 @@ export function registerMediaOperations(program: Command) {
             from?: number
             to?: number
             channelId?: string
+            campaign?: string
             provider?: string
             deliveryMode?: 'manual' | 'automatic'
         }>(command, 'project', ({ client, projectId, options }) =>
@@ -172,6 +174,7 @@ export function registerMediaOperations(program: Command) {
                     from: options.from,
                     to: options.to,
                     channelId: options.channelId,
+                    campaignId: options.campaign,
                     provider: options.provider,
                     deliveryMode: options.deliveryMode,
                 },

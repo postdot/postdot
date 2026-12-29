@@ -1,5 +1,5 @@
 import { exportProjectPerformanceCsv } from '@postdot/client'
-import type { Command } from 'commander'
+import { Option, type Command } from 'commander'
 
 import { connection, output, positiveInteger, projectConnection, result } from './context'
 import type { Options } from './context'
@@ -23,7 +23,7 @@ type AnalyticsOptions = Options & {
     to?: number
     limit?: number
     bucketHours?: number
-    steps?: string
+    steps?: number[]
     enable?: boolean
     disable?: boolean
 }
@@ -81,6 +81,27 @@ export function registerAnalyticsCommands(program: Command) {
     const analytics = program
         .command('analytics')
         .description('Read Performance data: what worked, when, and across a workspace.')
+
+    analytics
+        .command('engagement')
+        .description('Read engagement totals and daily readings by channel.')
+        .option('--project <id>', 'Project identifier (or profile default)')
+        .option('--days <count>', 'Period length in days, 1 to 366', positiveInteger)
+        .option('--from <epoch-ms>', 'Period start in epoch milliseconds', nonnegativeInteger)
+        .option('--to <epoch-ms>', 'Period end in epoch milliseconds', nonnegativeInteger)
+        .option('--channel <id>', 'Only this channel')
+        .action(async (_local, command: Command) => {
+            const options = command.optsWithGlobals<AnalyticsOptions>()
+            const { client, projectId } = projectConnection(options)
+            const body = await result(
+                client.api
+                    .projects({ projectId })
+                    .analytics.engagement.get({
+                        query: { ...period(options), channelId: options.channel },
+                    })
+            )
+            output(body, JSON.stringify(body, null, 2), options)
+        })
 
     analytics
         .command('top-publications')
@@ -345,9 +366,11 @@ export function registerAnalyticsCommands(program: Command) {
     settings
         .command('set')
         .description('Turn collection on or off and set the ladder of hours after publish.')
-        .option('--enable', 'Turn scheduled collection on')
+        .addOption(new Option('--enable', 'Turn scheduled collection on').conflicts('disable'))
         .option('--disable', 'Turn scheduled collection off')
-        .option('--steps <hours>', 'Comma-separated hours after publish, 1 to 24 steps')
+        .option('--steps <hours>', 'Comma-separated hours after publish, 1 to 24 steps', value =>
+            value.split(',').map(step => positiveInteger(step.trim()))
+        )
         .addHelpText(
             'after',
             '\nExamples:\n  postdot analytics settings set --disable\n  postdot analytics settings set --enable --steps 1,6,24,72,168,720'
@@ -355,13 +378,7 @@ export function registerAnalyticsCommands(program: Command) {
         .action(async (_local, command: Command) => {
             const options = command.optsWithGlobals<AnalyticsOptions>()
             const client = connection(options)
-            const steps =
-                options.steps === undefined
-                    ? undefined
-                    : options.steps
-                          .split(',')
-                          .map(value => Number(value.trim()))
-                          .filter(value => Number.isInteger(value) && value >= 1)
+            const steps = options.steps
             const body = (await result(
                 client.api.settings.analytics.put({
                     ...(options.enable === true ? { enabled: true } : {}),
@@ -380,6 +397,7 @@ export function registerAnalyticsCommands(program: Command) {
 /** The CLI commands' choices, exported so the parity test names the same operations. */
 export const analyticsCommandOperationIds = [
     'getAnalyticsSettings',
+    'getProjectEngagement',
     'getChannelBestTimeMatrix',
     'getWorkspaceAnalytics',
     'listAnalyticsProviderMetrics',

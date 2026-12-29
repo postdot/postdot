@@ -1,7 +1,8 @@
 import type { Command } from 'commander'
 
-import { connection, output, positiveInteger, projectConnection, result } from './context'
+import { CliError, connection, output, positiveInteger, projectConnection, result } from './context'
 import type { Options } from './context'
+import { runOperation } from './operation-commands'
 
 /**
  * Feeds a project follows: RSS and Atom sources the server polls itself and turns
@@ -18,12 +19,12 @@ type FeedOptions = Options & {
     disable?: boolean
 }
 
-function state(options: FeedOptions): 'on' | 'off' | null {
+function state(options: FeedOptions): 'on' | 'off' {
     if (options.enable === true && options.disable === true)
-        throw new Error('Pass either --enable or --disable, not both')
+        throw new CliError('Pass either --enable or --disable, not both', 'invalid_input', 2)
     if (options.enable === true) return 'on'
     if (options.disable === true) return 'off'
-    return null
+    throw new CliError('Pass --enable or --disable.', 'invalid_input', 2)
 }
 
 function day(value: number): string {
@@ -115,6 +116,22 @@ export function registerFeedCommands(program: Command) {
             )
         })
 
+    const rename = feeds
+        .command('rename')
+        .description('Change the title of a feed.')
+        .option('--project <id>', 'Project identifier (or profile default)')
+        .requiredOption('--feed <id>', 'Feed identifier')
+        .requiredOption('--title <text>', 'New title, or an empty string to use the feed URL')
+    runOperation<{ feed: string; title: string }>(
+        rename,
+        'project',
+        ({ client, projectId, options }) =>
+            client.api
+                .projects({ projectId })
+                .feeds({ feedId: options.feed })
+                .patch({ title: options.title.trim() || null })
+    )
+
     feeds
         .command('pause')
         .description('Pause one feed; stored items and drafts stay.')
@@ -201,9 +218,8 @@ export function registerFeedCommands(program: Command) {
         )
         .action(async (_local, command: Command) => {
             const options = command.optsWithGlobals<FeedOptions>()
-            const { client, projectId } = projectConnection(options)
             const wanted = state(options)
-            if (wanted === null) throw new Error('Pass --enable or --disable')
+            const { client, projectId } = projectConnection(options)
             const body = (await result(
                 client.api.projects({ projectId }).feeds.settings.put({ enabled: wanted === 'on' })
             )) as { readonly enabled: boolean }
@@ -237,9 +253,8 @@ export function registerFeedCommands(program: Command) {
         )
         .action(async (_local, command: Command) => {
             const options = command.optsWithGlobals<FeedOptions>()
-            const client = connection(options)
             const wanted = state(options)
-            if (wanted === null) throw new Error('Pass --enable or --disable')
+            const client = connection(options)
             const body = (await result(
                 client.api.settings.feeds.put({ enabled: wanted === 'on' })
             )) as { readonly enabled: boolean }

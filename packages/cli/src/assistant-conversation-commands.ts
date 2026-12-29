@@ -1,5 +1,6 @@
 import { Option, type Command } from 'commander'
 
+import { positiveInteger } from './input'
 import { commandAt, requireConfirmation, runOperation } from './operation-commands'
 
 /**
@@ -136,6 +137,7 @@ export function registerAssistantConversationCommands(program: Command) {
         .addOption(
             new Option('--model <model>', 'Model identifier (default: installation default)')
         )
+        .option('--reasoning-level <level>', 'Reasoning level supported by the model')
         .addOption(new Option('--project <id>', 'One project to share with'))
         .addOption(new Option('--channel <id>', 'Channel of --project to share with'))
         .addOption(new Option('--project-ids <ids>', 'Comma-separated projects to share with'))
@@ -144,6 +146,7 @@ export function registerAssistantConversationCommands(program: Command) {
         title: string
         connection?: string
         model?: string
+        reasoningLevel?: string
         project?: string
         channel?: string
         projectIds?: string
@@ -152,6 +155,7 @@ export function registerAssistantConversationCommands(program: Command) {
             title: options.title,
             ...(options.connection === undefined ? {} : { connectionId: options.connection }),
             ...(options.model === undefined ? {} : { model: options.model }),
+            reasoningLevel: options.reasoningLevel === 'default' ? null : options.reasoningLevel,
             ...(options.project === undefined ? {} : { projectId: options.project }),
             ...(options.channel === undefined ? {} : { channelId: options.channel }),
             ...(options.projectIds === undefined
@@ -193,6 +197,7 @@ export function registerAssistantConversationCommands(program: Command) {
         .addOption(
             new Option('--revision <n>', 'Current revision').argParser(Number).makeOptionMandatory()
         )
+        .option('--reasoning-level <level>', 'Model reasoning level, or default to reset it')
         .addOption(new Option('--title <title>', 'New title'))
         .addOption(new Option('--connection <id>', 'Assistant connection identifier'))
         .addOption(new Option('--model <model>', 'Model identifier'))
@@ -209,6 +214,7 @@ export function registerAssistantConversationCommands(program: Command) {
         title?: string
         connection?: string
         model?: string
+        reasoningLevel?: string
         project?: string
         channel?: string
         projectIds?: string
@@ -219,6 +225,7 @@ export function registerAssistantConversationCommands(program: Command) {
             ...(options.title === undefined ? {} : { title: options.title }),
             ...(options.connection === undefined ? {} : { connectionId: options.connection }),
             ...(options.model === undefined ? {} : { model: options.model }),
+            reasoningLevel: options.reasoningLevel === 'default' ? null : options.reasoningLevel,
             ...(options.project === undefined ? {} : { projectId: options.project }),
             ...(options.channel === undefined ? {} : { channelId: options.channel }),
             ...(options.projectIds === undefined
@@ -370,6 +377,19 @@ export function registerAssistantConversationCommands(program: Command) {
         })
     )
 
+    const read = commandAt(program, 'assistant conversation read', 'Mark one mention as read.')
+        .requiredOption('--conversation <id>', 'Conversation identifier')
+        .requiredOption('--position <n>', 'Position of the mention', positiveInteger)
+    requireConfirmation(read)
+    runOperation<{ conversation: string; position: number }>(
+        read,
+        'instance',
+        ({ client, options }) =>
+            client.api.assistant.shared.inbox.read.post({
+                conversationId: options.conversation,
+                position: options.position,
+            })
+    )
     const readAll = commandAt(
         program,
         'assistant conversation read-all',

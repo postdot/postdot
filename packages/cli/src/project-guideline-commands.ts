@@ -1,6 +1,6 @@
 import { Option, type Command } from 'commander'
 
-import { commaSeparatedIds } from './input'
+import { commaSeparatedIds, positiveInteger } from './input'
 import { commandAt, requireConfirmation, runOperation, useProject } from './operation-commands'
 
 const topics = [
@@ -29,8 +29,11 @@ export function registerProjectGuidelineCommands(program: Command) {
     const list = useProject(
         commandAt(program, 'projects guidelines list', 'Read the project guidelines.')
     )
-    runOperation(list, 'project', ({ client, projectId }) =>
-        client.api.projects({ projectId }).guidelines.get()
+    list.option('--conversation <id>', 'Only guidelines recorded in this conversation')
+    runOperation<{ conversation?: string }>(list, 'project', ({ client, projectId, options }) =>
+        client.api
+            .projects({ projectId })
+            .guidelines.get({ query: { conversationId: options.conversation } })
     )
 
     const add = useProject(
@@ -75,19 +78,30 @@ export function registerProjectGuidelineCommands(program: Command) {
                 ...(options.statement === undefined ? {} : { statement: options.statement }),
                 ...(options.channels === undefined
                     ? {}
-                    : { channelIds: commaSeparatedIds(options.channels) }),
+                    : {
+                          channelIds:
+                              options.channels === '' ? null : commaSeparatedIds(options.channels),
+                      }),
             })
     )
 
     const remove = useProject(
         commandAt(program, 'projects guidelines remove', 'Delete a project guideline.')
     ).requiredOption('--id <id>', 'Guideline identifier')
+    remove.option(
+        '--revision <number>',
+        'Delete only if this revision is still current',
+        positiveInteger
+    )
     requireConfirmation(remove)
-    runOperation<Pick<GuidelineOptions, 'id'>>(
+    runOperation<{ id: string; revision?: number }>(
         remove,
         'project',
         ({ client, projectId, options }) =>
-            client.api.projects({ projectId }).guidelines({ guidelineId: options.id }).delete()
+            client.api
+                .projects({ projectId })
+                .guidelines({ guidelineId: options.id })
+                .delete(undefined, { query: { revision: options.revision } })
     )
 
     const getLimits = commandAt(
