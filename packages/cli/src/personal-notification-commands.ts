@@ -287,7 +287,7 @@ export function registerPersonalNotificationCommands(program: Command) {
         .action(async (locale: string, _local, command: Command) => {
             const options = command.optsWithGlobals<Options>()
             const body = await result(
-                connection(options).api.user['notification-settings'].language.put({
+                connection(options).api.user['notification-settings'].language.patch({
                     language: locale === 'default' ? null : locale,
                 })
             )

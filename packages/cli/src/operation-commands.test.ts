@@ -21,13 +21,13 @@ const fixtures = [
     ],
     [
         ['notifications', 'language', 'default'],
-        'PUT /api/user/notification-settings/language',
+        'PATCH /api/user/notification-settings/language',
         {},
         { language: null },
     ],
     [
         ['notifications', 'language', 'fr'],
-        'PUT /api/user/notification-settings/language',
+        'PATCH /api/user/notification-settings/language',
         {},
         { language: 'fr' },
     ],
