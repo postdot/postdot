@@ -77,6 +77,8 @@ export {
 } from './remote-edit'
 
 export * from './quote-target'
+export * from './media-rules'
+export * from './ai-label'
 export type { RemotePinOutcome } from './remote-pin'
 export * from './pin-protocol'
 export * from './labs'

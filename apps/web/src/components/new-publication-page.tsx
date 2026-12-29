@@ -90,6 +90,7 @@ import {
 } from '@/lib/publication-composer-context'
 import {
     clearPublicationRecovery,
+    hasChannelDraftContent,
     hasRecoverablePublicationContent,
     readPublicationRecovery,
     recoveredComposerContent,
@@ -145,13 +146,15 @@ export function NewPublicationPage({
         onCreateChannel,
         onCreateProjectTag,
         onPublicationTargetsChange,
-        pending,
+        pending: composerPending,
         postContent,
         postTitle,
         publicationTagIds,
         publicationTargets,
         sourceMedia,
     } = usePublicationComposer()
+    const [savingIdea, setSavingIdea] = useState(false)
+    const pending = composerPending || savingIdea
     const tagCatalogQuery = useProjectTagCatalog(project.id)
     const activeProjectTags = tagCatalogQuery.data?.tags.filter(tag => tag.state === 'active') ?? []
     const pickerTags = tagCatalogQuery.data?.tags ?? activeProjectTags
@@ -183,6 +186,7 @@ export function NewPublicationPage({
     const {
         defaultDeliveryMode,
         defaultScheduledAt,
+        publishNow,
         customizedTargetIds,
         customizedContentTargetIds,
         activePublicationTabId,
@@ -206,26 +210,6 @@ export function NewPublicationPage({
     const channelSets = channelSetsQuery.data?.channelSets
     const signatures = signaturesQuery.data?.signatures
     const defaultSignature = signatures?.find(signature => signature.isDefault)?.text
-    // A new post starts with the default signature already in the text, so the preview and
-    // the character counts are true and the person can edit it. Once per page visit, and
-    // only while the composition is still pristine: recovered or typed text always wins.
-    const defaultSignatureApplied = useRef(false)
-    useEffect(() => {
-        if (defaultSignatureApplied.current || defaultSignature === undefined) return
-        if (recovery !== null) return
-        defaultSignatureApplied.current = true
-        if (postContent !== '' || postTitle !== '' || sourceMedia.length > 0) return
-        if (publicationTargets.some(target => target.content !== '')) return
-        composition.onPostContentChange(defaultSignature)
-    }, [
-        defaultSignature,
-        recovery,
-        postContent,
-        postTitle,
-        sourceMedia,
-        publicationTargets,
-        composition,
-    ])
     const [serverDraft, setServerDraft] = useState<PublicationComposerDraft | null>(null)
     // Ready is keyed by project and person: the first read for a key shows the loading shape,
     // and a background refetch of a key that already landed never brings it back, so input
@@ -233,6 +217,24 @@ export function NewPublicationPage({
     const [readyServerDraftKey, setReadyServerDraftKey] = useState<string | null>(null)
     const readyServerDraftKeyRef = useRef<string | null>(null)
     const serverDraftReady = serverDraftReadyFor(readyServerDraftKey, project.id, userId)
+    // A new post starts with the default signature already in the text, so the preview and
+    // the character counts are true and the person can edit it. Once per page visit, and
+    // only while the composition is still pristine: recovered or typed text always wins.
+    const defaultSignatureApplied = useRef(false)
+    useEffect(() => {
+        if (defaultSignatureApplied.current || defaultSignature === undefined) return
+        if (!serverDraftReady || recovery !== null) return
+        defaultSignatureApplied.current = true
+        if (hasCurrentComposerContent || postContent !== '') return
+        composition.onPostContentChange(defaultSignature)
+    }, [
+        defaultSignature,
+        recovery,
+        postContent,
+        hasCurrentComposerContent,
+        serverDraftReady,
+        composition,
+    ])
     const [serverDraftLoadFailed, setServerDraftLoadFailed] = useState(false)
     const [serverDraftLoadAttempt, setServerDraftLoadAttempt] = useState(0)
     const [discardingRecovery, setDiscardingRecovery] = useState(false)
@@ -401,12 +403,25 @@ export function NewPublicationPage({
             mediaPreparationPendingRef.current
         )
             return
+        if (savingIdea) return
+        if (action === 'idea') setSavingIdea(true)
+        try {
+            await finishComposition(event, action, accessEpoch)
+        } finally {
+            if (action === 'idea') setSavingIdea(false)
+        }
+    }
+
+    async function finishComposition(
+        event: FormEvent<HTMLFormElement>,
+        action: ComposerAction,
+        accessEpoch: number
+    ) {
         if (autosaveTimer.current !== undefined) clearTimeout(autosaveTimer.current)
         await autosaveQueue.current.catch(() => undefined)
         if (!access.isCurrent(accessEpoch) || !access.canWrite()) return
 
-        // Saving as an idea captures the same source content without channels or a
-        // date; the autosave draft is discarded because the idea now holds the text.
+        // An idea keeps only the shared content. Channel versions still need the draft.
         if (action === 'idea') {
             try {
                 await api.createIdea(project.id, {
@@ -428,8 +443,14 @@ export function NewPublicationPage({
                 return
             }
             if (!access.isCurrent(accessEpoch)) return
-            clearPublicationRecovery(project.id, userId)
-            await discardServerDraft()
+            if (hasChannelDraftContent(publicationTargets)) {
+                const content = composerDraftContent()
+                if (!composerContentsEqual(content, serverDraftRef.current?.content))
+                    await enqueueAutosave(content)
+            } else {
+                clearPublicationRecovery(project.id, userId)
+                await discardServerDraft()
+            }
             await navigate({
                 to: '/dashboard/projects/$projectId/ideas',
                 params: { projectId: project.id },
@@ -673,6 +694,7 @@ export function NewPublicationPage({
             customizedTargetIds: [...customizedTargetIds],
             defaultDeliveryMode,
             defaultScheduledAt,
+            ...(publishNow ? { publishNow: true } : {}),
             postContent,
             postTitle,
             publicationTagIds: [...publicationTagIds],
@@ -983,6 +1005,7 @@ export function NewPublicationPage({
         customizedTargetIds,
         defaultDeliveryMode,
         defaultScheduledAt,
+        publishNow,
         hasCurrentComposerContent,
         postContent,
         postTitle,
@@ -1013,6 +1036,7 @@ export function NewPublicationPage({
             customizedTargetIds,
             defaultDeliveryMode,
             defaultScheduledAt,
+            ...(publishNow ? { publishNow: true } : {}),
             postContent,
             postTitle,
             publicationTagIds,
@@ -1027,6 +1051,7 @@ export function NewPublicationPage({
         customizedTargetIds,
         defaultDeliveryMode,
         defaultScheduledAt,
+        publishNow,
         postContent,
         postTitle,
         project.id,

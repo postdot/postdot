@@ -29,10 +29,11 @@ import type { MessageKey } from '../lib/i18n'
 import { formatList } from '../lib/list-format'
 import type { PostRow } from '../lib/post-rows'
 import { isQueryCanceled, queryCache, queryKeys } from '../lib/query-cache'
-import { dayKey, groupQueue, mergePage, tomorrowDayKey } from '../lib/queue'
+import { dayKey, mergePage, tomorrowDayKey } from '../lib/queue'
 import {
     flattenQueue,
     flattenSortedQueue,
+    groupQueueForView,
     queueFilterCounts,
     queueRowType,
     type QueueFilter,
@@ -44,6 +45,7 @@ import {
     buildQueueFilterMenu,
     clearQueueRefinements,
     DEFAULT_QUEUE_FILTERS,
+    defaultQueueSort,
     hasQueueNarrowingFilters,
     hasQueueRefinements,
     queueFilterSummary,
@@ -167,7 +169,7 @@ function FilterTab({
 }
 
 export function QueueScreen({
-    filter: initialFilter = 'all',
+    filter: initialFilter,
 }: {
     readonly filter?: QueueFilter | undefined
 }) {
@@ -203,7 +205,8 @@ export function QueueScreen({
     const filter = filterState.tab
     const setFilter = useCallback(
         (tab: QueueFilter) => {
-            updateFilters({ ...filterState, tab })
+            if (tab !== filterState.tab)
+                updateFilters({ ...filterState, tab, sort: defaultQueueSort(tab) })
         },
         [filterState, updateFilters]
     )
@@ -324,8 +327,11 @@ export function QueueScreen({
     }, [client, projectId, queryKey, serverParams, queue.data, mutate, expireSession])
 
     const groups = useMemo(
-        () => (items === null ? null : groupQueue(items, Date.now(), projectTimeZone)),
-        [items, projectTimeZone]
+        () =>
+            items === null
+                ? null
+                : groupQueueForView(items, Date.now(), projectTimeZone, filterState.view),
+        [items, projectTimeZone, filterState.view]
     )
     const counts = useMemo(
         () =>

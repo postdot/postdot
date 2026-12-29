@@ -182,6 +182,8 @@ export interface PublicationRemoteRemoval {
 }
 
 export interface PublicationEditorState {
+    /** The text as it was last changed on the network, when it was. */
+    readonly remoteEditContent?: { readonly text?: string }
     readonly publication: {
         readonly id: string
         readonly state: PublicationState
@@ -487,6 +489,8 @@ export interface MediaAsset {
     readonly failureMessage: string | null
     /** The editor's document, for a picture made or changed there. */
     readonly editorState: string | null
+    /** `ai` when Postdot generated the file. */
+    readonly generationKind?: 'ai' | null
 }
 
 export interface MediaRepresentation {
@@ -1383,7 +1387,8 @@ export function exportProjectPerformanceCsv(
         readonly to?: number
         readonly channelId?: string
         readonly tagIds?: string[]
-    }
+    },
+    signal?: AbortSignal
 ): Promise<{
     readonly data: { readonly csv: string; readonly filename: string } | null
     readonly error: unknown

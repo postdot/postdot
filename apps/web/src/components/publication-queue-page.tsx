@@ -219,21 +219,21 @@ export function PublicationQueuePage({
     const openPostCancellation = useCallback(
         async (postId: string, visible: readonly PublicationSummary[]) => {
             clearError()
-            setPostToCancel({ postId, publications: visible, complete: false })
+            // The same post can be reopened before this lookup finishes.
+            const opening = { postId, publications: visible, complete: false }
+            setPostToCancel(opening)
             try {
                 const scheduled = (await loadPostPublications(project.id, postId)).filter(
                     publication => publication.state === 'scheduled'
                 )
                 setPostToCancel(current =>
-                    current?.postId === postId
+                    current === opening
                         ? { postId, publications: scheduled, complete: true }
                         : current
                 )
             } catch (error) {
                 setPostToCancel(current =>
-                    current?.postId === postId
-                        ? { ...current, error: formatApiError(error) }
-                        : current
+                    current === opening ? { ...current, error: formatApiError(error) } : current
                 )
             }
         },

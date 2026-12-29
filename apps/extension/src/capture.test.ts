@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 
 import { captureText, pageCapture, webAddress } from './capture'
-import { pictureFromPage } from './pictures'
+import { pictureFromPage, readPictureInPage } from './pictures'
 
 const page = (raw: unknown) => pageCapture(raw)
 const bread = { title: 'Bread at home', address: 'https://blog.example/bread' }
@@ -42,7 +42,23 @@ test('a selection says more than the title, and always comes with its address', 
 })
 
 test('only the bytes of a picture come back from a page', () => {
-    expect(pictureFromPage('data:image/png;base64,AAAA')?.type).toBe('image/png')
+    expect(pictureFromPage('data:image/png;base64,AAAA')).toBeNull()
     for (const value of [null, {}, 'data:text/html;base64,AAAA', 'https://blog.example/a.png'])
         expect(pictureFromPage(value)).toBeNull()
+})
+
+test('a picture served as binary data keeps the original bytes and gets its actual type', async () => {
+    const png =
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='
+    expect(pictureFromPage(`data:image/png;base64,${png}`)?.type).toBe('image/png')
+    const picture = pictureFromPage(`data:application/octet-stream;base64,${png}`)
+    expect(picture?.type).toBe('image/png')
+    expect(await picture?.bytes()).toEqual(new Uint8Array(Buffer.from(png, 'base64')))
+    expect(pictureFromPage('data:application/octet-stream;base64,AAAA')).toBeNull()
+})
+
+test('the page distinguishes an oversized picture from a blocked read', async () => {
+    expect(await readPictureInPage('data:image/png;base64,AAAA', 2)).toBe('size')
+    expect(await readPictureInPage('data:text/html,login', 100)).toBe('type')
+    expect(await readPictureInPage('invalid address', 100)).toBeNull()
 })

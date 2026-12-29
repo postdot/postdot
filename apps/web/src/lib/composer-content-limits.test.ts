@@ -166,3 +166,32 @@ test('reads character limits from a channel profile rather than from a guess', (
     expect(getComposerTextFields(null).body).toBeNull()
     expect(constraint('mastodon', 'Mastodon', { body: 500 }).fields.body?.field.maxLength).toBe(500)
 })
+
+test('shared text and channel versions use the weighted X limit before scheduling', async () => {
+    const { xChannelProfile } = await import('@postdot/x')
+    const channel = channelTextConstraint({ id: 'updates', name: 'Updates' }, xChannelProfile, [])
+    const body = channel.fields.body!
+    const sample = '👩‍💻中文 مرحبا @team https://example.com/a-long-path-to-a-page'
+    expect(strictestTextMeasure(countComposerText(sample, body), body)).toEqual({
+        count: 42,
+        limit: 280,
+    })
+    for (const customized of [true, false]) {
+        const long = '中'.repeat(141)
+        expect(
+            findContentLimitBreach({
+                postContent: customized ? 'Short' : long,
+                postTitle: '',
+                targets: [
+                    {
+                        targetId: 'v',
+                        channelId: channel.channelId,
+                        content: customized ? long : '',
+                        customized,
+                    },
+                ],
+                constraints: new Map([[channel.channelId, channel]]),
+            })
+        ).toEqual({ channelName: 'Updates', field: 'body', count: 282, limit: 280 })
+    }
+})

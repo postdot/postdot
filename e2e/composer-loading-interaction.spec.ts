@@ -269,3 +269,56 @@ test.describe('phone 390x844 touch', () => {
         }
     })
 })
+
+test('existing post: each tab recovers its own unsaved text after a refresh', async ({
+    page,
+    context,
+}) => {
+    const { projectId, postId, body } = await setupPost(page)
+    const url = `/dashboard/projects/${projectId}/posts/${postId}`
+    const other = await context.newPage()
+    const composition = (url: URL) =>
+        url.pathname === `/api/projects/${projectId}/posts/${postId}/composition`
+    await context.route(composition, route => route.abort())
+    for (const tab of [page, other]) {
+        await tab.goto(url)
+        await expect(newEditor(tab)).toHaveText(body)
+    }
+    for (const [tab, text] of [
+        [page, 'First tab edits'],
+        [other, 'Second tab edits'],
+    ] as const) {
+        const failed = tab.waitForEvent('requestfailed', request =>
+            composition(new URL(request.url()))
+        )
+        await newEditor(tab).fill(text)
+        await failed
+    }
+    await page.reload()
+    await expect(newEditor(page)).toHaveText('First tab edits')
+    await other.reload()
+    await expect(newEditor(other)).toHaveText('Second tab edits')
+})
+
+test('saving as an idea prevents typing into the draft it is about to clear', async ({ page }) => {
+    const { projectId } = await setupPost(page)
+    const idea = (url: URL) => url.pathname === `/api/projects/${projectId}/ideas`
+    const writes = await holdReads(page, idea, 'POST')
+    try {
+        await page.goto(`/dashboard/projects/${projectId}/publications/new`)
+        await newEditor(page).fill('Idea in progress')
+        await page.getByRole('button', { name: en.composer_more_actions_label }).click()
+        const sent = page.waitForRequest(
+            request => idea(new URL(request.url())) && request.method() === 'POST'
+        )
+        await page
+            .getByRole('menuitem', { name: new RegExp(en.composer_save_as_idea_label) })
+            .click()
+        await sent
+        await expect(newEditor(page)).not.toBeEditable()
+        writes.release()
+        await expect(page).toHaveURL(/\/ideas$/)
+    } finally {
+        await writes.stop()
+    }
+})

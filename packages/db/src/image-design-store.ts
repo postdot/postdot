@@ -76,8 +76,10 @@ export function createImageDesignStore({ sql }: DatabaseHandle) {
         'insert into image_design_media (design_id, project_id, asset_id) values (?1, ?2, ?3)'
     )
     const usable = sql.statement<{ readonly id: string }, [string, string]>(
-        `select id from media_assets where project_id = ?1 and id = ?2
-         and state not in ('deletion_requested', 'deleted')`
+        `select a.id from media_assets a
+         join media_representations r on r.project_id = a.project_id and r.asset_id = a.id
+         where a.project_id = ?1 and a.id = ?2 and a.state = 'ready' and a.archived_at is null
+           and r.kind = 'original' and r.state = 'ready' and r.family = 'image'`
     )
     const setPreview = sql.statement<void, [string, string, string, number]>(
         'update image_designs set preview = ?3 where project_id = ?1 and id = ?2 and revision = ?4'

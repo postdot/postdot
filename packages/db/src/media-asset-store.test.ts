@@ -862,6 +862,18 @@ describe('project media lifecycle', () => {
             if (uploaded.kind !== 'uploaded') return
             expect(uploaded.reservation.asset.state).toBe('stored')
 
+            // Losing the upload response must not strand the intent or replace its bytes.
+            const retry = await media.upload({
+                projectId,
+                subjectId,
+                intentId: uploaded.reservation.intent.id,
+                source: streamOf(createPng(8, 6)),
+            })
+            expect(retry).toMatchObject({
+                kind: 'uploaded',
+                reservation: { asset: { id: uploaded.reservation.asset.id } },
+            })
+
             const finalized = await media.finalizeUpload({
                 projectId,
                 subjectId,
@@ -1841,6 +1853,36 @@ describe('upload metadata stripping', () => {
         })
     })
 
+    it('keeps PNG frames when the animation starts past the inspection window', async () => {
+        await withFixture(async ({ database, store, projectId, subjectId }) => {
+            const media = createMediaAssetStore(database, store, {
+                inspectionLimits: { maxHeaderBytes: 33, maxPixels: 100 },
+            })
+            // Two frames, red then green. The EXIF orientation comes before the animation control.
+            const bytes = Buffer.from(
+                'iVBORw0KGgoAAAANSUhEUgAAAAMAAAACCAIAAAASFvFNAAAAGmVYSWZJSSoACAAAAAEAEgEDAAEAAAAGAAAAAAAAALdIESkAAAAIYWNUTAAAAAIAAAAA842TcAAAABpmY1RMAAAAAAAAAAMAAAACAAAAAAAAAAAAAQACAAAxpQ3gAAAAEElEQVR4nGP4z8AAQQxwFgBB0gX7h/C5SAAAABpmY1RMAAAAAQAAAAMAAAACAAAAAAAAAAAAAQACAACq1uc0AAAAE2ZkQVQAAAACeJxjYPjPAEVwFgA72AX7fXEOPAAAAABJRU5ErkJggg==',
+                'base64'
+            )
+            const reservation = (await media.reserveUpload({
+                projectId,
+                subjectId,
+                originalFilename: 'frames.png',
+            }))!
+            const target = { projectId, subjectId, intentId: reservation.intent.id }
+            await media.upload({ ...target, source: streamOf(bytes) })
+            const result = await media.finalizeUpload(target)
+            expect(result.kind).toBe('ready')
+            if (result.kind !== 'ready') return
+            const original = result.reservation.representation
+            expect(original.isAnimated).toBe(true)
+            const stored = await storedOriginal(store, original)
+            // Only the EXIF chunk between the header and animation should be gone.
+            expect(stored).toEqual(
+                new Uint8Array(Buffer.concat([bytes.subarray(0, 33), bytes.subarray(71)]))
+            )
+        })
+    })
+
     it('strips an animated WebP losslessly, keeping its frames', async () => {
         await withFixture(async ({ media, store, projectId, subjectId }) => {
             const bytes = await animatedWebpWithGps()
@@ -1928,6 +1970,28 @@ describe('upload metadata stripping', () => {
             }
         )
     })
+})
+
+it('only accepts finished pictures as image layers, even for videos with thumbnails', async () => {
+    await withFixture(
+        async ({ database, media, projectId, subjectId }) => {
+            const designs = createImageDesignStore(database)
+            const reservation = (await media.reserveUpload({
+                projectId,
+                subjectId,
+                originalFilename: 'clip.mp4',
+            }))!
+            const ids = [reservation.asset.id]
+            expect(await designs.usableAssets(projectId, ids)).toEqual(new Set())
+            const target = { projectId, subjectId, intentId: reservation.intent.id }
+            const file = Bun.file(new URL('./fixtures/video-h264.mp4', import.meta.url))
+            await media.upload({ ...target, source: file.stream() })
+            expect((await media.finalizeUpload(target)).kind).toBe('ready')
+            expect(await media.generateVideoPreviews(projectId, reservation.asset.id)).toBe(true)
+            expect(await designs.usableAssets(projectId, ids)).toEqual(new Set())
+        },
+        { videoPoster: async () => new Blob([createPng()]) }
+    )
 })
 
 it('keeps a picture that a design still draws, and names the design', async () => {

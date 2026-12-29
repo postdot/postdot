@@ -16,6 +16,8 @@ export interface QuoteResolutionContext {
  * and `available` reports whether the connected server accepts quotes at all.
  */
 export interface ProviderQuotePolicy {
+    /** The execution revisions that quote, when more than the current one does. */
+    readonly revisions?: readonly string[]
     readonly check: (content: Content, hasMedia: boolean) => void
     readonly resolve: (value: unknown, context: QuoteResolutionContext) => Promise<unknown>
     readonly available?: (context: QuoteResolutionContext) => Promise<boolean>

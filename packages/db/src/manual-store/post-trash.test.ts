@@ -428,6 +428,16 @@ describe('post trash', () => {
                 ],
             })
 
+            const latest = async () =>
+                (
+                    await providerAnalytics.listLatestContentObservations({
+                        projectId,
+                        subjectId: 'user-1',
+                        provider: 'bluesky',
+                        publicationIds: [publications[0]!.id],
+                    })
+                )?.observations
+
             // Before trashing, both the pending approval request and the observation are visible.
             expect(
                 await store.listPendingPublicationApprovalRequests(projectId, 'user-1', {
@@ -467,6 +477,8 @@ describe('post trash', () => {
                 )?.observations
             ).toEqual([])
 
+            expect(await latest()).toEqual([])
+
             // Restoring brings them back.
             expect(
                 await store.restorePost({
@@ -490,6 +502,8 @@ describe('post trash', () => {
                     })
                 )?.observations
             ).toHaveLength(1)
+
+            expect(await latest()).toHaveLength(1)
 
             // Purging removes the post, approval request (ON DELETE RESTRICT target_revision), and
             // polymorphic provider analytics observations without orphans.

@@ -1,10 +1,17 @@
 import { expect, it } from 'bun:test'
 import { createHash } from 'node:crypto'
 
+import {
+    blueskyGalleryChannelProfile,
+    createBlueskyClientMetadata,
+    createBlueskyPublisher,
+    type BlueskyPublisherAgent,
+} from '@postdot/bluesky'
 import { MASTODON_EXECUTION_CONTRACT_REVISION } from '@postdot/mastodon'
 
+import { createBlueskyProviderAdapter } from '../../../providers/bluesky/worker'
 import { createMastodonProviderAdapter } from '../../../providers/mastodon/worker'
-import { createXProviderAdapter } from '../../../providers/x/worker'
+import { createXProviderAdapter, xContinuationContent } from '../../../providers/x/worker'
 import type {
     BuiltInProviderExecutionInput,
     ProviderMediaContentStore,
@@ -57,16 +64,13 @@ const credentials: PublisherCredentialExecutionPort = {
 
 /**
  * A checkpoint store that keeps what it was told, so a test can see which message each upload
- * was reserved for. Every upload is new, which is what a first attempt does.
+ * was reserved for. A retry sees the state left by the previous attempt.
  */
 function mediaDeliveryStore(): ProviderMediaDeliveryPort {
-    const deliveries = new Map<
-        string,
-        { id: string; state: string; remoteMediaId: string | null }
-    >()
+    const deliveries = new Map<string, Awaited<ReturnType<ProviderMediaDeliveryPort['reserve']>>>()
     const row = (input: {
         executionMediaId: string
-        state: 'pending' | 'uploading' | 'uploaded'
+        state: 'pending' | 'uploading' | 'uploaded' | 'failed' | 'ambiguous'
         remoteMediaId?: string
     }) => {
         const existing = deliveries.get(input.executionMediaId)
@@ -75,8 +79,7 @@ function mediaDeliveryStore(): ProviderMediaDeliveryPort {
             state: input.state,
             remoteMediaId: input.remoteMediaId ?? existing?.remoteMediaId ?? null,
         }
-        deliveries.set(input.executionMediaId, delivery)
-        return {
+        const saved = {
             id: delivery.id,
             projectId: 'project-thread-media',
             executionMediaId: input.executionMediaId,
@@ -94,10 +97,15 @@ function mediaDeliveryStore(): ProviderMediaDeliveryPort {
             createdAt: now,
             updatedAt: now,
         }
+        deliveries.set(input.executionMediaId, saved)
+        return saved
     }
     return {
         async reserve(input) {
-            return row({ executionMediaId: input.executionMediaId, state: 'pending' })
+            return (
+                deliveries.get(input.executionMediaId) ??
+                row({ executionMediaId: input.executionMediaId, state: 'pending' })
+            )
         },
         async start(input) {
             return row({ executionMediaId: deliveryId(input.deliveryId), state: 'uploading' })
@@ -117,10 +125,13 @@ function mediaDeliveryStore(): ProviderMediaDeliveryPort {
             })
         },
         async fail(input) {
-            return row({ executionMediaId: deliveryId(input.deliveryId), state: 'pending' })
+            return row({
+                executionMediaId: deliveryId(input.deliveryId),
+                state: input.ambiguous ? 'ambiguous' : 'failed',
+            })
         },
-        async retry() {
-            return null
+        async retry(input) {
+            return row({ executionMediaId: deliveryId(input.deliveryId), state: 'pending' })
         },
     }
 }
@@ -159,9 +170,7 @@ const checksum = createHash('sha256').update(bytes).digest('hex')
 /** What the media lifecycle service hands a publisher: the bytes behind one representation. */
 const mediaContent: ProviderMediaContentStore = {
     async openRepresentationContent(_projectId, assetId, representationId) {
-        const pinned = [media('root', null), media('reply', 0)].find(
-            item => item.assetId === assetId
-        )!
+        const pinned = media(assetId, null)
         return {
             representation: {
                 id: representationId,
@@ -278,8 +287,9 @@ function xTarget(): BuiltInProviderExecutionInput['target'] {
     }
 }
 
-it('uploads each reply’s own media on X and attaches it to that reply', async () => {
-    const published: { text: string; replyToId?: string; mediaIds?: readonly string[] }[] = []
+it('uploads each reply’s own media on X, attaches it to that reply and keeps the AI label', async () => {
+    const omissions: string[] = []
+    const published: object[] = []
     const uploads: string[] = []
     const adapter = withThreadExecution(
         createXProviderAdapter({
@@ -304,17 +314,35 @@ it('uploads each reply’s own media on X and attaches it to that reply', async 
                         text: input.text,
                         replyToId: input.replyToId,
                         mediaIds: input.mediaIds,
+                        madeWithAi: input.madeWithAi,
                     })
                     return { type: 'published', externalId: `${published.length}00` }
                 },
             },
         }),
-        'post-v2',
-        () => true
+        'post-v4',
+        () => true,
+        { continuationContent: xContinuationContent }
     )
 
     const outcome = await adapter.execute({
-        target: xTarget(),
+        gif: {
+            reference: {
+                provider: 'klipy',
+                id: 'gif',
+                title: 'Cat',
+                url: 'https://klipy.example/cat.gif',
+                previewUrl: 'https://klipy.example/preview.gif',
+            },
+            bytes,
+            contentType: 'image/gif',
+            filename: 'cat.gif',
+            accessibilityText: 'Cat',
+        },
+        reportGifOmission: async reason => {
+            omissions.push(reason)
+        },
+        target: { ...xTarget(), content: { ...threadContent, madeWithAi: true } },
         now,
         threadStore,
         credentials,
@@ -325,10 +353,117 @@ it('uploads each reply’s own media on X and attaches it to that reply', async 
     expect(outcome).toMatchObject({ type: 'published' })
     // One upload for the first message, one for the reply; the third message has none.
     expect(uploads).toEqual(['image/png', 'image/png'])
+    expect(omissions).toEqual(['attachment_conflict'])
     expect(published).toEqual([
-        { text: 'First', replyToId: undefined, mediaIds: ['remote-1'] },
-        { text: 'Second', replyToId: '100', mediaIds: ['remote-2'] },
-        { text: 'Third', replyToId: '200', mediaIds: [] },
+        { text: 'First', replyToId: undefined, mediaIds: ['remote-1'], madeWithAi: true },
+        { text: 'Second', replyToId: '100', mediaIds: ['remote-2'], madeWithAi: true },
+        // The X package leaves the label out of a message without media.
+        { text: 'Third', replyToId: '200', mediaIds: [], madeWithAi: true },
+    ])
+})
+
+it('can retry a Bluesky gallery after reading a later photo fails, then resume a rate-limited upload', async () => {
+    const did = 'did:plc:owner'
+    let uploads = 0
+    const posts: unknown[] = []
+    const adapter = createBlueskyProviderAdapter({
+        oauth: {
+            clientMetadata: createBlueskyClientMetadata({
+                clientId: 'https://postdot.test/oauth/bluesky/client-metadata.json',
+                clientName: 'Postdot',
+                clientUri: 'https://postdot.test',
+                redirectUri: 'https://postdot.test/api/oauth/bluesky/callback',
+            }),
+            handleResolver: 'https://resolver.example',
+        },
+        restoreSession: async () => ({
+            client: undefined as never,
+            session: { did } as never,
+            getSession: () => undefined as never,
+            getSerializedSession: () => '{}',
+        }),
+        createPublisher: options =>
+            createBlueskyPublisher({
+                ...options,
+                agent: {
+                    did,
+                    async uploadBlob() {
+                        if (++uploads === 2) throw { status: 429 }
+                        return {
+                            data: {
+                                blob: {
+                                    ref: { $link: String(uploads) },
+                                    mimeType: 'image/png',
+                                    size: bytes.length,
+                                },
+                            },
+                        }
+                    },
+                    async post(record: unknown) {
+                        posts.push(record)
+                        return {
+                            uri: 'at://did:plc:owner/app.bsky.feed.post/root',
+                            // cspell:disable-next-line
+                            cid: 'bafyreiecx6dujwoeqpdzl27w67z4h46hyklk3an4i4cvvmioaqb2qbyo5u',
+                        }
+                    },
+                } as unknown as BlueskyPublisherAgent,
+            }),
+    })
+    let unavailable = true
+    const photos = Array.from({ length: 5 }, (_, i) => media('photo-' + i, null))
+    const input: BuiltInProviderExecutionInput = {
+        target: {
+            ...xTarget(),
+            profile: blueskyGalleryChannelProfile,
+            providerId: 'bluesky',
+            kind: 'bluesky',
+            externalAccountId: did,
+            destination: { type: 'account', id: did, name: 'Owner' },
+            media: photos,
+            mediaReferenceCount: photos.length,
+            content: {
+                text: 'Gallery',
+                media: photos.map(({ assetId, accessibilityText }) => ({
+                    assetId,
+                    accessibilityText,
+                })),
+            },
+        },
+        now,
+        credentials: {
+            ...credentials,
+            withPublisherCredentialRefresh: (project, id, operation) =>
+                credentials.withPublisherCredentialRefresh(project, id, context =>
+                    operation(
+                        context && {
+                            ...context,
+                            secrets: { ...context.secrets, providerSession: '{}' },
+                        }
+                    )
+                ),
+        },
+        media: {
+            async openRepresentationContent(project, asset, representation) {
+                if (asset === 'photo-2' && unavailable) throw new Error('Storage unavailable')
+                return mediaContent.openRepresentationContent(project, asset, representation)
+            },
+        },
+        providerMediaDeliveryStore: mediaDeliveryStore(),
+    }
+    expect(await adapter.execute(input)).toMatchObject({ type: 'retryable_failure' })
+    unavailable = false
+    expect(await adapter.execute(input)).toMatchObject({
+        type: 'retryable_failure',
+        code: 'rate_limited',
+    })
+    expect(await adapter.execute(input)).toMatchObject({ type: 'published' })
+    expect(posts).toMatchObject([
+        {
+            embed: {
+                items: ['1', '3', '4', '5', '6'].map(id => ({ image: { ref: { $link: id } } })),
+            },
+        },
     ])
 })
 

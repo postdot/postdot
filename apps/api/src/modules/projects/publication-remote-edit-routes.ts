@@ -53,7 +53,11 @@ export function registerPublicationRemoteEditRoutes<const Routes extends Record<
                         content: remoteEditContentSchema,
                         maxTextLength: Type.Optional(Type.Number()),
                         notice: Type.Optional(
-                            Type.Union([Type.Literal('poll_votes'), Type.Literal('caption')])
+                            Type.Union([
+                                Type.Literal('poll_votes'),
+                                Type.Literal('caption'),
+                                Type.Literal('one_edit'),
+                            ])
                         ),
                         revision: nullableString,
                         externalId: Type.String(),

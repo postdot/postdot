@@ -1,8 +1,8 @@
 import { createProjectInboxStore, type DatabaseHandle, type ProjectInboxStore } from '@postdot/db'
 import { Type, type Static } from 'typebox'
 
-import { providerReplyIds } from '../../providers/registry'
 import { errorResponse, projectParams } from './models'
+import type { PublicationRepliesService } from './publication-replies-service'
 import type { AuthenticatedElysia } from './types'
 
 const nullableText = Type.Union([Type.String(), Type.Null()])
@@ -56,10 +56,10 @@ export function registerProjectInboxRoutes<const Routes extends Record<string, u
     options: {
         database: DatabaseHandle
         inbox?: ProjectInboxStore
+        replies: PublicationRepliesService
     }
 ) {
     const inbox = options.inbox ?? createProjectInboxStore(options.database)
-    const replyProviders = new Set<string>(providerReplyIds)
     return app.get(
         '/api/projects/:projectId/inbox',
         {
@@ -92,6 +92,11 @@ export function registerProjectInboxRoutes<const Routes extends Record<string, u
             })
             if (page === null)
                 return status(404, { error: { code: 'not_found', message: 'Project not found' } })
+            const allowReplies = await options.replies.publicationsAllowingReplies(
+                params.projectId,
+                user.id,
+                page.comments
+            )
             return {
                 comments: page.comments.map(comment => ({
                     id: comment.id,
@@ -106,7 +111,7 @@ export function registerProjectInboxRoutes<const Routes extends Record<string, u
                     replied: comment.replied,
                     replyCount: comment.replyCount,
                     parentPublicationSnippet: comment.parentPublicationSnippet,
-                    canReply: comment.providerCanReply && replyProviders.has(comment.provider),
+                    canReply: comment.providerCanReply && allowReplies.has(comment.publicationId),
                 })),
                 total: page.total,
                 unrepliedCount: page.unrepliedCount,

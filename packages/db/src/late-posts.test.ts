@@ -149,6 +149,36 @@ describe('a post that is late', () => {
         expect(isLatePost(await f.read())).toBe(true)
     })
 
+    it('cancels a queued retry and undo leaves the post unscheduled', async () => {
+        const f = await setup()
+        const job = (await f.claim('first', f.planned))!
+        await f.workflow.startExternalEffect(job.id, 'first', f.planned)
+        const retryAt = f.planned + hour
+        await f.workflow.completeExternalEffect({
+            jobId: job.id,
+            claimToken: 'first',
+            completedAt: f.planned + minute,
+            retryAt,
+            outcome: {
+                type: 'retryable_failure',
+                effectOccurred: false,
+                errorMessage: 'The network was down',
+            },
+        })
+        f.setTime(f.planned + 2 * minute)
+        const selection = {
+            projectId: f.projectId,
+            publicationIds: [f.publication.id],
+            subjectId: 'user-1',
+        }
+        await f.store.cancelPublications(selection)
+        expect((await f.read()).state).toBe('cancelled')
+        await f.store.restorePublications(selection)
+        expect(await f.read()).toMatchObject({ state: 'draft', scheduledAt: null })
+        expect(await f.claim('retry', retryAt)).toBeNull()
+        expect(await f.workflow.getNextEventAt()).toBeNull()
+    })
+
     it('resumes at once after a short interruption', async () => {
         const f = await setup()
         await f.claim('first', f.planned)

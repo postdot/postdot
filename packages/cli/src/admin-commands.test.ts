@@ -4,6 +4,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import { completionCandidates } from './completion'
+import { mockCliApi } from './mock-cli-api'
+import { cliCoveredOperationIds } from './operation-parity'
 import { createProgram } from './program'
 
 function jsonResponse(body: unknown, status = 200) {
@@ -17,18 +19,12 @@ async function withMockServer<T>(
     handler: (request: Request, url: URL) => Response | Promise<Response>,
     fn: (origin: string) => Promise<T>
 ) {
-    const server = Bun.serve({
-        hostname: '127.0.0.1',
-        port: 0,
+    using api = mockCliApi({
         fetch(request) {
             return handler(request, new URL(request.url))
         },
     })
-    try {
-        return await fn(server.url.origin)
-    } finally {
-        server.stop(true)
-    }
+    return await fn(api.origin)
 }
 
 test('completes SPEC-012 administrative commands and validates capabilities before HTTP calls', async () => {
@@ -248,6 +244,9 @@ test('instance bootstrap reads secrets from files cleanly and sends X-Postdot-Bo
                         { from: 'user' }
                     )
                 )
+                expect(cliCoveredOperationIds).toEqual(
+                    expect.arrayContaining(['getInstanceSetupStatus', 'bootstrapInstance'])
+                )
                 expect(seen).toEqual([
                     {
                         path: '/api/instance/bootstrap',
@@ -339,6 +338,10 @@ test('admin commands operate access, api-keys, workspaces, and settings with Bea
                         },
                     })
                 }
+                if (request.method === 'GET' && url.pathname === '/api/workspaces') {
+                    expect(url.searchParams.get('includeArchived')).toBe('true')
+                    return jsonResponse({ workspaces: [] })
+                }
                 if (request.method === 'POST' && url.pathname === '/api/workspaces') {
                     return jsonResponse({ workspace: { id: 'ws-2', name: 'Ops' } }, 201)
                 }
@@ -366,6 +369,7 @@ test('admin commands operate access, api-keys, workspaces, and settings with Bea
                     'project:read,api_key:manage',
                     '--no-expiry',
                 ])
+                await run(['workspaces', 'list', '--include-archived'])
                 await run(['workspaces', 'create', '--name', 'Ops'])
                 await run([
                     'settings',
@@ -379,6 +383,7 @@ test('admin commands operate access, api-keys, workspaces, and settings with Bea
                     'GET /api/access',
                     'DELETE /api/access/invitations/inv-1',
                     'PATCH /api/api-keys/key-1',
+                    'GET /api/workspaces',
                     'POST /api/workspaces',
                     'POST /api/settings/recovery/resume',
                 ])
@@ -1160,8 +1165,7 @@ test('projects guidelines and guideline-limits commands call the expected endpoi
     const dir = mkdtempSync(join(tmpdir(), 'postdot-cli-guidelines-'))
     const previousKey = process.env.POSTDOT_API_KEY
     process.env.POSTDOT_API_KEY = 'postdot_pat_guidelines'
-    const calls: string[] = []
-    const bodies: unknown[] = []
+    const calls: { route: string; body?: unknown }[] = []
     const entry = {
         id: 'g1',
         projectId: 'p1',
@@ -1180,9 +1184,9 @@ test('projects guidelines and guideline-limits commands call the expected endpoi
     try {
         await withMockServer(
             async (request, url) => {
-                calls.push(`${request.method} ${url.pathname}${url.search}`)
-                if (request.method !== 'GET' && request.method !== 'DELETE')
-                    bodies.push(await request.json())
+                const route = `${request.method} ${url.pathname}${url.search}`
+                const body = await request.text()
+                calls.push(body ? { route, body: JSON.parse(body) } : { route })
                 if (url.pathname === '/api/projects/p1/guidelines' && request.method === 'GET')
                     return jsonResponse({ guidelines: [entry], canManage: true })
                 if (url.pathname === '/api/projects/p1/guidelines' && request.method === 'POST')
@@ -1215,11 +1219,6 @@ test('projects guidelines and guideline-limits commands call the expected endpoi
                     '--channels',
                     'c1,c2',
                 ])
-                expect(bodies.at(-1)).toEqual({
-                    topic: 'emoji',
-                    statement: 'Avoid emoji.',
-                    channelIds: ['c1', 'c2'],
-                })
                 await run([
                     'projects',
                     'guidelines',
@@ -1233,10 +1232,6 @@ test('projects guidelines and guideline-limits commands call the expected endpoi
                     '--statement',
                     'Use emoji sparingly.',
                 ])
-                expect(bodies.at(-1)).toEqual({
-                    revision: 1,
-                    statement: 'Use emoji sparingly.',
-                })
                 await run([
                     'projects',
                     'guidelines',
@@ -1258,14 +1253,26 @@ test('projects guidelines and guideline-limits commands call the expected endpoi
                     '--characters',
                     '1800',
                 ])
-                expect(bodies.at(-1)).toEqual({ maxEntries: 20, maxCharacters: 1800 })
                 expect(calls).toEqual([
-                    'GET /api/projects/p1/guidelines',
-                    'POST /api/projects/p1/guidelines',
-                    'PATCH /api/projects/p1/guidelines/g1',
-                    'DELETE /api/projects/p1/guidelines/g1',
-                    'GET /api/settings/assistant/guideline-limits',
-                    'PUT /api/settings/assistant/guideline-limits',
+                    { route: 'GET /api/projects/p1/guidelines' },
+                    {
+                        route: 'POST /api/projects/p1/guidelines',
+                        body: {
+                            topic: 'emoji',
+                            statement: 'Avoid emoji.',
+                            channelIds: ['c1', 'c2'],
+                        },
+                    },
+                    {
+                        route: 'PATCH /api/projects/p1/guidelines/g1',
+                        body: { revision: 1, statement: 'Use emoji sparingly.' },
+                    },
+                    { route: 'DELETE /api/projects/p1/guidelines/g1' },
+                    { route: 'GET /api/settings/assistant/guideline-limits' },
+                    {
+                        route: 'PUT /api/settings/assistant/guideline-limits',
+                        body: { maxEntries: 20, maxCharacters: 1800 },
+                    },
                 ])
             }
         )

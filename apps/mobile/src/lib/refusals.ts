@@ -14,8 +14,18 @@ const reasons: Readonly<Record<string, StudioMessageKey>> = {
     invalid_homeserver_url: studioKey('api_invalid_endpoint_url'),
     invalid_input: studioKey('api_invalid_input'),
     invalid_instance_url: studioKey('api_invalid_endpoint_url'),
+    invalid_provider_application: studioKey('api_invalid_provider_application'),
     invalid_site_url: studioKey('api_invalid_endpoint_url'),
     invalid_token: studioKey('api_invalid_token'),
+    media_url_empty: studioKey('api_media_url_empty'),
+    media_url_http_error: studioKey('api_media_url_http_error'),
+    media_url_invalid: studioKey('api_media_url_invalid'),
+    media_url_missing_type: studioKey('api_media_url_missing_type'),
+    media_url_redirect: studioKey('api_media_url_redirect'),
+    media_url_too_large: studioKey('api_media_url_too_large'),
+    media_url_unavailable: studioKey('api_media_url_unavailable'),
+    media_url_unsupported_type: studioKey('api_media_url_unsupported_type'),
+    media_url_upload_failed: studioKey('api_media_url_upload_failed'),
     network_policy_denied: studioKey('api_network_policy_denied'),
     network_resolution_failed: studioKey('api_network_resolution_failed'),
     not_found: studioKey('api_not_found'),
@@ -31,11 +41,10 @@ const reasons: Readonly<Record<string, StudioMessageKey>> = {
 /** Why something did not happen, never the server's own sentence, which is in its language. */
 export function refusalWord(error: unknown): StudioMessageKey {
     if (!(error instanceof MobileApiError)) return studioKey('api_action_unfinished')
+    // A media host can be unreachable (502) even when Postdot answered.
+    if (Object.hasOwn(reasons, error.code)) return reasons[error.code]!
     if (isUnanswered(error)) return studioKey('api_request_failed')
-    return (
-        reasons[error.code] ??
-        (error.status >= 500
-            ? studioKey('api_error_unavailable')
-            : studioKey('api_error_unexpected_message'))
-    )
+    return error.status >= 500
+        ? studioKey('api_error_unavailable')
+        : studioKey('api_error_unexpected_message')
 }

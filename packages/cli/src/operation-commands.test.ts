@@ -3,9 +3,277 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
+import { mockCliApi } from './mock-cli-api'
 import { createProgram } from './program'
 
 const fixtures = [
+    [
+        ['analytics', 'engagement', '--project', 'p', '--days', '7', '--channel', 'a'],
+        'GET /api/projects/p/analytics/engagement',
+        { days: '7', channelId: 'a' },
+        null,
+    ],
+    [
+        ['publications', 'duplicate', '--project', 'p', '--publication', 'a', '--locale', 'fr'],
+        'POST /api/projects/p/publications/a/duplicate',
+        {},
+        { locale: 'fr' },
+    ],
+    [
+        ['notifications', 'language', 'default'],
+        'PATCH /api/user/notification-settings/language',
+        {},
+        { language: null },
+    ],
+    [
+        ['notifications', 'language', 'fr'],
+        'PATCH /api/user/notification-settings/language',
+        {},
+        { language: 'fr' },
+    ],
+    [
+        ['feeds', 'rename', '--project', 'p', '--feed', 'f', '--title', ''],
+        'PATCH /api/projects/p/feeds/f',
+        {},
+        { title: null },
+    ],
+    [
+        ['feeds', 'rename', '--project', 'p', '--feed', 'f', '--title', 'News'],
+        'PATCH /api/projects/p/feeds/f',
+        {},
+        { title: 'News' },
+    ],
+    [
+        [
+            'assistant',
+            'conversation',
+            'read',
+            '--conversation',
+            'a',
+            '--position',
+            '1',
+            '--confirm',
+        ],
+        'POST /api/assistant/shared/inbox/read',
+        {},
+        { conversationId: 'a', position: 1 },
+    ],
+    [
+        ['channels', 'connect-link', '--project', 'p', '--channel', 'a', '--organization', '123'],
+        'POST /api/projects/p/channels/a/connection-links',
+        {},
+        { destination: { type: 'organization', id: '123' } },
+    ],
+    [
+        [
+            'publications',
+            'reconcile',
+            '--project',
+            'p',
+            '--publication',
+            'a',
+            '--thread-message-position',
+            '1',
+            '--resolution',
+            'failed',
+            '--error-message',
+            'absent',
+        ],
+        'POST /api/projects/p/publications/a/reconcile',
+        {},
+        { threadMessagePosition: 1, resolution: 'failed', errorMessage: 'absent' },
+    ],
+    [
+        [
+            'publications',
+            'reconcile',
+            '--project',
+            'p',
+            '--publication',
+            'a',
+            '--thread-message-position',
+            '0',
+            '--resolution',
+            'published',
+            '--external-id',
+            'post',
+            '--external-cid',
+            'cid',
+        ],
+        'POST /api/projects/p/publications/a/reconcile',
+        {},
+        {
+            threadMessagePosition: 0,
+            resolution: 'published',
+            externalId: 'post',
+            externalCid: 'cid',
+        },
+    ],
+    [
+        [
+            'projects',
+            'user-grants',
+            'update',
+            '--project',
+            'p',
+            '--user',
+            'u',
+            '--role',
+            'editor',
+            '--can-approve',
+            'false',
+            '--requires-approval',
+            'true',
+            '--confirm',
+        ],
+        'PATCH /api/projects/p/user-grants/u',
+        {},
+        { role: 'editor', canApprove: false, requiresApproval: true },
+    ],
+    [
+        [
+            'projects',
+            'signatures',
+            'remove',
+            '--project',
+            'p',
+            '--id',
+            'a',
+            '--revision',
+            '2',
+            '--confirm',
+        ],
+        'DELETE /api/projects/p/signatures/a',
+        { revision: '2' },
+        null,
+    ],
+    [
+        [
+            'projects',
+            'channel-sets',
+            'remove',
+            '--project',
+            'p',
+            '--id',
+            'a',
+            '--revision',
+            '2',
+            '--confirm',
+        ],
+        'DELETE /api/projects/p/channel-sets/a',
+        { revision: '2' },
+        null,
+    ],
+    [
+        [
+            'projects',
+            'guidelines',
+            'remove',
+            '--project',
+            'p',
+            '--id',
+            'a',
+            '--revision',
+            '2',
+            '--confirm',
+        ],
+        'DELETE /api/projects/p/guidelines/a',
+        { revision: '2' },
+        null,
+    ],
+    [
+        [
+            'projects',
+            'guidelines',
+            'edit',
+            '--project',
+            'p',
+            '--id',
+            'g',
+            '--revision',
+            '2',
+            '--channels',
+            '',
+        ],
+        'PATCH /api/projects/p/guidelines/g',
+        {},
+        { revision: 2, channelIds: null },
+    ],
+    [
+        ['projects', 'guidelines', 'list', '--project', 'p', '--conversation', 'a'],
+        'GET /api/projects/p/guidelines',
+        { conversationId: 'a' },
+        null,
+    ],
+    [
+        [
+            'media',
+            'list',
+            '--project',
+            'p',
+            '--cursor',
+            'next',
+            '--limit',
+            '8',
+            '--family',
+            'image',
+            '--sort',
+            'largest',
+            '--date',
+            'last_7_days',
+        ],
+        'GET /api/projects/p/media',
+        { limit: '8', cursor: 'next', sort: 'largest', family: 'image', date: 'last_7_days' },
+        null,
+    ],
+    [
+        ['posts', 'show', '--post', 'a', '--project', 'p', '--include-publications'],
+        'GET /api/projects/p/posts/a',
+        { includePublications: 'true' },
+        null,
+    ],
+    [
+        ['publications', 'list', '--project', 'p', '--cursor', 'next', '--no-summary'],
+        'GET /api/projects/p/publications',
+        { limit: '100', cursor: 'next', includeSummary: 'false' },
+        null,
+    ],
+    [
+        ['analytics', 'project', '--project', 'p', '--campaign', 'launch'],
+        'GET /api/projects/p/analytics',
+        { campaignId: 'launch' },
+        null,
+    ],
+    [
+        ['publications', 'list', '--project', 'p', '--campaign', 'launch'],
+        'GET /api/projects/p/publications',
+        { limit: '100', campaignId: 'launch' },
+        null,
+    ],
+    [
+        ['publications', 'list', '--project', 'p', '--state', 'planned'],
+        'GET /api/projects/p/publications',
+        { limit: '100', state: 'planned' },
+        null,
+    ],
+    [
+        ['publications', 'list', '--project', 'p', '--state', 'cancelled'],
+        'GET /api/projects/p/publications',
+        { limit: '100', state: 'cancelled' },
+        null,
+    ],
+    [
+        ['publications', 'list', '--project', 'p', '--state', 'ambiguous'],
+        'GET /api/projects/p/publications',
+        { limit: '100', state: 'ambiguous' },
+        null,
+    ],
+    [
+        ['publications', 'list', '--project', 'p', '--state', 'failed'],
+        'GET /api/projects/p/publications',
+        { limit: '100', state: 'failed' },
+        null,
+    ],
     [['instance', 'recovery-status'], 'GET /api/recovery/status', {}, null],
     [['instance', 'version'], 'GET /api/version', {}, null],
     [['instance', 'health'], 'GET /health', {}, null],
@@ -2410,9 +2678,7 @@ for (const [args, route, query, body] of fixtures) {
         .join(' ')
     test(`${label} sends the expected API request`, async () => {
         const received: { route: string; query: [string, string][]; body: unknown }[] = []
-        const server = Bun.serve({
-            hostname: '127.0.0.1',
-            port: 0,
+        using api = mockCliApi({
             async fetch(request) {
                 const url = new URL(request.url)
                 received.push({
@@ -2431,7 +2697,7 @@ for (const [args, route, query, body] of fixtures) {
             await createProgram({ jsonErrors: true }).parseAsync(
                 [
                     '--base-url',
-                    server.url.origin,
+                    api.origin,
                     '--config-dir',
                     directory,
                     '--json',
@@ -2452,16 +2718,13 @@ for (const [args, route, query, body] of fixtures) {
             process.stdout.write = stdout
             if (originalKey === undefined) delete process.env.POSTDOT_API_KEY
             else process.env.POSTDOT_API_KEY = originalKey
-            await server.stop(true)
         }
     })
 }
 
 test('channels create sends the channel preset and keeps the selected connection profile', async () => {
     const received: { route: string; authorization: string | null; body: unknown }[] = []
-    const server = Bun.serve({
-        hostname: '127.0.0.1',
-        port: 0,
+    using api = mockCliApi({
         async fetch(request) {
             received.push({
                 route: `${request.method} ${new URL(request.url).pathname}`,
@@ -2477,14 +2740,12 @@ test('channels create sends the channel preset and keeps the selected connection
         JSON.stringify({
             version: 1,
             selected: 'work',
-            profiles: [{ name: 'work', origin: server.url.origin }],
+            profiles: [{ name: 'work', origin: api.origin }],
         })
     )
     writeFileSync(
         join(configDir, 'credentials.json'),
-        JSON.stringify([
-            { profile: 'work', origin: server.url.origin, token: 'postdot_profile_key' },
-        ]),
+        JSON.stringify([{ profile: 'work', origin: api.origin, token: 'postdot_profile_key' }]),
         { mode: 0o600 }
     )
     const environment = [
@@ -2525,7 +2786,6 @@ test('channels create sends the channel preset and keeps the selected connection
             else process.env[key] = value
         }
         rmSync(configDir, { recursive: true, force: true })
-        await server.stop(true)
     }
     const request = {
         route: 'POST /api/projects/test-projectId/channels',

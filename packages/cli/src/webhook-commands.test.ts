@@ -3,6 +3,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
+import { mockCliApi } from './mock-cli-api'
 import { createProgram } from './program'
 
 function jsonResponse(body: unknown, status = 200) {
@@ -60,9 +61,7 @@ test('webhook and single sign-on commands call their routes with the API key', a
     const previousKey = process.env.POSTDOT_API_KEY
     process.env.POSTDOT_API_KEY = 'postdot_pat_key'
     const calls: Array<{ readonly call: string; readonly body?: unknown }> = []
-    const server = Bun.serve({
-        hostname: '127.0.0.1',
-        port: 0,
+    using api = mockCliApi({
         async fetch(request) {
             const url = new URL(request.url)
             expect(request.headers.get('authorization')).toBe('Bearer postdot_pat_key')
@@ -84,14 +83,7 @@ test('webhook and single sign-on commands call their routes with the API key', a
     try {
         const run = (args: string[]) =>
             createProgram({ jsonErrors: true, writeOut: () => {} }).parseAsync(
-                [
-                    '--config-dir',
-                    join(dir, 'config'),
-                    '--base-url',
-                    server.url.origin,
-                    '--json',
-                    ...args,
-                ],
+                ['--config-dir', join(dir, 'config'), '--base-url', api.origin, '--json', ...args],
                 { from: 'user' }
             )
         const quiet = process.stdout.write
@@ -153,7 +145,6 @@ test('webhook and single sign-on commands call their routes with the API key', a
             },
         })
     } finally {
-        server.stop(true)
         if (previousKey === undefined) delete process.env.POSTDOT_API_KEY
         else process.env.POSTDOT_API_KEY = previousKey
         rmSync(dir, { recursive: true, force: true })

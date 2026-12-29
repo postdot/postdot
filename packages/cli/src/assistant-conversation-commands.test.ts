@@ -3,6 +3,8 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
+import { mockCliApi } from './mock-cli-api'
+import { cliCoveredOperationIds } from './operation-parity'
 import { createProgram } from './program'
 
 /**
@@ -45,12 +47,14 @@ const fixtures: readonly [readonly string[], string, Record<string, string>, unk
             'c1',
             '--revision',
             '3',
+            '--reasoning-level',
+            'default',
             '--project-ids',
             'p1,p2',
         ],
         'PATCH /api/assistant/shared/conversations/c1',
         {},
-        { revision: 3, projectIds: ['p1', 'p2'] },
+        { revision: 3, reasoningLevel: null, projectIds: ['p1', 'p2'] },
     ],
     [
         ['assistant', 'conversation', 'search', '--query', 'almanac', '--channel', 'ch-1'],
@@ -88,12 +92,20 @@ const fixtures: readonly [readonly string[], string, Record<string, string>, unk
             'conn-1',
             '--model',
             'm1',
+            '--reasoning-level',
+            'low',
             '--project-ids',
             'p1,p2',
         ],
         'POST /api/assistant/shared/conversations',
         {},
-        { title: 'Launch plan', connectionId: 'conn-1', model: 'm1', projectIds: ['p1', 'p2'] },
+        {
+            title: 'Launch plan',
+            connectionId: 'conn-1',
+            model: 'm1',
+            reasoningLevel: 'low',
+            projectIds: ['p1', 'p2'],
+        },
     ],
     [
         [
@@ -146,9 +158,7 @@ const fixtures: readonly [readonly string[], string, Record<string, string>, unk
 for (const [args, route, query, body] of fixtures) {
     test(`assistant conversation ${args.slice(2, 3).join(' ')} sends the expected request`, async () => {
         const received: { route: string; query: [string, string][]; body: unknown }[] = []
-        const server = Bun.serve({
-            hostname: '127.0.0.1',
-            port: 0,
+        using api = mockCliApi({
             async fetch(request) {
                 const url = new URL(request.url)
                 received.push({
@@ -169,7 +179,7 @@ for (const [args, route, query, body] of fixtures) {
                     '--config-dir',
                     join(directory, 'config'),
                     '--base-url',
-                    server.url.origin,
+                    api.origin,
                     '--json',
                     ...args,
                 ],
@@ -177,7 +187,6 @@ for (const [args, route, query, body] of fixtures) {
             )
         } finally {
             process.stdout.write = original
-            server.stop(true)
             if (previousKey === undefined) delete process.env.POSTDOT_API_KEY
             else process.env.POSTDOT_API_KEY = previousKey
         }
@@ -185,14 +194,14 @@ for (const [args, route, query, body] of fixtures) {
         expect(received[0]?.route).toBe(route)
         expect(Object.fromEntries(received[0]!.query)).toEqual(query)
         if (body !== null) expect(received[0]?.body).toEqual(body)
+        if (args[2] === 'decide')
+            expect(cliCoveredOperationIds).toContain('decideSharedAssistantEffect')
     })
 }
 
 test('a destructive shared conversation command refuses to run without confirmation', async () => {
     let requests = 0
-    const server = Bun.serve({
-        hostname: '127.0.0.1',
-        port: 0,
+    using api = mockCliApi({
         fetch() {
             requests += 1
             return Response.json({ ok: true })
@@ -209,7 +218,7 @@ test('a destructive shared conversation command refuses to run without confirmat
                     '--config-dir',
                     join(directory, 'config'),
                     '--base-url',
-                    server.url.origin,
+                    api.origin,
                     'assistant',
                     'conversation',
                     'delete',
@@ -223,7 +232,6 @@ test('a destructive shared conversation command refuses to run without confirmat
         ).rejects.toThrow(/confirm/i)
     } finally {
         process.stdout.write = original
-        server.stop(true)
         if (previousKey === undefined) delete process.env.POSTDOT_API_KEY
         else process.env.POSTDOT_API_KEY = previousKey
     }

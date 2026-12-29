@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test'
 
-import { instagramChannelProfile } from '@postdot/instagram'
+import { instagramChannelProfile, instagramCarouselChannelProfile } from '@postdot/instagram'
 import { linkedinChannelProfile } from '@postdot/linkedin'
-import { xChannelProfile } from '@postdot/x'
+import { xChannelProfile, xGalleryChannelProfile } from '@postdot/x'
 import { renderToStaticMarkup } from 'react-dom/server'
 
 import { PublicationDraftPreview } from '@/components/publication-draft-preview'
@@ -176,7 +176,7 @@ describe('preview fidelity', () => {
         expect(visibleText(html)).toContain('Short post')
     })
 
-    test('X names the images past its four-image limit', () => {
+    test('X names the images past the limit of the rules this channel has', () => {
         const media = Array.from({ length: 6 }, (_, index) => ({ assetId: `asset-${index}` }))
         const html = renderFidelity({
             contractId: 'x',
@@ -185,6 +185,14 @@ describe('preview fidelity', () => {
             media,
         })
         expect(visibleText(html)).toContain('2 images past the 4-image limit')
+
+        const updated = renderFidelity({
+            contractId: 'x',
+            profile: xGalleryChannelProfile,
+            text: 'Twenty is the limit',
+            media: Array.from({ length: 21 }, (_, index) => ({ assetId: `asset-${index}` })),
+        })
+        expect(visibleText(updated)).toContain('past the 20-image limit')
     })
 
     test('LinkedIn folds where its feed folds, not where its limit refuses', () => {
@@ -305,9 +313,42 @@ describe('preview thread media', () => {
         expect(html).toContain('/media/asset-2/content')
     })
 
+    test('a reply previews the description written for its own picture', () => {
+        const html = renderThread({
+            thread: [
+                { text: 'Reply', media: [{ assetId: 'kite', accessibilityText: 'A green kite' }] },
+            ],
+            threadMedia: [[imageReference('kite')]],
+        })
+        expect(html).toContain('alt="A green kite"')
+    })
+
+    test('an earlier Instagram carousel counts only photos that fit the channel', () => {
+        const images = Array.from({ length: 11 }, (_, i) => imageReference('photo-' + i))
+        const html = renderToStaticMarkup(
+            <LanguageProvider>
+                <PublicationDraftPreview
+                    channel={channel}
+                    execution={{ kind: 'built_in', contractId: 'instagram' }}
+                    profile={instagramCarouselChannelProfile}
+                    media={images as never}
+                    postContent="Travel"
+                    postTitle=""
+                    target={{ media: images.map(({ asset }) => ({ assetId: asset.id })) }}
+                />
+            </LanguageProvider>
+        )
+        expect(visibleText(html)).toContain('1 of 10')
+    })
+
     test('names the message whose own attachments go past its limit', () => {
         const media = Array.from({ length: 5 }, (_, index) => ({ assetId: `asset-${index}` }))
-        const html = renderThread({ thread: [{ text: 'Second message', media }] })
+        const html = renderThread({
+            thread: [{ text: 'Second message', media }],
+            threadMedia: [media.map(item => imageReference(item.assetId))],
+        })
+        expect(html).toContain('/media/asset-3/content')
+        expect(html).not.toContain('/media/asset-4/content')
         expect(visibleText(html)).toContain('1 images past the 4-image limit in message 2')
     })
 })

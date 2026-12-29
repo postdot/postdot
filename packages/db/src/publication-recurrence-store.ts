@@ -313,7 +313,8 @@ export async function spawnNextRecurrence(
     const scheduledAt = nextRecurrenceInstants({
         cadence,
         anchorAt,
-        afterAt: input.missed === true ? input.publishedAt : anchorAt,
+        // A moved occurrence can already occupy or outlive the next slot.
+        afterAt: Math.max(input.publishedAt, anchorAt),
         timeZone: projectRow?.timeZone ?? 'UTC',
         count: 1,
         runCount: source.recurrenceRunCount,

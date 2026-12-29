@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 
-import { result } from './context'
+import { CliError, result } from './context'
 
 test('server conflicts retain their actionable message, code and confirmation data', async () => {
     const error = {
@@ -59,4 +59,13 @@ test('identity files refuse missing, empty and oversized input before a write', 
     } finally {
         await rm(dir, { recursive: true, force: true })
     }
+})
+
+test('an async operation keeps an earlier refusal instead of reporting a lost response', async () => {
+    const refusal = new CliError('Access denied', 'forbidden', 3, { status: 403 })
+    await expect(result(Promise.reject(refusal))).rejects.toMatchObject({
+        code: 'forbidden',
+        exitCode: 3,
+        details: { status: 403 },
+    })
 })

@@ -246,3 +246,13 @@ export function publicationActionFlags(
         canCancel: publication.state === 'scheduled' || publication.state === 'planned',
     }
 }
+
+export function commentThreadState(
+    memberCount: number,
+    query: { readonly data: readonly unknown[] | undefined; readonly error: unknown }
+) {
+    if (query.data?.length) return 'comments'
+    if (query.error != null) return 'retry'
+    if (memberCount <= 1 || query.data === undefined) return 'hidden'
+    return 'empty'
+}

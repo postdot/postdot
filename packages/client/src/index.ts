@@ -617,10 +617,13 @@ export type PerformanceCsvExportQuery = Readonly<
 export async function exportProjectPerformanceCsv(
     client: PostdotClient,
     projectId: string,
-    query: PerformanceCsvExportQuery = {}
+    query: PerformanceCsvExportQuery = {},
+    signal?: AbortSignal
 ): Promise<CsvDownloadResponse> {
     return await readCsvDownload(
-        client.api.projects({ projectId }).analytics['export.csv'].get({ query })
+        client.api
+            .projects({ projectId })
+            .analytics['export.csv'].get({ query, ...(signal ? { fetch: { signal } } : {}) })
     )
 }
 

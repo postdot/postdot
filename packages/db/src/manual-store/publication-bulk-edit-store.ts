@@ -141,12 +141,13 @@ function shiftedInstant(at: number, shift: BulkEditShift, timeZone: string): num
     }
     // A wall time inside a spring-forward gap has no instant; the next valid
     // civil hour is the closest honest landing.
+    const withinMinute = at % 60_000
     const direct = slotInstant(base, timeZone)
-    if (direct !== null) return direct
+    if (direct !== null) return direct + withinMinute
     const rolled = new Date(
         Date.UTC(base.year, base.month - 1, base.day, base.hour + 1, base.minute)
     )
-    return slotInstant(
+    const next = slotInstant(
         {
             year: rolled.getUTCFullYear(),
             month: rolled.getUTCMonth() + 1,
@@ -156,6 +157,7 @@ function shiftedInstant(at: number, shift: BulkEditShift, timeZone: string): num
         },
         timeZone
     )
+    return next === null ? null : next + withinMinute
 }
 
 function refusalCode(error: unknown): BulkEditRefusalCode | null {

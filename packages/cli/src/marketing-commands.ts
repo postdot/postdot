@@ -1,6 +1,6 @@
 import type { Command } from 'commander'
 
-import { result } from './context'
+import { CliError, result } from './context'
 import { nonnegativeInteger } from './input'
 import { commandAt, requireConfirmation, runOperation, useProject } from './operation-commands'
 
@@ -34,7 +34,7 @@ export function registerMarketingCommands(program: Command) {
         command.requiredOption('--enabled <value>', 'on or off', value => {
             const normalized = value.trim().toLowerCase()
             if (normalized !== 'on' && normalized !== 'off') {
-                throw new Error('--enabled accepts on or off')
+                throw new CliError('--enabled accepts on or off', 'invalid_input', 2)
             }
             return normalized === 'on'
         })
@@ -174,7 +174,7 @@ export function registerMarketingCommands(program: Command) {
         command.option('--utm-opt-out <value>', 'on or off', value => {
             const normalized = value.trim().toLowerCase()
             if (normalized !== 'on' && normalized !== 'off') {
-                throw new Error('--utm-opt-out accepts on or off')
+                throw new CliError('--utm-opt-out accepts on or off', 'invalid_input', 2)
             }
             return normalized === 'on'
         })
@@ -183,7 +183,7 @@ export function registerMarketingCommands(program: Command) {
             'project',
             async ({ client, projectId, options }) => {
                 if (options.campaign === undefined && options.utmOptOut === undefined) {
-                    throw new Error('Pass --campaign, --utm-opt-out or both')
+                    throw new CliError('Pass --campaign, --utm-opt-out or both', 'invalid_input', 2)
                 }
                 const project = client.api.projects({ projectId })
                 const current = await result(

@@ -8,10 +8,11 @@ import {
 } from '@postdot/core'
 
 import {
-    providerAllowsRemoteEdit,
     providerAllowsRemoteRemoval,
+    remoteEditRefusal,
     type ProfileExecutionTraits,
 } from './provider-capabilities'
+import { studioKey, type StudioMessageKey } from './studio-messages'
 
 export type ActionPublicationState =
     | 'draft'
@@ -69,6 +70,7 @@ export interface PublicationActionsInput {
     readonly content: Readonly<Record<string, unknown>> | null
     /** Scopes of this channel's publisher connection, when connected. */
     readonly connectionScopes: readonly string[] | undefined
+    readonly pinReadFailed?: boolean
     /** Loaded remote pin state for this publication, when available. */
     readonly pin: {
         readonly externalId: string | null
@@ -79,8 +81,10 @@ export interface PublicationActionsInput {
     readonly quoteNeedsReview: boolean
     /** The channel's account has to be connected again: another try can only fail again. */
     readonly connectionNeedsRepair?: boolean
-    /** Somebody asked for this post to be approved, and nobody has answered yet. */
-    readonly awaitingApproval?: boolean
+    /** A pending request, or null until the list can be read. */
+    readonly awaitingApproval: boolean | null
+    /** The published text has already been edited on the network. */
+    readonly alreadyEdited?: boolean
     readonly now?: number
 }
 
@@ -115,7 +119,10 @@ export interface PublicationActions {
     readonly canSubmitForApproval: boolean
     readonly canMoveChannel: boolean
     readonly canRemoteEdit: boolean
+    readonly editRefusal: StudioMessageKey | null
     readonly canRemotePin: boolean
+    readonly retryPinRead: boolean
+    readonly pinRefusal: string | null
     readonly remotePinned: boolean
 
     // Group 3 — destructive
@@ -180,7 +187,7 @@ export function publicationSheetActions(input: PublicationActionsInput): Publica
     const canSubmitForApproval =
         canWrite &&
         state === 'draft' &&
-        !awaitingApproval &&
+        input.awaitingApproval === false &&
         publication.scheduledAt === null &&
         !needsReview
     const canMoveChannel = canWrite && input.canMove && input.hasMoveTargets
@@ -190,20 +197,39 @@ export function publicationSheetActions(input: PublicationActionsInput): Publica
         publication.deliveryMode === 'automatic' &&
         publication.remoteRemoval?.state !== 'removed'
 
+    const removalSettled =
+        publication.remoteRemoval == null || publication.remoteRemoval.state === 'failed'
+    const canChangeRemote = canWrite && liveOnPlatform && removalSettled
+    const editRefusal =
+        publication.deliveryMode === 'manual'
+            ? studioKey('publication_edit_manual')
+            : remoteEditRefusal(traits, input.content, {
+                  publishedAt: publication.publishedAt,
+                  alreadyEdited: input.alreadyEdited === true,
+                  now,
+              })
     const canRemoteEdit =
-        canWrite &&
-        liveOnPlatform &&
+        canChangeRemote &&
         publication.externalId !== null &&
         publication.externalId.length > 0 &&
-        providerAllowsRemoteEdit(traits, input.content)
+        editRefusal === null
 
-    const canRemotePin =
-        canWrite &&
-        liveOnPlatform &&
+    const retryPinRead =
+        canChangeRemote &&
         traits.provider?.supportsRemotePin === true &&
+        input.pinReadFailed === true
+    const pinRefusal =
+        !canChangeRemote || retryPinRead
+            ? null
+            : traits.provider?.supportsRemotePin !== true
+              ? 'unsupported'
+              : (input.pin?.reason ?? null)
+    const canRemotePin =
+        canChangeRemote &&
+        !retryPinRead &&
+        pinRefusal === null &&
         input.pin !== null &&
-        input.pin.externalId !== null &&
-        input.pin.reason === null
+        input.pin.externalId !== null
 
     const canRemoteRemove =
         canWrite &&
@@ -249,7 +275,13 @@ export function publicationSheetActions(input: PublicationActionsInput): Publica
         canSubmitForApproval,
         canMoveChannel,
         canRemoteEdit,
+        editRefusal:
+            canWrite && state === 'published' && removalSettled && traits.provider !== null
+                ? editRefusal
+                : null,
         canRemotePin,
+        retryPinRead,
+        pinRefusal,
         remotePinned: canRemotePin && input.pin?.pinned === true,
         canCancelPublication,
         canCancelAllScheduled,

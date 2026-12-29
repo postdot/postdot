@@ -190,7 +190,7 @@ describe('assistant view', () => {
         })
         expect(frame?.approvals).toEqual([
             {
-                callId: 'call_1',
+                callId: '3:call_1',
                 name: 'cancel_publications',
                 arguments: { publicationIds: ['a'] },
             },

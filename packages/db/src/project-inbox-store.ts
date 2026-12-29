@@ -31,6 +31,9 @@ export interface ProjectInboxComment {
     readonly publicationId: string
     readonly channelId: string
     readonly channelName: string
+    readonly replyExternalId: string | null
+    readonly publicationUrl: string | null
+    readonly destinationConfirmed: boolean
     readonly provider: string
     /** The author label the platform exposes; on most platforms it is a handle. */
     readonly authorHandle: string | null
@@ -164,6 +167,9 @@ interface ProjectInboxRow {
     readonly publicationId: string
     readonly channelId: string
     readonly channelName: string
+    readonly replyExternalId: string | null
+    readonly publicationUrl: string | null
+    readonly destinationConfirmed: number
     readonly provider: string
     readonly authorHandle: string | null
     readonly body: string
@@ -336,6 +342,12 @@ export function createProjectInboxStore(database: DatabaseHandle) {
                comments.publication_id as "publicationId",
                publications.channel_id as "channelId",
                channels.name as "channelName",
+               case when publications.delivery_mode = 'automatic'
+                     and (publications.remote_removal_state is null or publications.remote_removal_state = 'failed')
+                    then publications.external_id end as "replyExternalId",
+               publications.external_url as "publicationUrl",
+               case when publications.confirmed_destination_revision = channels.destination_revision
+                    then 1 else 0 end as "destinationConfirmed",
                channel_profiles.profile_id as provider,
                comments.author_handle as "authorHandle",
                comments.body as body,
@@ -367,6 +379,7 @@ export function createProjectInboxStore(database: DatabaseHandle) {
             on posts.project_id = publications.project_id
            and posts.id = publications.post_id
         where comments.project_id = ?1
+          and publications.state = 'published'
           and posts.deleted_at is null
           and (cast(?2 as text) is null or publications.channel_id = ?2)
           and (
@@ -399,7 +412,7 @@ export function createProjectInboxStore(database: DatabaseHandle) {
                   )
               )
           )
-        order by comments.published_at desc, comments.comment_uri desc
+        order by comments.published_at desc, comments.comment_uri desc, comments.publication_id desc
         limit ?5 offset ?6
     `)
     const inboxCounts = database.sql.statement<
@@ -431,6 +444,7 @@ export function createProjectInboxStore(database: DatabaseHandle) {
             on posts.project_id = publications.project_id
            and posts.id = publications.post_id
         where comments.project_id = ?1
+          and publications.state = 'published'
           and posts.deleted_at is null
           and (cast(?2 as text) is null or publications.channel_id = ?2)
           and (
@@ -481,6 +495,9 @@ export function createProjectInboxStore(database: DatabaseHandle) {
                         publicationId: row.publicationId,
                         channelId: row.channelId,
                         channelName: row.channelName,
+                        replyExternalId: row.replyExternalId,
+                        publicationUrl: row.publicationUrl,
+                        destinationConfirmed: row.destinationConfirmed === 1,
                         provider: row.provider,
                         authorHandle: row.authorHandle,
                         body: row.body,

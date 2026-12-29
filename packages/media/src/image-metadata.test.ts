@@ -307,6 +307,31 @@ describe('stripImageMetadata', () => {
         expect(metadata.height).toBe(3)
     })
 
+    it('turns still PNG and WebP pixels upright before removing EXIF', async () => {
+        const png = await smallPng([pngChunk('eXIf', exifTiff(6))])
+        const still = new Uint8Array(
+            await (await new Bun.Image(await smallPng()).webp().blob()).arrayBuffer()
+        )
+        const portrait = (data: Uint8Array) => {
+            const bytes = webpWithVp8xFlags(webpWithChunk(still, 'EXIF', data))
+            bytes[20] = 0x08 // EXIF only
+            return bytes
+        }
+        for (const [format, bytes] of [
+            ['png', png],
+            ['webp', portrait(exifTiff(8))],
+            ['webp', portrait(Buffer.concat([Buffer.from('Exif\0\0'), exifTiff(5)]))],
+        ] as const) {
+            const stripped = await stripImageMetadata(bytes, format)
+            expect(await new Bun.Image(stripped.bytes).metadata()).toMatchObject({
+                width: 2,
+                height: 3,
+            })
+            if (format === 'png') expect(pngChunkTypes(stripped.bytes)).not.toContain('eXIf')
+            else expect(webpChunkTypes(stripped.bytes)).not.toContain('EXIF')
+        }
+    })
+
     it('removes GPS EXIF losslessly when orientation is already upright', async () => {
         const input = await jpegWithExif(1)
         const stripped = await stripImageMetadata(input, 'jpeg')

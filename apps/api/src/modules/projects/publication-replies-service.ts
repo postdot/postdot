@@ -5,7 +5,9 @@ import {
     createPublicationReplyStore,
     verifyPublishedDestination,
     type DatabaseHandle,
+    type ProjectInboxComment,
     type PublicationReplyWork,
+    type PublisherConnection,
 } from '@postdot/db'
 import { Value } from 'typebox/value'
 
@@ -45,26 +47,44 @@ export function createPublicationRepliesService(options: {
             return null
         const execution = editor.profile.profile.execution
         if (execution.kind !== 'built_in') return null
-        const policy = replyPolicy(execution.contractId)
-        const source = providerEngagement(execution.contractId)?.resolveReply(
+        const source = resolveSource(
+            execution.contractId,
             editor.publication.externalId,
-            editor.publication.externalUrl
+            editor.publication.externalUrl,
+            editor.publication.channelId
         )
+        if (!source) return null
+        const removal = editor.publication.remoteRemoval
+        return {
+            ...source,
+            replyAllowed:
+                editor.publication.deliveryMode === 'automatic' &&
+                (!removal || removal.state === 'failed'),
+        }
+    }
+
+    function resolveSource(
+        provider: string,
+        externalId: string,
+        externalUrl: string | null,
+        channelId: string
+    ) {
+        const policy = replyPolicy(provider)
+        const source = providerEngagement(provider)?.resolveReply(externalId, externalUrl)
         return source && policy
             ? {
                   providerId: policy.id,
                   rootUri: source.rootUri,
                   did: source.accountId,
                   origin: source.origin,
-                  channelId: editor.publication.channelId,
-                  deliveryMode: editor.publication.deliveryMode,
+                  channelId,
               }
             : null
     }
 
     async function connection(projectId: string, publicationId: string, subjectId: string) {
         const source = await identity(projectId, publicationId, subjectId)
-        if (!source || source.deliveryMode !== 'automatic') return { kind: 'unavailable' as const }
+        if (!source?.replyAllowed) return { kind: 'unavailable' as const }
         const verified = await verifyPublishedDestination(
             options.database,
             projectId,
@@ -77,6 +97,13 @@ export function createPublicationRepliesService(options: {
             source.channelId,
             subjectId
         )
+        return checkConnection(source, connected)
+    }
+
+    async function checkConnection(
+        source: NonNullable<ReturnType<typeof resolveSource>>,
+        connected: PublisherConnection | null
+    ) {
         if (
             !connected ||
             connected.state !== 'active' ||
@@ -191,6 +218,54 @@ export function createPublicationRepliesService(options: {
     return {
         store,
         getNextEventAt: store.getNextEventAt,
+        async publicationsAllowingReplies(
+            projectId: string,
+            subjectId: string,
+            comments: readonly ProjectInboxComment[]
+        ) {
+            const ready = new Set<string>()
+            const candidates = new Map(
+                comments
+                    .filter(comment => comment.providerCanReply && comment.replyExternalId)
+                    .map(comment => [comment.publicationId, comment])
+            )
+            if (
+                !candidates.size ||
+                !(await access.canAccessProject(projectId, subjectId, 'editor'))
+            )
+                return ready
+
+            // Check each publication once, without loading editors or outgoing history.
+            const connections = await options.publisher.publisherStore.listPublisherConnections(
+                projectId,
+                subjectId
+            )
+            const byChannel = new Map(
+                connections?.map(connection => [connection.channelId, connection])
+            )
+            for (const [id, comment] of candidates) {
+                const connected = byChannel.get(comment.channelId)
+                if (!connected || !comment.replyExternalId) continue
+                const source = resolveSource(
+                    comment.provider,
+                    comment.replyExternalId,
+                    comment.publicationUrl,
+                    comment.channelId
+                )
+                if (!source || (await checkConnection(source, connected)).kind !== 'ready') continue
+                if (!comment.destinationConfirmed) {
+                    const destination = await verifyPublishedDestination(
+                        options.database,
+                        projectId,
+                        id,
+                        comment.channelId
+                    )
+                    if (!destination.ok) continue
+                }
+                ready.add(id)
+            }
+            return ready
+        },
         async list(projectId: string, publicationId: string, subjectId: string, before?: string) {
             const source = await identity(projectId, publicationId, subjectId)
             if (!source) return null

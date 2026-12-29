@@ -10,7 +10,13 @@ import {
     type Options,
 } from './context'
 import { nonnegativeInteger, textOrNone } from './input'
-import { commandAt, runOperation, useProject, requireConfirmation } from './operation-commands'
+import {
+    commandAt,
+    parseBoolean,
+    runOperation,
+    useProject,
+    requireConfirmation,
+} from './operation-commands'
 
 export function registerProjectOperations(program: Command) {
     {
@@ -451,14 +457,27 @@ export function registerProjectOperations(program: Command) {
         command.addOption(
             new Option('--role <value>', 'Role').choices(['editor', 'viewer']).makeOptionMandatory()
         )
-        runOperation<{ user: string; role: 'editor' | 'viewer' }>(
-            command,
-            'project',
-            ({ client, projectId, options }) =>
-                client.api
-                    .projects({ projectId })
-                    ['user-grants']({ userId: options.user })
-                    .patch({ role: options.role })
+        command.option(
+            '--can-approve <true|false>',
+            'Allow this user to decide approval requests',
+            parseBoolean
+        )
+        command.option(
+            '--requires-approval <true|false>',
+            'Require approval before scheduling',
+            parseBoolean
+        )
+        runOperation<{
+            user: string
+            role: 'editor' | 'viewer'
+            canApprove?: boolean
+            requiresApproval?: boolean
+        }>(command, 'project', ({ client, projectId, options }) =>
+            client.api.projects({ projectId })['user-grants']({ userId: options.user }).patch({
+                role: options.role,
+                canApprove: options.canApprove,
+                requiresApproval: options.requiresApproval,
+            })
         )
     }
     {

@@ -77,6 +77,24 @@ describe('media inspection', () => {
         })
     })
 
+    it('reads lossy and lossless WebP dimensions when the pixels extend beyond the header limit', () => {
+        for (const encoded of [
+            'UklGRmgAAABXRUJQVlA4IFwAAADwAgCdASoDAAIAAIAIJQBOluAUYCqAMkA/QAFu1easAAD+vo//2v//9NwfZ/+pSn/wkccaothwHQHl/+Tb8PUrb20unvw9StvXc/8dji3KZ/4JPU49nKZ+YAAAAA==',
+            'UklGRkoAAABXRUJQVlA4TD4AAAAvAkAAAC9AkG0zgPkjjOYoByILMGHZuTeAEKIMlCzAZDS7ksgi8IDmP+gLcP4otQkK2UaAU7sH4GQuov8xvw==',
+        ]) {
+            const bytes = Buffer.from(encoded, 'base64')
+            expect(
+                registry.inspect(bytes, { ...defaultMediaInspectionLimits, maxHeaderBytes: 30 })
+            ).toMatchObject({
+                format: 'webp',
+                width: 3,
+                height: 2,
+                isAnimated: false,
+            })
+            expect(registry.inspect(bytes.subarray(0, 30))).toBeNull()
+        }
+    })
+
     it('rejects unknown formats and oversized pixel dimensions', () => {
         expect(registry.inspect(new TextEncoder().encode('not media'))).toBeNull()
         expect(

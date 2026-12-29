@@ -16,6 +16,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { InlineComposerAssist } from '@/components/post-composer/composer-assist-inline'
 import { StatusText, type StatusTone } from '@/components/status-text'
 import { api, ApiError, type Publication } from '@/lib/api'
+import { useDashboardUserId } from '@/lib/dashboard-context'
 import { formatProjectDateTime } from '@/lib/date-time'
 import { createNumberFormatter } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
@@ -65,6 +66,27 @@ interface FirstCommentSaveRequest extends FirstCommentRequestBase {
 
 type FirstCommentCancelRequest = FirstCommentRequestBase
 
+function recoverFirstComment(key: string | null): FirstCommentEditState {
+    const empty = firstCommentEditState()
+    if (!key) return empty
+    try {
+        const { baseline, draftText, draftDelaySeconds } = JSON.parse(
+            sessionStorage.getItem(key) ?? '{}'
+        )
+        if (
+            !Number.isSafeInteger(baseline?.revision) ||
+            typeof baseline.text !== 'string' ||
+            !Number.isSafeInteger(baseline.delaySeconds) ||
+            (draftText !== null && typeof draftText !== 'string') ||
+            (draftDelaySeconds !== null && !Number.isSafeInteger(draftDelaySeconds))
+        )
+            return empty
+        return { ...empty, baseline, draftText, draftDelaySeconds }
+    } catch {
+        return empty
+    }
+}
+
 export function PublicationFirstCommentPanel({
     projectId,
     publicationId,
@@ -103,9 +125,28 @@ export function PublicationFirstCommentPanel({
         refetchOnWindowFocus: false,
         retry: false,
     })
-    const [open, setOpen] = useState(false)
+    const userId = useDashboardUserId()
+    const recoveryKey = userId
+        ? `postdot:first-comment:v1:${[userId, projectId, publicationId].map(encodeURIComponent).join(':')}`
+        : null
+    const [edit, setEdit] = useState(() => recoverFirstComment(recoveryKey))
+    const [open, setOpen] = useState(edit.baseline !== null)
     const revealed = useRef(false)
-    const [edit, setEdit] = useState<FirstCommentEditState>(firstCommentEditState)
+    useEffect(() => {
+        if (!recoveryKey) return
+        const { baseline, draftText, draftDelaySeconds } = edit
+        try {
+            if (draftText === null && draftDelaySeconds === null)
+                sessionStorage.removeItem(recoveryKey)
+            else
+                sessionStorage.setItem(
+                    recoveryKey,
+                    JSON.stringify({ baseline, draftText, draftDelaySeconds })
+                )
+        } catch {
+            // The form still works when browser storage is unavailable.
+        }
+    }, [edit, recoveryKey])
     const [conflictPending, setConflictPending] = useState(false)
     const [attempted, setAttempted] = useState(false)
     const [notice, setNotice] = useState<'saved' | 'cancelled' | null>(null)

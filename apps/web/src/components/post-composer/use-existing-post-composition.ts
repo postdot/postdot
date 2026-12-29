@@ -17,6 +17,7 @@ import { markPublicationListsStale } from '@/lib/project-query-invalidation'
 import { projectQueryKeys } from '@/lib/project-query-keys'
 import { getTargetPreviewBody } from '@/lib/publication-preview'
 import { isActiveChannelProfilePromotionError } from '@/lib/publication-promotion'
+import { recoveryStorages } from '@/lib/publication-recovery'
 import * as m from '@/paraglide/messages.js'
 
 import {
@@ -132,12 +133,14 @@ export function useExistingPostComposition({
     const lastRecoveryWrite = useRef<string | null>(null)
     const [recovery] = useState(() =>
         userId && !readOnly
-            ? readPostRecoveries(localStorage, recoveryKey, timeZone).find(
-                  candidate =>
-                      recoveryMatchesProfiles(candidate, initialData.editors) &&
-                      compositionFingerprint(candidate.state, initialData) !==
-                          serverFingerprint(initialData, readOnly, timeZone)
-              )
+            ? recoveryStorages()
+                  .flatMap(storage => readPostRecoveries(storage, recoveryKey, timeZone))
+                  .find(
+                      candidate =>
+                          recoveryMatchesProfiles(candidate, initialData.editors) &&
+                          compositionFingerprint(candidate.state, initialData) !==
+                              serverFingerprint(initialData, readOnly, timeZone)
+                  )
             : undefined
     )
     const restoredRecovery = useRef(false)
@@ -209,19 +212,20 @@ export function useExistingPostComposition({
     }
     function persistRecovery(state: PostCompositionState) {
         if (!userId || paused.current) return
-        try {
-            const { post, editors } = current.current.data
-            const serialized = serializePostRecovery(
-                state,
-                undecidedBase.current ?? compositionBase(post, editors),
-                editors,
-                timeZone
-            )
-            localStorage.setItem(recoveryKey, serialized)
-            lastRecoveryWrite.current = serialized
-        } catch {
-            /* Storage can be unavailable. */
-        }
+        const { post, editors } = current.current.data
+        const serialized = serializePostRecovery(
+            state,
+            undecidedBase.current ?? compositionBase(post, editors),
+            editors,
+            timeZone
+        )
+        lastRecoveryWrite.current = serialized
+        for (const storage of recoveryStorages())
+            try {
+                storage.setItem(recoveryKey, serialized)
+            } catch {
+                /* Storage can be unavailable. */
+            }
     }
     function adopt(next: ExistingPostData) {
         current.current = { ...current.current, data: next }
@@ -234,16 +238,14 @@ export function useExistingPostComposition({
         )
         setSaveState('saved')
     }
-    function clearRecovery() {
-        try {
-            if (
-                lastRecoveryWrite.current !== null &&
-                localStorage.getItem(recoveryKey) === lastRecoveryWrite.current
-            )
-                localStorage.removeItem(recoveryKey)
-        } catch {
-            /* Storage can be unavailable. */
-        }
+    function clearRecovery(expected = lastRecoveryWrite.current) {
+        for (const storage of recoveryStorages())
+            try {
+                if (expected !== null && storage.getItem(recoveryKey) === expected)
+                    storage.removeItem(recoveryKey)
+            } catch {
+                /* Storage can be unavailable. */
+            }
     }
     useEffect(() => {
         if (!recovery || restoredRecovery.current || accessStatus !== 'confirmed' || readOnly)
@@ -257,7 +259,7 @@ export function useExistingPostComposition({
             before.publicationTargets.length > 0 &&
             before.publicationTargets.every(target => target.locked)
         ) {
-            localStorage.removeItem(recoveryKey)
+            clearRecovery(recovery.serialized)
             return
         }
         const restored = restorePostRecovery(before, recovery)
@@ -481,6 +483,7 @@ export function useExistingPostComposition({
         composition.postContent,
         composition.postTitle,
         composition.sourceMedia,
+        composition.sourceGif,
         composition.publicationTargets,
     ])
     useEffect(() => {
@@ -497,6 +500,7 @@ export function useExistingPostComposition({
         composition.postContent,
         composition.postTitle,
         composition.sourceMedia,
+        composition.sourceGif,
         composition.publicationTargets,
     ])
     useEffect(() => {

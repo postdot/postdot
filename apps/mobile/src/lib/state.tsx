@@ -29,6 +29,7 @@ import { resolveProjectTimeZone } from './date-time'
 import { formatLocaleNumber } from './dates'
 import { isRtlLocale, resolveLocale, translate, type MessageKey, type MobileLocale } from './i18n'
 import { createIdeaOutbox } from './idea-outbox'
+import { planningView, type PlanningView } from './planning-view'
 import { followProject } from './project-events'
 import {
     clearPendingTarget,
@@ -79,6 +80,8 @@ interface AppState {
     readonly locale: MobileLocale
     /** True when the interface language reads right to left. */
     readonly rtl: boolean
+    readonly preferredPlan: PlanningView
+    rememberPlan(view: PlanningView): void
     readonly themePreference: ThemePreference
     readonly theme: MobileTheme
     readonly dark: boolean
@@ -148,6 +151,7 @@ const keys = {
     server: 'postdot.server',
     locale: 'postdot.locale',
     theme: 'postdot.theme',
+    plan: 'postdot.planning-view',
 } as const
 
 export function useApp(): AppState {
@@ -165,6 +169,11 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
     const [locale, setLocaleState] = useState<MobileLocale>(() =>
         resolveLocale(Localization.getLocales()[0]?.languageTag)
     )
+    const [preferredPlan, setPreferredPlan] = useState<PlanningView>('week')
+    const rememberPlan = useCallback((view: PlanningView) => {
+        setPreferredPlan(view)
+        void tokenStorage.setItem(keys.plan, view).catch(() => undefined)
+    }, [])
     const [themePreference, setThemePreferenceState] = useState<ThemePreference>('system')
     const [sessionExpired, setSessionExpired] = useState(false)
     const [expiredServerUrl, setExpiredServerUrl] = useState<string | null>(null)
@@ -211,16 +220,24 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
         }
         let cancelled = false
         void (async () => {
-            const [storedConnection, storedProjectId, storedLocale, storedTheme, storedServer] =
-                await Promise.all([
-                    tokenStorage.getItem(keys.connection),
-                    tokenStorage.getItem(keys.projectId),
-                    tokenStorage.getItem(keys.locale),
-                    tokenStorage.getItem(keys.theme),
-                    tokenStorage.getItem(keys.server),
-                ])
+            const [
+                storedConnection,
+                storedProjectId,
+                storedLocale,
+                storedTheme,
+                storedServer,
+                storedPlan,
+            ] = await Promise.all([
+                tokenStorage.getItem(keys.connection),
+                tokenStorage.getItem(keys.projectId),
+                tokenStorage.getItem(keys.locale),
+                tokenStorage.getItem(keys.theme),
+                tokenStorage.getItem(keys.server),
+                tokenStorage.getItem(keys.plan).catch(() => null),
+            ])
             if (cancelled) return
             setKnownServerUrl(storedServer)
+            setPreferredPlan(planningView(undefined, storedPlan))
             if (storedLocale !== null) setLocaleState(resolveLocale(storedLocale))
             if (storedTheme === 'light' || storedTheme === 'dark' || storedTheme === 'system') {
                 setThemePreferenceState(storedTheme)
@@ -641,6 +658,8 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
             expiredServerUrl,
             knownServerUrl,
             rememberServer,
+            preferredPlan,
+            rememberPlan,
             pendingPublication,
             deepLinkNotice,
             clearPendingPublication,
@@ -673,6 +692,8 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
             expiredServerUrl,
             knownServerUrl,
             rememberServer,
+            preferredPlan,
+            rememberPlan,
             renewProjects,
             keepIdea,
             waitingIdeas,

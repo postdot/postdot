@@ -283,8 +283,14 @@ export function AssistantConversation({
     useEffect(() => {
         if (handover?.to !== 'assistant' || !visible) return
         takeHandover(handover)
-        const { picture, text } = handover
+        const { picture, text, pictureProblem } = handover
         setDraft(withSharedText(draft, quotedFromPage(text)))
+        if (pictureProblem)
+            setMediaError(
+                pictureProblem === 'size'
+                    ? m.api_media_url_too_large()
+                    : m.api_media_url_unsupported_type()
+            )
         // Once the words are in the editor, or they would replace the picture.
         if (picture !== null && projectId !== null)
             requestAnimationFrame(() =>
@@ -343,6 +349,7 @@ export function AssistantConversation({
             text.length === 0 ||
             state.running ||
             disabledModel ||
+            changingModel ||
             uploadingMedia ||
             sendingRef.current
         )
@@ -374,9 +381,14 @@ export function AssistantConversation({
                 void workspace.refreshHistory()
             } else {
                 workspace.clearPendingSend()
-                setSendError(
-                    response.status === 429 ? m.assistant_busy() : m.assistant_send_failed()
-                )
+                if (response.status === 429) {
+                    const body = await response.json().catch(() => null)
+                    setSendError(
+                        body?.error?.code === 'assistant_budget_exceeded'
+                            ? m.inbox_assist_budget_message()
+                            : m.assistant_busy()
+                    )
+                } else setSendError(m.assistant_send_failed())
                 if (response.status === 409) await workspace.refreshStatus()
             }
         } catch {
@@ -711,6 +723,7 @@ export function AssistantConversation({
                                                         state.running ||
                                                         sending ||
                                                         disabledModel ||
+                                                        changingModel ||
                                                         latestReplyOrChoice?.id !== entry.id
                                                     }
                                                     onChoose={option =>
@@ -727,6 +740,7 @@ export function AssistantConversation({
                                                                 ),
                                                                 {
                                                                     callId,
+                                                                    entryId: entry.id,
                                                                 }
                                                             )
                                                         ).ok

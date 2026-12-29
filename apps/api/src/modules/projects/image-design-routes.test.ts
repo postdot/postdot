@@ -396,6 +396,22 @@ test('an agent composes a design, sees it, corrects it and exports it', async ()
             changes: [{ do: 'page', color: '#ffffff' }],
         })
         expect(changed.status).toBe(200)
+
+        // The last version still needs its picture for undo, including after a rename.
+        const path = `${root}/image-designs/${design.id}`
+        const removePicture = () => call(`${root}/media/${asset.id}`, 'DELETE')
+        expect(
+            (await call(path, 'PATCH', { revision: 5, document: poster('No photo') })).status
+        ).toBe(200)
+        expect((await call(path, 'PATCH', { revision: 6, name: 'New name' })).status).toBe(200)
+        expect((await removePicture()).status).toBe(409)
+        expect((await call(`${path}/undo`, 'POST', { revision: 7 })).status).toBe(200)
+        expect(await documentOf(design.id)).toContain(asset.id)
+        for (const revision of [8, 9])
+            expect(
+                (await call(path, 'PATCH', { revision, document: poster(String(revision)) })).status
+            ).toBe(200)
+        expect((await removePicture()).status).toBe(202)
     } finally {
         designRenderer.stop()
         await closeTestDatabase(database)

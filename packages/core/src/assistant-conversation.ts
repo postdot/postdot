@@ -93,17 +93,17 @@ const isForModel = (text: string) => text.startsWith('<harness>')
 /** Calls written wrong, then right, in the same answer: a step, not an outcome. */
 function recoveredCalls(
     entries: readonly EntryView[],
-    results: ReadonlyMap<string, EntryView>
-): ReadonlySet<string> {
-    const recovered = new Set<string>()
+    results: ReadonlyMap<ToolCallView, EntryView>
+): ReadonlySet<ToolCallView> {
+    const recovered = new Set<ToolCallView>()
     const succeeded = new Set<string>()
     for (const entry of [...entries].reverse()) {
         if (entry.role === 'user') succeeded.clear()
         for (const call of [...(entry.toolCalls ?? [])].reverse()) {
-            const result = results.get(call.id)
+            const result = results.get(call)
             if (result === undefined) continue
             if (result.isError !== true) succeeded.add(call.name)
-            else if (isForModel(result.text) && succeeded.has(call.name)) recovered.add(call.id)
+            else if (isForModel(result.text) && succeeded.has(call.name)) recovered.add(call)
         }
     }
     return recovered
@@ -116,11 +116,20 @@ export function assistantTranscriptRows(
 ): TranscriptRow[] {
     const rows: TranscriptRow[] = []
     const liveById = new Map(liveTools.map(tool => [tool.id, tool]))
-    const resultByCallId = new Map<string, EntryView>()
+    // Provider call IDs can start over in each answer. Match results to calls from
+    // the preceding assistant message and reserve live updates for the current batch.
+    const batch = new Map<string, ToolCallView>()
+    const results = new Map<ToolCallView, EntryView>()
     for (const entry of entries) {
-        if (entry.role === 'tool' && entry.toolCallId) resultByCallId.set(entry.toolCallId, entry)
+        if (entry.role !== 'tool') {
+            batch.clear()
+            for (const call of entry.toolCalls ?? []) batch.set(call.id, call)
+        } else if (entry.toolCallId) {
+            const call = batch.get(entry.toolCallId)
+            if (call) results.set(call, entry)
+        }
     }
-    const recovered = recoveredCalls(entries, resultByCallId)
+    const recovered = recoveredCalls(entries, results)
     const seenCallIds = new Set<string>()
     const pushTool = (call: ToolCallView, status: ToolRowStatus) => {
         if (isDisplayToolName(call.name)) return
@@ -148,10 +157,11 @@ export function assistantTranscriptRows(
                 })
             }
             for (const call of entry.toolCalls ?? []) {
-                seenCallIds.add(call.id)
-                const liveSlot = liveById.get(call.id)
-                const result = resultByCallId.get(call.id)
-                const status: ToolRowStatus = recovered.has(call.id)
+                const result = results.get(call)
+                const slot = batch.get(call.id) === call ? liveById.get(call.id) : undefined
+                const liveSlot = result === undefined || slot?.status === 'done' ? slot : undefined
+                if (liveSlot) seenCallIds.add(call.id)
+                const status: ToolRowStatus = recovered.has(call)
                     ? 'done'
                     : liveSlot
                       ? statusOfLiveTool(liveSlot, result?.isError)
@@ -188,10 +198,7 @@ export function assistantTranscriptRows(
     }
 
     for (const tool of uncommittedTools) {
-        pushTool(
-            { id: tool.id, name: tool.name, arguments: {} },
-            statusOfLiveTool(tool, resultByCallId.get(tool.id)?.isError)
-        )
+        pushTool({ id: tool.id, name: tool.name, arguments: {} }, statusOfLiveTool(tool))
     }
 
     return rows
@@ -384,7 +391,7 @@ export function computeContextUsageMetrics(usage: AssistantUsage): ContextUsageM
 
 /** An empty account, as each service words it, some under 429 or 403. */
 const BALANCE =
-    /balance is (?:empty|insufficient)|insufficient[_ ](?:credits?|balance|funds)|exceeded_current_quota|have any credits|余额不足/i
+    /balance is (?:empty|insufficient)|insufficient[_ ](?:credits?|balance|funds)|insufficient_quota|exceeded_current_quota|exceeded your current quota|have any credits|余额不足/i
 
 /** Different model protocols put the HTTP status first or after the provider name. */
 export function assistantFailureKind(failure: string) {
@@ -399,7 +406,12 @@ export function assistantFailureKind(failure: string) {
     if (status === '403') return 'access'
     if (status === '404' || /model_not_found|unknown model\b/i.test(detail)) return 'missing'
     if (status === '408' || /timed out|timeout/i.test(detail)) return 'timeout'
-    if (status === '429' && /per[-_ ]day|daily|\bTPD\b/i.test(detail)) return 'daily'
+    if (
+        (status === '429' && /per[-_ ]day|daily|\bTPD\b/i.test(detail)) ||
+        (status === undefined &&
+            /\bdaily (?:rate )?(?:limit|quota) (?:exceeded|reached)\b/i.test(detail))
+    )
+        return 'daily'
     if (status === '429' || status?.startsWith('5')) return 'temporary'
     if (/^Connection error|ECONNREFUSED|ENOTFOUND|Unable to connect/i.test(detail))
         return 'unreachable'

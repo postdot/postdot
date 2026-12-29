@@ -125,6 +125,28 @@ export function ThreadSplitSuggestion({
                 setKeeping(false)
             }
         }
+        // Keep the reply in the original text until the server has accepted it.
+        let saved: { revision: number } | null = null
+        if (proposal.firstComment !== null) {
+            setKeeping(true)
+            try {
+                const result = await api.savePublicationFirstComment(projectId, publicationId, {
+                    text: proposal.firstComment,
+                    delaySeconds: 0,
+                    expectedRevision: existing?.revision ?? 0,
+                })
+                saved = result.firstComment
+                client.setQueryData(commentKey, result)
+            } catch {
+                if (keptQuotes.length > 0)
+                    forgetPendingQuotes(client, projectId, post.postId, keptQuotes)
+                setOpen(false)
+                toast.add({ title: m.first_comment_save_failed(), type: 'error' })
+                return
+            } finally {
+                setKeeping(false)
+            }
+        }
         setOpen(false)
         const previous = structuredClone(target) as Record<string, unknown>
         const [first, ...rest] = proposal.messages
@@ -139,20 +161,6 @@ export function ThreadSplitSuggestion({
             )
         )
         const restorePostText = postText?.clean() ?? null
-        let saved: { revision: number } | null = null
-        if (proposal.firstComment !== null) {
-            try {
-                const result = await api.savePublicationFirstComment(projectId, publicationId, {
-                    text: proposal.firstComment,
-                    delaySeconds: 0,
-                    expectedRevision: existing?.revision ?? 0,
-                })
-                saved = result.firstComment
-                client.setQueryData(commentKey, result)
-            } catch {
-                toast.add({ title: m.thread_split_comment_failed(), type: 'error' })
-            }
-        }
         toast.add({
             title: m.thread_split_done({ count: formatMessageNumber(proposal.messages.length) }),
             description: keptQuotes.length > 0 ? m.thread_split_quote_kept() : undefined,

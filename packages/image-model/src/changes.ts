@@ -81,6 +81,7 @@ export interface ChangedDesign {
 
 /** Whether what was read back says what was asked, field by field. */
 function firstLost(asked: unknown, read: unknown, path = ''): string | null {
+    if (asked === read) return null
     if (typeof asked === 'object' && asked !== null && !Array.isArray(asked)) {
         if (typeof read !== 'object' || read === null) return path
         for (const [name, value] of Object.entries(asked)) {
@@ -329,28 +330,33 @@ export function placeLayers(
     heightOf: (layer: Layer) => number
 ): ImageDocument {
     const { page } = document
-    const wanted = new Map(places)
+    // A later placement can change one axis without touching the other one's margin.
+    const horizontal = new Map(places.filter(([, place]) => place.x !== undefined))
+    const vertical = new Map(places.filter(([, place]) => place.y !== undefined))
+    const defaultMargin = Math.round(Math.min(page.width, page.height) / 15)
     return {
         ...document,
         layers: document.layers.map(layer => {
-            const place = wanted.get(layer.id)
-            if (place === undefined) return layer
-            const margin = place.margin ?? Math.round(Math.min(page.width, page.height) / 15)
+            const across = horizontal.get(layer.id)
+            const down = vertical.get(layer.id)
+            if (!across && !down) return layer
+            const marginX = across?.margin ?? defaultMargin
+            const marginY = down?.margin ?? defaultMargin
             const height = heightOf(layer)
             const x = {
-                left: margin,
+                left: marginX,
                 center: (page.width - layer.width) / 2,
-                right: page.width - margin - layer.width,
+                right: page.width - marginX - layer.width,
             }
             const y = {
-                top: margin,
+                top: marginY,
                 middle: (page.height - height) / 2,
-                bottom: page.height - margin - height,
+                bottom: page.height - marginY - height,
             }
             return {
                 ...layer,
-                ...(place.x === undefined ? {} : { x: Math.round(x[place.x]) }),
-                ...(place.y === undefined ? {} : { y: Math.round(y[place.y]) }),
+                ...(across?.x === undefined ? {} : { x: Math.round(x[across.x]) }),
+                ...(down?.y === undefined ? {} : { y: Math.round(y[down.y]) }),
             }
         }),
     }

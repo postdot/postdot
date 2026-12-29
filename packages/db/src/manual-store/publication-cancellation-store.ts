@@ -12,6 +12,7 @@ import type {
     CancelPublicationsInput,
     RestorePublicationsInput,
 } from '../manual-store'
+import { createResumableUploadCheckpointReader } from '../resumable-upload-checkpoints'
 import { mapSequential } from '../sql/sequential'
 import { toActor, toPublication } from './mappers'
 import type { ActorRow, PublicationRow } from './rows'
@@ -77,6 +78,7 @@ export function createPublicationCancellationStore(
     options: PublicationCancellationStoreOptions
 ) {
     const sql = database.sql
+    const uploads = createResumableUploadCheckpointReader(database)
     const cancelPublicationStatement = sql.statement<
         { changes: number },
         [
@@ -94,7 +96,7 @@ export function createPublicationCancellationStore(
             updated_at = ?2
         where project_id = ?3
           and id = ?4
-          and state in ('scheduled', 'failed')
+          and state in ('draft', 'planned', 'scheduled', 'ready', 'failed')
           and updated_at = ?5
     `)
 
@@ -271,6 +273,17 @@ export function createPublicationCancellationStore(
                     )
                 }
 
+                // A resumable upload may already be processing on the platform.
+                if (
+                    publication.state === 'ready' &&
+                    activeJob !== null &&
+                    (await uploads.hasCheckpoint(input.projectId, activeJob.id))
+                )
+                    throw new DomainInvariantError(
+                        'invalid_transition',
+                        'Cannot cancel a publication while its upload is in progress'
+                    )
+
                 return {
                     activeJob,
                     current: publication,
@@ -297,6 +310,15 @@ export function createPublicationCancellationStore(
                         'claim_mismatch',
                         `Could not cancel publication ${next.id}`
                     )
+                }
+
+                if (current.state === 'draft' || current.state === 'planned') {
+                    await sql
+                        .statement(`update publication_approval_requests
+                            set state = 'superseded', decided_by_actor_id = ?1,
+                                decided_at = ?2, updated_at = ?2
+                            where project_id = ?3 and publication_id = ?4 and state = 'pending'`)
+                        .run(actor.id, timestamp, input.projectId, next.id)
                 }
 
                 const provider =

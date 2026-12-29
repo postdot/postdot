@@ -447,3 +447,47 @@ it('gives every reply its own media and never re-sends the first message’s', a
         await f.close()
     }
 })
+
+it('waits for processing on a later message without spending a failure attempt or losing the public receipt', async () => {
+    const f = await fixture()
+    try {
+        const publisher = adapter(async input =>
+            input.threadMessage
+                ? {
+                      type: 'deferred',
+                      effectOccurred: false,
+                      errorMessage: 'Processing video',
+                      resumeAfterMs: 30000,
+                  }
+                : { type: 'published', externalId: '100' }
+        )
+        const outcome = await publisher.execute(f.input)
+        expect(outcome).toMatchObject({
+            type: 'deferred',
+            effectOccurred: true,
+            confirmedMessageCount: 1,
+            resumeAfterMs: 30000,
+        })
+        await f.workflow.completeExternalEffect({
+            jobId: f.job.id,
+            claimToken: 'claim',
+            completedAt: now,
+            outcome,
+            retryAt: now + 30000,
+        })
+        expect(await f.database.sql.statement('select state, attempts from jobs').all()).toEqual([
+            { state: 'pending', attempts: 0 },
+        ])
+        const fact = await f.database.sql
+            .statement<{ metadata: string }>(
+                "select metadata_json as metadata from audit_events where action = 'publication.execution.deferred'"
+            )
+            .get()
+        expect(JSON.parse(fact!.metadata)).toMatchObject({
+            effectOccurred: true,
+            confirmedMessageCount: 1,
+        })
+    } finally {
+        await f.close()
+    }
+})

@@ -1,6 +1,10 @@
 import { Agent, type BlobRef } from '@atproto/api'
 import {
+    BLUESKY_EARLIER_MAX_IMAGES,
+    BLUESKY_GALLERY_EXECUTION_CONTRACT_REVISION,
+    BLUESKY_MAX_IMAGES,
     BLUESKY_EXECUTION_CONTRACT_REVISION,
+    BLUESKY_THREAD_REVISIONS,
     type BLUESKY_VIDEO_EXECUTION_CONTRACT_REVISION,
     BLUESKY_MAX_THUMBNAIL_BYTES,
     readBlueskyExternal,
@@ -30,7 +34,7 @@ import type {
     ProviderMediaDeliveryPort,
 } from '../../modules/workflow/providers/registry'
 import { restoreCredentialBlueskySession } from './credential-session'
-import { quotePolicy, quoteRevision } from './quote'
+import { quotePolicy } from './quote'
 import { publishBlueskyVideo } from './video'
 
 export interface BlueskyOAuthConfiguration {
@@ -85,6 +89,13 @@ async function executeBlueskyPublication(input: {
 }): Promise<ExternalEffectOutcome> {
     const { input: execution } = input
     const target = execution.target
+    const limit =
+        target.profile.execution.kind === 'built_in' &&
+        target.profile.execution.revision === BLUESKY_GALLERY_EXECUTION_CONTRACT_REVISION
+            ? BLUESKY_MAX_IMAGES
+            : BLUESKY_EARLIER_MAX_IMAGES
+    if (target.media.length > limit)
+        return permanentFailure(`This Bluesky channel accepts at most ${limit} photos per message`)
     const destination = toBlueskyDestination(target.destination)
     if (destination === null) {
         return permanentFailure('The Bluesky publication destination is unavailable')
@@ -159,6 +170,11 @@ async function executeBlueskyPublication(input: {
         }
     }
 
+    const thread = execution.threadMessage
+    const reply = thread && {
+        root: { uri: thread.root.externalId, cid: thread.root.externalCid! },
+        parent: { uri: thread.parent.externalId, cid: thread.parent.externalCid! },
+    }
     if (target.media.some(item => item.family === 'video')) {
         if (input.revision === 'post-v1') {
             return permanentFailure('The historical Bluesky execution supports images only')
@@ -192,6 +208,7 @@ async function executeBlueskyPublication(input: {
             execution,
             text,
             quote,
+            reply,
             service: input.createVideoService({
                 agent,
                 pdsUrl: tokenInfo.aud,
@@ -200,25 +217,30 @@ async function executeBlueskyPublication(input: {
             publisher: input.createPublisher({
                 includeCid:
                     target.profile.execution.kind === 'built_in' &&
-                    ['post-v4', quoteRevision].includes(target.profile.execution.revision),
+                    BLUESKY_THREAD_REVISIONS.includes(target.profile.execution.revision),
                 agent,
                 annotateText: input.revision === BLUESKY_EXECUTION_CONTRACT_REVISION,
             }),
         })
     }
 
+    const preparedMedia: PreparedBlueskyMedia[] = []
     const mediaResult = await prepareBlueskyMedia({
+        prepared: preparedMedia,
         target,
         media: execution.media,
         providerMediaDeliveryStore: execution.providerMediaDeliveryStore,
         now: execution.now,
     })
-    if (mediaResult.kind !== 'ready') return mediaResult.outcome
+    if (mediaResult.kind !== 'ready') {
+        await closePhotoStreams(preparedMedia)
+        return mediaResult.outcome
+    }
 
     const publisherWithCheckpoints = input.createPublisher({
         includeCid:
             target.profile.execution.kind === 'built_in' &&
-            ['post-v4', quoteRevision].includes(target.profile.execution.revision),
+            BLUESKY_THREAD_REVISIONS.includes(target.profile.execution.revision),
         annotateText: input.revision === BLUESKY_EXECUTION_CONTRACT_REVISION,
         agent: new Agent({
             did: restored.session.did,
@@ -230,8 +252,21 @@ async function executeBlueskyPublication(input: {
                 )
             }),
         }),
+        // Preparation reads every photo. Only an upload about to leave the worker
+        // should be marked in progress, so a failed read cannot strand earlier photos.
+        onMediaUploading: async index => {
+            const photo = preparedMedia[index]!
+            const started = await execution.providerMediaDeliveryStore.start({
+                projectId: target.projectId,
+                deliveryId: photo.delivery.id,
+                at: execution.now,
+            })
+            if (started?.state !== 'uploading')
+                throw new Error('The Bluesky media delivery could not be started')
+            photo.delivery = started
+        },
         onMediaUploaded: async ({ index, blob }) => {
-            const prepared = mediaResult.media[index]
+            const prepared = preparedMedia[index]
             if (prepared === undefined || prepared.remoteBlob !== undefined) {
                 throw new Error('The Bluesky media upload checkpoint is out of sequence')
             }
@@ -261,32 +296,22 @@ async function executeBlueskyPublication(input: {
     const outcome = await publisherWithCheckpoints.publish({
         text,
         quote,
-        ...(execution.threadMessage
-            ? {
-                  reply: {
-                      root: {
-                          uri: execution.threadMessage.root.externalId,
-                          cid: execution.threadMessage.root.externalCid!,
-                      },
-                      parent: {
-                          uri: execution.threadMessage.parent.externalId,
-                          cid: execution.threadMessage.parent.externalCid!,
-                      },
-                  },
-              }
-            : {}),
+        reply,
         ...(external === undefined ? {} : { external }),
-        media: mediaResult.media.map(media => ({
+        media: preparedMedia.map(media => ({
             contentType: media.target.contentType as 'image/jpeg' | 'image/png',
             size: media.target.byteSize,
             accessibilityText: media.target.accessibilityText ?? '',
+            width: media.target.width,
+            height: media.target.height,
             ...(media.remoteBlob === undefined
                 ? { stream: media.stream }
                 : { remoteBlob: media.remoteBlob }),
         })),
     })
 
-    for (const media of mediaResult.media) {
+    await closePhotoStreams(preparedMedia)
+    for (const media of preparedMedia) {
         if (media.remoteBlob !== undefined || media.delivery.state !== 'uploading') continue
         const failed = await execution.providerMediaDeliveryStore.fail({
             projectId: target.projectId,
@@ -309,21 +334,26 @@ async function executeBlueskyPublication(input: {
 
 interface PreparedBlueskyMedia {
     readonly target: PublisherExecutionMedia
-    readonly delivery: Awaited<ReturnType<ProviderMediaDeliveryPort['reserve']>>
+    delivery: Awaited<ReturnType<ProviderMediaDeliveryPort['reserve']>>
     readonly stream?: ReadableStream<Uint8Array>
     remoteBlob?: BlobRef
 }
 
+async function closePhotoStreams(photos: readonly PreparedBlueskyMedia[]) {
+    await Promise.allSettled(photos.map(photo => photo.stream?.cancel()))
+}
+
 async function prepareBlueskyMedia(input: {
+    readonly prepared: PreparedBlueskyMedia[]
     readonly target: PublisherExecutionTarget
     readonly media: BuiltInProviderExecutionInput['media']
     readonly providerMediaDeliveryStore: ProviderMediaDeliveryPort
     readonly now: number
 }): Promise<
-    | { readonly kind: 'ready'; readonly media: PreparedBlueskyMedia[] }
+    | { readonly kind: 'ready' }
     | { readonly kind: 'failed'; readonly outcome: ExternalEffectOutcome }
 > {
-    if (input.target.media.length === 0) return { kind: 'ready', media: [] }
+    if (input.target.media.length === 0) return { kind: 'ready' }
     if (input.media === undefined) {
         return {
             kind: 'failed',
@@ -333,7 +363,7 @@ async function prepareBlueskyMedia(input: {
         }
     }
 
-    const prepared: PreparedBlueskyMedia[] = []
+    const { prepared } = input
     for (const targetMedia of input.target.media) {
         if (
             targetMedia.family !== 'image' ||
@@ -424,69 +454,28 @@ async function prepareBlueskyMedia(input: {
             }
         }
 
-        const started = await input.providerMediaDeliveryStore.start({
-            projectId: input.target.projectId,
-            deliveryId: current.id,
-            at: input.now,
-        })
-        if (started === null || started.state !== 'uploading') {
-            return {
-                kind: 'failed',
-                outcome: permanentFailure('The Bluesky media delivery could not be started'),
-            }
-        }
-
         let opened: Awaited<
             ReturnType<NonNullable<typeof input.media>['openRepresentationContent']>
         >
         try {
             opened = await openVerifiedPinnedMedia(input.media, input.target.projectId, targetMedia)
         } catch {
-            const failed = await input.providerMediaDeliveryStore.fail({
-                projectId: input.target.projectId,
-                deliveryId: started.id,
-                errorCode: 'media_read_failure',
-                errorMessage: 'The pinned Bluesky image could not be read; retry is safe',
-                at: input.now,
-            })
             return {
                 kind: 'failed',
-                outcome:
-                    failed === null
-                        ? ambiguousFailure(
-                              'The Bluesky media delivery state could not be persisted'
-                          )
-                        : retryableFailure(
-                              'The pinned Bluesky image could not be read; retry is safe'
-                          ),
+                outcome: retryableFailure(
+                    'The pinned Bluesky image could not be read; retry is safe'
+                ),
             }
         }
-        if (opened === null) {
-            const failed = await input.providerMediaDeliveryStore.fail({
-                projectId: input.target.projectId,
-                deliveryId: started.id,
-                errorCode: 'media_unavailable',
-                errorMessage: 'The pinned Bluesky image is unavailable or changed',
-                at: input.now,
-            })
+        if (opened === null)
             return {
                 kind: 'failed',
-                outcome:
-                    failed === null
-                        ? ambiguousFailure(
-                              'The Bluesky media delivery state could not be persisted'
-                          )
-                        : permanentFailure(
-                              failed.errorMessage ??
-                                  'The pinned Bluesky image is unavailable or changed'
-                          ),
+                outcome: permanentFailure('The pinned Bluesky image is unavailable or changed'),
             }
-        }
-
-        prepared.push({ target: targetMedia, delivery: started, stream: opened.stream })
+        prepared.push({ target: targetMedia, delivery: current, stream: opened.stream })
     }
 
-    return { kind: 'ready', media: prepared }
+    return { kind: 'ready' }
 }
 
 function toBlueskyDestination(

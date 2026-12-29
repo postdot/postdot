@@ -1,15 +1,10 @@
-import {
-    BLUESKY_QUOTE_EXECUTION_CONTRACT_REVISION,
-    blueskyQuoteChannelProfile,
-    resolveBlueskyQuote,
-} from '@postdot/bluesky'
+import { BLUESKY_QUOTE_REVISIONS, resolveBlueskyQuote } from '@postdot/bluesky'
 
 import { checkQuoteCombination, type ProviderQuotePolicy } from '../quote-contract'
 
-export const quoteRevision = BLUESKY_QUOTE_EXECUTION_CONTRACT_REVISION
-export const quoteProfile = blueskyQuoteChannelProfile
 /** Bluesky reads the quoted post from its public AppView; no account token is involved. */
 export const quotePolicy = {
+    revisions: BLUESKY_QUOTE_REVISIONS,
     check: (content, _hasMedia) =>
         checkQuoteCombination(
             content.external !== undefined,

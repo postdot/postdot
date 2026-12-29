@@ -46,10 +46,17 @@ const sessionFilters = new Map<string, QueueFilterState>()
 
 export function readQueueFilters(
     projectId: string | null,
-    fallbackTab: QueueFilter = 'all'
+    requestedTab?: QueueFilter
 ): QueueFilterState {
-    if (projectId === null) return { ...DEFAULT_QUEUE_FILTERS, tab: fallbackTab }
-    return sessionFilters.get(projectId) ?? { ...DEFAULT_QUEUE_FILTERS, tab: fallbackTab }
+    const saved = projectId === null ? undefined : sessionFilters.get(projectId)
+    if (requestedTab === undefined) return saved ?? DEFAULT_QUEUE_FILTERS
+    // Home links to every post in this tab, even after filtering the list.
+    return {
+        ...DEFAULT_QUEUE_FILTERS,
+        tab: requestedTab,
+        sort: defaultQueueSort(requestedTab),
+        view: saved?.view ?? 'posts',
+    }
 }
 
 export function writeQueueFilters(projectId: string | null, state: QueueFilterState): void {
@@ -108,7 +115,11 @@ export function applyClientQueueFilters(
 
 /** True when any filter, sort or view option differs from the default queue. */
 export function hasQueueRefinements(state: QueueFilterState): boolean {
-    return hasQueueNarrowingFilters(state) || state.sort !== 'queue' || state.view !== 'posts'
+    return (
+        hasQueueNarrowingFilters(state) ||
+        state.sort !== defaultQueueSort(state.tab) ||
+        state.view !== 'posts'
+    )
 }
 
 /** True when a narrowing filter (excluding sort and view) is active. */
@@ -123,7 +134,7 @@ export function hasQueueNarrowingFilters(state: QueueFilterState): boolean {
 }
 
 export function clearQueueRefinements(state: QueueFilterState): QueueFilterState {
-    return { ...DEFAULT_QUEUE_FILTERS, tab: state.tab }
+    return { ...DEFAULT_QUEUE_FILTERS, tab: state.tab, sort: defaultQueueSort(state.tab) }
 }
 
 export interface QueueSortOption {
@@ -149,12 +160,18 @@ export function queueSortOptionsForTab(tab: QueueFilter): readonly QueueSortOpti
         return pick(['queue', 'scheduled_asc', 'scheduled_desc', 'updated_desc', 'updated_asc'])
     }
     if (tab === 'published') {
-        return pick(['queue', 'scheduled_desc', 'scheduled_asc'])
+        return pick(['scheduled_desc', 'scheduled_asc'])
     }
     if (tab === 'drafts' || tab === 'cancelled') {
-        return pick(['queue', 'updated_desc', 'updated_asc', 'created_desc', 'created_asc'])
+        return pick(['updated_desc', 'updated_asc', 'created_desc', 'created_asc'])
     }
     return pick(['queue', 'updated_desc', 'updated_asc', 'created_desc', 'created_asc'])
+}
+
+export function defaultQueueSort(tab: QueueFilter): PublicationSortValue {
+    if (tab === 'published') return 'scheduled_desc'
+    if (tab === 'drafts' || tab === 'cancelled') return 'updated_desc'
+    return 'queue'
 }
 
 export function sortLabelKey(sort: PublicationSortValue): StudioMessageKey {
@@ -195,7 +212,7 @@ export function queueFilterSummary(
         parts.push(campaign?.name ?? say(studioKey('campaign_filter_label')))
     }
     if (state.assignedToMe) parts.push(say(studioKey('queue_assigned_to_me_label')))
-    if (state.sort !== 'queue') parts.push(say(SORT_LABELS[state.sort]))
+    if (state.sort !== defaultQueueSort(state.tab)) parts.push(say(SORT_LABELS[state.sort]))
     if (state.view === 'channels') parts.push(say(studioKey('queue_view_queue')))
     return parts.length === 0 ? null : formatList(locale, parts)
 }

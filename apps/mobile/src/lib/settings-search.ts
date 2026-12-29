@@ -72,6 +72,13 @@ const pages: readonly PlacePage[] = [
         keywords: [studioKey('search_projects')],
     },
     {
+        icon: 'home',
+        area: 'work',
+        path: '/(tabs)',
+        title: studioKey('nav_home'),
+        keywords: [studioKey('nav_overview'), studioKey('home_attention_title')],
+    },
+    {
         icon: 'calendar',
         area: 'work',
         path: '/planning',

@@ -1150,7 +1150,8 @@ export function createProjectModule(input: ProjectModuleOptions) {
         widenAuthenticatedElysia(identityImageRoutes),
         options.notifications,
         options.emailAlerts,
-        options.personalNotifications
+        options.personalNotifications,
+        options.userChanges?.publishInboxChanged
     )
     const analyticsRoutes = registerAnalyticsRoutes(
         widenAuthenticatedElysia(notificationRoutes),
@@ -1259,6 +1260,7 @@ export function createProjectModule(input: ProjectModuleOptions) {
         onWorkScheduled: options.onWorkScheduled,
     })
     const inboxRoutes = registerProjectInboxRoutes(widenAuthenticatedElysia(replyRoutes), {
+        replies: options.publicationReplies,
         database: options.database,
     })
     const inboxAssistService =

@@ -245,11 +245,40 @@ describe('queue sort options and in-memory session state', () => {
 
     it('offers tab-appropriate sort options', () => {
         expect(queueSortOptionsForTab('published').map(o => o.value)).toEqual([
-            'queue',
             'scheduled_desc',
             'scheduled_asc',
         ])
         expect(queueSortOptionsForTab('scheduled').map(o => o.value)).toContain('scheduled_asc')
+    })
+
+    it('starts each history tab in its own order and clears back to that order', () => {
+        for (const [tab, sort] of [
+            ['published', 'scheduled_desc'],
+            ['drafts', 'updated_desc'],
+            ['cancelled', 'updated_desc'],
+        ] as const) {
+            const initial = readQueueFilters('p', tab)
+            expect(queueServerParams(initial).sort).toBe(sort)
+            expect(queueQueryScopeKey(initial)).not.toBe(queueQueryScopeKey(DEFAULT_QUEUE_FILTERS))
+            expect(hasQueueRefinements(initial)).toBe(false)
+            expect(
+                queueFilterSummary(
+                    initial,
+                    { channels: [], tags: [], campaigns: null, teamProject: false },
+                    'en',
+                    say
+                )
+            ).toBeNull()
+            expect(clearQueueRefinements({ ...initial, channelId: 'one' }).sort).toBe(sort)
+            expect(queueSortOptionsForTab(tab).map(option => option.value)).not.toContain('queue')
+        }
+    })
+
+    it('opens the whole requested Home list even after browsing a narrower queue', () => {
+        writeQueueFilters('p', { ...DEFAULT_QUEUE_FILTERS, tab: 'drafts', channelId: 'one' })
+        const linked = readQueueFilters('p', 'attention')
+        expect(linked.tab).toBe('attention')
+        expect(hasQueueNarrowingFilters(linked)).toBe(false)
     })
 
     it('keeps filter state per project while the app is open and clears cleanly', () => {
@@ -267,6 +296,7 @@ describe('queue sort options and in-memory session state', () => {
         expect(clearQueueRefinements(modified)).toEqual({
             ...DEFAULT_QUEUE_FILTERS,
             tab: 'published',
+            sort: 'scheduled_desc',
         })
     })
 })

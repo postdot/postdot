@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'bun:test'
 
+import { createAccessStore } from './access-store'
 import { createAnalyticsInsightsStore } from './analytics-insights-store'
 import { createAnalyticsSettingsStore } from './analytics-settings-store'
 import { createBestTimeStore } from './best-time-store'
 import type { DatabaseHandle } from './client'
-import { openTestDatabase, seedTestWorkspace } from './testing'
+import { openTestDatabase, seedTestWorkspace, seedWorkspaceMember } from './testing'
+import { createWeeklyDigestStore } from './weekly-digest-store'
 
 const now = 1_800_000_000_000
 const hour = 60 * 60 * 1000
@@ -408,6 +410,112 @@ describe('analytics insights store', () => {
         }
     })
 
+    it('counts a publish on a shared boundary only in the later reporting period', async () => {
+        const { database, close } = await openTestDatabase()
+        try {
+            const fixture = await seedFixture(database)
+            const boundary = now - day
+            await seedPublication(database, fixture, { id: 'boundary', publishedAt: boundary })
+            await seedObservation(database, fixture, {
+                publicationId: 'boundary',
+                metricName: 'like_count',
+                value: 3,
+                fetchedAt: now,
+            })
+            const store = createAnalyticsInsightsStore(database)
+            const report = async (from: number, to: number) => {
+                const input = {
+                    projectId: fixture.projectId,
+                    subjectId: fixture.subjectId,
+                    from,
+                    to,
+                }
+                const engagement = await store.getProjectEngagement({
+                    ...input,
+                    reachMetrics: [],
+                    followerMetrics: [],
+                })
+                const top = await store.listTopPublications(input)
+                const workspace = await store.getWorkspaceAnalytics({
+                    workspaceId: fixture.workspaceId,
+                    projectIds: [fixture.projectId],
+                    from,
+                    to,
+                })
+                return {
+                    engagement: engagement?.interactionTotal,
+                    ranked: top?.publications.length,
+                    published: workspace.totals.published,
+                    interactions: workspace.totals.interactions,
+                }
+            }
+            expect(await report(boundary, now)).toEqual({
+                engagement: 3,
+                ranked: 1,
+                published: 1,
+                interactions: 3,
+            })
+            expect(await report(boundary - day, boundary)).toEqual({
+                engagement: 0,
+                ranked: 0,
+                published: 0,
+                interactions: 0,
+            })
+        } finally {
+            await close()
+        }
+    })
+
+    it('leaves trashed publications out of engagement, workspace totals and collection', async () => {
+        const { database, close } = await openTestDatabase()
+        try {
+            const fixture = await seedFixture(database)
+            await seedPublication(database, fixture, { id: 'hidden', publishedAt: now - day })
+            for (const metricName of ['like_count', 'reach']) {
+                await seedObservation(database, fixture, {
+                    publicationId: 'hidden',
+                    metricName,
+                    value: 12,
+                    fetchedAt: now,
+                })
+            }
+            await database.sql
+                .statement('update posts set deleted_at = ?1 where id = ?2')
+                .run(now, 'post-hidden')
+
+            const store = createAnalyticsInsightsStore(database)
+            const range = { from: now - 7 * day, to: now }
+            const engagement = await store.getProjectEngagement({
+                ...range,
+                projectId: fixture.projectId,
+                subjectId: fixture.subjectId,
+                reachMetrics: ['reach'],
+                followerMetrics: [],
+            })
+            const workspace = await store.getWorkspaceAnalytics({
+                ...range,
+                workspaceId: fixture.workspaceId,
+                projectIds: [fixture.projectId],
+            })
+            const candidates = await store.listCollectionCandidates(range)
+            expect({ engagement, workspace, candidates }).toMatchObject({
+                engagement: {
+                    measuredPublications: 0,
+                    reachTotal: null,
+                    readings: [],
+                    lastCollectedAt: null,
+                },
+                workspace: {
+                    totals: { published: 0, measuredPublications: 0 },
+                    lastCollectedAt: null,
+                },
+                candidates: [],
+            })
+        } finally {
+            await close()
+        }
+    })
+
     it('lists due work with the time each post was last read', async () => {
         const { database, close } = await openTestDatabase()
         try {
@@ -659,6 +767,61 @@ describe('best-time matrix read', () => {
             const cell = matrix!.matrix.cells[0]!
             expect(cell.sampleSize).toBeGreaterThanOrEqual(3)
             expect(matrix?.matrix.bestSlots.length).toBeGreaterThan(0)
+        } finally {
+            await close()
+        }
+    })
+})
+
+describe('weekly digest analytics', () => {
+    it('ranks measured posts across more than one page of provider readings', async () => {
+        const { database, close } = await openTestDatabase()
+        try {
+            const fixture = await seedFixture(database)
+            await createAccessStore(database).claimFirstAccount({ userId: fixture.subjectId })
+            await seedWorkspaceMember(database, fixture.workspaceId, fixture.subjectId)
+            await database.sql
+                .statement("update channels set execution_mode = 'automatic' where id = ?1")
+                .run(fixture.channelId)
+            await database.sql
+                .statement(
+                    "insert into publishers (id, workspace_id, channel_id, kind) values ('publisher', ?1, ?2, 'bluesky')"
+                )
+                .run(fixture.workspaceId, fixture.channelId)
+            for (let index = 1; index <= 26; index++) {
+                const id = 'weekly-' + index
+                await seedPublication(database, fixture, { id, publishedAt: now - index * hour })
+                await seedObservation(database, fixture, {
+                    publicationId: id,
+                    metricName: 'likeCount',
+                    value: index,
+                    fetchedAt: now,
+                })
+            }
+            await seedPublication(database, fixture, { id: 'hidden', publishedAt: now - day })
+            await seedPublication(database, fixture, {
+                id: 'failed',
+                state: 'failed',
+                publishedAt: now - hour,
+            })
+            await database.sql
+                .statement(
+                    "update posts set deleted_at = ?1 where id in ('post-hidden', 'post-failed')"
+                )
+                .run(now)
+            const digest = createWeeklyDigestStore(database, {
+                channelIds: ['email'],
+                emailChannelId: 'email',
+            })
+            const snapshot = await digest.readSnapshot({
+                projectId: fixture.projectId,
+                userId: fixture.subjectId,
+                at: now,
+                timeZone: 'UTC',
+            })
+            expect(snapshot?.published.total).toBe(26)
+            expect(snapshot?.waiting.failed).toBe(0)
+            expect(snapshot?.topPosts.map(post => post.value)).toEqual([26, 25, 24])
         } finally {
             await close()
         }

@@ -20,6 +20,8 @@ export interface ProviderRemoteCapabilities {
     readonly supportsRemoteRemoval?: boolean
     readonly unpublishesOnRemoteRemoval?: boolean
     readonly threadReceiptNeedsCid?: boolean
+    /** The network accepts one edit, for this long after publishing. */
+    readonly editOnceWithinMs?: number
     readonly pollDisablesRemoteEdit?: boolean
     readonly requiresInstagramBasicScope?: boolean
     readonly removalWindowMs?: number
@@ -33,6 +35,8 @@ export const providerRemoteCapabilities: Readonly<Record<string, ProviderRemoteC
         composerMentions: true,
         supportsRemoteRemoval: true,
         supportsRemotePin: true,
+        supportsRemoteEdit: true,
+        editOnceWithinMs: 5 * 60 * 1000,
         threadReceiptNeedsCid: true,
     },
     devto: {
@@ -176,15 +180,26 @@ export function profileRemoteTraits(
     return { provider: null, isCustomRetraction: false }
 }
 
-/** True when a published post's content can be edited on its platform right now. */
-export function providerAllowsRemoteEdit(
+/** Why a published post cannot be edited on this platform. */
+export function remoteEditRefusal(
     traits: ProfileExecutionTraits,
-    content: Readonly<Record<string, unknown>> | null | undefined
-): boolean {
+    content: Readonly<Record<string, unknown>> | null | undefined,
+    past: {
+        readonly publishedAt: number | null
+        readonly alreadyEdited: boolean
+        readonly now: number
+    }
+): StudioMessageKey | null {
     const provider = traits.provider
-    if (provider === null || provider.supportsRemoteEdit !== true) return false
-    if (provider.pollDisablesRemoteEdit === true && content?.poll != null) return false
-    return true
+    if (provider?.supportsRemoteEdit !== true) return studioKey('publication_edit_unsupported')
+    if (provider.pollDisablesRemoteEdit === true && content?.poll != null)
+        return studioKey('publication_edit_poll_unavailable')
+    if (provider.editOnceWithinMs !== undefined) {
+        const closesAt = (past.publishedAt ?? 0) + provider.editOnceWithinMs
+        if (past.alreadyEdited || past.now >= closesAt)
+            return studioKey('publication_edit_once_closed_hint')
+    }
+    return null
 }
 
 /** True when the platform lets this channel remove the published post right now. */

@@ -227,8 +227,8 @@ export function createMcpRoutes(options: McpRoutesOptions) {
                     for (const name of tool.pathParameters)
                         path = path.replace(`{${name}}`, encodeURIComponent(String(input[name])))
                     const query = new URLSearchParams()
-                    for (const name of tool.queryParameters) {
-                        const value = input[name]
+                    for (const { input: key, name } of tool.queryParameters) {
+                        const value = input[key]
                         if (value === undefined) continue
                         for (const item of Array.isArray(value) ? value : [value])
                             query.append(name, String(item))

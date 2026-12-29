@@ -41,6 +41,16 @@ export function characterCounterState(count: number, limit: number | null): Char
     return 'ok'
 }
 
+/** Once the post exists, retrying tags cannot change the text that was sent. */
+export function composeTextEditable(status: {
+    readonly draftLoaded: boolean
+    readonly busy: boolean
+    readonly leaving: boolean
+    readonly created: boolean
+}) {
+    return status.draftLoaded && !status.busy && !status.leaving && !status.created
+}
+
 export type ComposeAction = 'draft' | 'publish'
 
 /**

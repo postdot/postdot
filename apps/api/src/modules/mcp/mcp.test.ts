@@ -360,6 +360,20 @@ describe('MCP endpoint', () => {
                     expect(tool.requiresConfirmation({})).toBe(false)
                 }
             }
+            for (const [name, preview, write] of [
+                ['import_project_posts_csv', { dryRun: true }, { dryRun: false }],
+                ['create_post', { publications: [] }, { publications: [{ publishNow: true }] }],
+                [
+                    'save_post_composition',
+                    { publications: [] },
+                    { publications: [{ scheduledAt: now }] },
+                ],
+            ] as const) {
+                const tool = tools.find(candidate => candidate.name === name)!
+                expect(tool.requiresConfirmation(preview)).toBe(false)
+                expect(tool.requiresConfirmation(write)).toBe(true)
+                expect(tool.description).not.toMatch(/requires confirm:true\.$/i)
+            }
             // Browser OAuth, invitation acceptance and binary streams stay outside MCP.
             const names = tools.map(tool => tool.name)
             expect(names).toContain('get_publication_platform_pin')
@@ -716,6 +730,15 @@ describe('MCP endpoint', () => {
                 .projects
             expect(visible.map(project => project.id)).toEqual([first])
 
+            const engagement = await reader.client.callTool({
+                name: 'get_project_engagement',
+                arguments: { projectId: first, days: 7 },
+            })
+            expect(JSON.parse(textOf(engagement))).toMatchObject({
+                projectId: first,
+                measuredPublications: 0,
+                readings: [],
+            })
             const search = await reader.client.callTool({
                 name: 'search_postdot',
                 arguments: { q: 'Agent Owner' },
@@ -1173,7 +1196,7 @@ describe('MCP endpoint', () => {
                 }
             ).presets
             expect(presets.find(preset => preset.id === 'devto')?.version).toBe(2)
-            expect(presets.find(preset => preset.id === 'x')?.version).toBe(4)
+            expect(presets.find(preset => preset.id === 'x')?.version).toBe(5)
 
             const beforeState = await reader.client.callTool({
                 name: 'get_channel_profile_state',
@@ -1559,6 +1582,18 @@ it('offers the shared Assistant conversation tools within a key ceiling and its 
         const manageTools = (await manager.client.listTools()).tools.map(tool => tool.name)
         expect(manageTools).toContain('update_shared_assistant_conversation')
         expect(manageTools).toContain('delete_shared_assistant_conversation')
+        const remove = (confirmConversationId: string) =>
+            manager.client.callTool({
+                name: 'delete_shared_assistant_conversation',
+                arguments: {
+                    conversationId: 'absent',
+                    revision: 1,
+                    confirm: true,
+                    confirmConversationId,
+                },
+            })
+        expect(JSON.parse(textOf(await remove('other'))).error.code).toBe('confirmation_required')
+        expect(JSON.parse(textOf(await remove('absent'))).error.code).toBe('not_found')
         // Creating and posting need conversation:write, and approval is opt-in: managing
         // never implies either of them.
         expect(manageTools).not.toContain('create_shared_assistant_conversation')
@@ -1570,6 +1605,14 @@ it('offers the shared Assistant conversation tools within a key ceiling and its 
             arguments: {},
         })
         expect(JSON.parse(textOf(listed))).toEqual({ conversations: [] })
+        for (const partial of [{ conversationId: 'one' }, { position: 1 }]) {
+            const refused = await reader.client.callTool({
+                name: 'read_shared_assistant_mentions',
+                arguments: partial,
+            })
+            expect(refused.isError).toBe(true)
+            expect(JSON.parse(textOf(refused)).error.code).toBe('invalid_mention')
+        }
         const marked = await reader.client.callTool({
             name: 'read_shared_assistant_mentions',
             arguments: {},

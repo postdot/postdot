@@ -456,6 +456,7 @@ export function createPublicationReplyStore(
                     !row ||
                     row.state !== 'running' ||
                     row.claimToken !== token ||
+                    row.effectStartedAt !== null ||
                     row.leaseExpiresAt! <= now
                 )
                     return false
@@ -479,6 +480,8 @@ export function createPublicationReplyStore(
         },
         completeExternalEffect(input: CompleteExternalEffectInput) {
             return defineTransaction(database, async () => {
+                const running = await get(input.jobId)
+                if (!running || running.effectStartedAt === null) return null
                 const { outcome } = input
                 // First release has one attempt. Known failures can be composed again explicitly.
                 const state =
@@ -567,7 +570,8 @@ export function createPublicationReplyStore(
                         .statement<{ id: string }, [string, string, string, string]>(`
                         select id from publication_comment_replies
                         where project_id = ?1 and publication_id = ?2
-                          and parent_uri = ?3 and text = ?4 and state = 'ambiguous'
+                          and parent_uri = ?3 and text = ?4
+                          and state in ('pending', 'running', 'ambiguous')
                     `)
                         .get(row.projectId, row.publicationId, row.parentUri, row.text)
                     if (duplicate) return null

@@ -738,6 +738,41 @@ describe('built-in provider adapter conformance', () => {
         })
     })
 
+    for (const id of ['x', 'bluesky']) {
+        it(`rejects a fifth photo before uploading on earlier ${id} channels`, async () => {
+            const provider = adapterCases.find(item => item.providerId === id)!
+            const photos = Array.from({ length: 5 }, (_, index) => ({
+                ...conformanceMedia,
+                id: 'media-' + index,
+                assetId: 'photo-' + index,
+                position: index,
+            }))
+            const { input } = createExecutionFixture(provider, {
+                target: {
+                    media: photos,
+                    mediaReferenceCount: photos.length,
+                    content: {
+                        text: 'Pictures',
+                        media: photos.map(({ assetId, accessibilityText }) => ({
+                            assetId,
+                            accessibilityText,
+                        })),
+                    },
+                },
+            })
+            const adapter = provider.createAdapter(outcomes[0], () => {})
+            expect(
+                await adapter.execute({
+                    ...input,
+                    media: { openRepresentationContent: async () => null },
+                })
+            ).toMatchObject({
+                type: 'permanent_failure',
+                effectOccurred: false,
+            })
+        })
+    }
+
     it('registers each adapter under its exact provider and execution identity', () => {
         const adapters = adapterCases.map(provider =>
             provider.createAdapter(outcomes[0]!, () => undefined)
@@ -1805,7 +1840,13 @@ it('passes durable thread ancestry to each native writer without reusing the roo
         oauth: blueskyOAuth,
         restoreSession: async () => ({
             client: undefined as never,
-            session: { did: blueskyDid } as never,
+            session: {
+                did: blueskyDid,
+                getTokenInfo: async () => ({
+                    scope: BLUESKY_REQUIRED_SCOPES.join(' '),
+                    aud: 'https://pds.example',
+                }),
+            } as never,
             getSession: () => undefined as never,
             getSerializedSession: () => blueskySession,
         }),
@@ -1816,13 +1857,44 @@ it('passes durable thread ancestry to each native writer without reusing the roo
             },
         }),
     })
+    const base = createExecutionFixture(
+        adapterCases.find(provider => provider.providerId === 'bluesky')!
+    ).input
+    const reply = {
+        root: { uri: '100', cid: 'root-cid' },
+        parent: { uri: '200', cid: 'parent-cid' },
+    }
+    await bluesky.execute({ ...base, threadMessage: context })
+    expect(sent.pop()).toMatchObject({ reply })
+
+    // A reply that resumes from an already processed video is still part of the thread.
+    const video = {
+        ...conformanceMedia,
+        family: 'video' as const,
+        contentType: 'video/mp4',
+        durationMs: 4000,
+        threadPosition: 1,
+    }
+    const remoteMediaId = JSON.stringify({
+        $type: 'blob',
+        // cspell:disable-next-line
+        ref: { $link: 'bafkreihdwdcefgh4dqkjv67uzcmw7ojee6xedzdetojuzjevtenxquvyku' },
+        mimeType: 'video/mp4',
+        size: video.byteSize,
+    })
     await bluesky.execute({
-        ...createExecutionFixture(adapterCases.find(provider => provider.providerId === 'bluesky')!)
-            .input,
+        ...base,
+        target: { ...base.target, media: [video], mediaReferenceCount: 1 },
         threadMessage: context,
+        media: { openRepresentationContent: unused },
+        providerMediaDeliveryStore: {
+            ...createUncalledMediaDeliveryPort(),
+            reserve: async () => ({ state: 'uploaded', remoteMediaId }) as never,
+        },
     })
     expect(sent.pop()).toMatchObject({
-        reply: { root: { uri: '100', cid: 'root-cid' }, parent: { uri: '200', cid: 'parent-cid' } },
+        reply,
+        video: { accessibilityText: video.accessibilityText },
     })
 })
 

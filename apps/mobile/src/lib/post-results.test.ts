@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 
-import { curvePoints, postResults, type PostReading } from './post-results'
+import { curvePoints, postResults, postResultsState, type PostReading } from './post-results'
 
 const reading = (metricName: string, fetchedAt: number, value: number | null) =>
     ({
@@ -15,6 +15,14 @@ const reading = (metricName: string, fetchedAt: number, value: number | null) =>
     }) satisfies PostReading
 
 describe('the numbers of a post', () => {
+    it('offers to retry a failed read even when the viewer cannot collect new numbers', () => {
+        const failed = new Error('offline')
+        expect(postResultsState(false, [], failed)).toBe('retry')
+        expect(postResultsState(true, [], failed)).toBe('retry')
+        expect(postResultsState(false, [], null)).toBe('hidden')
+        expect(postResultsState(false, [reading('likes', 10, 4)], failed)).toBe('results')
+    })
+
     it('gives the newest measured value, and leaves out what nobody measured', () => {
         const { results, readAt } = postResults('mastodon', [
             reading('favourites_count', 30, null),

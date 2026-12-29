@@ -129,9 +129,10 @@ function channelSlotInstants(
         byWeekday.set(slot.weekday, list)
     }
     const instants = new Set<number>()
-    // 57 civil days cover the horizon plus zone edges at both ends.
-    for (let offset = 0; offset <= 56; offset++) {
-        const civilDate = new Date(startCivil + offset * dayMs)
+    const end = zonedParts(horizon, timeZone)
+    const endCivil = Date.UTC(end.year, end.month - 1, end.day)
+    for (let date = startCivil; date <= endCivil; date += dayMs) {
+        const civilDate = new Date(date)
         const weekdaySlots = byWeekday.get(civilDate.getUTCDay())
         if (weekdaySlots === undefined) continue
         for (const slot of weekdaySlots) {
@@ -193,7 +194,7 @@ export function createChannelSlotStore(database: DatabaseHandle) {
         replace,
         /**
          * The next free slot instants shared by every slot-bearing channel.
-         * A channel without slots does not constrain the time, but no slot
+         * A channel without slots adds no weekday constraint, but no slot
          * is offered until at least one channel defines slots. Cadence
          * limits still apply: a candidate that would pass a channel's daily
          * or weekly maximum, or sit inside its minimum gap, is skipped.
@@ -213,15 +214,23 @@ export function createChannelSlotStore(database: DatabaseHandle) {
                 )
                 if (constrained.length === 0)
                     return { hasSlots: false, exhausted: false, slots: [] }
+                const lastEffectAt = new Map<string, number>()
                 const rulesByChannel = new Map<string, ChannelCadence>()
                 for (const chunk of chunksOf(channelIds)) {
                     const placeholders = chunk.map((_, index) => `?${index + 1}`).join(', ')
                     const rows = await sql
-                        .statement<ChannelCadence, [string, ...string[]]>(
-                            `select channel_id as channelId, revision, time_zone as timeZone, daily_max as dailyMax, weekly_max as weeklyMax, minimum_interval_ms as minimumIntervalMs from channel_cadence where channel_id in (${placeholders})`
+                        .statement<
+                            ChannelCadence & { lastEffectAt: number | null },
+                            [string, ...string[]]
+                        >(
+                            `select channel_id as channelId, revision, time_zone as timeZone, daily_max as dailyMax, weekly_max as weeklyMax, minimum_interval_ms as minimumIntervalMs, last_effect_at as lastEffectAt from channel_cadence where channel_id in (${placeholders})`
                         )
                         .all(chunk[0]!, ...chunk.slice(1))
-                    for (const row of rows) rulesByChannel.set(row.channelId, row)
+                    for (const row of rows) {
+                        rulesByChannel.set(row.channelId, row)
+                        if (row.lastEffectAt !== null)
+                            lastEffectAt.set(row.channelId, row.lastEffectAt)
+                    }
                 }
                 const zoneFor = (channelId: string) =>
                     rulesByChannel.get(channelId)?.timeZone ?? input.projectTimeZone
@@ -258,8 +267,7 @@ export function createChannelSlotStore(database: DatabaseHandle) {
                     periods.set(period, (periods.get(period) ?? 0) + 1)
                     counts.set(channelId, periods)
                 }
-                const lastEffectAt = new Map<string, number>()
-                for (const chunk of chunksOf(constrained)) {
+                for (const chunk of chunksOf(channelIds)) {
                     const placeholders = chunk.map((_, index) => `?${index + 1}`).join(', ')
                     const rows = await sql
                         .statement<
@@ -278,7 +286,9 @@ export function createChannelSlotStore(database: DatabaseHandle) {
                                 row.channelId,
                                 Math.max(lastEffectAt.get(row.channelId) ?? 0, row.publishedAt)
                             )
-                        if (row.at < input.fromMs - 8 * dayMs || row.at > horizon) continue
+                        // Count full calendar weeks at both edges, including clock changes.
+                        if (row.at < input.fromMs - 8 * dayMs || row.at > horizon + 8 * dayMs)
+                            continue
                         const taken = occupied.get(row.channelId) ?? new Set<number>()
                         taken.add(row.at)
                         occupied.set(row.channelId, taken)
@@ -293,7 +303,7 @@ export function createChannelSlotStore(database: DatabaseHandle) {
                 for (const at of [...(candidates ?? [])].sort((a, b) => a - b)) {
                     if (accepted.length >= input.count) break
                     let free = true
-                    for (const channelId of constrained) {
+                    for (const channelId of channelIds) {
                         if (occupied.get(channelId)?.has(at) === true) {
                             free = false
                             break
@@ -328,7 +338,7 @@ export function createChannelSlotStore(database: DatabaseHandle) {
                     }
                     if (!free) continue
                     accepted.push(at)
-                    for (const channelId of constrained) {
+                    for (const channelId of channelIds) {
                         lastSelected.set(channelId, at)
                         const rules = rulesByChannel.get(channelId)
                         if (rules === undefined) continue

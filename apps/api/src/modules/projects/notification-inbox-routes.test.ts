@@ -1,11 +1,13 @@
 import { expect, test } from 'bun:test'
 
 import { createAuth } from '@postdot/auth'
-import { createAccessStore } from '@postdot/db'
+import { createAccessStore, createEventJournalStore, createNotificationStore } from '@postdot/db'
 import { closeTestDatabase, openTestDatabase } from '@postdot/db/testing'
 
 import { createApp } from '../../app'
 import { createPublisherRuntime } from '../publishers/runtime'
+import { createProjectRealtimeRuntime } from './realtime-runtime'
+import { readFrame } from './realtime-stream-reader'
 
 /**
  * The notification inbox is the key owner's own. A key reads and marks only its owner's
@@ -21,6 +23,7 @@ async function fixture(run: (f: Awaited<ReturnType<typeof setup>>) => Promise<vo
     try {
         await run(f)
     } finally {
+        await f.realtime.stop()
         await closeTestDatabase(f.database)
     }
 }
@@ -40,7 +43,9 @@ async function setup() {
         publisherEncryptionKey: new Uint8Array(32).fill(9),
         publisherEncryptionKeyId: 'notification-inbox',
     })
+    const realtime = createProjectRealtimeRuntime()
     const app = createApp({
+        userChanges: realtime.userHub,
         database,
         access,
         auth,
@@ -48,12 +53,19 @@ async function setup() {
         manualStore: { now: () => now },
     })
     let cookie = ''
-    const call = (path: string, method = 'GET', body?: unknown, credential = cookie) =>
+    const call = (
+        path: string,
+        method = 'GET',
+        body?: unknown,
+        credential = cookie,
+        cursor?: string
+    ) =>
         app.handle(
             new Request(origin + path, {
                 method,
                 headers: {
                     origin,
+                    ...(cursor ? { 'last-event-id': cursor } : {}),
                     'content-type': 'application/json',
                     ...(credential.startsWith('Bearer ')
                         ? { authorization: credential }
@@ -73,7 +85,8 @@ async function setup() {
         const body = (await response.json()) as { user: { id: string } }
         return { id: body.user.id, cookie: response.headers.get('set-cookie')!.split(';', 1)[0]! }
     }
-    cookie = (await signup('notification-inbox@postdot.local')).cookie
+    const owner = await signup('notification-inbox@postdot.local')
+    cookie = owner.cookie
     const projectResponse = await call('/api/projects', 'POST', {
         name: 'Notification inbox project',
         timeZone: 'UTC',
@@ -89,8 +102,67 @@ async function setup() {
         expect(response.status).toBe(201)
         return `Bearer ${((await response.json()) as { token: string }).token}`
     }
-    return { database, access, call, projectId, root: `/api/projects/${projectId}`, key }
+    return {
+        database,
+        access,
+        call,
+        projectId,
+        owner,
+        realtime,
+        root: `/api/projects/${projectId}`,
+        key,
+    }
 }
+
+test('an open session learns of reads and archives from another client', async () => {
+    await fixture(async f => {
+        const writer = await f.key(['notifications:write'])
+        const journal = createEventJournalStore(f.database)
+        const actor = await f.database.sql
+            .statement<{ id: string }, [string, string]>(
+                'select id from actors where project_id = ?1 and subject_id = ?2'
+            )
+            .get(f.projectId, f.owner.id)
+        const cursor = await journal.latestCursor()
+        await journal.append({
+            projectId: f.projectId,
+            actorId: actor!.id,
+            name: 'publication.execution.failed',
+            version: 1,
+            subject: { type: 'publication', id: 'failed-post' },
+            occurredAt: now,
+        })
+        const store = createNotificationStore(f.database)
+        await store.project(f.projectId)
+        const notice = (await store.listForUser({ userId: f.owner.id })).items[0]!
+
+        for (const path of [
+            `/api/notifications/${notice.id}/read`,
+            `${f.root}/notifications/${notice.id}/archive`,
+        ]) {
+            // Leave the opening comment buffered until the write commits. The replayed
+            // publication gives the next frame a deterministic boundary even without a signal.
+            const stream = await f.call(
+                '/api/notifications/events',
+                'GET',
+                undefined,
+                f.owner.cookie,
+                cursor!
+            )
+            const reader = stream.body!.getReader()
+            try {
+                expect((await f.call(path, 'POST', undefined, writer)).status).toBe(200)
+                expect((await readFrame(reader)).text).toContain('event: user.resync-required')
+            } finally {
+                await reader.cancel()
+            }
+        }
+        expect(await (await f.call('/api/notifications')).json()).toMatchObject({
+            notifications: [],
+            totalUnreadCount: 0,
+        })
+    })
+})
 
 test('a key reads and marks its owner inbox with the notifications capability', async () => {
     await fixture(async f => {

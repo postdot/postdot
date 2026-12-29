@@ -47,6 +47,8 @@ const FIELD_LABEL_KEYS: Readonly<Record<string, StudioMessageKey>> = {
     '/brandContentToggle': studioKey('tiktok_field_brand_content'),
     '/brandOrganicToggle': studioKey('tiktok_field_brand_organic_label'),
     '/isAigc': studioKey('tiktok_field_is_aigc_label'),
+    '/isAiGenerated': studioKey('tiktok_field_is_aigc_label'),
+    '/madeWithAi': studioKey('tiktok_field_is_aigc_label'),
     '/tags': studioKey('devto_field_tags'),
     '/description': studioKey('devto_field_description'),
     '/series': studioKey('devto_field_series'),

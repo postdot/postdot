@@ -308,6 +308,21 @@ export function sharedContentOf(
     return isEmptyComposeDraft(draft) ? null : contentFromDraft(draft, input)
 }
 
+/** The draft a submission may consume after pending sync work finishes. */
+export function draftForCreation(
+    submitted: ComposeDraft,
+    current: ComposeDraft,
+    known: SharedDraft | null,
+    conflicting: boolean
+) {
+    // A server read may have replaced the post while the phone was uploading media.
+    if (submitted !== current && canonical(submitted) !== canonical(current))
+        throw new Error('The draft changed during submission')
+    return known === null || conflicting
+        ? undefined
+        : { expectedRevision: known.revision, expectedDraftId: known.id }
+}
+
 export function isDraftConflict(error: unknown): boolean {
     return error instanceof MobileApiError && error.code === 'write_conflict'
 }

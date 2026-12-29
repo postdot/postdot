@@ -168,6 +168,37 @@ describe('publication bulk edit', () => {
         }
     })
 
+    it('removes a channel from drafts and planned posts in the same batch', async () => {
+        const f = await setup()
+        try {
+            const channels = [f.channelA, f.channelB]
+            const draft = await f.createPostWith(
+                'Draft',
+                channels.map(c => ({ channelId: c.id }))
+            )
+            const planned = await f.createPostWith(
+                'Plan',
+                channels.map(c => ({ channelId: c.id, planned: true, scheduledAt: f.now + DAY }))
+            )
+            const postIds = [draft.post.id, planned.post.id]
+            const result = await f.store.bulkEditPublications({
+                projectId: f.projectId,
+                subjectId: 'user-1',
+                postIds,
+                removeChannelIds: [f.channelB.id],
+            })
+            expect(result).toEqual({ appliedPostIds: postIds, refused: [] })
+            expect(await f.publicationsOfPost(draft.post.id)).toMatchObject([
+                { channelId: f.channelA.id, state: 'draft' },
+            ])
+            expect(await f.publicationsOfPost(planned.post.id)).toMatchObject([
+                { channelId: f.channelA.id, state: 'planned', scheduledAt: f.now + DAY },
+            ])
+        } finally {
+            await closeTestDatabase(f.database)
+        }
+    })
+
     it('refuses a published post whole, applies to the rest, and changes nothing on it', async () => {
         const f = await setup()
         try {
@@ -256,7 +287,7 @@ describe('publication bulk edit', () => {
             const at = Date.UTC(2026, 2, 28, 8, 0)
             const created = await f.createPostWith('DST post', [
                 { channelId: f.channelA.id, scheduledAt: at },
-                { channelId: f.channelB.id, scheduledAt: at + 15 * 60_000 },
+                { channelId: f.channelB.id, scheduledAt: at + 15 * 60_000 + 12_345 },
             ])
             const result = await f.store.bulkEditPublications({
                 projectId: f.projectId,
@@ -267,10 +298,10 @@ describe('publication bulk edit', () => {
             expect(result?.appliedPostIds).toEqual([created.post.id])
             const rows = await f.publicationsOfPost(created.post.id)
             // 09:00 Paris on 2026-03-29 is 07:00 UTC: a 23-hour step, and the
-            // quarter-hour between channels is preserved.
+            // spacing down to the millisecond is preserved.
             expect(rows.map(row => row.scheduledAt)).toEqual([
                 Date.UTC(2026, 2, 29, 7, 0),
-                Date.UTC(2026, 2, 29, 7, 15),
+                Date.UTC(2026, 2, 29, 7, 15, 12, 345),
             ])
         } finally {
             await closeTestDatabase(f.database)

@@ -23,6 +23,7 @@ import {
 
 import type { DatabaseHandle } from '../client'
 import type { PublicationEditorState } from '../manual-store'
+import { visiblePublication } from '../visible-publication'
 import type { ActorRow } from './rows'
 
 /**
@@ -610,6 +611,7 @@ export function createProjectShareLinkStore(
                and profile.channel_id = channels.id
                and profile.id = channels.profile_version_id
             where publications.project_id in (${inPlaceholders(projectIds.length, 1)})
+              and ${visiblePublication}
               and publications.state = 'published'
               and publications.published_at >= ?${projectIds.length + 1}
               and publications.published_at < ?${projectIds.length + 2}
@@ -625,6 +627,7 @@ export function createProjectShareLinkStore(
                    sum(case when delivery_mode = 'manual' and state = 'scheduled' and scheduled_at <= ?${projectIds.length + 1} then 1 else 0 end) as manualDue
             from publications
             where project_id in (${inPlaceholders(projectIds.length, 1)})
+              and ${visiblePublication}
         `)
     const upcomingStatement = (projectIds: readonly string[]) =>
         sql.statement<UpcomingRow, [...projectIds: string[], from: number, to: number]>(
@@ -632,6 +635,7 @@ export function createProjectShareLinkStore(
             select state, count(*) as count
             from publications
             where project_id in (${inPlaceholders(projectIds.length, 1)})
+              and ${visiblePublication}
               and state in ('scheduled', 'planned')
               and scheduled_at >= ?${projectIds.length + 1}
               and scheduled_at < ?${projectIds.length + 2}
@@ -678,6 +682,7 @@ export function createProjectShareLinkStore(
             select publications.published_at as publishedAt
             from publications
             where publications.project_id in (${inPlaceholders(projectIds.length, 1)})
+              and ${visiblePublication}
               and publications.state = 'published'
               and publications.published_at >= ?${projectIds.length + 1}
               and publications.published_at < ?${projectIds.length + 2}

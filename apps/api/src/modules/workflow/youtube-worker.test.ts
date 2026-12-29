@@ -406,6 +406,7 @@ test('YouTube worker probes a durable upload after a lost response and an expire
 })
 
 async function setupYouTubeWorkerScenario(input: {
+    readonly loseUploadResponse?: boolean
     readonly onVideoStatus: (
         callCount: number
     ) => Response | { uploadStatus: string; privacyStatus?: string; rejectionReason?: string }
@@ -443,6 +444,7 @@ async function setupYouTubeWorkerScenario(input: {
                     return new Response(null, { headers: { location: sessionUrl } })
                 }
                 if (url.href === sessionUrl) {
+                    if (input.loseUploadResponse) throw new Error('Final response lost')
                     return Response.json(
                         {
                             id: videoId,
@@ -607,6 +609,43 @@ async function setupYouTubeWorkerScenario(input: {
         },
     }
 }
+
+test('a late upload with a lost final response needs review before a new delivery', async () => {
+    const scenario = await setupYouTubeWorkerScenario({
+        loseUploadResponse: true,
+        onVideoStatus: () => ({ uploadStatus: 'processed' }),
+    })
+    try {
+        const { store, worker, projectId, publicationId, subjectId } = scenario
+        const target = { projectId, publicationId, subjectId }
+        await store.updateProjectPostPolicy({ projectId, subjectId, latePostLimitMinutes: 5 })
+        const state = async () =>
+            (await store.getPublicationEditorState(projectId, publicationId, subjectId))
+                ?.publication.state
+        await worker.processDueEvents(scenario.getClock())
+        expect(await state()).toBe('ready')
+        scenario.advanceClock(6 * 60_000)
+        await worker.processDueEvents(scenario.getClock())
+        await expect(
+            store.promotePublicationDraft({
+                ...target,
+                expectedRevision: 1,
+                scheduledAt: scenario.getClock(),
+            })
+        ).rejects.toMatchObject({ code: 'invalid_transition' })
+        expect(await store.retryFailedPublication(target)).toEqual({ kind: 'not_retryable' })
+        expect(await state()).toBe('ambiguous')
+        await store.reconcileAmbiguousPublication({
+            ...target,
+            resolution: 'published',
+            externalId: scenario.videoId,
+        })
+        expect(await state()).toBe('published')
+        expect(await createWorkflowStore(scenario.database).getNextEventAt()).toBeNull()
+    } finally {
+        await scenario.cleanup()
+    }
+})
 
 test('an expired claim with a confirmed upload settles without a live connection', async () => {
     const scenario = await setupYouTubeWorkerScenario({

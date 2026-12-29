@@ -81,7 +81,7 @@ export async function render(request: RenderRequest): Promise<Rendered> {
     const { page } = document
     const files = new Map(request.images)
     const originals = new Map<string, Picture>()
-    const pictures = new Map<string, Picture | null>()
+    const pictures = new Map<string, Picture>()
     const original = async (key: string, bytes: Uint8Array) => {
         const known = originals.get(key)
         if (known !== undefined) return known
@@ -89,10 +89,10 @@ export async function render(request: RenderRequest): Promise<Rendered> {
         originals.set(key, picture)
         return picture
     }
-    const pictureOf = async (layer: ImageLayer | VectorLayer): Promise<Picture | null> => {
+    const pictureOf = async (layer: ImageLayer | VectorLayer): Promise<Picture> => {
         if (layer.kind === 'vector') return original(layer.svg, Buffer.from(layer.svg))
         const bytes = files.get(layer.assetId)
-        if (bytes === undefined) return null
+        if (bytes === undefined) throw new Error('A picture of the design is missing')
         const picture = await original(layer.assetId, bytes)
         if (!isAdjusted(layer.adjustments)) return picture
         const source = newCanvas(picture.width, picture.height)

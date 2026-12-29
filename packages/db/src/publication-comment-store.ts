@@ -42,6 +42,11 @@ export function createPublicationCommentStore(database: DatabaseHandle) {
         values (?1, ?2, ?3, ?4, ?5, ?6)
         on conflict(project_id, publication_id) do update set
             snapshot_json = case when publication_comment_snapshots.root_uri = excluded.root_uri then coalesce(excluded.snapshot_json, publication_comment_snapshots.snapshot_json) else excluded.snapshot_json end,
+            inbox_indexed_at = case
+                when publication_comment_snapshots.root_uri = excluded.root_uri
+                 and publication_comment_snapshots.inbox_indexed_at = publication_comment_snapshots.last_attempt_at
+                then excluded.last_attempt_at
+            end,
             root_uri = excluded.root_uri,
             last_attempt_at = excluded.last_attempt_at,
             last_error = excluded.last_error
@@ -87,15 +92,13 @@ export function createPublicationCommentStore(database: DatabaseHandle) {
                         fetchedAt: input.lastAttemptAt,
                         comments: parseSnapshotComments(input.snapshotJson),
                     })
+                    await markSnapshotIndexed(
+                        database,
+                        input.projectId,
+                        input.publicationId,
+                        input.lastAttemptAt
+                    )
                 }
-                // The rows are current for the snapshot this attempt left in place, so
-                // the inbox never re-indexes them.
-                await markSnapshotIndexed(
-                    database,
-                    input.projectId,
-                    input.publicationId,
-                    input.lastAttemptAt
-                )
                 return true
             }, 'immediate')
         },

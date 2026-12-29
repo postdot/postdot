@@ -28,13 +28,15 @@ function ThreadControl({
     onChange,
     error,
     measure,
-    maxMedia,
+    maxMedia: networkMaxMedia,
     context,
 }: ProviderFieldProps & {
     readonly measure: ThreadMeasurement
     /** One message's attachment count, from the provider package that declares it. */
     readonly maxMedia?: number
 }) {
+    const maxMedia =
+        networkMaxMedia === undefined ? undefined : (context?.mediaLimit ?? networkMaxMedia)
     const messages: readonly ThreadMessage[] = Array.isArray(value)
         ? value.filter(
               (item): item is ThreadMessage =>

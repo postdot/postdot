@@ -39,7 +39,14 @@ import {
     type BrowserPanelPreferences,
 } from '@/lib/browser-panel'
 import { useIsLabsFeatureEnabled } from '@/lib/dashboard-context'
-import { isInExtensionPanel } from '@/lib/extension-panel'
+import {
+    isInExtensionPanel,
+    readPanelSubject,
+    savePanelSubject,
+    startsPanelConversation,
+    usePanelTab,
+    type PanelSubject,
+} from '@/lib/extension-panel'
 import type { ProjectRealtimeEventSourceLike } from '@/lib/project-realtime'
 import {
     listSharedConversations,
@@ -67,7 +74,6 @@ type AssistantAvailability =
 
 const workspaceRetryMs = [2_000, 5_000, 15_000, 30_000, 60_000] as const
 const workspaceWatchdogMs = 45_000
-const warmConversationMs = 30 * 60_000
 
 function useWorkspace(userId: string) {
     const router = useRouter()
@@ -222,16 +228,6 @@ function useWorkspace(userId: string) {
         enabled,
         queryFn: () => assistantRequest<{ conversations: AssistantHistoryRow[] }>('/conversations'),
     })
-    // In the extension, another page is another subject: only a conversation still warm goes on, for
-    // the person who closed the panel and opened it again.
-    const arrived = useRef(!isInExtensionPanel())
-    useEffect(() => {
-        const [latest] = history.data?.conversations ?? []
-        if (arrived.current || history.data === undefined) return
-        arrived.current = true
-        if (latest !== undefined && Date.now() - latest.updatedAt > warmConversationMs)
-            setNewConversation(true)
-    }, [history.data])
     const searching = enabled && trimmedSearch !== '' && searchQuery === trimmedSearch
     const results = useQuery({
         queryKey: ['assistant-history-search', userId, searchQuery],
@@ -386,14 +382,13 @@ function useWorkspace(userId: string) {
     }, [active, history.data, history.isFetching, newConversation, selected, sharedSelection])
     const draftKey = conversationId ?? ''
     const draft = drafts[draftKey] ?? ''
-    function setDraft(value: string) {
-        setDrafts(current => ({ ...current, [draftKey]: value }))
-    }
     async function refreshHistory() {
         await history.refetch()
         if (searching) await results.refetch()
     }
     function selectConversation(id: string, messageId?: string) {
+        arrived.current = true
+        if (tab) subject.current = { id, host: tab.host }
         // A person choosing a conversation takes the panel with it; any
         // route-applied browser scope stops applying. The browser route
         // re-applies its own scope right after calling this.
@@ -449,6 +444,7 @@ function useWorkspace(userId: string) {
     }
     async function deleteConversation(id: string) {
         await assistantRequest(`/conversations/${encodeURIComponent(id)}`, { method: 'DELETE' })
+        if (subject.current?.id === id) rememberSubject(undefined)
         if (selected === id) setSelected(undefined)
         await refreshHistory()
     }
@@ -465,6 +461,67 @@ function useWorkspace(userId: string) {
             ? pendingSend.startedAt
             : null
     const working = isAssistantWorking(state, pendingSendStartedAt !== null)
+    const tab = usePanelTab()
+    const subject = useRef<PanelSubject | undefined>(undefined)
+    const arrived = useRef(!isInExtensionPanel())
+    const [liveId, setLiveId] = useState<string>()
+    function rememberSubject(next: PanelSubject | undefined) {
+        subject.current = next
+        savePanelSubject(userId, next)
+    }
+    useEffect(() => {
+        if (!tab || !conversationId) return
+        if (subject.current?.id !== conversationId) {
+            const saved = readPanelSubject(userId)
+            subject.current =
+                saved?.id === conversationId ? saved : { id: conversationId, host: tab.host }
+        }
+        // A task can end on another site. Keep both ends available for a follow-up.
+        if (tab.working ?? state.running) {
+            rememberSubject({ ...subject.current, destination: tab.host })
+        }
+    }, [conversationId, tab, state.running, userId])
+    const panelActivity = {
+        running: liveId === conversationId ? state.running : undefined,
+        approvals: state.approvals.length,
+        pending: active?.pending ?? 0,
+        sending: pendingSend !== null,
+        draft: draft || drafts[''] || '',
+    }
+    useEffect(() => {
+        if (arrived.current || !history.data) return
+        // Replayed history can arrive before the first live answer or approval.
+        if (active && liveId !== active.id) return
+        arrived.current = true
+        if (
+            active &&
+            startsPanelConversation(panelActivity, tab, { ageMs: Date.now() - active.updatedAt })
+        )
+            setNewConversation(true)
+    }, [active, history.data, liveId, panelActivity, tab])
+
+    function startConversation(scope: SharedScope = { kind: 'private' }) {
+        setSharedSelection(undefined)
+        setNewScope(scope)
+        setNewConversation(true)
+        setHistorySearch('')
+        setMessageTarget(undefined)
+        readingPosition.current = Infinity
+    }
+    function setDraft(value: string) {
+        // Browsing alone changes nothing. Put the first edit in the new draft in the same render.
+        if (
+            value !== '' &&
+            conversationId &&
+            subject.current?.id === conversationId &&
+            startsPanelConversation(panelActivity, tab, subject.current)
+        ) {
+            startConversation()
+            setDrafts(current => ({ ...current, '': value }))
+            return
+        }
+        setDrafts(current => ({ ...current, [draftKey]: value }))
+    }
     const liveToolList = state.activity?.tools ?? []
     const agentBrowserActive =
         state.running && liveToolList.some(tool => tool.name.startsWith('browser_'))
@@ -572,6 +629,7 @@ function useWorkspace(userId: string) {
             }
             stream.addEventListener('frame', event => {
                 const frame = JSON.parse((event as MessageEvent<string>).data) as Frame
+                if (frame.running !== undefined) setLiveId(conversationId)
                 const replacing = replaceOnNextFrame
                 replaceOnNextFrame = false
                 setStream(current => applyStreamFrame(current, conversationId, frame, replacing))
@@ -718,6 +776,7 @@ function useWorkspace(userId: string) {
             setPendingSend({ id, startedAt: Date.now() })
         },
         attachPendingSend(id: string) {
+            if (tab) rememberSubject({ id, host: tab.host })
             setPendingSend(current => (current ? { id, startedAt: current.startedAt } : null))
         },
         clearPendingSend() {
@@ -787,14 +846,7 @@ function useWorkspace(userId: string) {
         async refreshSharedHistory() {
             await client.invalidateQueries({ queryKey: sharedAssistantKey })
         },
-        startConversation(scope: SharedScope = { kind: 'private' }) {
-            setSharedSelection(undefined)
-            setNewScope(scope)
-            setNewConversation(true)
-            setHistorySearch('')
-            setMessageTarget(undefined)
-            readingPosition.current = Infinity
-        },
+        startConversation,
         rememberSharedScope(scope: SharedScope) {
             for (const project of scopeProjects(scope)) {
                 if (scope.kind === 'cross_project') continue
@@ -866,6 +918,7 @@ function useWorkspace(userId: string) {
         refreshHistory,
         async clearHistory() {
             await assistantRequest('/history', { method: 'DELETE' })
+            if (isInExtensionPanel()) rememberSubject(undefined)
             setSelected(undefined)
             setDrafts({})
             setHistorySearch('')

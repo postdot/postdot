@@ -1,5 +1,6 @@
 import {
     instagramChannelProfile,
+    INSTAGRAM_CAROUSEL_EXECUTION_REVISION,
     INSTAGRAM_EXECUTION_REVISION,
     INSTAGRAM_IMAGE_EXECUTION_REVISION,
 } from '@postdot/instagram'
@@ -26,7 +27,13 @@ export const createInstagramAdapters = ({
     publisher,
     fetcher: mastodonFetcher,
 }: ProviderWorkerContext) =>
-    ([INSTAGRAM_IMAGE_EXECUTION_REVISION, INSTAGRAM_EXECUTION_REVISION] as const).map(revision =>
+    (
+        [
+            INSTAGRAM_IMAGE_EXECUTION_REVISION,
+            INSTAGRAM_CAROUSEL_EXECUTION_REVISION,
+            INSTAGRAM_EXECUTION_REVISION,
+        ] as const
+    ).map(revision =>
         createInstagramProviderAdapter({
             revision,
             fetcher: mastodonFetcher,

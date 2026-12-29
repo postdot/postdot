@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'bun:test'
 
-import type { PublicationSummary } from '@postdot/client'
+import {
+    createPostdotClient,
+    exportProjectPerformanceCsv,
+    type PublicationSummary,
+} from '@postdot/client'
 
 import { publicationsByProvider, readingRefusal, reportPosts } from './full-report'
 import type { PostReading } from './post-results'
@@ -66,4 +70,18 @@ describe('the full report', () => {
             'performance_x_metered_reads_required'
         )
     })
+})
+
+it('stops a full report download when the person cancels the export', async () => {
+    const controller = new AbortController()
+    const client = createPostdotClient('https://example.test', {
+        fetcher: async (_input, init) => {
+            controller.abort()
+            if (init?.signal?.aborted) throw new DOMException('Cancelled', 'AbortError')
+            return new Response('metric,value', { headers: { 'content-type': 'text/csv' } })
+        },
+    })
+    const result = await exportProjectPerformanceCsv(client, 'project', {}, controller.signal)
+    expect(result.data).toBeNull()
+    expect(result.error).toMatchObject({ value: { name: 'AbortError' } })
 })

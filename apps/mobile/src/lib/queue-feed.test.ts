@@ -6,6 +6,7 @@ import {
     filterGroups,
     flattenQueue,
     flattenSortedQueue,
+    groupQueueForView,
     queueFilterCounts,
     queueRowType,
     scheduledCount,
@@ -204,6 +205,28 @@ describe('flattenQueue', () => {
             row.kind === 'post' ? [row.post.publications.map(item => item.id)] : []
         )
         expect(channels).toEqual([['x'], ['linkedin']])
+    })
+
+    it('keeps every channel of a post under its most urgent state, even across days', () => {
+        const items = [
+            publication({ id: 'later', postId: 'p', scheduledAt: 90_000_000 }),
+            publication({ id: 'first', postId: 'p', scheduledAt: 2000 }),
+            publication({ id: 'problem', postId: 'p', state: 'failed' }),
+        ]
+        const grouped = groupQueueForView(items, 1000, 'UTC', 'posts')
+        const separate = groupQueueForView(items, 1000, 'UTC', 'channels')
+        expect(queueFilterCounts(separate, 'channels')).toMatchObject({ all: 3, scheduled: 2 })
+        expect(queueFilterCounts(grouped)).toMatchObject({ all: 1, scheduled: 0, attention: 1 })
+        for (const rows of [
+            flattenQueue(grouped, 'attention'),
+            flattenSortedQueue(items, 'attention', 'posts', 1000),
+        ]) {
+            const posts = rows.flatMap(row => (row.kind === 'post' ? [row.post] : []))
+            expect(posts).toHaveLength(1)
+            expect(posts[0]?.lead.id).toBe('problem')
+            expect(posts[0]?.publications).toHaveLength(3)
+        }
+        expect(flattenSortedQueue(items, 'scheduled', 'channels', 1000)).toHaveLength(2)
     })
 
     it('preserves explicit server sort order without day headers', () => {

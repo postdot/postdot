@@ -200,6 +200,10 @@ describe('the renderer', () => {
             draw.render({ document: 'null', images: [], format: 'png' })
         ).rejects.toMatchObject({ reason: 'failed' })
         const document = design(createImage('photo', { width: 10, height: 10 }))
+        for (const format of ['png', 'svg'] as const)
+            await expect(draw.render({ document, images: [], format })).rejects.toMatchObject({
+                reason: 'failed',
+            })
         await expect(
             draw.render({ document, images: [['photo', Buffer.from('no picture')]], format: 'png' })
         ).rejects.toMatchObject({ reason: 'failed' })

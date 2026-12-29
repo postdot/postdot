@@ -141,6 +141,27 @@ describe('notification store', () => {
         }
     })
 
+    it('stops streaming project notifications to an editor who lost access', async () => {
+        const fixture = await createFixture()
+        const { database, project, notifications } = fixture
+        try {
+            const projectId = project.project.id
+            await grantEditor(fixture, 'editor', projectId)
+            await database.sql
+                .statement(
+                    "insert into actors (id, project_id, kind, subject_id, display_name) values ('editor-actor', ?1, 'human', 'editor', 'Editor')"
+                )
+                .run(projectId)
+            expect(await notifications.listProjectIdsForUser('editor')).toEqual([projectId])
+            expect(
+                await createAccessStore(database).removeProjectUserAccess(projectId, 'editor')
+            ).toBe(true)
+            expect(await notifications.listProjectIdsForUser('editor')).toEqual([])
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
     it('sends a client decision to the link sharer and the post author, once each', async () => {
         const fixture = await createFixture()
         try {
@@ -508,8 +529,8 @@ describe('notification store', () => {
                 )?.items.map(item => item.id)
             ).not.toContain(retiredId)
 
-            // Re-publishing projects a fresh notice; the retired one never resurrects.
-            await appendPublished('delivered-a-again', 'publication-a', eventTime + 9_000)
+            // A new publish can share the undo timestamp. Only the earlier notice retires.
+            await appendPublished('delivered-a-again', 'publication-a', eventTime + 5_000)
             await fixture.notifications.project(fixture.project.project.id)
             const after = (await projectList())?.items ?? []
             expect(after.map(item => item.subject.id).sort()).toEqual([

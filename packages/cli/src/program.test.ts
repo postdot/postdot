@@ -18,6 +18,41 @@ test('help is available without a connection, credential or network request', as
     expect(help).toContain('--project <id>')
 })
 
+test.each([
+    'analytics settings set --enable --disable',
+    'analytics settings set --steps 1,bad,6',
+    'feeds switch --project p',
+    'feeds installation set --enable --disable',
+    'settings error-reporting save --enabled maybe',
+    'settings composer-assist save --enabled maybe',
+    'projects signatures edit --project p --id s --revision 1 --default maybe',
+    'projects marketing set --project p --enabled maybe --confirm',
+    'projects posts marketing set --project p --post a --utm-opt-out maybe --confirm',
+    'projects posts marketing set --project p --post a --confirm',
+])('reports invalid flags with exit 2 for %s', args => {
+    const result = Bun.spawnSync(
+        [
+            process.execPath,
+            '--no-env-file',
+            import.meta.dir + '/main.ts',
+            '--json',
+            ...args.split(' '),
+        ],
+        {
+            env: {
+                POSTDOT_CONFIG_DIR: import.meta.dir + '/unused-config',
+                POSTDOT_URL: 'http://127.0.0.1:1',
+                POSTDOT_API_KEY: 'test-key',
+            },
+        }
+    )
+    expect(result.exitCode).toBe(2)
+    expect(JSON.parse(result.stderr.toString()).error).toMatchObject({
+        code: 'invalid_input',
+        message: expect.stringContaining('--'),
+    })
+})
+
 test('invalid options fail before attempting a remote operation', async () => {
     const program = createProgram({ jsonErrors: true })
     await expect(

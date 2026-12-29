@@ -10,8 +10,17 @@ import type {
     AssistantReasoningLevel,
 } from '@postdot/core/assistant-models'
 
-import { sharedJson, type SharedConnection } from './api'
+import { MobileApiError, sharedJson, type SharedConnection } from './api'
 import type { SharedApprovalCard } from './assistant'
+import { studioKey } from './studio-messages'
+
+export function chatFailure(caught: unknown) {
+    if (!(caught instanceof MobileApiError) || caught.status !== 429)
+        return studioKey('assistant_send_failed')
+    return caught.code === 'assistant_budget_exceeded'
+        ? studioKey('inbox_assist_budget_message')
+        : studioKey('assistant_busy')
+}
 
 /**
  * The person's own conversations with the assistant: the same ones as in Studio. They belong to
@@ -55,6 +64,37 @@ export interface ModelChoice {
     readonly model: string
     /** Null leaves it to the model. */
     readonly reasoningLevel?: AssistantReasoningLevel | null
+}
+
+export function chatModel(
+    status: ChatStatus | undefined,
+    conversation: Conversation | null,
+    choice: ModelChoice | null
+) {
+    const standard: ModelChoice | null =
+        status?.model === undefined
+            ? null
+            : {
+                  connectionId: status.defaultConnectionId ?? '',
+                  model: status.model,
+              }
+    const model: ModelChoice | null =
+        conversation === null
+            ? (choice ?? standard)
+            : {
+                  connectionId: conversation.connectionId ?? '',
+                  model: conversation.model,
+                  reasoningLevel: conversation.reasoningLevel ?? null,
+              }
+    const provider = status?.connections?.find(
+        ({ id, models }) =>
+            (!model?.connectionId || id === model.connectionId) &&
+            models.some(item => item.id === model?.model)
+    )
+    // The picker can hold a choice before the first message creates a conversation.
+    const gone =
+        (conversation !== null || choice !== null) && status !== undefined && provider === undefined
+    return { standard, model, provider, gone }
 }
 
 const BASE = '/api/assistant'
@@ -104,6 +144,12 @@ export const changeConversation = (
 export const deleteConversation = (connection: SharedConnection, id: string) =>
     sharedJson(connection, of(id), { method: 'DELETE' })
 
+export type ChatSendSource = 'draft' | 'retry' | { readonly choiceEntryId: string }
+
+export function shouldClearChatDraft(source: ChatSendSource, draft: string, current: string) {
+    return source === 'draft' && draft === current
+}
+
 export function sendMessage(
     connection: SharedConnection,
     id: string,
@@ -139,10 +185,15 @@ export const decideAction = (
         body: { callId, allow, ...edits },
     })
 
-export const undoMemory = (connection: SharedConnection, id: string, callId: string) =>
+export const undoMemory = (
+    connection: SharedConnection,
+    id: string,
+    callId: string,
+    entryId: string
+) =>
     sharedJson(connection, `${BASE}/memory-undo?conversationId=${encodeURIComponent(id)}`, {
         method: 'POST',
-        body: { callId },
+        body: { callId, entryId },
     })
 
 /** What is attached goes before the words, written the way Studio writes it. */

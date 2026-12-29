@@ -3,9 +3,17 @@ import { open, stat, unlink } from 'node:fs/promises'
 import { basename } from 'node:path'
 import { pipeline } from 'node:stream/promises'
 
+import type { MediaListOptions } from '@postdot/client'
 import { Option, type Command } from 'commander'
 
-import { CliError, output, projectConnection, result, type Options } from './context'
+import {
+    CliError,
+    output,
+    positiveInteger,
+    projectConnection,
+    result,
+    type Options,
+} from './context'
 
 export function registerMediaCommands(program: Command) {
     const media = program.command('media').description('Inspect and upload project media.')
@@ -166,6 +174,34 @@ export function registerMediaCommands(program: Command) {
             command
                 .description('List one media page with its continuation cursor.')
                 .option('--cursor <cursor>', 'Next-page cursor')
+                .option('--limit <n>', 'Page size from 1 to 100', positiveInteger, 100)
+                .addOption(
+                    new Option('--sort <order>', 'Sort media').choices([
+                        'newest',
+                        'oldest',
+                        'name_asc',
+                        'name_desc',
+                        'largest',
+                        'smallest',
+                    ])
+                )
+                .addOption(
+                    new Option('--family <type>', 'Filter by media type').choices([
+                        'all',
+                        'image',
+                        'video',
+                        'audio',
+                        'document',
+                    ])
+                )
+                .addOption(
+                    new Option('--date <range>', 'Filter by upload date').choices([
+                        'all',
+                        'last_24_hours',
+                        'last_7_days',
+                        'last_30_days',
+                    ])
+                )
                 .option('--search <text>', 'Search media by name')
                 .addOption(
                     new Option('--view <view>', 'Select library or trash').choices([
@@ -187,14 +223,12 @@ export function registerMediaCommands(program: Command) {
                 .requiredOption('--url <url>', 'Media source URL')
         command.action(async (_options, current: Command) => {
             const options = current.optsWithGlobals<
-                Options & {
-                    cursor?: string
-                    asset: string
-                    intent: string
-                    url: string
-                    search?: string
-                    view?: 'library' | 'trash'
-                }
+                Options &
+                    MediaListOptions & {
+                        asset: string
+                        intent: string
+                        url: string
+                    }
             >()
             const { client, projectId } = projectConnection(options)
             const route = client.api.projects({ projectId }).media
@@ -203,10 +237,13 @@ export function registerMediaCommands(program: Command) {
                     ? await result(
                           route.get({
                               query: {
-                                  limit: 100,
+                                  limit: options.limit,
                                   cursor: options.cursor,
                                   view: options.view,
                                   search: options.search,
+                                  sort: options.sort,
+                                  family: options.family,
+                                  date: options.date,
                               },
                           })
                       )

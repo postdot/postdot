@@ -24,7 +24,7 @@ export interface McpTool {
     readonly method: string
     readonly path: string
     readonly pathParameters: readonly string[]
-    readonly queryParameters: readonly string[]
+    readonly queryParameters: readonly { readonly input: string; readonly name: string }[]
     /** Body fields flattened into the tool input (input name → body field), or null without a JSON body. */
     readonly bodyProperties: readonly { readonly input: string; readonly field: string }[] | null
     readonly requiresConfirmation: (input: Readonly<Record<string, unknown>>) => boolean
@@ -94,10 +94,14 @@ export function buildMcpTools(
         const properties: Record<string, Json> = {}
         const required: string[] = []
         const pathParameters: string[] = []
-        const queryParameters: string[] = []
+        const queryParameters: { input: string; name: string }[] = []
         for (const parameter of parameters) {
             if (parameter.in !== 'path' && parameter.in !== 'query') continue
-            properties[parameter.name] = {
+            const input =
+                parameter.in === 'query'
+                    ? (entry.rename?.[parameter.name] ?? parameter.name)
+                    : parameter.name
+            properties[input] = {
                 ...parameter.schema,
                 ...(parameter.description === undefined
                     ? {}
@@ -107,8 +111,8 @@ export function buildMcpTools(
                 pathParameters.push(parameter.name)
                 required.push(parameter.name)
             } else {
-                queryParameters.push(parameter.name)
-                if (parameter.required === true) required.push(parameter.name)
+                queryParameters.push({ input, name: parameter.name })
+                if (parameter.required === true) required.push(input)
             }
         }
 
@@ -143,11 +147,11 @@ export function buildMcpTools(
 
         const readOnly = entry.readOnly ?? method === 'GET'
         const summary = typeof found.operation.summary === 'string' ? found.operation.summary : name
-        const effect = confirmation === undefined ? '' : ' Requires confirm:true.'
+        const effect = confirmation === true ? 'Requires confirm:true.' : ''
         return {
             operationId: entry.operationId,
             name,
-            description: [summary + '.', entry.guidance, effect.trim()].filter(Boolean).join(' '),
+            description: [summary + '.', entry.guidance, effect].filter(Boolean).join(' '),
             inputSchema: {
                 type: 'object',
                 properties,

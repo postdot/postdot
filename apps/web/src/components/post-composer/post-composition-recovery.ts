@@ -1,8 +1,10 @@
 import type { PublicationEditorState } from '@/lib/api'
+import { isGifReference } from '@/lib/publication-recovery'
 
 import { initialPostComposition, type PostCompositionState } from './use-post-composition'
 
 export interface PostRecovery {
+    readonly serialized?: string
     readonly key: string
     readonly state: PostCompositionState
     readonly savedAt: number
@@ -53,7 +55,8 @@ export function readPostRecoveries(
     timeZone: string
 ): PostRecovery[] {
     const results: PostRecovery[] = []
-    const current = readJson(storage, key)
+    const copy = readJson(storage, key)
+    const current = copy?.value
     if (
         record(current) &&
         current.version === 1 &&
@@ -64,6 +67,7 @@ export function readPostRecoveries(
     ) {
         results.push({
             key,
+            serialized: copy?.raw,
             savedAt: typeof current.savedAt === 'number' ? current.savedAt : 0,
             ...(typeof current.base === 'string' ? { base: current.base } : {}),
             state: initialPostComposition({
@@ -122,6 +126,7 @@ export function restorePostRecovery(
         postTitle: recovery.state.postTitle,
         postContent: recovery.state.postContent,
         sourceMedia: recovery.state.sourceMedia,
+        sourceGif: recovery.state.sourceGif,
         sourceFormat: recovery.state.sourceFormat,
         sourceLanguage: recovery.state.sourceLanguage,
         publicationTargets: current.publicationTargets.map(target => {
@@ -140,9 +145,10 @@ export function restorePostRecovery(
     }
 }
 
-function readJson(storage: RecoveryStorage, key: string): unknown {
+function readJson(storage: RecoveryStorage, key: string) {
     try {
-        return JSON.parse(storage.getItem(key) ?? 'null')
+        const raw = storage.getItem(key) ?? 'null'
+        return { raw, value: JSON.parse(raw) as unknown }
     } catch {
         return null
     }
@@ -156,6 +162,7 @@ function validState(
     return (
         typeof value.postTitle === 'string' &&
         typeof value.postContent === 'string' &&
+        (value.sourceGif == null || isGifReference(value.sourceGif)) &&
         Array.isArray(value.sourceMedia) &&
         value.sourceMedia.every(item => record(item) && typeof item.assetId === 'string') &&
         Array.isArray(value.publicationTargets) &&

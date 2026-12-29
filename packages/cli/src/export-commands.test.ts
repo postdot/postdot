@@ -35,7 +35,11 @@ describe('exports download overwrite safety', () => {
             )
             await expect(
                 writeDownloadedArchive(path, new Uint8Array([9, 9, 9]), { force: false })
-            ).rejects.toThrow('--force')
+            ).rejects.toMatchObject({
+                code: 'invalid_input',
+                exitCode: 2,
+                message: expect.stringContaining('--force'),
+            })
             expect(await readFile(path, 'utf8')).toBe('original')
         } finally {
             await rm(dir, { recursive: true, force: true })

@@ -15,6 +15,7 @@ import {
 import type { DatabaseHandle } from './client'
 import { liveProjectGrantVisibility } from './live-project-grant'
 import { chunksOf } from './sql/sequential'
+import { visiblePublication } from './visible-publication'
 
 /**
  * The reads behind the Performance dashboard: the ranked publications of a period, the
@@ -30,6 +31,7 @@ export interface AnalyticsInsightsStoreOptions {
     readonly now?: () => number
 }
 
+/** Reporting periods include the start and exclude the end, like delivery analytics. */
 export interface AnalyticsRange {
     readonly from: number
     readonly to: number
@@ -405,7 +407,7 @@ export function createAnalyticsInsightsStore(
         where publications.project_id = ?1
           and publications.state = 'published'
           and publications.published_at >= ?2
-          and publications.published_at <= ?3
+          and publications.published_at < ?3
           and (cast(?4 as text) is null or publications.channel_id = ?4)
           and (
               cast(?5 as text) is null
@@ -547,13 +549,14 @@ export function createAnalyticsInsightsStore(
             from publications
             where publications.project_id in (${ids.map((_, index) => `?${index + 3}`).join(', ')})
               and publications.imported_at is null
+              and ${visiblePublication}
               and (
                   (publications.state = 'published'
                       and publications.published_at >= ?1
-                      and publications.published_at <= ?2)
+                      and publications.published_at < ?2)
                   or (publications.state in ('failed', 'ambiguous')
                       and publications.updated_at >= ?1
-                      and publications.updated_at <= ?2)
+                      and publications.updated_at < ?2)
               )
             group by publications.project_id
         `)
@@ -585,7 +588,8 @@ export function createAnalyticsInsightsStore(
                    and publications.id = observations.postdot_entity_id
                    and publications.state = 'published'
                    and publications.published_at >= ?1
-                   and publications.published_at <= ?2
+                   and publications.published_at < ?2
+                   and ${visiblePublication}
                 where observations.project_id in (${ids.map((_, index) => `?${index + 3}`).join(', ')})
                   and observations.subject_type = 'content'
                   and observations.postdot_entity_type = 'publication'
@@ -630,7 +634,8 @@ export function createAnalyticsInsightsStore(
                and publications.id = observations.postdot_entity_id
                and publications.state = 'published'
                and publications.published_at >= ?1
-               and publications.published_at <= ?2
+               and publications.published_at < ?2
+               and ${visiblePublication}
             where observations.project_id in (${ids.map((_, index) => `?${index + 3}`).join(', ')})
               and observations.subject_type = 'content'
               and observations.postdot_entity_type = 'publication'
@@ -674,7 +679,8 @@ export function createAnalyticsInsightsStore(
            and publications.project_id = ?1
            and publications.state = 'published'
            and publications.published_at >= ?2
-           and publications.published_at <= ?3
+           and publications.published_at < ?3
+           and ${visiblePublication}
         union
         select channels.id as channelId,
                channels.name as channelName
@@ -708,7 +714,8 @@ export function createAnalyticsInsightsStore(
                and publications.id = observations.postdot_entity_id
                and publications.state = 'published'
                and publications.published_at >= ?2
-               and publications.published_at <= ?3
+               and publications.published_at < ?3
+               and ${visiblePublication}
                and (cast(?4 as text) is null or publications.channel_id = ?4)
             where observations.project_id = ?1
               and observations.subject_type = 'content'
@@ -763,7 +770,8 @@ export function createAnalyticsInsightsStore(
                    and publications.id = observations.postdot_entity_id
                    and publications.state = 'published'
                    and publications.published_at >= ?2
-                   and publications.published_at <= ?3
+                   and publications.published_at < ?3
+                   and ${visiblePublication}
                    and (cast(?${metrics.length + 4} as text) is null
                         or publications.channel_id = ?${metrics.length + 4})
                 where observations.project_id = ?1
@@ -834,7 +842,8 @@ export function createAnalyticsInsightsStore(
            and publications.id = observations.postdot_entity_id
            and publications.state = 'published'
            and publications.published_at >= ?2
-           and publications.published_at <= ?3
+           and publications.published_at < ?3
+           and ${visiblePublication}
            and (cast(?4 as text) is null or publications.channel_id = ?4)
         where observations.project_id = ?1
           and observations.subject_type = 'content'
@@ -871,6 +880,7 @@ export function createAnalyticsInsightsStore(
         where publications.state = 'published'
           and publications.published_at >= ?1
           and publications.published_at <= ?2
+          and ${visiblePublication}
         order by publications.published_at desc, publications.id desc
         limit ?3
     `)

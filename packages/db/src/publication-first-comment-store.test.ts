@@ -715,6 +715,91 @@ describe('publication first comment store', () => {
         }
     })
 
+    it('stops waking for a waiting first comment when its parent is removed remotely', async () => {
+        const fixture = await createFixture('parent-removed')
+        try {
+            const store = createStore(fixture)
+            await saveComment(fixture)
+            await publishNatively(fixture, { publishedAt: now + 1 })
+            const removal = fixture.database.sql.statement(
+                'update publications set remote_removal_state = ?1 where id = ?2'
+            )
+            for (const state of ['running', 'ambiguous']) {
+                await removal.run(state, fixture.publicationId)
+                await store.reconcile(now + 2)
+                expect(await store.getNextEventAt(now + 2)).toBeNull()
+                expect(await readRow(fixture)).toMatchObject({ state: 'waiting' })
+            }
+            await removal.run('removed', fixture.publicationId)
+            expect(await store.getNextEventAt(now + 3)).toBe(now + 3)
+            await store.reconcile(now + 3)
+            expect(await store.getNextEventAt(now + 4)).toBeNull()
+            expect(await readRow(fixture)).toMatchObject({ state: 'cancelled' })
+        } finally {
+            await closeTestDatabase(fixture.database)
+        }
+    })
+
+    it('pauses a due first comment until the parent removal is resolved', async () => {
+        const fixture = await createFixture('pending-removal')
+        try {
+            const store = createStore(fixture)
+            await saveComment(fixture, { delaySeconds: 0 })
+            const due = now + 1
+            await publishNatively(fixture, { publishedAt: due })
+            await store.reconcile(due)
+            const removal = fixture.database.sql.statement(
+                'update publications set remote_removal_state = ?1 where id = ?2'
+            )
+            const claim = () =>
+                store.deliveries.claimNextDueJob({
+                    actorId: fixture.editorActorId,
+                    claimToken: 'due-comment',
+                    now: due + 1,
+                    leaseExpiresAt: due + leaseDuration,
+                })
+            for (const state of ['running', 'ambiguous']) {
+                await removal.run(state, fixture.publicationId)
+                await store.reconcile(due + 1)
+                expect(await claim()).toBeNull()
+                expect(await store.getNextEventAt(due + 1)).toBeNull()
+            }
+            await removal.run('failed', fixture.publicationId)
+            expect(await store.getNextEventAt(due + 1)).toBe(due)
+            expect(await claim()).toMatchObject({ state: 'running', attempts: 1 })
+        } finally {
+            await closeTestDatabase(fixture.database)
+        }
+    })
+
+    it('wakes to cancel a pending comment without claiming it after removal', async () => {
+        const fixture = await createFixture('removed-due')
+        try {
+            const store = createStore(fixture)
+            await saveComment(fixture, { delaySeconds: 0 })
+            const due = now + 1
+            await publishNatively(fixture, { publishedAt: due })
+            await store.reconcile(due)
+            await fixture.database.sql
+                .statement("update publications set remote_removal_state = 'removed' where id = ?")
+                .run(fixture.publicationId)
+            expect(
+                await store.deliveries.claimNextDueJob({
+                    actorId: fixture.editorActorId,
+                    claimToken: 'removed-comment',
+                    now: due,
+                    leaseExpiresAt: due + leaseDuration,
+                })
+            ).toBeNull()
+            expect(await store.getNextEventAt(due)).toBe(due)
+            await store.reconcile(due)
+            expect(await readRow(fixture)).toMatchObject({ state: 'cancelled' })
+            expect(await store.getNextEventAt(due)).toBeNull()
+        } finally {
+            await closeTestDatabase(fixture.database)
+        }
+    })
+
     it('refuses to create a comment for a revision that was never issued', async () => {
         const fixture = await createFixture('stale-create')
 
@@ -1277,6 +1362,13 @@ describe('publication first comment store', () => {
                     dueAt + leaseDuration + 1
                 )
             ).toBe(true)
+            expect(
+                await store.deliveries.startExternalEffect(
+                    reclaimed.id,
+                    'claim-recovery-second',
+                    dueAt + leaseDuration + 2
+                )
+            ).toBe(false)
             expect(await store.deliveries.recoverExpiredClaims(dueAt + 2 * leaseDuration)).toEqual({
                 requeuedJobIds: [],
                 ambiguousJobIds: [reclaimed.id],
@@ -1366,6 +1458,14 @@ describe('publication first comment store', () => {
             })
             expect(claimed).not.toBeNull()
             if (claimed === null) return
+            expect(
+                await store.deliveries.completeExternalEffect({
+                    jobId: claimed.id,
+                    claimToken: 'claim-sent',
+                    completedAt: dueAt,
+                    outcome: { type: 'published', externalId: 'premature' },
+                })
+            ).toBeNull()
             expect(
                 await store.deliveries.startExternalEffect(claimed.id, 'claim-sent', dueAt + 1)
             ).toBe(true)

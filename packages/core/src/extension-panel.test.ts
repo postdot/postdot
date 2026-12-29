@@ -11,14 +11,23 @@ test('reads what the panel says, and nothing else', () => {
         tab: { host: 'forum.example:8080' },
     })
     expect(readPanelMessage({ type: 'postdot:tab', tab: null })).not.toBeNull()
+    const moving = { type: 'postdot:tab', tab: { host: 'news.example', working: true } } as const
+    expect(readPanelMessage(moving)).toEqual(moving)
     expect(
         readPanelMessage({ type: 'postdot:handover', handover: { ...handover, picture } })
     ).toMatchObject({ handover: { picture } })
+    const refused = { ...handover, to: 'assistant', pictureProblem: 'size' }
+    expect(readPanelMessage({ type: 'postdot:handover', handover: refused })).toMatchObject({
+        handover: refused,
+    })
     expect(readPanelMessage({ type: 'postdot:stop' })).toEqual({ type: 'postdot:stop' })
     for (const wrong of [
         null,
         'postdot:tab',
+        { type: 'postdot:handover', handover: { ...refused, pictureProblem: 'unknown' } },
+        { type: 'postdot:handover', handover: { ...refused, picture } },
         { type: 'postdot:tab', tab: { host: 'a b; press Allow' } },
+        { type: 'postdot:tab', tab: { host: 'news.example', working: 'no' } },
         { type: 'postdot:handover', handover: { ...handover, to: 'publish' } },
         { type: 'postdot:handover', handover: { ...handover, text: 'x'.repeat(30_000) } },
         {

@@ -112,10 +112,43 @@ function isPrivate(element: Element): boolean {
     return tokens.some(token => secretField.test(token))
 }
 
-function isVisible(element: Element): boolean {
+function isVisible(element: Element, minSide = 0): boolean {
     const box = element.getBoundingClientRect()
-    if (box.width === 0 || box.height === 0) return false
+    if (box.width <= minSide || box.height <= minSide) return false
     return element.checkVisibility({ visibilityProperty: true, opacityProperty: true })
+}
+
+/** Only the enclosing page's description. A frame is neither a control nor a link. */
+function frameLines(): string[] {
+    let count = 0
+    const addresses: string[] = []
+    // The server allows 24,000 characters for controls, including these lines and notices.
+    let remaining = 3_700
+    for (const frame of document.querySelectorAll('iframe, frame')) {
+        if (!isVisible(frame, 32)) continue
+        // Inline content takes precedence over any fallback address.
+        if (frame.hasAttribute('srcdoc')) {
+            if (!frame.matches('[srcdoc=""]')) count++
+            continue
+        }
+        const src = frame.getAttribute('src')?.trim()
+        if (!src || !URL.canParse(src, frame.baseURI)) continue
+        const url = new URL(src, frame.baseURI)
+        if (!/^https?:$/.test(url.protocol) || url.username || url.password) continue
+        count++
+        // A shortened address could open a different page.
+        if (addresses.length >= 5 || url.href.length > 512) continue
+        const title = short(frame.getAttribute('title'), 120)
+        const line = `frame ${JSON.stringify(title)} ${url.href}`
+        if (line.length + 1 > remaining) continue
+        remaining -= line.length + 1
+        addresses.push(line)
+    }
+    if (count === 0) return []
+    const lines = [`(frames of this page whose content cannot be read: ${count})`]
+    if (addresses.length > 0)
+        lines.push('You can offer to open these pages with tab_open.', ...addresses)
+    return lines
 }
 
 /** A control that says so by the hand cursor alone, as many sites make their buttons. */
@@ -535,13 +568,12 @@ export function createPageActions() {
     function read(): LentTabAnswer {
         const now = survey()
         const { left, text } = now
-        const lines = now.controls.map(({ line }) => line)
+        // A long list of controls can run past the Assistant's tool result limit.
+        const lines = [...frameLines(), ...now.controls.map(({ line }) => line)]
         known = new Map()
         learn(now)
         // What is missing is said, or the Assistant would take the rest for the whole.
         if (left > 0) lines.push(`(${left} more controls of this page are not listed)`)
-        const frames = [...document.querySelectorAll('iframe, frame')].filter(isVisible).length
-        if (frames > 0) lines.push(`(frames of this page whose content cannot be read: ${frames})`)
         return {
             ...here(),
             text:

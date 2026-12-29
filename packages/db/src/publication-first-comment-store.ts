@@ -245,6 +245,8 @@ function buildNativeReceiptProof(dialect: SqlDialect): string {
               and proof_publications.state = 'published'
               and proof_publications.delivery_mode = 'automatic'
               and proof_publications.published_at is not null
+              and (proof_publications.remote_removal_state is null
+                   or proof_publications.remote_removal_state in ('failed', 'removed'))
               and not exists (
                   select 1
                   from posts
@@ -290,6 +292,10 @@ export function createPublicationFirstCommentStore(
                 and posts.id = publications.post_id
                 and posts.deleted_at is not null
           )
+    `)
+    const removedParentStatement = db.statement<{ id: string }, [string, string]>(`
+        select id from publications
+        where project_id = ?1 and id = ?2 and remote_removal_state = 'removed'
     `)
     const loadNativeReceiptStatement = db.statement<NativeReceiptRow, [string, string, string]>(`
         select proof_executions.id as "executionRevisionId",
@@ -424,8 +430,10 @@ export function createPublicationFirstCommentStore(
           and channel_profile_versions.origin = 'built_in'
           and ${jsonExtractTextSql(dialect, 'channel_profile_versions.profile_json', ['execution', 'kind'])} = 'built_in'
     `)
-    const commentPostNotInTrash = `
-        not exists (
+    // A pending comment keeps its due time while removal is unsettled. If
+    // removal fails, the same comment becomes eligible again.
+    const commentParentAvailable = (includeRemoved: boolean) => `
+        exists (
             select 1
             from publications
             inner join posts
@@ -433,7 +441,10 @@ export function createPublicationFirstCommentStore(
                and posts.id = publications.post_id
             where publications.project_id = publication_first_comments.project_id
               and publications.id = publication_first_comments.publication_id
-              and posts.deleted_at is not null
+              and posts.deleted_at is null
+              and (publications.remote_removal_state is null
+                   or publications.remote_removal_state = 'failed'
+                   ${includeRemoved ? "or publications.remote_removal_state = 'removed'" : ''})
         )
     `
     const nextEventStatement = db.statement<{ readonly eventAt: number | null }, [number]>(`
@@ -443,7 +454,7 @@ export function createPublicationFirstCommentStore(
             from publication_first_comments
             where state = 'pending'
               and not exists (select 1 from resource_lifecycles where kind = 'project' and resource_id = publication_first_comments.project_id and state <> 'active')
-              and ${commentPostNotInTrash}
+              and ${commentParentAvailable(true)}
               and due_at is not null
             union all
             select lease_expires_at as event_at
@@ -557,7 +568,7 @@ export function createPublicationFirstCommentStore(
                 and resource_id = publication_first_comments.project_id
                 and state <> 'active'
           )
-          and ${commentPostNotInTrash}
+          and ${commentParentAvailable(false)}
           and due_at <= ?1
           and (cast(?2 as text) is null or project_id = ?2)
         order by due_at asc, id asc
@@ -976,6 +987,7 @@ export function createPublicationFirstCommentStore(
                     running === null ||
                     running.state !== 'running' ||
                     running.claimToken !== claimToken ||
+                    running.effectStartedAt !== null ||
                     running.leaseExpiresAt === null ||
                     running.leaseExpiresAt <= now
                 ) {
@@ -1027,7 +1039,8 @@ export function createPublicationFirstCommentStore(
                 if (
                     running === null ||
                     running.state !== 'running' ||
-                    running.claimToken !== input.claimToken
+                    running.claimToken !== input.claimToken ||
+                    running.effectStartedAt === null
                 ) {
                     return null
                 }
@@ -1385,8 +1398,17 @@ export function createPublicationFirstCommentStore(
                         current.projectId,
                         current.publicationId
                     )
-                    if (publication === null) continue
-                    if (publication.state === 'cancelled') {
+                    // A removal in progress or awaiting review may still fail. Only a
+                    // confirmed removal ends the comment along with its parent.
+                    if (
+                        publication === null &&
+                        !(await removedParentStatement.get(
+                            current.projectId,
+                            current.publicationId
+                        ))
+                    )
+                        continue
+                    if (publication === null || publication.state === 'cancelled') {
                         await transition(
                             current,
                             {
@@ -1394,7 +1416,10 @@ export function createPublicationFirstCommentStore(
                                 claimToken: null,
                                 leaseExpiresAt: null,
                                 updatedAt: timestamp,
-                                lastError: 'The parent publication was cancelled',
+                                lastError:
+                                    publication === null
+                                        ? null
+                                        : 'The parent publication was cancelled',
                             },
                             'publication_first_comment.cancelled',
                             timestamp

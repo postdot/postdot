@@ -116,6 +116,16 @@ export const metricsHelp: Readonly<Record<string, StudioMessageKey>> = {
     x: studioKey('performance_x_metered_reads_required'),
 }
 
+export function postResultsState(
+    canRefresh: boolean,
+    observations: readonly PostReading[],
+    error: unknown
+) {
+    if (observations.length === 0 && error != null) return 'retry'
+    if (!canRefresh && observations.length === 0) return 'hidden'
+    return 'results'
+}
+
 export interface MetricReading {
     readonly at: number
     readonly value: number

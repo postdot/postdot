@@ -37,6 +37,7 @@ function input(overrides: Partial<PublicationActionsInput> = {}): PublicationAct
         content: { text: 'Hello' },
         connectionScopes: undefined,
         pin: null,
+        awaitingApproval: false,
         quoteNeedsReview: false,
         now: NOW,
         ...overrides,
@@ -93,6 +94,31 @@ describe('publicationSheetActions — roles and permissions', () => {
             expect(actions.canDeletePost).toBe(false)
             expect(actions.canCopyTitle).toBe(true)
         }
+    })
+
+    it('offers a retry instead of toggling a pin from a failed refresh', () => {
+        const base = input()
+        const actions = publicationSheetActions(
+            input({
+                publication: { ...base.publication, state: 'published', externalId: 'ext-1' },
+                pin: { externalId: 'ext-1', reason: null, pinned: true },
+                pinReadFailed: true,
+            })
+        )
+        expect(actions.canRemotePin).toBe(false)
+        expect(actions.retryPinRead).toBe(true)
+    })
+
+    it('explains a blocked pin to the editor without enabling it', () => {
+        const base = input()
+        const published = input({
+            publication: { ...base.publication, state: 'published', externalId: 'ext-1' },
+            pin: { externalId: 'ext-1', reason: 'pin_permission_required', pinned: false },
+        })
+        const actions = publicationSheetActions(published)
+        expect(actions.canRemotePin).toBe(false)
+        expect(actions.pinRefusal).toBe('pin_permission_required')
+        expect(publicationSheetActions({ ...published, role: 'viewer' }).pinRefusal).toBeNull()
     })
 
     it('hides published-post deletion and remote removal from an editor when policy disallows it', () => {
@@ -293,6 +319,31 @@ describe('publicationSheetActions — per state', () => {
 })
 
 describe('publicationSheetActions — platform capabilities', () => {
+    it('offers one Bluesky edit before five minutes and explains when editing closes', () => {
+        const published = input({
+            traits: profileRemoteTraits({ execution: { kind: 'built_in', contractId: 'bluesky' } }),
+            publication: {
+                ...input().publication,
+                state: 'published',
+                publishedAt: NOW,
+                externalId: 'post-1',
+            },
+            postPublications: [{ id: 'pub-1', state: 'published', channelId: 'ch-1' }],
+        })
+        const deadline = NOW + 5 * 60_000
+        const open = publicationSheetActions({ ...published, now: deadline - 1 })
+        expect(open.canRemoteEdit).toBe(true)
+        expect(open.editRefusal).toBeNull()
+
+        for (const closed of [
+            publicationSheetActions({ ...published, now: deadline }),
+            publicationSheetActions({ ...published, alreadyEdited: true }),
+        ]) {
+            expect(closed.canRemoteEdit).toBe(false)
+            expect(closed.editRefusal).toBe('publication_edit_once_closed_hint')
+        }
+    })
+
     it('enforces Telegram 48h removal window and poll edit restriction', () => {
         const telegram = profileRemoteTraits(
             { profile: { execution: { kind: 'built_in', contractId: 'telegram' } } },
@@ -334,6 +385,7 @@ describe('publicationSheetActions — platform capabilities', () => {
             })
         )
         expect(pollAndExpired.canRemoteEdit).toBe(false)
+        expect(pollAndExpired.editRefusal).toBe('publication_edit_poll_unavailable')
         expect(pollAndExpired.canRemoteRemove).toBe(false)
     })
 
@@ -384,35 +436,34 @@ describe('publicationSheetActions — platform capabilities', () => {
             externalId: 'ext-1',
             reviewState: 'compatible' as const,
         }
-        const removed = publicationSheetActions(
+        for (const state of ['removed', 'ambiguous', 'running'] as const) {
+            const actions = publicationSheetActions(
+                input({
+                    publication: {
+                        ...base,
+                        remoteRemoval: {
+                            state,
+                            requestedAt: state === 'removed' ? null : NOW - 5_000,
+                        },
+                    },
+                    pin: { externalId: 'ext-1', reason: null, pinned: true },
+                })
+            )
+            expect(actions.canRemoteEdit).toBe(false)
+            expect(actions.canRemotePin).toBe(false)
+            expect(actions.canRemoteRemove).toBe(false)
+        }
+        const failed = publicationSheetActions(
             input({
-                publication: { ...base, remoteRemoval: { state: 'removed', requestedAt: null } },
+                publication: {
+                    ...base,
+                    remoteRemoval: { state: 'failed', requestedAt: NOW - 5_000 },
+                },
                 pin: { externalId: 'ext-1', reason: null, pinned: true },
             })
         )
-        expect(removed.canRemoteEdit).toBe(false)
-        expect(removed.canRemotePin).toBe(false)
-        expect(removed.canRemoteRemove).toBe(false)
-
-        const ambiguousRemoval = publicationSheetActions(
-            input({
-                publication: {
-                    ...base,
-                    remoteRemoval: { state: 'ambiguous', requestedAt: NOW - 5_000 },
-                },
-            })
-        )
-        expect(ambiguousRemoval.canRemoteRemove).toBe(false)
-
-        const runningRemoval = publicationSheetActions(
-            input({
-                publication: {
-                    ...base,
-                    remoteRemoval: { state: 'running', requestedAt: NOW - 5_000 },
-                },
-            })
-        )
-        expect(runningRemoval.canRemoteRemove).toBe(false)
+        expect(failed.canRemoteEdit).toBe(true)
+        expect(failed.canRemotePin).toBe(true)
     })
 })
 
@@ -468,6 +519,15 @@ describe('publicationSheetActions — what has to happen first', () => {
             publicationSheetActions(input({ publication: failed, connectionNeedsRepair: true }))
                 .primary
         ).toBe('reconnect')
+    })
+
+    it('does not offer another request before the approval list is known', () => {
+        const unknown = publicationSheetActions(input({ awaitingApproval: null }))
+        expect(unknown.canSubmitForApproval).toBe(false)
+        expect(unknown.primary).toBe('edit_post')
+        expect(
+            publicationSheetActions(input({ awaitingApproval: false })).canSubmitForApproval
+        ).toBe(true)
     })
 
     it('leaves the answer to a request in front, and editing in the menu', () => {

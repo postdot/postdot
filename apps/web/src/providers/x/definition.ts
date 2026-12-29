@@ -1,5 +1,5 @@
 import { postLooks } from '@postdot/post-look'
-import { X_MAX_IMAGES } from '@postdot/x/contract'
+import { X_MAX_IMAGES, X_QUOTE_REVISIONS, X_THREAD_REVISIONS } from '@postdot/x/contract'
 import {
     X_MAX_WEIGHTED_POST_LENGTH,
     X_TEXT_COUNTING_ALGORITHM,
@@ -20,7 +20,7 @@ export const xProvider = {
     fields: [
         threadField(
             'x',
-            ['post-v2', 'post-v3'],
+            X_THREAD_REVISIONS,
             text => {
                 const result = parseXPostText(text)
                 return {
@@ -37,7 +37,7 @@ export const xProvider = {
             [],
             X_MAX_IMAGES
         ),
-        quoteField('x', ['post-v3']),
+        quoteField('x', X_QUOTE_REVISIONS),
     ],
     quote: {
         author: url => quoteHandle(url, /^\/(?!i\/)([A-Za-z0-9_]{1,15})\/status/),
@@ -48,6 +48,9 @@ export const xProvider = {
     suggestedName: 'X.com',
     profileLabel: () => m.channel_x_profile(),
     editor: 'plain',
+    fieldLabels: {
+        '/madeWithAi': locale => m.tiktok_field_is_aigc_label({}, { locale }),
+    },
     supportsRemoteRemoval: true,
     application,
     applicationProvider: 'x',

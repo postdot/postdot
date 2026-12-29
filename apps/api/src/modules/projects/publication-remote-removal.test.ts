@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test'
 
 import { createAuth } from '@postdot/auth'
+import { blueskyGalleryChannelProfile } from '@postdot/bluesky'
 import { createCustomHttpTransport } from '@postdot/custom-http'
 import {
     createAccessStore,
@@ -26,6 +27,7 @@ type Mode = 'success' | 'gone' | 'unauthorized' | 'hang' | 'limit_middle_message
 
 /** A published Mastodon channel version with a mocked Mastodon server; no network. */
 async function fixture({
+    bluesky = false,
     thread = false,
     customRetraction,
     editFetch,
@@ -37,6 +39,7 @@ async function fixture({
     pinTimeoutMs,
     editTimeoutMs,
 }: {
+    bluesky?: boolean
     thread?: boolean
     customRetraction?: boolean
     pinFetch?: (url: string, init?: RequestInit) => Promise<Response>
@@ -50,7 +53,7 @@ async function fixture({
     editFetch?: (input: string | URL | Request, init?: RequestInit) => Promise<Response>
 } = {}) {
     const custom = customRetraction !== undefined
-    const providerId = custom ? 'custom_http' : 'mastodon'
+    const providerId = custom ? 'custom_http' : bluesky ? 'bluesky' : 'mastodon'
     const endpointUrl = custom ? 'https://receiver.example/' : 'https://social.example'
     const retractions: string[] = []
     const database = (await openTestDatabase()).database
@@ -211,9 +214,11 @@ async function fixture({
                       ...(customRetraction ? { retraction: true } : {}),
                   },
               }
-            : thread
-              ? mastodonThreadChannelProfile
-              : mastodonChannelProfile,
+            : bluesky
+              ? blueskyGalleryChannelProfile
+              : thread
+                ? mastodonThreadChannelProfile
+                : mastodonChannelProfile,
     }))!
     const actorId = (await publisher.publisherStore.getProjectActorId(project.id, owner.id))!
     const credential = await publisher.credentialStore.createPublisherCredential({
@@ -226,7 +231,7 @@ async function fixture({
             ...(pinScope ? ['write:accounts'] : []),
             ...(likeScope ? ['write:favourites'] : []),
         ],
-        externalAccountId: '10',
+        externalAccountId: bluesky ? 'did:plc:owner' : '10',
         externalAccountName: 'owner.test',
         accessToken: custom
             ? 'synthetic-connection-secret-for-retractions'
@@ -247,7 +252,7 @@ async function fixture({
                 channelId: channel.id,
                 subjectId: owner.id,
                 kind: providerId,
-                endpointUrl,
+                ...(bluesky ? {} : { endpointUrl }),
                 ...(custom ? { authentication: { kind: 'none' } } : {}),
                 credentialId: credential.credential.id,
             })
@@ -696,6 +701,73 @@ test('refuses a custom webhook that did not opt in to retraction', async () => {
         await closeTestDatabase(f.database)
     }
 })
+
+for (const reason of ['repeat', 'late'])
+    test(`Bluesky refuses a ${reason} edit on direct POST and replays earlier outcomes`, async () => {
+        const f = await fixture({ bluesky: true })
+        try {
+            const path = f.path.replace('remove-remote', 'edit-remote')
+            expect(await (await f.request(path, f.owner.cookie)).json()).toMatchObject({
+                notice: 'one_edit',
+                fields: ['text'],
+                revision: null,
+            })
+            const input = {
+                requestId: 'old-grant',
+                expectedExternalId: '100',
+                expectedRevision: null,
+                content: { text: 'Revised' },
+            }
+            const attempt = (requestId: string) =>
+                f.request(path, f.owner.cookie, { ...input, requestId })
+            expect(await (await attempt(input.requestId)).json()).toMatchObject({
+                state: 'failed',
+                code: 'forbidden',
+            })
+            if (reason === 'repeat') {
+                const store = createPublicationRemoteEditStore(f.database)
+                const now = Date.now()
+                const claim = await store.claim({
+                    ...input,
+                    requestId: 'updated',
+                    subjectId: f.owner.id,
+                    publicationId: f.publicationId,
+                    projectId: f.project.id,
+                    now,
+                    leaseExpiresAt: now + 60000,
+                })
+                if (claim.kind !== 'claimed') throw new Error(claim.kind)
+                await store.start(claim.edit, now)
+                await store.finalize(claim.edit, now, { state: 'updated' })
+                expect((await f.request(path, f.owner.cookie)).status).toBe(409)
+                expect(await (await attempt('updated')).json()).toMatchObject({ state: 'updated' })
+                expect(
+                    await (
+                        await f.request(path, f.owner.cookie, {
+                            ...input,
+                            requestId: 'second',
+                            expectedRevision: 'updated',
+                        })
+                    ).json()
+                ).toMatchObject({ state: 'failed', code: 'edit_window_closed' })
+            } else {
+                await f.database.sql
+                    .statement('update publications set published_at = ? where id = ?')
+                    .run(Date.now() - 300000, f.publicationId)
+                expect((await f.request(path, f.owner.cookie)).status).toBe(409)
+                expect(await (await attempt(input.requestId)).json()).toMatchObject({
+                    state: 'failed',
+                    code: 'forbidden',
+                })
+                expect(await (await attempt('late')).json()).toMatchObject({
+                    state: 'failed',
+                    code: 'edit_window_closed',
+                })
+            }
+        } finally {
+            await closeTestDatabase(f.database)
+        }
+    })
 
 test('edits a published channel once per request and preserves the original target', async () => {
     const sends: unknown[] = []

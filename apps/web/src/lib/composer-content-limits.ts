@@ -108,6 +108,9 @@ export function strictestTextMeasure(
     constraint: ComposerBodyConstraint
 ): { readonly count: number; readonly limit: number } | null {
     const measures = [
+        result.weighted === undefined || constraint.field.maxWeightedLength === null
+            ? null
+            : { count: result.weighted, limit: constraint.field.maxWeightedLength },
         constraint.field.maxLength === null
             ? null
             : { count: result.characters, limit: constraint.field.maxLength },

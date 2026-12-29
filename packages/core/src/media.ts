@@ -361,7 +361,7 @@ function createWebpInspector(): MediaInspector {
             readAscii(bytes, 0, 4) === 'RIFF' &&
             readAscii(bytes, 8, 4) === 'WEBP',
         inspect: (bytes, limits) => {
-            const chunk = findWebpChunk(bytes)
+            const chunk = findWebpChunk(bytes, limits.maxHeaderBytes)
             if (chunk === null) return null
 
             let dimensions: { readonly width: number; readonly height: number } | null = null
@@ -427,13 +427,20 @@ function createWebpInspector(): MediaInspector {
 }
 
 function findWebpChunk(
-    bytes: Uint8Array
+    bytes: Uint8Array,
+    maxHeaderBytes: number
 ): { readonly type: string; readonly offset: number; readonly size: number } | null {
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+    // A simple WebP puts all pixels in its first chunk. Only the dimensions need
+    // to fit in the inspection window, but the chunk must fit in the RIFF file.
+    const fileSize = view.getUint32(4, true) + 8
+    const end =
+        bytes.byteLength === maxHeaderBytes ? fileSize : Math.min(bytes.byteLength, fileSize)
     let offset = 12
     while (offset + 8 <= bytes.byteLength) {
         const type = readAscii(bytes, offset, 4)
-        const size = readUint32LE(bytes, offset + 4)
-        if (size > bytes.byteLength - offset - 8) return null
+        const size = view.getUint32(offset + 4, true)
+        if (size > end - offset - 8) return null
         if (type === 'VP8X' || type === 'VP8 ' || type === 'VP8L') {
             return { type, offset: offset + 8, size }
         }
@@ -483,13 +490,4 @@ function readUint16LE(bytes: Uint8Array, offset: number): number {
 
 function readUint24LE(bytes: Uint8Array, offset: number): number {
     return bytes[offset]! | (bytes[offset + 1]! << 8) | (bytes[offset + 2]! << 16)
-}
-
-function readUint32LE(bytes: Uint8Array, offset: number): number {
-    return (
-        bytes[offset]! |
-        (bytes[offset + 1]! << 8) |
-        (bytes[offset + 2]! << 16) |
-        (bytes[offset + 3]! * 0x1000000)
-    )
 }

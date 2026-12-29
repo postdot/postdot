@@ -50,6 +50,8 @@ import { tellBrowserBusy } from '../lib/assistant-at-work'
 import {
     approvalCard,
     changeConversation,
+    chatFailure,
+    chatModel,
     createConversation,
     decideAction,
     draftWithMentions,
@@ -59,9 +61,11 @@ import {
     messageWith,
     readChatStatus,
     sendMessage,
+    shouldClearChatDraft,
     stopAnswer,
     undoMemory,
     withMention,
+    type ChatSendSource,
     type ModelChoice,
 } from '../lib/assistant-chat'
 import { answerComposer, takeAssistantPrompt } from '../lib/assistant-handoff'
@@ -261,32 +265,11 @@ export function AssistantChatScreen({
     const state = useConversation(conversationId)
     const conversation = chats.data?.find(({ id }) => id === conversationId) ?? null
     const connections = status.data?.connections ?? NOTHING
-    const standard: ModelChoice | null =
-        status.data?.model === undefined
-            ? null
-            : {
-                  connectionId: status.data.defaultConnectionId ?? '',
-                  model: status.data.model,
-              }
-    const model: ModelChoice | null =
-        conversation === null
-            ? (choice ?? standard)
-            : {
-                  connectionId: conversation.connectionId ?? '',
-                  model: conversation.model,
-                  reasoningLevel: conversation.reasoningLevel ?? null,
-              }
-    const provider = connections.find(
-        ({ id, models }) =>
-            (!model?.connectionId || id === model.connectionId) &&
-            models.some(item => item.id === model?.model)
-    )
+    const { standard, model, provider, gone } = chatModel(status.data, conversation, choice)
     const known = provider?.models.find(({ id }) => id === model?.model)
     const modelName =
         provider && known ? modelLabel(known, provider.provider) : (model?.model ?? undefined)
     const title = conversation?.title || t('assistant_title')
-    /** The model of this conversation was taken away since: another one has to be chosen. */
-    const gone = conversation !== null && status.data !== undefined && provider === undefined
 
     // The question shows at once, and leaves when the server shows it too.
     const lastQuestion = [...state.entries].reverse().find(({ role }) => role === 'user')?.text
@@ -347,11 +330,9 @@ export function AssistantChatScreen({
     const fail = useCallback(
         (caught: unknown) => {
             if (isAuthenticationError(caught)) return void expireSession()
-            setProblem(
-                caught instanceof MobileApiError && caught.status === 429
-                    ? say('assistant_busy')
-                    : say('assistant_send_failed')
-            )
+            if (caught instanceof MobileApiError && caught.code === 'assistant_model_unavailable')
+                queryCache.invalidate(queryKeys.chatStatus())
+            setProblem(say(chatFailure(caught)))
         },
         [expireSession, say]
     )
@@ -419,7 +400,7 @@ export function AssistantChatScreen({
         open(initialConversationId, initialMessageId ?? undefined)
     }, [initialConversationId, initialMessageId, conversationId, open])
 
-    async function send(text: string, choiceEntryId?: string) {
+    async function send(text: string, source: ChatSendSource) {
         if (connection === null || projectId === null || sending || state.running || gone) return
         if (text === '') return
         setProblem(null)
@@ -443,10 +424,10 @@ export function AssistantChatScreen({
             await sendMessage(connection, id, {
                 text,
                 projectId,
-                ...(choiceEntryId === undefined ? {} : { choiceEntryId }),
+                ...(typeof source === 'string' ? {} : source),
                 ...(designId === undefined ? {} : { designId }),
             })
-            if (choiceEntryId === undefined) {
+            if (shouldClearChatDraft(source, draft, words.current)) {
                 setDraft('')
                 words.current = ''
                 setAttached([])
@@ -483,14 +464,15 @@ export function AssistantChatScreen({
         }
     }
 
-    async function undo(callId: string | undefined) {
+    async function undo(callId: string | undefined, entryId: string) {
         if (connection === null || conversationId === null || callId === undefined) return false
-        await undoMemory(connection, conversationId, callId)
+        await undoMemory(connection, conversationId, callId, entryId)
         return true
     }
 
     async function pick(next: ModelChoice) {
         if (connection === null) return
+        setProblem(null)
         if (conversationId === null) return setChoice(next)
         const id = conversationId
         // It shows at once: the picker stays open while a level is tried.
@@ -795,7 +777,9 @@ export function AssistantChatScreen({
                                                     ? {}
                                                     : {
                                                           onChooseOption: (option: string) =>
-                                                              void send(option, entry.id),
+                                                              void send(option, {
+                                                                  choiceEntryId: entry.id,
+                                                              }),
                                                       })}
                                                 onOpenPublication={app.openPublication}
                                                 onOpenPost={(project, postId) =>
@@ -807,7 +791,9 @@ export function AssistantChatScreen({
                                                 onOpenPerformance={() =>
                                                     router.push('/performance')
                                                 }
-                                                onUndoMemory={() => undo(entry.toolCallId)}
+                                                onUndoMemory={() =>
+                                                    undo(entry.toolCallId, entry.id)
+                                                }
                                                 onOpenDesign={
                                                     openDesign
                                                         ? null
@@ -889,7 +875,10 @@ export function AssistantChatScreen({
                                                 )}
                                                 {...(lastQuestion === undefined
                                                     ? {}
-                                                    : { onRetry: () => void send(lastQuestion) })}
+                                                    : {
+                                                          onRetry: () =>
+                                                              void send(lastQuestion, 'retry'),
+                                                      })}
                                             />
                                             <ActionButton
                                                 variant="secondary"
@@ -978,7 +967,7 @@ export function AssistantChatScreen({
                             <ErrorBanner message={problem} />
                         </View>
                     )}
-                    {gone ? (
+                    {gone && model ? (
                         <View style={{ paddingHorizontal: 12, paddingBottom: 8, gap: 8 }}>
                             <Text
                                 style={{
@@ -987,7 +976,7 @@ export function AssistantChatScreen({
                                     fontSize: 14,
                                     lineHeight: 20,
                                 }}>
-                                {`${say('assistant_model_disabled', { model: conversation.model })} ${say('assistant_model_disabled_choose')}`}
+                                {`${say('assistant_model_disabled', { model: model.model })} ${say('assistant_model_disabled_choose')}`}
                             </Text>
                             {standard === null ? null : (
                                 <ActionButton
@@ -1091,7 +1080,7 @@ export function AssistantChatScreen({
                             ],
                         ]}
                         onSend={() => {
-                            if (Date.now() - dictatedAt.current > 800) void send(written)
+                            if (Date.now() - dictatedAt.current > 800) void send(written, 'draft')
                         }}
                         onStop={() => void stop()}
                         attached={

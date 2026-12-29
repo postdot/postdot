@@ -74,6 +74,33 @@ test('posts import-csv --dry-run previews rows without confirmation', async () =
     expect(output).toContain('Row 2: Unknown channel')
 })
 
+test('posts import-csv sends account mappings, a separate time column and the expected author', async () => {
+    const { requests } = await runImport(
+        [
+            '--dry-run',
+            '--map',
+            'text=Message',
+            '--time-column',
+            'Clock',
+            '--time-zone',
+            'Europe/Paris',
+            '--channel-map',
+            'Main channel=one',
+            '--channel-map',
+            'Second=two',
+            '--expected-user',
+            'author',
+        ],
+        { rows: [], failedCount: 0 }
+    )
+    expect(requests[0]?.body).toMatchObject({
+        timeZone: 'Europe/Paris',
+        timeColumn: 'Clock',
+        channelNameToId: { 'Main channel': 'one', Second: 'two' },
+        expectedUserId: 'author',
+    })
+})
+
 test('posts import-csv refuses to create without --confirm', async () => {
     const directory = mkdtempSync(join(tmpdir(), 'postdot-post-import-csv-cli-'))
     const profile = { name: 'import', origin: 'https://postdot.example', project: 'project' }

@@ -256,7 +256,10 @@ export function renderEntry(entry: {
             : fullReasoning
         const reasoningDurationMs = thinking.present ? reasoningDurationOf(message) : undefined
         const toolCalls = content
-            .filter(part => isRecord(part) && part.type === 'toolCall')
+            .filter(
+                part =>
+                    message.stopReason === 'toolUse' && isRecord(part) && part.type === 'toolCall'
+            )
             .map(part => {
                 const call = part as Json
                 return {
@@ -296,6 +299,12 @@ export function renderEntry(entry: {
         }
     }
     return null
+}
+
+// A provider may number its calls from zero again on each turn. The durable task
+// identifies this approval across reconnects and distinguishes it from later ones.
+export function approvalCallId(taskId: number, callId: string): string {
+    return `${taskId}:${callId}`
 }
 
 /** Remembers what one stream already sent, so each frame is a difference. */
@@ -574,19 +583,20 @@ export class AssistantFrameTracker {
 
         const approvals = tools
             .filter(
-                slot =>
+                (slot): slot is Json & { taskId: number } =>
                     isRecord(slot) &&
+                    typeof slot.taskId === 'number' &&
                     slot.status === 'sleeping' &&
                     this.approvalTools.has(String(slot.name)) &&
                     (slot.name !== 'propose_guideline' ||
                         isProjectGuidelineSnapshot(snapshots?.get(String(slot.callId))))
             )
             .map(slot => {
-                const callId = String((slot as Json).callId)
+                const callId = String(slot.callId)
                 const snapshot = snapshots?.get(callId)
                 return {
-                    callId,
-                    name: String((slot as Json).name),
+                    callId: approvalCallId(slot.taskId, callId),
+                    name: String(slot.name),
                     arguments: this.calls.get(callId)?.arguments ?? {},
                     ...(snapshot === undefined ? {} : { snapshot }),
                 }

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'bun:test'
 import {
     characterCounterState,
     composePrimaryAction,
+    composeTextEditable,
     formatCharacterCounter,
     formatScheduleSummary,
     resolvePreselectChannelIds,
@@ -30,6 +31,23 @@ describe('formatCharacterCounter', () => {
     it('uses the locale digits for count and limit', () => {
         expect(formatCharacterCounter(36, 300, 'fa')).toBe('۳۶ / ۳۰۰')
     })
+})
+
+describe('typing into a post or channel version', () => {
+    const ready = { draftLoaded: true, busy: false, leaving: false, created: false }
+    it('lets the person write again after a refused save', () => {
+        expect(composeTextEditable(ready)).toBe(true)
+    })
+    for (const [phase, change] of Object.entries({
+        restoring: { draftLoaded: false },
+        saving: { busy: true },
+        closing: { leaving: true },
+        'retrying tags on a created post': { created: true },
+    })) {
+        it(`prevents edits while ${phase}`, () => {
+            expect(composeTextEditable({ ...ready, ...change })).toBe(false)
+        })
+    }
 })
 
 describe('compose primary action', () => {

@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import { completionCandidates } from './completion'
+import { mockCliApi } from './mock-cli-api'
 import { createProgram } from './program'
 
 function jsonResponse(body: unknown, status = 200) {
@@ -63,9 +64,7 @@ async function withAutomationServer<T>(
     const dir = mkdtempSync(join(tmpdir(), 'postdot-cli-automations-'))
     const previousKey = process.env.POSTDOT_API_KEY
     process.env.POSTDOT_API_KEY = 'postdot_pat_automation_key'
-    const server = Bun.serve({
-        hostname: '127.0.0.1',
-        port: 0,
+    using api = mockCliApi({
         async fetch(request) {
             const url = new URL(request.url)
             const body =
@@ -101,7 +100,7 @@ async function withAutomationServer<T>(
         const run = async (args: string[]) => {
             buffer = ''
             await createProgram({ jsonErrors: true, writeOut: () => {} }).parseAsync(
-                ['--config-dir', dir, '--base-url', server.url.origin, ...args],
+                ['--config-dir', dir, '--base-url', api.origin, ...args],
                 { from: 'user' }
             )
             return buffer
@@ -109,7 +108,6 @@ async function withAutomationServer<T>(
         return await fn(run)
     } finally {
         process.stdout.write = write
-        server.stop(true)
         if (previousKey === undefined) delete process.env.POSTDOT_API_KEY
         else process.env.POSTDOT_API_KEY = previousKey
         rmSync(dir, { recursive: true, force: true })

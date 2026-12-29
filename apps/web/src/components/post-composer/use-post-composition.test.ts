@@ -123,6 +123,18 @@ describe('post composition', () => {
         ).toBe(state)
     })
 
+    test('choosing a shared or channel schedule replaces the phone’s undated choice', () => {
+        const state = composition({ publishNow: true })
+        const scheduledAt = '2099-12-01T10:00'
+        expect(
+            reducePostComposition(state, { type: 'defaultSchedule', scheduledAt }).publishNow
+        ).not.toBe(true)
+        const targets = state.publicationTargets.map(target => ({ ...target, scheduledAt }))
+        expect(
+            reducePostComposition(state, { type: 'changeTargets', targets }).publishNow
+        ).not.toBe(true)
+    })
+
     test('delivery overrides stay independent from copy and reset to current defaults', () => {
         let state = reducePostComposition(composition(), {
             type: 'customizeDelivery',

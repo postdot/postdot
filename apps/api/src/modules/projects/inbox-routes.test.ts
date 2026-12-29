@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test'
 
 import { createAuth } from '@postdot/auth'
 import { blueskyChannelProfile, type BlueskyThreadRead } from '@postdot/bluesky'
-import { createAccessStore, createManualStore } from '@postdot/db'
+import { createAccessStore, createManualStore, createPublicationCommentStore } from '@postdot/db'
 import { closeTestDatabase, openTestDatabase } from '@postdot/db/testing'
 import { createMastodonThreadReader, mastodonChannelProfile } from '@postdot/mastodon'
 
@@ -242,7 +242,8 @@ test('the project inbox reads every publication comment with filters and live ac
             provider: 'bluesky',
             authorName: null,
             authorHandle: 'ada.test',
-            canReply: true,
+            // A manual receipt has no account authorized to answer.
+            canReply: false,
             replied: false,
         })
         expect(all.comments[2]!.publishedAt).toBe(start + 1000)
@@ -393,12 +394,44 @@ test('the project inbox reads every publication comment with filters and live ac
             404
         )
 
+        // Rebuilding identical rows in reverse order between pages must not move a tie.
+        const insertTied = database.sql.statement<never, [string, string, number]>(`
+            insert into project_inbox_comments
+                (project_id, publication_id, comment_uri, depth, body, published_at, fetched_at)
+            values (?1, ?2, '42', 0, 'Shared ID', ?3, ?3)
+        `)
+        await insertTied.run(project.id, blueskyPublication, start + 4000)
+        await insertTied.run(project.id, mastodonPublication, start + 4000)
+        const beforeRefresh = await readInbox('?limit=1')
+        await database.sql
+            .statement("delete from project_inbox_comments where comment_uri = '42'")
+            .run()
+        await insertTied.run(project.id, mastodonPublication, start + 4000)
+        await insertTied.run(project.id, blueskyPublication, start + 4000)
+        const afterRefresh = await readInbox('?limit=1&offset=1')
+        expect(
+            new Set([beforeRefresh, afterRefresh].map(page => page.comments[0]!.publicationId))
+        ).toEqual(new Set([blueskyPublication, mastodonPublication]))
+
         // A snapshot written before the marker existed is indexed once, then skipped:
         // no inbox read scans it again, and an empty snapshot is not retried forever.
         await database.sql.statement('delete from project_inbox_comments').run()
         await database.sql
             .statement('update publication_comment_snapshots set inbox_indexed_at = null')
             .run()
+        // A failed refresh before the first read must leave the saved thread discoverable.
+        expect(
+            await createPublicationCommentStore(database).saveAttempt({
+                projectId: project.id,
+                publicationId: blueskyPublication,
+                subjectId: owner.id,
+                rootUri: blueskyRoot,
+                externalId: blueskyRoot,
+                snapshotJson: null,
+                lastError: 'temporarily_unavailable',
+                lastAttemptAt: start + 60_000,
+            })
+        ).toBe(true)
         const rebuilt = await readInbox('', viewer.cookie)
         expect(rebuilt.total).toBe(3)
         expect(rebuilt.comments.map(comment => comment.provider)).toEqual([
@@ -423,6 +456,24 @@ test('the project inbox reads every publication comment with filters and live ac
             'Bluesky',
             'Bluesky',
         ])
+
+        const identity = {
+            projectId: project.id,
+            publicationId: blueskyPublication,
+            subjectId: owner.id,
+        }
+        expect(await manual.undoManualPublication(identity)).toMatchObject({ state: 'scheduled' })
+        const undone = await readInbox()
+        expect(
+            await manual.publishManualPublication({
+                ...identity,
+                externalId: 'at://did:plc:inbox/app.bsky.feed.post/replacement',
+            })
+        ).toMatchObject({ state: 'published' })
+        const replacement = await readInbox()
+        for (const page of [undone, replacement]) {
+            expect(page).toEqual({ comments: [], total: 0, unrepliedCount: 0, nextOffset: null })
+        }
     } finally {
         await closeTestDatabase(database)
     }

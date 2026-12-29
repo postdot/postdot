@@ -36,6 +36,8 @@ import {
 import { createRetainedTargetAssessor } from './retained-target-assessment'
 import { isPostgresTransactionConflict } from './sql/postgres-adapter'
 
+const uncertainPublicationMessage = 'The publication outcome is uncertain and needs review.'
+
 interface ClaimDueJobInput {
     readonly actorId: string
     readonly claimToken: string
@@ -510,6 +512,7 @@ export function createWorkflowStore(
             readonly publicationState: string
             readonly scheduledAt: number | null
             readonly limitMinutes: number
+            readonly hasUpload: boolean | number
         },
         [actorId: string, now: number]
     >(`
@@ -520,7 +523,8 @@ export function createWorkflowStore(
                jobs.attempts as attempts,
                publications.state as publicationState,
                publications.scheduled_at as scheduledAt,
-               projects.late_post_limit_minutes as limitMinutes
+               projects.late_post_limit_minutes as limitMinutes,
+               ${resumableUploadCheckpointExistsSql('jobs.project_id', 'jobs.id')} as hasUpload
         from jobs
         inner join actors
             on actors.project_id = jobs.project_id
@@ -536,10 +540,17 @@ export function createWorkflowStore(
     `)
     const stopLatePublicationStatement = sql.statement<
         { changes: number },
-        [errorMessage: string, now: number, actorId: string, projectId: string, id: string]
+        [
+            errorMessage: string,
+            now: number,
+            actorId: string,
+            projectId: string,
+            id: string,
+            state: 'failed' | 'ambiguous',
+        ]
     >(`
         update publications
-        set state = 'failed',
+        set state = ?6,
             error_message = ?1,
             state_changed_by_actor_id = ?3,
             updated_at = ?2
@@ -579,40 +590,50 @@ export function createWorkflowStore(
     > {
         const late = await listLateJobsStatement.all(actorId, now)
         for (const job of late) {
+            // The platform may already have accepted the last upload chunk. A
+            // normal late failure would allow a new job without checking the first.
+            const state = job.hasUpload ? 'ambiguous' : 'failed'
+            const errorMessage = job.hasUpload ? uncertainPublicationMessage : latePostErrorMessage
             const publication = await stopLatePublicationStatement.run(
-                latePostErrorMessage,
+                errorMessage,
                 now,
                 actorId,
                 job.projectId,
-                job.publicationId
+                job.publicationId,
+                state
             )
-            const stopped = await stopLateJobStatement.run(latePostErrorMessage, now, job.id)
+            const stopped = await stopLateJobStatement.run(errorMessage, now, job.id)
             if (publication.changes !== 1 || stopped.changes !== 1)
                 throw new DomainInvariantError(
                     'claim_mismatch',
                     `Could not stop the late job ${job.id}`
                 )
-            // The series goes on with its next date; this occurrence waits for a person.
-            const nextRecurrencePublicationId = await spawnNextRecurrence(database, {
-                projectId: job.projectId,
-                publicationId: job.publicationId,
-                publishedAt: now,
-                missed: true,
-                createId,
-            })
+            // Advance a missed series only when the upload outcome is not in doubt.
+            const nextRecurrencePublicationId = job.hasUpload
+                ? null
+                : await spawnNextRecurrence(database, {
+                      projectId: job.projectId,
+                      publicationId: job.publicationId,
+                      publishedAt: now,
+                      missed: true,
+                      createId,
+                  })
             await insertExecutionAuditEvent({
                 id: createId(),
                 projectId: job.projectId,
                 actorId,
-                action: automaticExecutionAuditActions.late,
+                action: job.hasUpload
+                    ? automaticExecutionAuditActions.ambiguous
+                    : automaticExecutionAuditActions.late,
                 publicationId: job.publicationId,
                 jobId: job.id,
                 attempt: job.attempts,
                 occurredAt: now,
                 details: {
                     fromState: job.publicationState,
-                    toState: 'failed',
-                    errorMessage: latePostErrorMessage,
+                    toState: state,
+                    ...(job.hasUpload ? { outcome: 'ambiguous' } : {}),
+                    errorMessage,
                     completedAt: now,
                     runAt: Number(job.runAt),
                     scheduledAt: job.scheduledAt === null ? null : Number(job.scheduledAt),
@@ -624,7 +645,7 @@ export function createWorkflowStore(
             })
         }
         if (late.length > 0) recordDatabaseCommitProject(database, late[0]!.projectId)
-        return late
+        return late.filter(job => !job.hasUpload)
     }
 
     const claimNextDueTransaction = defineTransaction(
@@ -1344,8 +1365,8 @@ export function createWorkflowStore(
                         fromState: 'publishing',
                         toState: 'ready',
                         outcome: outcome.type,
-                        effectOccurred: outcome.type === 'checkpointed_failure',
-                        ...(outcome.type === 'checkpointed_failure'
+                        effectOccurred: 'confirmedMessageCount' in outcome,
+                        ...('confirmedMessageCount' in outcome
                             ? { confirmedMessageCount: outcome.confirmedMessageCount }
                             : {}),
                         errorMessage,
@@ -1381,7 +1402,7 @@ export function createWorkflowStore(
                             ? automaticExecutionAuditActions.ambiguous
                             : automaticExecutionAuditActions.failed
                     auditDetails = {
-                        ...(outcome.type === 'checkpointed_failure'
+                        ...('confirmedMessageCount' in outcome
                             ? { confirmedMessageCount: outcome.confirmedMessageCount }
                             : {}),
                         fromState: 'publishing',
@@ -1976,7 +1997,7 @@ export function createWorkflowStore(
                                 : 'publication_failed',
                         message:
                             completed.persisted === 'ambiguous'
-                                ? 'The publication outcome is uncertain and needs review.'
+                                ? uncertainPublicationMessage
                                 : toSafeProblemMessage('publication', completed.errorMessage),
                         projectId: completed.projectId,
                         subjectType: 'publication',

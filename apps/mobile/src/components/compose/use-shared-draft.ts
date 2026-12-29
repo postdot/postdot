@@ -10,6 +10,7 @@ import {
 import type { CivilDateTime } from '../../lib/dates'
 import {
     contentFromDraft,
+    draftForCreation,
     draftFromContent,
     EMPTY_BASE,
     isDraftConflict,
@@ -302,10 +303,12 @@ export function useSharedDraft(input: SharedDraftInput): SharedDraftHandle {
         async settle() {
             forgetTimer()
             await queue.current
-            const known = base.current.draft
-            return known === null || other.current !== null
-                ? undefined
-                : { expectedRevision: known.revision, expectedDraftId: known.id }
+            return draftForCreation(
+                input.draft,
+                latest.current.draft,
+                base.current.draft,
+                other.current !== null
+            )
         },
         finish() {
             finished.current = true

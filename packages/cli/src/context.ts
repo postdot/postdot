@@ -142,7 +142,8 @@ export async function result<T, E>(request: ApiResult<T, E>, nullable = false) {
     let response: Awaited<typeof request>
     try {
         response = await request
-    } catch {
+    } catch (error) {
+        if (error instanceof CliError) throw error
         throw new CliError(
             'No API response received. A submitted write may have succeeded; inspect its state before retrying.',
             'transport_error'

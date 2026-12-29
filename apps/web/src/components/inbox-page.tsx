@@ -22,6 +22,7 @@ import { useComposerAssistStatus } from '@/lib/composer-assist'
 import { useProjectDashboard } from '@/lib/dashboard-context'
 import { formatDateTime, formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
+import { inboxCommentKey, mergeInboxPages } from '@/lib/inbox'
 import {
     assistInboxComment,
     inboxAssistErrorKind,
@@ -38,14 +39,6 @@ import * as m from '@/paraglide/messages.js'
 type InboxStatus = 'all' | 'unreplied'
 
 type InboxComment = Awaited<ReturnType<typeof api.listProjectInbox>>['comments'][number]
-
-/**
- * A comment URI is unique on its platform, not across channels: two channels can
- * carry the same id, so every per-comment interaction keys on both.
- */
-function inboxCommentKey(comment: InboxComment) {
-    return `${comment.publicationId}:${comment.id}`
-}
 
 /**
  * Filters appear only when there is something to filter (ADR-103 §2). A project
@@ -119,7 +112,7 @@ export function InboxPage({
             query?.queryKey[1] === project.id ? previous : undefined,
         staleTime: 15_000,
     })
-    const comments = inbox.data?.pages.flatMap(page => page.comments) ?? []
+    const comments = mergeInboxPages(inbox.data?.pages ?? [])
     const filtered = channelId !== undefined || status !== 'all' || searchTerm.length > 0
     const replies = useReplyComposer(
         project.id,

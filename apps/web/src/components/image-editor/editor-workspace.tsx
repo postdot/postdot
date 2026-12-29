@@ -198,7 +198,7 @@ export function EditorWorkspace({
     const croppedLayer = doc.layers.find(
         (layer): layer is ImageLayer => layer.id === cropping && layer.kind === 'image'
     )
-    const mainFormat = defaultFormat(asset)
+    const mainFormat = defaultFormat(asset, doc)
     const source =
         design === null && asset !== null
             ? { picture: asset.asset.originalFilename }
@@ -420,7 +420,7 @@ export function EditorWorkspace({
                 asCopy ? null : over
             )
             setDesign(saved)
-            setName(saved.name)
+            setName(current => (current === name ? saved.name : current))
             stored.current = shown
             history.markSaved(shown)
             if (design === null) onDesignCreated?.()
@@ -475,7 +475,7 @@ export function EditorWorkspace({
             }))
             stored.current = untouched ? history.read() : read.document
             if (untouched) history.markSaved(history.read())
-            if (name === design.name) setName(read.design.name)
+            setName(current => (current === design.name ? read.design.name : current))
             setDesign(read.design)
             setOutdated(false)
             return read.design

@@ -319,16 +319,26 @@ test('logos stand side by side as drawings, and other formats are kept too', asy
     bitmap.writeUInt16LE(1, 26)
     bitmap.writeUInt16LE(24, 28)
     bitmap.fill(Buffer.from([0, 0, 255]), 54, 60)
-    await files.setInputFiles({ name: 'dots.bmp', mimeType: 'image/bmp', buffer: bitmap })
-    await expect(rows).toHaveCount(5)
+    await files.setInputFiles([
+        { name: 'dots.bmp', mimeType: 'image/bmp', buffer: bitmap },
+        {
+            name: 'pixel.gif',
+            mimeType: 'image/gif',
+            buffer: Buffer.from(
+                '47494638396101000100800000000000ffffff21f90401000000002c000000000100010000020144003b',
+                'hex'
+            ),
+        },
+    ])
+    await expect(rows).toHaveCount(6)
 
     await editor.locator('[data-image-action="export"]').click()
     await expect(page.getByText(en.image_design_exported_message)).toBeVisible()
     await editor.locator('[data-image-action="close"]').click()
     await page.getByRole('button', { name: en.editor_discard_changes, exact: true }).click()
     await page.getByRole('button', { name: 'Edit image', exact: true }).first().click()
-    await expect(rows).toHaveCount(5)
-    await expect(rows.nth(1)).toContainText(en.image_drawing_label)
+    await expect(rows).toHaveCount(6)
+    await expect(rows.nth(2)).toContainText(en.image_drawing_label)
 })
 
 test('a design is saved in place, exported apart, and starts others as a template', async ({
@@ -423,6 +433,39 @@ test('a design leaves as a drawing and as a file, and the file opens again', asy
         buffer: await readFile((await file.path())!),
     })
     await expect(designs).toHaveCount(2)
+})
+
+test('renaming a design during a save keeps the later name pending', async ({ page }) => {
+    const { editor, draw } = await openBlankImage(page)
+    const name = editor.getByRole('textbox', { name: en.image_design_name_label })
+    const save = editor.locator('[data-image-action="save"]')
+    await draw('r', 0)
+    await name.fill('First title')
+    let release!: () => void
+    const gate = new Promise<void>(resolve => {
+        release = resolve
+    })
+    const designs = /\/image-designs$/
+    await page.route(
+        url => designs.test(url.pathname),
+        async route => {
+            if (route.request().method() === 'POST') await gate
+            await route.continue()
+        }
+    )
+    const started = page.waitForRequest(
+        request => request.method() === 'POST' && designs.test(new URL(request.url()).pathname)
+    )
+    await save.click()
+    await started
+    try {
+        await name.fill('Later title')
+    } finally {
+        release()
+    }
+    await expect(page.getByText(en.image_design_saved_message)).toBeVisible()
+    await expect(name).toHaveValue('Later title')
+    await expect(save).toBeEnabled()
 })
 
 test('a design saved elsewhere meanwhile is not written over', async ({ page }) => {

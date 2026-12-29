@@ -7,8 +7,8 @@
  * removes only metadata segments or chunks and keeps the encoded pixels
  * byte-identical. When EXIF orientation asks for a correction other than
  * the upright one, the pixels must move, so the image is decoded and
- * re-encoded instead: the Bun decoder applies the orientation while
- * decoding and the encoder writes no metadata at all. A decode failure
+ * re-encoded instead. Bun applies orientation to JPEG during decoding.
+ * PNG and WebP need an explicit transform before encoding. A decode failure
  * on that path is fatal, never a metadata-only strip that would drop
  * the orientation tag without applying it. Malformed or truncated
  * input throws when metadata signatures are present; with none
@@ -94,7 +94,7 @@ async function stripImageMetadataNow(
         const orientation = options.animated === true ? null : readOrientation(bytes, normalized)
         let result: StrippedImageBytes
         if (orientation !== null && orientation !== 1) {
-            const cleanImage = await encodeCleanImage(bytes, normalized)
+            const cleanImage = await encodeCleanImage(bytes, normalized, orientation)
             result = {
                 bytes: cleanImage.bytes,
                 changed: !bytesEqual(cleanImage.bytes, bytes),
@@ -129,9 +129,18 @@ async function stripImageMetadataNow(
 
 async function encodeCleanImage(
     bytes: Uint8Array,
-    format: string
+    format: string,
+    orientation: number
 ): Promise<{ readonly bytes: Uint8Array; readonly width: number; readonly height: number }> {
-    const image = new Bun.Image(new Blob([new Uint8Array(bytes)]))
+    const image = new Bun.Image(bytes, { autoOrient: format === 'jpeg' })
+    if (format !== 'jpeg') {
+        // Bun rotates before mirroring. Orientations 5 and 7 reflect across a diagonal.
+        if (orientation === 3) image.rotate(180)
+        if (orientation >= 5 && orientation <= 7) image.rotate(90)
+        if (orientation === 8) image.rotate(270)
+        if (orientation === 2 || orientation === 5) image.flop()
+        if (orientation === 4 || orientation === 7) image.flip()
+    }
     const blob =
         format === 'jpeg'
             ? await image.jpeg({ quality: 95 }).blob()
@@ -324,7 +333,8 @@ function readPngOrientation(bytes: Uint8Array): number | null {
 function readWebpOrientation(bytes: Uint8Array): number | null {
     const chunk = findWebpChunk(bytes, 'EXIF')
     if (chunk === null) return null
-    return tiffOrientation(bytes.subarray(chunk.offset, chunk.offset + chunk.size))
+    const data = bytes.subarray(chunk.offset, chunk.offset + chunk.size)
+    return tiffOrientation(readAscii(data, 0, 6) === 'Exif\0\0' ? data.subarray(6) : data)
 }
 
 /** Orientation tag 0x0112 from TIFF IFD0, in either byte order. */

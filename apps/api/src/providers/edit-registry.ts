@@ -1,3 +1,4 @@
+import { blueskyEdit } from './bluesky/edit'
 import { devtoEdit } from './devto/edit'
 import { discordEdit } from './discord/edit'
 import type { ProviderEdit } from './edit-contract'
@@ -7,6 +8,7 @@ import { mastodonEdit } from './mastodon/edit'
 import { telegramEdit } from './telegram/edit'
 
 const installedEdits: readonly ProviderEdit[] = [
+    blueskyEdit,
     mastodonEdit,
     devtoEdit,
     discordEdit,

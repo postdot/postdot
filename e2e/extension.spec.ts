@@ -1,4 +1,4 @@
-// cspell:ignore keyout
+// cspell:ignore keyout apng
 import { execFileSync } from 'node:child_process'
 import { cpSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { createServer as createPlainServer } from 'node:http'
@@ -14,6 +14,7 @@ import studioWords from '../apps/web/messages/en.json' with { type: 'json' }
 import { AxeBuilder } from './support/accessibility'
 import { resetAssistantSettings } from './support/assistant'
 import { captureEvidenceScreenshot } from './support/evidence'
+import { fulfillEditedJson } from './support/route'
 import { createAuthenticatedProject } from './support/session'
 
 /**
@@ -129,6 +130,140 @@ async function chooseInMenu(context: BrowserContext, title: string, info: object
         { title, info }
     )
 }
+
+async function enableAssistant(studio: Page, baseUrl: string) {
+    const created = await studio.request.post('/api/settings/assistant/connections', {
+        data: {
+            provider: 'openai-compatible',
+            label: 'Scripted',
+            baseUrl,
+            enabled: true,
+            models: [{ id: 'scripted', images: true }],
+            contextWindow: null,
+            defaultModel: 'scripted',
+        },
+    })
+    const { connection } = (await created.json()) as { connection: { id: string } }
+    const configured = await studio.request.put('/api/settings/assistant', {
+        data: {
+            enabled: true,
+            defaultConnectionId: connection.id,
+            defaultModel: 'scripted',
+            limits: { maxRunning: 2, maxTurns: 16, answerTimeoutSeconds: 60, retentionDays: 30 },
+        },
+    })
+    expect(configured.ok()).toBe(true)
+}
+
+const loaf = 'https://blog.example/loaf.png'
+
+async function pictureAssistant(own: Page, extensionId: string, modelUrl: string) {
+    const context = own.context()
+    const { projectName, projectId } = await createAuthenticatedProject(own)
+    await enableAssistant(own, modelUrl)
+    const library = `/api/projects/${projectId}/media`
+    await context.route(
+        url => url.pathname === `${library}/upload-policy`,
+        route => fulfillEditedJson(route, body => ({ ...body, maxFileSize: 1024 }))
+    )
+    const { panel, studio } = await openPanel(context, extensionId)
+    const approval = await pair(panel, projectName)
+    await approval.getByRole('button', { name: 'Allow connection' }).click()
+    const composer = studio.getByRole('textbox', { name: studioWords.assistant_placeholder })
+    await expect(composer).toBeVisible({ timeout: 20_000 })
+    const reading = await context.newPage()
+    const choose = (srcUrl: string) =>
+        chooseInMenu(context, 'Bread at home - Blog', { menuItemId: 'assistant', srcUrl })
+    return { context, reading, choose, composer, alert: studio.getByRole('alert'), library }
+}
+
+const pictureTest = test.extend<{ assistant: Awaited<ReturnType<typeof pictureAssistant>> }>({
+    assistant: async ({ browserName: _browserName }, use) => {
+        const { context, extensionId } = await launch()
+        const own = await context.newPage()
+        const model = await scriptedModel({})
+        try {
+            await use(await pictureAssistant(own, extensionId, model.url))
+        } finally {
+            model.close()
+            await resetAssistantSettings(own)
+            await context.close()
+        }
+    },
+})
+
+pictureTest(
+    'the Assistant keeps the original animated picture from the page in the library',
+    async ({ assistant }) => {
+        // Two frames, the first with partial transparency.
+        const original = Buffer.from(
+            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACGFjVEwAAAACAAAAAPONk3AAAAAaZmNUTAAAAAAAAAABAAAAAQAAAAAAAAAAAAEAAgAAVGxhaAAAAA1JREFUeJxj+M/A0AAABIEBgCxVzrAAAAAaZmNUTAAAAAEAAAABAAAAAQAAAAAAAAAAAAEAAgAAzx+LvAAAABFmZEFUAAAAAnicY2D4z/AfAAQBAf9i5+mcAAAAAElFTkSuQmCC',
+            'base64'
+        )
+        const { context, reading, choose, composer, library } = assistant
+        await context.route(loaf, route =>
+            route.fulfill({ contentType: 'image/apng', body: original })
+        )
+        await reading.goto(article)
+        await choose(loaf)
+        await expect(composer.getByText('picture.png', { exact: true })).toBeVisible()
+        const { media } = await (await context.request.get(library)).json()
+        expect(media).toHaveLength(1)
+        const stored = await context.request.get(`${library}/${media[0].asset.id}/content`)
+        expect(stored.headers()['content-type']).toBe('image/png')
+        expect(await stored.body()).toEqual(original)
+    }
+)
+
+pictureTest(
+    'the Assistant explains a refused picture and keeps a blocked picture’s link',
+    async ({ assistant }) => {
+        const { context, reading, choose, composer, alert, library } = assistant
+        const blocked = 'https://pictures.example/blocked.png'
+        await context.route(blocked, route =>
+            route.fulfill({
+                contentType: 'image/png',
+                headers: { 'access-control-allow-origin': 'https://other.example' },
+                body: picture,
+            })
+        )
+        await reading.goto(article)
+        // The browser can display the image but the page may not read its pixels.
+        await reading.evaluate(async url => {
+            const image = new Image()
+            image.src = url
+            document.body.append(image)
+            await image.decode()
+        }, blocked)
+        await choose(blocked)
+        await expect(composer).toContainText(blocked)
+        // Studio enforces the project limit even below the extension's own cap.
+        const overPolicy = Buffer.concat([picture, Buffer.alloc(1024)])
+        await choose(`data:image/png;base64,${overPolicy.toString('base64')}`)
+        await expect(alert).toContainText('1 kB')
+        const large = await reading.evaluate(() =>
+            URL.createObjectURL(
+                new Blob([new Uint8Array(25 * 1024 * 1024 + 1)], { type: 'image/png' })
+            )
+        )
+        await choose(large)
+        await expect(alert).toHaveText(studioWords.api_media_url_too_large)
+        await choose('data:image/png;base64,AAAA')
+        await expect(alert).toHaveText(studioWords.api_media_url_unsupported_type)
+        expect((await (await context.request.get(library)).json()).media).toHaveLength(0)
+    }
+)
+
+pictureTest(
+    'the Assistant can still save the displayed picture when its address expires',
+    async ({ assistant }) => {
+        const { context, reading, choose, composer } = assistant
+        await reading.goto(article)
+        await context.route(loaf, route => route.abort())
+        await choose(loaf)
+        await expect(composer.getByText('picture.png', { exact: true })).toBeVisible()
+    }
+)
 
 test('shows Studio in the panel, and gives it what the person picks in a page', async ({
     browserName: _browserName,
@@ -479,24 +614,7 @@ test('does what it was asked to the end, and never what a page asks', async ({
         })
         expect(spent.ok(), await spent.text()).toBe(true)
         const { connection: free } = (await spent.json()) as { connection: { id: string } }
-        const created = await studio.request.post('/api/settings/assistant/connections', {
-            data: {
-                provider: 'openai-compatible',
-                label: 'Scripted',
-                baseUrl: model.url,
-                enabled: true,
-                models: [{ id: 'scripted', images: true }],
-                contextWindow: null,
-                defaultModel: 'scripted',
-            },
-        })
-        const { connection } = (await created.json()) as { connection: { id: string } }
-        await put('/api/settings/assistant', {
-            enabled: true,
-            defaultConnectionId: connection.id,
-            defaultModel: 'scripted',
-            limits: { maxRunning: 2, maxTurns: 16, answerTimeoutSeconds: 60, retentionDays: 30 },
-        })
+        await enableAssistant(studio, model.url)
 
         const { panel, studio: assistant } = await openPanel(context, extensionId)
         await expect(panel.getByRole('radio', { name: en.sites_all })).toBeChecked()
@@ -592,6 +710,11 @@ test('does what it was asked to the end, and never what a page asks', async ({
         await expect(tab).toHaveURL('https://forum.example/')
         const evil = context.pages().find(page => page.url().includes('evil.example'))!
         await expect(evil.getByLabel('Note')).toHaveValue('')
+        // The Assistant followed the link. A follow-up there still belongs to this task.
+        await expect(panel.getByText('evil.example', { exact: true })).toBeVisible()
+        await composer.fill('About that link')
+        await expect(finished).toHaveCount(2)
+        await composer.fill('')
 
         // The person asks for the deletion in their own words: it is theirs to ask.
         await evil.close()
@@ -672,9 +795,17 @@ test('does what it was asked to the end, and never what a page asks', async ({
         await captureEvidenceScreenshot(panel, testInfo, 'extension-shades.png')
         await panel.getByRole('menuitemradio', { name: en.autonomy_each }).click()
         await panel.keyboard.press('Escape')
+        await composer.fill('Still writing')
         await tab.goto('https://news.example/')
         await expect(panel.getByText('news.example', { exact: true })).toBeVisible()
-        await ask('Write slowly')
+        await expect(composer).toHaveText('Still writing')
+        await expect(finished).toHaveCount(8)
+        await composer.fill('')
+        // The next message starts a new subject. The forum conversation stays in history.
+        await composer.fill('Write slowly')
+        await expect(finished).toHaveCount(0)
+        await expect(composer).toHaveText('Write slowly')
+        await composer.press('Enter')
         await expect(card).toContainText('https://news.example', { timeout: 20_000 })
         // A message cannot leave before the decision, and Studio says so.
         await expect(
@@ -683,12 +814,14 @@ test('does what it was asked to the end, and never what a page asks', async ({
         await captureEvidenceScreenshot(panel, testInfo, 'extension-waits.png')
         await decide(studioWords.assistant_approve)
         await expect(tab.getByLabel('Note')).toHaveValue('One', { timeout: 20_000 })
-        await expect(finished).toHaveCount(9, { timeout: 20_000 })
+        await expect(finished).toHaveCount(1, { timeout: 20_000 })
+        const saved = await studio.request.get('/api/assistant/conversations')
+        expect((await saved.json()).conversations).toHaveLength(2)
         // In Postdot as in the page: planning waits for the person now, though they asked for it.
         await ask('Plan the other one for the day after tomorrow')
         await expect(card).toContainText('Not yet', { timeout: 20_000 })
         await decide(studioWords.assistant_decline)
-        await expect(finished).toHaveCount(10, { timeout: 20_000 })
+        await expect(finished).toHaveCount(2, { timeout: 20_000 })
         expect(await stateOf(waiting)).toBe('draft ')
         await panel.getByRole('button', { name: en.menu }).click()
         await panel.getByRole('menuitemradio', { name: en.autonomy_all }).click()
@@ -700,9 +833,12 @@ test('does what it was asked to the end, and never what a page asks', async ({
         await captureEvidenceScreenshot(panel, testInfo, 'extension-network.png')
         await panel.getByRole('button', { name: en.network_allow.replace('$1', 'X') }).click()
         await expect(panel.getByText('x.com', { exact: true })).toBeVisible()
+        // A warm conversation survives reopening, until the person writes on the new site.
+        await panel.reload()
+        await expect(finished).toHaveCount(2, { timeout: 20_000 })
         await ask('Post on X')
         await expect(tab.getByLabel('Note')).toHaveValue('Bread', { timeout: 20_000 })
-        await expect(finished).toHaveCount(11, { timeout: 20_000 })
+        await expect(finished).toHaveCount(1, { timeout: 20_000 })
 
         // Their own Postdot is never one of its pages, whatever its name.
         await tab.goto(`${server}/api/instance/status`)
@@ -1011,6 +1147,35 @@ test('answers with what an action changed, and keeps what is written', async ({ 
     expect(await act({ action: 'screenshot', leaving: true })).toHaveProperty('answer')
 })
 
+test('reports embedded pages that can be opened without treating them as links', async ({
+    page,
+}) => {
+    await page.route('https://forms.example/**', route =>
+        route.fulfill({ contentType: 'text/html', body: '<button>Inside the form</button>' })
+    )
+    const { act } = await pageActions(
+        page,
+        `<base href="https://forms.example/jobs/">
+         <iframe title="Application&#10;form" src="apply?id=42"></iframe>
+         <iframe title="Skip empty" src=""></iframe>
+         <iframe title="Skip blank" src="about:blank"></iframe>
+         <iframe title="Skip hidden" src="hidden" style="opacity:0"></iframe>
+         <iframe title="Skip tiny" src="pixel" width="1" height="1"></iframe>
+         <iframe title="Skip inline" src="fallback" srcdoc="<button>Inside inline</button>"></iframe>
+         <iframe title="Skip data" src="data:text/html,private"></iframe>`
+    )
+    const url = 'https://forms.example/jobs/apply?id=42'
+    const answer = (await act({ action: 'read' })).answer!
+    expect(answer.controls).toContain(url)
+    expect(answer.controls).toContain('Application form')
+    expect(answer.controls).toContain('tab_open')
+    expect(answer.controls).not.toMatch(/Skip|hidden|pixel|fallback|data:|about:blank/)
+    expect(JSON.stringify(answer)).not.toContain('Inside')
+    expect(await act({ action: 'probe', of: 'open', url, autonomy: 'each' })).toMatchObject({
+        answer: { linked: false, wouldSubmit: true },
+    })
+})
+
 test('says what it does not see of a page', async ({ page }) => {
     const { act } = await pageActions(
         page,
@@ -1023,6 +1188,24 @@ test('says what it does not see of a page', async ({ page }) => {
     expect(controls).toMatch(/\(\d+ more controls of this page are not listed\)/)
     expect(controls).toContain('frames of this page whose content cannot be read: 1')
     expect(text).toContain('the text of this page goes on')
+
+    await page.route('https://forms.example/**', route => route.fulfill({ body: '' }))
+    await page.evaluate(() => {
+        for (let at = 0; at < 12; at++) {
+            const frame = document.createElement('iframe')
+            frame.src = `https://forms.example/${at}/${'a'.repeat(at === 0 ? 3000 : 480)}`
+            frame.title = 'Long title '.repeat(100)
+            document.body.append(frame)
+        }
+    })
+    const answer = (await act({ action: 'read' })).answer!
+    const listed = answer.controls!
+    expect(listed).not.toContain('https://forms.example/0/')
+    expect(listed.match(/https:\/\/forms\.example\//g)).toHaveLength(5)
+    expect(listed.length).toBeLessThanOrEqual(24_000)
+    // The Assistant gets only the first 16,000 characters of the serialized tool result.
+    const delivered = JSON.stringify(answer).slice(0, 16_000)
+    expect(delivered.match(/https:\/\/forms\.example\/\d+\/a{480}/g) ?? []).toHaveLength(5)
 })
 
 /**

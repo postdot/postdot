@@ -322,6 +322,19 @@ async function conversation() {
     const stream = await request(`/stream${query}`)
     const reader = stream.body!.pipeThrough(new TextDecoderStream()).getReader()
     let received = ''
+    async function readUntil<T>(find: (frame: AssistantFrame) => T | undefined): Promise<T> {
+        for (;;) {
+            const next = await reader.read()
+            if (next.done) throw new Error('Conversation ended before the expected card')
+            const lines = (received + next.value).split('\n')
+            received = lines.pop() ?? ''
+            for (const line of lines) {
+                if (!line.startsWith('data: ')) continue
+                const found = find(JSON.parse(line.slice(6)) as AssistantFrame)
+                if (found) return found
+            }
+        }
+    }
     return {
         /** Sends once the previous answer is over: a conversation answers one message at a time. */
         async send(text: string, projectId = 'p1') {
@@ -333,21 +346,19 @@ async function conversation() {
         },
         decide: (callId: string, allow: boolean, edits: object = {}) =>
             request(`/approvals${query}`, { callId, allow, ...edits }),
-        undo: (callId: string) => request(`/memory-undo${query}`, { callId }),
-        async approval(name: string): Promise<MemoryApproval> {
-            for (;;) {
-                const next = await reader.read()
-                if (next.done) throw new Error(`${name} did not wait for approval`)
-                const lines = (received + next.value).split('\n')
-                received = lines.pop() ?? ''
-                for (const line of lines) {
-                    if (!line.startsWith('data: ')) continue
-                    const frame = JSON.parse(line.slice(6)) as AssistantFrame
-                    const found = frame.approvals?.find(item => item.name === name)
-                    if (found) return found as MemoryApproval
-                }
-            }
-        },
+        undo: (callId: string, entryId?: string) =>
+            request(`/memory-undo${query}`, { callId, entryId }),
+        savedGuideline: () =>
+            readUntil(frame =>
+                frame.entries?.find(entry => entry.block?.kind === 'guideline-saved')
+            ),
+        savedMemory: () =>
+            readUntil(frame => frame.entries?.find(entry => entry.block?.kind === 'memory-saved')),
+        approval: (name: string) =>
+            readUntil(
+                frame =>
+                    frame.approvals?.find(item => item.name === name) as MemoryApproval | undefined
+            ),
         close: () => reader.cancel(),
     }
 }
@@ -585,12 +596,54 @@ test('guidelines park grounded proposals and follow personal preferences in the 
         expect(otherSystem).not.toContain('<project_guidelines')
         expect(otherSystem).not.toContain('Avoid emoji.')
 
-        expect((await chat.undo(approval.callId)).status).toBe(200)
+        const saved = await chat.savedGuideline()
+        expect((await chat.undo(saved.toolCallId!, saved.id)).status).toBe(200)
         expect(await guidelines.list('ada', 'p1')).toEqual([])
         await memory.remove('ada', [all.entry.id, scoped.entry.id], 'studio')
     } finally {
         projectOwner = true
         setInstallation(previous)
+        await chat.close()
+    }
+})
+
+test('Undo uses the selected save when the provider reuses a call ID in two projects', async () => {
+    const chat = await conversation()
+    const previous = await memory.installation()
+    try {
+        setInstallation({ ...previous, enabled: true })
+        await memory.setEnabled('ada', true)
+        async function save(project: string) {
+            expect((await chat.send('Keep posts short REMEMBER_PROJECT', project)).status).toBe(200)
+            const approval = await chat.approval('remember')
+            expect((await chat.decide(approval.callId, true)).status).toBe(200)
+            return chat.savedMemory()
+        }
+        const first = await save('p1')
+        const second = await save('p2')
+        expect(first.toolCallId).toBe(second.toolCallId)
+        expect((await chat.undo(first.toolCallId!)).status).toBe(409)
+        expect((await chat.undo(first.toolCallId!, first.id)).status).toBe(200)
+        expect(await memory.scope('ada', 'p1')).toEqual([])
+        expect(await memory.scope('ada', 'p2')).toHaveLength(1)
+        expect((await chat.undo(second.toolCallId!, second.id)).status).toBe(200)
+    } finally {
+        setInstallation(previous)
+        await chat.close()
+    }
+})
+
+test('a late decision from another browser cannot approve the next request with the same provider ID', async () => {
+    const chat = await conversation()
+    try {
+        expect((await chat.send('Remember the length REMEMBER_PROJECT', 'p1')).status).toBe(200)
+        const first = await chat.approval('remember')
+        expect((await chat.decide(first.callId, false)).status).toBe(200)
+        expect((await chat.send('Remember the length REMEMBER_PROJECT', 'p2')).status).toBe(200)
+        const second = await chat.approval('remember')
+        expect((await chat.decide(first.callId, true)).status).toBe(409)
+        expect((await chat.decide(second.callId, false)).status).toBe(200)
+    } finally {
         await chat.close()
     }
 })

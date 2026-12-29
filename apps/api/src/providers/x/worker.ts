@@ -7,6 +7,9 @@ import {
     type OAuthClientAuthentication,
 } from '@postdot/oauth'
 import {
+    X_EARLIER_MAX_IMAGES,
+    X_GALLERY_EXECUTION_CONTRACT_REVISION,
+    X_MAX_IMAGES,
     X_EXECUTION_CONTRACT_REVISION,
     X_MAX_IMAGE_BYTES,
     X_MEDIA_CATEGORY_TWEET_GIF,
@@ -81,6 +84,13 @@ async function executeXPublication(input: {
 }): Promise<ExternalEffectOutcome> {
     const { input: execution, options } = input
     const target = execution.target
+    const limit =
+        target.profile.execution.kind === 'built_in' &&
+        target.profile.execution.revision === X_GALLERY_EXECUTION_CONTRACT_REVISION
+            ? X_MAX_IMAGES
+            : X_EARLIER_MAX_IMAGES
+    if (target.media.length > limit)
+        return permanentFailure(`This X channel accepts at most ${limit} photos per message`)
 
     const destination = toXDestination(target.destination)
     if (destination === null || destination.id !== target.externalAccountId) {
@@ -249,6 +259,7 @@ async function executeXPublication(input: {
             replyToId: execution.threadMessage?.parent.externalId,
             mediaIds: [...mediaResult.mediaIds, ...gifMediaIds],
             quoteId,
+            madeWithAi: target.content.madeWithAi === true,
         })
     } catch {
         return ambiguousFailure('The X tweet publication outcome is unknown')
@@ -259,6 +270,11 @@ async function executeXPublication(input: {
     }
 
     return outcome
+}
+
+/** What a reply takes from the first message: the label speaks of the media, wherever they are. */
+export function xContinuationContent({ text, madeWithAi }: Readonly<Record<string, unknown>>) {
+    return { text, ...(madeWithAi === undefined ? {} : { madeWithAi }) }
 }
 
 const xGifLimits: GifPlatformLimits = { maxBytes: 5 * 1024 * 1024, contentTypes: ['image/gif'] }

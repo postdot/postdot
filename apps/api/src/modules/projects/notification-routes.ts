@@ -163,7 +163,8 @@ export function registerNotificationRoutes<const Routes extends Record<string, u
     app: AuthenticatedElysia<Routes>,
     notifications: NotificationStore,
     emailAlerts?: { store: NotificationEmailStore; available: boolean | (() => boolean) },
-    personalNotifications?: PersonalNotificationRoutesOptions
+    personalNotifications?: PersonalNotificationRoutesOptions,
+    onInboxChanged?: (userId: string) => void
 ) {
     async function withPublicationContexts(items: readonly UserNotification[], userId: string) {
         const contexts = await notifications.publicationContexts(
@@ -320,6 +321,7 @@ export function registerNotificationRoutes<const Routes extends Record<string, u
                     params.notificationId,
                     user.id
                 )
+                if (notification !== null) onInboxChanged?.(user.id)
                 return notification === null
                     ? status(404, globalNotFoundResponse)
                     : toNotificationResponse(notification)
@@ -348,6 +350,7 @@ export function registerNotificationRoutes<const Routes extends Record<string, u
                     params.notificationId,
                     user.id
                 )
+                if (notification !== null) onInboxChanged?.(user.id)
                 return notification === null
                     ? status(404, globalNotFoundResponse)
                     : toNotificationResponse(notification)
@@ -461,6 +464,7 @@ export function registerNotificationRoutes<const Routes extends Record<string, u
                     params.notificationId,
                     user.id
                 )
+                if (notification !== null) onInboxChanged?.(user.id)
                 return notification === null
                     ? status(404, notFoundResponse)
                     : toNotificationResponse(notification)
@@ -490,6 +494,7 @@ export function registerNotificationRoutes<const Routes extends Record<string, u
                     params.notificationId,
                     user.id
                 )
+                if (notification !== null) onInboxChanged?.(user.id)
                 return notification === null
                     ? status(404, notFoundResponse)
                     : toNotificationResponse(notification)

@@ -22,6 +22,9 @@ export const instagramProvider = {
     suggestedName: 'Instagram',
     profileLabel: () => m.channel_instagram_profile(),
     editor: 'plain',
+    fieldLabels: {
+        '/isAiGenerated': locale => m.tiktok_field_is_aigc_label({}, { locale }),
+    },
     application,
     applicationProvider: 'instagram',
     loadConnection: () => import('./connection'),

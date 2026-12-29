@@ -8,6 +8,7 @@ import {
 
 import {
     INSTAGRAM_EXECUTION_REVISION,
+    instagramCarouselChannelProfile,
     instagramChannelProfile,
     instagramImageChannelProfile,
     instagramChannelProfileValidationAdapter,
@@ -51,7 +52,7 @@ test('the Instagram capability describes ordered JPEGs and a conservative byte e
     expect(instagramChannelProfile.capabilities.mediaFields[0]).toMatchObject({
         families: ['image'],
         mimeTypes: ['image/jpeg'],
-        maxItems: 10,
+        maxItems: 20,
         maxBytesPerItem: INSTAGRAM_MAX_IMAGE_BYTES,
         accessibilityTextRequired: false,
         publicUrlRequired: true,
@@ -76,7 +77,7 @@ test('the profile carries an asset reference, never a raw image URL or MIME type
             }
         }
     }
-    expect(Object.keys(schema.properties)).toEqual(['caption', 'media'])
+    expect(Object.keys(schema.properties)).toEqual(['caption', 'media', 'isAiGenerated'])
     expect(Object.keys(schema.properties.media.items.properties)).toEqual([
         'assetId',
         'accessibilityText',
@@ -90,7 +91,7 @@ test('structural Instagram content errors remain field-addressable', () => {
         { caption: 'Announcement' },
         {
             caption: 'Announcement',
-            media: Array.from({ length: 11 }, (_, index) => ({ assetId: `image-${index}` })),
+            media: Array.from({ length: 21 }, (_, index) => ({ assetId: `image-${index}` })),
         },
         { caption: 42, media: [{ assetId: 'one' }] },
         { caption: 'Announcement', media: [{ assetId: '' }] },
@@ -104,7 +105,7 @@ test('structural Instagram content errors remain field-addressable', () => {
     expect(
         profile.validate({
             caption: 'Announcement',
-            media: Array.from({ length: 11 }, (_, index) => ({ assetId: `image-${index}` })),
+            media: Array.from({ length: 21 }, (_, index) => ({ assetId: `image-${index}` })),
         }).issues
     ).toContainEqual(expect.objectContaining({ path: '/media', code: 'schema.maxItems' }))
 })
@@ -197,14 +198,19 @@ test('native rules do not reinterpret manual or unsupported execution revisions'
         ).toEqual([])
 })
 
-test('carousel profiles accept ten ordered images while historical image profiles still accept only one', () => {
+test('a channel keeps the carousel its rules were made with: twenty now, ten or one before', () => {
     const profile = compiledProfile()
-    for (let count = 1; count <= 10; count++)
-        expect(
-            profile.validate({
-                media: Array.from({ length: count }, (_, index) => ({ assetId: `image-${index}` })),
-            }).ok
-        ).toBe(true)
+    const images = (count: number) => ({
+        media: Array.from({ length: count }, (_, index) => ({ assetId: `image-${index}` })),
+    })
+    expect(profile.validate({ ...images(20), isAiGenerated: true }).ok).toBe(true)
+    expect(profile.validate(images(21)).ok).toBe(false)
+    const earlier = new ChannelProfileCompiler().compile(instagramCarouselChannelProfile)
+    if (!earlier.ok) throw new Error('The earlier Instagram profile did not compile')
+    expect(earlier.value.validate(images(10)).ok).toBe(true)
+    expect(earlier.value.validate(images(11)).ok).toBe(false)
+    expect(earlier.value.validate({ ...images(1), isAiGenerated: true }).ok).toBe(false)
+    expect(instagramCarouselChannelProfile.execution).toMatchObject({ revision: 'carousel-v2' })
     const historical = new ChannelProfileCompiler().compile(instagramImageChannelProfile)
     expect(historical.ok).toBe(true)
     if (!historical.ok) throw new Error('Historical Instagram profile did not compile')
