@@ -285,7 +285,7 @@ function Pictures({
     const [width, setWidth] = useState(0)
     const [page, setPage] = useState(0)
     const label = (index: number) => `${t('media_label')} ${formatLocaleNumber(locale, index + 1)}`
-    const pictures = previewPictures(attached, limit)
+    const pictures = previewPictures(look, attached, limit)
     if (pictures.length === 0) return null
 
     if (look?.gallery?.carousel === true && pictures.length > 1)

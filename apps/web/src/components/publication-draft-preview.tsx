@@ -102,7 +102,7 @@ export function PublicationDraftPreview({
     const link = definition?.preview.linkCard === 'card' ? firstPreviewLink(preview.body) : null
     const gallery = definition?.preview.gallery
     const mediaLimit = mediaLimitOf(profile)
-    const media = previewPictures(attached, mediaLimit)
+    const media = previewPictures(definition?.preview, attached, mediaLimit)
     const maxVisible = gallery?.maxVisible ?? 4
     const visibleMedia = media.slice(0, maxVisible)
     const hiddenMedia = media.length - visibleMedia.length
@@ -719,7 +719,7 @@ function ThreadMedia({
     readonly selections: readonly MediaSelection[]
     readonly mediaLimit: number | null
 }) {
-    const media = previewPictures(attached ?? [], mediaLimit)
+    const media = previewPictures(look, attached ?? [], mediaLimit)
     if (media.length === 0) return null
     const accessibilityText = (asset: MediaReference) =>
         selections.find(item => item.assetId === asset.asset.id)?.accessibilityText ??

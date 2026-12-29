@@ -63,9 +63,17 @@ export interface PostLook {
     readonly linkCard?: 'card' | 'none'
 }
 
-/** Attachments that fit this version of the channel, before the feed groups them. */
-export function previewPictures<T>(attached: readonly T[], limit: number | null): readonly T[] {
-    return limit === null || attached.length <= limit ? attached : attached.slice(0, limit)
+/**
+ * Attachments that fit this version of the channel, before the feed groups them. Without a
+ * gallery of its own, such as an article with one cover, the extra ones stay in sight: the
+ * author has to choose which to remove.
+ */
+export function previewPictures<T>(
+    look: Pick<PostLook, 'gallery'> | null | undefined,
+    attached: readonly T[],
+    limit: number | null
+): readonly T[] {
+    return look?.gallery === undefined || limit === null ? attached : attached.slice(0, limit)
 }
 
 /**

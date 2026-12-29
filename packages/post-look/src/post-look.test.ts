@@ -6,6 +6,7 @@ import {
     pictureStrip,
     postLookFor,
     previewFidelity,
+    previewPictures,
     stripRatio,
 } from './index'
 
@@ -80,4 +81,11 @@ it('draws a row from the fifth picture, on the networks that do and under rules 
     // A panorama is cropped to the widest shape, and an unknown size reads as a square.
     const strip = pictureStrip(look('bluesky'), 5, 10)!
     expect([stripRatio(strip, 4000, 1000), stripRatio(strip, null, null)]).toEqual([1.5, 1])
+})
+
+it('leaves out pictures past the limit of a gallery, and keeps the extra ones of an article', () => {
+    const look = (contractId: string) => postLookFor({ kind: 'built_in', contractId })
+    const pictures = ['one', 'two', 'three']
+    expect(previewPictures(look('x'), pictures, 2)).toEqual(['one', 'two'])
+    expect(previewPictures(look('devto'), pictures, 1)).toEqual(pictures)
 })
