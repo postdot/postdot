@@ -161,17 +161,22 @@ export function useProjectPublicationActions({
                 )
                 // Only a move whose every step can be taken back offers to take it back.
                 const reversible = Object.keys(previous).length === publicationIds.length
-                toast.add({
+                let notice: string | null = toast.add({
                     ...(reversible
                         ? {
                               actionProps: {
                                   children: m.common_undo(),
-                                  onClick: () =>
+                                  onClick: () => {
+                                      // A second activation can arrive during the closing animation.
+                                      if (notice === null) return
+                                      toast.close(notice)
+                                      notice = null
                                       void handleReschedulePublications(
                                           publicationIds,
                                           Math.min(...Object.values(previous)),
                                           previous
-                                      ),
+                                      )
+                                  },
                               },
                           }
                         : {}),

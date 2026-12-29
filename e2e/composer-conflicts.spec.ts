@@ -618,18 +618,24 @@ test('unavailable names preserve references and retry details without refreshing
 }) => {
     test.setTimeout(90_000)
     const data = await setupIdentityComparison(page)
-    let release: () => void = () => {}
-    const gate = new Promise<void>(resolve => {
-        release = resolve
-    })
-    const mediaMatcher = `**/api/projects/${data.projectId}/media/${data.first}`
-    const tagMatcher = `**/api/projects/${data.projectId}/tags*`
-    // The routes stay installed and pass requests through once `failing` ends: removing them
-    // with `unroute` while a refetch is in flight left that request unanswered (ISSUE-214).
+    const projectPath = `/api/projects/${data.projectId}`
+    // Replaying the setup events can restore both names without a click. Only the
+    // manual retry should be able to restore them in this scenario.
+    await page.route(
+        url => url.pathname === `${projectPath}/events`,
+        route => route.fulfill({ status: 204 })
+    )
+    const mediaMatcher = (url: URL) => url.pathname === `${projectPath}/media/${data.first}`
+    const tagMatcher = (url: URL) => url.pathname === `${projectPath}/tags`
+    const initialMedia = Promise.withResolvers<void>()
+    const retryMedia = Promise.withResolvers<void>()
     let failing = true
     await page.route(mediaMatcher, async route => {
-        if (!failing) return route.continue()
-        await gate
+        if (!failing) {
+            await retryMedia.promise
+            return route.continue()
+        }
+        await initialMedia.promise
         await route.fulfill({
             status: 404,
             json: { error: { code: 'not_found', message: 'Unavailable asset' } },
@@ -659,21 +665,32 @@ test('unavailable names preserve references and retry details without refreshing
     await expect(
         comparison.getByRole('button', { name: en.composer_conflict_use_saved })
     ).toBeEnabled()
-    release()
+    initialMedia.resolve()
     await expect(local).toContainText(en.composer_conflict_media_unavailable)
     const retry = comparison.getByRole('button', { name: en.composer_conflict_retry_details })
     await expect(retry).toBeEnabled()
     expect(writes).toBe(0)
     const before = reads
+    await expect(local).toContainText(data.tagIds[1]!)
     failing = false
-    await expect(retry).toBeEnabled()
     await retry.click()
-    await expect(local).toContainText('Maintenance')
+    try {
+        await expect(local).toContainText('Maintenance')
+        await expect(retry).toBeDisabled()
+        await expect(local).toContainText(data.first)
+        await expect(local).toContainText('Local portrait description')
+    } finally {
+        retryMedia.resolve()
+    }
+    await expect(retry).toBeEnabled()
     await expect(local).toContainText(data.filenames[0]!)
     await expect(local).toContainText('Local portrait description')
     expect(reads).toBe(before)
     expect(writes).toBe(0)
     await expect(comparison.getByText(en.composer_conflict_details_unavailable)).toHaveCount(0)
+    const recovery = await page.evaluate(key => sessionStorage.getItem(key), data.key)
+    expect(JSON.parse(recovery!)).toMatchObject(data.local)
+    expect((await (await page.request.get(data.endpoint)).json()).draft.content).toEqual(data.saved)
 })
 
 // Folded from composer-save-retry.spec.ts.

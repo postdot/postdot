@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Route } from '@playwright/test'
 
 import en from '../apps/web/messages/en.json' with { type: 'json' }
 import { createAuthenticatedProject } from './support/session'
@@ -68,8 +68,10 @@ for (const viewport of [
 
         const moved = first - 10 * 3_600_000 + 8.25 * 3_600_000
         await expect.poll(stored).toEqual([moved, moved])
-        await page.getByRole('button', { name: en.common_undo, exact: true }).click()
+        const undo = page.getByRole('button', { name: en.common_undo, exact: true })
+        await undo.click()
         await expect.poll(stored).toEqual(times)
+        await expect(undo).toHaveCount(0)
     })
 }
 
@@ -184,11 +186,15 @@ test('a failed action leaves no error in the next dialog', async ({ page }) => {
         },
     })
     expect(created.status()).toBe(201)
-    await page.route('**/duplicate', route =>
-        route.fulfill({
-            status: 500,
-            json: { error: { code: 'internal_error', message: 'No' } },
-        })
+    const { post } = await created.json()
+    const postPath = `/api/projects/${projectId}/posts/${post.id}`
+    await page.route(
+        url => url.pathname === `${postPath}/duplicate`,
+        route =>
+            route.fulfill({
+                status: 500,
+                json: { error: { code: 'internal_error', message: 'No' } },
+            })
     )
     await page.goto(`/dashboard/projects/${projectId}/queue`)
     const menu = page.getByRole('button', {
@@ -196,25 +202,51 @@ test('a failed action leaves no error in the next dialog', async ({ page }) => {
         exact: true,
     })
     await menu.click()
-    const refused = page.waitForResponse('**/duplicate')
     await page.getByRole('menuitem', { name: en.post_duplicate_as_draft, exact: true }).click()
-    await refused
     // The list has no place for it, so the failure is announced.
-    await expect(
-        page.getByText(en.api_server_failed.replace('{code}', 'internal_error')).first()
-    ).toBeVisible()
-    await menu.click()
-    await page.getByRole('menuitem', { name: en.post_cancel_all, exact: true }).click()
-    const dialog = page.locator('[data-slot="dialog-content"]')
-    await expect(dialog).toContainText('Hand channel')
+    const failure = en.api_server_failed.replace('{code}', 'internal_error')
+    await expect(page.getByRole('dialog', { name: failure })).toBeVisible()
+    const dialog = page.locator('[data-post-cancel-dialog]')
+    const confirm = dialog.getByRole('button', { name: /^Cancel 1/ })
+    async function openCancellation() {
+        await menu.click()
+        await page.getByRole('menuitem', { name: en.post_cancel_all, exact: true }).click()
+        await expect(dialog).toContainText('Hand channel')
+        await expect(dialog.getByRole('alert')).toHaveCount(0)
+    }
+
+    // Close while the first channel lookup is pending, then reopen the same post.
+    const lookup = Promise.withResolvers<Route>()
+    await page.route(
+        url =>
+            url.pathname === `/api/projects/${projectId}/publications` &&
+            url.searchParams.get('postId') === post.id,
+        route => lookup.resolve(route),
+        { times: 1 }
+    )
+    await openCancellation()
+    const previous = await lookup.promise
+    await expect(confirm).toBeDisabled()
+    await page.keyboard.press('Escape')
+    await expect(dialog).toHaveCount(0)
+    await openCancellation()
+    await expect(confirm).toBeEnabled()
+    await previous.fulfill({
+        status: 500,
+        json: { error: { code: 'internal_error', message: 'Previous lookup failed' } },
+    })
+    await (await previous.request().response())?.finished()
     await expect(dialog.getByRole('alert')).toHaveCount(0)
     // Its own failure is still told, and told in the dialog.
-    await page.route('**/cancel', route =>
-        route.fulfill({
-            status: 500,
-            json: { error: { code: 'internal_error', message: 'No' } },
-        })
+    await page.route(
+        url => url.pathname === `${postPath}/cancel`,
+        route =>
+            route.fulfill({
+                status: 409,
+                json: { error: { code: 'write_conflict', message: 'Post changed' } },
+            })
     )
-    await dialog.getByRole('button', { name: /^Cancel 1/ }).click()
+    await confirm.click()
     await expect(dialog.getByRole('alert')).toBeVisible()
+    await expect(dialog.getByRole('alert')).toHaveText(en.api_write_conflict)
 })
