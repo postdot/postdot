@@ -473,14 +473,11 @@ export function registerProjectOperations(program: Command) {
             canApprove?: boolean
             requiresApproval?: boolean
         }>(command, 'project', ({ client, projectId, options }) =>
-            client.api
-                .projects({ projectId })
-                ['user-grants']({ userId: options.user })
-                .patch({
-                    role: options.role,
-                    canApprove: options.canApprove,
-                    requiresApproval: options.requiresApproval,
-                })
+            client.api.projects({ projectId })['user-grants']({ userId: options.user }).patch({
+                role: options.role,
+                canApprove: options.canApprove,
+                requiresApproval: options.requiresApproval,
+            })
         )
     }
     {

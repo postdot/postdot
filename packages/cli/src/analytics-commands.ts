@@ -94,11 +94,9 @@ export function registerAnalyticsCommands(program: Command) {
             const options = command.optsWithGlobals<AnalyticsOptions>()
             const { client, projectId } = projectConnection(options)
             const body = await result(
-                client.api
-                    .projects({ projectId })
-                    .analytics.engagement.get({
-                        query: { ...period(options), channelId: options.channel },
-                    })
+                client.api.projects({ projectId }).analytics.engagement.get({
+                    query: { ...period(options), channelId: options.channel },
+                })
             )
             output(body, JSON.stringify(body, null, 2), options)
         })
