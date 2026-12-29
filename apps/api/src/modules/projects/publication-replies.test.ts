@@ -342,6 +342,26 @@ async function fixture(production = false, provider: 'bluesky' | 'mastodon' = 'b
     }
 }
 
+test('keeps reply history read-only after remote removal', async () => {
+    const f = await fixture()
+    try {
+        expect((await f.request(f.path, f.owner.cookie, f.body())).status).toBe(200)
+        await f.worker.processDueEvents(Date.now())
+        await f.database.sql
+            .statement("update publications set remote_removal_state = 'removed'")
+            .run()
+        const history = await f.request(f.path, f.owner.cookie)
+        expect(await history.json()).toMatchObject({
+            canReply: false,
+            replies: [{ state: 'sent' }],
+        })
+        expect((await f.request(f.path, f.owner.cookie, f.body())).status).toBe(409)
+        expect(f.effects).toHaveLength(1)
+    } finally {
+        await closeTestDatabase(f.database)
+    }
+})
+
 test('refuses to queue replies for a manual publication on a connected channel', async () => {
     const f = await fixture()
     try {
@@ -363,6 +383,8 @@ for (const provider of ['bluesky', 'mastodon'] as const) {
             const body = f.body()
             for (let i = 0; i < 2; i++)
                 expect((await f.request(f.path, f.owner.cookie, body)).status).toBe(200)
+            // A second device has its own request id for the same pending answer.
+            expect((await f.request(f.path, f.owner.cookie, f.body())).status).toBe(409)
             expect(f.effects).toHaveLength(0)
             expect(await (await f.request(f.path, f.owner.cookie)).json()).toMatchObject({
                 canReply: true,
@@ -499,6 +521,7 @@ for (const provider of ['bluesky', 'mastodon'] as const) {
             expect(
                 await f.service.store.deliveries.startExternalEffect(body.requestId, 'new', at + 14)
             ).toBe(false)
+            expect((await f.request(f.path, f.owner.cookie, f.body())).status).toBe(409)
             expect(
                 (await f.service.store.deliveries.recoverExpiredClaims(at + 21)).ambiguousJobIds
             ).toEqual([body.requestId])

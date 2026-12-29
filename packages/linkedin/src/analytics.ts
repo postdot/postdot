@@ -44,14 +44,21 @@ export async function readLinkedInAnalytics(
 ) {
     const signal = AbortSignal.timeout(12_000)
     async function read(path: string) {
-        const response = await fetcher(`${LINKEDIN_API_BASE_URL}/rest/${path}`, {
-            headers: linkedInRestHeaders(input.token),
-            redirect: 'error',
-            signal,
-        })
-        return response.ok
-            ? { body: (await response.json()) as Statistics }
-            : { status: response.status }
+        // Independent metric requests can fail separately. Keep the other readings.
+        try {
+            const response = await fetcher(`${LINKEDIN_API_BASE_URL}/rest/${path}`, {
+                headers: linkedInRestHeaders(input.token),
+                redirect: 'error',
+                signal,
+            })
+            if (!response.ok) return { status: response.status }
+            const body = (await response.json()) as Statistics | null
+            if (!body || (body.elements !== undefined && !Array.isArray(body.elements)))
+                return { status: 502 }
+            return { body }
+        } catch {
+            return { status: 502 }
+        }
     }
 
     if (input.organizationId && input.postId) {
@@ -76,7 +83,7 @@ export async function readLinkedInAnalytics(
         ])
         if (!network.body && !statistics.body) return { status: network.status }
         const period = statistics.body?.elements?.find(
-            entry => entry.timeRange?.start === start && entry.timeRange.end === end
+            entry => entry?.timeRange?.start === start && entry.timeRange.end === end
         )
         return {
             metrics: { followersCount: network.body?.firstDegreeSize, ...period?.followerGains },

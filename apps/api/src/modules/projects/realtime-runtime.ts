@@ -36,6 +36,8 @@ export interface ApiKeyUsedSignal {
 export interface UserRealtimeHub extends RealtimeHub {
     subscribeApiKeyUsed?(userId: string, listener: (signal: ApiKeyUsedSignal) => void): () => void
     publishApiKeyUsed?(signal: ApiKeyUsedSignal): void
+    subscribeInboxChanged?(userId: string, listener: () => void): () => void
+    publishInboxChanged?(userId: string): void
     subscribeMentionsChanged?(userId: string, listener: () => void): () => void
     publishMentionsChanged?(userIds: readonly string[]): void
 }
@@ -78,6 +80,7 @@ export function createProjectRealtimeRuntime(
 ): ProjectRealtimeRuntime {
     const draftListeners = new Map<string, Set<(change: DraftChangeSignal) => void>>()
     const apiKeyListeners = new Map<string, Set<(signal: ApiKeyUsedSignal) => void>>()
+    const inboxListeners = new Map<string, Set<() => void>>()
     const mentionsListeners = new Map<string, Set<() => void>>()
     const projectWaiters = new Map<string, Set<Waiter>>()
     const userWaiters = new Map<string, Set<Waiter>>()
@@ -223,6 +226,7 @@ export function createProjectRealtimeRuntime(
         notifyShutdown()
         draftListeners.clear()
         apiKeyListeners.clear()
+        inboxListeners.clear()
         mentionsListeners.clear()
         for (const [projectId, waiters] of projectWaiters) {
             for (const waiter of waiters) waiter.resolve()
@@ -271,6 +275,26 @@ export function createProjectRealtimeRuntime(
                     listeners.delete(listener)
                     if (listeners.size === 0) apiKeyListeners.delete(userId)
                 }
+            },
+            subscribeInboxChanged: (userId, listener) => {
+                const listeners = inboxListeners.get(userId) ?? new Set()
+                listeners.add(listener)
+                inboxListeners.set(userId, listeners)
+                return () => {
+                    listeners.delete(listener)
+                    if (listeners.size === 0) inboxListeners.delete(userId)
+                }
+            },
+            publishInboxChanged: userId => {
+                if (stopped) return
+                for (const listener of inboxListeners.get(userId) ?? []) {
+                    try {
+                        listener()
+                    } catch (error) {
+                        reportError(error)
+                    }
+                }
+                notify(userWaiters, [userId])
             },
             subscribeMentionsChanged: (userId, listener) => {
                 const listeners = mentionsListeners.get(userId) ?? new Set()

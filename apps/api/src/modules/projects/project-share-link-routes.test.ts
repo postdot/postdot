@@ -1,7 +1,7 @@
 import { expect, it } from 'bun:test'
 
 import { createAuth } from '@postdot/auth'
-import { createAccessStore, createClientGroupsStore } from '@postdot/db'
+import { createAccessStore, createClientGroupsStore, createManualStore } from '@postdot/db'
 import { closeTestDatabase, openTestDatabase } from '@postdot/db/testing'
 
 import { createApp } from '../../app'
@@ -413,6 +413,40 @@ it("never shows another project's posts, and a preview outside the scope answers
         const preview = await f.anonymous(`${link.path}/p/${secret.id}`)
         expect(preview.status).toBe(404)
         expect(await preview.text()).not.toContain('Other project secret')
+    } finally {
+        await closeTestDatabase(f.database)
+    }
+})
+
+it('drops a trashed publication from the client report and its daily counts', async () => {
+    const f = await fixture()
+    try {
+        const client = await f.createClient('North Pier')
+        await f.assignClient(f.project.id, client.id)
+        const publication = await f.post(f.owner.cookie, f.project.id, 'Client post', {
+            scheduledAt: f.now() + 3600000,
+        })
+        await f.database.sql
+            .statement(
+                "update publications set state = 'published', published_at = ?1, published_by_actor_id = created_by_actor_id where id = ?2"
+            )
+            .run(f.now() - 1000, publication.id)
+        const report = await f.shareClient(f.owner.cookie, client.id, {
+            kind: 'report',
+            label: 'Weekly report',
+            expiresInDays: 7,
+            periodDays: 7,
+        })
+        const { token } = (await report.json()) as CreatedShareLink
+        const store = createManualStore(f.database, { now: f.now })
+        const read = () => store.loadProjectShareLinkView({ token, from: 0, to: f.now() })
+        expect(await read()).toMatchObject({ state: 'report', published: { total: 1 } })
+        await f.database.sql
+            .statement(
+                'update posts set deleted_at = ?1 where id = (select post_id from publications where id = ?2)'
+            )
+            .run(f.now(), publication.id)
+        expect(await read()).toMatchObject({ state: 'report', published: { total: 0 }, perDay: [] })
     } finally {
         await closeTestDatabase(f.database)
     }

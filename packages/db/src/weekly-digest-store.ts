@@ -27,7 +27,9 @@ import type {
     PersonalDeliveryState,
     PersonalNotificationDelivery,
 } from './personal-notification-store'
-import { createProviderAnalyticsStore } from './provider-analytics-store'
+import { createProviderAnalyticsStore, maximumKnownContentLimit } from './provider-analytics-store'
+import { chunksOf } from './sql/sequential'
+import { visiblePublication } from './visible-publication'
 
 /**
  * The weekly digest's own durable outbox (ADR-038, ADR-039).
@@ -217,6 +219,7 @@ export function createWeeklyDigestStore(
             on channels.id = publications.channel_id
            and channels.project_id = publications.project_id
         where publications.project_id = ?1
+          and ${visiblePublication}
           and publications.state = 'published'
           and publications.published_at >= ?2
           and publications.published_at < ?3
@@ -231,11 +234,13 @@ export function createWeeklyDigestStore(
                sum(case when delivery_mode = 'manual' and state = 'scheduled' and scheduled_at <= ?2 then 1 else 0 end) as manualDue
         from publications
         where project_id = ?1
+          and ${visiblePublication}
     `)
     const upcomingStatement = sql.statement<UpcomingRow, [string, number, number]>(String.raw`
         select state, count(*) as count
         from publications
         where project_id = ?1
+          and ${visiblePublication}
           and state in ('scheduled', 'planned')
           and scheduled_at >= ?2
           and scheduled_at < ?3
@@ -252,6 +257,7 @@ export function createWeeklyDigestStore(
         inner join posts
             on posts.id = publications.post_id
            and posts.project_id = publications.project_id
+           and posts.deleted_at is null
         inner join project_channel_contexts as channels
             on channels.id = publications.channel_id
            and channels.project_id = publications.project_id
@@ -491,12 +497,12 @@ export function createWeeklyDigestStore(
         const metrics = new Map<string, { metricName: string; value: number | null }[]>()
         for (const [provider, providerRows] of byProvider) {
             const ids = [...new Set(providerRows.map(row => row.publicationId))]
-            for (let index = 0; index < ids.length; index += 100) {
+            for (const publicationIds of chunksOf(ids, maximumKnownContentLimit)) {
                 const page = await providerAnalytics.listLatestContentObservations({
                     projectId,
                     subjectId: userId,
                     provider,
-                    publicationIds: ids.slice(index, index + 100),
+                    publicationIds,
                 })
                 if (page === null) continue
                 for (const observation of page.observations) {

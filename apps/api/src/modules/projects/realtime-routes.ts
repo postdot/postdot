@@ -300,10 +300,8 @@ export function registerRealtimeRoutes<const Routes extends Record<string, unkno
                     userChanges,
                     isAuthorized: async () => {
                         const session = await auth.api.getSession({ headers: request.headers })
-                        return (
-                            session?.user.id === user.id &&
-                            (await notifications.listProjectIdsForUser(user.id)).length > 0
-                        )
+                        // Each pull also checks the live project list before emitting events.
+                        return session?.user.id === user.id
                     },
                 }),
                 {
@@ -627,9 +625,7 @@ export function createUserEventStream({
     const cleanupApiKeyUses = () => {
         unsubscribeApiKeyUses?.()
         pendingApiKeyUses.clear()
-        request.signal.removeEventListener('abort', cleanupApiKeyUses)
     }
-    request.signal.addEventListener('abort', cleanupApiKeyUses, { once: true })
 
     // A new mention is not a journal fact either: it reaches this stream as
     // an in-memory wakeup, and the durable mention rows stay the truth.
@@ -640,13 +636,19 @@ export function createUserEventStream({
     const cleanupMentionsChanged = () => {
         unsubscribeMentionsChanged?.()
         pendingMentionsChanged = false
-        request.signal.removeEventListener('abort', cleanupMentionsChanged)
     }
-    request.signal.addEventListener('abort', cleanupMentionsChanged, { once: true })
+    // Read and archive changes belong to the recipient and have no project journal cursor.
+    let pendingInboxChange = false
+    const unsubscribeInbox = userChanges?.subscribeInboxChanged?.(userId, () => {
+        pendingInboxChange = true
+    })
     const cleanupUserSignals = () => {
+        unsubscribeInbox?.()
+        request.signal.removeEventListener('abort', cleanupUserSignals)
         cleanupApiKeyUses()
         cleanupMentionsChanged()
     }
+    request.signal.addEventListener('abort', cleanupUserSignals, { once: true })
 
     function cleanupShutdownSubscription(): void {
         unsubscribeShutdown?.()
@@ -767,6 +769,10 @@ export function createUserEventStream({
                     signal => `event: user.api-key-used\ndata: ${JSON.stringify(signal)}\n\n`
                 )
                 pendingApiKeyUses.clear()
+                if (pendingInboxChange) {
+                    pendingInboxChange = false
+                    frames.push('event: user.resync-required\ndata: {"reason":"inbox_changed"}\n\n')
+                }
                 if (pendingMentionsChanged) {
                     pendingMentionsChanged = false
                     frames.push(

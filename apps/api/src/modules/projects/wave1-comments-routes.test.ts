@@ -337,6 +337,15 @@ describe('Wave 1 comments, replies, and first comments', () => {
             })
             expect(calls).toEqual(['GET /v26.0/111_999/comments'])
 
+            const inbox = async () =>
+                (
+                    await fixture.request(
+                        `/api/projects/${fixture.projectId}/inbox`,
+                        fixture.cookie
+                    )
+                ).json()
+            expect(await inbox()).toMatchObject({ comments: [{ id: '999_1001', canReply: true }] })
+
             // Queue & execute a reply
             const queued = await fixture.request(
                 `${commentsPath}/replies`,
@@ -357,6 +366,13 @@ describe('Wave 1 comments, replies, and first comments', () => {
                 replies: [{ state: 'sent', text: 'Thanks for stopping by!' }],
             })
 
+            await fixture.publisher.publisherStore.disconnectPublisherConnection({
+                projectId: fixture.projectId,
+                channelId: channel.id,
+                subjectId: fixture.userId,
+            })
+            expect(await inbox()).toMatchObject({ comments: [{ id: '999_1001', canReply: false }] })
+
             // 3. Switch channel to a different Facebook Page -> destination_changed
             await connectChannel({
                 fixture,
@@ -375,6 +391,7 @@ describe('Wave 1 comments, replies, and first comments', () => {
 
             const changedGet = await fixture.request(commentsPath, fixture.cookie)
             expect(await changedGet.json()).toMatchObject({ destinationChanged: true })
+            expect(await inbox()).toMatchObject({ comments: [{ id: '999_1001', canReply: false }] })
             const callsBefore = calls.length
             await fixture.request(`${commentsPath}/refresh`, fixture.cookie, 'POST', {})
             expect(calls.length).toBe(callsBefore)

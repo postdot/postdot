@@ -269,13 +269,6 @@ export function createNotificationStore(
     const listProjectIdsStatement = sql.statement<{ readonly id: string }, []>(`
         select id from projects order by created_at, id
     `)
-    const listUserProjectIdsStatement = sql.statement<{ readonly id: string }, [userId: string]>(`
-        select distinct project_id as id from actors
-        where subject_id = ?1
-          and project_id is not null
-          and kind in ('human', 'agent', 'api_token')
-        order by project_id
-    `)
     const listProjectUserIdsStatement = sql.statement<
         { readonly userId: string },
         [projectId: string]
@@ -379,7 +372,11 @@ export function createNotificationStore(
               and e.entity_type = 'publication'
               and e.entity_id = notifications.subject_id
               and e.action = 'publication.publish_undone'
-              and e.created_at >= notifications.created_at
+              and e.sequence > (
+                  select original.sequence from audit_events original
+                  where original.project_id = notifications.project_id
+                    and original.id = notifications.source_event_id
+              )
         )
     )`
     const listNotificationsStatement = sql.statement<
@@ -722,9 +719,9 @@ export function createNotificationStore(
         },
 
         async listProjectIdsForUser(userId: string): Promise<readonly string[]> {
-            return (await listUserProjectIdsStatement.all(requireNonBlank(userId, 'userId'))).map(
-                row => row.id
-            )
+            // Historical actors survive revocation. Only live grants authorize stream events.
+            const memberships = await access.listProjectMembershipsForUser(userId)
+            return memberships.map(item => item.projectId).sort()
         },
 
         async listUserIdsForProjects(projectIds: readonly string[]): Promise<readonly string[]> {

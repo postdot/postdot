@@ -570,7 +570,8 @@ export function createPublicationReplyStore(
                         .statement<{ id: string }, [string, string, string, string]>(`
                         select id from publication_comment_replies
                         where project_id = ?1 and publication_id = ?2
-                          and parent_uri = ?3 and text = ?4 and state = 'ambiguous'
+                          and parent_uri = ?3 and text = ?4
+                          and state in ('pending', 'running', 'ambiguous')
                     `)
                         .get(row.projectId, row.publicationId, row.parentUri, row.text)
                     if (duplicate) return null

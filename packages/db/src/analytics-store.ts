@@ -1,6 +1,7 @@
 import {
     deliveryModes,
     DomainInvariantError,
+    parseAssistantLocalTime,
     publicationStates,
     requireNonBlank,
     requireProjectTimeZone,
@@ -2236,36 +2237,7 @@ function nextLocalDate(date: string): string {
 }
 
 function utcBoundaryForLocalDate(date: string, timeZone: string): number {
-    const parts = date.split('-').map(Number)
-    const year = parts[0] ?? 1970
-    const month = parts[1] ?? 1
-    const day = parts[2] ?? 1
-    const targetLocalAsUtc = Date.UTC(year, month - 1, day)
-    let candidate = targetLocalAsUtc
-    for (let attempt = 0; attempt < 5; attempt += 1) {
-        const parts = new Intl.DateTimeFormat('en-US', {
-            timeZone,
-            hourCycle: 'h23',
-            year: 'numeric',
-            month: '2-digit',
-            day: '2-digit',
-            hour: '2-digit',
-            minute: '2-digit',
-            second: '2-digit',
-        }).formatToParts(new Date(candidate))
-        const values = new Map(parts.map(part => [part.type, part.value]))
-        const localAsUtc = Date.UTC(
-            Number(values.get('year')),
-            Number(values.get('month')) - 1,
-            Number(values.get('day')),
-            Number(values.get('hour')),
-            Number(values.get('minute')),
-            Number(values.get('second'))
-        )
-        const offset = localAsUtc - candidate
-        const next = targetLocalAsUtc - offset
-        if (next === candidate) return candidate
-        candidate = next
-    }
-    return candidate
+    const instant = parseAssistantLocalTime(`${date} 00:00`, timeZone)
+    if (instant === null) throw new DomainInvariantError('invalid_time', 'Invalid analytics date')
+    return instant
 }

@@ -76,3 +76,32 @@ test('reads total followers and the latest reported day of organization follower
         organicFollowerGain: 3,
     })
 })
+
+test('keeps reported member counts when other metrics time out or return incomplete JSON', async () => {
+    const result = await readLinkedInAnalytics({ token: 'fixture' }, async input => {
+        switch (new URL(String(input)).searchParams.get('queryType')) {
+            case 'IMPRESSION':
+                return Response.json({ elements: [{ count: 18 }] })
+            case 'COMMENT':
+                return Response.json({ elements: [{ count: 0 }] })
+            case 'REACTION':
+                throw new DOMException('Timed out', 'TimeoutError')
+            default:
+                return new Response('{')
+        }
+    })
+    expect(result.metrics).toMatchObject({ impressionCount: 18, commentCount: 0 })
+    expect(result.metrics?.likeCount).toBeUndefined()
+    expect(result.metrics?.clickCount).toBeUndefined()
+})
+
+test('keeps the follower total when the daily statistics are malformed', async () => {
+    const result = await readLinkedInAnalytics(
+        { organizationId: '123', token: 'fixture' },
+        async input =>
+            new URL(String(input)).pathname.startsWith('/rest/networkSizes/')
+                ? Response.json({ firstDegreeSize: 41 })
+                : Response.json({ elements: {} })
+    )
+    expect(result.metrics).toEqual({ followersCount: 41 })
+})

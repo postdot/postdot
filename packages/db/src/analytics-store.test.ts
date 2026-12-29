@@ -994,6 +994,41 @@ describe('analytics store', () => {
         }
     })
 
+    it('starts a delivery bucket at the first valid instant when midnight is skipped', async () => {
+        const fixture = await createFixture('Africa/Cairo')
+        try {
+            // April 23 ends at 23:59:59 local. The next second is April 24 at 01:00.
+            const start = Date.UTC(2026, 3, 23, 22)
+            await appendFact(createEventJournalStore(fixture.database), fixture, {
+                id: 'skipped-midnight',
+                name: 'publication.created',
+                entityId: 'published-in-cairo',
+                occurredAt: start,
+                payload: {
+                    channelId: fixture.manualChannel.id,
+                    deliveryMode: 'manual',
+                    provider: 'manual',
+                    state: 'draft',
+                },
+            })
+            const report = await createAnalyticsStore(fixture.database, {
+                now: () => start + dayMs,
+            }).getProjectAnalytics({
+                projectId: fixture.project.project.id,
+                subjectId: 'user-1',
+                from: start,
+                to: start + dayMs,
+            })
+            expect(report?.historical.buckets[0]).toMatchObject({
+                bucketDate: '2026-04-24',
+                bucketStartUtc: start,
+                bucketEndUtc: Date.UTC(2026, 3, 24, 21),
+            })
+        } finally {
+            await closeTestDatabase(fixture.database)
+        }
+    })
+
     it('uses half-open bounded ranges and project-timezone DST buckets', async () => {
         const observedAt = Date.UTC(2026, 2, 30)
         const fixture = await createFixture('Europe/Paris', observedAt - dayMs)

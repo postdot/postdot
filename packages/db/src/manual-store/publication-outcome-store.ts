@@ -341,6 +341,17 @@ export function createPublicationOutcomeStore(
                 timestamp
             )
             if (result.changes !== 1) return null
+            // A replacement may have a different remote thread under the same local id.
+            await sql
+                .statement(
+                    'delete from project_inbox_comments where project_id = ?1 and publication_id = ?2'
+                )
+                .run(publication.projectId, publication.id)
+            await sql
+                .statement(
+                    'delete from publication_comment_snapshots where project_id = ?1 and publication_id = ?2'
+                )
+                .run(publication.projectId, publication.id)
             await options.insertAuditEvent({
                 id: options.createId(),
                 projectId: publication.projectId,
