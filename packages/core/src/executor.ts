@@ -23,6 +23,14 @@ export type ExternalEffectOutcome =
           readonly resumeAfterMs: number
       }
     | {
+          /** Earlier messages are public while the next message waits for media processing. */
+          readonly type: 'deferred'
+          readonly effectOccurred: true
+          readonly confirmedMessageCount: number
+          readonly errorMessage: string
+          readonly resumeAfterMs: number
+      }
+    | {
           readonly type: 'retryable_failure'
           readonly effectOccurred: false
           readonly errorMessage: string

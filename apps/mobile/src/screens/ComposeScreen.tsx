@@ -3484,6 +3484,9 @@ export function ComposeScreen({
                                     issues={activeChannelFields.issues}
                                     sourceText={text}
                                     mediaCount={shownMedia.length}
+                                    libraryAssetIds={shownMedia.flatMap(item =>
+                                        item.kind === 'library' ? [item.attachment.assetId] : []
+                                    )}
                                     consentMediaId={consentMediaId}
                                     disabled={busy}
                                     onChangeField={changeChannelField}

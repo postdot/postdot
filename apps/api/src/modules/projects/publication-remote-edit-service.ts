@@ -126,6 +126,10 @@ export function createPublicationRemoteEditService(options: {
             if (loaded.kind !== 'loaded') return loaded
             await store.recover(now())
             const latest = await store.readLatest(input.projectId, input.publicationId)
+            // Said before anybody types; the platform is asked again when the edit is sent.
+            const { once } = loaded.adapter
+            if (once && (latest || now() >= (loaded.publication.publishedAt ?? 0) + once.withinMs))
+                return { kind: 'unsupported', message: once.closed } as const
             return {
                 kind: 'available',
                 description: {
@@ -244,6 +248,16 @@ export function createPublicationRemoteEditService(options: {
                 return { kind: 'completed', outcome: finalized ?? timeoutOutcome } as const
             }
 
+            // Claim first so a retry can still replay its original outcome after expiry.
+            // A successful claim has already matched expectedRevision against the latest edit.
+            const { once } = adapter
+            if (
+                once &&
+                (input.expectedRevision !== null ||
+                    now() >= (publication.publishedAt ?? 0) + once.withinMs)
+            )
+                return complete(editFailure('edit_window_closed', once.closed))
+
             let outcome: RemoteEditOutcome
             try {
                 const connection = await options.publisher.publisherStore.getPublisherConnection(
@@ -315,7 +329,10 @@ export function createPublicationRemoteEditService(options: {
                                 fetch
                         )
                         const current = adapter.readCurrent
-                            ? await adapter.readCurrent(target, prepared.accessToken, fetcher)
+                            ? await adapter.readCurrent(target, prepared.accessToken, fetcher, {
+                                  network: effectFetcher(signal, options.fetcher),
+                                  now,
+                              })
                             : undefined
                         const request = isEditFailure(current)
                             ? current

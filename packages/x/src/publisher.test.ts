@@ -369,6 +369,35 @@ describe('X publisher', () => {
             })
         })
 
+        it('labels a post made with AI only when it says so and carries media', async () => {
+            const bodies: Record<string, unknown>[] = []
+            const publisher = createXPublisher({
+                fetcher: async (_url, init) => {
+                    bodies.push(JSON.parse(init!.body as string))
+                    return jsonResponse({ data: { id: '1445880548472328193' } }, 201)
+                },
+            })
+            const mediaIds = Array.from({ length: 20 }, (_, index) => String(9000 + index))
+            const post = { accessToken: 'test-token', text: 'Twenty photos' }
+            await publisher.publishTweet({ ...post, mediaIds, madeWithAi: true })
+            await publisher.publishTweet({ ...post, mediaIds, madeWithAi: false })
+            await publisher.publishTweet({ ...post, madeWithAi: true })
+
+            expect(
+                await publisher.publishTweet({ ...post, mediaIds: [...mediaIds, '9999'] })
+            ).toMatchObject({
+                type: 'permanent_failure',
+                code: 'invalid_input',
+            })
+            expect(bodies).toHaveLength(3)
+            expect(bodies[0]).toEqual({
+                text: 'Twenty photos',
+                media: { media_ids: mediaIds },
+                made_with_ai: true,
+            })
+            expect(bodies.slice(1).some(body => 'made_with_ai' in body)).toBe(false)
+        })
+
         it('attaches a reply’s own media ids and answers the message it belongs to', async () => {
             const fixture = createFetcher([
                 jsonResponse({ data: { id: '1445880548472328194', text: 'Second' } }, 201),

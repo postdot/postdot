@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 
-import type { BlobRef } from '@atproto/api'
+import { AppBskyEmbedGallery, jsonToLex, type BlobRef } from '@atproto/api'
 import { ChannelProfileCompiler, applySourceContentToTarget } from '@postdot/core'
 
 import { blueskyChannelProfile, blueskyVideoChannelProfile } from './channel-profile'
@@ -137,6 +137,58 @@ describe('Bluesky publisher', () => {
                 images: [{ alt: 'A test image' }],
             },
         })
+    })
+
+    it('sends five photos or more as a gallery that states the shape of each', async () => {
+        const fixture = createAgent()
+        const publisher = createBlueskyPublisher({ agent: fixture.agent })
+        const bytes = new TextEncoder().encode('image')
+        const photos = (count: number, size: { width: number; height: number } | null) =>
+            Array.from({ length: count }, (_, index) => ({
+                contentType: 'image/jpeg' as const,
+                size: bytes.byteLength,
+                stream: stream(bytes),
+                accessibilityText: `Photo ${index + 1}`,
+                ...size,
+            }))
+        const size = { width: 1200, height: 800 }
+
+        expect((await publisher.publish({ text: 'Four', media: photos(4, null) })).type).toBe(
+            'published'
+        )
+        expect((await publisher.publish({ text: 'Ten', media: photos(10, size) })).type).toBe(
+            'published'
+        )
+        const [four, ten] = fixture.posts as unknown as {
+            embed: { $type: string; items: unknown[] }
+        }[]
+        expect(four!.embed.$type).toBe('app.bsky.embed.images')
+        expect(ten!.embed.$type).toBe('app.bsky.embed.gallery')
+        expect(ten!.embed.items).toHaveLength(10)
+        expect(ten!.embed.items[9]).toMatchObject({
+            $type: 'app.bsky.embed.gallery#image',
+            alt: 'Photo 10',
+            aspectRatio: size,
+        })
+        const image = {
+            $type: 'blob',
+            // cspell:disable-next-line
+            ref: { $link: 'bafkreihdwdcefgh4dqkjv67uzcmw7ojee6xedzdetojuzjevtenxquvyku' },
+            mimeType: 'image/jpeg',
+            size: 5,
+        }
+        const embed = jsonToLex({
+            ...ten!.embed,
+            items: ten!.embed.items.map(item => ({ ...(item as object), image })),
+        } as never)
+        expect(AppBskyEmbedGallery.validateMain(embed).success).toBe(true)
+
+        const uploads = fixture.uploads.length
+        for (const media of [photos(11, size), photos(5, null)])
+            expect((await publisher.publish({ text: 'Refused', media })).type).toBe(
+                'permanent_failure'
+            )
+        expect(fixture.uploads).toHaveLength(uploads)
     })
 
     it('attaches a reply’s own image and answers the message it belongs to', async () => {

@@ -83,6 +83,8 @@ export interface PublicationActionsInput {
     readonly connectionNeedsRepair?: boolean
     /** A pending request, or null until the list can be read. */
     readonly awaitingApproval: boolean | null
+    /** The published text has already been edited on the network. */
+    readonly alreadyEdited?: boolean
     readonly now?: number
 }
 
@@ -198,7 +200,11 @@ export function publicationSheetActions(input: PublicationActionsInput): Publica
     const editRefusal =
         publication.deliveryMode === 'manual'
             ? studioKey('publication_edit_manual')
-            : remoteEditRefusal(traits, input.content)
+            : remoteEditRefusal(traits, input.content, {
+                  publishedAt: publication.publishedAt,
+                  alreadyEdited: input.alreadyEdited === true,
+                  now,
+              })
     const canRemoteEdit =
         canWrite &&
         liveOnPlatform &&

@@ -319,6 +319,31 @@ describe('publicationSheetActions — per state', () => {
 })
 
 describe('publicationSheetActions — platform capabilities', () => {
+    it('offers one Bluesky edit before five minutes and explains when editing closes', () => {
+        const published = input({
+            traits: profileRemoteTraits({ execution: { kind: 'built_in', contractId: 'bluesky' } }),
+            publication: {
+                ...input().publication,
+                state: 'published',
+                publishedAt: NOW,
+                externalId: 'post-1',
+            },
+            postPublications: [{ id: 'pub-1', state: 'published', channelId: 'ch-1' }],
+        })
+        const deadline = NOW + 5 * 60_000
+        const open = publicationSheetActions({ ...published, now: deadline - 1 })
+        expect(open.canRemoteEdit).toBe(true)
+        expect(open.editRefusal).toBeNull()
+
+        for (const closed of [
+            publicationSheetActions({ ...published, now: deadline }),
+            publicationSheetActions({ ...published, alreadyEdited: true }),
+        ]) {
+            expect(closed.canRemoteEdit).toBe(false)
+            expect(closed.editRefusal).toBe('publication_edit_once_closed_hint')
+        }
+    })
+
     it('enforces Telegram 48h removal window and poll edit restriction', () => {
         const telegram = profileRemoteTraits(
             { profile: { execution: { kind: 'built_in', contractId: 'telegram' } } },

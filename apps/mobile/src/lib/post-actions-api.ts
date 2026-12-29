@@ -50,7 +50,7 @@ export interface PublicationPlatformEditDetails {
     readonly fields: readonly RemoteEditField[]
     readonly content: RemoteEditContent
     readonly maxTextLength?: number
-    readonly notice?: 'poll_votes' | 'caption'
+    readonly notice?: 'poll_votes' | 'caption' | 'one_edit'
     readonly revision: string | null
     readonly externalId: string
 }

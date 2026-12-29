@@ -316,6 +316,8 @@ export const queryKeys = {
         `${queryKeys.project(projectId)}post-marketing:${postId}`,
     projectArchive: (projectId: string) => `${queryKeys.project(projectId)}archive`,
     mediaTrash: (projectId: string) => `${queryKeys.project(projectId)}media-trash`,
+    attachedMedia: (projectId: string, assetIds: readonly string[]) =>
+        `${queryKeys.project(projectId)}attached-media:${assetIds.join(',')}`,
     media: (projectId: string) => `${queryKeys.project(projectId)}media`,
     assistantConversations: (projectId: string) =>
         `${queryKeys.project(projectId)}assistant-conversations`,

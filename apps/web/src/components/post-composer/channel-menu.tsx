@@ -102,12 +102,21 @@ export function ChannelMenu({
     const platform = platformProvider?.name ?? m.publication_pin_platform_fallback()
     const thread = (editor.threadMessages?.length ?? 0) > 1
     const onPlatform = published && !blocked && !manual
+    const once = platformProvider?.remoteEditOnce
+    const editedOnce =
+        once !== undefined &&
+        (editor.remoteEditContent != null ||
+            Date.now() >= (editor.publication.publishedAt ?? 0) + once.withinMs)
     const editUnavailable = !published
         ? undefined
         : manual
           ? m.publication_edit_manual()
           : platformProvider?.supportsRemoteEdit
-            ? platformProvider.remoteEditUnavailable?.(editor.selectedTarget?.content ?? content)
+            ? editedOnce
+                ? platformProvider.remoteEditOnce!.closed()
+                : platformProvider.remoteEditUnavailable?.(
+                      editor.selectedTarget?.content ?? content
+                  )
             : m.publication_edit_unsupported()
     const editOffered = Boolean(editUnavailable) || Boolean(editor.publication.externalId)
     const pin = usePublicationPin({

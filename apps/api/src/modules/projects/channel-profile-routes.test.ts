@@ -225,7 +225,7 @@ describe('channel profile preset catalog and upgrade routes', () => {
             })
             expect(connection('x')).toEqual({ method: 'link', ready: false, fields: [] })
             expect(adminBody.presets.find(preset => preset.id === 'devto')?.version).toBe(2)
-            expect(adminBody.presets.find(preset => preset.id === 'x')?.version).toBe(4)
+            expect(adminBody.presets.find(preset => preset.id === 'x')?.version).toBe(5)
 
             const readerResponse = await fixture.request('/api/channel-profile-presets', {
                 token: readerKey,
@@ -313,7 +313,7 @@ describe('channel profile preset catalog and upgrade routes', () => {
             expect(beforeStateResponse.status).toBe(200)
             expect(await beforeStateResponse.json()).toMatchObject({
                 active: { profileId: 'x', version: 2 },
-                shippedPreset: { id: 'x', version: 4 },
+                shippedPreset: { id: 'x', version: 5 },
                 upgradeAvailable: true,
             })
             // The channel list marks it too, without exposing the profile itself.
@@ -353,7 +353,7 @@ describe('channel profile preset catalog and upgrade routes', () => {
                 } | null
             }
             expect(upgraded.upgraded).toBe(true)
-            expect(upgraded.shippedPreset).toEqual({ id: 'x', version: 4 })
+            expect(upgraded.shippedPreset).toEqual({ id: 'x', version: 5 })
             expect(upgraded.profile.version).toBe(3)
             expect(upgraded.profile.profile.contentSchema.properties).toHaveProperty('thread')
             expect(upgraded.assessment).toMatchObject({
@@ -371,7 +371,7 @@ describe('channel profile preset catalog and upgrade routes', () => {
             expect(afterStateResponse.status).toBe(200)
             expect(await afterStateResponse.json()).toMatchObject({
                 active: { profileId: 'x', version: 3 },
-                shippedPreset: { id: 'x', version: 4 },
+                shippedPreset: { id: 'x', version: 5 },
                 upgradeAvailable: false,
             })
 
@@ -384,7 +384,7 @@ describe('channel profile preset catalog and upgrade routes', () => {
             expect(await secondUpgrade.json()).toMatchObject({
                 upgraded: false,
                 assessment: null,
-                shippedPreset: { id: 'x', version: 4 },
+                shippedPreset: { id: 'x', version: 5 },
             })
         } finally {
             await closeTestDatabase(fixture.database)
@@ -413,7 +413,7 @@ describe('channel profile preset catalog and upgrade routes', () => {
             ).json()
             expect(beforeBluesky).toMatchObject({
                 active: { profileId: 'bluesky', version: 1 },
-                shippedPreset: { id: 'bluesky', version: 5 },
+                shippedPreset: { id: 'bluesky', version: 6 },
                 upgradeAvailable: true,
             })
 
@@ -427,7 +427,7 @@ describe('channel profile preset catalog and upgrade routes', () => {
             expect(upgradedBluesky).toMatchObject({
                 upgraded: true,
                 profile: { profileId: 'bluesky', version: 2 },
-                shippedPreset: { id: 'bluesky', version: 5 },
+                shippedPreset: { id: 'bluesky', version: 6 },
             })
 
             const afterBluesky = await (
@@ -438,7 +438,7 @@ describe('channel profile preset catalog and upgrade routes', () => {
             ).json()
             expect(afterBluesky).toMatchObject({
                 active: { profileId: 'bluesky', version: 2 },
-                shippedPreset: { id: 'bluesky', version: 5 },
+                shippedPreset: { id: 'bluesky', version: 6 },
                 upgradeAvailable: false,
             })
 

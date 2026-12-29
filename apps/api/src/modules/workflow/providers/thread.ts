@@ -113,6 +113,8 @@ async function executeThread(
             const media = mediaFor(position)
             outcome = await adapter.execute({
                 ...input,
+                // The publication GIF belongs to the first message only.
+                gif: position === 0 ? input.gif : undefined,
                 threadMessage: root && parent ? { position, root, parent } : undefined,
                 target: {
                     ...input.target,
@@ -138,11 +140,18 @@ async function executeThread(
                 }))
             )
                 return ambiguousFailure(interrupted('The message outcome could not be persisted'))
+            if (position > 0 && outcome.type === 'deferred')
+                return {
+                    ...outcome,
+                    effectOccurred: true,
+                    confirmedMessageCount: position,
+                    errorMessage,
+                }
             if (position > 0 && outcome.type !== 'ambiguous')
                 return {
                     type: 'checkpointed_failure',
                     effectOccurred: true,
-                    retryable: outcome.type === 'retryable_failure' || outcome.type === 'deferred',
+                    retryable: outcome.type === 'retryable_failure',
                     confirmedMessageCount: position,
                     errorMessage,
                 }

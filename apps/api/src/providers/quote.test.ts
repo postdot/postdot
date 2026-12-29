@@ -274,7 +274,7 @@ describe('quote checks before scheduling', () => {
         }
     })
 
-    it('reports the X plan opt-in on the editor of the quote profile only', async () => {
+    it('reports the X plan opt-in on the editor of the profiles that quote only', async () => {
         const x = quoteProviders.find(provider => provider.id === 'x')!
         const off = validation(connection('x'), {}, { state: 'active', quotePostsEnabled: false })
         expect(
@@ -285,13 +285,18 @@ describe('quote checks before scheduling', () => {
                 x.profile.execution as never
             )
         ).toBe('plan_unavailable')
-        expect(
-            await off.quotes.availability('project', 'channel', 'user', {
-                kind: 'built_in',
-                contractId: 'x',
-                revision: 'post-v2',
-            })
-        ).toBeUndefined()
+        // A channel on earlier rules that already quote gets the same answer.
+        for (const [revision, answer] of [
+            ['post-v3', 'plan_unavailable'],
+            ['post-v2', undefined],
+        ] as const)
+            expect(
+                await off.quotes.availability('project', 'channel', 'user', {
+                    kind: 'built_in',
+                    contractId: 'x',
+                    revision,
+                })
+            ).toBe(answer)
         const on = validation(connection('x'))
         expect(
             await on.quotes.availability('project', 'channel', 'user', x.profile.execution as never)

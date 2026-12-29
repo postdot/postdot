@@ -46,6 +46,11 @@ export interface ProviderDefinition {
     readonly remoteEditUnavailable?: (
         content: Readonly<Record<string, unknown>>
     ) => string | undefined
+    /** A platform that accepts a single edit, for a while after publishing. */
+    readonly remoteEditOnce?: {
+        readonly withinMs: number
+        readonly closed: () => string
+    }
     readonly unpublishesOnRemoteRemoval?: boolean
     readonly remoteRemovalUnsupported?: (
         connection: PublisherConnection | null
@@ -179,6 +184,8 @@ export interface ProviderDefinition {
 export interface ProviderFieldContext {
     readonly projectId: string
     readonly channelId: string
+    /** Media one message takes under this channel's own rules, which may be older ones. */
+    readonly mediaLimit?: number | null
 }
 
 export interface ProviderFieldProps {

@@ -1,5 +1,12 @@
-import { parseQuoteUrl, QUOTE_URL_PATH } from '@postdot/core'
-import { firstPreviewLink, previewFidelity } from '@postdot/post-look'
+import { mediaLimitOf, parseQuoteUrl, QUOTE_URL_PATH } from '@postdot/core'
+import {
+    firstPreviewLink,
+    pictureStrip,
+    previewPictures,
+    previewFidelity,
+    stripRatio,
+    type PostLook,
+} from '@postdot/post-look'
 import { cn } from '@postdot/ui/lib/utils'
 import { ChatRoundIcon } from '@solar-icons/react/linear/chat-round'
 import { HeartIcon } from '@solar-icons/react/linear/heart'
@@ -22,7 +29,7 @@ import { mediaPreviewSizes } from '@/lib/media-image-sources'
 import { formatMessageNumber } from '@/lib/message-number'
 import { getNativePlatform } from '@/lib/native-presentation'
 import { getDraftPreviewModel } from '@/lib/publication-preview'
-import type { MediaSelection } from '@/lib/target-media'
+import { getTargetMediaSelections, type MediaSelection } from '@/lib/target-media'
 import * as m from '@/paraglide/messages.js'
 import { providerRegistry } from '@/providers/registry'
 
@@ -55,7 +62,7 @@ export function PublicationDraftPreview({
     channel,
     execution,
     className,
-    media,
+    media: attached,
     threadMedia,
     mediaSelections,
     postContent,
@@ -86,7 +93,7 @@ export function PublicationDraftPreview({
         profile,
         content: target,
         text: preview.body,
-        media: media.map(reference => ({
+        media: attached.map(reference => ({
             assetId: reference.asset.id,
             family: readyRepresentation(reference)?.family ?? null,
         })),
@@ -94,6 +101,8 @@ export function PublicationDraftPreview({
     // The first link is the one the feed unfurls; a platform without cards keeps it as text.
     const link = definition?.preview.linkCard === 'card' ? firstPreviewLink(preview.body) : null
     const gallery = definition?.preview.gallery
+    const mediaLimit = mediaLimitOf(profile)
+    const media = previewPictures(attached, mediaLimit)
     const maxVisible = gallery?.maxVisible ?? 4
     const visibleMedia = media.slice(0, maxVisible)
     const hiddenMedia = media.length - visibleMedia.length
@@ -175,6 +184,18 @@ export function PublicationDraftPreview({
         // The feed shows a fixed number of images; the rest become a count or wait behind a
         // swipe, exactly as the platform draws them.
         const overlay = gallery?.countOverlay === true && hiddenMedia > 0
+        const strip = pictureStrip(definition?.preview, media.length, mediaLimit)
+        if (strip !== null)
+            return (
+                <PictureStrip
+                    strip={strip}
+                    media={media}
+                    accessibilityText={accessibilityText}
+                    copyable={copyable}
+                    className={spaced && !mediaFirst ? 'mt-3' : undefined}
+                    pictureClassName={definition?.preview.mediaClassName}
+                />
+            )
         if (visibleMedia.length === 1 || gallery?.carousel === true) {
             // One image keeps its own shape, as every platform draws it: across the card on
             // card platforms, in the platform's frame under the text elsewhere.
@@ -474,7 +495,12 @@ export function PublicationDraftPreview({
                                             {foldedText(reply.text)}
                                         </p>
                                     </CopyableText>
-                                    <ThreadMedia media={threadMedia?.[index]} />
+                                    <ThreadMedia
+                                        media={threadMedia?.[index]}
+                                        look={definition?.preview}
+                                        mediaLimit={mediaLimit}
+                                        selections={getTargetMediaSelections(profile, reply)}
+                                    />
                                     <ThreadActions>{socialActions}</ThreadActions>
                                 </div>
                             </li>
@@ -611,18 +637,111 @@ function ThreadAuthor({ name, menu }: { readonly name: string; readonly menu: Re
 }
 
 /**
+ * Many pictures as X and Bluesky draw them: one row to swipe, every picture at the same height
+ * and in its own shape, the next one cut by the edge of the post.
+ */
+function PictureStrip({
+    strip,
+    media,
+    accessibilityText,
+    copyable = false,
+    className,
+    pictureClassName = 'rounded-lg',
+}: {
+    readonly strip: NonNullable<ReturnType<typeof pictureStrip>>
+    readonly media: readonly MediaReference[]
+    readonly accessibilityText: (asset: MediaReference) => string
+    readonly copyable?: boolean
+    readonly className?: string
+    readonly pictureClassName?: string
+}) {
+    return (
+        <ul
+            data-publication-preview-media="true"
+            data-preview-strip="true"
+            aria-label={m.profile_field_media()}
+            // The row scrolls, so the keyboard must reach it.
+            tabIndex={0}
+            className={cn(
+                'flex min-w-0 snap-x gap-1.5 overflow-x-auto overscroll-x-contain [scrollbar-width:thin]',
+                className
+            )}>
+            {media.slice(0, strip.shown).map((asset, index) => {
+                const representation = readyRepresentation(asset)
+                return (
+                    <li
+                        key={`${asset.asset.id}-${index}`}
+                        style={{
+                            aspectRatio: stripRatio(
+                                strip,
+                                representation?.width,
+                                representation?.height
+                            ),
+                        }}
+                        className={cn(
+                            'group/copy relative h-52 shrink-0 snap-start overflow-hidden bg-surface-inset',
+                            pictureClassName
+                        )}>
+                        <MediaPreview
+                            playable
+                            sizes={mediaPreviewSizes}
+                            alt={accessibilityText(asset)}
+                            projectId={asset.asset.projectId}
+                            asset={asset}
+                            representation={representation}
+                            className="block size-full object-cover"
+                        />
+                        {copyable ? (
+                            <MediaCopyTools
+                                asset={asset}
+                                accessibilityText={accessibilityText(asset)}
+                            />
+                        ) : null}
+                    </li>
+                )
+            })}
+        </ul>
+    )
+}
+
+/**
  * What one reply attaches. Each message of a thread is a post of its own, so its media sits
  * under its own text rather than in the first message's gallery.
  */
-function ThreadMedia({ media }: { readonly media: readonly MediaReference[] | undefined }) {
-    if (media === undefined || media.length === 0) return null
+function ThreadMedia({
+    media: attached,
+    selections,
+    look,
+    mediaLimit,
+}: {
+    readonly media: readonly MediaReference[] | undefined
+    readonly look: Pick<PostLook, 'gallery'> | undefined
+    readonly selections: readonly MediaSelection[]
+    readonly mediaLimit: number | null
+}) {
+    const media = previewPictures(attached ?? [], mediaLimit)
+    if (media.length === 0) return null
+    const accessibilityText = (asset: MediaReference) =>
+        selections.find(item => item.assetId === asset.asset.id)?.accessibilityText ??
+        asset.asset.defaultAccessibilityText ??
+        ''
+    const strip = pictureStrip(look, media.length, mediaLimit)
+    if (strip !== null)
+        return (
+            <PictureStrip
+                strip={strip}
+                media={media}
+                accessibilityText={accessibilityText}
+                className="mt-2"
+            />
+        )
     return (
         <ul data-thread-message-media="true" className="mt-2 flex flex-wrap gap-1.5">
             {media.map(asset => (
                 <li key={asset.asset.id} className="min-w-0 overflow-hidden rounded-md">
                     <MediaPreview
                         sizes={mediaPreviewSizes}
-                        alt={asset.asset.defaultAccessibilityText ?? ''}
+                        alt={accessibilityText(asset)}
                         projectId={asset.asset.projectId}
                         asset={asset}
                         representation={readyRepresentation(asset)}

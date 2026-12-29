@@ -112,7 +112,11 @@ export function createQuoteValidation(
             !provider ||
             !('quote' in provider) ||
             provider.profile.execution.kind !== 'built_in' ||
-            provider.profile.execution.revision !== execution.revision
+            !(
+                'revisions' in provider.quote
+                    ? provider.quote.revisions
+                    : [provider.profile.execution.revision]
+            ).includes(execution.revision ?? '')
         )
             return
         const gated = 'applicationOptIn' in provider.quote

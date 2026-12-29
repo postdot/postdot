@@ -1,7 +1,9 @@
 import {
     initialOptionalObjectValue,
+    isAiLabelPath,
     QUOTE_URL_PATH,
     readTargetField,
+    remindsOfAiLabel,
     type TargetEditorField,
     type TargetEditorPrimitive,
     type TargetFieldIssue,
@@ -10,8 +12,9 @@ import * as Linking from 'expo-linking'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 
-import { listPublicationsPage } from '../../lib/api'
+import { getMedia, listPublicationsPage } from '../../lib/api'
 import { formatLocaleNumber } from '../../lib/dates'
+import { queryKeys } from '../../lib/query-cache'
 import { useApp } from '../../lib/state'
 import { contentTextStyle } from '../../lib/text-direction'
 import { fontFor } from '../../lib/theme'
@@ -98,6 +101,7 @@ export function ChannelFields({
     issues,
     sourceText,
     mediaCount,
+    libraryAssetIds,
     consentMediaId,
     disabled,
     onChangeField,
@@ -110,6 +114,8 @@ export function ChannelFields({
     readonly issues: readonly TargetFieldIssue[]
     readonly sourceText: string
     readonly mediaCount: number
+    /** The attached files that come from the media library, which knows what was generated. */
+    readonly libraryAssetIds: readonly string[]
     /** Identifier of the single attached media item when present, for upload consent. */
     readonly consentMediaId: string | null
     readonly disabled: boolean
@@ -199,6 +205,12 @@ export function ChannelFields({
                     <SolarIcon name="chevronDown" color={theme.muted} size={16} />
                 </View>
             </Pressable>
+            <AiLabelReminder
+                builtIn={builtIn}
+                field={fields.find(field => isAiLabelPath(field.path))}
+                target={target}
+                assetIds={libraryAssetIds}
+            />
             {(open || asked ? blocks : []).map((block, blockIndex) => {
                 if (block.kind === 'rows') {
                     const rowErrors = block.fields.flatMap(field => {
@@ -912,5 +924,49 @@ function UploadConsentField({
                 </Text>
             ) : null}
         </View>
+    )
+}
+
+/** Says that generated media are attached; only the author turns the network's label on. */
+function AiLabelReminder({
+    builtIn,
+    field,
+    target,
+    assetIds,
+}: {
+    readonly builtIn: boolean
+    readonly field: TargetEditorField | undefined
+    readonly target: Readonly<Record<string, unknown>>
+    readonly assetIds: readonly string[]
+}) {
+    const { say, client, projectId, theme, locale } = useApp()
+    const value = field === undefined ? undefined : readTargetField(target, field.path)
+    const asks =
+        field !== undefined && typeof value !== 'boolean' && projectId !== null && client !== null
+    const media = useCachedQuery(
+        asks && assetIds.length > 0 ? queryKeys.attachedMedia(projectId, assetIds) : null,
+        async () => {
+            // A file that cannot be read says nothing about its origin.
+            const read = await Promise.allSettled(
+                assetIds.map(assetId => getMedia(client!, projectId!, assetId))
+            )
+            return read.flatMap(result =>
+                result.status === 'fulfilled' ? [result.value.asset] : []
+            )
+        }
+    )
+    if (field === undefined || !remindsOfAiLabel(field.path, value, media.data ?? [])) return null
+    return (
+        <Text
+            accessibilityLiveRegion="polite"
+            style={{
+                paddingHorizontal: 4,
+                color: theme.muted,
+                fontFamily: fontFor(400, locale),
+                fontSize: 13,
+                lineHeight: 19,
+            }}>
+            {say('channel_option_ai_media_hint', { label: fieldLabelFor(field, builtIn, say) })}
+        </Text>
     )
 }

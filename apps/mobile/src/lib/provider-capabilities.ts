@@ -20,6 +20,8 @@ export interface ProviderRemoteCapabilities {
     readonly supportsRemoteRemoval?: boolean
     readonly unpublishesOnRemoteRemoval?: boolean
     readonly threadReceiptNeedsCid?: boolean
+    /** The network accepts one edit, for this long after publishing. */
+    readonly editOnceWithinMs?: number
     readonly pollDisablesRemoteEdit?: boolean
     readonly requiresInstagramBasicScope?: boolean
     readonly removalWindowMs?: number
@@ -33,6 +35,8 @@ export const providerRemoteCapabilities: Readonly<Record<string, ProviderRemoteC
         composerMentions: true,
         supportsRemoteRemoval: true,
         supportsRemotePin: true,
+        supportsRemoteEdit: true,
+        editOnceWithinMs: 5 * 60 * 1000,
         threadReceiptNeedsCid: true,
     },
     devto: {
@@ -179,12 +183,22 @@ export function profileRemoteTraits(
 /** Why a published post cannot be edited on this platform. */
 export function remoteEditRefusal(
     traits: ProfileExecutionTraits,
-    content: Readonly<Record<string, unknown>> | null | undefined
+    content: Readonly<Record<string, unknown>> | null | undefined,
+    past: {
+        readonly publishedAt: number | null
+        readonly alreadyEdited: boolean
+        readonly now: number
+    }
 ): StudioMessageKey | null {
     const provider = traits.provider
     if (provider?.supportsRemoteEdit !== true) return studioKey('publication_edit_unsupported')
     if (provider.pollDisablesRemoteEdit === true && content?.poll != null)
         return studioKey('publication_edit_poll_unavailable')
+    if (provider.editOnceWithinMs !== undefined) {
+        const closesAt = (past.publishedAt ?? 0) + provider.editOnceWithinMs
+        if (past.alreadyEdited || past.now >= closesAt)
+            return studioKey('publication_edit_once_closed_hint')
+    }
     return null
 }
 

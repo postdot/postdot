@@ -10,7 +10,12 @@ import type {
     XTweetInput,
     XUser,
 } from './contract'
-import { X_API_BASE_URL, X_DEFAULT_TIMEOUT_MS, X_MEDIA_CATEGORY_TWEET_IMAGE } from './contract'
+import {
+    X_MAX_IMAGES,
+    X_API_BASE_URL,
+    X_DEFAULT_TIMEOUT_MS,
+    X_MEDIA_CATEGORY_TWEET_IMAGE,
+} from './contract'
 import {
     X_QUOTE_PLAN_REFUSED_MESSAGE,
     X_QUOTE_REFUSED_MESSAGE,
@@ -386,6 +391,8 @@ export function createXPublisher(options: XPublisherOptions = {}): XPublisher {
         },
 
         async publishTweet(input: XTweetInput): Promise<XPublishOutcome> {
+            if ((input.mediaIds?.length ?? 0) > X_MAX_IMAGES)
+                return permanentFailure('invalid_input', `X accepts at most ${X_MAX_IMAGES} photos`)
             if (input.replyToId !== undefined && !/^\d+$/.test(input.replyToId))
                 return permanentFailure('invalid_input', 'The X reply parent identifier is invalid')
             if (
@@ -405,6 +412,8 @@ export function createXPublisher(options: XPublisherOptions = {}): XPublisher {
                 body.media = {
                     media_ids: [...input.mediaIds],
                 }
+                // The label speaks of the media, so a message without any does not carry it.
+                if (input.madeWithAi === true) body.made_with_ai = true
             }
 
             const result = await request(

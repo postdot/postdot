@@ -1,4 +1,12 @@
-import { isChannelOptionField, QUOTE_APPROVAL_POLICY_PATH, QUOTE_URL_PATH } from '@postdot/core'
+import {
+    isAiLabelPath,
+    isChannelOptionField,
+    mediaLimitOf,
+    QUOTE_APPROVAL_POLICY_PATH,
+    QUOTE_URL_PATH,
+    readThreadContinuations,
+    remindsOfAiLabel,
+} from '@postdot/core'
 import { Button } from '@postdot/ui/components/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@postdot/ui/components/popover'
 import { cn } from '@postdot/ui/lib/utils'
@@ -21,6 +29,7 @@ import { providerField } from '@/providers/registry'
 
 import { ThreadOverflowSplit } from './thread-overflow-split'
 import { ThreadSplitSuggestion, type ThreadSplitPost } from './thread-split'
+import { useMediaReferences } from './use-media-references'
 
 const SUMMARY_LENGTH = 28
 
@@ -203,6 +212,7 @@ export function ChannelContinuation({
     const primaryText = fields.find(field => field.semantic === 'primary_text')
     const options = fields.filter(isChannelOption)
     if (!thread && options.length === 0) return null
+    const aiLabel = options.find(field => isAiLabelPath(field.path))
     const threadError = thread
         ? validationIssues.some(issue => validationField(fields, issue) === thread)
         : false
@@ -236,7 +246,7 @@ export function ChannelContinuation({
                 // The project goes with the field: each message attaches its own media, and the
                 // picker needs the project those attachments belong to.
                 <TargetFieldControl
-                    context={context}
+                    context={context && { ...context, mediaLimit: mediaLimitOf(profile) }}
                     field={thread}
                     fieldId={`thread-${publicationId}`}
                     value={readTargetField(target, thread.path)}
@@ -258,8 +268,49 @@ export function ChannelContinuation({
                         quoteUnavailable={quoteUnavailable}
                         onTargetChange={onTargetChange}
                     />
+                    {aiLabel && context ? (
+                        <AiLabelReminder
+                            projectId={context.projectId}
+                            field={aiLabel}
+                            target={target}
+                        />
+                    ) : null}
                 </div>
             ) : null}
         </div>
+    )
+}
+
+/** Says that generated media are attached; only the author turns the network's label on. */
+function AiLabelReminder({
+    projectId,
+    field,
+    target,
+}: {
+    readonly projectId: string
+    readonly field: TargetEditorField
+    readonly target: Readonly<Record<string, unknown>>
+}) {
+    const value = readTargetField(target, field.path)
+    const attached = [
+        ...(Array.isArray(target.media) ? (target.media as unknown[]) : []),
+        ...(readThreadContinuations(target) ?? []).flatMap(message => message.media),
+    ].flatMap(item => {
+        const assetId = (item as { assetId?: unknown } | null)?.assetId
+        return typeof assetId === 'string' ? [assetId] : []
+    })
+    const media = useMediaReferences(projectId, attached, typeof value !== 'boolean')
+    if (
+        !remindsOfAiLabel(
+            field.path,
+            value,
+            media.map(({ asset }) => asset)
+        )
+    )
+        return null
+    return (
+        <p role="status" className="mt-2 text-xs text-muted-foreground">
+            {m.channel_option_ai_media_hint({ label: field.label })}
+        </p>
     )
 }

@@ -38,8 +38,11 @@ export function hasInstagramCommentPermission(scopes: readonly string[]): boolea
         : scopes.includes(INSTAGRAM_COMMENTS_PERMISSION)
 }
 /** Conservative application envelope below the documented 8 MB provider ceiling. */
-export const INSTAGRAM_MAX_IMAGES = 10
 export const INSTAGRAM_MAX_IMAGE_BYTES = 8_000_000
+/** A carousel's items, for a channel on the current rules. */
+export const INSTAGRAM_MAX_IMAGES = 20
+/** What `carousel-v2` accepts: its channels keep it until their rules are updated. */
+export const INSTAGRAM_EARLIER_MAX_IMAGES = 10
 export const INSTAGRAM_MAX_ACCESSIBILITY_TEXT_LENGTH = 1000
 
 export type InstagramFailureCode =
@@ -92,6 +95,8 @@ export interface InstagramCreateContainerInput {
     readonly imageUrl: string
     readonly caption?: string
     readonly accessibilityText?: string
+    /** The author's own statement that the content was made with AI. */
+    readonly aiGenerated?: boolean
 }
 
 export interface InstagramReadContainerInput {
@@ -318,6 +323,12 @@ export function createInstagramPublisher(options: InstagramPublisherOptions = {}
                     ok: false,
                     outcome: permanent('invalid_input', 'Instagram publication input is invalid'),
                 }
+            // Instagram refuses the label on an item: only the carousel itself carries it.
+            if (input.carouselItem && input.aiGenerated)
+                return {
+                    ok: false,
+                    outcome: permanent('invalid_input', 'Carousel items cannot carry the AI label'),
+                }
             if (input.carouselItem && input.caption !== undefined)
                 return {
                     ok: false,
@@ -329,6 +340,7 @@ export function createInstagramPublisher(options: InstagramPublisherOptions = {}
                 body.set('caption', input.caption)
             if (input.accessibilityText !== undefined && input.accessibilityText !== '')
                 body.set('alt_text', input.accessibilityText)
+            if (input.aiGenerated) body.set('is_ai_generated', 'true')
             const result = await call({
                 token: input.accessToken,
                 method: 'POST',
@@ -355,6 +367,7 @@ export function createInstagramPublisher(options: InstagramPublisherOptions = {}
             readonly accessToken: string
             readonly children: readonly string[]
             readonly caption?: string
+            readonly aiGenerated?: boolean
         }): Promise<InstagramResult<InstagramContainer>> {
             if (
                 !numericId(input.accountId) ||
@@ -377,6 +390,7 @@ export function createInstagramPublisher(options: InstagramPublisherOptions = {}
                 children: input.children.join(','),
             })
             if (input.caption) body.set('caption', input.caption)
+            if (input.aiGenerated) body.set('is_ai_generated', 'true')
             const result = await call({
                 token: input.accessToken,
                 method: 'POST',

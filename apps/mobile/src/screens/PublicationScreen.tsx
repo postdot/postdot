@@ -752,6 +752,7 @@ function PublicationDetail({
                 hasMoveTargets: moveTargets.length > 0,
                 traits,
                 content: channelContent,
+                alreadyEdited: editor?.remoteEditContent != null,
                 connectionScopes: channelConnection?.scopes,
                 pin: pinQuery.isRefreshing ? null : (pinQuery.data ?? null),
                 pinReadFailed: pinQuery.error !== null,
@@ -776,6 +777,7 @@ function PublicationDetail({
             headlineBlock,
             handedOver,
             editor?.movement?.canMove,
+            editor?.remoteEditContent,
             moveTargets.length,
             traits,
             channelContent,
@@ -1692,7 +1694,7 @@ function PublicationDetail({
         } else if (actions.editRefusal !== null) {
             channelGroup.push({
                 id: 'edit-remote',
-                label: say(actions.editRefusal),
+                label: say(actions.editRefusal, { platform: platformName }),
                 icon: 'pen',
                 disabled: true,
             })

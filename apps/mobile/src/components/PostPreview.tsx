@@ -1,3 +1,4 @@
+import { mediaLimitOf } from '@postdot/core'
 import {
     blueskyGlyphs,
     firstPreviewLink,
@@ -7,6 +8,9 @@ import {
     previewFidelity,
     type PostAction,
     type PostGlyphs,
+    pictureStrip,
+    previewPictures,
+    stripRatio,
     type PostLook,
 } from '@postdot/post-look'
 import { Image, type ImageSource } from 'expo-image'
@@ -187,12 +191,14 @@ function Picture({
     ratio,
     label,
     colors,
+    onSize,
 }: {
     readonly picture: PreviewPicture
     /** Fixed by the network's grid; absent for a picture shown alone. */
     readonly ratio?: number
     readonly label: string
     readonly colors: Colors
+    readonly onSize?: (size: { width: number; height: number }) => void
 }) {
     const [own, setOwn] = useState<number | null>(null)
     const [failures, setFailures] = useState(0)
@@ -219,7 +225,9 @@ function Picture({
             contentFit="cover"
             cachePolicy="memory-disk"
             onLoad={({ source: { width, height } }) => {
-                if (width > 0 && height > 0) setOwn(width / height)
+                if (width <= 0 || height <= 0) return
+                setOwn(width / height)
+                onSize?.({ width, height })
             }}
             onError={() => setFailures(count => count + 1)}
             style={{ width: '100%', aspectRatio: shape, backgroundColor: colors.line }}
@@ -227,14 +235,48 @@ function Picture({
     )
 }
 
+/** Low enough for the next picture to show at the edge, so the row reads as one. */
+const STRIP_HEIGHT = 170
+
+function StripPicture({
+    picture,
+    strip,
+    radius,
+    label,
+    colors,
+}: {
+    readonly picture: PreviewPicture
+    readonly strip: NonNullable<ReturnType<typeof pictureStrip>>
+    readonly radius: number
+    readonly label: string
+    readonly colors: Colors
+}) {
+    const [size, setSize] = useState<{ width: number; height: number } | null>(null)
+    const ratio = stripRatio(strip, size?.width, size?.height)
+    return (
+        <View style={{ width: STRIP_HEIGHT * ratio, borderRadius: radius, overflow: 'hidden' }}>
+            <Picture
+                picture={picture}
+                ratio={ratio}
+                label={label}
+                colors={colors}
+                onSize={setSize}
+            />
+        </View>
+    )
+}
+
 function Pictures({
-    pictures,
+    pictures: attached,
     look,
+    limit,
     radius,
     colors,
 }: {
     readonly pictures: readonly PreviewPicture[]
     readonly look: PostLook | null
+    /** Pictures one message takes under the channel's own rules. */
+    readonly limit: number | null
     /** The corners of the frame, none for media drawn edge to edge. */
     readonly radius: number
     readonly colors: Colors
@@ -243,6 +285,7 @@ function Pictures({
     const [width, setWidth] = useState(0)
     const [page, setPage] = useState(0)
     const label = (index: number) => `${t('media_label')} ${formatLocaleNumber(locale, index + 1)}`
+    const pictures = previewPictures(attached, limit)
     if (pictures.length === 0) return null
 
     if (look?.gallery?.carousel === true && pictures.length > 1)
@@ -280,12 +323,37 @@ function Pictures({
                     }}>
                     <Text style={{ color: '#ffffff', fontSize: 12, fontVariant: ['tabular-nums'] }}>
                         {say('preview_gallery_position', {
-                            position: formatLocaleNumber(locale, page + 1),
+                            position: formatLocaleNumber(
+                                locale,
+                                Math.min(page + 1, pictures.length)
+                            ),
                             count: formatLocaleNumber(locale, pictures.length),
                         })}
                     </Text>
                 </View>
             </View>
+        )
+
+    const strip = pictureStrip(look, pictures.length, limit)
+    if (strip !== null)
+        return (
+            // One row to swipe: every picture at the same height, in its own shape.
+            <ScrollView
+                horizontal
+                nestedScrollEnabled
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={{ gap: 6 }}>
+                {pictures.slice(0, strip.shown).map((picture, index) => (
+                    <StripPicture
+                        key={picture.id}
+                        picture={picture}
+                        strip={strip}
+                        radius={radius}
+                        label={label(index)}
+                        colors={colors}
+                    />
+                ))}
+            </ScrollView>
         )
 
     const shown = pictures.slice(0, look?.gallery?.maxVisible ?? 4)
@@ -453,6 +521,7 @@ export function PostPreview({
         <Pictures
             pictures={pictures}
             look={look}
+            limit={mediaLimitOf(channel.profile)}
             radius={edgeToEdge ? 0 : corner}
             colors={colors}
         />
@@ -614,6 +683,7 @@ export function PostPreview({
                                 <Pictures
                                     pictures={threadPictures?.[index] ?? []}
                                     look={look}
+                                    limit={mediaLimitOf(channel.profile)}
                                     radius={corner}
                                     colors={colors}
                                 />,

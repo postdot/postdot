@@ -1,7 +1,9 @@
-import { withQuoteAuthoring, withThreadAuthoring } from '@postdot/core'
+import { withMediaRules, withQuoteAuthoring, withThreadAuthoring } from '@postdot/core'
 import type { ChannelProfileDefinition } from '@postdot/core'
 
 import {
+    BLUESKY_EARLIER_MAX_IMAGES,
+    BLUESKY_GALLERY_EXECUTION_CONTRACT_REVISION,
     BLUESKY_EXECUTION_CONTRACT_REVISION,
     BLUESKY_VIDEO_EXECUTION_CONTRACT_REVISION,
     BLUESKY_IMAGE_EXECUTION_CONTRACT_REVISION,
@@ -28,7 +30,7 @@ export const blueskyImageChannelProfile: ChannelProfileDefinition = {
             text: { type: 'string', minLength: 1, maxLength: BLUESKY_MAX_TEXT_LENGTH },
             media: {
                 type: 'array',
-                maxItems: BLUESKY_MAX_IMAGES,
+                maxItems: BLUESKY_EARLIER_MAX_IMAGES,
                 items: {
                     type: 'object',
                     properties: {
@@ -71,7 +73,7 @@ export const blueskyImageChannelProfile: ChannelProfileDefinition = {
                 bindingId: 'media',
                 families: ['image'],
                 mimeTypes: ['image/jpeg', 'image/png'],
-                maxItems: BLUESKY_MAX_IMAGES,
+                maxItems: BLUESKY_EARLIER_MAX_IMAGES,
                 maxBytesPerItem: BLUESKY_MAX_IMAGE_BYTES,
                 accessibilityTextRequired: true,
             },
@@ -168,3 +170,10 @@ export const blueskyQuoteChannelProfile = withQuoteAuthoring(
     blueskyThreadChannelProfile,
     BLUESKY_QUOTE_EXECUTION_CONTRACT_REVISION
 )
+
+/** Ten photos in each message. */
+export const blueskyGalleryChannelProfile = withMediaRules(blueskyQuoteChannelProfile, {
+    name: 'gallery',
+    revision: BLUESKY_GALLERY_EXECUTION_CONTRACT_REVISION,
+    maxItems: BLUESKY_MAX_IMAGES,
+})

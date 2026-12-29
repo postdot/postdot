@@ -4,6 +4,18 @@ export const X_PROVIDER = 'x' as const
 export const X_EXECUTION_CONTRACT_REVISION = 'post-v1'
 /** Threads plus an optional native quote (`quote_tweet_id`). */
 export const X_QUOTE_EXECUTION_CONTRACT_REVISION = 'post-v3'
+/** Up to twenty photos per message, and the "made with AI" label. */
+export const X_GALLERY_EXECUTION_CONTRACT_REVISION = 'post-v4'
+/** The versions that publish threads, and those that quote, oldest first. */
+export const X_THREAD_REVISIONS: readonly string[] = [
+    'post-v2',
+    X_QUOTE_EXECUTION_CONTRACT_REVISION,
+    X_GALLERY_EXECUTION_CONTRACT_REVISION,
+]
+export const X_QUOTE_REVISIONS: readonly string[] = [
+    X_QUOTE_EXECUTION_CONTRACT_REVISION,
+    X_GALLERY_EXECUTION_CONTRACT_REVISION,
+]
 export const X_API_BASE_URL = 'https://api.x.com'
 export const X_OAUTH_ISSUER = 'https://twitter.com'
 export const X_OAUTH_AUTHORIZATION_ENDPOINT = 'https://x.com/i/oauth2/authorize'
@@ -17,7 +29,10 @@ export const X_REQUIRED_SCOPES = [
     'offline.access',
     'media.write',
 ] as const
-export const X_MAX_IMAGES = 4
+/** The network's own limit since 12 November 2026, for a channel on the current rules. */
+export const X_MAX_IMAGES = 20
+/** What the versions before `post-v4` accept: their channels keep it until they are updated. */
+export const X_EARLIER_MAX_IMAGES = 4
 export const X_MAX_ALT_TEXT_LENGTH = 1_000
 export const X_MAX_IMAGE_BYTES = 5 * 1024 * 1024
 export const X_DEFAULT_TIMEOUT_MS = 30_000
@@ -119,6 +134,8 @@ export interface XMediaInput {
 
 export interface XTweetInput {
     readonly quoteId?: string
+    /** The author's own statement that the media were made with AI. */
+    readonly madeWithAi?: boolean
     readonly replyToId?: string
     readonly accessToken: string
     readonly text: string

@@ -1,4 +1,4 @@
-import type { BlueskyPublisher, BlueskyVideoService } from '@postdot/bluesky'
+import type { BlueskyPostContent, BlueskyPublisher, BlueskyVideoService } from '@postdot/bluesky'
 import {
     readBlueskyVideoBlob,
     BLUESKY_MAX_ALT_TEXT_LENGTH,
@@ -16,7 +16,8 @@ export async function publishBlueskyVideo(input: {
     service: BlueskyVideoService
     publisher: BlueskyPublisher
     text: string
-    quote?: { readonly uri: string; readonly cid: string }
+    quote?: BlueskyPostContent['quote']
+    reply?: BlueskyPostContent['reply']
 }): Promise<ExternalEffectOutcome> {
     const { execution, service } = input
     const target = execution.target
@@ -168,6 +169,7 @@ export async function publishBlueskyVideo(input: {
     return input.publisher.publish({
         text: input.text,
         quote: input.quote,
+        reply: input.reply,
         media: [],
         video: {
             blob,

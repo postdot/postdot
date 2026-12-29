@@ -1365,8 +1365,8 @@ export function createWorkflowStore(
                         fromState: 'publishing',
                         toState: 'ready',
                         outcome: outcome.type,
-                        effectOccurred: outcome.type === 'checkpointed_failure',
-                        ...(outcome.type === 'checkpointed_failure'
+                        effectOccurred: 'confirmedMessageCount' in outcome,
+                        ...('confirmedMessageCount' in outcome
                             ? { confirmedMessageCount: outcome.confirmedMessageCount }
                             : {}),
                         errorMessage,
@@ -1402,7 +1402,7 @@ export function createWorkflowStore(
                             ? automaticExecutionAuditActions.ambiguous
                             : automaticExecutionAuditActions.failed
                     auditDetails = {
-                        ...(outcome.type === 'checkpointed_failure'
+                        ...('confirmedMessageCount' in outcome
                             ? { confirmedMessageCount: outcome.confirmedMessageCount }
                             : {}),
                         fromState: 'publishing',

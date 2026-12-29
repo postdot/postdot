@@ -1,4 +1,4 @@
-import { isXPostTextValid } from '@postdot/x'
+import { isXPostTextValid, X_THREAD_REVISIONS, xGalleryChannelProfile } from '@postdot/x'
 
 import { withThreadExecution } from '../../modules/workflow/providers/thread'
 import { applicationQuotePostsEnabled } from '../quote-contract'
@@ -7,9 +7,9 @@ import { xApplicationPolicy } from './application-policy'
 import { xCommentPolicy } from './comment-policy'
 import { xConnectionHealthPolicy } from './connection-health'
 import { xPublisherConnectionPolicy } from './connection-policy'
-import { quotePolicy, quoteProfile, quoteRevision } from './quote'
+import { quotePolicy } from './quote'
 import { xSetup } from './setup'
-import { createXProviderAdapter } from './worker'
+import { createXProviderAdapter, xContinuationContent } from './worker'
 export const xModule = {
     id: 'x',
     health: xConnectionHealthPolicy,
@@ -18,7 +18,7 @@ export const xModule = {
         validateReceipt: (receipt: { externalId: string }) => /^\d+$/.test(receipt.externalId),
     },
     connection: xPublisherConnectionPolicy,
-    profile: quoteProfile,
+    profile: xGalleryChannelProfile,
     quote: quotePolicy,
     application: xApplicationPolicy,
     setup: xSetup,
@@ -32,12 +32,12 @@ export const createXAdapters = ({ publisher }: ProviderWorkerContext) => {
         quotePostsEnabled,
     })
     return [
-        withThreadExecution(adapter, quoteRevision, isXPostTextValid, {
-            validateReceipt: xModule.thread.validateReceipt,
-        }),
-        withThreadExecution(adapter, 'post-v2', isXPostTextValid, {
-            validateReceipt: xModule.thread.validateReceipt,
-        }),
+        ...X_THREAD_REVISIONS.map(revision =>
+            withThreadExecution(adapter, revision, isXPostTextValid, {
+                validateReceipt: xModule.thread.validateReceipt,
+                continuationContent: xContinuationContent,
+            })
+        ),
         createXProviderAdapter({
             oauth: publisher.x,
             resolveOAuth: publisher.resolveXOAuth,

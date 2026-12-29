@@ -6640,11 +6640,11 @@ describe('Postdot API', () => {
                 }
                 draft: unknown
             }
-            expect(stateBody.active.version).toBe(4)
+            expect(stateBody.active.version).toBe(5)
             expect(stateBody.draft).toBeNull()
             expect(stateBody.active.profile).toMatchObject({
                 id: 'x',
-                execution: { contractId: 'x', revision: 'post-v3' },
+                execution: { contractId: 'x', revision: 'post-v4' },
             })
         } finally {
             await closeTestDatabase(database)
