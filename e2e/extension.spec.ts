@@ -1,4 +1,4 @@
-// cspell:ignore keyout
+// cspell:ignore keyout apng
 import { execFileSync } from 'node:child_process'
 import { cpSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { createServer as createPlainServer } from 'node:http'
@@ -14,6 +14,7 @@ import studioWords from '../apps/web/messages/en.json' with { type: 'json' }
 import { AxeBuilder } from './support/accessibility'
 import { resetAssistantSettings } from './support/assistant'
 import { captureEvidenceScreenshot } from './support/evidence'
+import { fulfillEditedJson } from './support/route'
 import { createAuthenticatedProject } from './support/session'
 
 /**
@@ -129,6 +130,140 @@ async function chooseInMenu(context: BrowserContext, title: string, info: object
         { title, info }
     )
 }
+
+async function enableAssistant(studio: Page, baseUrl: string) {
+    const created = await studio.request.post('/api/settings/assistant/connections', {
+        data: {
+            provider: 'openai-compatible',
+            label: 'Scripted',
+            baseUrl,
+            enabled: true,
+            models: [{ id: 'scripted', images: true }],
+            contextWindow: null,
+            defaultModel: 'scripted',
+        },
+    })
+    const { connection } = (await created.json()) as { connection: { id: string } }
+    const configured = await studio.request.put('/api/settings/assistant', {
+        data: {
+            enabled: true,
+            defaultConnectionId: connection.id,
+            defaultModel: 'scripted',
+            limits: { maxRunning: 2, maxTurns: 16, answerTimeoutSeconds: 60, retentionDays: 30 },
+        },
+    })
+    expect(configured.ok()).toBe(true)
+}
+
+const loaf = 'https://blog.example/loaf.png'
+
+async function pictureAssistant(own: Page, extensionId: string, modelUrl: string) {
+    const context = own.context()
+    const { projectName, projectId } = await createAuthenticatedProject(own)
+    await enableAssistant(own, modelUrl)
+    const library = `/api/projects/${projectId}/media`
+    await context.route(
+        url => url.pathname === `${library}/upload-policy`,
+        route => fulfillEditedJson(route, body => ({ ...body, maxFileSize: 1024 }))
+    )
+    const { panel, studio } = await openPanel(context, extensionId)
+    const approval = await pair(panel, projectName)
+    await approval.getByRole('button', { name: 'Allow connection' }).click()
+    const composer = studio.getByRole('textbox', { name: studioWords.assistant_placeholder })
+    await expect(composer).toBeVisible({ timeout: 20_000 })
+    const reading = await context.newPage()
+    const choose = (srcUrl: string) =>
+        chooseInMenu(context, 'Bread at home - Blog', { menuItemId: 'assistant', srcUrl })
+    return { context, reading, choose, composer, alert: studio.getByRole('alert'), library }
+}
+
+const pictureTest = test.extend<{ assistant: Awaited<ReturnType<typeof pictureAssistant>> }>({
+    assistant: async ({ browserName: _browserName }, use) => {
+        const { context, extensionId } = await launch()
+        const own = await context.newPage()
+        const model = await scriptedModel({})
+        try {
+            await use(await pictureAssistant(own, extensionId, model.url))
+        } finally {
+            model.close()
+            await resetAssistantSettings(own)
+            await context.close()
+        }
+    },
+})
+
+pictureTest(
+    'the Assistant keeps the original animated picture from the page in the library',
+    async ({ assistant }) => {
+        // Two frames, the first with partial transparency.
+        const original = Buffer.from(
+            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACGFjVEwAAAACAAAAAPONk3AAAAAaZmNUTAAAAAAAAAABAAAAAQAAAAAAAAAAAAEAAgAAVGxhaAAAAA1JREFUeJxj+M/A0AAABIEBgCxVzrAAAAAaZmNUTAAAAAEAAAABAAAAAQAAAAAAAAAAAAEAAgAAzx+LvAAAABFmZEFUAAAAAnicY2D4z/AfAAQBAf9i5+mcAAAAAElFTkSuQmCC',
+            'base64'
+        )
+        const { context, reading, choose, composer, library } = assistant
+        await context.route(loaf, route =>
+            route.fulfill({ contentType: 'image/apng', body: original })
+        )
+        await reading.goto(article)
+        await choose(loaf)
+        await expect(composer.getByText('picture.png', { exact: true })).toBeVisible()
+        const { media } = await (await context.request.get(library)).json()
+        expect(media).toHaveLength(1)
+        const stored = await context.request.get(`${library}/${media[0].asset.id}/content`)
+        expect(stored.headers()['content-type']).toBe('image/png')
+        expect(await stored.body()).toEqual(original)
+    }
+)
+
+pictureTest(
+    'the Assistant explains a refused picture and keeps a blocked picture’s link',
+    async ({ assistant }) => {
+        const { context, reading, choose, composer, alert, library } = assistant
+        const blocked = 'https://pictures.example/blocked.png'
+        await context.route(blocked, route =>
+            route.fulfill({
+                contentType: 'image/png',
+                headers: { 'access-control-allow-origin': 'https://other.example' },
+                body: picture,
+            })
+        )
+        await reading.goto(article)
+        // The browser can display the image but the page may not read its pixels.
+        await reading.evaluate(async url => {
+            const image = new Image()
+            image.src = url
+            document.body.append(image)
+            await image.decode()
+        }, blocked)
+        await choose(blocked)
+        await expect(composer).toContainText(blocked)
+        // Studio enforces the project limit even below the extension's own cap.
+        const overPolicy = Buffer.concat([picture, Buffer.alloc(1024)])
+        await choose(`data:image/png;base64,${overPolicy.toString('base64')}`)
+        await expect(alert).toContainText('1 kB')
+        const large = await reading.evaluate(() =>
+            URL.createObjectURL(
+                new Blob([new Uint8Array(25 * 1024 * 1024 + 1)], { type: 'image/png' })
+            )
+        )
+        await choose(large)
+        await expect(alert).toHaveText(studioWords.api_media_url_too_large)
+        await choose('data:image/png;base64,AAAA')
+        await expect(alert).toHaveText(studioWords.api_media_url_unsupported_type)
+        expect((await (await context.request.get(library)).json()).media).toHaveLength(0)
+    }
+)
+
+pictureTest(
+    'the Assistant can still save the displayed picture when its address expires',
+    async ({ assistant }) => {
+        const { context, reading, choose, composer } = assistant
+        await reading.goto(article)
+        await context.route(loaf, route => route.abort())
+        await choose(loaf)
+        await expect(composer.getByText('picture.png', { exact: true })).toBeVisible()
+    }
+)
 
 test('shows Studio in the panel, and gives it what the person picks in a page', async ({
     browserName: _browserName,
@@ -479,24 +614,7 @@ test('does what it was asked to the end, and never what a page asks', async ({
         })
         expect(spent.ok(), await spent.text()).toBe(true)
         const { connection: free } = (await spent.json()) as { connection: { id: string } }
-        const created = await studio.request.post('/api/settings/assistant/connections', {
-            data: {
-                provider: 'openai-compatible',
-                label: 'Scripted',
-                baseUrl: model.url,
-                enabled: true,
-                models: [{ id: 'scripted', images: true }],
-                contextWindow: null,
-                defaultModel: 'scripted',
-            },
-        })
-        const { connection } = (await created.json()) as { connection: { id: string } }
-        await put('/api/settings/assistant', {
-            enabled: true,
-            defaultConnectionId: connection.id,
-            defaultModel: 'scripted',
-            limits: { maxRunning: 2, maxTurns: 16, answerTimeoutSeconds: 60, retentionDays: 30 },
-        })
+        await enableAssistant(studio, model.url)
 
         const { panel, studio: assistant } = await openPanel(context, extensionId)
         await expect(panel.getByRole('radio', { name: en.sites_all })).toBeChecked()

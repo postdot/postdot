@@ -17,6 +17,7 @@ export interface PanelHandover {
     readonly to: 'assistant' | 'post'
     readonly text: string
     readonly picture: Blob | null
+    readonly pictureProblem?: 'size' | 'type'
 }
 
 export type PanelMessage =
@@ -50,12 +51,17 @@ export function readPanelMessage(data: unknown): PanelMessage | null {
     }
     if (message.type === 'postdot:stop') return { type: 'postdot:stop' }
     if (message.type !== 'postdot:handover') return null
-    const { id, to, text, picture } = record(message.handover)
+    const { id, to, text, picture, pictureProblem } = record(message.handover)
     if (!isId(id) || (to !== 'assistant' && to !== 'post')) return null
     if (typeof text !== 'string' || text.length > longestText) return null
     const isPicture = picture instanceof Blob && picture.type.startsWith('image/')
     if (picture !== null && !isPicture) return null
-    return { type: 'postdot:handover', handover: { id, to, text, picture } }
+    if (
+        pictureProblem !== undefined &&
+        (picture !== null || (pictureProblem !== 'size' && pictureProblem !== 'type'))
+    )
+        return null
+    return { type: 'postdot:handover', handover: { id, to, text, picture, pictureProblem } }
 }
 
 export function readStudioMessage(data: unknown): StudioMessage | null {

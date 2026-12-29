@@ -9,11 +9,7 @@ import { savedSettings } from './settings'
  * What the person hands to Studio from the menu of a page (SPEC-031). The worker leaves it here, and
  * the panel of the same window gives it to Studio once Studio listens.
  */
-interface KeptHandover {
-    readonly id: string
-    readonly to: PanelHandover['to']
-    readonly text: string
-}
+type KeptHandover = Omit<PanelHandover, 'picture'>
 
 export const handoverKey = (windowId: number) => `handover:${windowId}`
 
@@ -26,8 +22,12 @@ export async function keepHandover(
     const target = { tabId: tab.id!, frameIds: [info.frameId ?? 0] }
     const network = optInNetwork(tab.url)
     const closed = network !== null && !(await savedSettings()).networks.includes(network)
-    const picture =
-        info.srcUrl === undefined || closed ? null : await readPicture(target, info.srcUrl)
+    const result =
+        info.srcUrl === undefined || closed
+            ? null
+            : await readPicture(target, info.srcUrl, to === 'assistant')
+    const picture = result instanceof Blob ? result : null
+    const pictureProblem = typeof result === 'string' ? result : undefined
     if (picture !== null) await keepPicture(id, picture)
     // Nothing runs in the pages of a site that forbids it: its tab says enough.
     const read = closed
@@ -45,7 +45,7 @@ export async function keepHandover(
         .filter(Boolean)
         .join('\n\n')
     await chrome.storage.session.set({
-        [handoverKey(tab.windowId)]: { id, to, text } satisfies KeptHandover,
+        [handoverKey(tab.windowId)]: { id, to, text, pictureProblem } satisfies KeptHandover,
     })
 }
 
