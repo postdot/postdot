@@ -35,6 +35,14 @@ describe('changes to a design', () => {
         ).toHaveLength(1)
     })
 
+    it('keeps the case of a hashtag while normalizing the text color', () => {
+        const { document } = change({
+            do: 'add',
+            layer: { kind: 'text', text: '#HighTide', color: '#AABBCC' },
+        })
+        expect(document.layers[0]).toMatchObject({ text: '#HighTide', color: '#aabbcc' })
+    })
+
     it('stand where they are asked to, once measured', () => {
         const { document, places } = change({
             do: 'add',
@@ -45,6 +53,19 @@ describe('changes to a design', () => {
             x: 440,
             y: 1080 - 40 - 50,
         })
+    })
+
+    it('keeps both margins when placing a layer one axis at a time', () => {
+        const title = createText({ id: 'title', text: 'Tide', x: 0, y: 0 })
+        const { document, places } = applyChanges(
+            { ...createBlankDocument(), layers: [title] },
+            [
+                { do: 'place', id: title.id, place: { x: 'left', margin: 20 } },
+                { do: 'place', id: title.id, place: { y: 'top', margin: 40 } },
+            ],
+            heightOf
+        )
+        expect(placeLayers(document, places, heightOf).layers[0]).toMatchObject({ x: 20, y: 40 })
     })
 
     it('say what is wrong and change nothing', () => {

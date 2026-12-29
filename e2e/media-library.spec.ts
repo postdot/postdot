@@ -422,6 +422,30 @@ async function signUpEditorProject(page: Page, label: string, projectName: strin
     return project
 }
 
+test('export preserves transparency after hiding the original JPEG', async ({ page }) => {
+    const project = await signUpEditorProject(page, 'Transparency', 'Transparent export')
+    const source = await uploadMediaViaApi(
+        page,
+        project.id,
+        'sky.jpg',
+        'image/jpeg',
+        await createSampleImageBytes(page, '#336699', '#abcdef')
+    )
+    const editor = await openImageEditor(page, project.id, 'sky.jpg')
+    await editor.getByRole('button', { name: /^Hide, / }).click()
+    await editor.getByRole('button', { name: en.image_export_label, exact: true }).click()
+    await expect(editor).toBeHidden()
+    const files = await listProjectMedia(page, project.id)
+    const saved = files.find(item => item.asset.id !== source.media.asset.id)!
+    const alpha = await page.evaluate(async url => {
+        const image = await createImageBitmap(await (await fetch(url)).blob())
+        const context = new OffscreenCanvas(1, 1).getContext('2d')!
+        context.drawImage(image, 0, 0)
+        return context.getImageData(0, 0, 1, 1).data[3]
+    }, `/api/projects/${project.id}/media/${saved.asset.id}/content`)
+    expect(alpha).toBe(0)
+})
+
 test('asks before dropping a crop and leaves without creating media', async ({ page }, info) => {
     test.setTimeout(90_000)
 

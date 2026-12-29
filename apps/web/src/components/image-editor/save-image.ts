@@ -1,5 +1,5 @@
 import { imageDesignPreviewMaxLength } from '@postdot/core'
-import { type ImageDocument } from '@postdot/image-model'
+import { savesAsJpeg, type ImageDocument } from '@postdot/image-model'
 import { paintDocument } from '@postdot/image-paint'
 
 import type { MediaReference } from '@/lib/api'
@@ -10,9 +10,9 @@ import { forgetLayouts, loadFont } from './model/text-layout'
 export type SaveFormat = 'image/png' | 'image/jpeg'
 
 /** Photos stay JPEG unless something in them needs transparency. */
-export function defaultFormat(asset: MediaReference | null): SaveFormat {
-    const type = asset?.representations.find(entry => entry.family === 'image')
-    return (type?.detectedContentType ?? type?.declaredContentType) === 'image/jpeg'
+export function defaultFormat(asset: MediaReference | null, doc: ImageDocument): SaveFormat {
+    const type = asset?.representations.find(entry => entry.kind === 'original')
+    return savesAsJpeg(doc, type?.detectedContentType ?? type?.declaredContentType ?? null)
         ? 'image/jpeg'
         : 'image/png'
 }

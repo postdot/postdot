@@ -1,5 +1,5 @@
 import { imageDesignPreviewMaxLength } from '@postdot/core'
-import { basePhoto, type ImageDocument } from '@postdot/image-model'
+import type { ImageDocument } from '@postdot/image-model'
 import { ImageFormat, Skia } from '@shopify/react-native-skia'
 import { File, Paths } from 'expo-file-system'
 
@@ -46,9 +46,7 @@ export async function renderFile(
     }
 }
 
-/** A photo stays a JPEG as long as it covers its page. */
-export const savesAsJpeg = (document: ImageDocument, sourceType: string | null): boolean =>
-    sourceType === 'image/jpeg' && basePhoto(document) !== null
+export { savesAsJpeg } from '@postdot/image-model'
 
 /** A small picture of a design, in base64, light enough to be kept beside it. */
 export function renderPreview(document: ImageDocument, images: EditorImages): string | null {

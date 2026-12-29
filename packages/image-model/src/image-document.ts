@@ -390,6 +390,23 @@ export function basePhoto(document: ImageDocument): ImageLayer | null {
     return covers ? layer : null
 }
 
+/** Keep a JPEG only while the photo still covers the page without transparency. */
+export function savesAsJpeg(document: ImageDocument, sourceType: string | null): boolean {
+    const photo = basePhoto(document)
+    return (
+        sourceType === 'image/jpeg' &&
+        photo !== null &&
+        !photo.hidden &&
+        photo.opacity === 1 &&
+        photo.radius === 0 &&
+        photo.soften === 0 &&
+        photo.x <= 0 &&
+        photo.y <= 0 &&
+        photo.x + photo.width >= document.page.width &&
+        photo.y + photo.height >= document.page.height
+    )
+}
+
 export function clampPage(size: Size): Size {
     const scale = Math.min(1, MAX_PAGE_SIZE / Math.max(size.width, size.height))
     const side = (value: number) =>

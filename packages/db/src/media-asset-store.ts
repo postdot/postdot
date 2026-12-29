@@ -1903,6 +1903,18 @@ export function createMediaAssetStore(
         return true
     }
 
+    // PNG can carry large ancillary chunks before its animation control. Once we
+    // have the full file for stripping, check it before any orientation re-encode.
+    function imageIsAnimated(inspection: MediaInspection, bytes: Uint8Array): boolean {
+        if (inspection.isAnimated) return true
+        if (inspection.format !== 'png' || bytes.length <= inspectionLimits.maxHeaderBytes)
+            return false
+        return (
+            inspectors.inspect(bytes, { ...inspectionLimits, maxHeaderBytes: bytes.length })
+                ?.isAnimated === true
+        )
+    }
+
     /**
      * Writes an upload to storage with its image privacy metadata already
      * removed, so raw EXIF and GPS bytes never reach storage between the
@@ -1952,7 +1964,7 @@ export function createMediaAssetStore(
         }
         try {
             const stripped = await stripImageMetadata(bytes, inspection.format, {
-                animated: inspection.isAnimated === true,
+                animated: imageIsAnimated(inspection, bytes),
             })
             if (stripped.parseBailed) {
                 try {
@@ -2180,8 +2192,10 @@ export function createMediaAssetStore(
                     const originalBytes = new Uint8Array(
                         await new Response(stored.stream).arrayBuffer()
                     )
+                    const animated = imageIsAnimated(inspection, originalBytes)
+                    if (animated) effectiveInspection = { ...inspection, isAnimated: true }
                     const stripped = await stripImageMetadata(originalBytes, inspection.format, {
-                        animated: inspection.isAnimated === true,
+                        animated,
                     })
                     if (stripped.parseBailed && inspecting.representation.byteSize === null) {
                         try {
@@ -2210,7 +2224,7 @@ export function createMediaAssetStore(
                         effectiveSize = stripped.bytes.byteLength
                         effectiveSha256 = createHash('sha256').update(stripped.bytes).digest('hex')
                         effectiveInspection = {
-                            ...inspection,
+                            ...effectiveInspection,
                             width: stripped.width ?? inspection.width,
                             height: stripped.height ?? inspection.height,
                         }
@@ -2664,6 +2678,12 @@ export function createMediaAssetStore(
             }
             if (reservation.intent.state === 'expired' || reservation.intent.state === 'failed') {
                 return { kind: 'expired' }
+            }
+            // The first response may have been lost. Let the client finalize the stored bytes.
+            if (reservation.intent.state === 'uploaded') {
+                return requireTimestamp(now(), 'now') >= reservation.intent.expiresAt
+                    ? { kind: 'expired' }
+                    : { kind: 'uploaded', reservation }
             }
             if (reservation.intent.state !== 'pending') return { kind: 'busy' }
 

@@ -493,16 +493,20 @@ export function createImageDesignService({
                     )
                 const at = now()
                 const documentJson = JSON.stringify(document)
+                const previousJson =
+                    current === null || current.documentJson === documentJson
+                        ? (current?.previousJson ?? null)
+                        : current.documentJson
+                // Undo needs its pictures until the next document change, even across renames.
+                const previousIds =
+                    previousJson === null ? [] : picturesOf(checkedDocument(previousJson))
                 const id = current?.design.id ?? crypto.randomUUID()
                 await store.save({
                     id,
                     projectId,
                     name: checked.name,
                     documentJson,
-                    previousJson:
-                        current === null || current.documentJson === documentJson
-                            ? (current?.previousJson ?? null)
-                            : current.documentJson,
+                    previousJson,
                     preview:
                         typeof input.preview === 'string'
                             ? checkedPreview(input.preview)
@@ -511,7 +515,7 @@ export function createImageDesignService({
                               ? (current?.preview ?? null)
                               : null,
                     isTemplate: input.isTemplate ?? current?.design.isTemplate ?? false,
-                    assetIds,
+                    assetIds: [...new Set([...assetIds, ...previousIds])],
                     revision: (current?.design.revision ?? 0) + 1,
                     createdBy: current?.design.createdBy ?? userId,
                     updatedBy: userId,

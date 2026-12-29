@@ -1,7 +1,7 @@
 import { cleanSvg, type CleanSvg } from '@postdot/image-model'
 
 /** What the media library keeps as it is. */
-const STORED = ['image/png', 'image/jpeg', 'image/webp', 'image/gif']
+const STORED = ['image/png', 'image/jpeg', 'image/webp']
 /** Drawn as a picture, a drawing gets this many pixels on its long side. */
 const DRAWN_EDGE = 2048
 
