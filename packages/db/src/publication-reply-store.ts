@@ -456,6 +456,7 @@ export function createPublicationReplyStore(
                     !row ||
                     row.state !== 'running' ||
                     row.claimToken !== token ||
+                    row.effectStartedAt !== null ||
                     row.leaseExpiresAt! <= now
                 )
                     return false
@@ -479,6 +480,8 @@ export function createPublicationReplyStore(
         },
         completeExternalEffect(input: CompleteExternalEffectInput) {
             return defineTransaction(database, async () => {
+                const running = await get(input.jobId)
+                if (!running || running.effectStartedAt === null) return null
                 const { outcome } = input
                 // First release has one attempt. Known failures can be composed again explicitly.
                 const state =

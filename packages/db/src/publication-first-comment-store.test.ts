@@ -715,6 +715,31 @@ describe('publication first comment store', () => {
         }
     })
 
+    it('stops waking for a waiting first comment when its parent is removed remotely', async () => {
+        const fixture = await createFixture('parent-removed')
+        try {
+            const store = createStore(fixture)
+            await saveComment(fixture)
+            await publishNatively(fixture, { publishedAt: now + 1 })
+            const removal = fixture.database.sql.statement(
+                'update publications set remote_removal_state = ?1 where id = ?2'
+            )
+            for (const state of ['running', 'ambiguous']) {
+                await removal.run(state, fixture.publicationId)
+                await store.reconcile(now + 2)
+                expect(await store.getNextEventAt(now + 2)).toBeNull()
+                expect(await readRow(fixture)).toMatchObject({ state: 'waiting' })
+            }
+            await removal.run('removed', fixture.publicationId)
+            expect(await store.getNextEventAt(now + 3)).toBe(now + 3)
+            await store.reconcile(now + 3)
+            expect(await store.getNextEventAt(now + 4)).toBeNull()
+            expect(await readRow(fixture)).toMatchObject({ state: 'cancelled' })
+        } finally {
+            await closeTestDatabase(fixture.database)
+        }
+    })
+
     it('refuses to create a comment for a revision that was never issued', async () => {
         const fixture = await createFixture('stale-create')
 
@@ -1277,6 +1302,13 @@ describe('publication first comment store', () => {
                     dueAt + leaseDuration + 1
                 )
             ).toBe(true)
+            expect(
+                await store.deliveries.startExternalEffect(
+                    reclaimed.id,
+                    'claim-recovery-second',
+                    dueAt + leaseDuration + 2
+                )
+            ).toBe(false)
             expect(await store.deliveries.recoverExpiredClaims(dueAt + 2 * leaseDuration)).toEqual({
                 requeuedJobIds: [],
                 ambiguousJobIds: [reclaimed.id],
@@ -1366,6 +1398,14 @@ describe('publication first comment store', () => {
             })
             expect(claimed).not.toBeNull()
             if (claimed === null) return
+            expect(
+                await store.deliveries.completeExternalEffect({
+                    jobId: claimed.id,
+                    claimToken: 'claim-sent',
+                    completedAt: dueAt,
+                    outcome: { type: 'published', externalId: 'premature' },
+                })
+            ).toBeNull()
             expect(
                 await store.deliveries.startExternalEffect(claimed.id, 'claim-sent', dueAt + 1)
             ).toBe(true)

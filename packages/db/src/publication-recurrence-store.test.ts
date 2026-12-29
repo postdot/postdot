@@ -238,8 +238,14 @@ describe('publication recurrence', () => {
                 intervalDays: 14,
                 maxRuns: null,
             })
-            // Move this occurrence two days later, choosing occurrence-only:
-            // the anchor pins the chain to the original scheduled time.
+            // Moving it a second time must still keep the original cadence.
+            await store.reschedulePublications({
+                projectId,
+                subjectId: 'user-1',
+                publicationIds: [publication.id],
+                scheduledAt: now + dayMs,
+                recurrenceScope: 'occurrence',
+            })
             const movedAt = now + 2 * dayMs
             const moved = await store.reschedulePublications({
                 projectId,
@@ -285,6 +291,42 @@ describe('publication recurrence', () => {
             const next = rows.find(row => row.id === spawned)!
             expect(next.scheduledAt).toBe(now + 14 * dayMs)
             expect(next.anchorAt).toBeNull()
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    it('does not publish twice when one occurrence moves onto the next slot', async () => {
+        const original = 1_800_000_000_000 + dayMs
+        const { database, store, projectId, publication, workflow, claim } =
+            await setupAutomatic(original)
+        try {
+            const actor = { projectId, subjectId: 'user-1' }
+            await store.setPublicationRecurrence({
+                ...actor,
+                publicationId: publication.id,
+                enabled: true,
+                intervalDays: 7,
+                maxRuns: null,
+            })
+            const moved = original + 7 * dayMs
+            await store.reschedulePublications({
+                ...actor,
+                publicationIds: [publication.id],
+                scheduledAt: moved,
+                recurrenceScope: 'occurrence',
+            })
+            const job = (await claim('moved', moved))!
+            await workflow.startExternalEffect(job.id, 'moved', moved)
+            await workflow.completeExternalEffect({
+                jobId: job.id,
+                claimToken: 'moved',
+                completedAt: moved,
+                retryAt: null,
+                outcome: { type: 'published' },
+            })
+            expect(await claim('duplicate', moved)).toBeNull()
+            expect(await workflow.getNextEventAt()).toBe(original + 14 * dayMs)
         } finally {
             await closeTestDatabase(database)
         }

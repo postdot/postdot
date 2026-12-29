@@ -249,6 +249,45 @@ it('reports no slots and an exhausted horizon honestly', async () => {
     }
 })
 
+it('includes the last local date when spring forward extends the search past midnight', async () => {
+    const f = await fixture()
+    try {
+        await configure(f, f.channel.id, 0, {
+            slots: [{ weekday: 2, minuteOfDay: 15 }],
+        })
+        // Monday 23:30 in Paris. Eight weeks later it is Tuesday 00:30.
+        const result = await f.store.findFreeSlots(f.ctx, {
+            channelIds: [f.channel.id],
+            fromMs: Date.UTC(2026, 1, 2, 22, 30),
+            count: 9,
+        })
+        expect(result!.slots[8]).toEqual({ at: Date.UTC(2026, 2, 30, 22, 15) })
+        expect(result!.exhausted).toBe(false)
+    } finally {
+        await closeTestDatabase(f.database)
+    }
+})
+
+it('counts posts beyond the search horizon in the final calendar week', async () => {
+    const f = await fixture()
+    try {
+        await f.schedule(f.channel.id, parisMonday + 57 * dayMs)
+        await configure(f, f.channel.id, 0, {
+            weeklyMax: 1,
+            slots: [{ weekday: 1, minuteOfDay: 540 }],
+        })
+        const result = await f.store.findFreeSlots(f.ctx, {
+            channelIds: [f.channel.id],
+            fromMs: parisMonday,
+            count: 9,
+        })
+        expect(result!.slots).toHaveLength(8)
+        expect(result!.exhausted).toBe(true)
+    } finally {
+        await closeTestDatabase(f.database)
+    }
+})
+
 it('still applies cadence limits when finding slots', async () => {
     const f = await fixture()
     try {
@@ -268,6 +307,32 @@ it('still applies cadence limits when finding slots', async () => {
         })
         // Monday already holds one publication, so its slot is spent.
         expect(daily!.slots).toEqual([{ at: parisMonday + dayMs }])
+    } finally {
+        await closeTestDatabase(f.database)
+    }
+})
+
+it('respects the daily limit of a selected channel even when only its sibling defines slots', async () => {
+    const f = await fixture()
+    try {
+        await f.schedule(f.second.id, parisMonday + 3_600_000)
+        await configure(f, f.second.id, 0, { dailyMax: 1 })
+        await configure(f, f.channel.id, 0, {
+            slots: [
+                { weekday: 1, minuteOfDay: 540 },
+                { weekday: 2, minuteOfDay: 540 },
+                { weekday: 2, minuteOfDay: 600 },
+            ],
+        })
+        const result = await f.store.findFreeSlots(f.ctx, {
+            channelIds: [f.channel.id, f.second.id],
+            fromMs: f.now,
+            count: 2,
+        })
+        expect(result!.slots).toEqual([
+            { at: parisMonday + dayMs },
+            { at: parisMonday + 7 * dayMs },
+        ])
     } finally {
         await closeTestDatabase(f.database)
     }

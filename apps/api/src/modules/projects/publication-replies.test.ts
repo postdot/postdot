@@ -477,6 +477,14 @@ for (const provider of ['bluesky', 'mastodon'] as const) {
                 leaseExpiresAt: at + 10,
             })
             expect(
+                await f.service.store.deliveries.completeExternalEffect({
+                    jobId: body.requestId,
+                    claimToken: 'old',
+                    completedAt: at + 1,
+                    outcome: { type: 'published' },
+                })
+            ).toBeNull()
+            expect(
                 (await f.service.store.deliveries.recoverExpiredClaims(at + 11)).requeuedJobIds
             ).toEqual([body.requestId])
             await f.service.store.deliveries.claimNextDueJob({
@@ -488,6 +496,9 @@ for (const provider of ['bluesky', 'mastodon'] as const) {
             expect(
                 await f.service.store.deliveries.startExternalEffect(body.requestId, 'new', at + 13)
             ).toBe(true)
+            expect(
+                await f.service.store.deliveries.startExternalEffect(body.requestId, 'new', at + 14)
+            ).toBe(false)
             expect(
                 (await f.service.store.deliveries.recoverExpiredClaims(at + 21)).ambiguousJobIds
             ).toEqual([body.requestId])

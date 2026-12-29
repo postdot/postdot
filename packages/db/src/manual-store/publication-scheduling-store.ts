@@ -107,7 +107,7 @@ export function createPublicationSchedulingStore(
             scheduled_by_actor_id = ?2,
             state_changed_by_actor_id = ?3,
             updated_at = ?4,
-            recurrence_anchor_at = case when recurrence_active = 1 then ?5 else recurrence_anchor_at end
+            recurrence_anchor_at = case when recurrence_active = 1 then coalesce(recurrence_anchor_at, ?5) else recurrence_anchor_at end
         where project_id = ?6
           and id = ?7
           and state in ('scheduled', 'planned', 'failed')
